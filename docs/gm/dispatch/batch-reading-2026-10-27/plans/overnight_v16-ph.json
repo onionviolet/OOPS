@@ -1,0 +1,180 @@
+{
+ "name": "v16-ph",
+ "approval": "PENDING: needs Weibao's go phrase.",
+ "ceilingUsd": 20.55,
+ "capTotal": 20.55,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph1_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph1-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph2_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph2-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph3_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph3-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph4_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph4-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph5_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph5-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph6_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph6-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph7_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph7-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph8_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph8-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph9_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph9-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph10_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph10-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph11_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph11-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph12_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph12-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph13_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph13-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph14_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph14-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph15_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph15-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph16_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "ph16-pilot-people-v16"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph1_people_v16.json",
+     "cap": 1.19,
+     "label": "ph1-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph2_people_v16.json",
+     "cap": 1.16,
+     "label": "ph2-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph3_people_v16.json",
+     "cap": 1.09,
+     "label": "ph3-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph4_people_v16.json",
+     "cap": 1.29,
+     "label": "ph4-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph5_people_v16.json",
+     "cap": 1.16,
+     "label": "ph5-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph6_people_v16.json",
+     "cap": 1.26,
+     "label": "ph6-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph7_people_v16.json",
+     "cap": 1.16,
+     "label": "ph7-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph8_people_v16.json",
+     "cap": 1.29,
+     "label": "ph8-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph9_people_v16.json",
+     "cap": 1.26,
+     "label": "ph9-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph10_people_v16.json",
+     "cap": 1.29,
+     "label": "ph10-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph11_people_v16.json",
+     "cap": 1.52,
+     "label": "ph11-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph12_people_v16.json",
+     "cap": 1.22,
+     "label": "ph12-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph13_people_v16.json",
+     "cap": 1.29,
+     "label": "ph13-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph14_people_v16.json",
+     "cap": 1.16,
+     "label": "ph14-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph15_people_v16.json",
+     "cap": 1.32,
+     "label": "ph15-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/ph16_people_v16.json",
+     "cap": 1.25,
+     "label": "ph16-people-v16"
+    }
+   ]
+  }
+ ]
+}

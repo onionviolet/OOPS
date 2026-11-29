@@ -1,0 +1,80 @@
+{
+ "name": "v16-rg",
+ "approval": "PENDING: needs Weibao's go phrase.",
+ "ceilingUsd": 12.19,
+ "capTotal": 12.19,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg1_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg1-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg2_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg2-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg3_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg3-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg4_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg4-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg5_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg5-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg6_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "rg6-pilot-people-v16"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg1_people_v16.json",
+     "cap": 1.45,
+     "label": "rg1-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg2_people_v16.json",
+     "cap": 1.71,
+     "label": "rg2-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg3_people_v16.json",
+     "cap": 1.7,
+     "label": "rg3-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg4_people_v16.json",
+     "cap": 1.9,
+     "label": "rg4-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg5_people_v16.json",
+     "cap": 2.77,
+     "label": "rg5-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/rg6_people_v16.json",
+     "cap": 2.42,
+     "label": "rg6-people-v16"
+    }
+   ]
+  }
+ ]
+}

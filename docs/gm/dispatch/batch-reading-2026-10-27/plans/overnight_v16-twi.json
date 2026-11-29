@@ -1,0 +1,210 @@
+{
+ "name": "v16-twi",
+ "approval": "PENDING: needs Weibao's go phrase.",
+ "ceilingUsd": 21.24,
+ "capTotal": 21.24,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi2_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi2-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi3_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi3-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi4_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi4-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi5_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi5-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi6_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi6-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi7_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi7-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi8_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi8-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi9_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi9-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi10_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi10-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi13_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi13-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi14_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi14-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi15_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi15-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi16_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi16-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi18_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi18-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi19_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi19-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi17_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi17-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi11_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi11-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi12_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "twi12-pilot-people-v16"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi_people_v16.json",
+     "cap": 7.48,
+     "label": "twi-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi2_people_v16.json",
+     "cap": 1.84,
+     "label": "twi2-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi3_people_v16.json",
+     "cap": 0.91,
+     "label": "twi3-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi4_people_v16.json",
+     "cap": 0.81,
+     "label": "twi4-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi5_people_v16.json",
+     "cap": 1.22,
+     "label": "twi5-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi6_people_v16.json",
+     "cap": 0.81,
+     "label": "twi6-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi7_people_v16.json",
+     "cap": 0.72,
+     "label": "twi7-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi8_people_v16.json",
+     "cap": 0.86,
+     "label": "twi8-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi9_people_v16.json",
+     "cap": 0.73,
+     "label": "twi9-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi10_people_v16.json",
+     "cap": 0.56,
+     "label": "twi10-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi13_people_v16.json",
+     "cap": 0.42,
+     "label": "twi13-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi14_people_v16.json",
+     "cap": 0.39,
+     "label": "twi14-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi15_people_v16.json",
+     "cap": 0.43,
+     "label": "twi15-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi16_people_v16.json",
+     "cap": 0.52,
+     "label": "twi16-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi18_people_v16.json",
+     "cap": 0.63,
+     "label": "twi18-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi19_people_v16.json",
+     "cap": 0.46,
+     "label": "twi19-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi17_people_v16.json",
+     "cap": 0.46,
+     "label": "twi17-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi11_people_v16.json",
+     "cap": 0.56,
+     "label": "twi11-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/twi12_people_v16.json",
+     "cap": 0.67,
+     "label": "twi12-people-v16"
+    }
+   ]
+  }
+ ]
+}

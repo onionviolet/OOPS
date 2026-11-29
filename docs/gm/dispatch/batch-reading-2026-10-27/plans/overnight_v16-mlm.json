@@ -1,0 +1,100 @@
+{
+ "name": "v16-mlm",
+ "approval": "PENDING: needs Weibao's go phrase.",
+ "ceilingUsd": 5.85,
+ "capTotal": 5.85,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm3_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm3-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm4_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm4-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm5_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm5-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm6_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm6-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm7_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm7-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm8_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm8-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm1_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm1-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm2_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mlm2-pilot-people-v16"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm3_people_v16.json",
+     "cap": 0.57,
+     "label": "mlm3-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm4_people_v16.json",
+     "cap": 0.5,
+     "label": "mlm4-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm5_people_v16.json",
+     "cap": 0.6,
+     "label": "mlm5-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm6_people_v16.json",
+     "cap": 0.57,
+     "label": "mlm6-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm7_people_v16.json",
+     "cap": 1.2,
+     "label": "mlm7-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm8_people_v16.json",
+     "cap": 0.96,
+     "label": "mlm8-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm1_people_v16.json",
+     "cap": 0.63,
+     "label": "mlm1-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mlm2_people_v16.json",
+     "cap": 0.5,
+     "label": "mlm2-people-v16"
+    }
+   ]
+  }
+ ]
+}

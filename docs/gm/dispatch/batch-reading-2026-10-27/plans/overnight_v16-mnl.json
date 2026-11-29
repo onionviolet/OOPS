@@ -1,0 +1,80 @@
+{
+ "name": "v16-mnl",
+ "approval": "PENDING: needs Weibao's go phrase.",
+ "ceilingUsd": 4.91,
+ "capTotal": 4.91,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl2_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl2-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl3_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl3-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl4_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl4-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl5_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl5-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl6_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl6-pilot-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl1_pilot_people_v16.json",
+     "cap": 0.04,
+     "label": "mnl1-pilot-people-v16"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl2_people_v16.json",
+     "cap": 0.63,
+     "label": "mnl2-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl3_people_v16.json",
+     "cap": 0.76,
+     "label": "mnl3-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl4_people_v16.json",
+     "cap": 0.99,
+     "label": "mnl4-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl5_people_v16.json",
+     "cap": 0.73,
+     "label": "mnl5-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl6_people_v16.json",
+     "cap": 0.96,
+     "label": "mnl6-people-v16"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl1_people_v16.json",
+     "cap": 0.6,
+     "label": "mnl1-people-v16"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "world": "shadowrun",
+ "model": "claude-haiku-5-5",
+ "maxTokens": 128000,
+ "outTokensAssumed": 32000,
+ "effort": "high",
+ "schemaMode": "prompt",
+ "schemaVersion": "1.5",
+ "reading": {
+  "level": "L1",
+  "relevance": [
+   "reference"
+  ],
+  "review": "not-reviewed"
+ },
+ "privateDir": "docs/research/novels/shadowrun/private/lead-run-2026-11-28",
+ "outDir": "docs/research/novels/shadowrun/private/lead-run-2026-11-28/batch",
+ "glossary": {
+  "censusDir": "docs/research/novels/shadowrun/private/lead-run-2026-11-28",
+  "censusMatch": "^(sr5|srfaster|sr6|srwyrd|srfiring|srbody|srclutch)c\\d{3,}m_census\\.jsonl$"
+ },
+ "label": "srbody-rules-r4r",
+ "pass": "rules",
+ "shards": [
+  {
+   "prefix": "srbodyc033",
+   "shard": "docs/research/novels/shadowrun/private/lead-run-2026-11-28/shard_srbody_b6_pg033-036.txt",
+   "base": "603301",
+   "chapters": "33-36"
+  },
+  {
+   "prefix": "srbodyc041",
+   "shard": "docs/research/novels/shadowrun/private/lead-run-2026-11-28/shard_srbody_b6_pg041-044.txt",
+   "base": "604101",
+   "chapters": "41-44"
+  }
+ ]
+}
