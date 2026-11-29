@@ -3,6 +3,7 @@ import {quoteLearning} from './skill_learning.js';
 import {watchcraftLesson as lesson} from './data/skill_learning.js';
 
 import {villageRoleView} from './village_roles.js';
+import {villagePatronView} from './village_patronage.js';
 
 let ports;
 registerDomain({id:'role_stack',projection:name=>{
@@ -26,4 +27,14 @@ registerDomain({id:'learning_offer',projection:name=>{
         actions:[{label:'Study Watchcraft',fact:'Practice with Tessa in Village. Your current work continues until you choose the lesson.',
             reason:career.watchcraft.tutoring?'Lesson underway. Continue Village meditation.':place!=='Village'?'Speak to Tessa in Village.':!available?'Finish your current work first.':undefined,
             run:()=>ports.start()}]};
+}});
+registerDomain({id:'village_patronage',projection:name=>{
+    if(name!=='growth'||!ports)return;
+    const {career,world,place,available}=ports.read();
+    if(world!=='base.frontier')return;
+    const view=villagePatronView(career);if(!view)return;
+    const reason=place!=='Village'?'Speak to the elder in Village.':!available?'Finish your current work first.':undefined;
+    return {id:'village-patronage',name:'The elder’s backing',summary:view.summary??view.terms,waiting:view.state==='offer',
+        actions:view.state==='offer'?[{label:'Accept the elder’s backing',fact:'Costs '+view.price+' coins now. Nothing is decided until you choose; the offer waits.',reason,run:()=>ports.patron('patron:accept',view.fingerprint)},
+            {label:'Decline',fact:'No coins change hands. The offer closes.',reason,run:()=>ports.patron('patron:decline',view.declineFingerprint)}]:[]};
 }});

@@ -90,6 +90,7 @@ export function buildSystems({census,progression,digests=[],proofs=[],growthProo
     const receipt=evolutionReceipts(proofs);
     receipt.SM1=growthReceipt(growthProofs.SM1,'sm1','Allocate Deep rest and recover health with stamina upkeep','Deep rest restored');
     receipt.SM4=growthReceipt(growthProofs.SM4,'sm4','Take the second Village role and rehearse Watchcraft alongside patrol','Watchcraft reached level 3');
+    receipt.SM7=growthReceipt(growthProofs.SM7,'sm7','Take the Village elder’s backing and earn its aid','The elder’s backing comes due');
     receipt.SM5=growthReceipt(growthProofs.SM5,'sm5','Swap the sleep slot and recover stamina through Steady breath','Slotted Steady breath restored');
     for(const line of progression.split(/\r?\n/).filter(line=>/^\| EV[1-6] ·/.test(line))){
         const [header,definition,scope]=cells(line),[id,label]=header.split(' · ');
@@ -143,6 +144,7 @@ export function readSystems(root,readers,worlds){
     const digests=worlds.map(world=>take(join(readers,world+'.json'))).filter(Boolean);
     const growthProofs=Object.fromEntries(['SM1','SM5'].map(id=>[id,take(join(root,'docs/representations/evidence/litrpg-sm1-sm5-2026-11-27',`proof-${id.toLowerCase()}.json`))]));
     growthProofs.SM4=take(join(root,'docs/representations/evidence/sm4-role-stack-2026-11-27/proof.json'));
+    growthProofs.SM7=take(join(root,'docs/representations/evidence/sm7-patronage-2026-11-29/proof.json'));
     return buildSystems({census:readFileSync(join(root,censusFile),'utf8'),progression:readFileSync(join(root,progressionFile),'utf8'),digests,proofs,growthProofs,campaign:readCensus(root)});
 }
 

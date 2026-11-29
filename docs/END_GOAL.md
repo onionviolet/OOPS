@@ -52,6 +52,8 @@ U5. The existing Cyoria restart reads its run-history and memory policy. Five lo
 
 SM4. Village patrol and Watchcraft share the Growth role list. Tessa offers the second slot after promotion. Separate patrol and rehearsal level-ups survive reload and import. [Game proof](representations/evidence/sm4-role-stack-2026-11-27/proof.json)
 
+SM7. The Village elder offers backing under Growth after the first promotion. The offer waits, shows a 10-coin price and a two-kit obligation, then pays 40 coins on return or withdraws if a kit is kept. It survives reload and import. [Game proof](representations/evidence/sm7-patronage-2026-11-29/proof.json)
+
 <a id="future-rpg-view-with-a-map"></a>
 
 ## Future RPG view with a map (consideration)

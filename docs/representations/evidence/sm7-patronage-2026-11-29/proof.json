@@ -1,0 +1,92 @@
+{
+  "item": "sm7",
+  "life": "Village",
+  "entry": "/",
+  "bundleSha256": "9fbc9b8f682e1e7f9ad6afb00ae19a159830e1675edc531b0fde617239d74539",
+  "runs": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "result": {
+        "offer": "The elder’s backing\n\nThe Village elder offers 40 coins when your part is done. Price: 10 coins now. Your part: return the kit from two more completed patrol rounds. If you keep a loaned kit instead of returning it, the Village elder withdraws, the price is kept and the aid stops. Aid already given stays yours.\n\nAccept the elder’s backing\nCosts 10 coins now. Nothing is decided until you choose; the offer waits.\nDecline\nNo coins change hands. The offer closes.",
+        "accepted": "Growth: You accepted the elder’s backing and gave 10 coins. Return 2 more completed-round kits to earn 40 coins.",
+        "bound": "The elder’s backing\n\nThe elder is backing you. Return 2 more completed-round kits to earn 40 coins.",
+        "due": "The elder’s backing comes due: your part is done and 40 coins arrive.",
+        "settled": "The elder’s backing\n\nThe elder’s backing is settled. 40 coins were paid.",
+        "effect": "The elder’s backing comes due: your part is done and 40 coins arrive.",
+        "overflow": 0
+      },
+      "persistence": {
+        "save": true,
+        "reload": true,
+        "export": true,
+        "import": true,
+        "restored": {
+          "patronage": {
+            "schema": "patronage@1",
+            "rows": {
+              "village.elder.backing": {
+                "state": "settled",
+                "base": 2,
+                "granted": [
+                  {
+                    "kind": "resource",
+                    "ref": "coins",
+                    "amount": 40
+                  }
+                ]
+              }
+            }
+          },
+          "money": 230
+        }
+      },
+      "errors": [],
+      "effect": "The elder’s backing comes due: your part is done and 40 coins arrive."
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "result": {
+        "offer": "The elder’s backing\n\nThe Village elder offers 40 coins when your part is done. Price: 10 coins now. Your part: return the kit from two more completed patrol rounds. If you keep a loaned kit instead of returning it, the Village elder withdraws, the price is kept and the aid stops. Aid already given stays yours.\n\nAccept the elder’s backing\nCosts 10 coins now. Nothing is decided until you choose; the offer waits.\nDecline\nNo coins change hands. The offer closes.",
+        "accepted": "Growth: You accepted the elder’s backing and gave 10 coins. Return 2 more completed-round kits to earn 40 coins.",
+        "bound": "The elder’s backing\n\nThe elder is backing you. Return 2 more completed-round kits to earn 40 coins.",
+        "due": "The elder’s backing comes due: your part is done and 40 coins arrive.",
+        "settled": "The elder’s backing\n\nThe elder’s backing is settled. 40 coins were paid.",
+        "effect": "The elder’s backing comes due: your part is done and 40 coins arrive.",
+        "overflow": 0
+      },
+      "persistence": {
+        "save": true,
+        "reload": true,
+        "export": true,
+        "import": true,
+        "restored": {
+          "patronage": {
+            "schema": "patronage@1",
+            "rows": {
+              "village.elder.backing": {
+                "state": "settled",
+                "base": 2,
+                "granted": [
+                  {
+                    "kind": "resource",
+                    "ref": "coins",
+                    "amount": 40
+                  }
+                ]
+              }
+            }
+          },
+          "money": 230
+        }
+      },
+      "errors": [],
+      "effect": "The elder’s backing comes due: your part is done and 40 coins arrive."
+    }
+  ]
+}
