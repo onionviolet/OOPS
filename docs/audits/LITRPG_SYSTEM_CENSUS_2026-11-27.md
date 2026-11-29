@@ -455,6 +455,8 @@ R1-R4 refer to "Future RPG view with a map" in docs/END_GOAL.md: R1 loop-neutral
 
 **Books and rows.** Azarinth Healer (AZ12, AZ15); Beneath the Dragoneye Moons (BD45).
 
+**OOPS status.** Playable in Village (2026-11-29). A kill in the Infested field pays character XP scaled by the gap between the foe's level and yours and by how many of its kind you have beaten, and Reports names the scaled amount and why. Held-out rows: Azarinth, Primal Hunter, Dragoneye. [Game receipt](../representations/evidence/sm2-sm3-rewards-2026-11-29/sm2/proof.json)
+
 **Closest seam.** `src/gameplay_transactions.js` (fixed skill XP with parent inheritance) and `src/combat_math.js`; familiarity counter beside `src/adaptation_ledger.js` keyed by enemy kind.
 
 **Save implications.** Per-enemy-kind familiarity counters in a bounded map (SPR30), added as an optional field on the holder record. No migration; absent counters read as zero.

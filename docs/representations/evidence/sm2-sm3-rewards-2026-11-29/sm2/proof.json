@@ -1,0 +1,32 @@
+{
+  "item": "sm2",
+  "life": "Village",
+  "entry": "/",
+  "bundleSha256": "f5c83d871c6df56950241685b257e111ac05aaa2c148fc11219e0280a5e59c2f",
+  "runs": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "level": "5",
+      "lines": [
+        "Starving wolf rat defeatedStarving wolf rat: 0.53 XP instead of 1.05 (50%) because it is 5 levels below you."
+      ],
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "level": "5",
+      "lines": [
+        "Starving wolf rat defeatedStarving wolf rat: 0.51 XP instead of 1.05 (49%) because it is 5 levels below you."
+      ],
+      "overflow": 0,
+      "errors": []
+    }
+  ]
+}

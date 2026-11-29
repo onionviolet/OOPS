@@ -13,6 +13,7 @@ import {getElementalDefenseModifier} from '../absorb_e3/elemental_affinities.js'
 import {typedStrike} from '../damage_types.js';
 import {equipmentDurability as durability} from '../absorb_e2/durability.js';
 import {accessoryDropModifier} from '../absorb_c1/accessories.js';
+import {settleDefeatXp} from '../reward_scaling_native.js';
 "use strict";
 
 import {rollBaseCombatDamage,nextAttackTiming} from "../combat_math.js";
@@ -180,10 +181,16 @@ class Combat {
     }
     // Spared or out cold (PS38): the foe leaves the fight alive. You still won the exchange (experience, its own death hooks for
     // scripted unlocks), but there is no loot, no kill count and no kill for quests: nobody died.
+    // SM2: character XP for a defeat follows the level gap and familiarity law; skill XP is unchanged.
+    #defeatXp(target, modifier) {
+        const {amount, line} = settleDefeatXp({kind: target.name, rank: target.rank, base: target.xp_value * modifier});
+        add_xp_to_character(amount, true);
+        if(line) log_message(line, "enemy_defeated");
+    }
     #leaveDown({fighter, target, is_attacker, target_index, target_count_xp_modifier, logEvent}) {
         target.on_death?.(fighter);
         log_message(`${target.name} is down. You leave ${target.tags?.human ? 'them' : 'it'} alive, as you meant to.`, "enemy_defeated", {combat: logEvent("defeat")});
-        if(target.get_loot) add_xp_to_character(target.xp_value * target_count_xp_modifier, true);
+        if(target.get_loot) this.#defeatXp(target, target_count_xp_modifier);
         target.is_alive = false;
         update_displayed_health_of_fighter({fighter_index: target_index, is_attacker: !is_attacker});
         if(this.nativeExchangeHost&&this.defenders.every(e=>!e.is_alive))domainRegistry.command('combatReview','finish')?.({id:this.rngKey,outcome:'won'});
@@ -777,7 +784,7 @@ class Combat {
 
                 let observedDrops;
                 if(!this.is_special_combat && fighter.tags.main_character && target.get_loot) {
-                    add_xp_to_character(target.xp_value * target_count_xp_modifier, true);
+                    this.#defeatXp(target, target_count_xp_modifier);
 
                     let loot = settlement ? settlement.loot : target.get_loot({drop_chance_modifier: accessoryDropModifier(1/target_count**0.6667) * (this.encounterProfile?.dropChanceModifier ?? 1)});
                     observedDrops=loot.filter(row=>row.item_id).map(row=>({item_id:row.item_id,count:row.count}));
