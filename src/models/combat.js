@@ -183,7 +183,8 @@ class Combat {
     // scripted unlocks), but there is no loot, no kill count and no kill for quests: nobody died.
     // SM2: character XP for a defeat follows the level gap and familiarity law; skill XP is unchanged.
     #defeatXp(target, modifier) {
-        const {amount, line} = settleDefeatXp({kind: target.name, rank: target.rank, base: target.xp_value * modifier});
+        const {amount, line} = settleDefeatXp({kind: target.name, rank: target.rank, base: target.xp_value * modifier,
+            level: () => character.getLevelableComponent().current_level || 0});
         add_xp_to_character(amount, true);
         if(line) log_message(line, "enemy_defeated");
     }

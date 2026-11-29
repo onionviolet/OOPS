@@ -60,6 +60,34 @@ test('familiarity state is bounded, additive and reads legacy saves as empty', (
     assert.throws(() => readFamiliarity({schema: state.schema, kills: {a: 0}}));
 });
 
+test('the reward_familiarity domain writes nothing when empty, round-trips, and loads a legacy envelope as empty', async () => {
+    const {domainRegistry} = await import('../src/domain_registry.js');
+    await import('../src/reward_scaling_native.js');
+    domainRegistry.initialize();
+    assert.equal(domainRegistry.save({}).reward_familiarity, undefined);
+    domainRegistry.load({reward_familiarity: {schema: 'reward.familiarity@1', kills: {'Wolf rat': 3}}});
+    assert.deepEqual(domainRegistry.save({}).reward_familiarity, {schema: 'reward.familiarity@1', kills: {'Wolf rat': 3}});
+    assert.throws(() => domainRegistry.validate({reward_familiarity: {schema: 'bad', kills: {}}}));
+    domainRegistry.load({});
+    assert.equal(domainRegistry.save({}).reward_familiarity, undefined);
+});
+
+test('a settled defeat scales once, counts the kill and names why in its Reports line', async () => {
+    const {domainRegistry} = await import('../src/domain_registry.js');
+    const {settleDefeatXp} = await import('../src/reward_scaling_native.js');
+    domainRegistry.load({});
+    const first = settleDefeatXp({kind: 'Wolf rat', rank: 1, base: 1, level: () => 5});
+    assert.equal(first.amount, .5);
+    assert.match(first.line, /^Wolf rat: 0\.5 XP instead of 1 \(50%\) because it is 5 levels below you\.$/);
+    assert.equal(domainRegistry.save({}).reward_familiarity.kills['Wolf rat'], 1);
+    const even = settleDefeatXp({kind: 'Starving wolf rat', rank: 1, base: 1, level: () => 0});
+    assert.equal(even.amount, 1);
+    assert.equal(even.line, undefined);
+    const above = settleDefeatXp({kind: 'Wall rat', rank: 8, base: 10, level: () => 5});
+    assert.ok(above.amount > 10 && /stands 9 levels above you/.test(above.line));
+    domainRegistry.load({});
+});
+
 test('one jump or many gives the same reward: the factor reads only the gap and the count', () => {
     let a = emptyFamiliarity(), total = 0;
     for (let i = 0; i < 12; i++) { total += scaleReward(VILLAGE_REWARD, 1, {holderLevel: 4, opponentLevel: 4, familiarity: a.kills.x ?? 0}).amount; a = recordKill(a, 'x'); }

@@ -471,6 +471,8 @@ R1-R4 refer to "Future RPG view with a map" in docs/END_GOAL.md: R1 loop-neutral
 
 **Books and rows.** Azarinth Healer (AZ13, AZ14); Beneath the Dragoneye Moons (BD48).
 
+**OOPS status.** Playable in Village (2026-11-29). Winning Mara's road contest with Lio splits one pool by rule (a pair pool, a group gap shift, a partner bond both ways), Reports names each share, and Lio's share is kept on his own record. Held-out rows: Azarinth, Dragoneye, Dungeon Crawler Carl, Randidly. [Game receipt](../representations/evidence/sm2-sm3-rewards-2026-11-29/sm3/proof.json)
+
 **Closest seam.** `src/party_battle.js` and `src/companion_roster.js` for who was present; `src/gameplay_transactions.js` for settlement.
 
 **Save implications.** No new save data if credit is computed at settlement from the battle record; add a `creditRule` reference per world pack row.

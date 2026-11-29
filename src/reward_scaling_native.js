@@ -1,5 +1,4 @@
 import {registerDomain} from './domain_registry.js';
-import {character} from './data/character.js';
 import {VILLAGE_REWARD as rule} from './data/reward_scaling.js';
 import {emptyFamiliarity, readFamiliarity, readRewardRule, recordKill, scaleReward} from './reward_scaling.js';
 
@@ -11,9 +10,9 @@ const trim = n => String(Math.round(n * 100) / 100);
 
 // One settled defeat of an opponent kind. Returns the scaled XP and the Reports
 // line that names it. Familiarity moves once per settled kill, at the kill.
-export function settleDefeatXp({kind, rank, base}) {
+export function settleDefeatXp({kind, rank, base, level}) {
     if (!(base > 0) || !Number.isFinite(rank)) return {amount: base};
-    const holderLevel = character.getLevelableComponent().current_level || 0;
+    const holderLevel = level();
     const opponentLevel = (rank - 1) * rule.levelPerRank, seen = state.kills[kind] ?? 0;
     const result = scaleReward(rule, base, {holderLevel, opponentLevel, familiarity: seen});
     state = recordKill(state, kind);

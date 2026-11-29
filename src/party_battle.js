@@ -9,6 +9,7 @@ import {applySimulationEffects} from './simulation_effects.js';
 import {validateExpansionState} from './expansion_engine.js';
 import {rollCombatStrike,mitigateCombatDamageFromStats} from './combat_math.js';
 import {ROAD_RIVAL,RIVAL_PURSUIT} from './frontier_campaign.js';
+import {partyCredit} from './party_credit.js';
 // Stance "hold" (bk-party proposal): Lio braces only once the player is at or under this share of health.
 export const PARTY_HOLD_BELOW=.6;
 const kit=JSON.stringify({id:'Prepared survey kit'});
@@ -52,8 +53,15 @@ function helperLeaves(plan,status) {
     b.fighters[PARTY_HELPER].status=status;b.guard=null;
     session.participants=session.participants.filter(id=>id!==PARTY_HELPER);
 }
-function finish(plan,registry,result) {
+function finish(plan,registry,result,context) {
     const state=plan.state,s=state.simulation,session=s.sessions.player,b=session.nativeBattle,cause=`party-result:${++state.sequence}`;
+    // SM3: a won contest credits whoever was still part of it, once, from this saved record.
+    const credit=partyCredit({playerLevel:context?.levels?.player,helperStatus:b.fighters[PARTY_HELPER].status,result});
+    if(credit){
+        const lio=credit.shares.find(x=>x.id===PARTY_HELPER);
+        if(lio)applySimulationEffects(plan,[{type:'fact',scope:'actor',key:'party.xp',value:Math.round(((state.actors[PARTY_HELPER].facts['party.xp']||0)+lio.xp)*100)/100}],{actorId:PARTY_HELPER},registry,cause);
+        plan.credit=credit;
+    }
     const effects=[{type:'fact',scope:'actor',key:'rival.lastResult',value:result},{type:'fact',scope:'actor',key:'party.lastResult',value:result},
         {type:'fact',scope:'actor',key:'party.guardsTaken',value:b.guardsTaken},{type:'fact',scope:'actor',key:'party.helperStatus',value:b.fighters[PARTY_HELPER].status},
         {type:'fact',scope:'actor',key:'party.lastReceipt',value:session.id},
