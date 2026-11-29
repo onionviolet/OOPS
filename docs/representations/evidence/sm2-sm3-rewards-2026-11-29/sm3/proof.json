@@ -1,0 +1,66 @@
+{
+  "item": "sm3",
+  "life": "Village",
+  "entry": "/",
+  "bundleSha256": "6c3afa9a8e0f782a06a7a455e12b3e68ad7f4ec1fc3ba41e436ea6f72b469645",
+  "runs": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "level": "4",
+      "result": "won",
+      "persistence": {
+        "saved": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "reloaded": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "imported": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "same": true
+      },
+      "line": "Shared credit for Mara's yield: you 16.2 XP, Lio 17.5 XP. A pool of 17 split two ways, and the partner bond adds 6.3 to you and 4.9 to Lio.",
+      "lioXp": 17.54,
+      "xpBefore": 100,
+      "xpAfter": 116.19274528917194,
+      "overflow": 0,
+      "errors": []
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "level": "4",
+      "result": "won",
+      "persistence": {
+        "saved": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "reloaded": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "imported": {
+          "lio": 17.54,
+          "xp": 116.19
+        },
+        "same": true
+      },
+      "line": "Shared credit for Mara's yield: you 16.2 XP, Lio 17.5 XP. A pool of 17 split two ways, and the partner bond adds 6.3 to you and 4.9 to Lio.",
+      "lioXp": 17.54,
+      "xpBefore": 100,
+      "xpAfter": 116.19274528917194,
+      "overflow": 0,
+      "errors": []
+    }
+  ]
+}
