@@ -1,4 +1,4 @@
-import {linkFixtureInput} from './helpers/fixture_fs.mjs';
+import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import test from 'node:test';
 // Live tests use wall-clock limits; YAIRPG_TIMEOUT_SCALE (default 1) stretches them on a loaded machine.
 const TS=Number(process.env.YAIRPG_TIMEOUT_SCALE)||1;
@@ -10,7 +10,7 @@ test('current card host integration preserves pending and settled card state thr
  const {execFile}=await import('node:child_process');const {promisify}=await import('node:util');
  const exec=promisify(execFile),root=process.cwd(),dir=await mkdtemp(join(tmpdir(),'yairpg-cr2-save-'));
  t.after(()=>rm(dir,{recursive:true,force:true}));
- for(const name of ['src','scripts','tests'])await cp(join(root,name),join(dir,name),{recursive:true});
+ for(const name of ['src','scripts','tests'])await copyFixtureTree(join(root,name),join(dir,name));
  for(const entry of await readdir(root,{withFileTypes:true}))if(!['.git','src','scripts','tests','private_packs'].includes(entry.name))await linkFixtureInput(join(root,entry.name),join(dir,entry.name),entry.isDirectory()?'dir':'file');
  // Exercise the current integrated source; historical patch applicability is not a runtime feature check.
  const main=join(dir,'src/main.js');await writeFile(main,(await readFile(main,'utf8'))+`\nexport {whenCastLoaded as cr2Ready} from './book_world_lotm_cast_days.js';\nexport const cr2Enroll=()=>domainRegistry.command('lotm','enrollBeFresh')();\nexport const cr2Validate=save=>validateSaveEnvelope(save,game_version);\nexport {nextCastBeatTime as cr2NextBoundary,currentCastBeatLedger as cr2Ledger} from './book_world_lotm_cast_host.js';\nexport const cr2Act=id=>{domainRegistry.refresh();document.querySelector('[data-lotm="'+id+'"]').onclick();};\n`);

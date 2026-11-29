@@ -1,5 +1,5 @@
 import {runFixtureWorker} from './helpers/fixture_process.mjs';
-import {linkFixtureInput} from './helpers/fixture_fs.mjs';
+import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import test from 'node:test';
 // Live tests use wall-clock limits; YAIRPG_TIMEOUT_SCALE (default 1) stretches them on a loaded machine.
 const TS=Number(process.env.YAIRPG_TIMEOUT_SCALE)||1;
@@ -85,7 +85,7 @@ test('native sleep, waking, meals and real validator Save/reload/Export/Import',
  const exec=promisify(execFile),root=process.cwd(),dir=await mkdtemp(join(tmpdir(),'yairpg-bd1-save-'));
  let workerDone=Promise.resolve();
  t.after(async()=>{await workerDone.catch(()=>{});await rm(dir,{recursive:true,force:true});});
- for(const name of ['src','scripts'])await cp(join(root,name),join(dir,name),{recursive:true});
+ for(const name of ['src','scripts'])await copyFixtureTree(join(root,name),join(dir,name));
  for(const entry of await readdir(root,{withFileTypes:true})){
   if(['.git','src','scripts','tests','private_packs'].includes(entry.name))continue;
   await linkFixtureInput(join(root,entry.name),join(dir,entry.name),entry.isDirectory()?'dir':'file');

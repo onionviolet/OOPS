@@ -12,7 +12,7 @@ const SCRIPT = fileURLToPath(new URL('../scripts/slot_run.mjs', import.meta.url)
 function env(dir) {
   // The suite itself may run under a held slot; these tests need a clean environment.
   const {YAIRPG_SLOT_HELD, YAIRPG_SLOT_MAX_LOAD, ...rest} = process.env;
-  return {...rest, YAIRPG_SLOT_DIR: dir, YAIRPG_SLOT_POLL_MS: '50'};
+  return {...rest, YAIRPG_SLOT_DIR: dir, YAIRPG_SLOT_POLL_MS: '50', YAIRPG_HOST_LOAD_SAMPLE: 'off'};
 }
 const nodeArgs = (args, load) => [...(load == null ? [] : ['--import', 'data:text/javascript,' + encodeURIComponent(
   `import {createRequire,syncBuiltinESMExports} from 'node:module';const os=createRequire(process.cwd()+'/slot-load-fixture.cjs')('node:os');os.loadavg=()=>[${load},0,0];syncBuiltinESMExports();`)]), SCRIPT, ...args];

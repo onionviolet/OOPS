@@ -7,14 +7,15 @@
 // recorded run, then the budget's per-file entries, then the default. Reason: with many workers the run ends when
 // the last slow file ends, so a slow file started late sets the wall time.
 import {readFileSync} from 'node:fs';
-import {availableParallelism, loadavg} from 'node:os';
+import {availableParallelism} from 'node:os';
+import {hostLoad} from './host_load.mjs';
 import path from 'node:path';
 import {lastRunFile, loadBudget} from './test_budget_reporter.mjs';
 
 export const MIN_CONCURRENCY = 4;
 
 /** Pure: how many test files to run at once. */
-export function concurrencyFor({cores = availableParallelism(), load = loadavg()[0], env = process.env} = {}) {
+export function concurrencyFor({cores = availableParallelism(), load = hostLoad(), env = process.env} = {}) {
     const forced = Number(env.YAIRPG_TEST_CONCURRENCY);
     if (Number.isInteger(forced) && forced >= 1) return forced;
     return Math.max(MIN_CONCURRENCY, Math.min(cores, Math.floor(cores - load)));

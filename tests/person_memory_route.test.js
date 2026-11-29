@@ -1,4 +1,4 @@
-import {linkFixtureInput} from './helpers/fixture_fs.mjs';
+import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import test from 'node:test';
 import {mkdtemp, cp, readdir, writeFile, readFile, rm} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 test('native trait route: fresh meeting/supply fixture, interruption, amends, rendered reaction and Save/reload/Export/Import', {timeout:660000}, async t => {
  const exec=promisify(execFile), root=process.cwd(), dir=await mkdtemp(join(tmpdir(),'yairpg-mr2-route-'));
  t.after(()=>rm(dir,{recursive:true,force:true}));
- for(const name of ['src','scripts','tests']) await cp(join(root,name),join(dir,name),{recursive:true});
+ for(const name of ['src','scripts','tests']) await copyFixtureTree(join(root,name),join(dir,name));
  for(const entry of await readdir(root,{withFileTypes:true})) if(!['.git','src','scripts','tests','private_packs','.lane-builds'].includes(entry.name))
   await linkFixtureInput(join(root,entry.name),join(dir,entry.name),entry.isDirectory()?'dir':'file');
  // MR1/MR2 are integrated. Existing simulation regressions run separately, once.

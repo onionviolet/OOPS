@@ -1,4 +1,4 @@
-import {linkFixtureInput} from './helpers/fixture_fs.mjs';
+import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,cp,readdir,readFile,writeFile} from 'node:fs/promises';
@@ -92,7 +92,7 @@ async function candidate() {
     for(const entry of await readdir(root,{withFileTypes:true})) {
         if(entry.name==='.git')continue;
         const from=join(root,entry.name),to=join(temp,entry.name);
-        if(['src','scripts'].includes(entry.name))await cp(from,to,{recursive:true});
+        if(['src','scripts'].includes(entry.name))await copyFixtureTree(from,to);
         else await linkFixtureInput(from,to,entry.isDirectory()?'dir':'file');
     }
     let source=await readFile(join(temp,'src/main.js'),'utf8');
