@@ -2,7 +2,7 @@
   "item": "sm2",
   "life": "Village",
   "entry": "/",
-  "bundleSha256": "f5c83d871c6df56950241685b257e111ac05aaa2c148fc11219e0280a5e59c2f",
+  "bundleSha256": "6c3afa9a8e0f782a06a7a455e12b3e68ad7f4ec1fc3ba41e436ea6f72b469645",
   "runs": [
     {
       "viewport": {
@@ -11,9 +11,33 @@
       },
       "level": "5",
       "lines": [
-        "Starving wolf rat defeatedStarving wolf rat: 0.53 XP instead of 1.05 (50%) because it is 5 levels below you."
+        "You hit Wolf rat for 1 bludgeoningWolf rat defeatedWolf rat: 0.53 XP instead of 1.05 (50%) because it is 5 levels below you."
       ],
       "overflow": 0,
+      "persistence": {
+        "saved": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "reloaded": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "imported": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "same": true
+      },
       "errors": []
     },
     {
@@ -23,9 +47,33 @@
       },
       "level": "5",
       "lines": [
-        "Starving wolf rat defeatedStarving wolf rat: 0.51 XP instead of 1.05 (49%) because it is 5 levels below you."
+        "You hit Wolf rat for 1 bludgeoningWolf rat defeatedWolf rat: 0.53 XP instead of 1.05 (50%) because it is 5 levels below you."
       ],
       "overflow": 0,
+      "persistence": {
+        "saved": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "reloaded": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "imported": {
+          "schema": "reward.familiarity@1",
+          "kills": {
+            "Starving wolf rat": 1,
+            "Wolf rat": 1
+          }
+        },
+        "same": true
+      },
       "errors": []
     }
   ]

@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {launchChrome, serve, ROOT} from './perf/lib.mjs';
+import {checkPersistence} from './capture_persistence.mjs';
 
 const out = process.argv[2] ?? 'docs/representations/evidence/sm2-sm3-rewards-2026-11-29/sm2';
 mkdirSync(out, {recursive: true});
@@ -37,7 +38,10 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
     for (let i = 0; i < 60 && found.length < 3; i++) { await page.waitForTimeout(500); found = await lines(); }
     await page.screenshot({path: join(out, `reward-repeat-${width}.png`)});
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    runs.push({viewport: {width, height}, level, lines: [...new Set(found)], overflow, errors});
+    await page.getByText('Withdraw to Village', {exact: false}).first().click();
+    await page.waitForTimeout(1500);
+    const persistence = await checkPersistence(page, s => s.reward_familiarity ?? null);
+    runs.push({viewport: {width, height}, level, lines: [...new Set(found)], overflow, persistence, errors});
     await context.close();
     await server.close();
 }

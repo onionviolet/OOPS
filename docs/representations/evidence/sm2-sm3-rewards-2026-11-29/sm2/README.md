@@ -7,6 +7,6 @@ The normal entry (PLAY) loaded a fresh Village life. A fixture save raised the h
 | First defeat, reward line in Reports | [1366](reward-line-1366.png) | [1920](reward-line-1920.png) |
 | Further defeats, with familiarity | [1366](reward-repeat-1366.png) | [1920](reward-repeat-1920.png) |
 
-The [receipt](proof.json) records the served bundle, both viewports, the Reports lines, zero horizontal overflow and zero page errors. Each viewport used a fresh origin. The capture script is `scripts/capture_reward_scaling.mjs`.
+The [receipt](proof.json) records the served bundle, both viewports, the Reports lines, zero horizontal overflow and zero page errors. After the fight withdrew, Save, reload, Export and Import left the kill counts (the new `reward_familiarity` save key) unchanged. Each viewport used a fresh origin. The capture script is `scripts/capture_reward_scaling.mjs`.
 
 The upward bonus (a foe above the hero) and the held-out rows from Azarinth, Primal Hunter and Dragoneye are covered by `tests/reward_scaling.test.js`; the Infested field only holds level 0 foes.
