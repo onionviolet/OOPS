@@ -10,7 +10,8 @@
 // Waiters are listed with their queue position and reason by --status.
 import {spawn} from 'node:child_process';
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
-import {homedir, loadavg} from 'node:os';
+import {homedir} from 'node:os';
+import {hostLoad} from './host_load.mjs';
 import {join} from 'node:path';
 import {loadGate} from './slot_gate.mjs';
 
@@ -152,7 +153,7 @@ async function main() {
   process.on('exit', clearWait);
   let overrode = false;
   const gate = () => {
-    const g = loadGate({load: loadavg()[0], maxLoad: args.maxLoad, waitedMs: Date.now() - t0, loadWaitMs: args.loadWait == null ? null : args.loadWait * 1000});
+    const g = loadGate({load: hostLoad(), maxLoad: args.maxLoad, waitedMs: Date.now() - t0, loadWaitMs: args.loadWait == null ? null : args.loadWait * 1000});
     if (g === 'run-anyway' && !overrode) { overrode = true; console.error(`slot_run: load stayed above ${args.maxLoad} for ${args.loadWait}s; running anyway`); }
     return g !== 'wait-load';
   };
@@ -161,7 +162,7 @@ async function main() {
     const calm = gate();
     if (calm && (dir = tryAcquire(pool, slots, info))) break;
     const held = listHolders().filter((r) => r.pool === pool && r.alive).length;
-    const why = calm ? `${held}/${slots} slots held` : `load ${loadavg()[0].toFixed(0)} > ${args.maxLoad}${args.loadWait == null ? '' : ` (soft, runs anyway after ${args.loadWait}s)`}`;
+    const why = calm ? `${held}/${slots} slots held` : `load ${hostLoad().toFixed(0)} > ${args.maxLoad}${args.loadWait == null ? '' : ` (soft, runs anyway after ${args.loadWait}s)`}`;
     if (!announced) {
       console.error(`slot_run: waiting for a ${pool} slot (${why}; run --status to see holders and queue)`);
       announced = true;

@@ -58,6 +58,11 @@ export async function runSuitePhases(phases, options = {}) {
 export async function main(argv = process.argv.slice(2)) {
 const flag = argv.indexOf('--shards');
 const concurrency = concurrencyFor();
+// The native fixture files (WINDOWS_NATIVE_INTEGRATION_FILES) boot a full game and run Save/reload/Export/Import in one
+// worker. Measured 2026-11-29 on Windows, run alone in the exclusive phase: 195-224 s of worker CPU against a 300 s test
+// deadline, so any other lane's work on the machine pushed them over. Their deadlines already scale with
+// YAIRPG_TIMEOUT_SCALE; default it to 2 here on Windows (never lowers an explicit value). Assertions are unchanged.
+if (process.platform === 'win32' && !process.env.YAIRPG_TIMEOUT_SCALE) process.env.YAIRPG_TIMEOUT_SCALE = '2';
 const requestedShards = Number(flag >= 0 ? argv[flag + 1] : process.env.YAIRPG_TEST_SHARDS);
 const shards = Math.min(concurrency, Math.max(1, Math.floor(requestedShards) || 1));
 const files = suiteFiles();

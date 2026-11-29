@@ -26,7 +26,8 @@
 // Never stashes, resets, forces or pushes. Exit codes: 0 pass, 1 refused or failed, 2 usage.
 import {spawnSync} from 'node:child_process';
 import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
-import {availableParallelism, loadavg, tmpdir} from 'node:os';
+import {availableParallelism, tmpdir} from 'node:os';
+import {hostLoad} from './host_load.mjs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {REGENERABLE, regenerate} from './regen_generated.mjs';
@@ -171,7 +172,7 @@ function runChecks(scratch, logDir, checks) {
     const started = Date.now();
     // Live save-worker tests multiply their wall-clock timeouts by YAIRPG_TIMEOUT_SCALE (default 1); a loaded machine
     // (ten lanes running suites pushed load to 100) cancelled them on unchanged code. Scale by load per core unless set.
-    const scale = process.env.YAIRPG_TIMEOUT_SCALE || String(Math.min(8, Math.max(1, Math.ceil(loadavg()[0] / availableParallelism()))));
+    const scale = process.env.YAIRPG_TIMEOUT_SCALE || String(Math.min(8, Math.max(1, Math.ceil(hostLoad() / availableParallelism()))));
     const r = spawnSync(cmd, {cwd: scratch, shell: true, env: childEnv({YAIRPG_TIMEOUT_SCALE: scale}), encoding: 'utf8', maxBuffer: 1 << 28});
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     const log = join(logDir, `${name.replace(/[^\w.-]/g, '_')}.out`);

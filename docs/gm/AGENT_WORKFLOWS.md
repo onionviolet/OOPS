@@ -145,6 +145,19 @@ limiter (`scripts/slot_run.mjs`, one full suite at a time; files run slowest fir
 and use `npm run test:raw` only on a quiet machine. Docs-only changes use relevant document/link
 checks; changes to the rules index or registered codes run `check:rules`.
 
+Timeout-only failures in the native fixture files (`cast_*`, `place_acts`, `lotm_rites_live`,
+`*_money_save`, and the like; risk R1, measured 2026-11-29) had two causes. First, each fixture
+copied `src/` and `scripts/` (about 2,700 files) with the async `fs.promises.cp`, which took 40 to
+55 s on a busy Windows machine where `cpSync` takes 3 s; fixtures now copy through
+`copyFixtureTree` in `tests/helpers/fixture_fs.mjs`, so a new fixture uses it, never `cp`.
+Second, `os.loadavg()` is always zero on Windows, so the slot gate, `concurrencyFor` and the merge
+queue's timeout scale never saw other lanes' work; `scripts/host_load.mjs` supplies a sampled
+busy-core count there. `YAIRPG_HOST_LOAD_SAMPLE=off` disables the sample. The native fixture
+workers also use 195 to 224 s of CPU each against a 300 s deadline even alone, so on Windows
+`scripts/test_suite.mjs` defaults the existing `YAIRPG_TIMEOUT_SCALE` dial to 2 (an explicit value
+wins; assertions are unchanged). A timeout-only failure means check machine load first, then rerun
+the file alone.
+
 Follow [AD36: efficient rule verification](../RULES_INDEX.md#efficient-rule-verification-ad36).
 A runtime slice is done only at [the six-line floor](../RULES_INDEX.md#definition-of-done-the-floor-ad43) (AD43, 2026-10-26); otherwise record it as "implemented, below floor".
 Lean tests (2026-10-22, FRC69 2026-11-10): lanes and subagents run `npm run test:changed`

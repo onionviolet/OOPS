@@ -1,5 +1,5 @@
 import {runFixtureWorker} from './helpers/fixture_process.mjs';
-import {linkFixtureInput} from './helpers/fixture_fs.mjs';
+import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import {createFixtureTiming,formatFixtureTiming,readFixtureTiming,scheduleFixtureTimingReport} from './helpers/fixture_timing.mjs';
 import test from 'node:test';
 // Live tests use wall-clock limits; YAIRPG_TIMEOUT_SCALE (default 1) stretches them on a loaded machine.
@@ -119,7 +119,7 @@ test('native place-panel journey validates pending Save/reload, arrival and lite
  let workerDone=Promise.resolve();
  t.after(async()=>{const beforeCleanup=readFixtureTiming(timingPath);if(beforeCleanup?.active?.length)t.diagnostic('Fixture timing at cleanup: '+formatFixtureTiming(beforeCleanup));await workerDone.catch(()=>{});const receipt=readFixtureTiming(timingPath);if(!beforeCleanup?.active?.length&&receipt?.lastError)t.diagnostic('Fixture timing at cleanup: '+formatFixtureTiming(receipt));await rm(dir,{recursive:true,force:true});});
  await timing.measure('fixture copy and input links',async()=>{
- for(const name of ['src','scripts'])await cp(join(root,name),join(dir,name),{recursive:true});
+ for(const name of ['src','scripts'])await copyFixtureTree(join(root,name),join(dir,name));
  for(const entry of await readdir(root,{withFileTypes:true})){
   if(['.git','src','scripts','tests','private_packs'].includes(entry.name))continue;
   await linkFixtureInput(join(root,entry.name),join(dir,entry.name),entry.isDirectory()?'dir':'file');
