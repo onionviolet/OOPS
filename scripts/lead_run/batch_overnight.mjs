@@ -83,7 +83,8 @@ export async function runOvernight({run, runName, submitFn = submit, collectFn =
             else todo.push(it);
         }
         const capTotal = todo.reduce((a, it) => a + it.cap, 0);
-        if (spent + capTotal > run.ceilingUsd) { note({step: step.name, stop: `caps $${capTotal.toFixed(2)} would pass the ceiling $${run.ceilingUsd} (spent $${spent.toFixed(4)})`}, outDir); return {stopped: step.name, spent, ledger}; }
+        // Caps are whole cents; compare with a small tolerance so 0.04 + 0.04 + 0.07 does not pass a $0.15 ceiling by float error.
+        if (spent + capTotal > run.ceilingUsd + 1e-8) { note({step: step.name, stop: `caps $${capTotal.toFixed(2)} would pass the ceiling $${run.ceilingUsd} (spent $${spent.toFixed(4)})`}, outDir); return {stopped: step.name, spent, ledger}; }
         note({step: step.name, start: todo.map(it => it.plan.label), capTotal: Number(capTotal.toFixed(2)), spent: Number(spent.toFixed(4))}, outDir);
         const subs = [];
         for (const it of todo) {

@@ -43,6 +43,11 @@ test('a failed stop rule ends the run before the next step; the ceiling blocks a
     const r2 = await runOvernight({run: {ceilingUsd: 0.04, steps: [{name: 'A', labels: [{plan: t.plans.s1, cap: 0.05}]}]}, runName: 't', submitFn: t.submitFn, collectFn: t.collectFn, log: () => {}, root: '/'});
     assert.equal(r2.stopped, 'A');
     assert.equal(t.calls.submit.length, 0);
+    // Cent caps whose float sum exceeds an equal ceiling by rounding error still run.
+    const u = setup({s1: ['B'], s2: ['B'], s3: ['B']});
+    const r3 = await runOvernight({run: {ceilingUsd: 0.15, steps: [{name: 'A', labels: [{plan: u.plans.s1, cap: 0.04}, {plan: u.plans.s2, cap: 0.04}, {plan: u.plans.s3, cap: 0.07}]}]}, runName: 't', submitFn: u.submitFn, collectFn: u.collectFn, log: () => {}, root: '/'});
+    assert.equal(r3.stopped, null);
+    assert.equal(u.calls.submit.length, 3);
 });
 
 test('a submitted label with a receipt is collected, not resubmitted (restart after a crash)', async () => {
