@@ -1,6 +1,6 @@
 {
  "name": "v16-cbun",
- "approval": "PENDING: needs Weibao's go phrase.",
+ "approval": "Weibao 2026-11-27: \u201cYes, send out Using api, we need to use like 90$~ of claude api in like 10 days\u201d; schema 1.6 character descriptions after \u201cwe should save those too\u201d (2026-11-28), sent 2026-11-29 after \u201cSend out the batched readers\u201d. Runs in waves within the ceiling.",
  "ceilingUsd": 4.7,
  "capTotal": 4.7,
  "steps": [
