@@ -1,5 +1,7 @@
 import {readVillageRoles,growVillageRole} from './village_roles.js';
 import {PATROL_RANKS,WATCHCRAFT_REHEARSALS,WATCHCRAFT_ROLE_SUPPLEMENT} from './data/role_stacks.js';
+import {readStanding} from './patronage.js';
+import {villagePatronage} from './data/patronage.js';
 import {watchKitLaw} from "./data/world_enforcement.js";
 import {quoteWorldDuty,settleWorldDuty} from "./world_enforcement.js";
 import {watchcraftLesson} from "./data/skill_learning.js";
@@ -37,6 +39,7 @@ export function validateVillageCareer(s) {
         check(records[0].path==='patrol' && records[0].position===s.rank && records[0].tracks.practice===s.rank,'patrol position disagrees with rank');
         if(records.length===2)check(s.rank>=1 && records[1].path==='watchcraft' && records[1].tracks.practice===s.watchcraft.practiceMinutes,'unearned Watchcraft position');
     }
+    if(s.patronage!==undefined){const st=readStanding([villagePatronage],s.patronage).rows[villagePatronage.id];check(!st||st.state==='declined'||st.base<=s.returned,'patron standing disagrees with the career');}
     if(s.lastShift?.enforcement){
         const e=s.lastShift.enforcement;
         check(e.revision===1&&e.rule===watchKitLaw.id&&e.enforcer===watchKitLaw.enforcer&&e.amount===KIT_DEBT,'invalid kit enforcement receipt');

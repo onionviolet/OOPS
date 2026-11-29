@@ -1,6 +1,7 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
 import {configureLearning} from "./skill_learning_native.js";
+import {applyVillagePatronage} from './village_patronage.js';
 import {configureRoutes, observeRouteArrival, idleRouteStep} from "./recorded_route_native.js";
 import {configureActivityTitle, publishActivity} from "./activity_title_native.js";
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
@@ -3502,6 +3503,7 @@ function writeVillageCareer(choice,fingerprint) {
     const save=JSON.parse(serialized);
     if(choice==='join-watchcraft') {
         save.village_career=enrollWatchcraft(villageCareer,fingerprint);
+    } else if(choice.startsWith('patron:')) {
     } else if(choice==='recruit') {
         save.village_career=assignVillageRecruit(villageCareer);
         save.npc_lives=addVillageRecruit(npcLives,save['current time'].year,expansionState.rng);
@@ -3529,9 +3531,11 @@ function writeVillageCareer(choice,fingerprint) {
         save.village_career=resolveVillageKit(villageCareer,choice,fingerprint);
         if(choice==='pay') {if(save.character.money<villageCareer.debt)throw new Error(`You need ${villageCareer.debt} coins to settle the kit debt.`);addSavedPurse(save,-villageCareer.debt,'village career: kit debt');}
     }
+    const patron=choice.startsWith('patron:')?applyVillagePatronage(save,choice,fingerprint):['return','keep','pay'].includes(choice)?applyVillagePatronage(save,'review'):{lines:[],coins:0};
     const payment=choice==='pay'?villageCareer.debt:0;
     lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,JSON.stringify(save));
     if(choice==='pay')add_money_to_character(-payment,'village career: kit debt');
+    if(patron.coins)add_money_to_character(patron.coins,'village patronage');
     if(choice==='tuition:accepted')add_money_to_character(5,'village career: tuition');
     if(choice==='teach:time'){current_activity.gathering_time=0;current_activity.earnings=0;}
     if(choice==='tutor'){start_activity('meditating');log_message('Tessa teaches sector scanning in person for six Village meditation minutes. No coins or book needed; leaving pauses the lesson.');}
@@ -3543,7 +3547,8 @@ function writeVillageCareer(choice,fingerprint) {
     else if(choice.startsWith('teach:'))log_message(`You begin teaching Iona on ${choice.split(':')[1]} terms. The agreed terms are in your patrol ledger.`);
     else if(['recruit','solo','cover'].includes(choice))log_message(choice==='recruit'?'Tessa assigns Iona to your patrol.':choice==='cover'?'Iona spends one owed favor covering a two-hour shift: 50 coins on return, no player career credit.':'Iona begins a two-hour solo patrol. Stay in Village to hear her report and receive 10 coins.');
     else if(choice==='join-watchcraft')log_message('Growth: You took the Watchcraft role alongside Village patrol. '+villageRoleView(villageCareer).summary,'skill_raised');
-    else if(!['notes','tutor'].includes(choice))log_message(choice==='promote'?`Tessa recognizes you as ${CAREER_RANKS[villageCareer.rank]}. Your life record remembers this promotion.`:choice==='return'?'Tessa: “Lantern and baton accounted for. Thank you.”':choice==='keep'?`${save.village_career.lastShift.enforcement.enforcer} records a ${save.village_career.debt}-coin kit debt. Return the kit or pay before your next shift.`:'Tessa records your kit debt as paid.');
+    else if(!['notes','tutor'].includes(choice)&&!choice.startsWith('patron:'))log_message(choice==='promote'?`Tessa recognizes you as ${CAREER_RANKS[villageCareer.rank]}. Your life record remembers this promotion.`:choice==='return'?'Tessa: “Lantern and baton accounted for. Thank you.”':choice==='keep'?`${save.village_career.lastShift.enforcement.enforcer} records a ${save.village_career.debt}-coin kit debt. Return the kit or pay before your next shift.`:'Tessa records your kit debt as paid.');
+    for(const line of patron.lines)log_message(line,'skill_raised');
     villageCareerControls?.render();
     if(choice==='promote'){
         const view=villageRoleView(villageCareer);
@@ -3551,7 +3556,7 @@ function writeVillageCareer(choice,fingerprint) {
         if(villageCareer.rank===1)nativeCraftMessage('A second Village role is waiting in Growth: Watchcraft.','skill_raised',{panelId:'skill-growth',panelLabel:'Open Growth'});
     }
     if(choice==='promote'||choice==='return')observePathGrowth();
-    if(choice==='promote'||choice==='join-watchcraft')refreshGrowthQueue();
+    if(['promote','join-watchcraft','return','keep'].includes(choice)||choice.startsWith('patron:'))refreshGrowthQueue();
 }
 
 function start_activity(selected_activity) {
@@ -6419,7 +6424,7 @@ configureLearning({
     read:()=>({career:villageCareer,patrolForm:evolvedPath(VILLAGE_PATROL_PATH),known:watchcraftKnown(),world:expansionState.actors.player.worldId,place:current_location?.id,
         available:ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!current_activity&&!nativeOccupationReason()}),
     start:()=>writeVillageCareer('tutor'),
-    enroll:fingerprint=>writeVillageCareer('join-watchcraft',fingerprint),
+    enroll:fingerprint=>writeVillageCareer('join-watchcraft',fingerprint),patron:writeVillageCareer,
 });
 configureGrowthPoints({
     context:()=>({world:expansionState.actors.player.worldId,atBed:current_location?.housing?.isUnlocked()===true}),

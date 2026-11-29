@@ -483,6 +483,8 @@ R1-R4 refer to "Future RPG view with a map" in docs/END_GOAL.md: R1 loop-neutral
 
 **Books and rows.** Dungeon Crawler Carl (DC1, DC12); He Who Fights with Monsters (HW3).
 
+**OOPS status.** Playable in Village (2026-11-29). The Village elder's backing waits under Skills > Growth after Tessa's first promotion, shows its 10-coin price and kit-return obligation, then pays 40 coins or withdraws. Held-out rows cite DCC, PH, HWFWM and PoA records (`src/data/patronage.js`). [Game receipt](../representations/evidence/sm7-patronage-2026-11-29/proof.json)
+
 **Closest seam.** `src/obligations_ledger.js` and `src/vow_rules.js` for standing obligations; `src/reports_dock.js` for the feed surface.
 
 **Save implications.** A `patrons` list: patron ID, connection state, grants issued, revocation date. Grants already issued stay owned (GTR13).
