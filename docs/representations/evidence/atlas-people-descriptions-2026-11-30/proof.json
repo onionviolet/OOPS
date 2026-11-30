@@ -1,6 +1,6 @@
 {
   "scope": "agent-verified, not human-reviewed. Normal Atlas entry on a fresh local origin; real private v16 rows; screenshots kept in gitignored work/",
-  "commit": "ae8f1d47a",
+  "commit": "a4774a0d0",
   "twiDigest": {
     "bytes": 31300730,
     "sha256": "ca12339378f5c1ad07a8996ef15a6fcb0a7a947c8f77fb41f4ecab268003b1b6"
@@ -78,17 +78,19 @@
       "minorMs": 131,
       "tieHref": "#world/twi/people/twi.person.laken-godart",
       "horizontalOverflow": false,
+      "mapScale": "66%",
       "recordWidth": 668,
       "copyPx": "16px",
       "pageErrors": 0
     },
     {
       "viewport": "1280x800",
-      "leadMs": 227,
-      "minorMs": 128,
+      "leadMs": 137,
+      "minorMs": 133,
       "tieHref": "#world/twi/people/twi.person.laken-godart",
       "horizontalOverflow": false,
-      "recordWidth": 668,
+      "mapScale": "44%",
+      "recordWidth": 380,
       "copyPx": "16px",
       "pageErrors": 0
     }
