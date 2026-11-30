@@ -688,7 +688,9 @@ export async function collect({client, batchId, plan, outDir, pollMs = 60000, sl
         let rows = parsed.rows;
         if (EXTRA_PASSES[plan.pass]) {
             // Passes 3-5 write their own files; no migrate, no audit grade, no repair (a bad row set is re-read after the consumer probe).
-            if (plan.pass === 'people' && plan.schemaVersion === '1.6' && Array.isArray(rows.people)) rows = {...rows, people: sanitizePeople16(rows.people, shardMap).people};
+            // The catch-all `other` rows get the same row-by-row drop (hwfwm13 and rg6 pilots, 2026-11-30: malformed locators such as "en b13c2 p1").
+            if (plan.pass === 'people' && plan.schemaVersion === '1.6' && Array.isArray(rows.people)) rows = {...rows, people: sanitizePeople16(rows.people, shardMap).people,
+                other: (Array.isArray(rows.other) ? rows.other : []).filter(o => !o || typeof o !== 'object' || lintExtra({x: [o]}, shardMap, '1.5').length === 0)};
             const keys = EXTRA_PASSES[plan.pass], extraRows = Object.fromEntries(keys.map(k => [k, rows[k] || []]));
             const issues = [...lintExtra(extraRows, shardMap, plan.schemaVersion), ...(shardMap.lang === 'en' ? enQuoteIssues(extraRows, shardText) : [])];
             if (plan.pass === 'people' && plan.schemaVersion === '1.6') {

@@ -48,7 +48,7 @@ test('1.6 collect keeps rows over their word budget or sharing words with the bo
     const long = {text: Array(30).fill('green').join(' '), label: 'S', locator};
     const copied = {text: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen', label: 'S', locator};
     const reply = (id, people) => ({custom_id: id, result: {type: 'succeeded', message: {stop_reason: 'end_turn', usage: {input_tokens: 10, output_tokens: 10},
-        content: [{type: 'text', text: JSON.stringify({people})}]}}});
+        content: [{type: 'text', text: JSON.stringify({people, other: [{what: 'kept', label: 'S', locator}, {what: 'malformed', label: 'S', locator: 'en b2c7 p1'}]})}]}}});
     const results = [reply('a1v16-people', [{...person, looks: [long]}]), reply('b1v16-people', [{...person, looks: [copied]}])];
     const client = {messages: {batches: {retrieve: async () => ({processing_status: 'ended', request_counts: {succeeded: 2}}),
         results: async () => (async function* () { yield* results; })()}}};
@@ -58,6 +58,9 @@ test('1.6 collect keeps rows over their word budget or sharing words with the bo
     assert.ok(byId['a1v16-people'].issueCodes.includes('looks-length'));
     assert.ok(existsSync(join(plan.privateDir, 'a1v16_people.jsonl')));
     assert.match(readFileSync(join(plan.privateDir, 'a1v16_people.jsonl'), 'utf8'), /courier/);
+    const other = readFileSync(join(plan.privateDir, 'a1v16_people_other.jsonl'), 'utf8');
+    assert.match(other, /kept/);
+    assert.doesNotMatch(other, /malformed/);
     assert.equal(byId['b1v16-people'].status, 'ok');
     assert.ok(byId['b1v16-people'].issueCodes.includes('quote-guard'));
     assert.ok(existsSync(join(plan.privateDir, 'b1v16_people.jsonl')));
