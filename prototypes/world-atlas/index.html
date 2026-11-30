@@ -206,7 +206,7 @@ function controls(){const bar=el('nav');bar.className='atlas-tools';main.append(
 function finder(bar,records,open){
  const search=el('input'),choices=el('div');search.type='search';search.placeholder='Find a record';search.setAttribute('aria-label',search.placeholder);
  bar.append(search,choices);search.oninput=()=>{choices.replaceChildren();const q=search.value.trim().toLowerCase();if(!q)return;
-  const matches=records.filter(r=>(r.label+' '+r.id).toLowerCase().includes(q));for(const r of matches.slice(0,16))choices.append(button(r.label,()=>open(r)));
+  const matches=records.filter(r=>(r.label+' '+r.id+' '+(r.aliases||[]).join(' ')).toLowerCase().includes(q));for(const r of matches.slice(0,16))choices.append(button(r.label,()=>open(r)));
   if(!matches.length)choices.textContent='No matching records.';else if(matches.length>16)choices.append(el('small','Refine your search for more matches.'))};
 }
 function routeButtons(links, go) {
