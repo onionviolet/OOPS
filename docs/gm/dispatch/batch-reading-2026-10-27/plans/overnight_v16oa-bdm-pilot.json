@@ -1,0 +1,59 @@
+{
+ "name": "v16oa-bdm-pilot",
+ "approval": "Weibao 2026-11-29: \u201cWe can split and also use Codex batched readings too if need be\u201d; 2026-11-30 \u201cdo whats next\u201d with the OpenAI console showing $181.09 credit after the Anthropic account neared its limit. Schema 1.6 character descriptions on gpt-6-luna for the worlds the Claude budget cannot cover. Campaign ceiling $20.",
+ "ceilingUsd": 0.36,
+ "capTotal": 0.36,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm2_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm2-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm8_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm8-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm9_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm9-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm3_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm3-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm4_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm4-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm5_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm5-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm6_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm6-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/bdm7_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "bdm7-pilot-people-v16oa"
+    }
+   ]
+  }
+ ]
+}

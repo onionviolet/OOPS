@@ -1,0 +1,44 @@
+{
+ "name": "v16oa-mnl-pilot",
+ "approval": "Weibao 2026-11-29: \u201cWe can split and also use Codex batched readings too if need be\u201d; 2026-11-30 \u201cdo whats next\u201d with the OpenAI console showing $181.09 credit after the Anthropic account neared its limit. Schema 1.6 character descriptions on gpt-6-luna for the worlds the Claude budget cannot cover. Campaign ceiling $20.",
+ "ceilingUsd": 0.24,
+ "capTotal": 0.24,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl2_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl2-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl3_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl3-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl4_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl4-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl5_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl5-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl6_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl6-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/mnl1_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "mnl1-pilot-people-v16oa"
+    }
+   ]
+  }
+ ]
+}

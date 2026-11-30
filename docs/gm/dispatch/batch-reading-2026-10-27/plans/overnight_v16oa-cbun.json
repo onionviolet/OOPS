@@ -1,0 +1,90 @@
+{
+ "name": "v16oa-cbun",
+ "approval": "Weibao 2026-11-29: \u201cWe can split and also use Codex batched readings too if need be\u201d; 2026-11-30 \u201cdo whats next\u201d with the OpenAI console showing $181.09 credit after the Anthropic account neared its limit. Schema 1.6 character descriptions on gpt-6-luna for the worlds the Claude budget cannot cover. Campaign ceiling $20.",
+ "ceilingUsd": 4.68,
+ "capTotal": 4.68,
+ "steps": [
+  {
+   "name": "pilot",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun1_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun1-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun2_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun2-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun3_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun3-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun4_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun4-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun5_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun5-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun6_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun6-pilot-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun7_pilot_people_v16oa.json",
+     "cap": 0.04,
+     "label": "cbun7-pilot-people-v16oa"
+    }
+   ]
+  },
+  {
+   "name": "people",
+   "gate": "stop",
+   "labels": [
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun1_people_v16oa.json",
+     "cap": 0.69,
+     "label": "cbun1-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun2_people_v16oa.json",
+     "cap": 0.63,
+     "label": "cbun2-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun3_people_v16oa.json",
+     "cap": 0.63,
+     "label": "cbun3-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun4_people_v16oa.json",
+     "cap": 0.56,
+     "label": "cbun4-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun5_people_v16oa.json",
+     "cap": 0.63,
+     "label": "cbun5-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun6_people_v16oa.json",
+     "cap": 0.63,
+     "label": "cbun6-people-v16oa"
+    },
+    {
+     "plan": "docs/gm/dispatch/batch-reading-2026-10-27/plans/cbun7_people_v16oa.json",
+     "cap": 0.63,
+     "label": "cbun7-people-v16oa"
+    }
+   ]
+  }
+ ]
+}
