@@ -81,9 +81,10 @@ try {
         assert.match(tieHref, /^#world\/twi\/people\//);
         await shot('followed-tie');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+        const mapScale = await page.getByRole('status', {name: 'Map scale'}).innerText();
         const layout = await record.evaluate(node => ({recordWidth: Math.round(node.getBoundingClientRect().width), copyPx: getComputedStyle(node).fontSize}));
         assert.equal(overflow, false); assert.deepEqual(errors, []);
-        views.push({viewport: `${width}x${height}`, leadMs, minorMs, tieHref, horizontalOverflow: overflow, ...layout, pageErrors: errors.length});
+        views.push({viewport: `${width}x${height}`, leadMs, minorMs, tieHref, horizontalOverflow: overflow, mapScale, ...layout, pageErrors: errors.length});
         await page.close();
     }
     const counts = person => ({id: person.id, prominence: person.prominence, roles: person.roles?.length || 0,
