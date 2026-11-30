@@ -1,3 +1,41 @@
+# OOPS (Weibao's fork)
+
+My fork of [Yet Another Idle RPG](https://github.com/miktaew/yet-another-idle-rpg) by Miktaew. **It's a work in progress: balance is rough, some of it is only agent-tested, and the save format is still moving.**
+
+## Huh?
+
+YAIR is a browser idle RPG, and I liked it enough to want to see how far the idea stretches. I'm trying to make a text RPG where the setting isn't just a skin: each world has its own rules, economy and way to get stronger, and you can live as a nobody, a sidekick or the main character. Most of the code and a lot of the text come from AI tools working under my direction, and the README below says so too.
+
+## What's different in my fork
+
+- **Whole lives in book worlds.** You can start a life in Tingen (a Lord of the Mysteries setting) from the village and keep both lives going, each with its own progress. Klein and Harry Potter both have playable routes, built chapter by chapter.
+- **Standing that does something.** Finishing a village watch shift earns local reputation, which changes trade prices. Confiscated property really leaves your inventory, and jail time moves the clock.
+- **Growth.** Skills evolve in place, fuse and consolidate, and sleeping in the village hands out growth points you spend on them.
+- **Real combat extras.** Enemies get counter-traits, parries and counterattacks resolve in combat, and encounter strength and rewards scale with how dangerous the zone is.
+- **Idle travel you can replay.** Known routes are drawn from shared map positions, and an idle walk can be recorded and replayed.
+- **A World Atlas.** A separate dev tool that shows the places, rules and cheats in each world with their sources, and where each one is playable in the game. It also tracks my reading of the source books.
+- **A Mac app.** A Tauri build that can offer a new version and let you save and reload into it.
+
+The player-facing list is in [changelog.html](changelog.html), which also keeps the upstream history.
+
+## Run it
+
+1. `npm install`
+2. `npm run build`
+3. `npm run serve`, then open `http://127.0.0.1:8123` (needs Python 3)
+
+For the Atlas, run `node prototypes/world-atlas/serve.mjs` and open `http://127.0.0.1:4178/#workbench/handoffs`. For the Mac app (needs Rust), `npm run tauri:install`. More detail below.
+
+## Jank
+
+Content depth is uneven: Klein's route is far ahead of everything else. Back up your save with Export before updating. Current plans are in [PROJECT.md](PROJECT.md), and agents should start at [AGENTS.md](AGENTS.md).
+
+## License
+
+MIT, same as upstream. Miktaew's copyright stays in [LICENSE](LICENSE).
+
+---
+
 # OOPS
 
 **Optimistic Progression Simulator**. OOPS is the stylized name, with an extra O because we like it.
