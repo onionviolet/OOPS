@@ -650,8 +650,12 @@ export async function collect({client, batchId, plan, outDir, pollMs = 60000, sl
             const issues = [...lintExtra(extraRows, shardMap, plan.schemaVersion), ...(shardMap.lang === 'en' ? enQuoteIssues(extraRows, shardText) : [])];
             if (plan.pass === 'people' && plan.schemaVersion === '1.6') {
                 if (!Array.isArray(rows.people)) issues.push({code: 'people-array'});
-                if (issues.length) {
-                    const issueCodes = [...new Set(issues.map(i => i.code))];
+                // A field over its word budget or sharing a word run with the book is a warning: the row is kept and its
+                // code recorded, because the description is the point of the pass and the output stays private
+                // (Weibao 2026-11-29, "remove the quote guard"). Locator and shape issues still reject the shard.
+                const blocking = issues.filter(i => !/-length$/.test(i.code) && !['quote-guard', 'description-quote'].includes(i.code));
+                if (blocking.length) {
+                    const issueCodes = [...new Set(blocking.map(i => i.code))];
                     writeFileSync(marker, JSON.stringify({issueCodes}) + '\n');
                     summary.shards.push({id, status: 'lint', pass: plan.pass, lintIssues: issues.length, issueCodes});
                     summary.repair.push({id, why: 'lint'});

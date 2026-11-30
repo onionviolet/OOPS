@@ -208,19 +208,19 @@
    "id": "v16-twi",
    "capUsd": 0.3045,
    "measured": true,
-   "source": "driver final line 2026-11-29 (stopped at pilot: lint looks-length/traits-length)"
+   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
   },
   {
    "id": "v16-ph",
    "capUsd": 0.1571,
    "measured": true,
-   "source": "driver final line 2026-11-29 (stopped at pilot: lint looks-length/traits-length)"
+   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
   },
   {
    "id": "v16-thr",
    "capUsd": 0.0451,
    "measured": true,
-   "source": "driver final line 2026-11-29 (stopped at pilot: lint looks-length/traits-length)"
+   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
   }
  ]
 }

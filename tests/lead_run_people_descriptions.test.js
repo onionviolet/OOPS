@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shardSchema, systemText, lintExtra, enQuoteIssues} from '../scripts/lead_run/batch_lib.mjs';
+import {mkdtempSync, writeFileSync, existsSync, readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {shardSchema, systemText, lintExtra, enQuoteIssues, collect} from '../scripts/lead_run/batch_lib.mjs';
 import {parseShard} from '../scripts/lead_run/lint_lead_run.mjs';
 
 const shard = parseShard('=== Chapter 7 | book 2\np1: The courier waits.');
@@ -33,4 +36,29 @@ test('description lint checks per-field budgets, labels, scope and copied langua
         .some(issue => issue.code === 'description-quote'));
     assert.ok(enQuoteIssues({people: [{...person, looks: [{...look, text: copied}]}]}, copied).length);
     assert.deepEqual(lintExtra({people: [{}]}, shard, '1.5'), []);
+});
+
+test('1.6 collect keeps rows over their word budget or sharing words with the book, recording the codes', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'people16-'));
+    const text = '=== Chapter 7 | book 2\np1: one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.';
+    writeFileSync(join(dir, 'a.txt'), text);
+    writeFileSync(join(dir, 'b.txt'), text);
+    const plan = {label: 'p16', pass: 'people', schemaVersion: '1.6', world: 'test', privateDir: join(dir, 'p'), outDir: join(dir, 'o'),
+        shards: [{prefix: 'a1v16', shard: join(dir, 'a.txt'), base: '0001', chapters: '7-7'}, {prefix: 'b1v16', shard: join(dir, 'b.txt'), base: '0002', chapters: '7-7'}]};
+    const long = {text: Array(30).fill('green').join(' '), label: 'S', locator};
+    const copied = {text: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen', label: 'S', locator};
+    const reply = (id, people) => ({custom_id: id, result: {type: 'succeeded', message: {stop_reason: 'end_turn', usage: {input_tokens: 10, output_tokens: 10},
+        content: [{type: 'text', text: JSON.stringify({people})}]}}});
+    const results = [reply('a1v16-people', [{...person, looks: [long]}]), reply('b1v16-people', [{...person, looks: [copied]}])];
+    const client = {messages: {batches: {retrieve: async () => ({processing_status: 'ended', request_counts: {succeeded: 2}}),
+        results: async () => (async function* () { yield* results; })()}}};
+    const sum = await collect({client, batchId: 'b', plan, outDir: plan.outDir, sleep: async () => {}, runTools: false});
+    const byId = Object.fromEntries(sum.shards.map(s => [s.id, s]));
+    assert.equal(byId['a1v16-people'].status, 'ok');
+    assert.ok(byId['a1v16-people'].issueCodes.includes('looks-length'));
+    assert.ok(existsSync(join(plan.privateDir, 'a1v16_people.jsonl')));
+    assert.match(readFileSync(join(plan.privateDir, 'a1v16_people.jsonl'), 'utf8'), /courier/);
+    assert.equal(byId['b1v16-people'].status, 'ok');
+    assert.ok(byId['b1v16-people'].issueCodes.includes('quote-guard'));
+    assert.ok(existsSync(join(plan.privateDir, 'b1v16_people.jsonl')));
 });
