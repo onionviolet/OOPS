@@ -1,7 +1,7 @@
 {
  "ceilingUsd": 90,
- "reservedUsd": 43.3383,
- "unallocatedUsd": 46.6617,
+ "reservedUsd": 88.5216,
+ "unallocatedUsd": 1.4784,
  "approval": "Weibao 2026-11-27: \u201cYes, send out Using api, we need to use like 90$~ of claude api in like 10 days\u201d",
  "note": "Campaign ceiling is $90 of recorded spend plus reservations. Each reservation is its run file capTotal (true bound). Replace a finished run reservation with its measured spend (receipt-based) to free headroom for the next phase; do not raise the ceiling.",
  "reservations": [
@@ -206,21 +206,21 @@
   },
   {
    "id": "v16-twi",
-   "capUsd": 0.3045,
-   "measured": true,
-   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
+   "capUsd": 21.24,
+   "measured": false,
+   "source": "run file capTotal (true bound), relaunched 2026-11-29 after row-level repair; pilot spend so far is inside it; replace with the driver's final spent"
   },
   {
    "id": "v16-ph",
-   "capUsd": 0.1571,
-   "measured": true,
-   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
+   "capUsd": 20.55,
+   "measured": false,
+   "source": "run file capTotal (true bound), relaunched 2026-11-29 after row-level repair; pilot spend so far is inside it; replace with the driver's final spent"
   },
   {
    "id": "v16-thr",
-   "capUsd": 0.0451,
-   "measured": true,
-   "source": "driver final line 2026-11-29; pilots re-collected under the length-warning rule (26 of 39 ok, 9 quote-guard), held at pilot"
+   "capUsd": 3.9,
+   "measured": false,
+   "source": "run file capTotal (true bound), relaunched 2026-11-29 after row-level repair; pilot spend so far is inside it; replace with the driver's final spent"
   }
  ]
 }

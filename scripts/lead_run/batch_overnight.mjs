@@ -37,7 +37,8 @@ export function stopCheck(results, {pooled = false} = {}) {
         const gradeC = graded.filter(s => s.grade === 'C' && !repairable(s)).length, lowName = graded.filter(s => s.nameAccuracy < 0.9).length;
         if (!pooled && shards.length && (gradeC + failed) / shards.length > 0.2) reasons.push(`${label}: ${gradeC} grade C and ${failed} failed of ${shards.length}`);
         if (lowName) reasons.push(`${label}: ${lowName} shard(s) with name accuracy under 0.9`);
-        if (estimate && summary.usd > 2 * estimate) reasons.push(`${label}: measured $${summary.usd} over 2x the estimate $${estimate}`);
+        // Under ten cents a single long shard can double its estimate without telling anything about the run; the cap still bounds spend.
+        if (estimate && summary.usd > 2 * estimate && summary.usd >= 0.1) reasons.push(`${label}: measured $${summary.usd} over 2x the estimate $${estimate}`);
     }
     return reasons;
 }

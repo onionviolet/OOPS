@@ -149,7 +149,9 @@ const PEOPLE_TEXT_16 = 'Include every named person, including minor, one-scene a
     'Give each observation its own paragraph locator and S (stated or directly shown) or I (inferred) label. ' +
     'Use empty arrays when silent. Give role in one line when supported, otherwise omit it. ' +
     'Set prominence in this shard to lead, recurring, minor or mention. A bare name can be a mention with no looks or traits. ' +
-    'Paraphrase only, never quote 15 consecutive source words. Keep each descriptive field to at most 25 words total.';
+    'Paraphrase only, never quote 15 consecutive source words. Keep each descriptive field to at most 25 words total. ' +
+    'Omit role rather than writing an empty string. Every locator cites a paragraph inside this shard. ' +
+    `A reacts class and responseClass is one of ${ACTION_CLASSES.join(', ')}. Return one JSON object and nothing after it.`;
 const SERVICE_14 = obj({...SERVICE.properties, kind: {type: 'string', enum: PRICE_KINDS}, priceStated: {type: 'string', enum: STATED},
     amount: num, unit: str, per: str, priceId: str}, SERVICE.required.filter(k => k !== 'price'));
 const EXTRA_SCHEMA_14 = {rules: () => obj({rules: arr(RULE_14), other: arr(OTHER)}, ['rules', 'other']), people: () => obj({people: arr(PERSON_14), other: arr(OTHER)}, ['people', 'other']),
@@ -490,7 +492,14 @@ export function parseMessage(message) {
     }
     if (message.stop_reason === 'refusal') return {error: 'refusal'};
     const text = (message.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-    try { return {rows: normalize(JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')))}; } catch { return {error: 'json-parse'}; }
+    const body = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+    try { return {rows: normalize(JSON.parse(body))}; } catch {}
+    // A complete object followed by a few stray closing brackets (twi14 pilot, 2026-11-29) is kept; anything else is a parse failure.
+    for (let cut = 1; cut <= 4 && cut < body.length; cut++) {
+        if (!/^[\]}\s]+$/.test(body.slice(-cut))) break;
+        try { return {rows: normalize(JSON.parse(body.slice(0, -cut)))}; } catch {}
+    }
+    return {error: 'json-parse'};
 }
 
 export function usageUsd(u = {}, model = MODEL) {
@@ -553,6 +562,39 @@ export function candidateCoverage(candidates, census) {
     const zh = census.map(r => String(r.zh || '')).filter(Boolean);
     const missed = candidates.filter(c => !locs.has(c.locator) && !zh.some(z => z.includes(c.value) || c.value.includes(z)));
     return {candidates: candidates.length, uncovered: missed.length, rate: candidates.length ? Number((1 - missed.length / candidates.length).toFixed(3)) : null, uncoveredLocators: missed.slice(0, 20).map(c => c.locator)};
+}
+
+/**
+ * Schema 1.6 people rows, repaired row by row so one bad entry does not cost the shard: an empty role is omitted, an unknown
+ * reacts class becomes `other`, and an entry (or a person whose own label or locator is bad) that still fails lint is dropped.
+ */
+export function sanitizePeople16(people, shardMap) {
+    let dropped = 0;
+    const bad = (n, desc) => {
+        if (desc) { const loc = parseLocator(n?.locator); if (typeof n?.text !== 'string' || !n.text.trim() || !['S', 'I'].includes(n.label) || !loc || loc.lang !== shardMap.lang || loc.book !== shardMap.book || !shardMap.has(loc.key)) return true; }
+        return lintExtra({x: [n]}, shardMap, '1.5').length > 0;
+    };
+    const out = [];
+    for (const raw of people) {
+        if (!raw || typeof raw !== 'object') { dropped++; continue; }
+        const person = {...raw};
+        if (typeof person.role === 'string' && !person.role.trim()) delete person.role;
+        if (!PROMINENCE.includes(person.prominence)) { dropped++; continue; }
+        const own = Object.fromEntries(Object.entries(person).filter(([, v]) => !Array.isArray(v)));
+        if (bad(own, false)) { dropped++; continue; }
+        for (const [k, v] of Object.entries(person)) {
+            if (!Array.isArray(v) || k === 'aliases') continue;
+            person[k] = v.flatMap(e => {
+                if (!e || typeof e !== 'object') return [e];
+                const fixed = {...e};
+                for (const c of ['class', 'responseClass']) if (c in fixed && 'response' in fixed && !ACTION_CLASSES.includes(fixed[c])) fixed[c] = 'other';
+                if (bad(fixed, k === 'looks' || k === 'traits')) { dropped++; return []; }
+                return [fixed];
+            });
+        }
+        out.push(person);
+    }
+    return {people: out, dropped};
 }
 
 /** Labels and locators of an extra-pass row set: every `label` must be S, I or U and every `locator` a paragraph inside the shard. */
@@ -646,6 +688,7 @@ export async function collect({client, batchId, plan, outDir, pollMs = 60000, sl
         let rows = parsed.rows;
         if (EXTRA_PASSES[plan.pass]) {
             // Passes 3-5 write their own files; no migrate, no audit grade, no repair (a bad row set is re-read after the consumer probe).
+            if (plan.pass === 'people' && plan.schemaVersion === '1.6' && Array.isArray(rows.people)) rows = {...rows, people: sanitizePeople16(rows.people, shardMap).people};
             const keys = EXTRA_PASSES[plan.pass], extraRows = Object.fromEntries(keys.map(k => [k, rows[k] || []]));
             const issues = [...lintExtra(extraRows, shardMap, plan.schemaVersion), ...(shardMap.lang === 'en' ? enQuoteIssues(extraRows, shardText) : [])];
             if (plan.pass === 'people' && plan.schemaVersion === '1.6') {

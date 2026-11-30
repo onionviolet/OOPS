@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {shardSchema, systemText, lintExtra, enQuoteIssues, collect} from '../scripts/lead_run/batch_lib.mjs';
+import {shardSchema, systemText, lintExtra, enQuoteIssues, collect, sanitizePeople16, parseMessage} from '../scripts/lead_run/batch_lib.mjs';
 import {parseShard} from '../scripts/lead_run/lint_lead_run.mjs';
 
 const shard = parseShard('=== Chapter 7 | book 2\np1: The courier waits.');
@@ -61,4 +61,22 @@ test('1.6 collect keeps rows over their word budget or sharing words with the bo
     assert.equal(byId['b1v16-people'].status, 'ok');
     assert.ok(byId['b1v16-people'].issueCodes.includes('quote-guard'));
     assert.ok(existsSync(join(plan.privateDir, 'b1v16_people.jsonl')));
+});
+
+test('1.6 people rows are repaired row by row instead of costing the shard', () => {
+    const reacts = [{to: 'a knock', response: 'opens the door', class: 'play', label: 'S', locator}, {to: 'rain', response: 'waits', class: 'rest', label: 'S', locator: 'en b2 c9 p1'}];
+    const rows = [{...person, role: '', reacts}, {...person, id: 'ghost', prominence: 'unknown'}, {...person, id: 'far', looks: [look, {...look, locator: 'en b2 c8 p1'}]}];
+    const {people, dropped} = sanitizePeople16(rows, shard);
+    assert.deepEqual(people.map(p => p.id), ['courier', 'far']);
+    assert.equal(people[0].role, undefined);
+    assert.deepEqual(people[0].reacts.map(r => r.class), ['other']);
+    assert.equal(people[1].looks.length, 1);
+    assert.equal(dropped, 3);
+    assert.deepEqual(lintExtra({people}, shard, '1.6').map(i => i.code), []);
+});
+
+test('a reply with stray closing brackets after a complete object still parses', () => {
+    const msg = text => ({stop_reason: 'end_turn', content: [{type: 'text', text}]});
+    assert.equal(parseMessage(msg('{"people":[]}}')).rows.people.length, 0);
+    assert.equal(parseMessage(msg('{"people":[]} and more')).error, 'json-parse');
 });

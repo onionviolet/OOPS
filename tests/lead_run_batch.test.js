@@ -308,18 +308,20 @@ test('a cut-off reply keeps its complete rows and drops a runaway row and the cu
 });
 
 
-test('1.6 people collection leaves an invalid description pending and accepts its corrected reread', async () => {
+test('1.6 people collection drops an invalid description, leaves a shapeless reply pending and accepts its reread', async () => {
     const {plan} = fixture();
     plan.pass = 'people';
     plan.schemaVersion = '1.6';
     const person = {id: 'test.person.runner', looks: [], traits: [], prominence: 'mention'};
-    const read = async row => collect({client: mockClient([ok('z1-people', {people: [row], other: []})]),
+    const read = async people => collect({client: mockClient([ok('z1-people', {people, other: []})]),
         batchId: 'b', plan, outDir: plan.outDir, runTools: false});
-    const bad = await read({...person, traits: [{label: 'U'}]});
+    const dropped = await read([{...person, traits: [{label: 'U'}]}]);
+    assert.equal(dropped.shards[0].status, 'ok');
+    assert.ok(readFileSync(join(plan.privateDir, 'z1_people.jsonl'), 'utf8').includes('"traits":[]'));
+    const bad = await read('none');
     assert.equal(bad.shards[0].status, 'lint');
     assert.ok(existsSync(join(plan.privateDir, 'z1_people.partial')));
-    assert.ok(!existsSync(join(plan.privateDir, 'z1_people.jsonl')));
-    assert.equal((await read(person)).shards[0].status, 'ok');
+    assert.equal((await read([person])).shards[0].status, 'ok');
     assert.ok(!existsSync(join(plan.privateDir, 'z1_people.partial')));
     assert.ok(existsSync(join(plan.privateDir, 'z1_people.jsonl')));
 });

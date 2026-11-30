@@ -60,7 +60,9 @@ test('a submitted label with a receipt is collected, not resubmitted (restart af
 
 test('stop rules: grade C share, name accuracy and cost over 2x; extra passes count failures only', () => {
     assert.equal(stopCheck([{label: 'x', summary: {usd: 0.01, shards: [{status: 'ok', grade: 'B', nameAccuracy: 0.8}]}, estimate: 0.01}]).length, 1);
-    assert.equal(stopCheck([{label: 'x', summary: {usd: 0.05, shards: [{status: 'ok', grade: 'B', nameAccuracy: 1}]}, estimate: 0.01}]).length, 1);
+    assert.equal(stopCheck([{label: 'x', summary: {usd: 0.5, shards: [{status: 'ok', grade: 'B', nameAccuracy: 1}]}, estimate: 0.1}]).length, 1);
+    // A single shard of pennies doubling its estimate does not stop the run; the cap still bounds it.
+    assert.equal(stopCheck([{label: 'x', summary: {usd: 0.05, shards: [{status: 'ok', grade: 'B', nameAccuracy: 1}]}, estimate: 0.01}]).length, 0);
     assert.equal(stopCheck([{label: 'r', summary: {usd: 0.01, shards: [{status: 'ok'}, {status: 'ok'}]}, estimate: 0.01}]).length, 0);
     assert.equal(stopCheck([{label: 'r', summary: {usd: 0.01, shards: [{status: 'max_tokens'}, {status: 'ok'}]}, estimate: 0.01}]).length, 1);
     // One lint row with full name accuracy is repairable, not a stop; two lint rows still count.
