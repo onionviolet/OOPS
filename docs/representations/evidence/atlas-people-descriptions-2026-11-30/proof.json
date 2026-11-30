@@ -1,6 +1,6 @@
 {
   "scope": "agent-verified, not human-reviewed. Normal Atlas entry on a fresh local origin; real private v16 rows; screenshots kept in gitignored work/",
-  "commit": "a4774a0d0",
+  "commit": "80eab9102",
   "twiDigest": {
     "bytes": 31300730,
     "sha256": "ca12339378f5c1ad07a8996ef15a6fcb0a7a947c8f77fb41f4ecab268003b1b6"
@@ -31,19 +31,19 @@
       }
     },
     "hwfwm": {
-      "people": 84,
-      "described": 84,
+      "people": 1279,
+      "described": 1279,
       "peopleV16": {
-        "slices": 12,
-        "partialSkipped": 1
+        "slices": 519,
+        "partialSkipped": 5
       }
     },
     "rg": {
-      "people": 32,
-      "described": 32,
+      "people": 565,
+      "described": 565,
       "peopleV16": {
-        "slices": 5,
-        "partialSkipped": 1
+        "slices": 367,
+        "partialSkipped": 3
       }
     }
   },
@@ -74,8 +74,8 @@
   "views": [
     {
       "viewport": "1920x1080",
-      "leadMs": 128,
-      "minorMs": 131,
+      "leadMs": 186,
+      "minorMs": 162,
       "tieHref": "#world/twi/people/twi.person.laken-godart",
       "horizontalOverflow": false,
       "mapScale": "66%",
@@ -85,8 +85,8 @@
     },
     {
       "viewport": "1280x800",
-      "leadMs": 137,
-      "minorMs": 133,
+      "leadMs": 181,
+      "minorMs": 167,
       "tieHref": "#world/twi/people/twi.person.laken-godart",
       "horizontalOverflow": false,
       "mapScale": "44%",
