@@ -27,6 +27,23 @@ export function orphanReaderSlices(book,books,names,prepared=[]) {
     const present=new Set(prepared.map(shard=>shard.prefix));
     return observedRegistrySlices(book,books,names).filter(slice=>!present.has(slice.prefix));
 }
+/** Schema 1.6 people passes write `<chapter stem>v16_people.jsonl` beside the older passes.
+ * Keyed by the chapter stem, so they fold into the same slice. A `.partial` marker is reported, never folded. */
+export function peopleV16Slices(book,books,names) {
+    if(typeof book.dir!=='string'||typeof book.world!=='string')return new Map();
+    const owners=(books||[book]).filter(candidate=>candidate.key===book.key&&typeof candidate.dir==='string'&&readerDirectory(candidate)===readerDirectory(book));
+    if(owners.length!==1||owners[0].world!==book.world)return new Map();
+    const pattern=new RegExp(`^(${escapeRe(book.key)}c(\\d{3,}))v16_people(?:\\.jsonl|\\.partial)$`);
+    const slices=new Map(),files=new Set(names);
+    for(const name of [...names].sort()) {
+        const match=pattern.exec(name);
+        if(!match||slices.has(match[1]))continue;
+        const stem=match[1]+'v16_people';
+        slices.set(match[1],{prefix:match[1],firstChapter:Number(match[2]),partial:files.has(stem+'.partial'),
+            people:files.has(stem+'.jsonl')?stem+'.jsonl':null});
+    }
+    return slices;
+}
 /** Ownership boundary for aggregate unindexed variants. Never return their filenames. */
 export function ownsRegistryOutputName(book,name) {
     return new RegExp(`^${escapeRe(book.key)}c\\d{3,}(?:[A-Za-z][A-Za-z0-9]*)?_[a-z_]+\\.jsonl$`).test(name);

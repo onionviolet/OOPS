@@ -53,3 +53,19 @@ test('isolated-world builder preserves digest bytes, identities and privacy vers
     assert.deepEqual(readFindings({registry,world:'two'}),expected.filter(d=>d.world==='two'));
     assert.doesNotMatch(JSON.stringify(expected),/EARLY HIDDEN|PRIVATE LATE/,'later private identity stays hidden across the complete world');
 });
+
+test('a clean 1.6 people pass replaces the older pass of its slice, and a partial marker keeps it out',t=>{
+    const dir=workspace(t),book={key:'x',world:'one',dir:pathToFileURL(dir).href,source:join(dir,'absent.epub')};
+    const write=(name,rows)=>writeFileSync(join(dir,name),rows.map(row=>JSON.stringify(row)).join('\n')+'\n');
+    const row=(id,look)=>({id,label:'S',locator:'en b1 c1 p1',prominence:'minor',looks:[{text:look,label:'S',locator:'en b1 c1 p1'}]});
+    write('xc001_people.jsonl',[row('one.person.old','Older look')]);
+    write('xc001v16_people.jsonl',[row('one.person.new','Newer look')]);
+    write('xc003v16_people.jsonl',[row('one.person.cut','Salvaged look')]);
+    writeFileSync(join(dir,'xc003v16_people.partial'),'');
+    const registry=join(dir,'registry.json');writeFileSync(registry,JSON.stringify({books:[book]}));
+    const [digest]=readFindings({registry});
+    assert.deepEqual(digest.entities.map(row=>row.id),['one.person.new']);
+    assert.equal(digest.entities[0].looks[0].text,'Newer look');
+    assert.deepEqual(digest.peopleV16,{slices:1,partialSkipped:0});
+    assert.equal(digest.orphanInputs.some(row=>row.source==='schema-1.6'),true);
+});

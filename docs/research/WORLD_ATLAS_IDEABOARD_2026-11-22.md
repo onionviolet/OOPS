@@ -91,6 +91,10 @@ Weibao made this a continuing development goal on [2026-11-24](../gm/USER_VISION
 
 People, Places, Creatures, Items, Powers, Groups and Scenes have browsable records and a shared desktop check. The implementation pass is verified. The collected corpus still needs a snapshot built with its private reader folders. This goal concerns the atlas and follows the existing gameplay build order.
 
+### Character descriptions, 2026-11-30
+
+Open a read world, then **People**, and search by name or alias. A person the schema 1.6 people pass described shows the largest part they played in any reading slice with the slice counts, then role, looks and traits with their S (shown) or I (inference) label and source locators, then ties gathered per other person. Following a tie stays in People. Names come from reader IDs until a census names them. Group, god and creature rows in that pass do not become people. A slice with a clean 1.6 file uses it in place of the older people pass; a partial one is skipped. The pass's `other` rows are not folded yet. Rebuild with `node prototypes/world-atlas/build.mjs` where the private reader folders are (`ATLAS_READER_ROOT` names that checkout from another one). [Desktop proof](../representations/evidence/atlas-people-descriptions-2026-11-30/proof.json)
+
 ### Systems encyclopedia, 2026-11-27
 
 Open **Systems** for the 12 shared mechanisms, six evolution policies, system voice and what the system reveals. The adopted snapshot joins census paraphrases, reader record identifiers, chapter references and the existing OOPS play receipts. Find indexes the articles and comparison cells. World rules opens the same catalogue filtered to that world. Background-only rows remain marked in the comparisons.

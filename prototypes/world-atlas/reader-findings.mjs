@@ -12,14 +12,14 @@ import {execFileSync} from 'node:child_process';
 import {bookShards} from '../../scripts/lead_run/make_book_plans.mjs';
 import {parseLocator} from '../../scripts/lead_run/world_profiles.mjs';
 import {chosenFile, readerDirectory, REGISTRY} from './library-reading.mjs';
-import {mergePersonReaderDetails} from './people-details.mjs';
+import {mergePersonReaderDetails, personDescription} from './people-details.mjs';
 import {coverageFor} from './mechanics.mjs';
 import {lifeIdentity, mergeLifeSources, projectLifeRow, publicLifeRow} from './texture-life.mjs';
 import {createHash} from 'node:crypto';
 import {mergePlaceDetails} from './place-details.mjs';
 import {mergeCensusDetails} from './census-details.mjs';
 import {proposalSafety, projectReaderFill, projectReaderNote, mergeReaderFill} from './reader-proposals.mjs';
-import {legacyReaderSlices,orphanReaderSlices} from './reader-slices.mjs';
+import {legacyReaderSlices,orphanReaderSlices,peopleV16Slices} from './reader-slices.mjs';
 import {selectCollectedOutput} from './batch-output-index.mjs';
 import {acquisitionDetails, appendEvidence, resetDetails, sourceEvidence} from './rule-details.mjs';
 
@@ -92,6 +92,10 @@ export function itemRef(world, v) {
 // Some census rows put the evidence letter (S shown, T told, I inferred) in `label`; that is not a name.
 const realLabel = l => l && !/^[STIP]$/.test(String(l).trim()) ? l : null;
 const identified = row => typeof row?.id === 'string' && row.id.trim().length > 0;
+// The 1.6 people pass also describes groups, gods and creatures; their ids say so and they are not people.
+const NOT_A_PERSON = /^[^.]+\.(?:organi[sz]ation|org|deity|creature|group|place|item)[.~]/;
+const personRow = row => identified(row) && !NOT_A_PERSON.test(row.id);
+const nameFromId = id => id.split(/[.~]/).at(-1).split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 const labelFromId = id => id.split(/[.~]/).at(-1).replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 
 // Pure fold over rows already read, so a test can check deduplication without files.
@@ -112,7 +116,7 @@ export function digestWorld({world, shards, makingFill = []}) {
             if (kind === 'creatures') creatureIds.add(r.id);
             if (kind === 'items') itemIds.add(r.id);
         }
-        for (const r of s.people || []) if (identified(r) && publicLifeRow(r) && !withheld.has(r.id)) personIds.add(r.id);
+        for (const r of s.people || []) if (personRow(r) && publicLifeRow(r) && !withheld.has(r.id)) personIds.add(r.id);
         for (const r of s.rules || []) if (identified(r)) {
             if (!publicLifeRow(r) || withheld.has(r.id)) sealedRules.add(r.id);
             if (isPower(r) && !withheld.has(r.id)) powerIds.add(r.id);
@@ -227,7 +231,7 @@ export function digestWorld({world, shards, makingFill = []}) {
         }
         // People pass: routines, ties and what each person knows, folded per person id.
         for (const r of s.people || []) {
-            if (!identified(r) || !publicLifeRow(r) || withheld.has(r.id) || hiddenPeople.has(r.id)) continue;
+            if (!personRow(r) || !publicLifeRow(r) || withheld.has(r.id) || hiddenPeople.has(r.id)) continue;
             counts.ties.rows++;
             counts.people.rows++;
             const p = people.get(r.id) || people.set(r.id, {routine: [], relations: new Map(), knows: 0, first: r.locator || null, shards: []}).get(r.id);
@@ -352,11 +356,13 @@ export function digestWorld({world, shards, makingFill = []}) {
         r.filled = true;
     }
     for (const [id, p] of people) {
-        const e = entities.get(id) ?? {id, label: labelFromId(id), kind: 'person', col: 'people', first: p.first,
+        const e = entities.get(id) ?? {id, label: p.prominence ? nameFromId(id) : labelFromId(id), kind: 'person', col: 'people', first: p.first,
             aliases: [], places: [], lead: false, shards: []};
         if (e.col !== 'people') continue;
         for (const prefix of p.shards) if (!e.shards.includes(prefix)) e.shards.push(prefix);
-        entities.set(id, Object.assign(e, {routine: p.routine, relations: [...p.relations.values()], knows: p.knows, wants: p.wants, reacts: p.reacts}));
+        for (const alias of p.aliases || []) if (!e.aliases.includes(alias)) e.aliases.push(alias);
+        const description = personDescription(p);
+        entities.set(id, Object.assign(e, {routine: p.routine, relations: [...p.relations.values()], knows: p.knows, wants: p.wants, reacts: p.reacts, ...description}));
     }
     for (const [id, {placeShards, ...p}] of places) {
         const e = entities.get(id) ?? {id, label: labelFromId(id), kind: 'place', col: 'places', first: p.placeLocator,
@@ -448,6 +454,10 @@ export function readFindings({registry = join(root, REGISTRY), onRules = null, w
             for (const slice of legacy.slices) {shards.push(slice); w.extra++;}
         }
         shards.push(...orphans);
+        const v16=peopleV16Slices(book,books,names);
+        const present=new Set(shards.map(s=>s.prefix));
+        for(const slice of [...v16.values()].sort((a,b)=>a.firstChapter-b.firstChapter))
+            if(!present.has(slice.prefix)&&slice.people&&!slice.partial)shards.push({prefix:slice.prefix,chapters:null,scope:'orphan',extra:true});
         for (const s of shards) {
             if(s.family==='graded-stage'&&!s.admitted)continue;
             const restricted=s.scope==='orphan'||s.family==='graded-stage';
@@ -476,7 +486,18 @@ export function readFindings({registry = join(root, REGISTRY), onRules = null, w
             if (onRules && rules.length) onRules(book.world, s.prefix, rules);
             const texture = {services: rows('texture', 'services'), customs: rows('texture', 'customs'), news: rows('texture', 'news')};
             const scenes = rows('scenes');
-            const people = rows('people', 'people'), places = rows('texture', 'places');
+            // A clean 1.6 people pass replaces the older people pass of the same slice, so nothing counts twice.
+            const newer = v16.get(s.prefix), useNewer = newer?.people && !newer.partial;
+            if (newer?.partial) w.peopleV16Partial = (w.peopleV16Partial || 0) + 1;
+            const newerRows = () => {
+                const path = join(dir, newer.people);
+                if (restricted) admitted.push({key: book.key, prefix: s.prefix, pass: 'people', kind: 'people', source: 'schema-1.6',
+                    contentHash: 'sha256:' + createHash('sha256').update(readFileSync(path)).digest('hex')});
+                return readRows(path).filter(row => row && typeof row === 'object' && !Array.isArray(row));
+            };
+            if (useNewer) w.peopleV16 = (w.peopleV16 || 0) + 1;
+            const people = useNewer ? newerRows() : rows('people', 'people'), places = rows('texture', 'places');
+            // The 1.6 "other" rows (`v16_people_other`) are not folded here; the older people "other" rows are unchanged.
             const other = {rules: rows('rules', 'other'), people: rows('people', 'other'), texture: rows('texture', 'other')};
             const fillFile = [`${s.prefix}m_fills.jsonl`, `${s.prefix}_fills.jsonl`, `${s.prefix}L_fills.jsonl`].find(f => files.has(f));
             const fills = restricted?rows('scenes','fills'):fillFile ? readRows(join(dir, fillFile)) : [];
@@ -493,6 +514,7 @@ export function readFindings({registry = join(root, REGISTRY), onRules = null, w
     const digests = [...worlds].map(([world, w]) => ({...digestWorld({world, shards: w.shards, makingFill: readMakingFill(world)}), keys: w.keys, planned: w.planned, registryRead: w.registryRead, extraSlices: w.shards.length - w.registryRead-(w.orphanRead||0),orphanSlices:w.orphanRead||0,
         ...(w.orphanInputs?.length?{orphanInputs:w.orphanInputs}:{}),
         ...(w.legacyInputs?.length?{legacyInputs:w.legacyInputs}:{}),
+        ...(w.peopleV16||w.peopleV16Partial?{peopleV16:{slices:w.peopleV16||0,partialSkipped:w.peopleV16Partial||0}}:{}),
         ...(w.legacyAmbiguities?.length ? {legacyAmbiguities: w.legacyAmbiguities} : {})}));
     const covered = digests.flatMap(d => [...d.rules.filter(r => isPower(r) || r.col === 'order'), ...d.entities.filter(e => e.col === 'groups')]);
     // Unqualified ids such as a spell's short name can collide across books.

@@ -2,7 +2,7 @@
 // family), a world's Things (census entities, abilities, laws, services), and its Making tree (inputs → working →
 // products, from reader rules or the game's recipe book). Read-only; digests come from /readers/<world>.
 import {boxCanvas, element as el} from '/canvas.mjs';
-import {personReaderDetailSections, peopleEvidenceLabel} from '/people-detail-views.mjs';
+import {personReaderDetailSections, personDescriptionSections, personTieSection, peakProminence, limitedList, peopleEvidenceLabel, PROMINENCE_LABEL} from '/people-detail-views.mjs';
 import {worldTitle} from '/library-views.mjs';
 import {appendPlaceDetails} from './place-details-view.mjs';
 import {lifePage, lifePrice, publicLifeRow} from './texture-life.mjs';
@@ -674,9 +674,10 @@ function inspectReaderCreature(side, creature, digest, worldId, library, names) 
     record.append(evidence); side.append(record);
 }
 
-function sourceRecordSection(title, rows, empty) {
+function sourceRecordSection(title, rows, empty, limit) {
     const group = el('section'); group.append(el('h3', title));
-    if (rows.length) {
+    if (rows.length > limit) group.append(...limitedList(rows, {el, limit}));
+    else if (rows.length) {
         const ul = el('ul');
         for (const content of rows) {const li = el('li'); li.append(...content); ul.append(li);}
         group.append(ul);
@@ -828,20 +829,27 @@ function inspectReaderPerson(side, person, digest, worldId, data, names) {
     const status = [cast ? 'In the cast pack.' : registered ? 'Registered person.' : null,
         actions.size ? `${actions.size} bound ${actions.size === 1 ? 'interaction' : 'interactions'}.` : null,
         cast?.meetings?.some(r => r.kind === 'schedule') ? 'Game schedule recorded.' : 'In-play whereabouts unverified here.'];
+    const described = !!peakProminence(person);
+    // A described person can carry thousands of rows, so every list opens short.
+    const limit = described ? 6 : undefined;
+    const listed = (title, rows, empty) => sourceRecordSection(title, rows, empty, limit);
     const record = el('section', null, 'reader-person-record making-item-record');
     record.append(el('h2', person.label));
     if (person.aliases?.length) record.append(el('p', 'Also called ' + person.aliases.join(', ')));
-    record.append(sourceRecordSection('Who they are', (person.facts || []).map(f => [f.what, ...annotate([f.label === 'S' ? 'Shown' : 'Stated', f.locator])]),
-        cast ? 'Named in the cast pack.' : 'No sourced description linked yet.'));
-    record.append(sourceRecordSection('What they do', [
+    record.append(...personDescriptionSections(person, {el}));
+    if (described) record.append(personTieSection(person, {el, matched: id => names.has(id),
+        link: id => sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label)}));
+    record.append(listed('Who they are', (person.facts || []).map(f => [f.what, ...annotate([f.label === 'S' ? 'Shown' : 'Stated', f.locator])]),
+        cast ? 'Named in the cast pack.' : described ? 'No other sourced facts linked yet.' : 'No sourced description linked yet.'));
+    record.append(listed('What they do', [
         ...activities.map(text => [text]),
         ...digest.rules.filter(r => r.people?.some(id => ids.has(id))).map(r => [r.col === 'making' ? r.name : sourceLink(worldId, 'things', r.id, r.name),
             ...annotate(['Rule mentions them', r.locator])]),
         ...[...actions.values()].map(label => [label, el('small', 'Bound interaction in OOPS')]),
     ], 'No activities linked yet.'));
-    record.append(sourceRecordSection('Where and when', [...routines, ...castSlots, ...sightings], 'No place or time linked yet.'));
-    record.append(sourceRecordSection('Ties', ties, 'No relationships linked yet.'));
-    record.append(...personReaderDetailSections(person, {el, section: sourceRecordSection, link, matched: id => names.has(id)}));
+    record.append(listed('Where and when', [...routines, ...castSlots, ...sightings], 'No place or time linked yet.'));
+    if (!described) record.append(sourceRecordSection('Ties', ties, 'No relationships linked yet.'));
+    record.append(...personReaderDetailSections(person, {el, section: listed, link, matched: id => names.has(id)}));
     const castScenes = cast ? packPlaces.flatMap(p => (p.scenes || []).filter(s => s.actor === cast.id && ['beat', 'anchor'].includes(s.kind))
         .map(s => [placeLink(p.id), ...annotate(['Cast scene', s.locator, s.day != null ? `Day ${s.day}` : null])])) : [];
     const linked = sourceRecordSection('Linked scenes', [...scenes.slice(0, 8).map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id),
@@ -1186,9 +1194,9 @@ export async function thingsView(shared) {
             if(!matches.length)found.textContent='No matching places or linked actions.';
             else if(matches.length>16)found.append(el('small','Refine your search for more matches.'));
         };
-    }else finder(bar, rows, e => again({focus: e.id}));
+    }else finder(bar, rows.map(e => peakProminence(e) ? {...e, label: `${e.label} · ${PROMINENCE_LABEL[peakProminence(e)]}`} : e), e => again({focus: e.id}));
     const craftMark = {key: 'craft', icon: 'construction', label: 'Used or made in a working'}, leadMark = {key: 'lead', icon: 'person', label: 'The lead meets it'};
-    const nodes = grid(pick.slice(0, MAX).map(e => ({id: e.id, label: e.nativeBindingOnly?e.label:`${e.label} · ${e.seen}`, w: 200, h: 50, group: e.nativeBindingOnly?'unplaced':e.lead ? 'reached' : 'registered',
+    const nodes = grid(pick.slice(0, MAX).map(e => ({id: e.id, label: e.nativeBindingOnly?e.label:peakProminence(e)?`${e.label} · ${PROMINENCE_LABEL[peakProminence(e)]}`:`${e.label} · ${e.seen}`, w: 200, h: 50, group: e.nativeBindingOnly?'unplaced':e.lead ? 'reached' : 'registered',
         marks: [uses.has(e.id) && craftMark, e.lead && leadMark].filter(Boolean)})), 6);
     boxCanvas({parent: main, title: worldTitle(worldId) + ' · ' + TAB_LABEL[tab], nodes, edges: [], kind: 'library', initial: byId.has(focus) ? focus : undefined, close: closeCanvas,
         captions: rows.length > MAX ? [{label: `${rows.length - MAX} more · search to reach them`, x: 0, y: -40}] : [],
