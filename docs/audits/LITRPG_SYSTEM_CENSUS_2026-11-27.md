@@ -677,7 +677,7 @@ A reader independently reviewed 40 record-to-mechanism assignments against their
 <!-- generated: reading census -->
 ## Campaign rules by world and mechanism
 
-Counts use canonical completed rules files. Each admitted record needs a shown or told evidence label, a chapter locator and an explicit relation in one field. Repeated IDs at the same locator count once within a world and mechanism. One record can support several mechanisms. A zero means the classifier found no qualifying claim. Facet columns count distinct located subrecords with their own shown or told label. Background and secondary material contribute zero.
+Counts use canonical completed rules files. Each admitted record needs a shown or told evidence label, a chapter locator and an explicit relation in one field. Repeated IDs at the same locator count once within a world and mechanism. One record can support several mechanisms. A zero means the classifier found no qualifying claim. Facet columns count distinct located subrecords with their own shown or told label. Background and secondary material contribute zero. The Cyberpunk and Shadowrun rows are tabletop rulebooks located by PDF page. A row without a full book, page and paragraph locator counts as raw and stays unlocated.
 
 | World | Raw rows | Distinct located records | Classified records | Acquisition | Enforcement | Reset |
 |---|---:|---:|---:|---:|---:|---:|
@@ -695,6 +695,21 @@ Counts use canonical completed rules files. Each admitted record needs a shown o
 | Threadbare | 2039 | 1947 | 0 | 134 | 36 | 10 |
 | Cinnamon Bun | 1305 | 1241 | 31 | 95 | 30 | 8 |
 | The Menocht Loop | 1564 | 1462 | 0 | 71 | 40 | 55 |
+| Mark of the Fool | 3117 | 2976 | 1 | 226 | 94 | 3 |
+| Elydes | 1166 | 1096 | 10 | 100 | 42 | 3 |
+| Street Cultivation | 516 | 493 | 1 | 22 | 29 | 0 |
+| Pale Lights | 472 | 409 | 0 | 16 | 32 | 1 |
+| Worth the Candle | 2861 | 2601 | 5 | 181 | 90 | 21 |
+| 12 Miles Below | 1919 | 1805 | 0 | 113 | 76 | 20 |
+| Beware of Chicken | 1337 | 1254 | 0 | 88 | 34 | 2 |
+| The Stubborn Skill-Grinder in a Time Loop | 1538 | 1479 | 0 | 209 | 76 | 52 |
+| Mana Mirror | 2499 | 2385 | 0 | 177 | 41 | 3 |
+| Dungeon Core | 1193 | 1111 | 2 | 53 | 38 | 7 |
+| Dungeon Life | 922 | 819 | 0 | 45 | 10 | 6 |
+| The Runesmith | 2015 | 1879 | 7 | 93 | 81 | 8 |
+| Ar’Kendrithyst | 7973 | 7582 | 12 | 476 | 406 | 39 |
+| Cyberpunk rulebooks | 4487 | 4189 | 0 | 81 | 144 | 10 |
+| Shadowrun rulebooks | 5825 | 5636 | 4 | 96 | 76 | 14 |
 
 | World | SM1 | SM2 | SM3 | SM4 | SM5 | SM6 | SM7 | SM8 | SM9 | SM10 | SM11 | SM12 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -712,6 +727,21 @@ Counts use canonical completed rules files. Each admitted record needs a shown o
 | Threadbare | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Cinnamon Bun | 0 | 0 | 0 | 16 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | The Menocht Loop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mark of the Fool | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Elydes | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Street Cultivation | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Pale Lights | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Worth the Candle | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 12 Miles Below | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Beware of Chicken | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| The Stubborn Skill-Grinder in a Time Loop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mana Mirror | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dungeon Core | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dungeon Life | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| The Runesmith | 1 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Ar’Kendrithyst | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Cyberpunk rulebooks | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Shadowrun rulebooks | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | World | EV1 | EV2 | EV3 | EV4 | EV5 | EV6 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -729,6 +759,21 @@ Counts use canonical completed rules files. Each admitted record needs a shown o
 | Threadbare | 0 | 0 | 0 | 0 | 0 | 0 |
 | Cinnamon Bun | 0 | 0 | 0 | 0 | 1 | 10 |
 | The Menocht Loop | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mark of the Fool | 0 | 0 | 0 | 0 | 0 | 0 |
+| Elydes | 0 | 0 | 0 | 0 | 0 | 1 |
+| Street Cultivation | 0 | 0 | 0 | 0 | 0 | 0 |
+| Pale Lights | 0 | 0 | 0 | 0 | 0 | 0 |
+| Worth the Candle | 0 | 0 | 0 | 0 | 0 | 0 |
+| 12 Miles Below | 0 | 0 | 0 | 0 | 0 | 0 |
+| Beware of Chicken | 0 | 0 | 0 | 0 | 0 | 0 |
+| The Stubborn Skill-Grinder in a Time Loop | 0 | 0 | 0 | 0 | 0 | 0 |
+| Mana Mirror | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dungeon Core | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dungeon Life | 0 | 0 | 0 | 0 | 0 | 0 |
+| The Runesmith | 0 | 0 | 0 | 0 | 0 | 1 |
+| Ar’Kendrithyst | 0 | 0 | 0 | 0 | 0 | 0 |
+| Cyberpunk rulebooks | 0 | 0 | 0 | 0 | 0 | 0 |
+| Shadowrun rulebooks | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | World | Mechanism | Located matches | Example record and chapter |
 |---|---|---:|---|
@@ -780,6 +825,20 @@ Counts use canonical completed rules files. Each admitted record needs a shown o
 | Cinnamon Bun | SM5 | 8 | `cbun.other.class-level-up` · en b1 c37 p19 |
 | Cinnamon Bun | EV5 | 1 | `cbun.custom.skill-merge` · en b6 c58 p41 |
 | Cinnamon Bun | EV6 | 10 | `cbun.ability.class-evolution` · en b1 c55 p65 |
+| Mark of the Fool | SM7 | 1 | `motf.ability.traveller-gift-summoning` · zh b7 第4章 p16 |
+| Elydes | SM5 | 9 | `eld.other.skill-slots` · zh b1 第1章 p73 |
+| Elydes | EV6 | 1 | `eld.other.profession-slot-stacking` · zh b3 第41章 p64 |
+| Street Cultivation | SM7 | 1 | `stc.institution.sponsorship-contract` · zh b3 第9章 p43 |
+| Worth the Candle | SM1 | 5 | `wtc.ability.attribute-points` · zh b1 第4章 p11 |
+| Dungeon Core | SM5 | 2 | `dc.ability.fireball-skill` · zh b4 第15章 p8 |
+| The Runesmith | SM1 | 1 | `rune.rule.basic-skill-evolution` · zh b1 第13章 p39 |
+| The Runesmith | SM3 | 2 | `rune.rule.party-xp-sharing` · zh b1 第11章 p34 |
+| The Runesmith | SM4 | 3 | `rune.rule.secondary-class` · zh b1 第17章 p20 |
+| The Runesmith | EV6 | 1 | `rune.institution.church-of-the-sun` · zh b1 第19章 p29 |
+| Ar’Kendrithyst | SM1 | 2 | `ark.other.stat-points-spend` · zh b1 第244章 p268 |
+| Ar’Kendrithyst | SM5 | 10 | `ark.rule.ability-slot-quest` · zh b1 第109章 p135 |
+| Shadowrun rulebooks | SM1 | 3 | `shadowrun.custom.mental-physical-attributes` · en b1 pdf68 p3 |
+| Shadowrun rulebooks | SM4 | 1 | `shadowrun.other.trailer-hauling` · en b7 pdf128 p1 |
 
 Unlisted world and mechanism pairs have zero matches.
 
@@ -789,7 +848,6 @@ Ranked by the number of contributing worlds, then by mean matches per 1,000 loca
 
 | Rank | Mechanism | Worlds | Matches | Mean per 1,000 |
 |---:|---|---:|---:|---:|
-| 1 | SM7 · An outside patron grants aid | 6 | 20 | 0.33 |
-| 2 | SM2 · Reward depends on the level gap | 2 | 23 | 0.28 |
-| 3 | SM3 · Shared defeat credit | 2 | 4 | 0.08 |
-| 4 | SM9 · Several essence types determine a confluence | 1 | 8 | 0.10 |
+| 1 | SM3 · Shared defeat credit | 3 | 6 | 0.08 |
+| 2 | SM2 · Reward depends on the level gap | 2 | 23 | 0.13 |
+| 3 | SM9 · Several essence types determine a confluence | 1 | 8 | 0.05 |
