@@ -39,9 +39,11 @@ export function classify(row){
     return Object.entries(mechanisms).filter(([, [,test]])=>text.some(s=>test.test(s))).map(([id])=>id);
 }
 export function census(root,{review=false}={}){
+    // Same convention as reader-directory.mjs: private rows may live in another checkout.
+    const readers=process.env.ATLAS_READER_ROOT||root;
     const worlds=[],matches=[];
     for(const [slug,[world,book]] of Object.entries(censusWorlds)){
-        const dir=join(root,censusDirectory(slug)),files=existsSync(dir)?new Set(readdirSync(dir)) : new Set();
+        const dir=join(readers,censusDirectory(slug)),files=existsSync(dir)?new Set(readdirSync(dir)) : new Set();
         const selected=new Map(), blocked=new Set(), located=new Set(), byAssociation=new Map();
         const facets={acquire:new Set(),enforcement:new Set(),reset:new Set()};
         let raw=0;

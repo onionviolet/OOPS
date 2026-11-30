@@ -7,7 +7,7 @@ const marker='<!-- generated: reading census -->';
 export function renderCensus(report,played){
     const cells=censusCells(report);
     const lines=[marker,'## Campaign rules by world and mechanism','',
-        'Counts use canonical completed rules files. Each admitted record needs a shown or told evidence label, a chapter locator and an explicit relation in one field. Repeated IDs at the same locator count once within a world and mechanism. One record can support several mechanisms. A zero means the classifier found no qualifying claim. Facet columns count distinct located subrecords with their own shown or told label. Background and secondary material contribute zero.','',
+        'Counts use canonical completed rules files. Each admitted record needs a shown or told evidence label, a chapter locator and an explicit relation in one field. Repeated IDs at the same locator count once within a world and mechanism. One record can support several mechanisms. A zero means the classifier found no qualifying claim. Facet columns count distinct located subrecords with their own shown or told label. Background and secondary material contribute zero. The Cyberpunk and Shadowrun rows are tabletop rulebooks located by PDF page. A row without a full book, page and paragraph locator counts as raw and stays unlocated.','',
         '| World | Raw rows | Distinct located records | Classified records | Acquisition | Enforcement | Reset |','|---|---:|---:|---:|---:|---:|---:|'];
     for(const w of report.worlds)lines.push(`| ${w.book} | ${w.raw} | ${w.located} | ${w.classified} | ${w.facets.acquire} | ${w.facets.enforcement} | ${w.facets.reset} |`);
     for(const family of ['SM','EV']){
