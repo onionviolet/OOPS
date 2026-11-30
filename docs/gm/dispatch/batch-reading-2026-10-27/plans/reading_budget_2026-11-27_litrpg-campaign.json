@@ -1,7 +1,7 @@
 {
  "ceilingUsd": 90,
- "reservedUsd": 86.277,
- "unallocatedUsd": 3.723,
+ "reservedUsd": 79.5794,
+ "unallocatedUsd": 10.4206,
  "approval": "Weibao 2026-11-27: \u201cYes, send out Using api, we need to use like 90$~ of claude api in like 10 days\u201d",
  "note": "Campaign ceiling is $90 of recorded spend plus reservations. Each reservation is its run file capTotal (true bound). Replace a finished run reservation with its measured spend (receipt-based) to free headroom for the next phase; do not raise the ceiling.",
  "reservations": [
@@ -248,9 +248,10 @@
   },
   {
    "id": "v16-az",
-   "capUsd": 10.15,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 3.4524,
+   "measured": true,
+   "source": "driver final line 2026-11-30 (pilot and people steps done)"
   }
- ]
+ ],
+ "note2": "2026-11-30: the Anthropic console showed $90.21 of a $99 monthly limit and $12.27 credit while this ledger had $76.13 measured plus az in flight. The ledger counts only this campaign's drivers; the gap is other account use or pricing not in usageUsd, unreconciled. The remaining six worlds moved to OpenAI (reading_budget_2026-11-30_openai-people.json)."
 }
