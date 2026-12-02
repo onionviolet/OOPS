@@ -1,0 +1,17 @@
+# December reading-use batch wave
+
+Direction received December 1 Eastern time. “Send out more batched readers too as needed, parallelize accordingly.” [Research synthesis](../../../research/BATCH_READING_USE_2026-12-01.md) owns the source findings and the next playable questions.
+
+## Dispatched
+
+*Tree of Aeons* book 1 supplies the next local-perspective and settlement sample. The schema 1.6 People opening run reuses its collected pilot at $0.0019 and requests the 59 remaining shards. The submitted label is `toa1-people-v16oa`, using `gpt-6-luna`. The provider receipt is dated December 2 at 00:00 Eastern and provider status reported it in progress. The full run reservation is $1.96, including the pilot. The remainder's request estimate is $0.5013 against its $1.92 cap. These are planning and reservation numbers. Measured spend comes from the terminal collection.
+
+The first detached launcher exited before writing the new request file. `batch_submit.mjs` writes that file before contacting the provider. After confirming the file and receipt were absent and the initial process had exited, the tracked execution session started the reserved run once and obtained the provider receipt. It is safe for a later driver to resume **collection via the existing receipt**. No duplicate submission is needed.
+
+The [$20 campaign ledger](plans/reading_budget_2026-11-30_openai-people.json) still accounts for the earlier DCC and BDM runs at their full reservations while they collect. The opening run brought total held or booked reservations to $19.6504 with $0.3496 free. [Opening run](plans/overnight_v16oa-toa-opening.json) · [Existing full Tree of Aeons plan](plans/overnight_v16oa-toa.json)
+
+## Continue from receipts
+
+1. On a terminal run, collect before replacing its current cap with measured spend. Inspect expired, parse-failed and incomplete shards before any repair. Read from the original receipts to avoid concurrent writers for the same label.
+2. Use the budget freed by actual collection for the remaining Tree of Aeons books or Cinnamon Bun. Reuse completed pilots. Keep the full charge bound of each new wave below available headroom. For a different scope, start with the named local source windows in the synthesis.
+3. Refresh Atlas People after collection for the affected worlds. Verify at least one appearance and one role from an actual source row, and check withheld or partial rows preserve their qualification. The Atlas snapshot used by the December 1 synthesis was built before this new submission.

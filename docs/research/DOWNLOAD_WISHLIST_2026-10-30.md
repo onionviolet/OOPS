@@ -15,6 +15,16 @@ background), **C** Anna's search in Weibao's Chrome then A, **RR** paced Royal R
 of free chapters, **PD** public domain (Gutenberg). Files under a few weeks old are often
 Z-Library only.
 
+December 1 intake closes *Making Magic* 9 under DL107. *Hannelore’s Fifth Year at the Royal Academy* 1–2 and *By the Grace of the Gods* 17 are also held. See the [verified intake](LIBRARY_INDEX.md#december-1-verified-intake). *Min-Maxing My TRPG Build* 11 Canto II remains open after a volume-specific search. Use the current account counter for the next transfer.
+
+December 2 detail comparisons are held. Read one named scene per question before expanding a series. [Verified intake](LIBRARY_INDEX.md#december-2-annas-verified-intake)
+
+| Code | Book | Reading question |
+|---|---|---|
+| DL172 | ~~*The Hands of the Emperor*, Victoria Goddard~~ held 2026-12-02 | When can a trusted official make an everyday request outside their formal duties? Follow who can accept and what changes on the next encounter. |
+| DL173 | ~~*A Psalm for the Wild-Built*, Becky Chambers~~ held 2026-12-02 | What does a tea service actually offer, and how does a visit change when the person’s need differs from the service? |
+| DL174 | ~~*The City & the City*, China Miéville~~ held 2026-12-02 | In the opening investigation, what can someone see, acknowledge or act on under each authority? Check the actual scene before borrowing any rule. |
+
 ## How Anna's and Z-Library runs use this list (2026-11-04)
 
 Weibao: "make sure wishlist is known by anna and zlib runs". Every Anna's,

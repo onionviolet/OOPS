@@ -6,6 +6,29 @@ Source text stays outside tracked files. Never modify the library; convert into 
 
 Start from the [library build atlas](LIBRARY_BUILD_ATLAS_2026-11-20.md) when you know what you want to build and need to find the relevant shelves, source cases and project owners.
 
+## December 1 verified intake
+
+Four English EPUBs registered in Source Library through Z-Library’s desktop allowance. Local files match the provider MD5 and the registered SHA-256. Each EPUB passed the ZIP CRC check and every entry in its reading order resolved. The desktop counter moved from 0 of 10 used to 4 of 10 used on December 1 Eastern time.
+
+| Book | Author | Registered SHA-256 prefix | Spine entries |
+|---|---|---|---:|
+| *Ascendance of a Bookworm: Hannelore’s Fifth Year at the Royal Academy* 1 | Miya Kazuki | `d86122f89e88` | 51 |
+| *Ascendance of a Bookworm: Hannelore’s Fifth Year at the Royal Academy* 2 | Miya Kazuki | `74a9306894c4` | 51 |
+| *By the Grace of the Gods* 17 | Roy | `9c5a20efc973` | 46 |
+| *Making Magic: The Sweet Life of a Witch Who Knows an Infinite MP Loophole* 9 | Aloha Zachou | `a2ba1e2e01a2` | 65 |
+
+For what the holdings add to the game, see the [December 1 reading synthesis](BATCH_READING_USE_2026-12-01.md). The three works’ English editions can be checked against the publisher’s [Hannelore](https://j-novel.club/series/ascendance-of-a-bookworm-hannelore-s-fifth-year-at-the-royal-academy), [By the Grace of the Gods](https://j-novel.club/series/by-the-grace-of-the-gods) and [Making Magic](https://j-novel.club/series/making-magic?buy=volume-9) records.
+
+## December 2 Anna’s verified intake
+
+Anna’s public search was blocked. The member route used MD5s obtained from exact edition metadata after the download host passed a verified TLS connection. Three unique English EPUBs matched their provider MD5 and registered SHA-256, passed ZIP CRC, and resolved every EPUB reading-order entry. Anna’s returned allowance values of 50, 49 and 48 alongside the three URL responses. Those values are from issuance, with no independent after-transfer counter. The intake used zero Z-Library transfers.
+
+| Request | English book | Author | SHA-256 prefix | Spine entries |
+|---|---|---|---|---:|
+| DL172 | *The Hands of the Emperor* | Victoria Goddard | `1f851b885b68` | 110 |
+| DL173 | *A Psalm for the Wild-Built* | Becky Chambers | `df34929c521a` | 20 |
+| DL174 | *The City & the City* | China Miéville | `9c218d0e2f04` | 38 |
+
 ## Prime books
 
 **The Wandering Inn current holdings:** main-series coverage through book 19 plus the four newer split editions of books 1-2. Books 18-19 are web-text compilations with validated chapter-range coverage and separate repaired reader copies, not verified retail editions. See [the full-series receipt](#wandering-inn-published-run-acquisition-2026-10-31); this supersedes earlier partial-holdings snapshots.

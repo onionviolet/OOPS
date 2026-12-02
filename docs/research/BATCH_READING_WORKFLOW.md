@@ -6,6 +6,8 @@ YAIRPG uses Anthropic Message Batches and OpenAI Batch to build source indexes o
 
 ## Hand a reading to a gameplay implementer
 
+The [December 1 synthesis](BATCH_READING_USE_2026-12-01.md) maps the retained Mac corpus to specific player choices and normal-entry checks. It also records which proposals already have a Workbench handoff or an Atlas proof.
+
 Start the local Atlas with `node prototypes/world-atlas/serve.mjs`. In Library → Reading outputs, choose the book, output and matched public record. Open the original paragraphs to verify the edition, chapter and mechanism. Keep private prose in the reading workspace. Record any edition or paragraph correction with the proposal so the implementer can recover the same passage.
 
 Save the proposed change and its playable check from the record, or submit several selected records from a local JSON file:
