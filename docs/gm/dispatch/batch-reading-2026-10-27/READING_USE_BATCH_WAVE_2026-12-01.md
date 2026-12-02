@@ -12,6 +12,16 @@ The [$20 campaign ledger](plans/reading_budget_2026-11-30_openai-people.json) st
 
 At the December 2 00:16 Eastern provider check, the new label was in progress. The six remaining DCC and BDM labels were finalizing. Seven of eight DCC labels and four of nine BDM labels had already collected locally. Keep the reservations in place until actual collection supplies their usage totals.
 
+## December 2 continuation
+
+DCC and BDM finished collecting their original labels. Their non-pilot usage was $1.0385 and $0.7022 respectively. The earlier totals included pilot charges already present in separate reservations. The ledger now records those payments once. The original collection returned 1 DCC expiry and 19 BDM expiries. A separate repair run covers those shards. Cinnamon Bun and Millennial Mage were also dispatched before this checkpoint, so their reservations stay in place.
+
+OpenAI received 110 more *Tree of Aeons* People shards at 00:55 Eastern in three labels for books 2–4. Their earlier pilots were present and reused. The [new tranche](plans/overnight_v16oa-toa-books2-4.json) reserves $3.72 within the existing $20 ceiling. Total booked and reserved was then $19.0711 with $0.9289 free. Book 1 remains a separate live label. The next book in reading order is book 5, and its existing plan requires $1.00 including its pilot allowance. Keep its cap until a collected run supplies more headroom.
+
+A local projection sampled DCC and BDM from their current schema 1.6 files. It selected 298 DCC and 219 BDM slices at the time of the check, including pilot and any available repair output. The digest locators joined back to the exact source rows. `dcc.person.carl` has a role from `dcc1c001v16_people.jsonl` at `en b1 c1 p9` and a shown appearance from `dcc1c005v16_people.jsonl` at `en b1 c6 p25`. `bdm.person.elaine` has a role from `bdmc003v16_people.jsonl` at `en b1 c3 p7` and a shown appearance from `bdmc001v16_people.jsonl` at `en b1 c2 p6`. These are successful selection and projection checks for the sampled observations. The collection and repair receipts own provider completion. The focused People suite passed five checks, including withheld and partial evidence behavior.
+
+The [annotation pilot](../../../research/BATCH_READING_USE_2026-12-01.md#december-2-annotation-pilot) used the same three questions across four passages and a control. It established a distinction between receipt and action for Tingen, and between offered work, payment and instruction for Village. The broader paid reader plans still ask for People descriptions.
+
 ## Continue from receipts
 
 1. On a terminal run, collect before replacing its current cap with measured spend. Count the new labels’ usage and leave separately booked pilots in their existing rows. Inspect expired, parse-failed and incomplete shards before any repair. Read from the original receipts to avoid concurrent writers for the same label.
