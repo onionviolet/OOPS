@@ -20,6 +20,8 @@ OpenAI received 110 more *Tree of Aeons* People shards at 00:55 Eastern in three
 
 A local projection sampled DCC and BDM from their current schema 1.6 files. It selected 298 DCC and 219 BDM slices at the time of the check, including pilot and any available repair output. The digest locators joined back to the exact source rows. `dcc.person.carl` has a role from `dcc1c001v16_people.jsonl` at `en b1 c1 p9` and a shown appearance from `dcc1c005v16_people.jsonl` at `en b1 c6 p25`. `bdm.person.elaine` has a role from `bdmc003v16_people.jsonl` at `en b1 c3 p7` and a shown appearance from `bdmc001v16_people.jsonl` at `en b1 c2 p6`. These are successful selection and projection checks for the sampled observations. The collection and repair receipts own provider completion. The focused People suite passed five checks, including withheld and partial evidence behavior.
 
+A fresh normal-entry Atlas build from `1c5c90e34` completed with 53 groups and zero build failures. Snapshot SHA-256 `18ee2feabd9d48d04c1b35121f2935d97cb2e4329a5f4507bbd4a3f66bbd31a1`. The Carl and Elaine People routes each rendered their role and appearance locators at 1920×1080 and 1280×800, with zero page errors and no horizontal overflow. This checks the displayed records against the collected rows.
+
 The [annotation pilot](../../../research/BATCH_READING_USE_2026-12-01.md#december-2-annotation-pilot) used the same three questions across four passages and a control. It established a distinction between receipt and action for Tingen, and between offered work, payment and instruction for Village. The broader paid reader plans still ask for People descriptions.
 
 ## Continue from receipts
