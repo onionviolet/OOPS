@@ -10,8 +10,10 @@ The first detached launcher exited before writing the new request file. `batch_s
 
 The [$20 campaign ledger](plans/reading_budget_2026-11-30_openai-people.json) still accounts for the earlier DCC and BDM runs at their full reservations while they collect. The opening run brought total held or booked reservations to $19.6504 with $0.3496 free. [Opening run](plans/overnight_v16oa-toa-opening.json) · [Existing full Tree of Aeons plan](plans/overnight_v16oa-toa.json)
 
+At the December 2 00:16 Eastern provider check, the new label was in progress. The six remaining DCC and BDM labels were finalizing. Seven of eight DCC labels and four of nine BDM labels had already collected locally. Keep the reservations in place until actual collection supplies their usage totals.
+
 ## Continue from receipts
 
-1. On a terminal run, collect before replacing its current cap with measured spend. Inspect expired, parse-failed and incomplete shards before any repair. Read from the original receipts to avoid concurrent writers for the same label.
+1. On a terminal run, collect before replacing its current cap with measured spend. Count the new labels’ usage and leave separately booked pilots in their existing rows. Inspect expired, parse-failed and incomplete shards before any repair. Read from the original receipts to avoid concurrent writers for the same label.
 2. Use the budget freed by actual collection for the remaining Tree of Aeons books or Cinnamon Bun. Reuse completed pilots. Keep the full charge bound of each new wave below available headroom. For a different scope, start with the named local source windows in the synthesis.
 3. Refresh Atlas People after collection for the affected worlds. Verify at least one appearance and one role from an actual source row, and check withheld or partial rows preserve their qualification. The Atlas snapshot used by the December 1 synthesis was built before this new submission.
