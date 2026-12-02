@@ -12,14 +12,16 @@ test('subject projection uses admitted labels and stable exact routes without pr
             {id: 'secret', label: 'SECRET', sealed: ['S1']},
             {id: 'private', label: 'PRIVATE', private: true},
         ]}],
-        books: {lotm: {people: [{id: 'cast.klein', indexId: 'klein', name: 'Klein cast'}], places: [
+        books: {lotm: {people: [{id: 'cast.klein', indexId: 'klein', name: 'Klein cast'},
+            {id: 'edwin', name: 'Edwin Cole', replay: '#workbench/play-evidence/tingen-local'}], places: [
             {id: 'place/one', name: 'Known place', currentOccupants: ['PRIVATE RAW']},
         ]}},
         library: [{id: 'home:one', label: 'Home', world: 'Frontier', group: 'Locations'}],
     });
-    assert.equal(subjects.length, 3);
+    assert.equal(subjects.length, 4);
     assert.equal(subjects.find(row => row.id === 'klein').origin, 'reader');
     assert.equal(subjects.find(row => row.id === 'klein').href, '#world/lotm/things/klein');
+    assert.equal(subjects.find(row => row.id === 'edwin').href, '#world/lotm/people/edwin');
     assert.equal(subjects.find(row => row.id === 'place/one').href, '#world/lotm/places/place%2Fone');
     assert.equal(subjects.find(row => row.id === 'home:one').href, '#creatures/kinds/home%3Aone');
     assert.doesNotMatch(JSON.stringify(subjects), /SECRET|PRIVATE RAW|currentOccupants/);

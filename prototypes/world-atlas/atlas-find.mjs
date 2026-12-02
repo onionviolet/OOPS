@@ -76,7 +76,7 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
                 const id = entry.indexId || entry.id;
                 const href = kind === 'place' ?
                     `#world/${encodeURIComponent(world)}/places/${encodeURIComponent(entry.id)}` :
-                    subjectHref(world, id);
+                    entry.replay ? `#world/${encodeURIComponent(world)}/people/${encodeURIComponent(id)}` : subjectHref(world, id);
                 add({
                     id, label: entry.name, world, kind, summary: 'Public cast projection',
                     status: 'Recorded cast identity; current whereabouts not inferred',
