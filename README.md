@@ -40,6 +40,8 @@ The Mac app (needs Rust): `npm install`, then `npm run tauri:install` builds `Ye
 
 Run `npm run build` after editing the source, and run `Verify_Game_Objects()` in the browser console to check content values and references. The [upstream development repo](https://github.com/miktaew/yet-another-idle-rpg-dev) may have fixes or examples you can borrow. If you share a mod, credit the project you based it on.
 
+<a id="versions-and-changelog"></a>
+
 ## Jank
 
 - Content depth is uneven: Klein's route is way ahead of everything else.

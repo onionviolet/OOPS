@@ -59,3 +59,18 @@ test('growth points and slots need the Village action, normal entry, build and b
         assert.equal(select({...growthProofs,[id]:incomplete}).playStatus,'Reading-only');
     }
 });
+
+test('reward mechanisms need their own observed result and persistent normal-entry replay',()=>{
+    const rows=proofs=>buildSystems({...source,growthProofs:proofs}).articles;
+    for(const id of ['SM2','SM3']){
+        const item=id.toLowerCase();
+        const proof=JSON.parse(read(`docs/representations/evidence/sm2-sm3-rewards-2026-11-29/${item}/proof.json`));
+        const select=receipt=>rows({[id]:receipt}).find(article=>article.id===id);
+        assert.equal(select(proof).playStatus,'Playable');
+        assert.equal(select(proof).evidence,'/system-play/'+item);
+        const [first,second]=proof.runs;
+        assert.equal(select({...proof,runs:[second,{...first,persistence:{...first.persistence,same:false}}]}).playStatus,'Reading-only');
+        const withoutReward={...first,lines:[],line:'',lioXp:0};
+        assert.equal(select({...proof,runs:[second,withoutReward]}).playStatus,'Reading-only');
+    }
+});

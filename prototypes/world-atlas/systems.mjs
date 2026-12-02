@@ -78,17 +78,32 @@ function evolutionReceipts(proofs){
     };
 }
 
-function growthReceipt(proof,id,action,effect) {
+function villageReceipt(proof,id,action,observed) {
     if (!hasBuild(proof) || proof.life!=='Village' || proof.entry!=='/') return;
-    const valid=(width,height)=>proof.runs?.some(run=>run.viewport.width===width&&run.viewport.height===height&&
-        run.errors?.length===0&&run.effect?.startsWith(effect)&&['save','reload','export','import'].every(key=>run.persistence?.[key]));
+    const valid=(width,height)=>proof.runs?.some(run=>run.viewport?.width===width&&run.viewport?.height===height&&
+        run.errors?.length===0&&observed(run));
     if(valid(1920,1080)&&valid(1366,768))return {id,life:proof.life,action,build:proof.bundleSha256,href:bundled(id)};
+}
+
+function growthReceipt(proof,id,action,effect) {
+    return villageReceipt(proof,id,action,run=>run.effect?.startsWith(effect)&&
+        ['save','reload','export','import'].every(key=>run.persistence?.[key]));
+}
+
+function rewardReceipt(proof,id,action,rewardObserved) {
+    if(proof?.item!==id)return;
+    return villageReceipt(proof,id,action,run=>run.overflow===0&&rewardObserved(run)&&run.persistence?.same===true&&
+        ['saved','reloaded','imported'].every(key=>run.persistence[key]));
 }
 
 export function buildSystems({census,progression,digests=[],proofs=[],growthProofs={},campaign}){
     const {records,definitions}=parseCensus(census);
     const receipt=evolutionReceipts(proofs);
     receipt.SM1=growthReceipt(growthProofs.SM1,'sm1','Allocate Deep rest and recover health with stamina upkeep','Deep rest restored');
+    receipt.SM2=rewardReceipt(growthProofs.SM2,'sm2','Defeat a lower-level foe and see its reduced XP award',
+        run=>run.lines?.some(line=>/XP instead of .* levels below you/.test(line)));
+    receipt.SM3=rewardReceipt(growthProofs.SM3,'sm3','Share contest XP with Lio after Mara yields',
+        run=>run.result==='won'&&run.line?.startsWith('Shared credit')&&run.xpAfter>run.xpBefore&&run.lioXp>0);
     receipt.SM4=growthReceipt(growthProofs.SM4,'sm4','Take the second Village role and rehearse Watchcraft alongside patrol','Watchcraft reached level 3');
     receipt.SM7=growthReceipt(growthProofs.SM7,'sm7','Take the Village elder’s backing and earn its aid','The elder’s backing comes due');
     receipt.SM5=growthReceipt(growthProofs.SM5,'sm5','Swap the sleep slot and recover stamina through Steady breath','Slotted Steady breath restored');
@@ -143,6 +158,7 @@ export function readSystems(root,readers,worlds){
         'skill-evolution-armor-ev6-2026-11-26/proof-ev6.json'].map(file=>take(join(root,'docs/representations/evidence',file)));
     const digests=worlds.map(world=>take(join(readers,world+'.json'))).filter(Boolean);
     const growthProofs=Object.fromEntries(['SM1','SM5'].map(id=>[id,take(join(root,'docs/representations/evidence/litrpg-sm1-sm5-2026-11-27',`proof-${id.toLowerCase()}.json`))]));
+    for(const id of ['SM2','SM3'])growthProofs[id]=take(join(root,'docs/representations/evidence/sm2-sm3-rewards-2026-11-29',id.toLowerCase(),'proof.json'));
     growthProofs.SM4=take(join(root,'docs/representations/evidence/sm4-role-stack-2026-11-27/proof.json'));
     growthProofs.SM7=take(join(root,'docs/representations/evidence/sm7-patronage-2026-11-29/proof.json'));
     return buildSystems({census:readFileSync(join(root,censusFile),'utf8'),progression:readFileSync(join(root,progressionFile),'utf8'),digests,proofs,growthProofs,campaign:readCensus(root)});
