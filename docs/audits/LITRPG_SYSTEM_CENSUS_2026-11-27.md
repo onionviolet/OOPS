@@ -848,6 +848,4 @@ Ranked by the number of contributing worlds, then by mean matches per 1,000 loca
 
 | Rank | Mechanism | Worlds | Matches | Mean per 1,000 |
 |---:|---|---:|---:|---:|
-| 1 | SM3 · Shared defeat credit | 3 | 6 | 0.08 |
-| 2 | SM2 · Reward depends on the level gap | 2 | 23 | 0.13 |
-| 3 | SM9 · Several essence types determine a confluence | 1 | 8 | 0.05 |
+| 1 | SM9 · Several essence types determine a confluence | 1 | 8 | 0.05 |
