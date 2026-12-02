@@ -1,0 +1,87 @@
+{
+ "world": "bdm",
+ "lang": "en",
+ "model": "gpt-6-luna",
+ "maxTokens": 128000,
+ "outTokensAssumed": 32000,
+ "effort": "high",
+ "schemaMode": "prompt",
+ "schemaVersion": "1.6",
+ "reading": {
+  "level": "L1",
+  "relevance": [
+   "reference"
+  ],
+  "review": "not-reviewed"
+ },
+ "privateDir": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30",
+ "outDir": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/batch",
+ "glossary": {
+  "censusDir": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30",
+  "censusMatch": "^(bdm|bdm2|bdm8|bdm9|bdm3|bdm4|bdm5|bdm6|bdm7)c\\d{3,}m_census\\.jsonl$"
+ },
+ "label": "bdm8-people-v16oa-r1",
+ "pass": "people",
+ "shards": [
+  {
+   "prefix": "bdm8c003v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch003-003.txt",
+   "base": "800301",
+   "chapters": "3-3"
+  },
+  {
+   "prefix": "bdm8c005v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch005-006.txt",
+   "base": "800501",
+   "chapters": "5-6"
+  },
+  {
+   "prefix": "bdm8c022v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch022-022.txt",
+   "base": "802201",
+   "chapters": "22-22"
+  },
+  {
+   "prefix": "bdm8c027v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch027-027.txt",
+   "base": "802701",
+   "chapters": "27-27"
+  },
+  {
+   "prefix": "bdm8c033v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch033-034.txt",
+   "base": "803301",
+   "chapters": "33-34"
+  },
+  {
+   "prefix": "bdm8c035v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch035-036.txt",
+   "base": "803501",
+   "chapters": "35-36"
+  },
+  {
+   "prefix": "bdm8c043v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch043-044.txt",
+   "base": "804301",
+   "chapters": "43-44"
+  },
+  {
+   "prefix": "bdm8c051v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch051-052.txt",
+   "base": "805101",
+   "chapters": "51-52"
+  },
+  {
+   "prefix": "bdm8c058v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch058-058.txt",
+   "base": "805801",
+   "chapters": "58-58"
+  },
+  {
+   "prefix": "bdm8c059v16",
+   "shard": "/Users/weiwei/code/yet-another-idle-rpg/docs/research/novels/dragoneye-moons/private/lead-run-2026-10-30/shard_bdm8_b8_ch059-059.txt",
+   "base": "805901",
+   "chapters": "59-59"
+  }
+ ]
+}

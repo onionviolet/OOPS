@@ -1,7 +1,7 @@
 {
  "ceilingUsd": 20,
- "reservedUsd": 19.6504,
- "unallocatedUsd": 0.3496,
+ "reservedUsd": 15.4131,
+ "unallocatedUsd": 4.5869,
  "approval": "Weibao 2026-11-29: \u201cWe can split and also use Codex batched readings too if need be\u201d; 2026-11-30 \u201cdo whats next\u201d with $181.09 OpenAI credit shown. Ceiling set by the coordinator at $20 against an expected ~$14.",
  "note": "OpenAI gpt-6-luna people pass (schema 1.6) for dcc, bdm, toa, mlm, mnl, cbun. Same rules as the Claude campaign file: reservations at run capTotal, replaced by measured spend.",
  "reservations": [
@@ -43,19 +43,37 @@
   },
   {
    "id": "v16oa-dcc",
-   "capUsd": 9.86,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 1.0658,
+   "measured": true,
+   "note": "measured driver spend; 289/290 shards ok, 1 expired (retried in v16oa-retry1)"
   },
   {
    "id": "v16oa-bdm",
-   "capUsd": 7.68,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 0.7369,
+   "measured": true,
+   "note": "measured driver spend; 203/222 ok, 19 expired in OpenAI's 24h window (retried in v16oa-retry1)"
   },
   {
    "id": "v16oa-toa-opening",
    "capUsd": 1.96,
+   "measured": false,
+   "note": "run file capTotal (true bound) until replaced by measured spend"
+  },
+  {
+   "id": "v16oa-retry1",
+   "capUsd": 1.0,
+   "measured": false,
+   "note": "run file capTotal (true bound) until replaced by measured spend"
+  },
+  {
+   "id": "v16oa-mlm",
+   "capUsd": 5.82,
+   "measured": false,
+   "note": "run file capTotal (true bound) until replaced by measured spend"
+  },
+  {
+   "id": "v16oa-cbun",
+   "capUsd": 4.68,
    "measured": false,
    "note": "run file capTotal (true bound) until replaced by measured spend"
   }
