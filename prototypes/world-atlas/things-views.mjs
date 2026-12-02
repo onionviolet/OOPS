@@ -861,7 +861,13 @@ function inspectReaderPerson(side, person, digest, worldId, data, names) {
     record.append(linked, el('p', 'In OOPS · ' + (cast || registered || actions.size ? status.filter(Boolean).join(' ') : 'No confirmed game link in this snapshot.'), 'making-item-status'));
     const evidence = el('details');
     evidence.append(el('summary', 'Source references'), el('p', [person.id, person.first || cast?.locator].filter(Boolean).join(' · ')));
-    record.append(evidence); side.append(record);
+    record.append(evidence);
+    if (cast?.replay) {
+        const replay = el('a', 'Open the Tingen replay');
+        replay.href = cast.replay;
+        record.append(replay);
+    }
+    side.append(record);
 }
 
 export function inspectReaderPlace(parent, place, digest, worldId, data, selectedCast) {

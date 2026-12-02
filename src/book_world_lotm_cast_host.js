@@ -45,7 +45,7 @@ import {collectMindMarks,applyMindMarks} from './book_world_lotm_mind.js';
 import {definePlaceActs,seedPlaceObjects,quotePlaceActs,settlePlaceActReports,pendingPlaceActReports,placeActVisitors} from './place_acts.js';
 import {bindResponseLoanCommands,responseCaseVisitors} from './lotm_charm_response.js';
 import {tentIncidentData,tentIncidentPeople,tentIncidentFacts,defineTentIncidentCommands,tentLatestStartReason} from './lotm_tent_incident.js';
-import {bakeryCustomerPack,bakeryCustomerDue,settleBakeryCustomer} from './lotm_bakery_customer.js';
+import {bakeryCustomerPack,bakeryCustomerDue,bakeryCustomerLeftSquare,bakeryCustomerTravelPlace,settleBakeryCustomer,BAKERY_CUSTOMER} from './lotm_bakery_customer.js';
 
 export const LOTM_BESIDE_PROFILE='lotm.early_tingen.canon_beside@1';
 export const lotmBeside=state=>state?.lotm?.entryProfile===LOTM_BESIDE_PROFILE;
@@ -343,6 +343,12 @@ function projectCastWakes(state){
  projectedClock=state.clock;
  return at;
 }
+function scheduledCastPlace(state,id){
+ const place=projectedPlaces.get(id);
+ if(id!==BAKERY_CUSTOMER.id)return place;
+ const customer=castTentData?.customer;
+ return bakeryCustomerTravelPlace(state,customer)??(place===customer?.square&&bakeryCustomerLeftSquare(state)?null:place);
+}
 function missingCastBodies(state){return LOTM_CAST.people.length>CAST_EAGER_PEOPLE_LIMIT&&[...new Set([...referencedCastPeople(state),...[...projectedPlaces].filter(([,place])=>place!=null).map(([id])=>id)])].some(id=>peopleById.has(id)&&!(lotmBe(state)&&id===LOTM_CAST.leadLife?.actorId)&&!state.simulation.people[id]);}
 // Reuse settlement's admitted scene window for wake detection. Cards can become
 // due within a day even when no person moves and no daily window flag changes.
@@ -350,7 +356,7 @@ const cardWindowFor=state=>({scenes:lotmCastDays().filter(d=>state.clock>=state.
 const pendingCardReports=state=>castCardRows.length>0&&dueCards(state,castCardRows,cardWindowFor(state)).length>0;
 export function castSyncDue(state){
  if(!lotmCastLife(state)||!castAvailable)return false;
- if(bakeryCustomerDue(state,castTentData?.customer))return true;
+ if(bakeryCustomerDue(state,castTentData?.customer)||bakeryCustomerTravelPlace(state,castTentData?.customer))return true;
  if(pendingPlaceActReports(state,castTentData,I.world)||pendingPlaceActReports(state,castDirectShoppingData,I.world))return true;
  if(lotmBe(state)&&(pendingCardReports(state)||pendingActBacklash(state,castActCommands)))return true;
  if(lotmBe(state)&&(pendingPlaceActReports(state,LOTM_CAST.householdActs,I.world)||pendingTopicTalkReports(state,castTopicCommands,I.world)||pendingJourneyReports(state,castJourneyCommands,I.world)||pendingDivinationReports(state,castDivinationCommands,I.world)||pendingInferenceReports(state,castInferenceCommands,I.world)))return true;
@@ -358,7 +364,7 @@ export function castSyncDue(state){
  if(missingCastBodies(state)||!castWakes||wakeEpoch!==state.lotm.initializedAt||state.clock<projectedClock||castWakes.nextWake(state.clock)===state.clock)return true;
  const day=castCalendar(state).calendar.day_count,facts=state.worlds[I.world].facts;
  const visiting=lotmBe(state)?responseCaseVisitors(state,placeActVisitors(state,LOTM_CAST.householdActs)):new Set();
- return castPeople.some(p=>!visiting.has(p.id)&&!roleIds.has(p.id)&&!(lotmBe(state)&&p.id===LOTM_CAST.leadLife?.actorId)&&projectedPlaces.get(p.id)!=null&&state.simulation.people[p.id]&&state.simulation.people[p.id].location!==projectedPlaces.get(p.id))||
+ return castPeople.some(p=>!visiting.has(p.id)&&!roleIds.has(p.id)&&!(lotmBe(state)&&p.id===LOTM_CAST.leadLife?.actorId)&&scheduledCastPlace(state,p.id)!=null&&state.simulation.people[p.id]&&state.simulation.people[p.id].location!==scheduledCastPlace(state,p.id))||
   lotmCastDays().some(row=>facts[`lotm.cast.window.${row.scene}`]!== (row.day===day));
 }
 // Mutates a caller-owned plan/copy only. Availability is projected, not saved in a
@@ -371,16 +377,17 @@ export function syncLotmCast(state){
  if(lotmBe(state))for(const id of LOTM_CAST.householdActs?.requiredPeople||[]){const person=castPeople.find(p=>p.id===id);if(person)promoted=enrollCastBody(state,person)||promoted;}
  const at=projectCastWakes(state);let changed=lotmBe(state)&&(seedPlaceObjects(state,LOTM_CAST.householdActs,I.world)||(pendingPlaceActReports(state,LOTM_CAST.householdActs,I.world)||pendingTopicTalkReports(state,castTopicCommands,I.world)||pendingJourneyReports(state,castJourneyCommands,I.world)||pendingDivinationReports(state,castDivinationCommands,I.world)||pendingInferenceReports(state,castInferenceCommands,I.world)));
  changed=promoted||changed||(lotmBe(state)&&(pendingCardReports(state)||pendingActBacklash(state,castActCommands)));
+ const customerArriving=!!bakeryCustomerTravelPlace(state,castTentData?.customer);
  const referenced=referencedCastPeople(state),incidentPeople=new Set(tentIncidentPeople(state,castTentData));
  for(const id of incidentPeople)referenced.add(id);
  const visiting=lotmBe(state)?responseCaseVisitors(state,placeActVisitors(state,LOTM_CAST.householdActs)):new Set();
  for(const person of castPeople){if(!state.simulation.people[person.id]&&(projectedPlaces.get(person.id)!=null||referenced.has(person.id)))changed=enrollCastBody(state,person)||changed;
-  if(roleIds.has(person.id)&&!projectedRoles.has(person.id))continue;const body=state.simulation.people[person.id];if(!body)continue;
+  if(roleIds.has(person.id)&&!projectedRoles.has(person.id)&&!(person.id===BAKERY_CUSTOMER.id&&customerArriving))continue;const body=state.simulation.people[person.id];if(!body)continue;
   // In a be life the pack-selected person is driven by the player, never by
   // the NPC schedule. The native player body remains the location authority.
   if(lotmBe(state)&&person.id===LOTM_CAST.leadLife?.actorId)continue;
   if(visiting.has(person.id))continue;
-  const place=projectedPlaces.get(person.id);
+  const place=scheduledCastPlace(state,person.id);
   if(place!=null&&body.location!==place){body.location=place;castWriteCode(state,`location:${person.id}`,constraintProvenance(scheduleIndex.whereabouts(person.id,at).row||{}));changed=true;}
  }
  if(lotmBe(state))changed=seedSeerStock(state,I.world,seerMaker,{overmeasure:true})||changed;

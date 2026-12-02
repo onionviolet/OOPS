@@ -7,6 +7,8 @@ import {validateLotmCast} from '../../src/book_world_lotm_cast.js';
 import {validateMolCast} from '../../src/book_world_mol_cast.js';
 import {loadCities} from '../../src/lotm_next_city.js';
 import {withCities} from '../../src/book_world_lotm_cities.js';
+import {bakeryCustomerPack, BAKERY_CUSTOMER} from '../../src/lotm_bakery_customer.js';
+import {tentIncidentData} from '../../src/lotm_tent_incident.js';
 
 const root = new URL('../../', import.meta.url);
 // ATLAS_LOTM_CAST previews a scratch LOTM pack (for example a rebuild with atlas picks) in place of the live one.
@@ -79,7 +81,14 @@ export async function readCasts(fetchFile = fsFetch) {
         const prior = globalThis.fetch;
         globalThis.fetch = fetchFile;
         try {lotm = withCities(lotm, await loadCities());} finally {globalThis.fetch = prior;}
-        out.lotm = projectCast('lotm', lotm);
+        lotm = bakeryCustomerPack(lotm);
+        const customer = tentIncidentData(lotm)?.customer;
+        out.lotm = projectCast('lotm', {...lotm,schedule:[...Object.values(lotm.schedule || {}).flat(),...(customer?.schedule || [])]});
+        const edwin = out.lotm.people.find(person => person.id === BAKERY_CUSTOMER.id);
+        if (edwin && customer) {
+            edwin.locator = 'Authored local. He can leave the square at 09:50 for a tent detour before helping Wendy with deliveries. The bakery setting is sourced in English volume 1 chapter 4 paragraphs 60–76.';
+            edwin.replay = '#workbench/play-evidence/tingen-local';
+        }
     }
     const mol = await loadPrivateCast('mol', validateMolCast, fetchFile);
     if (mol) out.mol = projectCast('mol', mol);

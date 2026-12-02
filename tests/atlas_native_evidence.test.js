@@ -11,9 +11,9 @@ async function fixture(t){const root=await mkdtemp(join(tmpdir(),'atlas-native-e
 const raw=bundle=>({ok:true,bundleSha256:bundle,servedBundleSha256:bundle,results:[],errors:[],route:'C:/private/save.json',privateSave:{secret:'not public'}});
 async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=JSON.stringify(proof);await writeFile(join(root,'proof.json'),bytes);return [{id:'one',title:'One',pov:'Fixture',where:'Native route',setup:'Named fixture',outcome:'Played result',relatedHref:'#library/cheats/CTC64',receipts:[{id:'one',path:'proof.json',fingerprint:sha(bytes),format,scope:'One decision',...(evidenceDate?{evidenceDate}:{})}]}];}
 
-test('actual twenty-one machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
+test('actual twenty-two machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,11);assert.equal(out.entries.flatMap(x=>x.receipts).length,21);
+ assert.equal(out.entries.length,11);assert.equal(out.entries.flatMap(x=>x.receipts).length,22);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -32,7 +32,7 @@ test('actual twenty-one machine receipts and separate authored records retain di
  const consumption=dice.receipts.find(x=>x.id==='loaded-dice-earned-consumption');assert.equal(consumption.evidenceDate,'2026-11-26');assert.equal(consumption.testedBundleSha256,'df6cfe6cfb58ba0ce6d598910f98cf906d1c8f476ceaf3c5913c724d52c1709f');assert.notEqual(consumption.testedBundleSha256,desktop.testedBundleSha256);assert.match(consumption.scope,/case assertions passed.*exit1.*not browser acceptance/);assert.match(use.scope,/held-card fixture/);
  assert.match(dice.outcome,/No-call\/LOW\/HIGH.*75\/70\/80.*26.*scraps with 35 integrity.*did not undo battle damage.*older held-card comparison separately/);
  const local=out.entries.find(x=>x.id==='tingen-local');assert.equal(local.receipts[0].testedBundleSha256,'d8152afb60928749285da28f088c1750ac0ef2c2ba7e4efd7a13ab1100bb3b89');assert.match(local.receipts[0].scope,/exit1/);
- const bakery=local.receipts.find(x=>x.id==='tingen-local-bakery-notice');assert.equal(bakery.evidenceDate,'2026-11-26');assert.equal(bakery.testedBundleSha256,'efcf175d46efe11d641dfa8025dffd86bb271a0e2e7238090663f98b0266df54');assert.ok(local.receipts.slice(0,2).every(x=>x.evidenceDate==='2026-11-25'));assert.ok(local.receipts.slice(2).every(x=>x.evidenceDate==='2026-11-26'));assert.match(bakery.scope,/persistent window/);
+ const bakery=local.receipts.find(x=>x.id==='tingen-local-bakery-notice');assert.equal(bakery.evidenceDate,'2026-11-26');assert.equal(bakery.testedBundleSha256,'efcf175d46efe11d641dfa8025dffd86bb271a0e2e7238090663f98b0266df54');assert.ok(local.receipts.slice(0,2).every(x=>x.evidenceDate==='2026-11-25'));assert.ok(local.receipts.slice(2,-1).every(x=>x.evidenceDate==='2026-11-26'));assert.match(bakery.scope,/persistent window/);
  const customer=local.receipts.find(x=>x.id==='tingen-local-bakery-customer'),arrival=local.receipts.find(x=>x.id==='tingen-local-customer-arrival');assert.equal(customer.testedBundleSha256,'5b3851783584e7e701ad867d680b9337868bb8dbba01de6499ce39b79f2fa6b0');assert.equal(arrival.testedBundleSha256,'5880e9e702fd5392eac9b7a80cd4f592d13d273efcb920cad21c510addd02617');assert.match(arrival.scope,/no answer or persistence replay/);
  assert.match(local.where,/paid flyer round.*spare notice.*Wendy at Sline Bakery.*09:15–09:25.*Municipal Square.*10:00.*Finish walking/);assert.match(local.setup,/authored continuations.*separate earned lives with different prior jobs.*same-state regression/);assert.match(local.outcome,/bakery Save\/reload kept the answer.*unposted life.*no circus question.*withheld dialogue and actions until the walk finished/);
  const klein=out.entries.find(x=>x.id==='tingen-klein');assert.match(klein.setup,/not a whole-campaign replay/);
@@ -319,4 +319,14 @@ test('direct world and world-items URLs render one named play link above replace
   const links=trail.querySelectorAll('a');assert.equal(links.length,hash==='#worlds'?0:1,hash);
   if(route.world){assert.equal(links[0].href,route.world.nativeEntry.evidenceHref);assert.equal(links[0].textContent,route.world.nativeEntry.evidenceLabel);assert.match(links[0].textContent,/playable choices and evidence/);assert.equal(main.textContent,'Items and materials');}
  }
+});
+
+test('Edwin’s observed detour and delivery replay is attached to the ordinary Tingen card',async()=>{
+ const root=fileURLToPath(new URL('..',import.meta.url));
+ const card=(await loadNativePlayEvidence(root)).entries.find(row=>row.id==='tingen-local');
+ const receipt=card.receipts.find(row=>row.id==='tingen-edwin-errand');
+ assert.equal(receipt.status,'verified');
+ assert.equal(card.playReceipt.id,receipt.id);
+ assert.equal(card.playReceipt.build,receipt.testedBundleSha256);
+ assert.match(card.outcome,/early directions.*late directions or silence/);
 });

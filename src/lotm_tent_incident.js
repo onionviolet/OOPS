@@ -8,7 +8,7 @@ import {definePlaceActs} from './place_acts.js';
 import {compileCastSchedule} from './cast_schedule.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {circusNoticeData,circusNoticeFacts,circusNoticePeople,circusNoticeCommand,circusNoticeView,circusNoticePaperView} from './lotm_circus_notice.js';
-import {bakeryCustomerData,bakeryCustomerFacts,bakeryCustomerHere,bakeryCustomerStatus,bakeryCustomerSquareView,BAKERY_CUSTOMER} from './lotm_bakery_customer.js';
+import {bakeryCustomerData,bakeryCustomerFacts,bakeryCustomerHere,bakeryCustomerStatus,bakeryCustomerFollowUp,bakeryCustomerSquareView,BAKERY_CUSTOMER} from './lotm_bakery_customer.js';
 const presenceIndexes=new WeakMap();
 export const TENT = Object.freeze({prefix:'book.lotm.tent.',open:520,close:540,nextDay:1960,workClose:2460,
  watchMinutes:5,clarifyMinutes:3,leaveMinutes:1,referralMinutes:5,inquiryMinutes:20,workMinutes:15,pence:2});
@@ -89,7 +89,7 @@ export function tentIncidentData(pack){
  }
  const notice=circusNoticeData(pack,data);
  if(notice){data.notice=notice;data.acts.push(...notice.acts);data.objects.push(...notice.objects);}
- const customer=bakeryCustomerData(pack,notice);
+ const customer=bakeryCustomerData(pack,notice,place);
  if(customer){data.customer=customer;data.acts.push(...customer.acts);data.schedule.push(...customer.schedule);}
  presenceIndexes.set(data,compileCastSchedule([...(pack.bindings?.schedule||[]).filter(r=>r.actor===reader||r.actor===trainer),...schedule]));
  return data;
@@ -145,7 +145,7 @@ export function tentIncidentView(state,data){
   f['tent.trusted']?'The reader remembers your help. Tomorrow her introduction takes five minutes; the ordinary inquiry takes twenty.':
   f['tent.witness']?'You heard the exchange. No paid interpretation or proven prediction followed.':
   'The circus offers a free reading here on the first morning. You can come out of curiosity; no invitation is needed.';
- return {title,status,paper,source:'The free reading, interruption and tomorrow’s advertised circus are sourced. Work, pay, availability and response are authored continuations.',
+ return {title,status:[status,bakeryCustomerFollowUp(state,data.customer)].filter(Boolean).join(' '),paper,source:'The free reading, interruption and tomorrow’s advertised circus are sourced. Work, pay, availability and response are authored continuations.',
   local:!!f['tent.local'],readerPresent:!!f['tent.readerHere'],sharedClock:{open:TENT.open,close:TENT.close,nextDay:TENT.nextDay},
   appointments:[...(elapsed<TENT.open?[{known:true,at:state.lotm.initializedAt+TENT.open,label:'The circus tent opens'}]:[]),...(elapsed<TENT.nextDay?[{known:true,at:state.lotm.initializedAt+TENT.nextDay,label:'Ask the circus about tomorrow’s work'}]:[])],
   };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bakeryCustomerPack,bakeryCustomerFacts,bakeryCustomerHere,settleBakeryCustomer,BAKERY_CUSTOMER as C} from '../src/lotm_bakery_customer.js';
+import {bakeryCustomerPack,bakeryCustomerLeftSquare,bakeryCustomerTravelPlace,bakeryCustomerFacts,bakeryCustomerHere,settleBakeryCustomer,BAKERY_CUSTOMER as C} from '../src/lotm_bakery_customer.js';
 import {tentIncidentData,tentIncidentFacts,defineTentIncidentCommands,tentIncidentView} from '../src/lotm_tent_incident.js';
 import {CIRCUS_NOTICE as N} from '../src/lotm_circus_notice.js';
 import {compileCastSchedule} from '../src/cast_schedule.js';
@@ -22,7 +22,7 @@ const defs=createSimulationRegistry({commands,situations:[{id:situation,revision
 for(const [id,d] of defs.commands)registry.simulation.commands.set(id,d);
 for(const [id,d] of defs.situations)registry.simulation.situations.set(id,d);
 castObjectCommands.push(...commands);
-function sync(p){const place=schedule.whereabouts(C.id,castCalendar(p.state)).place;if(place)p.state.simulation.people[C.id].location=place;
+function sync(p){const place=bakeryCustomerTravelPlace(p.state,data.customer)??schedule.whereabouts(C.id,castCalendar(p.state)).place;if(place&&(place!==square||!bakeryCustomerLeftSquare(p.state)))p.state.simulation.people[C.id].location=place;
  settleBakeryCustomer(p.state,data.customer,(effects,cause)=>applySimulationEffects(p,effects,{actorId:'player',worldId:I.world},null,cause));return p;}
 let baseline;
 function setup({posted=false,away=false,minute=C.from}={}){
@@ -97,4 +97,39 @@ test('late square body cannot imply indefinite presence or answer after departur
  p=step(p);assert.equal(p.state.simulation.people[C.id].location,square,'fixture retains stale saved body');
  assert.equal(tentIncidentView(p.state,data),null);assert.equal(bakeryCustomerFacts(p.state,data.customer)['bakery.customer.here'],false);assert.throws(()=>start(p,C.answerSquare));
  assert.equal(knows(p,C.id,C.directions),undefined);
+});
+
+
+test('directions before the detour change physical arrival, while late directions and silence keep the delivery',()=>{
+ function until(p,minute){while(p.state.clock<1440+minute)p=step(p);return p;}
+ const base=until(setup({posted:true,away:true}),C.to+1);
+ base.state.simulation.people.player.location=square;
+ const before=JSON.stringify(base);
+ let early=step(start(JSON.parse(before),C.answerSquare));
+ early.state.simulation.people.player.location=bakery;
+ early=until(early,C.detour);
+ assert.equal(knows(early,C.id,C.intention).value,'tent');
+ assert.equal(knows(early,C.id,C.arrival),undefined);
+ early=until(JSON.parse(JSON.stringify(early)),C.detour+C.walk);
+ assert.equal(early.state.simulation.people[C.id].location,tent);
+ assert.equal(knows(early,'player',C.observed),undefined);
+ early.state.simulation.people.player.location=tent;
+ sync(early);
+ assert.match(knows(early,'player',C.observed).value,/circus tent/);
+ const landed=JSON.stringify(early);sync(early);assert.equal(JSON.stringify(early),landed);
+ for(const late of [true,false]){
+  let p=until(JSON.parse(before),C.detour+1);
+  if(late)p=step(start(p,C.answerSquare));
+  p.state.simulation.people.player.location=tent;
+  p=until(p,C.squareUntil+C.walk);
+  assert.equal(!!knows(p,C.id,C.directions),late);
+  assert.equal(knows(p,C.id,C.arrival).value,'delivery');
+  assert.equal(p.state.simulation.people[C.id].location,bakery);
+  assert.equal(knows(p,'player',C.observed),undefined);
+ }
+ const old=JSON.parse(before);
+ old.state.clock=1440+C.squareUntil+C.walk+1;
+ sync(old);
+ assert.equal(knows(old,C.id,C.intention),undefined);
+ assert.equal(knows(old,C.id,C.arrival),undefined);
 });

@@ -62,3 +62,25 @@ On the same desktop build, the posted and unposted square checkpoints both opene
 The first square replay exposed Edwin's speech while the player still had a minute of travel left. The cast walker records its destination at departure. The customer encounter now also checks the active walk's due time when deciding what the player can hear or witness. Edwin still reads the notice on his own schedule. An arriving player can hear his current question without gaining a memory of the earlier reading.
 
 Verified at 1920×1080 on rebuild `5880e9e702fd5392eac9b7a80cd4f592d13d273efcb920cad21c510addd02617`, with the same earned posted square input `eb34fba9216d4887569baae27f80cd5d18434708fded9b8286dc4e3c9030c176`. At 09:25 there was no Edwin dialogue and zero directions actions. Advancing one native minute completed the walk. At 09:26 Edwin reported seeing the notice and the square offered the one-minute answer. The customer and notice suites passed 13/13, including a same-state check that an unfinished walk into the bakery cannot grant the player a witness memory. The earlier answer and reload results retain their build identity.
+
+## Edwin’s detour and delivery, December 2
+
+Edwin’s existing route ended at the square. The source establishes a bakery setting and a public circus. Edwin, his knowledge of the sign, his promise to help Wendy and the time available for a detour are authored OOPS continuations. His decision uses the ordinary cast clock. An answer in time for the 09:50 departure gives him time to reach the tent at 09:52. A later answer still informs him. His delivery commitment sends him back to the bakery at 10:02 if he received late directions or none. The early route brings him back to help Wendy after the tent visit.
+
+The implementation records the directions, the itinerary, actual arrival and the player’s co-located observation separately. A visit elsewhere does not create a witness. The cast host projects the native body at the arrival wake. A stale save already past the event does not invent a visit. The default square schedule remains the single location owner until departure. Atlas projects Edwin as an authored person and links his play evidence separately from the source locator.
+
+The local acceptance harness is [lotm_edwin_errand_browser.mjs](../../../../tests/lotm_edwin_errand_browser.mjs). It uses the ordinary Crossing, movement and work controls on a fresh local browser origin. Test hooks advance the native clock and inspect disposable saves. Exact replay status follows below.
+
+### December 2 replay receipt
+
+From a fresh browser origin, Cross to ordinary Tingen, walk to the tent, ask for work on day two, finish the paid flyer round, collect the spare and post it with Wendy. The 09:26 square save came from those controls on bundle `7ec2608444818f463dc0bb284f69eccfbe49764ed94655b5e9e3f7495160e785`. Its SHA-256 is `8d9ed57f1c5254f23fb1d32c51605dce1d87e2fa9a6d3bbf1ef526d266231f7e`. The continuation restored that exact save on corrected bundle `b3482ca86b3ef2fe12154eb4becb0b6004332cf2337047788869cfc82eef919c`, from source based on `de398309d`. The checked build’s map matched the three touched runtime sources. [Machine-readable receipt](../../../representations/evidence/lotm-edwin-errand-2026-12-02/proof.json)
+
+| Branch | Directions completed | Edwin’s actual arrival | Player met him |
+|---|---|---|---|
+| Early | 09:27 | Circus tent, 09:52 | Tent, 09:54, after the player went back to the bakery |
+| Late | 09:52 | Bakery, 10:02, to help with deliveries | Bakery, 10:05 |
+| No answer | None | Bakery, 10:02, to help with deliveries | Bakery, 10:05 |
+
+Before and after Save/reload passed on all three branches. Early Export and literal Import preserved the settled itinerary. The browser saw no witness while the player was at the other location. The focused regression verifies no duplicate settlement and no retroactive arrival on an older save already past the event. The first production attempt exposed a missing cast-role wake, which left Edwin in the square despite his intention. The corrected replay exercised that wake and observed the moved body.
+
+The focused bakery, notice and Atlas People suites passed 19/19. The broader Atlas evidence suite retains three failures on unavailable Taylor and Fang pins. The new Edwin receipt is checked separately against its exact digest. On the rebuilt local Atlas, Edwin’s People record showed the authored delivery schedule and linked to the Tingen card. The card exposed the verified December 2 replay on the exact corrected bundle. Evidence is agent-verified. Private disposable saves and captures remain under `.local/edwin-2026-12-02/`. [Atlas person and replay implementation](../../../../prototypes/world-atlas/cast-places.mjs)
