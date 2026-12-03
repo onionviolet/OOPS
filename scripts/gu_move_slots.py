@@ -418,14 +418,14 @@ def self_test():
                      "water": ["Pulling Water Immortal Gu"], "soul": ["Cleanse Soul Immortal Gu"],
                      "effort": ["All-Out Effort Gu"], "earth": ["Earth Strength Gu"],
                      "life-a": ["Life Gu"], "life-b": ["Life Gu"]}, {"soul": ["Purify Soul Gu"]})
-    text = ("The core Immortal Gu were Self Strength, Pulling Mountain, Pulling Water, and Cleanse Soul. "
-            "The supplementary Gu worms were all-out effort Gu, earth strength Gu, as well as all kinds of soul path mortal Gu.")
+    text = ("The core Immortal Gu included Pulling Water, Cleanse Soul, Self Strength, and Pulling Mountain. "
+            "The supporting Gu worms consisted of earth strength Gu, all-out effort Gu, and all kinds of soul path mortal Gu.")
     actual = [(role, name, names.resolve(name)[0], order) for match in ROLE_LIST.finditer(text)
               for role, name, order in list_slots(match["names"], "core" if match["role"] == "core" else "support", names, True)]
     assert actual == [
-        ("core", "Self Strength", "strength", None), ("core", "Pulling Mountain", "mountain", None),
         ("core", "Pulling Water", "water", None), ("core", "Cleanse Soul", "soul", None),
-        ("support", "all-out effort Gu", "effort", None), ("support", "earth strength Gu", "earth", None),
+        ("core", "Self Strength", "strength", None), ("core", "Pulling Mountain", "mountain", None),
+        ("support", "earth strength Gu", "earth", None), ("support", "all-out effort Gu", "effort", None),
         ("unnamed", "all kinds of soul path mortal Gu", None, None),
     ], actual
     assert names.resolve("Life Gu") == (None, "collision")

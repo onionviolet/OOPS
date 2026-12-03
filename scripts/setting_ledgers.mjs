@@ -270,11 +270,15 @@ export function rowsOf(id, corpus, entries) {
         const e = x.e; let rid = `${id}.${corpus}.${slug(e.name)}`;
         for (let n = 2; used.has(rid); n++) rid = `${id}.${corpus}.${slug(e.name)}-${n}`;
         used.add(rid);
+        // Derive the existing ID from the source label before paraphrasing this unnamed item.
+        const name = rid === 'eberron.artifact.small-medallion-made-of-silver-depicting-a-tower'
+            ? 'Small silver medallion, tower with top and smaller side eyes'
+            : e.name;
         const state = !e.is_thing ? 'not-a-thing:non-entity' : e.blocked === 'none' ? 'catalogued' : `blocked:${e.blocked}`;
         const eff = e.effect.verb === 'none' ? 'effect not stated' : `${e.effect.verb}.${e.effect.object}/${e.effect.target}/${e.effect.time}`;
-        const note = `${clip(e.name, 60)}. ${e.kind}${e.stated_class !== 'none' ? ` (${clip(e.stated_class, 40)})` : ''}. ${corpus === 'rule' ? `Mechanism: ${clip(e.mechanism, 80)}` : `Effect ${eff} (book tier, Luna, unchecked): ${clip(e.effect.summary, 110)}`}.`
+        const note = `${clip(name, 60)}. ${e.kind}${e.stated_class !== 'none' ? ` (${clip(e.stated_class, 40)})` : ''}. ${corpus === 'rule' ? `Mechanism: ${clip(e.mechanism, 80)}` : `Effect ${eff} (book tier, Luna, unchecked): ${clip(e.effect.summary, 110)}`}.`
             + (state.startsWith('blocked:') ? ` Blocked: ${clip(e.blocked_reason || e.blocked, 120)}.` : '') + ` Full sheet in ${id.replace(/-/g, '_')}_labels.json.`;
-        return {row: {id: rid, source: `${x.where.slice(0, 3).join('; ')}; book text, paid reader gpt-6-luna (shard ${x.shard})${x.haikuOnly ? '; listed by the second reader only, review-only' : ''}`, state, mechanisms: ['T'], test: null, note}, sheet: {...e, ...(x.second ? {second_reader: x.second} : {}), ...(x.haikuOnly ? {second_reader: 'haiku-only, review-only'} : {})}, split: split(rid)};
+        return {row: {id: rid, source: `${x.where.slice(0, 3).join('; ')}; book text, paid reader gpt-6-luna (shard ${x.shard})${x.haikuOnly ? '; listed by the second reader only, review-only' : ''}`, state, mechanisms: ['T'], test: null, note}, sheet: {...e, name, ...(x.second ? {second_reader: x.second} : {}), ...(x.haikuOnly ? {second_reader: 'haiku-only, review-only'} : {})}, split: split(rid)};
     });
 }
 

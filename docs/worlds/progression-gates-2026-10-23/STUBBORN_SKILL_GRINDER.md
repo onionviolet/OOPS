@@ -184,7 +184,7 @@ Columns follow GTR5: reads, enforcer, default, dial, in-world reason, routes pas
 | Field | Finding |
 |---|---|
 | Kind | world state and social |
-| Default | Reaching Transcendence summons a "trial" and the Hegemony's descent. Once a person passes the trial in one loop, later loops no longer trigger it (stated, `middle`/ch97 "once he had Transcendence in one loop, the elf wouldn't be bothered by the trial or the Hegemony's descent in following ones") |
+| Default | Attaining Transcendence calls down the Hegemony and begins the trial. Chapter 97 says the elf can attain Transcendence again in later loops without a new trial or descent after clearing the first trial (stated, `middle`/ch97). |
 | Dial | Whether the person has already passed; Orodan no longer gets trials since passing his first and disconnecting from the System (stated, `early`/ch91) |
 | Reason | The Hegemony enforces access to the transcendent tier |
 | Routes past | Pass once; the loop makes that permanent for the person |

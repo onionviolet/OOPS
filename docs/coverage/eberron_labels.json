@@ -13807,7 +13807,7 @@
    },
    "eberron.artifact.small-medallion-made-of-silver-depicting-a-tower": {
     "corpus": "artifact",
-    "name": "small medallion made of silver, depicting a tower with an eye at the top of it and other smaller eyes embedded in the sides",
+    "name": "Small silver medallion, tower with top and smaller side eyes",
     "kind": "medallion",
     "locator": "p132",
     "is_thing": true,

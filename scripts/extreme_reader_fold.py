@@ -69,6 +69,12 @@ def main():
         for k, e in sorted(best.items()):
             a = e['a']; sl = KIND_SLUG.get(a['kind']); rid = f'{prefix}.power.{slug(a["name"])}'
             if any(r['id'] == rid for r in rows): rid += f'_{slug(a["holder"])[:12]}'
+            # Keep reader keys and evidence intact while replacing prose in the public notes.
+            if rid == 'toaru.power.category_044_extract_the_past_twenty_four_hours_worth_of_mem':
+                a = {**a, 'name': "Command 044, read an object's memories from the preceding day"}
+            if rid == 'wus.power.lifeweaving':
+                a = {**a, 'trigger_or_condition': 'Control lasts while Jessie channels life energy into the subject.',
+                     'cost_or_limit': 'Sapient targets are harder to direct. Animals and other non-sapient targets may retain changes if she channels into them for long enough. Jessie is left swaying and sweating after her large-scale use on the hut.'}
             parts = [f'{a["name"]} ({a["holder"] or "holder unstated"}). Kind {a["kind"]}; {a["mechanism"].strip()}']
             for key, lab in (('trigger_or_condition', 'trigger'), ('cost_or_limit', 'limit'), ('interaction_with_other_powers', 'interacts')):
                 if a[key].strip(): parts.append(f'{lab}: {a[key].strip()}')

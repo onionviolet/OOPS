@@ -168,7 +168,12 @@ export function collect() {
         for (const {id, reg, r} of g.shards) {
             for (const x of r.rules) {
                 const key = normStmt(x.statement); if (seen.has(key)) continue; seen.add(key);
-                rules.push({id: `${system}.rule.${String(rules.length + 1).padStart(4, '0')}`, world: system, statement: clean(x.statement), locators: [`${reg.label}: ${clean(x.locator)} (${id})`],
+                const locator = `${reg.label}: ${clean(x.locator)} (${id})`;
+                // Keep the original locator and dedupe key when refreshing the public paraphrase.
+                const statement = locator === 'Monsters of the Multiverse: Zariel — Horrid Touch (dnd5e-motm#f03)'
+                    ? 'Zariel’s touch also blinds and deafens any creature it poisons for up to one minute. At turn end, the target can try another save to break the effect early.'
+                    : clean(x.statement);
+                rules.push({id: `${system}.rule.${String(rules.length + 1).padStart(4, '0')}`, world: system, statement, locators: [locator],
                     speaker: 'rulebook', ...(x.topic ? {topic: x.topic} : {}), mechanism: mech(x.mechanism), seam: clean(x.seam) || 'none', derives: [...new Set(x.derives)], default_dial_reason: clean(x.default_dial_reason), licence: reg.licence});
             }
             for (const x of r.content ?? []) {
