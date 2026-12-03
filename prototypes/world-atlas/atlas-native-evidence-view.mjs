@@ -2,6 +2,33 @@ import {element as el} from '/canvas.mjs';
 import {paidInnEvidenceView} from '/paid-inn-evidence-view.mjs';
 import {breakfastEvidenceView} from '/breakfast-evidence-view.mjs';
 const buildLabel={exact:'Exact checkout build',different:'Tested on another build',unavailable:'Checkout comparison unavailable'};
+function browserHistory(href){
+ const details=el('details',null,'atlas-browser-history'),body=el('div');
+ details.append(el('summary','Compare historical browser captures'),body);
+ details.ontoggle=async()=>{
+  if(!details.open||body.childNodes.length)return;
+  body.textContent='Reading the two historical captures…';
+  try{
+   const response=await fetch(href,{cache:'no-store'});
+   if(!response.ok)throw Error();
+   const {scope,frames}=await response.json();
+   const pair=el('div',null,'atlas-browser-frames');
+   for(const frame of frames){
+    const figure=el('figure'),link=el('a'),image=el('img');
+    link.href=frame.href;
+    image.src=frame.href;
+    image.alt=frame.description;
+    image.width=1920;
+    image.height=1080;
+    link.append(image);
+    figure.append(el('figcaption',frame.label),link,el('p',frame.description),el('small','Tested native bundle SHA-256 · '+frame.build));
+    pair.append(figure);
+   }
+   body.replaceChildren(el('p',scope),pair);
+  }catch{body.textContent='A browser capture or its matched receipt is unavailable.';}
+ };
+ return details;
+}
 export async function nativePlayEvidenceView({main}){
  if(location.hash==='#workbench/play-evidence/fang-first-night/breakfast')return breakfastEvidenceView({main,element:el});
  if(location.hash==='#workbench/play-evidence/fang-first-night/paid-inn')return paidInnEvidenceView({main,element:el});
@@ -27,6 +54,8 @@ export async function nativePlayEvidenceView({main}){
     if(entry.playReceipt){const {life,action,build}=entry.playReceipt;card.append(el('p',life+' · '+action+' · Build '+build));}
     if(entry.evidenceKind==='authored-record')card.append(el('p',entry.receipts.length?'Documented checkpoint record with a separate replay below.':'Documented checkpoint record. No machine-readable native playtest receipt is registered for this card.'));
     if(entry.outcome)card.append(el('h4','Played result'),el('p',entry.outcome));else card.append(el('p','A registered receipt changed or is unavailable. Its played-result claim is withheld; this does not mean the feature is absent.'));
+    if(entry.browserHistory)card.append(browserHistory(entry.browserHistory));
+    else if(entry.browserHistory===null)card.append(el('p','Historical browser comparison is unavailable.'));
     const link=el('a','Open related Atlas record');link.href=entry.relatedHref;card.append(link);
     for(const reference of entry.references||[]){const block=el('p');if(reference.status==='verified'){const a=el('a',reference.label);a.href=reference.href;block.append(a);}else block.textContent=reference.label+' · record changed or unavailable';block.append(el('span',' · '+reference.scope));card.append(block);}
     for(const proof of entry.receipts){

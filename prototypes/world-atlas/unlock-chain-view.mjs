@@ -56,7 +56,8 @@ export function unlockChainView({main, data, focus}) {
         evidence.append(el('p', proof.life + ' · ' + proof.action),
             el('p', 'Tested native bundle SHA-256 · ' + proof.build),
             el('p', 'The prepared school day replay exercised Charms and wand actions, both ways down from the shelf, the paid fizzle, and the real Astronomy assignment. The school admission shown above is a separate gate.'),
-            link('Read the chart-book gameplay receipt', cast.verification.receiptHref));
+            link('Read the chart-book gameplay receipt', cast.verification.receiptHref),
+            link('Compare the historical browser captures', '#workbench/play-evidence/harry-library'));
     } else {
         evidence.append(el('p', cast.playGap ?? 'A matching gameplay receipt is unavailable.'));
     }

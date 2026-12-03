@@ -20,7 +20,7 @@ import {loadWorldRules,queryWorldRules} from './world-rules.mjs';
 import {loadCheatCatalogue,cheatPlayStatus} from './cheat-catalogue.mjs';
 import {readFindSubjects,buildFindIndex,searchAtlas,findWorldChoices} from './atlas-find.mjs';
 import {findSystems} from './systems.mjs';
-import {loadNativePlayEvidence,loadNativePlayRecord,loadPaidInnEvidence,loadBreakfastEvidence} from './atlas-native-evidence.mjs';
+import {loadNativePlayEvidence,loadNativePlayRecord,loadPaidInnEvidence,loadBreakfastEvidence,loadNativePlayHistory} from './atlas-native-evidence.mjs';
 import {campaignSequencing} from './campaign-sequencing.mjs';
 import {CAMPAIGN_TRACKS} from './campaign-sequencing-tracks.mjs';
 import {SNAPSHOT as readinessSnapshot} from './build.mjs';
@@ -419,6 +419,14 @@ const server=createServer(async(req,res)=>{
         if(req.method==='GET'&&req.url==='/native-play-evidence'){
             const report=await loadNativePlayEvidence(root);
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(report));
+        }
+        const historyUrl=/^\/native-play-history\/([a-z0-9-]+)(?:\/(before|after))?$/.exec(req.url);
+        if(req.method==='GET'&&historyUrl){
+            const [,card,frame]=historyUrl;
+            const history=await loadNativePlayHistory(root,card,frame);
+            if(!history)return res.writeHead(404,{'Cache-Control':'no-store'}).end();
+            return res.writeHead(200,{'Content-Type':frame?'image/png':'application/json; charset=utf-8','Cache-Control':'no-store'})
+                .end(frame?history:JSON.stringify(history));
         }
         if(req.method==='GET'&&(req.url==='/systems-data'||req.url.startsWith('/system-source/'))){
             syncSnapshot();

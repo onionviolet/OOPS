@@ -171,6 +171,11 @@
 .findings-matrix td a { color: inherit; font-weight: 700; }
 .atlas-tools a, .making-item-sheet a { color: #b9dfb3; }
 .making-item-sheet { max-width: 67rem; }
+.atlas-browser-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; }
+.atlas-browser-frames figure { margin: 0; min-width: 0; }
+.atlas-browser-frames figcaption { font-weight: 600; }
+.atlas-browser-frames img { display: block; width: 100%; height: auto; }
+.atlas-browser-frames figure a, .atlas-browser-frames figure p { margin: .35rem 0; }
 .making-item-record { font: 400 .94rem/1.45 system-ui, sans-serif; }
 .making-item-record h2 { margin-top: 0; font-family: Georgia, serif; }
 .making-item-record h3 { margin: 0 0 .35rem; font-size: 1rem; }

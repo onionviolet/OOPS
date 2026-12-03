@@ -1,8 +1,9 @@
 import {readFile,stat} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {join} from 'node:path';
+import {dirname,join} from 'node:path';
 import {playStatus} from './play-status.mjs';
+import {activityReceiptSpecs} from './place-activity-evidence.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Tracked text may be checked out as CRLF. Accept the canonical Git text bytes
 // for a pinned receipt, while rejecting every other edit.
@@ -27,6 +28,16 @@ const fangAwayTradeoff={
 };
 const launchReceipt=(id,format,scope)=>source(id,'new-game-lives-2026-12-03/proof.json',
  '8f5c76c757839bca3abf1904cc436ce53fccdcb4d6db8b003e2fc32aedbc613c',format,scope,'2026-12-03');
+const libraryReceipt={
+ id:'harry-library-standard',path:activityReceiptSpecs.hp.path,fingerprint:activityReceiptSpecs.hp.fingerprint,
+ format:'harry-library-standard',scope:'Matched Astronomy fixture, native actions and persistence on both historical browser builds.',evidenceDate:'2026-11-26',
+};
+const libraryFrames=[
+ {id:'before',label:'Before the row update',fingerprint:'11e5e3a8f37f837920ca4d274e1a0bd809df635969f0bc3a8f5d154803eeb7e8',
+  description:'Library choices and blocked copy reason before the shared row layout.'},
+ {id:'after',label:'After the row update',fingerprint:'799bc8d52bb06da20eeec669f82f12e1b6fc23069db6d8f733103c02f65aca4e',
+  description:'Shared action height and spacing, with costs and blocked reasons directly below the action.'},
+];
 export const NATIVE_EVIDENCE_CARDS=[
  {id:'fang-first-night',title:'Fang Yuan · house, inn and breakfast',pov:'Reverend Insanity · Fang Yuan',relatedHref:'#world/ri/things',evidenceKind:'authored-record',
   where:'From a fresh Village life, open Beginning, choose Reverend Insanity · the returned clan youth, then Confirm arrival. Play the awakening and academy opening, receive the unrefined Moonlight Gu, and continue through the home and rain scenes to Press essence into the Moonlight Gu. After the resisted first infusion, you are at your guardians’ house with fourteen of forty-four essence. Sleep in your bed or stay awake; wake early, go on with your current reserve, or draw a measured part from a held stone. The later inn room is a separate place and costs two untouched stones. Once that room is paid, use Sleep in your room at the inn without paying rent again; leaving for the grove removes the bed. After the paid night, Go downstairs for breakfast to hear Fang Zheng. Choose Take the pouch or Push the pouch back from the same offer. After taking the pouch, choose Draw from a carried small stone. Pick a piece under Stone to draw from, then draw one part.',
@@ -90,6 +101,11 @@ export const NATIVE_EVIDENCE_CARDS=[
   setup:'The desktop replay earned the routine through 56 native household actions using the local Harry cast supplement. The browser’s wall clock advanced eight hours while the game was closed. Reports played those hours through the routine.',
   outcome:'Seven spends left one hour before term. The final spend emptied the bank. The eight spends earned 48 Patience XP and opened the train on September 1. Harry boarded and reached Sorting. Save, reload and literal Import into a fresh browser origin preserved the outcome.',
   receipts:[source('harry-away-return','harry-away-return-2026-12-03/proof.json','b2fb515f7171173f2adaa270559cd647acee4f1c01c104c66b6c97e21a649bdd','harry-away-return','Earned household checkpoint, eight visible spends, train and Sorting, fresh-origin file transfer at 1920×1080.','2026-12-03')]},
+ {id:'harry-library',title:'Harry Potter · library chart work',pov:activityReceiptSpecs.hp.life,relatedHref:'#world/hp/unlocks',
+  where:'During term at Hogwarts, open Library work. Bring the star-chart book down by ladder or with Levitation, copy the reference notes, then use them on the waiting Astronomy assignment.',
+  setup:'Both historical browser builds replayed the same prepared school day and the same library choices. This is a prepared library route; the full opening through Sorting has separate coverage.',
+  outcome:'The ladder and copying took 15 minutes. Reference homework took 30 minutes. Two magic attempts exercised the failure and successful retrieval. Two notes and one marked assignment were retained after Save, reload, Export and file Import.',
+  receipts:[libraryReceipt],browserHistory:true},
  {id:'tingen-clerk-launch',title:'Tingen · inherit the clerk’s life',pov:'Lord of the Mysteries · Alfred Miller, inherited adult local',relatedHref:'#world/lotm/things',
   where:'On a fresh launch, open Choose a different life, select Inherit a Tingen clerk’s life and press PLAY. Report to Warden Hale and copy a case file.',
   setup:'The public chooser starts the clerk in 1349 with two pounds and his ordinary work obligations. The clerk and this opening are authored around the Tingen probationer rules. Browser entry, work and file transfer use the visible game controls.',
@@ -122,6 +138,7 @@ const playedRoutes = {
  'tingen-klein':['tingen-klein-closure','Klein Moretti','Complete the earned tent reading and response'],
  'klein-away-return':['klein-away-return','Klein Moretti','Spend the eight-hour bank to finish the lesson and collect the earned wage'],
  'harry-away-return':['harry-away-return','Harry Potter','Spend the eight-hour bank and board the newly available train'],
+ 'harry-library':[libraryReceipt.id,activityReceiptSpecs.hp.life,activityReceiptSpecs.hp.action],
  'tingen-clerk-launch':['tingen-clerk-launch','Alfred Miller, inherited Tingen clerk','Begin from public PLAY and copy a case file'],
  'ri-gu-keeper-launch':['ri-gu-keeper-launch','Local Gu keeper','Begin from public PLAY and complete the steward’s chores'],
  'starting-insight':['starting-insight','Ordinary Village life','Take starting insight, develop facets and appraise a carcass'],
@@ -237,6 +254,12 @@ function isFreshSeat(r,format){
 }
 
 function testedBundle(r,format){
+ if(format==='harry-library-standard'){
+  const before=activityReceiptSpecs.hp.playedBuild({after:r.before}),after=activityReceiptSpecs.hp.playedBuild(r);
+  if(isHash(before)&&isHash(after)&&before!==after&&isHash(r.fixtureSha256)&&r.before.route===r.after.route&&
+   r.viewports?.some(([w,h])=>w===1920&&h===1080))return after;
+  throw Error('Unrecognized matched library replay');
+ }
  const h=format==='farm-native'?r.executedNativeBundle:format==='paradise-continuity'?r.candidateBundleSha256:format==='index'?r.kleinCleanClosure?.testedBundleSha256:format==='dice-earned-consumption'?r.headlessInitialBundleSha256:r.bundleSha256;
  if(!isHash(h))throw Error('Unrecognized bundle');
  if(format==='klein-away-return'&&!isKleinAwayReturn(r))throw Error('Unrecognized Klein away return');
@@ -362,7 +385,8 @@ export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}=
    card.id==='taylor-backpack-bus'?'The fresh and earned backpack replay files need their pinned identity and action scope confirmed.':
     'The named native replay could not be verified for this route.';
   entries.push({id:card.id,title:card.title,pov:card.pov,relatedHref:card.relatedHref,where:card.where,setup:card.setup,outcome:verified?card.outcome:null,status:verified?(card.evidenceKind==='authored-record'?'documented':'verified'):'unavailable',
-   ...playStatus({receipt:verified?exercised:null,gap}),receipts,...(card.evidenceKind?{evidenceKind:card.evidenceKind}:{}),...(references.length?{references}:{})});
+   ...playStatus({receipt:verified?exercised:null,gap}),receipts,...(card.evidenceKind?{evidenceKind:card.evidenceKind}:{}),...(references.length?{references}:{}),
+   ...(card.browserHistory?{browserHistory:verified?'/native-play-history/'+card.id:null}:{})});
  }
  return {schema:'atlas-native-play-evidence/1',currentBundleSha256,entries};
 }
@@ -374,6 +398,26 @@ async function readPinnedRecord(root,definition){
  if(receiptHash(bytes,definition.fingerprint)!==definition.fingerprint)throw Error('Receipt changed');
  const proof=JSON.parse(bytes);
  return {proof,bundleSha256:testedBundle(proof,definition.format)};
+}
+
+export async function loadNativePlayHistory(root,card,frame) {
+ if(card!=='harry-library'||(frame&&!libraryFrames.some(row=>row.id===frame)))return null;
+ try{
+  const {proof}=await readPinnedRecord(root,libraryReceipt);
+  const frames=await Promise.all(libraryFrames.map(async row=>{
+   const path=join(root,dirname(libraryReceipt.path),row.id+'-1920.png');
+   if((await stat(path)).size>2*1024*1024)throw Error('Screenshot too large');
+   const bytes=await readFile(path);
+   if(sha(bytes)!==row.fingerprint)throw Error('Screenshot changed');
+   return {id:row.id,label:row.label,description:row.description,build:proof[row.id].servedBundleSha256,
+    href:'/native-play-history/'+card+'/'+row.id,bytes};
+  }));
+  if(frame)return frames.find(row=>row.id===frame).bytes;
+  return {
+   scope:'Same Astronomy chart-book setup and library controls at 1920×1080. The newer frame applies the shared workroom row spacing, height and hairline rules. A separate Nox adjustment also changed the game bundle.',
+   frames:frames.map(({bytes,...row})=>row),
+  };
+ }catch{return null;}
 }
 
 // Public projections contain only registered evidence and selected fields.

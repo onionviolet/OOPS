@@ -1,0 +1,19 @@
+{
+  "browser": "158.0.8127.91",
+  "viewport": "1366×960",
+  "archive": "Disposable snapshot, empty private readers; matched public screenshots served through the ordinary Workbench",
+  "checks": [
+    "Open the focused Workbench card from the Hogwarts chain and compare two rendered original 1920×1080 screenshots in chronological order.",
+    "The figures show distinct historical builds, shared route scope and exact PNGs; checkout hash comparison remains an independent control.",
+    "An unrelated capture name returns 404.",
+    "An unavailable visual pair leaves the independent pinned gameplay result intact."
+  ],
+  "captures": [
+    "workbench-receipt-comparison.png"
+  ],
+  "comparedBuilds": [
+    "bad145eadb086e720c01a512af40a6d4029720678944f6a02c47c6b526c7a4d4",
+    "0f6b81ae3403ac45fe9af83166549e661db16a619d58ffb78e5bbab952a89734"
+  ],
+  "pageErrors": []
+}
