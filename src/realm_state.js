@@ -32,7 +32,8 @@ export function validateRealmState(state){
  // A retained, inactive pocket owns no foreign player location. The current
  // world's registry and native binding validate that location independently.
  assert((state.actors.player.worldId===ids.worldId)===!!active,'Player world and pocket visit disagree.');
- if(active)assert(r.connection.open,'The conventional pocket visit needs its open return doorway.');
+ if(active&&!r.connection.open)assert(r.connection.closure?.reason==='manual'&&r.connection.closure.at>=active.enteredAt
+    &&i.sites['glasshouse.frame'].open&&i.facts['repair.status']==='repaired','A closed occupied Glasshouse needs a repaired inside latch.');
  if(active)assert(state.simulation?.people.player.location==='Folded Glasshouse','Player body is not at its visited pocket site.');
 }
 export function validateRealmEnvelope(save){
