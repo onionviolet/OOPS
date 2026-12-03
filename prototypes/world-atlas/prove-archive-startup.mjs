@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {snapshotReaders} from './build.mjs';
 import {findingsMatrix} from './reader-findings.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const snapshot=resolve(root,process.argv[2]||'work/atlas-adoption-20261125/snapshot.json');
@@ -16,7 +17,7 @@ const expected=[...new Set(JSON.parse(readFileSync(resolve(root,'docs/gm/dispatc
 assert.deepEqual(input.findings.worlds.map(w=>w.world),expected,'Full registry world accounting required.');
 const digests=[];
 for(const row of input.findings.worlds){
- const file=resolve(dirname(snapshot),'readers',row.world+'.json'),body=readFileSync(file),digest=JSON.parse(body);
+ const file=resolve(snapshotReaders(input,snapshot),row.world+'.json'),body=readFileSync(file),digest=JSON.parse(body);
  assert.equal(digest.world,row.world);assert.deepEqual(findingsMatrix([digest]).worlds[0],row,'Digest differs from snapshot matrix: '+row.world);
  digests.push({world:row.world,bytes:body.length,sha256:sha(body)});
 }

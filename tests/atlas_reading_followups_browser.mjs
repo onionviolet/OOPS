@@ -1,3 +1,4 @@
+import {readSnapshot,snapshotReaders} from '../prototypes/world-atlas/build.mjs';
 // Normal default count-only follow-up UI, plus explicit legacy/stale fixtures.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -11,7 +12,9 @@ import {readMeasuredReadiness,readReadinessFollowups} from '../prototypes/world-
 const {launchChrome}=createRequire(import.meta.url)('../scripts/ui_helpers.cjs');
 const base=process.argv[2]||'http://127.0.0.1:4187',out=resolve('docs/representations/evidence/reading-followups-2026-11-25');mkdirSync(out,{recursive:true});
 const scratch=mkdtempSync(join(tmpdir(),'reading-followups-')),snapshot=join(scratch,'snapshot.json'),digestFile=join(scratch,'hp.json'),reportFile=join(scratch,'report.json');
-writeFileSync(snapshot,readFileSync('work/atlas-snapshot/snapshot.json'));writeFileSync(digestFile,readFileSync('work/atlas-snapshot/readers/hp.json'));const raw=JSON.parse(readFileSync('work/atlas-snapshot/readiness/hp.json')),registry=registeredBooks();let mode='legacy';
+const adopted=readSnapshot();
+const {readerGeneration, previousReaderGeneration, ...baseline}=adopted;
+writeFileSync(snapshot,JSON.stringify(baseline));writeFileSync(digestFile,readFileSync(join(snapshotReaders(adopted),'hp.json')));const raw=JSON.parse(readFileSync('work/atlas-snapshot/readiness/hp.json')),registry=registeredBooks();let mode='legacy';
 const old={...raw};delete old.followups;writeFileSync(reportFile,JSON.stringify(old));
 const options=()=>({world:'hp',registry,snapshot:mode.startsWith('stale')?join(scratch,'absent'):snapshot,digestFile,file:reportFile});
 const fixture=createServer((req,res)=>{if(req.url.startsWith('/reading-readiness-followups?')){const q=new URL(req.url,'http://localhost').searchParams;return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(readReadinessFollowups(options(),{reason:q.get('reason'),offset:Number(q.get('offset')),limit:Number(q.get('limit'))})));}if(req.url.startsWith('/reading-readiness?'))return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(readMeasuredReadiness(options())));if(req.url==='/reading-readiness-view.mjs')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(readFileSync('prototypes/world-atlas/reading-readiness-view.mjs'));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(`<meta charset="utf-8"><style>body{font:16px system-ui;margin:24px}td,th{padding:6px}details{margin:12px 0}</style><h1>Explicit old/stale report fixture</h1><main></main><script type="module">import{appendReadingReadiness}from'/reading-readiness-view.mjs';appendReadingReadiness(document.querySelector('main'),'hp',(t,s)=>{const e=document.createElement(t);if(s)e.textContent=s;return e});</script>`);});await new Promise(r=>fixture.listen(0,'127.0.0.1',r));

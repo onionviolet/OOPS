@@ -41,7 +41,8 @@ export function snapshotStatus(container, data) {
     const {builtAt, commit, dirty, failures} = data.snapshot;
     const time = value => new Date(value).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
     const details = el('details', null, 'atlas-freshness');
-    details.append(el('summary', 'Atlas data · ' + time(builtAt)));
+    const summary = el('summary', 'Atlas data · ' + time(builtAt));
+    details.append(summary);
     const identity = [commit, dirty == null ? 'Working-tree state unknown' : dirty ? 'Includes working-tree changes' : 'Clean checkout'];
     details.append(el('p', identity.join(' · ')),
         el('p', 'Progress report · ' + (data.progress?.snapshot || 'Unavailable')),
@@ -66,5 +67,33 @@ export function snapshotStatus(container, data) {
     };
     details.append(refresh, status);
     if (data.refreshError || failures?.length) details.open = true;
-    container.append(details);
+    container.replaceChildren(details);
+    if (data.refreshing) {
+        const archive = el('p','Showing the last complete snapshot while new readings are indexed.');
+        archive.setAttribute('role','status');
+        details.insertBefore(archive,refresh);
+        summary.append(' · updating');
+        const check = async () => {
+            if (!details.isConnected) return;
+            try {
+                const response = await fetch('/snapshot-status');
+                if (!response.ok) throw Error();
+                const next = await response.json();
+                if (next.refreshing) return setTimeout(check,3000);
+                summary.textContent = 'Atlas data · ' + time(builtAt) + (next.builtAt !== builtAt ? ' · update ready' : '');
+                archive.textContent = next.refreshError || (next.builtAt !== builtAt
+                    ? 'New Atlas data is ready.' : 'The last complete snapshot is still available.');
+                if (next.builtAt !== builtAt) {
+                    const open = el('button','Open updated data');
+                    open.type = 'button';
+                    open.onclick = () => location.reload();
+                    archive.after(open);
+                }
+            } catch {
+                summary.textContent = 'Atlas data · ' + time(builtAt);
+                archive.textContent = 'Could not check the Atlas update.';
+            }
+        };
+        setTimeout(check,3000);
+    }
 }

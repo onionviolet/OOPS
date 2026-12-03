@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {launchChrome} from '../../scripts/perf/lib.mjs';
+import {readSnapshot,snapshotReaders} from './build.mjs';
 import {REGISTRY} from './library-reading.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -86,7 +87,7 @@ try {
     const env = {...process.env, ATLAS_READER_ROOT: readerRoot, ATLAS_HANDOFFS:join(scratch,'workbench'), ATLAS_SNAPSHOT: join(scratch, 'unused', 'snapshot.json')};
     delete env.ATLAS_REBUILD;
     execFileSync(process.execPath, ['prototypes/world-atlas/build.mjs', '--out', snapshotPath], {cwd: root, env, stdio: 'inherit', windowsHide: true});
-    assert.ok(existsSync(join(dirname(snapshotPath), 'readers', 'lotm.json')), 'explicit output keeps reader files beside the snapshot');
+    assert.ok(existsSync(join(snapshotReaders(readSnapshot(snapshotPath),snapshotPath), 'lotm.json')), 'explicit output keeps reader files beside the snapshot');
     assert.ok(!existsSync(join(scratch, 'unused')), 'build uses the requested output directory');
     server = spawn(process.execPath, ['prototypes/world-atlas/serve.mjs'], {cwd: root, windowsHide: true,
         env: {...env, ATLAS_SNAPSHOT: snapshotPath, ATLAS_PORT: '0'}, stdio: ['ignore', 'pipe', 'inherit']});
@@ -329,7 +330,7 @@ try {
     assert.doesNotMatch(JSON.stringify(publicDigest), /PRIVATE_LIFE_NEWS|SEALED_LIFE_NEWS/);
     const olderDigest = {...publicDigest, life: [{kind:'services',what:'Fixture older lodging',at:ids.place,price:'Eight coins',label:'T',locator:'en b2 c1 p5'},
         {kind:'news',what:'OLDER_PRIVATE_LIFE_NEWS',at:'private'}]};
-    await page.route('**/readers/lotm', route => route.fulfill({json:olderDigest}));
+    await page.route(url=>url.pathname==='/readers/lotm', route => route.fulfill({json:olderDigest}));
     await page.goto(base + '/#world/lotm/things/life'); await page.reload();
     await life.getByRole('heading',{name:'Fixture older lodging',exact:true}).waitFor();
     assert.match(await life.innerText(), /Eight coins[\s\S]*Stated/); assert.doesNotMatch(await life.innerText(), /OLDER_PRIVATE_LIFE_NEWS/);

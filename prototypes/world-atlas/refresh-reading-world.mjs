@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
-import {SNAPSHOT} from './build.mjs';
+import {SNAPSHOT,snapshotReaders} from './build.mjs';
 import {findingsMatrix,readFindings} from './reader-findings.mjs';
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -21,10 +21,13 @@ export function prepareReadingWorld(world,snapshotPath=SNAPSHOT) {
     if (!/^[a-z0-9_-]+$/i.test(world||'')) throw Error('Supply a registered world ID.');
     const base=dirname(snapshotPath),original=readFileSync(snapshotPath),snapshot=JSON.parse(original);
     if (!snapshot.findings?.worlds.some(row=>row.world===world)) throw Error('World missing from the saved findings.');
-    const priorDigest=sha(readFileSync(join(base,'readers',world+'.json')));
+    const baselineReaders=snapshotReaders(snapshot,snapshotPath);
+    const priorDigest=sha(readFileSync(join(baselineReaders,world+'.json')));
     const [digest]=readFindings({world});
     if (digest?.world!==world) throw Error('The registry did not produce the requested world.');
     const next=replaceWorldFindings(snapshot,digest);
+    delete next.readerGeneration;
+    delete next.previousReaderGeneration;
     const updated=JSON.stringify(digest);
     const revision={world,at:new Date().toISOString(),previousSnapshotSha256:sha(original),
         previousDigestSha256:priorDigest,digestSha256:sha(updated)};
@@ -36,10 +39,10 @@ export function prepareReadingWorld(world,snapshotPath=SNAPSHOT) {
     for (const row of snapshot.findings.worlds) {
         const name=row.world+'.json';
         if(row.world===world) writeFileSync(join(readers,name),updated);
-        else copyFileSync(join(base,'readers',name),join(readers,name));
+        else copyFileSync(join(baselineReaders,name),join(readers,name));
     }
     if (sha(readFileSync(snapshotPath))!==revision.previousSnapshotSha256 ||
-        sha(readFileSync(join(base,'readers',world+'.json')))!==priorDigest)
+        sha(readFileSync(join(baselineReaders,world+'.json')))!==priorDigest)
         throw Error('The baseline changed. Candidate is incomplete at '+candidate);
     const bytes=JSON.stringify(next);
     writeFileSync(join(candidate,'snapshot.json'),bytes);
