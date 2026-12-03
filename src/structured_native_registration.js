@@ -79,10 +79,12 @@ export function createStructuredNativeRegistration({registry,locations,items,inv
         for(const [category,id,inventory]of staged.inventories){inventories[category]||={};inventories[category][id]=inventory;}
         definitions.set(d.id,d);return d;
     };
-    const extension=async(raw,base,options)=>registerStructuredCommandExtension(raw,await identity(raw),base,registry,(rows,places)=>{
+    const extension=async(raw,base,options)=>registerStructuredCommandExtension(raw,await identity(raw),base,registry,(rows,places,containers)=>{
         if(rows.some(row=>Object.hasOwn(items,row.id)))throw Error('Structured native item collision.');
         if(places.some(row=>Object.hasOwn(locations,row.id)))throw Error('Structured native location collision.');
-        const staged=stageStructuredNativeObjects({locations:places,items:rows,simulation:{}},{availabilities,makeLocation,makeItem,makeInventory});
+        if(containers.some(row=>inventories[row.category]?.[row.id]))throw Error('Structured native inventory collision.');
+        const staged=stageStructuredNativeObjects({locations:places,items:rows,simulation:{containers}},{availabilities,makeLocation,makeItem,makeInventory});
+        for(const [category,id,inventory]of staged.inventories){inventories[category]||={};inventories[category][id]=inventory;}
         for(const [id,item] of staged.items)items[id]=item;
         for(const [id,location] of staged.locations)locations[id]=location;
     },options);

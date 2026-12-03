@@ -1,6 +1,6 @@
 import {structuredSelectionIdentity} from './structured_pack_identity.js';
 import {object} from './basics.js';
-import {validateExtensionRefs,requireStructuredExtensions,structuredAdmittedLocations} from './structured_pack_extensions.js';
+import {validateExtensionRefs,requireStructuredExtensions,structuredAdmittedLocations,structuredContainerBindings} from './structured_pack_extensions.js';
 import {canonicalDurabilityKey} from './absorb_e2/durability.js';
 import {energyCharge} from './energy_resources.js';
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_.:-]+$/.test(v)&&!['__proto__','constructor','prototype'].includes(v);
@@ -36,7 +36,7 @@ export function requireStructuredContent(record,definitions,state) {
     requireStructuredExtensions(record,d,state);
     if(record.schema===2)requireStructuredSelection(record,definitions);
     const b=record.schema===2?d?.starts?.find(b=>b.id===record.startId):d?.bootstrap;
-    if(!d||d.revision!==record.revision||(d.contentHash!==record.contentHash&&!(record.schema===2&&b&&structuredSelectionIdentity(d,record,b)))||d.world.id!==record.worldId||b?.id!==record.startId||b?.locationId!==record.locationId||JSON.stringify(structuredAdmittedLocations(d,record).map(l=>l.id))!==JSON.stringify(record.locationIds)||JSON.stringify((d.simulation.people||[]).map(p=>p.id))!==JSON.stringify(record.peopleIds)||JSON.stringify(record.units)!==JSON.stringify(d.units||[])||JSON.stringify(record.containerBindings||[])!==JSON.stringify((d.simulation.containers||[]).map(c=>({id:c.id,category:c.category,holder:c.holder,revision:c.revision}))))throw Error('Restore the exact beginning content to resume this character. The saved beginning has been preserved.');
+    if(!d||d.revision!==record.revision||(d.contentHash!==record.contentHash&&!(record.schema===2&&b&&structuredSelectionIdentity(d,record,b)))||d.world.id!==record.worldId||b?.id!==record.startId||b?.locationId!==record.locationId||JSON.stringify(structuredAdmittedLocations(d,record).map(l=>l.id))!==JSON.stringify(record.locationIds)||JSON.stringify((d.simulation.people||[]).map(p=>p.id))!==JSON.stringify(record.peopleIds)||JSON.stringify(record.units)!==JSON.stringify(d.units||[])||JSON.stringify(record.containerBindings||[])!==JSON.stringify(structuredContainerBindings(d,record)))throw Error('Restore the exact beginning content to resume this character. The saved beginning has been preserved.');
 }
 
 // Upgrade a registered exact pin before normal content validation. For pending
@@ -89,18 +89,30 @@ export function validateStructuredEnvelope(save) {
     if(r.schema===2&&r.lifeId!=null&&(s.people.player.lifeId!==r.lifeId||s.people.player.body?.instanceId!==r.bodyInstanceId))throw Error('Structured native lifetime disagrees.');
     if(r.schema===2&&(s.people.player.body?.form!==save.character.bio?.race&&save.character.bio?.race!=null))throw Error('Structured form and actual native body disagree.');
     if(r.schema===2&&(s.people.player.body?.id!==r.bodyId||s.people.player.body?.ownerId!==r.playerActorId||s.people.player.body?.controllerId!==r.controllerId||s.people.player.inventory!=='native'))throw Error('Structured body identity disagrees.');
-    for(const c of r.containerBindings||[]) {
+    const bindings=r.containerBindings||[];
+    const bound=new Set(bindings.map(binding=>binding.id));
+    for(const [id,cargo] of Object.entries(save.inventories?.storage||{})) {
+        if(id.startsWith(r.packId+'.')&&!bound.has(id)&&Object.keys(cargo).length)throw Error('Unbound structured inventory contains stock.');
+    }
+    for(const [id,container] of Object.entries(s.containers||{})) {
+        if(container.definition?.stack&&id.startsWith(r.packId+'.')&&!bound.has(id))throw Error('Restore the pinned counted inventory binding.');
+    }
+    for(const c of bindings) {
         const saved=s.containers?.[c.id];
-        if(r.schema===2&&!saved) {
+        if(!saved&&(r.schema===2||r.extensions?.some(e=>c.id.startsWith(e.id+'.')))) {
             if(Object.keys(save.inventories?.[c.category]?.[c.id]||{}).length)throw Error('Undeployed structured inventory contains stock.');
             continue;
         }
         if(saved?.installed===false&&Object.keys(save.inventories?.[c.category]?.[c.id]||{}).length)throw Error('Prepared structured inventory contains stock.');
         if(!saved||saved.holder!==c.holder||saved.revision!==c.revision||saved.worldId!==r.worldId||!save.inventories?.[c.category]?.[c.id])throw Error('Structured native inventory owner disagrees.');
     }
-    for(const c of r.containerBindings||[]) {
-        if(r.schema===2&&!s.containers?.[c.id])continue;
+    for(const c of bindings) {
+        if(!s.containers?.[c.id])continue;
         const d=s.containers[c.id].definition,cargo=save.inventories[c.category][c.id];
+        if(d.stack) {
+            if(Object.keys(cargo).some(key=>key!==d.stack.key)||(cargo[d.stack.key]?.count||0)>d.capacity)throw Error('Unsupported stock in counted compartment.');
+            continue;
+        }
         const permitted=new Set(d.objects.flatMap(o=>[o.key,...(o.expiredKey?[o.expiredKey]:[])]));
         if(Object.keys(cargo).some(key=>!permitted.has(key)))throw Error('Unsupported stock in a structured native owner.');
         for(const o of d.objects) {

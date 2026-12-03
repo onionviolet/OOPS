@@ -7,12 +7,13 @@ const hash=v=>typeof v==='string'&&/^sha256:[a-f0-9]{64}$/.test(v);
 export const extensionFact=id=>`structured.extension.${id}.admitted`;
 // A bundled, separately pinned method can supply explicit alternate means for
 // one exact installed continuation. It does not change completed-event facts.
-export function structuredSupportRule(base,target,rule,commandId=null) {
+export const supportFields=['requires','visibleWhen','completionRequires'];
+export function structuredSupportRule(base,target,rule,commandId=null,field=null) {
     if(rule==null)return rule;
     let result=rule;
     for(const provider of base.extensions||[])for(const a of provider.supportAlternatives||[]) {
         if(a.target.id!==target.id||a.target.revision!==target.revision||a.target.contentHash!==target.contentHash||
-            !(commandId==null?a.admission:a.commands.includes(commandId)))continue;
+            !(commandId==null?a.admission:a.commands.includes(commandId)&&(a.fields||supportFields).includes(field)))continue;
         const replace=current=>{
             if(JSON.stringify(current)===JSON.stringify(a.replaces))return {any:[current,{all:[{fact:extensionFact(provider.id),op:'eq',value:true},a.requires]}]};
             for(const join of ['all','any'])if(current?.[join])return {...current,[join]:current[join].map(replace)};
@@ -23,15 +24,15 @@ export function structuredSupportRule(base,target,rule,commandId=null) {
     return result;
 }
 export function structuredSupportCommand(base,target,command) {
-    return {...command,...Object.fromEntries(['requires','visibleWhen','completionRequires'].filter(field=>Object.hasOwn(command,field)).map(field=>
-        [field,structuredSupportRule(base,target,command[field],command.id)]))};
+    return {...command,...Object.fromEntries(supportFields.filter(field=>Object.hasOwn(command,field)).map(field=>
+        [field,structuredSupportRule(base,target,command[field],command.id,field)]))};
 }
 // Frozen pending work can contain the alternatives installed when it began.
 // Contract only exact declared receipt substitutions back to their original
 // predicate; every surrounding condition and other support field stays exact.
 export function normaliseStructuredSupportRule(base,target,rule,commandId) {
     const allowed=(base.extensions||[]).flatMap(provider=>(provider.supportAlternatives||[])
-        .filter(a=>a.target.id===target.id&&a.target.revision===target.revision&&a.target.contentHash===target.contentHash&&a.commands.includes(commandId))
+        .filter(a=>a.target.id===target.id&&a.target.revision===target.revision&&a.target.contentHash===target.contentHash&&a.commands.includes(commandId)&&(a.fields||supportFields).includes('completionRequires'))
         .map(a=>({receipt:a.replaces,branch:{all:[{fact:extensionFact(provider.id),op:'eq',value:true},a.requires]}})));
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const visit=current=>{
@@ -120,6 +121,11 @@ export function structuredAdmittedLocations(base,record) {
     return [...(base?.locations||[]),...(record?.extensions||[]).flatMap(pin=>
         base?.extensions?.find(e=>e.id===pin.id)?.locations||[])];
 }
+export function structuredAdmittedContainers(base,record) {
+    return [...(base?.simulation.containers||[]),...(record?.extensions||[]).flatMap(pin=>
+        base?.extensions?.find(e=>e.id===pin.id)?.containers||[])];
+}
+export const structuredContainerBindings=(base,record)=>structuredAdmittedContainers(base,record).map(({id,category,holder,revision})=>({id,category,holder,revision}));
 export function structuredPeoplePresentation(base,record){
  return {...base.presentation.people,...Object.fromEntries((base.extensions||[]).filter(e=>record?.extensions?.some(pin=>pin.id===e.id)).flatMap(e=>(e.roles||[]).map(role=>[role.id,{introductionKnowledgeKey:role.introductionKnowledgeKey}])))};
 }
@@ -145,6 +151,7 @@ export function planStructuredExtension(state,base,record,request,context,facts)
     check(quote.eligible,quote.reasons.join(' '));
     const next=structuredClone(record);(next.extensions??=[]).push({id:e.id,revision:e.revision,contentHash:e.contentHash});
     next.locationIds=structuredAdmittedLocations(base,next).map(l=>l.id);
+    if(e.containers?.length)next.containerBindings=structuredContainerBindings(base,next);
     return {record:next,plan:{state:structuredClone(state),external:structuredClone(context.external),gameplay:structuredClone(context.gameplay),vitals:structuredClone(context.vitals||{}),acquisitions:[],unlocks:[]}};
 }
 
