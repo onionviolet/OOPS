@@ -10,19 +10,21 @@ import {applyGameplayEffect} from '../src/gameplay_transactions.js';
 import {homeKey as k,HOME_PLACES as P,HOME_SITE,PACKED_TENT} from '../src/home_content.js';
 import {isRainingOnDay} from '../src/weather_calendar.js';
 import {settleHouseholdRest} from '../src/home_household.js';
-import {TUTOR,SUPPLIER} from '../src/home_household_content.js';
+import {TUTOR,SUPPLIER,WASHHOUSE as W} from '../src/home_household_content.js';
+import {validateWashhouseJob} from '../src/home_washhouse.js';
 import {deriveHomeEstate,applyHomeEstate} from '../src/home_inheritance.js';
 import {householdAcceptedWork} from '../src/home_household_panel.js';
 import {projectAcceptedWorkLegibility} from '../src/action_legibility.js';
 const registry=createContentRegistry({worlds:[{id:'base.frontier'}],simulation:homeWorkDefinitions});
 function rig(){
  let p={state:createExpansionState(19),external:{money:100},gameplay:{player:{inventory:{},skills:{Literacy:{xp:0,enabled:true}},reputation:{}}}},s={...emptyHomes(),beginning:true},location='Village',rain=false;
+ const vitals={health:28,max_health:35,stamina:10,max_stamina:40};
  const body={id:'native.player.body',form:'human',hands:2,mobile:true,ownerId:'player',controllerId:'player'};
- const context=()=>({world:'base.frontier',location,clock:p.state.clock,sequence:p.state.sequence,body:p.state.simulation?.people.player?.body||body,ready:!p.state.simulation?.jobs.some(j=>(j.participants||[j.actorId]).includes('player')),writable:true,alive:true,fresh:true,money:p.external.money,inventory:p.gameplay.player.inventory,unspendable:[],weatherAt:()=>({raining:rain}),resources:p.state.actors.player.resources,people:p.state.simulation?.people||{},jobs:p.state.simulation?.jobs||[],staffResources:Object.fromEntries(Object.entries(p.state.actors).map(([id,a])=>[id,a.resources])),staffStock:p.state.simulation?.owners||{},staffFacts:Object.fromEntries(Object.entries(p.state.actors).map(([id,a])=>[id,a.facts])),playerFacts:p.state.actors.player.facts});
+ const context=()=>({world:'base.frontier',location,clock:p.state.clock,sequence:p.state.sequence,body:p.state.simulation?.people.player?.body||body,ready:!p.state.simulation?.jobs.some(j=>(j.participants||[j.actorId]).includes('player')),writable:true,alive:true,fresh:true,money:p.external.money,inventory:p.gameplay.player.inventory,unspendable:[],weatherAt:()=>({raining:rain}),resources:p.state.actors.player.resources,people:p.state.simulation?.people||{},jobs:p.state.simulation?.jobs||[],staffResources:Object.fromEntries(Object.entries(p.state.actors).map(([id,a])=>[id,a.resources])),staffStock:p.state.simulation?.owners||{},staffFacts:Object.fromEntries(Object.entries(p.state.actors).map(([id,a])=>[id,a.facts])),playerFacts:p.state.actors.player.facts,washhouseCompleted:p.state.actors[SUPPLIER]?.completed,nativeVitals:()=>vitals});
  const settle=()=>{s=settleHomes(s,context(),null,e=>applyHomeSimulationEffects(p,e,registry,context()));validateHomes(s,context());validateExpansionState(p.state,registry);};
- const advance=n=>{const contexts=Object.fromEntries(Object.entries(p.state.simulation?.people||{}).map(([id,h])=>[id,{actorId:id,worldId:'base.frontier',facts:{location:id==='player'?location:h.location}}]));const previous=p.state;p=advanceSimulation(p.state,registry,n,p.external,p.gameplay,contexts);settleHouseholdRest(p,previous);settle();};
+ const advance=n=>{const contexts=Object.fromEntries(Object.entries(p.state.simulation?.people||{}).map(([id,h])=>[id,{actorId:id,worldId:'base.frontier',facts:{location:id==='player'?location:h.location},...(id==='player'?{vitals}:{})}]));const previous=p.state;p=advanceSimulation(p.state,registry,n,p.external,p.gameplay,contexts);settleHouseholdRest(p,previous);settle();};
  return {get p(){return p;},get s(){return s;},context,advance,settle,go:l=>{location=l;if(p.state.simulation)p.state.simulation.people.player.location=l;},rain:v=>{rain=v;},materials:()=>{for(const id of ['Home fallen twigs','Home fallen poles','Home dry grass'])p.gameplay.player.inventory[k(id)]=30;},
- run(r){const c=context(),q=planHome(s,r,c);p=structuredClone(p);p.state.sequence++;for(const i of q.items)applyGameplayEffect(p.gameplay,{type:'item',key:i.key,amount:Math.abs(i.amount)},'player',i.amount<0);p.external.money+=q.money-c.money;applyHomeSimulationEffects(p,q.simEffects,registry,c);if(q.body){ensureHomeSimulation(p,location);p.state.simulation.people.player.body=q.body;}if(q.job)stageHomeJob(p,q.job,registry,c);s=q.state;if(q.location){location=q.location;if(p.state.simulation)p.state.simulation.people.player.location=location;}if(q.minutes)advance(q.minutes);else settle();return q;},
+ run(r){const c=context(),q=planHome(s,r,c);p=structuredClone(p);p.state.sequence++;for(const i of q.items)applyGameplayEffect(p.gameplay,{type:'item',key:i.key,amount:Math.abs(i.amount)},'player',i.amount<0);p.external.money+=q.money-c.money;applyHomeSimulationEffects(p,q.simEffects,registry,c);if(q.body){ensureHomeSimulation(p,location);p.state.simulation.people.player.body=q.body;}if(q.job)stageHomeJob(p,q.job,registry,c);if(q.followupJob)stageHomeJob(p,q.followupJob,registry,c);applyHomeSimulationEffects(p,q.afterJobEffects,registry,c);s=q.state;if(q.location){location=q.location;if(p.state.simulation)p.state.simulation.people.player.location=location;}if(q.minutes)advance(q.minutes);else settle();return q;},
  reload(){p={...p,state:loadExpansionState(JSON.parse(JSON.stringify(p.state)),registry)};s=JSON.parse(JSON.stringify(s));settle();},
  };
 }
@@ -117,4 +119,79 @@ test('E5b: the pantry office orders under its disclosed policy, pauses with a re
  const next=officeDecision(ctx());assert.equal(next.status,'order');assert.equal(next.job.actor,KEEPER);order(next.job);
  r.advance(20);assert.equal(r.p.state.simulation.owners[COOK][k('Rat meat chunks')],OFFICE_TERMS.meat);assert.equal(r.p.state.actors[KEEPER].resources['home.officeFunds'],0);
  delete r.p.state.simulation.owners[COOK][k('Rat meat chunks')];assert.match(officeDecision(ctx()).reason,/fund holds 0/);
+});
+
+test('washhouse hiring preserves one matching native term, elapsed work and reservation refunds',()=>{
+ const r=rig();
+ r.run({type:'start',profile:'ducal'});
+ r.run({type:'washhouse_assign',mode:'keep'});
+ const pending=r.p.state.simulation.jobs.find(j=>j.commandId===W.keep);
+ assert.equal(pending.actorId,SUPPLIER);
+ assert.equal(pending.due,r.context().clock+W.day*W.days);
+ assert.equal(r.p.state.actors[STEWARD].resources['home.estateFunds'],60-W.fee);
+ r.advance(W.day);
+ r.reload();
+ validateWashhouseJob(r.s.properties.manor,r.p.state.simulation);
+ assert.throws(()=>validateWashhouseJob(r.s.properties.manor,{jobs:[]}),/missing or changed washhouse assignment/);
+ assert.throws(()=>r.run({type:'washhouse_assign',mode:'deliver'}),/already on the three-day assignment/);
+ r.run({type:'washhouse_cancel'});
+ const completed=r.s.properties.manor.washhouse;
+ assert.equal(completed.term.result,'ended');
+ assert.equal(completed.condition.integrity,72);
+ assert.equal(r.p.state.simulation.people[SUPPLIER].location,'Village');
+ assert.equal(r.p.state.actors[SUPPLIER].resources['home.wages'],0);
+ assert.equal(r.p.state.actors[STEWARD].resources['home.estateFunds'],60);
+ validateWashhouseJob(r.s.properties.manor,r.p.state.simulation);
+ assert.throws(()=>r.run({type:'washhouse_cancel'}),/no current washhouse assignment/);
+});
+
+test('delivery uses stored provisions and prevents Toma taking another order for the first half-hour',()=>{
+ const r=rig();
+ r.run({type:'start',profile:'ducal'});
+ r.run({type:'washhouse_assign',mode:'deliver'});
+ assert.equal(r.p.state.simulation.owners[SUPPLIER][k('Rat meat chunks')],12-W.meat);
+ assert.equal(r.p.state.simulation.owners[COOK][k('Rat meat chunks')],4);
+ assert.throws(()=>r.run({type:'staff_order',service:'gather'}),/clearing the washhouse path/);
+ r.advance(W.coverMinutes);
+ assert.equal(r.p.state.actors[KEEPER].completed[W.cover],1);
+ r.run({type:'staff_order',service:'gather'});
+ r.advance(2*W.day-W.coverMinutes);
+ assert.throws(()=>r.run({type:'washhouse_wash'}),/path has washed out/);
+ assert.equal(r.s.properties.manor.access,true);
+ r.advance(W.day);
+ r.reload();
+ assert.equal(r.p.state.simulation.owners[COOK][k('Rat meat chunks')],4+W.meat);
+ assert.equal(r.p.state.simulation.owners[COOK][k('Rough wood log')],3+W.logs);
+ assert.equal(r.p.state.actors[SUPPLIER].resources['home.wages'],W.fee);
+ assert.equal(r.s.properties.manor.washhouse.term.result,'done');
+ r.advance(10);
+ assert.equal(r.p.state.actors[SUPPLIER].resources['home.wages'],W.fee);
+ r.run({type:'washhouse_assign',mode:'keep'});
+ r.advance(2*W.day);
+ assert.equal(r.run({type:'washhouse_wash'}).job.id,W.wash);
+});
+
+test('a warm rinse takes time and applies stamina to the native player rather than creating household stock',()=>{
+ const r=rig();
+ r.run({type:'start',profile:'ducal'});
+ r.run({type:'washhouse_wash'});
+ assert.equal(r.p.state.actors.player.completed[W.wash],undefined);
+ r.advance(W.washMinutes);
+ assert.equal(r.p.state.actors.player.completed[W.wash],1);
+ assert.equal(r.p.native.staminaToFull,40-10-W.washStamina);
+ assert.equal(r.p.native.hpToFull,35-28);
+});
+
+test('the provision office waits when the washhouse delivery already reserves Mara',()=>{
+ const r=rig();
+ r.run({type:'start',profile:'ducal'});
+ r.run({type:'office_establish'});
+ for(let i=0;i<2;i++) {
+  r.run({type:'staff_order',service:'cook'});
+  r.advance(30);
+ }
+ assert.equal(officeDecision(r.context()).status,'order');
+ r.run({type:'washhouse_assign',mode:'deliver'});
+ assert.equal(officeDecision(r.context()).status,'paused');
+ assert.match(officeDecision(r.context()).reason,/Mara is already on another job/);
 });

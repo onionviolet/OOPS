@@ -2,6 +2,8 @@ import {stagePersonalLegacies} from './home_personal_legacy.js';
 import {stageWarehouse,WAREHOUSE_JOB} from './home_warehouse.js';
 import {QI_FIELD} from './cultivation_items.js';
 import {broodView} from './household_brood.js';
+import {validateWashhouseJob} from './home_washhouse.js';
+import {SUPPLIER,WASHHOUSE} from './home_household_content.js';
 import {HOUSEHOLD_ACTORS,settleHouseholdRest} from './home_household.js';
 import {officeDecision} from './home_office.js';
 import {nativeRainAtClock} from './weather_calendar.js';
@@ -52,6 +54,9 @@ function context(overrides={}) {
     c.conditions={[KEEPER]:sim?.conditions?.[KEEPER]?.[QI_FIELD]?{[QI_FIELD]:structuredClone(sim.conditions[KEEPER][QI_FIELD])}:{}};c.resources=root?.actors.player.resources||{};c.people=Object.fromEntries(Object.entries(sim?.people||{}).filter(([id])=>[...HOUSEHOLD_ACTORS,BUILDER].includes(id)));c.jobs=sim?.jobs||[];
     c.staffResources=Object.fromEntries([...HOUSEHOLD_ACTORS,BUILDER].map(id=>[id,root?.actors[id]?.resources||{}]));c.staffStock=Object.fromEntries(HOUSEHOLD_ACTORS.map(id=>[id,sim?.owners[id]||{}]));
     c.staffFacts=Object.fromEntries(HOUSEHOLD_ACTORS.map(id=>[id,root?.actors[id]?.facts||{}]));c.playerFacts=root?.actors.player.facts||{};c.relationships=sim?.relationships||{};c.paidHelpReason=domainRegistry.command('pledges','actionReason')?.({kind:'paid-help'})||'';c.warehouseCompleted=root?.actors['home.manor.supplier']?.completed?.[WAREHOUSE_JOB]||0;
+    const completed=root?.actors[SUPPLIER]?.completed;
+    c.washhouseCompleted={[WASHHOUSE.keep]:completed?.[WASHHOUSE.keep]||0,[WASHHOUSE.deliver]:completed?.[WASHHOUSE.deliver]||0};
+    c.nativeVitals=ports.playerVitals;
     c.weatherAt=at=>nativeRainAtClock(c.calendar,c.calendarClock??c.clock,at);
     c.raining=c.weatherAt(c.clock).raining;
     c.fresh=c.fresh&&state?.beginning===true;
@@ -100,12 +105,16 @@ export function syncHomeLocations({render=true}={}) {
 function publish(next){state=next;syncHomeLocations({render:false});}
 export function projectHomes() {
     if(!ports)return {visible:false,homes:[],ready:false};
-    const c=context(),publicHome=h=>{const {brood,...visible}=h;return brood?{...visible,broodPublic:broodView(brood,c,h)}:visible;},homes=Object.values(state?.properties||{}).map(publicHome),{weatherAt,relationships,...publicContext}=c;
+    const c=context(),publicHome=h=>{const {brood,...visible}=h;return brood?{...visible,broodPublic:broodView(brood,c,h)}:visible;},homes=Object.values(state?.properties||{}).map(publicHome),{weatherAt,relationships,nativeVitals,...publicContext}=c;
     return {visible:c.world===HOME_WORLD||homeWorlds().includes(c.world)||homes.length>0||Object.values(c.nativeRights||{}).some(Boolean),ready:c.ready&&c.alive&&bodyControlled(c),context:publicContext,
         state:state?{...state,properties:Object.fromEntries(homes.map(h=>[h.id,h]))}:emptyHomes(),homes,here:homes.find(h=>h.id===homeAt(state,c)?.id)||null,fresh:c.fresh&&state?.beginning===true&&!state?.start&&homes.length===0&&!c.legacyAnimal};
 }
 export function quoteHome(request) {
-    try{const c=context(),result=planHome(state,request,c);if(result.simEffects.length||result.job){const trial=ports.plan(0);applyHomeSimulationEffects(trial,result.simEffects,ports.registry,c);if(result.job&&!result.job.cancel){const preview=previewHomeJob(trial,result.job,ports.registry,c);if(!preview.eligible)throw Error(preview.reasons.join(' '));}}return {eligible:true,request:structuredClone(request),revision:state?.revision??0,sequence:c.sequence,
+    try{const c=context(),result=planHome(state,request,c);
+        const jobs=[result.job,result.followupJob].filter(job=>job&&!job.cancel);
+        if(result.simEffects.length||jobs.length){const trial=ports.plan(0);applyHomeSimulationEffects(trial,result.simEffects,ports.registry,c);
+            for(const job of jobs){const preview=previewHomeJob(trial,job,ports.registry,c);if(!preview.eligible)throw Error(preview.reasons.join(' '));}}
+        return {eligible:true,request:structuredClone(request),revision:state?.revision??0,sequence:c.sequence,
         location:c.location,form:c.body.form,inventory:JSON.stringify(c.inventory),money:c.money,result};}
     catch(error){return {eligible:false,request:structuredClone(request),reason:error.message};}
 }
@@ -121,6 +130,8 @@ export function executeHome(quote) {
     for(const row of r.items){if(row.amount<0)ports.assertSpend(row.key);applyGameplayEffect(plan.gameplay,{type:'item',key:row.key,amount:Math.abs(row.amount)},'player',row.amount<0);}
     for(const e of r.simEffects)if(e.type==='transfer'&&e.from==='player')ports.assertSpend(e.key);
     applyHomeSimulationEffects(plan,r.simEffects,ports.registry,c);if(r.job)stageHomeJob(plan,r.job,ports.registry,c);
+    if(r.followupJob)stageHomeJob(plan,r.followupJob,ports.registry,c);
+    applyHomeSimulationEffects(plan,r.afterJobEffects,ports.registry,c);
     plan.nativePatch={...plan.nativePatch,homes:r.state};
     if(r.retrieving)plan.homeAway=true;
     if(r.removeLegacyAnimal)plan.homeLegacyRemoval=true;
@@ -167,6 +178,7 @@ export function residenceSleepAllowed(){if(!ports)return true;const c=context(),
 export function residenceFurnitureInput(c) {return {residences:state,residenceContext:c};}
 registerDomain({id:'homes',initialState:()=>({...emptyHomes(),beginning:true}),save:()=>state||undefined,
     validate:(slice,envelope)=>{validateHomes(slice,{clock:envelope.expansion?.clock,sequence:envelope.expansion?.sequence});
+        validateWashhouseJob(slice?.properties.manor,envelope.expansion?.simulation);
         if(envelope.household?.animal&&Object.values(slice?.properties||{}).some(h=>h.household?.animal))throw Error('Moss cannot occupy two homes.');
         for(const h of Object.values(slice?.properties||{}))if(h.household&&h.household.lastClock!==envelope.expansion.clock)throw Error('Home household clock must match the native played clock.');
         for(const h of Object.values(slice?.properties||{}))for(const key of [...Object.keys(h.stock),...Object.values(h.fixtures).map(r=>r.key)])ports.itemFactory(key);
