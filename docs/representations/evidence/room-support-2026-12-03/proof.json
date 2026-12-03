@@ -1,0 +1,111 @@
+{
+  "status": "Played",
+  "bundleSha256": "5e33dee53b526b63a6f032eb4b593774603bb6b5e04ef261c44424bfd3f81a4d",
+  "entry": "Fresh Village → Capability runs → Gauge room · Tess on the landing",
+  "host": "Native game bundle in headless desktop Chrome",
+  "clocks": {
+    "jammed": 3,
+    "paid": 4,
+    "returned": 5,
+    "finished": 9
+  },
+  "unpaidRefused": true,
+  "coinBalances": {
+    "before": [
+      4,
+      0
+    ],
+    "paid": [
+      3,
+      1
+    ],
+    "returned": [
+      3,
+      1
+    ],
+    "finished": [
+      3,
+      1
+    ]
+  },
+  "paymentLedger": {
+    "tess": {
+      "gaugerun.pay": -1
+    },
+    "box": {
+      "gaugerun.pay": 1
+    }
+  },
+  "retainedObservation": {
+    "id": "gaugerun.overrun",
+    "subject": {
+      "kind": "fact",
+      "id": "gaugerun.overrun"
+    },
+    "true": {
+      "holder": "gauge_window",
+      "property": "safe_travel_mark"
+    },
+    "believed": {
+      "value": "chalk line"
+    },
+    "source": {
+      "kind": "observation",
+      "by": "tess",
+      "at": 3
+    },
+    "doubts": [],
+    "checks": []
+  },
+  "scope": {
+    "at": 4,
+    "from": 0,
+    "paths": [
+      "holders/gauge/properties/gauge_setting",
+      "holders/service_latch/properties/service_latch_position"
+    ],
+    "outside": "outside"
+  },
+  "finalInstruction": {
+    "id": "gaugerun.overrun",
+    "subject": {
+      "kind": "fact",
+      "id": "gaugerun.overrun"
+    },
+    "true": {
+      "holder": "gauge_window",
+      "property": "safe_travel_mark"
+    },
+    "believed": {
+      "value": "chalk line"
+    },
+    "source": {
+      "by": "tess",
+      "kind": "instruction",
+      "from": "gaugerun.overrun",
+      "at": 6
+    },
+    "doubts": [],
+    "checks": []
+  },
+  "finalResult": {
+    "gauge": "Reading taken",
+    "latch": "Open"
+  },
+  "saveReload": [
+    "paid",
+    "returned",
+    "finished"
+  ],
+  "nativeDownloadsAndImports": {
+    "paid": {
+      "bytes": 278096,
+      "sha256": "11bc136f21f87288fabe34cf918862bc7f54a18917ae98947ab1e29cadaec85e"
+    },
+    "completed": {
+      "bytes": 279760,
+      "sha256": "059bb455e935374539f3c0bb0065c48f10e2c42ce1afbc30953ea7966e083937"
+    }
+  },
+  "pageErrors": []
+}
