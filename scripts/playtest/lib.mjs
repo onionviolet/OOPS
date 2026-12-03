@@ -62,9 +62,9 @@ function initScript({seed, wall}) {
 export class Session {
     constructor({url, seed, wall, hooks = {}, opTimeout = 6000}) {Object.assign(this, {url, seed, wall, hooks, opTimeout, errors:[], op:-1});}
     async start() {this.browser = await launchChrome(); return this;}
-    async open(seedSave = null) {
+    async open(seedSave = null, {storageState} = {}) {
         await this.context?.close();
-        this.context = await this.browser.newContext({viewport:VIEWPORT});
+        this.context = await this.browser.newContext({viewport:VIEWPORT, storageState});
         await this.context.addInitScript(initScript, {seed:this.seed, wall:this.wall});
         if(seedSave) await this.context.addInitScript(data => {if(!sessionStorage.getItem('seeded')) {localStorage.setItem('save data', data); sessionStorage.setItem('seeded', '1');}}, JSON.stringify(seedSave));
         await this.hooks.beforeOpen?.(this.context, seedSave);

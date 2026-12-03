@@ -89,6 +89,15 @@ test('digest row shows the bank and spends it from the button', async () => {
     // UR161: from a day up the human unit leads and the exact count rides beside it; what did not fit is named.
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
     assert.match(line.textContent, /You were away for 316 days 16 h \(456,011 minutes\)\. The bank holds 7 days, so 309 days 16 h went unbanked\. Banked time: 7 days\./);
+    const banked = {bankedMinutes: 120, spendMinutes: 60, writable: true};
+    const recovery = els.find(e => e.className === 'return-digest-recovery');
+    row.update(null, {bank: banked, recovery: {reserve: 22, capacity: 44, minutesLeft: 330}});
+    assert.equal(recovery.hidden, false);
+    assert.match(recovery.textContent, /22\/44.*Sleep another 5 h 30 min/);
+    row.update(null, {bank: banked, recovery: {reserve: 44, capacity: 44, minutesLeft: 0}});
+    assert.match(recovery.textContent, /44\/44.*wake up and keep any time left in the bank/);
+    row.update(null, {bank: banked});
+    assert.equal(recovery.hidden, true);
     await btn.click(); assert.equal(spent, 1);
     row.update(null, {bank: {bankedMinutes: 0, lastReturn: null}}); assert.equal(row.node.hidden, true);
 });

@@ -13,9 +13,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const button = node(doc, 'button', 'Mark as read'), status = node(doc, 'p', '', 'return-digest-status');
     button.type = 'button';
     const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Spend banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
+    const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    root.append(heading, groups, money, works, button, status, bankLine, spend, bankStatus);
+    root.append(heading, groups, money, works, button, status, bankLine, recoveryLine, spend, bankStatus);
     let signature = '';
     button.addEventListener('click', () => {
         try {markRead(); status.textContent = '';}
@@ -26,12 +27,19 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         try {await spendBank();}
         catch (error) {bankStatus.textContent = error.message;}
     });
-    return {node: root, update(digest, {writable = true, bank = null} = {}) {
+    return {node: root, update(digest, {writable = true, bank = null, recovery = null} = {}) {
         const shown = !!digest?.visible, banked = !!bank && (bank.bankedMinutes > 0 || !!bank.lastReturn);
         root.hidden = !shown && !banked;
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
         bankLine.hidden = spend.hidden = !banked;
+        recoveryLine.hidden = !banked || !recovery;
+        if (banked && recovery) {
+            const next = recovery.minutesLeft
+                ? `Sleep another ${formatDuration(recovery.minutesLeft)} to fill it, or wake with what you have.`
+                : 'Your sea is full. You can wake up and keep any time left in the bank.';
+            recoveryLine.textContent = `Green-copper primeval essence: ${recovery.reserve}/${recovery.capacity}. ${next}`;
+        } else recoveryLine.textContent = '';
         if (banked) {
             bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}. Spending it plays your current routine forward at the normal pace and stops at any choice.`;
             spend.textContent = `Spend ${formatDuration(bank.spendMinutes)} of banked time`;

@@ -29,7 +29,8 @@ export function createEventFeed({registry, read, open}) {
     function render() {
         const snapshot = read(), {state,context} = snapshot, feed = eventFeed(state,registry,context.facts,snapshot.lifeRecord);
         const marker=domainRegistry.project('returnDigest'),digest=marker?returnDigest(state,registry,{facts:context.facts,lifeRecord:snapshot.lifeRecord,seenAt:marker.seenAt,feed,events:{around:handDigestRows(marker.seenAt??0),missed:[]},money:dutyMoneyInputs(readOwedLedger()?.rows??[])}):null;
-        digestRow.update(digest,{writable:marker?.writable!==false,bank:domainRegistry.project('awayBank')});
+        const recovery = snapshot.sleeping ? domainRegistry.project('ri_lead_sea', state) : null;
+        digestRow.update(digest,{writable:marker?.writable!==false,bank:domainRegistry.project('awayBank'),recovery});
         panel.hidden = !feed.leads.length && !feed.news.length && !feed.life.length && !feed.heard.length;
         const count = feed.leads.filter(e => e.available).length;
         reportAttention(count, feed.leads.find(e => e.available)?.label || "");

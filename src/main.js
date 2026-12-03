@@ -10227,7 +10227,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,JSON.stringify(save));lifeRecord=save.life_record;lifeRecordPanel?.render();
     }});
     worldEventFeed = createEventFeed({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue, inCombat: !!current_combat}),
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue, inCombat: !!current_combat, sleeping: is_sleeping}),
         open: event => {
             adventureNotebook.open(event.view);
             const panel = document.getElementById(event.panel);

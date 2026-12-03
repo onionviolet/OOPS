@@ -1,0 +1,80 @@
+# Fang Yuan’s eight-hour return
+
+This replay starts from the earned guardians’ house checkpoint after the resisted
+Moonlight Gu infusion. The player imports the tracked checkpoint, sleeps in the
+bed, saves and closes the browser. Each return opens a copy of that browser’s
+saved profile on the disposable game origin. The away branches move only the
+browser wall clock before opening. The native control runs the ordinary sleep
+ticks on a sibling origin for the same game time without a wall-clock absence.
+
+The checkpoint and controls come from the existing [first-night route](../fang-yuan-first-night-2026-11-26/proof.json).
+Use **Reports → While you were away** to spend banked time, **Wake up** to leave
+the bed, and **Ready now → Go on with your current reserve** to proceed. Choose
+**Fang Yuan’s search after the rain** through **Beginning**, then take the inn offer. It
+quotes 20 minutes and two primeval stones.
+
+## Observed choices
+
+| Route from 14:39 and 14/44 essence | Game time after sleep | Essence | Untouched stones | Bank remaining |
+| --- | --- | ---: | ---: | ---: |
+| Spend two hours, then wake | 16:39 | 22/44 | 6 | 6 h |
+| Spend all eight hours, then wake | 22:39 | 44/44 | 6 | 0 h |
+| Play the same eight hours of native sleep | 22:39 | 44/44 | 6 | 0 h |
+
+After waking early, **Ready now** offers a 22-minute top-up using one untouched
+stone or an immediate departure with 22 essence. After the full sleep the sea
+is full and **Go on with your current reserve** is the available next action.
+Both routes can afford lodging. Choosing it settles one two-stone payment
+and leaves four stones, including after Save/reload and literal Export/Import.
+The room offer is absent after re-entry. Both sleep routes retain the same
+carried items as the sleeping checkpoint.
+
+The first replay showed time banked and essence in separate parts of the
+screen. It gave no estimate of how much recovery still needed to be played.
+The Reports row now shows the current reserve, time left to fill it and the
+option to wake. The recovery and lodging rules are the same ones used by
+ordinary play.
+
+## Compatibility and longer return
+
+The compatibility replay removed the bank field from the earned save, which
+already lacked a recovery anchor. Opening it after twelve wall hours showed
+an empty bank and the original 14/44 reserve. An hour of played sleep took it
+to 18/44 with six stones. A separate ten-hour return finished eight game
+hours of sleep at 44/44 and still had two hours banked. Reports told Fang
+to wake with a full reserve and keep the bank balance.
+
+A reader opening the return screenshot without a click path chose **Spend
+1 h of banked time** first and could identify the reserve, bank balance and
+time to fill. The one-stone offer appears after **Wake up**, where the
+player can read its price before making any commitment.
+
+The current desktop bundle is `cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d`.
+[Browser replay](proof.json). The shared save gate also passed on this bundle
+for Fang, Klein, Ryan and Alden. The older combined Fang Atlas route keeps its
+previous scope. M2 still needs the other lead lives’ eight-hour returns.
+
+## Reproduce
+
+From the repository root, with Chrome available:
+
+```sh
+BUILD_OUT="$PWD/.local/fang-away-2026-12-02/game" npm run build
+node tests/fang_away_return_browser.mjs
+BUILD_OUT="$PWD/.local/fang-away-2026-12-02/game" npm run gate:save
+```
+
+The harness stores screenshots in the ignored replay directory and reads the
+exact bundle returned by the browser. It uses the test clock for deterministic
+timing and reads save facts to confirm what the visible controls did. The
+away path itself advances via the visible Spend button.
+
+## Source scope
+
+The previously prepared English volume 1, chapter 10 reading supports the
+initial encounter and the difference between natural recovery and stone
+recovery. Edition alignment retains its existing qualification. The timing of
+the optional house sleep, the decision to wake early, the bank controls and the
+availability of the top-up are authored game behavior. The replay stands on
+the tracked earned save and browser evidence.
+[Qualified source record](../../../gm/dispatch/cross-world-systems-2026-11-07/READ_AHEAD_USE_2026-11-08.md)

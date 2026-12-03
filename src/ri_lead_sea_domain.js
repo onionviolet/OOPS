@@ -47,6 +47,16 @@ export function stageSea(plan) {
     const next = settleSea({reserve: e.reserve, capacity, anchor, now: state.clock, per: riSeaMinutesPerPart(capacity)});
     e.reserve = next.reserve; anchor = next.anchor;
 }
+function sleepRecovery(state) {
+    const essence = state?.simulation?.energies?.player?.[ESSENCE];
+    if (state?.actors?.player?.worldId !== WORLD || !essence || !keeping(state)) return null;
+    const capacity = essence.policy?.capacity;
+    if (!Number.isSafeInteger(capacity) || capacity <= 0 || capacity > 100) return null;
+    const minutesPerPart = riSeaMinutesPerPart(capacity);
+    const accrued = anchor == null ? 0 : Math.min(minutesPerPart - 1, Math.max(0, state.clock - anchor));
+    const missing = capacity - essence.reserve;
+    return {reserve: essence.reserve, capacity, minutesLeft: missing > 0 ? missing * minutesPerPart - accrued : 0};
+}
 const valid = slice => slice?.schema === 1 && Number.isSafeInteger(slice.at) && slice.at >= 0;
 registerDomain({id: 'ri_lead_sea', initialState: () => null,
     save: () => anchor == null ? undefined : {schema: 1, at: anchor,
@@ -54,4 +64,4 @@ registerDomain({id: 'ri_lead_sea', initialState: () => null,
     load: slice => {anchor = valid(slice) ? slice.at : null;
         innSleepBodyId=valid(slice)&&typeof slice.innSleepBodyId==='string'&&slice.innSleepBodyId
             ?slice.innSleepBodyId:null;},
-    stage: stageSea});
+    stage: stageSea, projection: sleepRecovery});
