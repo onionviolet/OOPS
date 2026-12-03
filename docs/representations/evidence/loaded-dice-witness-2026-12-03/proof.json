@@ -1,0 +1,73 @@
+{
+  "bundleSha256": "746c3e1e5cdbd32dfd1e423b5a7b15888ce5f48c134ca85565cbbf6742c52154",
+  "earned": {
+    "ticks": 12,
+    "insights": 2,
+    "developments": 2,
+    "file": "f3b7a4fa523bd1d94d9cc61aeea900b47dd2f2d31c8782bf91a3c3930a9a4f6a"
+  },
+  "ordinary": {
+    "direction": "ordinary",
+    "ticks": 26,
+    "settlement": {
+      "processed": 1,
+      "key": "Infested field:3:enemy:0",
+      "condition": "ordinary",
+      "appraisal": {
+        "observer": "villageTrader",
+        "at": 518011785,
+        "quality": 75,
+        "completeness": "scraps"
+      },
+      "pelt": {
+        "count": 1,
+        "quality": 75,
+        "integrity": 32,
+        "completeness": "scraps"
+      },
+      "peltOnHand": 1,
+      "charge": 2,
+      "used": 0,
+      "receipt": {
+        "key": "harvest:Infested field:3:enemy:0:specimen",
+        "value": 0.45699055143631995,
+        "via": null,
+        "prior": null
+      }
+    },
+    "quote": "Dunstan: “Quality 75%, scraps. You may have got lucky with the animal. The hide is all I saw.”",
+    "exportSha256": "df2ebb3e949bfe38c7bb0378c76446e17d99f2119509296398887e2a9f583342"
+  },
+  "paid": {
+    "direction": "high",
+    "ticks": 26,
+    "settlement": {
+      "processed": 1,
+      "key": "Infested field:3:enemy:0",
+      "condition": "robust",
+      "appraisal": {
+        "observer": "villageTrader",
+        "at": 518011785,
+        "quality": 80,
+        "completeness": "scraps"
+      },
+      "pelt": {
+        "count": 1,
+        "quality": 80,
+        "integrity": 32,
+        "completeness": "scraps"
+      },
+      "peltOnHand": 1,
+      "charge": 1,
+      "used": 1,
+      "receipt": {
+        "key": "harvest:Infested field:3:enemy:0:specimen",
+        "value": 0.9999999997671694,
+        "via": "loaded-dice",
+        "prior": 0.45699055143631995
+      }
+    },
+    "quote": "Dunstan: “Quality 80%, scraps. You may have got lucky with the animal. The hide is all I saw.”",
+    "exportSha256": "0ee1e8203c1e835b7c9ffa0d32b1249e51286e0f4a7126afba28feacdbee237c"
+  }
+}
