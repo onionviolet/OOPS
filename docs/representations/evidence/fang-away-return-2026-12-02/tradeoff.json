@@ -1,0 +1,93 @@
+{
+  "schema": "fang-away-tradeoff/1",
+  "bundleSha256": "cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d",
+  "inputSaveSha256": "ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5",
+  "asleepSaveSha256": "0ed1b2b8e9f8c1fa193f1d23422c0af91ad7192077327c8331b5f2c253441125",
+  "outcomes": [
+    {
+      "name": "stone",
+      "digest": "While you were away\n\nYou were away for 8 h. Banked time: 6 h. Spending it plays your current routine forward at the normal pace and stops at any choice.\n\nGreen-copper primeval essence: 22/44. Sleep another 5 h 30 min to fill it, or wake with what you have.\n\nSpend 1 h of banked time\n\nSpent 1 h of banked time.",
+      "choices": "Ready now · 4 ready\n\nDraw one part from an untouched stone\n1 min · needs 1 × Primeval stone\nTake out a stone for a measured draw\nAt once\nGo on with your current reserve\nAt once\nFill the remaining sea from a stone\n22 min · needs 1 × Primeval stone",
+      "ready": {
+        "minute": 15061,
+        "reserve": 44,
+        "stones": 5,
+        "drawnStones": 1,
+        "banked": 360,
+        "paid": 0,
+        "winePurchased": 0,
+        "wine": 0,
+        "scene": "home"
+      },
+      "atInn": {
+        "minute": 15081,
+        "reserve": 44,
+        "stones": 3,
+        "drawnStones": 1,
+        "banked": 360,
+        "paid": 1,
+        "winePurchased": 0,
+        "wine": 0,
+        "scene": "inn"
+      },
+      "atGrove": {
+        "minute": 15086,
+        "reserve": 44,
+        "stones": 1,
+        "drawnStones": 1,
+        "banked": 360,
+        "paid": 1,
+        "winePurchased": 1,
+        "wine": 1,
+        "scene": "grove"
+      },
+      "innQuote": "Take a room at the inn\n20 min · needs 2 × Primeval stone",
+      "wineQuote": "Buy green bamboo wine\n5 min · needs 2 × Primeval stone",
+      "reloaded": true,
+      "exportedAndImported": true
+    },
+    {
+      "name": "full",
+      "digest": "While you were away\n\nYou were away for 8 h. Banked time: 0 min. Spending it plays your current routine forward at the normal pace and stops at any choice.\n\nGreen-copper primeval essence: 44/44. Your sea is full. You can wake up and keep any time left in the bank.\n\nSpend 0 min of banked time\n\nSpent 1 h of banked time.",
+      "choices": "Ready now · 1 ready\n\nGo on with your current reserve\nAt once",
+      "ready": {
+        "minute": 15399,
+        "reserve": 44,
+        "stones": 6,
+        "drawnStones": 0,
+        "banked": 0,
+        "paid": 0,
+        "winePurchased": 0,
+        "wine": 0,
+        "scene": "home"
+      },
+      "atInn": {
+        "minute": 15419,
+        "reserve": 44,
+        "stones": 4,
+        "drawnStones": 0,
+        "banked": 0,
+        "paid": 1,
+        "winePurchased": 0,
+        "wine": 0,
+        "scene": "inn"
+      },
+      "atGrove": {
+        "minute": 15424,
+        "reserve": 44,
+        "stones": 2,
+        "drawnStones": 0,
+        "banked": 0,
+        "paid": 1,
+        "winePurchased": 1,
+        "wine": 1,
+        "scene": "grove"
+      },
+      "innQuote": "Take a room at the inn\n20 min · needs 2 × Primeval stone",
+      "wineQuote": "Buy green bamboo wine\n5 min · needs 2 × Primeval stone",
+      "reloaded": true,
+      "exportedAndImported": true
+    }
+  ],
+  "errors": []
+}

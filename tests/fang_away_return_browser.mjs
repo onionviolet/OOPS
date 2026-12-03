@@ -7,6 +7,7 @@ import {serve} from '../scripts/perf/lib.mjs';
 import {Session} from '../scripts/playtest/lib.mjs';
 import {encodeSaveFile} from '../src/save_files.js';
 
+const tradeoff = process.env.FANG_TRADEOFF === '1';
 const build = resolve(process.argv[2] || '.local/fang-away-2026-12-02/game');
 const output = resolve(process.argv[3] || '.local/fang-away-2026-12-02/replay');
 await mkdir(output, {recursive:true});
@@ -40,6 +41,14 @@ const essence = state => state.expansion.simulation.energies.player['book.ri.lea
 const sleeps = state => state.is_sleeping===true;
 const paid = state => state.expansion.actors.player.completed['book.ri.lead.vital.leave']||0;
 const facts = state => ({reserve:essence(state),stones:stones(state),paid:paid(state),banked:state.awayBank?.bankedMinutes??0,sleeping:sleeps(state),scene:state.expansion.actors.player.facts['book.ri.lead.vital.scene']??'home'});
+function tradeoffFacts(state) {
+    const {reserve,stones,banked,paid,scene} = facts(state);
+    const carried = state.inventories.person.main_character;
+    const drawnStones = carried[key('drawn_stone')]?.count ?? 0;
+    const wine = carried[JSON.stringify({id:'book.ri.lead.vital.bamboo_wine'})]?.count ?? 0;
+    const winePurchased = state.expansion.actors.player.completed['book.ri.lead.vital.buy_wine'] || 0;
+    return {minute:state.expansion.clock,reserve,stones,drawnStones,banked,paid,winePurchased,wine,scene};
+}
 async function ready(session) {
     await session.page.waitForFunction(()=>!!window.simulationTestHooks);
     await session.page.evaluate(()=>window.simulationTestHooks.pause());
@@ -76,17 +85,17 @@ async function showReady(session) {
     if (!await list.isVisible()) await session.page.getByRole('button',{name:/^Ready now/}).first().click();
     await list.waitFor({state:'visible'});
 }
-async function roundTrip(session, expected) {
+async function roundTrip(session, expected, observe = facts) {
     await session.page.locator('#save_button').click();
     await session.page.reload();
     await ready(session);
-    assert.deepEqual(facts(await snapshot(session)),expected);
+    assert.deepEqual(observe(await snapshot(session)),expected);
     const event=session.page.waitForEvent('download');
     await session.page.locator('#save_to_file_button').click();
     const parts=[];
     for await(const part of await(await event).createReadStream())parts.push(part);
     await importText(session, Buffer.concat(parts));
-    assert.deepEqual(facts(await snapshot(session)),expected);
+    assert.deepEqual(observe(await snapshot(session)),expected);
 }
 try {
     const home=await start(wall);
@@ -104,7 +113,9 @@ try {
     const asleepSaveSha256=hash(localSave.value);
     await home.close();
     const outcomes=[];
-    for(const [name,count] of [['early',2],['full',8],['native',0]]){
+    const branches = tradeoff ? [['stone',2],['full',8]] : [['early',2],['full',8],['native',0]];
+    for(const [name,count] of branches){
+        const partial = count === 2;
         const origin = count ? server.url : nativeServer.url;
         const profile = count ? storageState : {
             ...storageState,
@@ -127,7 +138,7 @@ try {
         console.log(name, facts(slept));
         if(!count){outcomes.push({name,gained:after-before,before,after,siblingOrigin:true,...facts(slept)});await session.close();continue;}
         const digest=await session.page.locator('#return_digest').innerText();
-        assert.match(digest,name==='early'?/22\/44.*Sleep another 5 h 30 m/:/44\/44.*Your sea is full/);
+        assert.match(digest,partial?/22\/44.*Sleep another 5 h 30 m/:/44\/44.*Your sea is full/);
         await shot(session,name+'-return');
         const wake=session.page.locator('#action_end_div');
         await wake.click();
@@ -135,12 +146,23 @@ try {
         await session.page.locator('.pinned-band__ready-head').filter({hasText:/\d+ ready/}).waitFor();
         await showReady(session);
         const topUp = readyAction(session, /^Fill the remaining sea from a stone/);
-        assert.equal(await topUp.isVisible(),name==='early');
+        assert.equal(await topUp.isVisible(),partial);
         const choices = await readyList(session).innerText();
-        if (name==='early') assert.match(choices,/Fill the remaining sea from a stone\s+22 min · needs 1 × Primeval stone/);
+        if (partial) assert.match(choices,/Fill the remaining sea from a stone\s+22 min · needs 1 × Primeval stone/);
         console.log(name+' choices',choices);
         await shot(session,name+'-wake-choices');
-        await readyAction(session,/^Go on with your current reserve/).click();
+        if (name === 'stone') {
+            await topUp.click();
+            await session.page.evaluate(() => window.simulationTestHooks.workTicks(22));
+            const filled = tradeoffFacts(await snapshot(session));
+            assert.equal(filled.minute - after, 22);
+            assert.equal(filled.reserve,44);
+            assert.equal(filled.stones,5);
+            assert.equal(filled.drawnStones,1);
+            await session.page.getByText('Primeval stone · partly drawn',{exact:true}).filter({visible:true}).first().waitFor();
+        } else {
+            await readyAction(session,/^Go on with your current reserve/).click();
+        }
         const candidate=await snapshot(session);
         await openPanel(session.page,'beginning');
         await session.page.getByRole('button',{name:/Choose Fang Yuan’s search after the rain/}).click();
@@ -152,9 +174,40 @@ try {
         await shot(session,name+'-inn-quote');
         await pay.click();
         console.log(name+' started inn');
-        await session.step(20);
+        if (tradeoff) await session.page.evaluate(() => window.simulationTestHooks.workTicks(20));
+        else await session.step(20);
         const inn=await snapshot(session);
-        assert.equal(stones(inn),4);assert.equal(paid(inn),1);assert.equal(facts(inn).scene,'inn');
+        assert.equal(stones(inn),name==='stone'?3:4);assert.equal(paid(inn),1);assert.equal(facts(inn).scene,'inn');
+        if (tradeoff) {
+            const atInn=tradeoffFacts(inn);
+            await session.page.locator('.pinned-band__ready-first').filter({hasText:'Buy green bamboo wine'}).waitFor();
+            await showReady(session);
+            const buy=readyAction(session,/^Buy green bamboo wine/);
+            const wineQuote=await buy.innerText();
+            assert.match(wineQuote,/5 min.*needs 2.*primeval stone/i);
+            await shot(session,name+'-wine-quote');
+            await buy.click();
+            await session.page.evaluate(() => window.simulationTestHooks.workTicks(5));
+            const atGrove=tradeoffFacts(await snapshot(session));
+            const prepared=tradeoffFacts(candidate);
+            assert.equal(atInn.minute-prepared.minute,20);
+            assert.equal(atGrove.minute-atInn.minute,5);
+            assert.deepEqual(atGrove,{
+                minute:atGrove.minute,reserve:44,stones:name==='stone'?1:2,drawnStones:name==='stone'?1:0,
+                banked:name==='stone'?360:0,paid:1,winePurchased:1,wine:1,scene:'grove'
+            });
+            await roundTrip(session,atGrove,tradeoffFacts);
+            await showReady(session);
+            assert.equal(await buy.count(),0);
+            assert.equal(await pay.count(),0);
+            assert.equal(await readyAction(session,/^Set the wine out in the bamboo grove/).isVisible(),true);
+            await session.page.keyboard.press('Escape');
+            await shot(session,name+'-grove-after-import');
+            outcomes.push({name,digest,choices,ready:prepared,atInn,atGrove,innQuote,wineQuote,reloaded:true,exportedAndImported:true});
+            console.log(name+' settled and restored',atGrove);
+            await session.close();
+            continue;
+        }
         console.log(name+' paid inn',facts(inn));
         await roundTrip(session,facts(inn));
         console.log(name+' restored',facts(await snapshot(session)));
@@ -170,39 +223,51 @@ try {
         await shot(session,name+'-after-import');
         await session.close();
     }
-    assert.equal(outcomes[1].atWake.reserve,44);
-    assert.equal(outcomes[2].reserve,44);
-    assert.ok(outcomes[0].atWake.reserve<30);
-    const legacy = await start(wall+12*hour);
-    const legacyInput = JSON.parse(input);
-    assert.equal(legacyInput.ri_lead_sea,undefined);
-    delete legacyInput.awayBank;
-    await importText(legacy, encodeSaveFile(JSON.stringify(legacyInput)));
-    assert.equal((await bank(legacy)).bankedMinutes,0);
-    assert.equal(essence(await snapshot(legacy)),14);
-    await legacy.page.getByText(/Sleep in your bed/).first().click();
-    await legacy.page.evaluate(() => window.advanceTicks(10));
-    assert.equal(essence(await snapshot(legacy)),18);
-    assert.equal(stones(await snapshot(legacy)),6);
-    const legacyResult={banked:0,reserveOnOpen:14,reserveAfterOneHour:18,stones:6};
-    await legacy.close();
-    const longer=await start(wall+10*hour);
-    await longer.open(null,{storageState});
-    assert.equal((await bank(longer)).bankedMinutes,600);
-    await spend(longer,8);
-    const longerRecap=await longer.page.locator('#return_digest').innerText();
-    assert.match(longerRecap,/Banked time: 2 h/);
-    assert.match(longerRecap,/44\/44.*Your sea is full.*wake up/i);
-    const longerResult=facts(await snapshot(longer));
-    assert.equal(longerResult.stones,6);
-    assert.equal(longerResult.reserve,44);
-    assert.equal(longerResult.banked,120);
-    await shot(longer,'longer-return');
-    await longer.close();
-    assert.ok((await Promise.all(seenBundles)).every(id=>id===bundleSha256) && seenBundles.length>0);
-    const errors=sessions.flatMap(s=>s.errors.filter(e=>e.kind==='pageerror'));
-    assert.deepEqual(errors,[]);
-    await writeFile(join(output,'proof.json'),JSON.stringify({schema:'fang-away-return/1',bundleSha256,inputSaveSha256,asleepSaveSha256,outcomes,legacyResult,longerResult,longerRecap,errors},null,2)+'\n');
+    if (tradeoff) {
+        const [stone, full]=outcomes;
+        assert.equal(full.atGrove.minute-stone.atGrove.minute,338);
+        const hashes=await Promise.all(seenBundles);
+        assert.ok(hashes.length>0 && hashes.every(id=>id===bundleSha256));
+        const errors=sessions.flatMap(s=>s.errors.filter(e=>e.kind==='pageerror'));
+        assert.deepEqual(errors,[]);
+        await writeFile(join(output,'tradeoff.json'),JSON.stringify({
+            schema:'fang-away-tradeoff/1',bundleSha256,inputSaveSha256,asleepSaveSha256,outcomes,errors
+        },null,2)+'\n');
+    } else {
+        assert.equal(outcomes[1].atWake.reserve,44);
+        assert.equal(outcomes[2].reserve,44);
+        assert.ok(outcomes[0].atWake.reserve<30);
+        const legacy = await start(wall+12*hour);
+        const legacyInput = JSON.parse(input);
+        assert.equal(legacyInput.ri_lead_sea,undefined);
+        delete legacyInput.awayBank;
+        await importText(legacy, encodeSaveFile(JSON.stringify(legacyInput)));
+        assert.equal((await bank(legacy)).bankedMinutes,0);
+        assert.equal(essence(await snapshot(legacy)),14);
+        await legacy.page.getByText(/Sleep in your bed/).first().click();
+        await legacy.page.evaluate(() => window.advanceTicks(10));
+        assert.equal(essence(await snapshot(legacy)),18);
+        assert.equal(stones(await snapshot(legacy)),6);
+        const legacyResult={banked:0,reserveOnOpen:14,reserveAfterOneHour:18,stones:6};
+        await legacy.close();
+        const longer=await start(wall+10*hour);
+        await longer.open(null,{storageState});
+        assert.equal((await bank(longer)).bankedMinutes,600);
+        await spend(longer,8);
+        const longerRecap=await longer.page.locator('#return_digest').innerText();
+        assert.match(longerRecap,/Banked time: 2 h/);
+        assert.match(longerRecap,/44\/44.*Your sea is full.*wake up/i);
+        const longerResult=facts(await snapshot(longer));
+        assert.equal(longerResult.stones,6);
+        assert.equal(longerResult.reserve,44);
+        assert.equal(longerResult.banked,120);
+        await shot(longer,'longer-return');
+        await longer.close();
+        assert.ok((await Promise.all(seenBundles)).every(id=>id===bundleSha256) && seenBundles.length>0);
+        const errors=sessions.flatMap(s=>s.errors.filter(e=>e.kind==='pageerror'));
+        assert.deepEqual(errors,[]);
+        await writeFile(join(output,'proof.json'),JSON.stringify({schema:'fang-away-return/1',bundleSha256,inputSaveSha256,asleepSaveSha256,outcomes,legacyResult,longerResult,longerRecap,errors},null,2)+'\n');
+    }
 } catch(error) {
     const current=sessions.at(-1);
     if(current?.page){

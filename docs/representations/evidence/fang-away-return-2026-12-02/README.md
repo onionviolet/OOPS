@@ -35,6 +35,39 @@ The Reports row now shows the current reserve, time left to fill it and the
 option to wake. The recovery and lodging rules are the same ones used by
 ordinary play.
 
+## Act on the tradeoff
+
+The earlier replay established that both wake times can afford the inn. The
+follow-up uses the existing stone refill, then pays for the room and green
+bamboo wine on both routes. In Reports, read the reserve and time remaining
+before waking. After an early wake, **Ready now** quotes **Fill the remaining
+sea from a stone** at 22 minutes and one untouched stone. Fang keeps the stone
+as a partly drawn item. The inn and wine each require two untouched stones.
+
+| Route from the same sleeping save | Full reserve | At the grove | Bank left | Stones left after room and wine |
+| --- | --- | --- | ---: | --- |
+| Wake after two hours and top up | 17:01, 44/44 | 17:26 | 6 h | 1 untouched, 1 partly drawn |
+| Spend all eight hours asleep | 22:39, 44/44 | 23:04 | 0 h | 2 untouched |
+
+Using the stone reaches the same grove action 5 h 38 min earlier and keeps
+six hours to use later. Full sleep preserves one more untouched stone. Both
+routes finish with one jar of wine and the option to set it out in the grove.
+Save/reload and literal Export/Import kept the game clock, reserve, bank,
+stone types and wine. The room and wine offers stayed settled after return.
+These times use the Gu Yue header. After import, the generic **Right now**
+line in Reports is two hours ahead on both branches. The Gu Yue header and
+saved clock agree. [Played tradeoff](tradeoff.json).
+
+The follow-up started at `d5877c297` and rebuilt the same game bundle
+`cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d`. The
+repeat run uses the original earned house checkpoint and the same visible
+controls:
+
+```sh
+BUILD_OUT="$PWD/.local/fang-away-tradeoff/game" npm run build
+FANG_TRADEOFF=1 node tests/fang_away_return_browser.mjs .local/fang-away-tradeoff/game .local/fang-away-tradeoff/replay
+```
+
 ## Compatibility and longer return
 
 The compatibility replay removed the bank field from the earned save, which
