@@ -1,0 +1,138 @@
+{
+  "bundleSha256": "5e71a5ca195ec407aa1f238f9ce681ce9c7e324a6fbc9cd0b1ba1a45a173d4d5",
+  "entry": {
+    "minute": 0,
+    "playerBody": "book.lotm_borrowing.klein_body",
+    "start": "book.lotm_borrowing.start",
+    "witness": null,
+    "read": null,
+    "filed": false,
+    "payerReserve": 3,
+    "playerReserve": null,
+    "stock": {
+      "fors": 1,
+      "bag": 0,
+      "image": 0,
+      "clerk": 0
+    },
+    "image": null,
+    "source": null
+  },
+  "blockedQuote": "Call the earlier image · Fors spends 2 measuresAt once\n\nFirst fix the moment at the records table in your memory.\n\nDetails",
+  "quote": "Call the earlier image · Fors spends 2 measuresAt once\nDetails",
+  "manifested": {
+    "minute": 2,
+    "playerBody": "book.lotm_borrowing.klein_body",
+    "start": "book.lotm_borrowing.start",
+    "witness": {
+      "stage": "seen",
+      "value": "Your own hand rested beside the ledger as the lamp lit the edge of the page. You can identify this earlier moment.",
+      "at": 1,
+      "cause": "simulation:2"
+    },
+    "read": null,
+    "filed": false,
+    "payerReserve": 1,
+    "playerReserve": null,
+    "stock": {
+      "fors": 0,
+      "bag": 0,
+      "image": 1,
+      "clerk": 0
+    },
+    "image": {
+      "id": "book.lotm_borrowing.image",
+      "ownerId": "player",
+      "holderId": "player",
+      "parentId": null,
+      "key": null,
+      "createdAt": 2,
+      "expiresAt": 7,
+      "contents": "return",
+      "stored": {
+        "{\"id\":\"book.lotm_borrowing.bottle\"}": 1
+      },
+      "sourceId": "book.lotm_borrowing.borrowed_reach",
+      "cause": "simulation:4"
+    },
+    "source": {
+      "acquiredAt": 2,
+      "expiresAt": 7,
+      "receiptId": "simulation:4",
+      "worldId": "book.lotm_borrowing.world",
+      "revision": 1,
+      "origin": "acquired",
+      "suppliers": {
+        "construct:book.lotm_borrowing.image": {
+          "receiptId": "simulation:4",
+          "expiresAt": 7
+        }
+      }
+    }
+  },
+  "expired": {
+    "minute": 7,
+    "playerBody": "book.lotm_borrowing.klein_body",
+    "start": "book.lotm_borrowing.start",
+    "witness": {
+      "stage": "seen",
+      "value": "Your own hand rested beside the ledger as the lamp lit the edge of the page. You can identify this earlier moment.",
+      "at": 1,
+      "cause": "simulation:2"
+    },
+    "read": {
+      "stage": "understood",
+      "value": "At the borrowed angle you read the batch mark: north tray, third bottle. You remember it after the image fades.",
+      "at": 2,
+      "cause": "simulation:5"
+    },
+    "filed": false,
+    "payerReserve": 1,
+    "playerReserve": null,
+    "stock": {
+      "fors": 0,
+      "bag": 1,
+      "image": 0,
+      "clerk": 0
+    },
+    "image": null,
+    "source": null
+  },
+  "filed": {
+    "minute": 7,
+    "playerBody": "book.lotm_borrowing.klein_body",
+    "start": "book.lotm_borrowing.start",
+    "witness": {
+      "stage": "seen",
+      "value": "Your own hand rested beside the ledger as the lamp lit the edge of the page. You can identify this earlier moment.",
+      "at": 1,
+      "cause": "simulation:2"
+    },
+    "read": {
+      "stage": "understood",
+      "value": "At the borrowed angle you read the batch mark: north tray, third bottle. You remember it after the image fades.",
+      "at": 2,
+      "cause": "simulation:5"
+    },
+    "filed": true,
+    "payerReserve": 1,
+    "playerReserve": null,
+    "stock": {
+      "fors": 0,
+      "bag": 0,
+      "image": 0,
+      "clerk": 1
+    },
+    "image": null,
+    "source": null
+  },
+  "activeExport": "92aa193527b27cb97e19adbd74141b888c3a59332b916ac9924a2c50c533470e",
+  "finalExport": "4d1eb9f543a54c3b6dabee3f3eb3a7fb930ca044d2482c2ef21206ca21650bea",
+  "saveReloadAndLiteralTransfers": 2,
+  "captures": [
+    "borrowed-desktop.png",
+    "borrowed-laptop-14px.png",
+    "borrowed-laptop-21px.png",
+    "filed-laptop.png"
+  ]
+}
