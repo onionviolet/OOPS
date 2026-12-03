@@ -1,0 +1,57 @@
+{
+  "schema": "oops-installed-freeze-recheck/1",
+  "supersedes": {
+    "commit": "36915be7287cdde40fc0d81cec8403536c71a570",
+    "receipt": "final-freeze.json"
+  },
+  "commit": "3c671239c1b9eec2b37045ad4f3f129664532de3",
+  "frozenBuild": "v0.6-34621f7fb150",
+  "bundleSha256": "b9cfb77efab84223ba683020c863416b72b5952d0ee2ec30fe1c4055ef6332b8",
+  "snapshotSha256": "34621f7fb15098c8ccae3a9291e47050d7d1c0dbebc927dd5796355c3f1fe04d",
+  "snapshotFiles": 151,
+  "stylesheet": {
+    "href": "styles/action_legibility.css?version=f63475c0a5b4",
+    "sha256": "f63475c0a5b4a047d71c17a6c3e1f1f8ec4543d83138ace6f86885a0eadb0b5f"
+  },
+  "host": {
+    "app": "~/Applications/Yet Another Idle RPG.app",
+    "identifier": "local.yairpg.tauri",
+    "executable": "yairpg-tauri",
+    "version": "0.1.0",
+    "binarySha256": "e71e324f3941d22c5259e9ab9e34d56b885a7c0a40566d83c86b93bb2cf2436e"
+  },
+  "os": "27.2",
+  "frontend": "WebKit/605.1.15",
+  "viewport": [
+    1920,
+    1048
+  ],
+  "hidden": true,
+  "memoryGiB": 64,
+  "browserProof": {
+    "href": "../loaded-dice-witness-2026-12-03/kit-ui-proof.json",
+    "sha256": "02c7167c36c0a60c86e0b6ece84f051604fcf595e44f484da7e038398b923b3a",
+    "computedTextSizes": [
+      14,
+      21
+    ]
+  },
+  "totals": {
+    "routes": 9,
+    "launches": 21,
+    "nonzeroExits": 0,
+    "assetMisses": 0,
+    "pageErrors": 0
+  },
+  "routes": [
+    {"route":"gu-wall","fixtureSha256":"b6a57a81baa61cebe9165fedecac446badc67aeee3a66c9cc6db888439125b5e","result":{"minutes":15,"reserve":{"before":36,"pending":12,"after":12},"commandRevision":2,"quote":"Hold the ladder with Water Shield and three Moonblades15 min · needs 9 Green-copper primeval essence, 5 Green-copper primeval essence, 5 Green-copper primeval essence, 5 Green-copper primeval essence Details"},"launches":[{"phase":"gu-wall","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"fang-kitchen","fixtureSha256":"8bef561c6522656f94ea81890ef13e523d50467a76cd2f6fbc5296bc5709a4d5","result":{"minutes":15,"stonesEarned":1,"quote":"Sell wolf meat by hand 6 jin for 1 stone · 15 min","result":"The kitchens paid a primeval stone for 6 jin of wolf meat."},"launches":[{"phase":"fang-kitchen-setup","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0},{"phase":"fang-kitchen","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0}]},
+    {"route":"klein-office","fixtureSha256":"33ffeb88edf991817c21576795a6cee8e3762a47ed398eb6a2e4b4aebb3d3f48","result":{"minutes":45,"quote":"Learn chart divination from Old Neil · 45 min"},"launches":[{"phase":"klein-office","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"harry-school","fixtureSha256":"494fd22d58497be39a1c94410133d528542cfa7078a0cc34100fcecccc1e62b3","result":{"minutes":30,"classQuote":"Attend your first Charms lesson · 30 min Enter by 09:59 · the Charms classroom","featherQuote":"Cast the levitation charm on a feather At once · needs 1 stamina"},"launches":[{"phase":"harry-school","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"fang-return","fixtureSha256":"ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5","result":{"spentBankMinutes":480,"essenceBefore":14,"essenceRested":44,"roomQuote":"Take a room at the inn 20 min · needs 2 × Primeval stone","wineQuote":"Buy green bamboo wine 5 min · needs 2 × Primeval stone","saved":{"minute":15424,"sleeping":false,"essence":44,"bank":0,"stones":2,"wine":1,"roomPaid":1,"winePaid":1,"scene":"grove"},"localCalendar":"Gu Yue · 22 March, year 1 23:04 春 Spring","calendarSurface":"place header"},"launches":[{"phase":"fang-sleep","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0},{"phase":"fang-return","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"fang-relaunch","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"fang-transfer","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"klein-return","fixtureSha256":"33ffeb88edf991817c21576795a6cee8e3762a47ed398eb6a2e4b4aebb3d3f48","result":{"spentBankMinutes":480,"netPayPence":360,"rent":"Rent paid: 12 soli 3 pence for one week.","chart":"understood","payQuote":"Draw the weekly pay 1 pound 10 soli for one week, 1 pound 10 soli kept against the advance","payReceipt":"Mrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed).","finalPursePence":1291.5},"launches":[{"phase":"klein-lesson","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0},{"phase":"klein-return","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"klein-relaunch","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"klein-transfer","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"harry-return","fixtureSha256":null,"result":{"householdActions":56,"lockedAtSevenHours":{"minutesToTerm":60,"trainOffered":false},"routineXp":48,"trainQuote":"Take the train to Hogwarts · 8 h 8 h","sortingSteps":5,"saved":{"minute":46111,"bank":0,"place":"book.hp.lead.school_hall","patience":481.8,"routineDue":null,"routineCompleted":1,"trainCompleted":1,"sortingCompleted":1,"house":"gryffindor"}},"launches":[{"phase":"harry-household","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"harry-return","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"harry-relaunch","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"harry-transfer","exitCode":0,"fileImported":true,"assetMisses":0,"pageErrors":0}]},
+    {"route":"tingen-clerk","fixtureSha256":null,"result":{"minutes":30,"formerPurse":480,"workQuote":"Copy a closed case file into the church… · 30 min · earns 1 meritPractises your copying hand. Each completed 30 min assignment earns 1 merit. Issuer Warden Hale. Risk: None beyond a cramped hand.","saved":{"minute":30,"money":480,"staleBread":0,"name":"Alfred Miller","entry":"crossing","lives":1,"merit":1,"caseFiles":1}},"launches":[{"phase":"tingen-clerk","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"tingen-clerk-relaunch","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0}]},
+    {"route":"gu-keeper","fixtureSha256":null,"result":{"minutes":120,"formerStones":3,"workQuote":"Do clan Gu house chores · 120 min, 1 stone2 hRepeat ×3 Details","saved":{"minute":120,"money":0,"staleBread":0,"start":"book.ri.keeper.start","stones":4,"chores":true}},"launches":[{"phase":"gu-keeper","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0},{"phase":"gu-keeper-relaunch","exitCode":0,"fileImported":false,"assetMisses":0,"pageErrors":0}]}
+  ]
+}

@@ -1,5 +1,7 @@
 # Installed replay of the final frozen build
 
+The [corrected freeze replay](CORRECTED_FREEZE.md) supersedes this result for the current build.
+
 All nine milestone routes ran through the installed macOS executable in hidden WebKit windows at 1920×1048. Each route used a disposable profile, and the three return routes also used separate profiles for literal file Import.
 
 | Candidate and host | Verified identity |

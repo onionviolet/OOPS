@@ -33,3 +33,13 @@ at 1920×1080. The 59 focused tests passed, as did architecture, rules, docs, an
 the layout walk with its two baseline strays. Installed and human play remain open.
 
 [Holder’s completed call](paid-call-desktop.png) · [Dunstan at 14 px](dunstan-laptop-14px.png) · [Dunstan at 21 px](dunstan-laptop-21px.png)
+
+## Corrected UI recheck
+
+The appraisal uses the shared action button and paragraph renderer. Its external
+stylesheet follows the selected 14 or 21 px text size. The fresh ordinary play
+repeated the 75 and 80 quality comparison, with 32 integrity in each branch, and
+kept both appraisals through Save, reload and literal file transfer. The revised
+browser bundle and stylesheet match the [corrected installed freeze](../installed-milestones-2026-12-03/CORRECTED_FREEZE.md).
+
+[Corrected browser receipt](kit-ui-proof.json) · [Appraisal at 14 px](kit-ui-dunstan-14px.png) · [Appraisal at 21 px](kit-ui-dunstan-21px.png)
