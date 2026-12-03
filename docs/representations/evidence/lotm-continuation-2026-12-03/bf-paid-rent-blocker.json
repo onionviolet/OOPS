@@ -1,0 +1,39 @@
+{
+  "buildSha256": "f6b355b05a2390dc027c43ceaf50d2e1e3be53164a9af04f40ca3d3954aad12d",
+  "castSha256": "4e1b1e4be8d9420553259132ad02ceef7b41fb6fa0f9241aa63bcb619eea5c0e",
+  "entrySha256": "488240ecaeacc994ac9141cc8f8a356b072bb37f47c09bcbff2683379558f6fb",
+  "checkpointSha256": "debe9929ed29c0dba6f92e170810b25b389f8658af054f3f1dd1c06c701fe3c9",
+  "clock": 81598,
+  "steps": [
+    {
+      "id": "book.lotm.kj3bf.hear-hunger",
+      "clock": 81568
+    },
+    {
+      "id": "book.lotm.kj3bf.accept-search",
+      "clock": 81571
+    },
+    {
+      "id": "book.lotm.kj3bf.close-gathering",
+      "clock": 81573
+    },
+    {
+      "id": "book.lotm.kj3bf.go-to-henry",
+      "clock": 81598
+    }
+  ],
+  "gate": {
+    "actionId": "book.lotm.kj3bf.collect-report",
+    "requiredPence": 960,
+    "availablePence": 931.5,
+    "shortfallPence": 28.5,
+    "displayedReason": "Insufficient money",
+    "enabled": false
+  },
+  "weeklyPay": {
+    "started": false,
+    "weeklyPence": 720,
+    "advanceLeftPence": 2880,
+    "offer": "open to start"
+  }
+}
