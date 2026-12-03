@@ -1,0 +1,29 @@
+{
+  "source": "3c671239c1b9eec2b37045ad4f3f129664532de3",
+  "bundleSha256": "b9cfb77efab84223ba683020c863416b72b5952d0ee2ec30fe1c4055ef6332b8",
+  "command": "YAIRPG_TEST_CONCURRENCY=3 node scripts/push_gate.mjs --full",
+  "exitCode": 0,
+  "suite": {
+    "tests": 8947,
+    "pass": 8933,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 14,
+    "todo": 0
+  },
+  "fullGateSeconds": {
+    "gate:save": 140,
+    "check:arch": 1,
+    "check:rules": 7,
+    "check:docs": 0,
+    "bundle matches HEAD": 30,
+    "check:flow": 201,
+    "crowded idle ceiling": 43,
+    "npm test (full suite)": 706
+  },
+  "crowdedBusyPercent": 52.5,
+  "crowdedCeilingPercent": 78,
+  "layoutRoutes": 14,
+  "layoutFindings": 0,
+  "logSha256": "0fffdc80e20419bcca164a2fc0df40e5c6cf8ea51a21061caf84c111d76c4f52"
+}
