@@ -103,7 +103,13 @@
       ],
       "pendingJobRestore": "book.lotm.kj3bb.recover-cane",
       "next": "book.lotm.kj3bc.steady-before-questions",
-      "servedResponses": 12
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [],
+      "recoveredStages": 0,
+      "rent": null
     },
     {
       "segment": "KJ3BC",
@@ -163,7 +169,131 @@
       ],
       "pendingJobRestore": "book.lotm.kj3bc.steady-before-questions",
       "next": "book.lotm.kj3bd.leave-fog",
-      "servedResponses": 12
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [],
+      "recoveredStages": 0,
+      "rent": null
+    },
+    {
+      "segment": "KJ3BD",
+      "source": "official English v1 ch139 P001\u2013ch141 P068",
+      "entrySha256": "6c2f3b680891de5fc40b91d3689a0ced590808e2204c49775853728a0d8ac8ec",
+      "reviewSha256": "d9152ff9aa64956a8c43db172ef42dd75588c080f50da19eff61db5ee02049db",
+      "terminalSha256": "d265f6d052b11e5dc7f4431731e9330ef16e331d600e313c91efea202a87e65d",
+      "steps": [
+        {
+          "id": "book.lotm.kj3bd.leave-fog",
+          "clock": 80029
+        },
+        {
+          "id": "book.lotm.kj3bd.report-portrait",
+          "clock": 80033
+        },
+        {
+          "id": "book.lotm.kj3bd.take-artifact",
+          "clock": 80283
+        },
+        {
+          "id": "book.lotm.kj3bd.seal-clearing",
+          "clock": 80291
+        },
+        {
+          "id": "book.lotm.kj3bd.ordinary-reading",
+          "clock": 80299
+        },
+        {
+          "id": "book.lotm.kj3bd.dangerous-reading",
+          "clock": 80302
+        },
+        {
+          "id": "book.lotm.kj3bd.recover-in-fog",
+          "clock": 80317
+        },
+        {
+          "id": "book.lotm.kj3bd.sort-impressions",
+          "clock": 80337
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-clearing",
+          "clock": 80343
+        },
+        {
+          "id": "book.lotm.kj3bd.wait-for-frye",
+          "clock": 80393
+        },
+        {
+          "id": "book.lotm.kj3bd.handoff-frye",
+          "clock": 80394
+        },
+        {
+          "id": "book.lotm.kj3bd.sleep-at-inn",
+          "clock": 80814
+        },
+        {
+          "id": "book.lotm.kj3bd.take-morning-watch",
+          "clock": 80972
+        },
+        {
+          "id": "book.lotm.kj3bd.end-morning-watch",
+          "clock": 81060
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-tingen",
+          "clock": 81218
+        },
+        {
+          "id": "book.lotm.kj3bd.nap-and-review",
+          "clock": 81338
+        },
+        {
+          "id": "book.lotm.kj3bd.go-to-club",
+          "clock": 81421
+        },
+        {
+          "id": "book.lotm.kj3bd.confirm-range",
+          "clock": 81426
+        },
+        {
+          "id": "book.lotm.kj3bd.reimburse-daxter",
+          "clock": 81428
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3bd.take-artifact",
+      "next": "book.lotm.kj3be.hear-daxter",
+      "servedResponses": 10,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [
+        {
+          "from": 80033,
+          "target": 80280,
+          "visibleMinutes": 13,
+          "testTickMinutes": 234
+        },
+        {
+          "from": 80814,
+          "target": 80970,
+          "visibleMinutes": 13,
+          "testTickMinutes": 143
+        },
+        {
+          "from": 81338,
+          "target": 81420,
+          "visibleMinutes": 12,
+          "testTickMinutes": 70
+        }
+      ],
+      "recoveredStages": 19,
+      "rent": {
+        "ratePence": 147,
+        "cycles": 1,
+        "before": 1078.5,
+        "after": 931.5
+      }
     }
   ],
   "viewport": "1920x1080"
