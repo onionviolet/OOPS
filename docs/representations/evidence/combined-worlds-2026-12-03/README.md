@@ -7,3 +7,5 @@ Candidate `88289c86a` contains the committed playable bundle `d3ac488e32314605eb
 - All four historical save fixtures passed load, idle advance, save, reload and file import in the rebuilt game. The existing Ryan continuation remained selectable. [Save gate](legacy-saves.json)
 
 A full suite against an earlier core candidate ran 8,909 tests. Its 50 failures included repeated Village table-reader failures which prevented multiple suites from reaching their assertions. Fixes on the integration branch cover those missing patrol constants, Atlas citations, route registration expectations, party victory credit, and native fixture-worker cancellation. The 79-case focused rerun spanning the Village families and four Atlas suites passed. A later 10-case Atlas card rerun also passed. The release gate still needs a passing full suite on the final candidate.
+
+On rebuilt commit `fdd0f0b89`, the Canal station played both dry deliveries and the witnessed breach. Four literal export/import transfers preserved the copied power, pledge and one-time settlement. [Combined canal replay](canal-continuity.json).

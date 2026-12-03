@@ -17,3 +17,5 @@ The cutoff and extraction rules match the baseline. Image text, unreadable archi
 ## Combined build comparison
 
 At `089f15c658d58d803fb89a1537abf648d02be170`, the incremental comparison covered 311 changed normalized units against 158,318 member streams from the same 1,597 readable EPUBs. It found zero exact 20-token matches. The local machine result is `.local/public-tree-scan/combined-089f15c65/result.json`. The same extraction limits apply.
+
+A later run at `253106dc87c41b3696c39a4c369a8b7db2bbb4c0` compared 359 changed text units with the same 158,318 EPUB member streams. It found zero matches at the same cutoff. Its machine result is `.local/public-tree-scan/combined-253106dc8/result.json`.

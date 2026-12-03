@@ -1,0 +1,90 @@
+{
+  "bundleSha256": "8344c800eb25c884428700d645ef7cf5e48f6a309fd35e79b8f002b991574040",
+  "route": "Fresh Village → Capability runs → Canal station · Borrowed hands",
+  "authored": true,
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 21
+    }
+  ],
+  "transfers": [
+    {
+      "name": "relay-and-copy",
+      "clock": 3,
+      "fileSha256": "e0ec158612c63f03a548bc43df7fabb8100b9b62f416077eaee1f39dace311c2",
+      "reloaded": true,
+      "freshOrigin": true
+    },
+    {
+      "name": "dry-delivery",
+      "clock": 14,
+      "fileSha256": "bb50d4b753f56934778acf3f4bc742fedf2fdea6a381d5b41ddbefef53a32b36",
+      "reloaded": true,
+      "freshOrigin": true
+    },
+    {
+      "name": "witnessed-claim",
+      "clock": 7,
+      "fileSha256": "3ee191f8d410868a267d93166bff7c464636e2e6ac21ce58b7029ab434e5f2c8",
+      "reloaded": true,
+      "freshOrigin": true
+    },
+    {
+      "name": "settled-claim",
+      "clock": 8,
+      "fileSha256": "c2d4d660a4a8b19db3d39cdee4fd4f85dca58023099c6e0c3c36d1ffcab82887",
+      "reloaded": true,
+      "freshOrigin": true
+    }
+  ],
+  "errors": [],
+  "control": {
+    "borrower": "rell",
+    "body": "mina",
+    "bodyOwner": "mina",
+    "copperLanternHolder": "rell",
+    "knowledgeTaughtBy": "mina"
+  },
+  "power": {
+    "original": "neri",
+    "copy": "mina",
+    "suppressedAt": 4,
+    "expiredAt": 9,
+    "controllerStillRell": true,
+    "liveCopyDelivered": true
+  },
+  "dry": {
+    "parcel": "etta_medicine",
+    "seal": "blue_ferry_seal",
+    "recipient": "etta",
+    "settledWithoutDebt": true,
+    "coinsRell": 6,
+    "coinsEtta": 0
+  },
+  "breach": {
+    "seal": "blue_ferry_seal",
+    "debtor": "rell",
+    "beneficiary": "etta",
+    "witness": "neri",
+    "deputy": "neri",
+    "ordinaryKeeper": "ivo",
+    "ordinaryKeeperPlace": "canal.upstream",
+    "storedClaim": 2,
+    "finalSealHolder": "etta",
+    "coinsRell": 4,
+    "coinsEtta": 2,
+    "escrow": 0
+  }
+}
