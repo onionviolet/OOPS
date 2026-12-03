@@ -1,0 +1,93 @@
+{
+  "bundle": "c3092f07bd8139183321ca229c2b3ede42b9edd3924624c92181b82634d5689d",
+  "entry": "Fresh Village → Capability runs → Omniscient Reader · Familiar tracks",
+  "intervention": {
+    "paid": 20000,
+    "wallet": {
+      "stock:orv-coin": 1000,
+      "stock:orv-potion": 9,
+      "stock:orv-command": 9
+    },
+    "agreement": {
+      "orv_signed": true,
+      "orv_contract_owner": "dokja",
+      "orv_contract_counterparty": "defense-master",
+      "orv_contract_subject": "pildu"
+    },
+    "gongPilduRecovered": true,
+    "partyClear": true
+  },
+  "remembered": {
+    "expectedTwoReaders": true,
+    "contemporaneousOutsiders": true,
+    "overheardFrom": "prophet-customer"
+  },
+  "recipient": {
+    "told": {
+      "orv:partial-foresight": {
+        "id": "orv:partial-foresight",
+        "subject": {
+          "kind": "fact",
+          "id": "orv:partial-foresight"
+        },
+        "true": {
+          "holder": "dokja",
+          "property": "orv_partial_foresight"
+        },
+        "believed": {
+          "value": true
+        },
+        "source": {
+          "by": "dokja",
+          "kind": "instruction",
+          "from": "orv:partial-foresight",
+          "at": 0
+        },
+        "doubts": [],
+        "checks": []
+      },
+      "orv:heewon-absent": {
+        "id": "orv:heewon-absent",
+        "subject": {
+          "kind": "fact",
+          "id": "orv:heewon-absent"
+        },
+        "true": {
+          "holder": "dokja",
+          "property": "orv_heewon_in_book"
+        },
+        "believed": {
+          "value": false
+        },
+        "source": {
+          "by": "dokja",
+          "kind": "instruction",
+          "from": "orv:heewon-absent",
+          "at": 0
+        },
+        "doubts": [],
+        "checks": []
+      }
+    },
+    "stayedQuiet": {
+      "heewonRecords": 0
+    }
+  },
+  "layouts": [
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 14,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 21,
+      "horizontalOverflow": false
+    }
+  ],
+  "mainLifeUnchanged": true,
+  "persisted": "Save, reload, Export and literal file Import at purchase and after disclosure, with alternate silence reloaded",
+  "pageErrors": []
+}
