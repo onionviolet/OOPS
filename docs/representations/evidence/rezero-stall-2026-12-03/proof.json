@@ -1,0 +1,10 @@
+{
+  "bundleSha256": "f965419abe892b546d4383b7ab6876eab2b308b1a1d462a11d6d3ddc99e81b1e",
+  "entry": "Fresh Village → Capability runs → Capital market",
+  "checkpoint": "Fruit stall",
+  "actualDeparture": "Side street",
+  "heroRetainedDate": true,
+  "merchantRecognizedPreviousVisit": false,
+  "pendingAndSettledTransfer": true,
+  "errors": []
+}
