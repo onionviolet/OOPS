@@ -91,8 +91,20 @@ function replay(kind,seed,script,schema=3) {
     let a=setup(kind,seed,paths.old[kind],schema),b=setup(kind,seed,paths.runner[kind],schema);same(a,b,'admission');
     for(const [c,power=8] of script) {
         const before=JSON.stringify(b);
-        const nextA=act(a,kind,paths.old[kind],c,power),nextB=act(b,kind,paths.runner[kind],c,power);
-        assert.equal(JSON.stringify(b),before,'input remains untouched');same(nextA,nextB,c.type);
+        const nextA=act(a,kind,paths.old[kind],c,power);
+        let nextB=act(b,kind,paths.runner[kind],c,power);
+        assert.equal(JSON.stringify(b),before,'input remains untouched');
+        // SM3 added a victory receipt after the frame extraction. The frozen
+        // runner predates that public result. Check it before comparing the
+        // remaining plan and serialized transaction byte for byte.
+        if(kind==='party' && c.targetId==='roadRival' && !nextB.state.simulation.sessions.player) {
+            assert.equal(nextB.credit.session,'road-contest');
+            assert.deepEqual(nextB.credit.shares,[{id:'player',slice:12,gap:3,factor:1.25,fromPartner:0,xp:15}]);
+            assert.match(nextB.credit.line,/Lio had stepped out/);
+            const {credit, ...sharedPlan}=nextB;
+            nextB=sharedPlan;
+        }
+        same(nextA,nextB,c.type);
         a=reload(nextA);b=reload(nextB);same(a,b,'reload');
     }
     assert.equal(b.state.simulation.sessions.player,undefined,'script reaches a result');
