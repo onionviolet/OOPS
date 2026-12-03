@@ -1,0 +1,111 @@
+{
+  "status": "browser-verified",
+  "route": "Normal Village entry into Harry’s lead life with the local cast supplement",
+  "bundleSha256": "e48dcce2ffc8aaa3d0848f3c53e20c12a5721d2f30282956f5a9ae1abf4822e3",
+  "castSha256": "944700298b46b127b3976d30fad4868315546ce15fef1ba94dbaa24eb1e388ab",
+  "checkpointSha256": "d2904344da04436b5fd88ea1ecb959e92608c5632b0cc9fa23836883031e9fc4",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "householdSteps": 56,
+  "wallMinutesAway": 480,
+  "bankBalances": [
+    420,
+    360,
+    300,
+    240,
+    180,
+    120,
+    60,
+    0
+  ],
+  "patienceXpGained": 48,
+  "checkpoint": {
+    "minute": 45120,
+    "banked": 0,
+    "patienceXp": 382.7,
+    "routineDue": 45600,
+    "routineCompleted": 0,
+    "trainCompleted": 0,
+    "sortingCompleted": 0,
+    "atSchool": false,
+    "house": null,
+    "place": "book.hp.lead.homebound"
+  },
+  "partial": {
+    "minute": 45540,
+    "banked": 60,
+    "patienceXp": 424.7,
+    "routineDue": 45600,
+    "routineCompleted": 0,
+    "trainCompleted": 0,
+    "sortingCompleted": 0,
+    "atSchool": false,
+    "house": null,
+    "place": "book.hp.lead.homebound"
+  },
+  "finished": {
+    "minute": 45600,
+    "banked": 0,
+    "patienceXp": 430.7,
+    "routineDue": null,
+    "routineCompleted": 1,
+    "trainCompleted": 0,
+    "sortingCompleted": 0,
+    "atSchool": false,
+    "house": null,
+    "place": "book.hp.lead.homebound"
+  },
+  "arrived": {
+    "minute": 46080,
+    "banked": 0,
+    "patienceXp": 478.7,
+    "routineDue": null,
+    "routineCompleted": 1,
+    "trainCompleted": 1,
+    "sortingCompleted": 0,
+    "atSchool": true,
+    "house": null,
+    "place": "book.hp.lead.school_hall"
+  },
+  "sortingSteps": [
+    "book.hp.lead.w6.handoff",
+    "book.hp.lead.w6.waiting",
+    "book.hp.lead.w6.hat-song",
+    "book.hp.lead.w6.preference",
+    "book.hp.lead.sorting"
+  ],
+  "sorted": {
+    "minute": 46111,
+    "banked": 0,
+    "patienceXp": 481.8,
+    "routineDue": null,
+    "routineCompleted": 1,
+    "trainCompleted": 1,
+    "sortingCompleted": 1,
+    "atSchool": true,
+    "house": "gryffindor",
+    "place": "book.hp.lead.school_hall"
+  },
+  "shown": {
+    "returnedText": "You were away for 8 h. Banked time: 8 h. Spending it plays your current routine forward at the normal pace and stops at any choice.",
+    "lockedText": "Before the school term\n\nTue, day 32 23:00\n\nNext: the train to Hogwarts, available on 1 September. 1 h until then.\n\nStop household routine\n\nAn optional routine through ordinary household days, with a quicker school clock. Stop to do something else; elapsed time still counts. You choose the train yourself.",
+    "departureText": "Before the school term\n\nWed, day 33 00:00\n\nIt is 1 September. Take the train to Hogwarts when you are ready.",
+    "finalSpendText": "Spent 1 h of banked time.",
+    "trainQuote": "Take the train to Hogwarts · 8 h",
+    "bankPosition": {
+      "spendAboveHistory": true,
+      "spendInitiallyInView": true
+    }
+  },
+  "persistence": {
+    "saveReload": true,
+    "literalExport": true,
+    "literalImport": true,
+    "freshImportOrigin": true,
+    "onceOnlyTrainAndSorting": true,
+    "zeroBankRestored": true
+  },
+  "pageErrors": []
+}
