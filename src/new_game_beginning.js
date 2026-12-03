@@ -1,10 +1,52 @@
-// R21b (Weibao, 2026-10-17: retire the new-game hero creation panel). A new game goes from PLAY
-// straight into play with a default hero; the name is typed later in the You header (R21). What the
-// panel also carried moves here, onto the start screen, for a new game only: the "Optional
-// beginning" choice, and hosts for the local start probe and the backlog opening panel. Applying
-// those choices stays with the caller (the same code the panel's confirm ran). Leaf module: DOM only.
+// PLAY defaults to Village. Fresh players can preview a qualified alternative
+// here, and local authoring probes retain their original controls.
+// This module renders choices only. The caller confirms and saves the life.
 
-export function mountNewGameBeginning({screen, panel}) {
+function mountLifeChoices(play, lives) {
+    if (!lives.length || !play) return null;
+    const details = document.createElement('details');
+    details.id = 'launch_life_choice';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Choose a different life';
+    const label = document.createElement('label');
+    label.textContent = 'Starting life';
+    const select = document.createElement('select');
+    for (const life of [{id: '', label: 'Village'}, ...lives]) {
+        const option = document.createElement('option');
+        option.value = life.id;
+        option.textContent = life.label;
+        select.append(option);
+    }
+    label.append(select);
+    const answers = document.createElement('dl');
+    const error = document.createElement('p');
+    error.className = 'launch-life-error';
+    error.setAttribute('role', 'alert');
+    error.hidden = true;
+    const selected = () => lives.find(life => life.id === select.value);
+    select.addEventListener('change', () => {
+        answers.replaceChildren();
+        error.hidden = true;
+        const life = selected();
+        summary.textContent = life?.label ?? 'Choose a different life';
+        for (const [title, text] of life?.answers ?? []) {
+            const term = document.createElement('dt');
+            const description = document.createElement('dd');
+            term.textContent = title;
+            description.textContent = text;
+            answers.append(term, description);
+        }
+    });
+    details.append(summary, label, answers, error);
+    play.after(details);
+    return {selected, showError: message => {
+        details.open = true;
+        error.textContent = message;
+        error.hidden = false;
+    }, remove: () => details.remove()};
+}
+
+export function mountNewGameBeginning({screen, panel, lives = []}) {
     if (!screen) return null;
     const section = document.createElement('section');
     section.id = 'new_game_beginning'; section.className = 'new-game-beginning';
@@ -24,10 +66,11 @@ export function mountNewGameBeginning({screen, panel}) {
     section.append(host);
     const play = screen.querySelector('#loading_screen_play_button');
     if (play) play.after(section); else screen.append(section);
+    const lifeChoice = mountLifeChoices(play, section.hidden ? lives : []);
     return {
-        section, host,
+        section, host, lifeChoice,
         cheatChoice: () => section.querySelector('[data-cheat-start]')?.value || 'none',
         // The start screen closes on PLAY; the section leaves with it.
-        remove: () => section.remove(),
+        remove: () => { section.remove(); lifeChoice?.remove(); },
     };
 }

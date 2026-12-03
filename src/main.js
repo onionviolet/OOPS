@@ -421,6 +421,9 @@ import {createContentPackPanel} from './content_pack_ui.js';
 import {SafeLocation as OptionalPackLocation,LocationHousing} from './models/location.js';
 import {createStartProbe} from './start_probe_ui.js';
 import {mountNewGameBeginning} from './new_game_beginning.js';
+import {entryAnswers as lotmEntryAnswers} from './book_world_lotm_entry.js';
+import {KEEPER_PREFIX as GU_KEEPER_START} from './world_packs/book_gu_keeper_ids.js';
+import {KEEPER_DIALS as GU_KEEPER_MEANS} from './world_packs/book_gu_keeper.js';
 const optionalPacks=new Map();
 const foundationProbeEnabled=typeof location!=='undefined'&&['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('foundation_probe')==='1';
 const structuredPacks=new Map();
@@ -2152,7 +2155,7 @@ function readStructuredCampaign() {
     if(record&&d.renewal)view.renewal=previewStructuredRenewal(expansionState,d,context);
     return {...beginningChoices.preview(view,optionalPackState),pauseReason:feedbackClockPauseReason(),canWrite:canWrite&&(record||current_location?.id==='Village'&&!nativeOccupationReason()&&!context.busy),error:structuredNotice};
 }
-function commandStructuredCampaign(command) {
+function commandStructuredCampaign(command, {fresh = false} = {}) {
     try {
         if(nativeLifeEnded())throw Error('This life has ended.');
         if(!ownsSave||foundationSaveBlocked||expansionError||importProbeToken)throw Error('Restore saving before continuing.');
@@ -2162,16 +2165,29 @@ function commandStructuredCampaign(command) {
         let plan,next;
         if(command.type==='begin' && beginningChoices.require(command,optionalPackState)) {
             if(current_location?.id!=='Village'||nativeOccupationReason())throw Error('Begin from an unoccupied native opening.');
-            if(d.starts&&!optionalPackState.pendingStructured){
+            let entryState=expansionState, selection=optionalPackState.pendingStructured;
+            if(d.starts&&!selection){
+                if(fresh) {
+                    // There is no prior life on this route. Prepare the origin
+                    // from the fresh shell, without its Frontier supplies.
+                    context.external.money=0;
+                    context.gameplay.player.inventory={};
+                    context.equipment={...context.equipment,player:{}};
+                }
                 const selected=planStructuredSelection(expansionState,d,context);
-                const reserved=packSaveState({...optionalPackState,pendingStructured:selected.selection},packDefinitionsForSave());
-                selected.plan.nativePatch={content_packs:reserved};
-                persistExpansion(selected.plan);optionalPackState=reserved;
+                selection=selected.selection;
+                if(fresh)entryState=selected.plan.state;
+                else {
+                    const reserved=packSaveState({...optionalPackState,pendingStructured:selection},packDefinitionsForSave());
+                    selected.plan.nativePatch={content_packs:reserved};
+                    persistExpansion(selected.plan);optionalPackState=reserved;entryState=expansionState;
+                }
             }
-            const result=beginStructuredCampaign(expansionState,d,structuredContext(),record,optionalPackState.pendingStructured);plan=result.plan;
+            const result=beginStructuredCampaign(entryState,d,fresh?context:structuredContext(),record,selection);plan=result.plan;
             const initialized={...optionalPackState,structured:result.record};delete initialized.pendingStructured;
             next=packSaveState(initialized,packDefinitionsForSave());
             plan.nativePatch={...plan.nativePatch,content_packs:next};
+            if(fresh)plan.nativePatch.life_record=createLifeRecord();
         } else {
             requireStructuredContent(record,structuredPacks,expansionState);
             if(command.type==='adopt-extension'){
@@ -9643,7 +9659,7 @@ function refresh_titles({silent = false} = {}) {
     return earned;
 }
 
-function run() {
+function run({freshEntry=false}={}) {
     if(importProbeToken) return;
     if(nativeLifeEnded()) {character.is_alive = false; chroniclePanel?.render(true); return;}
     if(typeof current_location === "undefined") {
@@ -9658,8 +9674,13 @@ function run() {
     fill_character_bio();
         
     if(!continuationState&&!hasLoadedNativeSave&&global_flags.is_hero_created) {
-        try {const first=beginContinuation(JSON.parse(create_save()),crypto.randomUUID());publishContinuation(first);continuationState=first.continuation;}
-        catch(error){log_message('Connection baseline could not be established: '+error.message,'notification');}
+        try {
+            const save=JSON.parse(create_save());
+            if(!freshEntry||!continuationEligibility(save,{travelOnly:true})){
+                const first=beginContinuation(save,crypto.randomUUID());
+                publishContinuation(first);continuationState=first.continuation;
+            }
+        } catch(error){log_message('Connection baseline could not be established: '+error.message,'notification');}
     }
     start_date = engineNow();
     update();
@@ -9924,7 +9945,7 @@ if(authorityBootError){
     change_stance({stance_id: "normal"});
     create_displayed_crafting_recipes();
     change_location({location_id: "Village", skip_travel_time: true});
-    questManager.startQuest({quest_id: "Lost memory"});
+    if(importProbeToken || independentRequest || heirRequest || is_loading_error)questManager.startQuest({quest_id:"Lost memory"});
 
     last_rewarded_export = Date.now() - 1000*60*60*16; //reduces timer by 16 hours, making first reward export appear in 4 hours from starting
     if(independentRequest) await completeIndependentRequest(independentRequest);
@@ -9949,18 +9970,53 @@ if(!is_loading_error) {
     show_play_button();
 }
 
-play_button.addEventListener("click", hide_loading_screen);
-
-// R21b (Weibao, 2026-10-17): the hero creation panel is retired. A new game starts with a default
-// hero (name typed later in the You header); the panel's Optional beginning, the local start probe
-// and the backlog opening move to the start screen's Beginning section and apply on PLAY.
-const newGameBeginning = !global_flags.is_hero_created ? mountNewGameBeginning({screen: document.getElementById('loading_screen'), panel: document.getElementById('hero_creation_panel')}) : null;
+// The launch offers two qualified lives; the in-game Beginning still owns
+// optional visits. Saved lives and the local authoring probe keep their own paths.
+const freshLaunch = !hasLoadedNativeSave && !importProbeToken && !independentRequest && !heirRequest
+    && !is_loading_error && !global_flags.is_hero_created;
+const launchLives = freshLaunch ? [
+    {id:'tingen',label:'Lord of the Mysteries · inherit a Tingen clerk’s life',
+        answers:lotmEntryAnswers('probationer',{fresh:true}),
+        enter:()=>{
+            const plan=domainRegistry.command('lotm','enrollProbationerFresh')();
+            name_field.value=character.name=plan.nativePatch['character/name'];
+        }},
+    ...(structuredPacks.has(GU_KEEPER_START) ? [{
+        id:GU_KEEPER_START,label:'Reverend Insanity · local Gu keeper',
+        answers:[
+            ['Life','You grew up in the clan. You are an adult in your first year as a Gu keeper.'],
+            ['Home','Your clan sponsors you and expects you at the Gu house. You know its language and customs.'],
+            ['Means',`You have ${GU_KEEPER_MEANS.startStones} primeval stones, an opened Rank-one aperture and food for a Moonlight Gu. The clan pays a weekly stipend.`],
+            ['Gu house','Take in the Moonlight Gu and feed it, or earn another stone doing chores for the steward.'],
+            ['Former life','This life starts here. You come with your local memories and no system.']
+        ],
+        enter:()=>{
+            commandStructuredCampaign({type:'select-beginning',packId:GU_KEEPER_START});
+            try {
+                commandStructuredCampaign({type:'begin',packId:GU_KEEPER_START,
+                    contentHash:structuredPacks.get(GU_KEEPER_START).contentHash},{fresh:true});
+            } catch(error) {
+                beginningChoices.handle({type:'cancel-beginning'},optionalPackState,structuredContext());
+                throw error;
+            }
+        }
+    }] : []),
+] : [];
+const newGameBeginning = !global_flags.is_hero_created ? mountNewGameBeginning({
+    screen:document.getElementById('loading_screen'),panel:document.getElementById('hero_creation_panel'),lives:launchLives
+}) : null;
 characterCreator.complete_default_hero();
 characterCreator.remove_creation_panel();
-if(newGameBeginning) {
-    const startProbe=createStartProbe(newGameBeginning.host);
-    // CH1 capture runs on PLAY, before run() starts the clock.
-    play_button.addEventListener('click', () => {
+const startProbe=newGameBeginning&&createStartProbe(newGameBeginning.host);
+let played=false;
+play_button.addEventListener('click', () => {
+    if(played)return;
+    const life = newGameBeginning?.lifeChoice?.selected();
+    if(life) {
+        try {life.enter();}
+        catch(error) {newGameBeginning.lifeChoice.showError(error.message);return;}
+    } else if(newGameBeginning) {
+        if(freshLaunch)questManager.startQuest({quest_id:'Lost memory'});
         const start=startProbe?.selected();
         if(start) {
             // Vanilla setup precedes PLAY; reapply before creation starts the clock.
@@ -9972,18 +10028,20 @@ if(newGameBeginning) {
             lifeRecord=appendLifeMilestone(lifeRecord,{year:current_game_time.year,at:lifeCalendarMinute(current_game_time),
                 worldId:start.provenance.worldId,kind:'beginning',text:`Start layers: ${start.provenance.layers.map(l=>l.id).join(', ')}. Seed: ${start.provenance.seed}`});
         }
-        const choice = newGameBeginning.cheatChoice();
+        const choice=newGameBeginning.cheatChoice();
         seedCheatBeginning({choice, at: cheatCalendarTime(), startingOffer:true});
-        {const grants=startProbe?.selected()?.snapshot.grants;if(grants?.length)setCheatState(applyStartGrants(cheatState,grants,{at:cheatCalendarTime()}).state);}
-        lifeRecord = appendLifeMilestone(lifeRecord, {year: current_game_time.year,
-            at: lifeCalendarMinute(current_game_time), worldId: 'base.frontier', kind: 'beginning',
-            text: choice === 'none' ? 'You chose an ordinary beginning without a system.' :
-                choice === 'surprise' ? 'You chose a surprise beginning with a dormant system.' : 'You chose to begin with a dormant system.'});
-        newGameBeginning.remove();
-        log_message('Your name is set in the You panel header. Click it to rename.', 'message_unlocks');
-    }, {capture: true, once: true});
-}
-play_button.addEventListener("click", run);
+        {const grants=start?.snapshot.grants;if(grants?.length)setCheatState(applyStartGrants(cheatState,grants,{at:cheatCalendarTime()}).state);}
+        lifeRecord=appendLifeMilestone(lifeRecord,{year:current_game_time.year,
+            at:lifeCalendarMinute(current_game_time),worldId:'base.frontier',kind:'beginning',
+            text:choice==='none'?'You chose an ordinary beginning without a system.':
+                choice==='surprise'?'You chose a surprise beginning with a dormant system.':'You chose to begin with a dormant system.'});
+        log_message('Your name is set in the You panel header. Click it to rename.','message_unlocks');
+    }
+    played=true;
+    newGameBeginning?.remove();
+    hide_loading_screen();
+    run({freshEntry:!!life});
+});
 
 if(config.use_racial_bonuses) {
     character.addRaceBonus();

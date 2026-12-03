@@ -7,6 +7,7 @@ import {LOTM_PROFILES} from './book_world_lotm_lives.js';
 import {districtById} from './book_world_lotm_districts.js';
 
 export const LOTM_ENTRY_ERA=1349;
+export const LOTM_FRESH_CLERK_NAME='Alfred Miller';
 // One line per axis: the written default first, then what is listed but not written.
 export const LOTM_ENTRY_AXES=Object.freeze([
  {id:'era',label:'Year',options:[
@@ -26,8 +27,20 @@ const officerOf=key=>{const p=LOTM_PROFILES[key];return p.home==='evernight'?'Wa
 const pounds=pence=>`${pence/P.pound} pound${pence===P.pound?'':'s'}`;
 
 // The nine questions every crossing answers (WER3), in plain words, matching what enroll does.
-export function entryAnswers(key,{returnable=false}={}){
+export function entryAnswers(key,{returnable=false,fresh=false}={}){
  const p=LOTM_PROFILES[key];if(!p)throw Error('Choose one of the Tingen starts.');
+ if(fresh)return [
+  ['Arrival','Tingen, 1349. You wake in the body of a clerk who died during the night.'],
+  ['Body','An adult human, healthy enough to work.'],
+  ['Memories','Your own memories stay with you. The clerk’s come in fragments: faces, the office routine and the way home.'],
+  ['Name and papers',`The post is in ${LOTM_FRESH_CLERK_NAME}’s name. You report as him, with no papers in your bag.`],
+  ['Language','The clerk’s Loenese is familiar.'],
+  ['Money and belongings',`You have the clerk’s purse of ${pounds(p.cash)}.`],
+  ['System','You begin without one.'],
+  ['Who notices','Colleagues see a clerk who seems a little changed.'],
+  ['Former life','There is no return to a former life from this start.'],
+  ['First duty',`Report to ${officerOf(key)} for your supervised probation. You can copy case files or take a watch.`]
+ ];
  // With a continuing connection the Village life pauses as a whole and can be resumed (RET3); without one, nothing of it is kept.
  const paused=returnable?(entryMethodOf(key)==='in_person'?'Your Village life pauses where you left it. Resume it from Continuing connection; you travel back in person.':'Your Village life pauses where you left it, money and all. Resume it from Continuing connection; this Tingen life then pauses in turn.')
   :'Your Village life stops where you left it. This character has no way back yet, so Export first if you want to keep playing it.';
