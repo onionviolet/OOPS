@@ -1,0 +1,25 @@
+{
+  "candidateCommit": "4b76591f0",
+  "bundleSha256": "f6b355b05a2390dc027c43ceaf50d2e1e3be53164a9af04f40ca3d3954aad12d",
+  "route": "Paid-rent branch from the earned BF stage-4 checkpoint",
+  "stage4Sha256": "debe9929ed29c0dba6f92e170810b25b389f8658af054f3f1dd1c06c701fe3c9",
+  "startSalaryClock": 81598,
+  "devSteppedGameMinutes": 10080,
+  "collectingClock": 91678,
+  "purseBeforeWaitingPence": 931.5,
+  "rentPaidPence": 147,
+  "purseBeforeCollectionPence": 784.5,
+  "salaryGrossPence": 720,
+  "advanceWithheldPence": 360,
+  "salaryNetPence": 360,
+  "purseAfterCollectionPence": 1144.5,
+  "salaryCheckpointSha256": "26d5ca591bfa8a096a62d37ae78f55a64fea992bd93f3d22bc3a27201b6af78b",
+  "paycheckCount": 1,
+  "report": {
+    "clock": 91688,
+    "debitedPence": 960,
+    "pursePence": 184.5,
+    "completionCount": 1,
+    "checkpointSha256": "bd9589be51aac0a1848fc64e894f914bed786fe3972312c61d91728377a1d19a"
+  }
+}

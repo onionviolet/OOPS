@@ -1,0 +1,383 @@
+{
+  "candidateCommit": "4b76591f0",
+  "bundleSha256": "f6b355b05a2390dc027c43ceaf50d2e1e3be53164a9af04f40ca3d3954aad12d",
+  "castSha256": "4e1b1e4be8d9420553259132ad02ceef7b41fb6fa0f9241aa63bcb619eea5c0e",
+  "manifestSha256": "1e2f9428ec4785ee1af8d18f515f740b024451dbe31f976585bd38704c7d3fc5",
+  "entry": {
+    "kind": "historical earned BA save loaded through normal stored-save startup",
+    "sha256": "ebd217413f215f9413845932c942a15ba9140ec1d5f93a191f0b97fc34e4d3c0",
+    "clock": 79256
+  },
+  "verifiedSegments": [
+    {
+      "segment": "KJ3BB",
+      "source": "official English v1 ch130 P001\u2013ch135 P074",
+      "entrySha256": "ebd217413f215f9413845932c942a15ba9140ec1d5f93a191f0b97fc34e4d3c0",
+      "reviewSha256": "969413dc1ecf4f678f98b7854303c98f4452f0cd5fd6c98012f88e0756d87006",
+      "terminalSha256": "3d3ecf73a373a11aa2a2df5d1ef8a8863502fb85cb8f030702ea17d01c67be80",
+      "steps": [
+        {
+          "id": "book.lotm.kj3bb.recover-cane",
+          "clock": 79258
+        },
+        {
+          "id": "book.lotm.kj3bb.go-home",
+          "clock": 79277
+        },
+        {
+          "id": "book.lotm.kj3bb.household-plan",
+          "clock": 79283
+        },
+        {
+          "id": "book.lotm.kj3bb.prepare-dream-charm",
+          "clock": 79295
+        },
+        {
+          "id": "book.lotm.kj3bb.finish-watch",
+          "clock": 79715
+        },
+        {
+          "id": "book.lotm.kj3bb.ask-ademisaul",
+          "clock": 79724
+        },
+        {
+          "id": "book.lotm.kj3bb.read-elizabeth",
+          "clock": 79729
+        },
+        {
+          "id": "book.lotm.kj3bb.enter-dream",
+          "clock": 79736
+        },
+        {
+          "id": "book.lotm.kj3bb.close-reading",
+          "clock": 79738
+        },
+        {
+          "id": "book.lotm.kj3bb.report-to-dunn",
+          "clock": 79743
+        },
+        {
+          "id": "book.lotm.kj3bb.set-off-with-artifact",
+          "clock": 79901
+        },
+        {
+          "id": "book.lotm.kj3bb.enter-ruins",
+          "clock": 79904
+        },
+        {
+          "id": "book.lotm.kj3bb.hold-off-wraith",
+          "clock": 79906
+        },
+        {
+          "id": "book.lotm.kj3bb.restore-reach",
+          "clock": 79907
+        },
+        {
+          "id": "book.lotm.kj3bb.hold-range",
+          "clock": 79908
+        },
+        {
+          "id": "book.lotm.kj3bb.read-stairs",
+          "clock": 79910
+        },
+        {
+          "id": "book.lotm.kj3bb.open-trapdoor",
+          "clock": 79913
+        },
+        {
+          "id": "book.lotm.kj3bb.inspect-coffin",
+          "clock": 79918
+        },
+        {
+          "id": "book.lotm.kj3bb.arrange-rotation",
+          "clock": 79925
+        },
+        {
+          "id": "book.lotm.kj3bb.question-town",
+          "clock": 79981
+        },
+        {
+          "id": "book.lotm.kj3bb.inspect-portrait",
+          "clock": 79983
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3bb.recover-cane",
+      "next": "book.lotm.kj3bc.steady-before-questions",
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [],
+      "recoveredStages": 0,
+      "rent": null
+    },
+    {
+      "segment": "KJ3BC",
+      "source": "official English v1 ch136 P001\u2013ch138 P045",
+      "entrySha256": "3d3ecf73a373a11aa2a2df5d1ef8a8863502fb85cb8f030702ea17d01c67be80",
+      "reviewSha256": "d470db1944b7b77801670c2d1356e708f511af1fb3e81e64cca86d83925bcb8a",
+      "terminalSha256": "6c2f3b680891de5fc40b91d3689a0ced590808e2204c49775853728a0d8ac8ec",
+      "steps": [
+        {
+          "id": "book.lotm.kj3bc.steady-before-questions",
+          "clock": 79985
+        },
+        {
+          "id": "book.lotm.kj3bc.press-owner",
+          "clock": 79990
+        },
+        {
+          "id": "book.lotm.kj3bc.rent-room",
+          "clock": 79996
+        },
+        {
+          "id": "book.lotm.kj3bc.raise-wall",
+          "clock": 79999
+        },
+        {
+          "id": "book.lotm.kj3bc.read-pendulum",
+          "clock": 80001
+        },
+        {
+          "id": "book.lotm.kj3bc.read-withholding",
+          "clock": 80005
+        },
+        {
+          "id": "book.lotm.kj3bc.touch-crimson-star",
+          "clock": 80007
+        },
+        {
+          "id": "book.lotm.kj3bc.open-exchange",
+          "clock": 80012
+        },
+        {
+          "id": "book.lotm.kj3bc.offer-window",
+          "clock": 80015
+        },
+        {
+          "id": "book.lotm.kj3bc.hear-history",
+          "clock": 80019
+        },
+        {
+          "id": "book.lotm.kj3bc.ask-pathways",
+          "clock": 80023
+        },
+        {
+          "id": "book.lotm.kj3bc.name-contact",
+          "clock": 80027
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3bc.steady-before-questions",
+      "next": "book.lotm.kj3bd.leave-fog",
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [],
+      "recoveredStages": 0,
+      "rent": null
+    },
+    {
+      "segment": "KJ3BD",
+      "source": "official English v1 ch139 P001\u2013ch141 P068",
+      "entrySha256": "6c2f3b680891de5fc40b91d3689a0ced590808e2204c49775853728a0d8ac8ec",
+      "reviewSha256": "d9152ff9aa64956a8c43db172ef42dd75588c080f50da19eff61db5ee02049db",
+      "terminalSha256": "d265f6d052b11e5dc7f4431731e9330ef16e331d600e313c91efea202a87e65d",
+      "steps": [
+        {
+          "id": "book.lotm.kj3bd.leave-fog",
+          "clock": 80029
+        },
+        {
+          "id": "book.lotm.kj3bd.report-portrait",
+          "clock": 80033
+        },
+        {
+          "id": "book.lotm.kj3bd.take-artifact",
+          "clock": 80283
+        },
+        {
+          "id": "book.lotm.kj3bd.seal-clearing",
+          "clock": 80291
+        },
+        {
+          "id": "book.lotm.kj3bd.ordinary-reading",
+          "clock": 80299
+        },
+        {
+          "id": "book.lotm.kj3bd.dangerous-reading",
+          "clock": 80302
+        },
+        {
+          "id": "book.lotm.kj3bd.recover-in-fog",
+          "clock": 80317
+        },
+        {
+          "id": "book.lotm.kj3bd.sort-impressions",
+          "clock": 80337
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-clearing",
+          "clock": 80343
+        },
+        {
+          "id": "book.lotm.kj3bd.wait-for-frye",
+          "clock": 80393
+        },
+        {
+          "id": "book.lotm.kj3bd.handoff-frye",
+          "clock": 80394
+        },
+        {
+          "id": "book.lotm.kj3bd.sleep-at-inn",
+          "clock": 80814
+        },
+        {
+          "id": "book.lotm.kj3bd.take-morning-watch",
+          "clock": 80972
+        },
+        {
+          "id": "book.lotm.kj3bd.end-morning-watch",
+          "clock": 81060
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-tingen",
+          "clock": 81218
+        },
+        {
+          "id": "book.lotm.kj3bd.nap-and-review",
+          "clock": 81338
+        },
+        {
+          "id": "book.lotm.kj3bd.go-to-club",
+          "clock": 81421
+        },
+        {
+          "id": "book.lotm.kj3bd.confirm-range",
+          "clock": 81426
+        },
+        {
+          "id": "book.lotm.kj3bd.reimburse-daxter",
+          "clock": 81428
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3bd.take-artifact",
+      "next": "book.lotm.kj3be.hear-daxter",
+      "servedResponses": 10,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [
+        {
+          "from": 80033,
+          "target": 80280,
+          "visibleMinutes": 13,
+          "testTickMinutes": 234
+        },
+        {
+          "from": 80814,
+          "target": 80970,
+          "visibleMinutes": 13,
+          "testTickMinutes": 143
+        },
+        {
+          "from": 81338,
+          "target": 81420,
+          "visibleMinutes": 12,
+          "testTickMinutes": 70
+        }
+      ],
+      "recoveredStages": 19,
+      "rent": {
+        "ratePence": 147,
+        "cycles": 1,
+        "before": 1078.5,
+        "after": 931.5
+      }
+    },
+    {
+      "segment": "KJ3BE",
+      "source": "official English v1 ch142 P001\u2013ch145 P058",
+      "entrySha256": "d265f6d052b11e5dc7f4431731e9330ef16e331d600e313c91efea202a87e65d",
+      "reviewSha256": "27fadf5fb13f007e7daadff25428856ba63d4cf76b9111a84cc678563e903a6e",
+      "terminalSha256": "488240ecaeacc994ac9141cc8f8a356b072bb37f47c09bcbff2683379558f6fb",
+      "steps": [
+        {
+          "id": "book.lotm.kj3be.hear-daxter",
+          "clock": 81433
+        },
+        {
+          "id": "book.lotm.kj3be.agree-with-daxter",
+          "clock": 81440
+        },
+        {
+          "id": "book.lotm.kj3be.weigh-church-and-practice",
+          "clock": 81467
+        },
+        {
+          "id": "book.lotm.kj3be.hear-elizabeth",
+          "clock": 81470
+        },
+        {
+          "id": "book.lotm.kj3be.prepare-home-reading",
+          "clock": 81528
+        },
+        {
+          "id": "book.lotm.kj3be.confirm-clown-reading",
+          "clock": 81531
+        },
+        {
+          "id": "book.lotm.kj3be.call-sun",
+          "clock": 81533
+        },
+        {
+          "id": "book.lotm.kj3be.set-notice-protocol",
+          "clock": 81537
+        },
+        {
+          "id": "book.lotm.kj3be.open-gathering",
+          "clock": 81541
+        },
+        {
+          "id": "book.lotm.kj3be.arrange-formula-deal",
+          "clock": 81548
+        },
+        {
+          "id": "book.lotm.kj3be.exchange-and-read",
+          "clock": 81554
+        },
+        {
+          "id": "book.lotm.kj3be.hear-intelligence",
+          "clock": 81560
+        },
+        {
+          "id": "book.lotm.kj3be.hear-qilangos-request",
+          "clock": 81564
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3be.hear-daxter",
+      "next": "book.lotm.kj3bf.hear-hunger",
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [
+        {
+          "from": 81470,
+          "target": 81525,
+          "visibleMinutes": 13,
+          "testTickMinutes": 42
+        },
+        {
+          "from": 81537,
+          "target": 81540,
+          "visibleMinutes": 3,
+          "testTickMinutes": 0
+        }
+      ],
+      "recoveredStages": 0,
+      "rent": null
+    }
+  ],
+  "viewport": "1920x1080"
+}
