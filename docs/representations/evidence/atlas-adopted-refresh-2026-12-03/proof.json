@@ -1,0 +1,112 @@
+{
+  "source": "31e6f4dbb1a3f72d8ce28266cd542da0b638c0df",
+  "atlasSourceSha256": {
+    "build.mjs": "88cf805fd0d2946cffcbb8200b5e3f98797fff03156f718a3232070a57d7a624",
+    "serve.mjs": "2d1e4b3e9e026d2d2b0042924688643eb564a8f8d7dd9be7c906bcad2e58b10a",
+    "index.html": "4982488abeb841a59500f12ac4c282d4c97b780cbeb91255ec333b7f68a28566",
+    "implementation-view.mjs": "f7ba7496e1f32b7c9e9ad3c876129f65bc60445d1e72ad255617ea884c02192e",
+    "things-views.mjs": "a3204c179254915c131681ac9892f3c4a49608195bbfa42dd0c9bf980d120bb3",
+    "native-browser-history.mjs": "ebcbbf5babb7e3d8f75fa3f6eb7d8a561061b68f66374ea111a05b4d406baa85"
+  },
+  "adoptedData": {
+    "oldBlockingFirstDataSeconds": 154.685922,
+    "oldArchiveBuiltAt": "2026-12-03T20:10:35.546Z",
+    "oldSource": "155351163",
+    "publishedRefreshSeconds": 91.529802,
+    "indexSha256": "9ad4c083abe02c35ac1e4944979de36e284af7adf7c550b83985a79e13a020fb",
+    "registeredReaderDigestsMatched": 53,
+    "registeredLocations": 299,
+    "currentGeneration": "8fa0509e-ecf1-43b0-9aa2-5b09adf7fe97",
+    "previousGeneration": "9b9aafcc-628f-4828-965b-b86e1cf1fe96",
+    "previousWanderingInnDigestStillServed": true,
+    "failedParts": [],
+    "subsequentHttpDataMs": [
+      6394,
+      5765
+    ]
+  },
+  "browser": {
+    "route": [
+      "Worlds",
+      "The Wandering Inn",
+      "Game entry",
+      "#workbench/play-evidence/wandering-inn-door"
+    ],
+    "atlas": {
+      "builtAt": "2026-12-03T20:16:47.599Z",
+      "commit": "31e6f4dbb",
+      "dirty": true,
+      "failures": [],
+      "readerGeneration": "8fa0509e-ecf1-43b0-9aa2-5b09adf7fe97"
+    },
+    "indexMs": 5163,
+    "worlds": 53,
+    "readWorlds": 53,
+    "readingKeys": 272,
+    "latestCollectedAt": 1796321711550.4338,
+    "casts": {
+      "lotm": 1566,
+      "mol": 23
+    },
+    "sourcePlaces": {
+      "yair": 61,
+      "proto23": 73,
+      "arkivia": 96
+    },
+    "fangHref": "#world/ri/things/ri.person.fang-yuan",
+    "refreshing": false,
+    "entryText": "The Wandering Inn\n\nNative Beginning · bounded opening\n\nPlayable\n\nEnter in OOPS\n\nDistributable game entry\n\nFrom a fresh Village life, open Beginning, choose The Wandering Inn · Erin Solstice, then Confirm arrival.\n\nCross between the inn and Stitchworks in Celum. Recover after the door runs out of mana and deliver a sample to Lyonette.\n\nPlayed action · Return through the restored door and hand the sealed sample to Lyonette\n\nPlayed choices and evidence",
+    "cardText": "Erin Solstice · Between Liscor and Celum\n\nPlayable\n\nErin Solstice\n\nWhere to play\n\nChoose The Wandering Inn · Erin Solstice in Beginning.\n\nSetup and scope\n\nFresh browser entry and file transfer while the door recovery was pending and after delivery.\n\nErin Solstice · Return through the restored door and hand the sealed sample to Lyonette · Build 17d70a9742f07ed50c0397041fcf40146b067a8f5ee0d3705c01a53df37f7931\n\nPlayed result\n\nAn empty door kept Erin in Celum. One pooled contribution reopened it, and the same sample reached Lyonette.\n\nOpen historical browser capture\nOpen related Atlas record\nReceipt history\n2026-12-03 · wandering-inn-door · Tested on another build",
+    "images": {
+      "kind": "capture",
+      "scope": "One capture of delivery in the replay of Erin’s return from Celum.",
+      "frames": [
+        {
+          "id": "sample-delivered",
+          "label": "Sample delivered",
+          "description": "Erin returned through the restored door and handed the sealed sample to Lyonette.",
+          "build": "17d70a9742f07ed50c0397041fcf40146b067a8f5ee0d3705c01a53df37f7931",
+          "date": "2026-12-03",
+          "receiptId": "wandering-inn-door",
+          "scope": "Fresh browser entry and file transfer while the door recovery was pending and after delivery.",
+          "width": 1536,
+          "height": 864,
+          "href": "/native-play-history/wandering-inn-door/sample-delivered"
+        }
+      ]
+    },
+    "errors": []
+  },
+  "isolatedRefresh": {
+    "browsers": [
+      "1920x1080",
+      "1366x768"
+    ],
+    "builds": {
+      "automaticWithConcurrentRefresh": 1,
+      "manual": 1,
+      "failed": 1
+    },
+    "archive": {
+      "before": "2026-12-03T20:14:24.529Z",
+      "automatic": "2026-12-03T20:14:38.417Z",
+      "manual": "2026-12-03T20:14:53.993Z",
+      "oldIndexAvailableDuringRefresh": true,
+      "matchingOldLeafAfterRefresh": true,
+      "newLeafPublished": true,
+      "expiredGenerationRejected": true,
+      "priorGenerationStillAvailableAfterFailure": true
+    },
+    "savedHandoffAvailableMs": 362,
+    "preservedHandoffInput": true,
+    "pageErrors": []
+  },
+  "regressions": {
+    "atlasTests": 331,
+    "normalFindBrowserChecks": 16,
+    "normalFindErrors": [],
+    "finderFangSubject": "#world/ri/things/ri.person.fang-yuan",
+    "readerRecordTypesBrowser": 7,
+    "docSlipCheck": "passed"
+  }
+}
