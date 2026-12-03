@@ -113,6 +113,7 @@ try {
         await page.locator(`[data-text-size-preset="${size}"]`).evaluate(control => control.click());
         await page.waitForFunction(px => getComputedStyle(document.getElementById('structured_pack_panel')).fontSize === `${px}px`, size);
         assert.match(await panel.innerText(), /carpenter arrived/);
+        await panel.getByText(/Outside watch:/).scrollIntoViewIfNeeded();
         assert.equal((await crossOrigin.uiCheck()).pageOverflow, 0);
         await page.screenshot({path: join(output, `pool-laptop-${size}px.png`)});
     }

@@ -56,7 +56,8 @@ export const guRebirth = {
         effects: [
             amount('late_body', 1), amount('late_cultivation', lateRankThree), amount('late_essence', lateEssence),
             amount('arrival_essence', 0), item('late_lotus', 1), set('used', false),
-            note('threat', 'First gen Gu Yue and Lord Sky Crane are both closing in. At rank three peak you cannot fight either one or escape.'),
+            note('ancestor', 'The ancestor is closing in for your blood.'),
+            note('crane', 'Lord Sky Crane attacks from the other side.'),
             note('condition', 'The rank-six Spring Autumn Cicada is still bound to you, but it has only partly recovered.'),
         ]}],
     simulation: {
@@ -79,6 +80,8 @@ export const guRebirth = {
                     note('payment', 'The outgoing body, its rank-three cultivation, remaining essence and Lotus drove the Cicada upstream.'),
                     note('condition', 'The same Cicada reached this moment weakened and cannot carry you upstream again here.'),
                     note('memory', 'You remember the third Gu the talisman drew out. The Blood Curtain Skyflower freed you when its curtain broke the white eyebrows. That happened in the life you left.', 'understood'),
+                    note('ancestor', 'The ancestor is still chained.'),
+                    note('crane', 'Lord Sky Crane is drawing out your primeval essence.'),
                     note('present', 'White eyebrows pin you again. In this moment the blood curtain has yet to rise. The earlier Lotus is in your hands.'),
                 ], {
                     requires: all(ready, eq(`actor.${id('used')}`, false)),
@@ -90,7 +93,9 @@ export const guRebirth = {
                 before, [
                     move(player, inside), move(cicada, inside), move(ancestor, inside),
                     bodyShift(player, 'physicalMoment', inside), bodyShift(player, 'restrained', false),
-                    note('present', 'The third light was the Blood Curtain Skyflower. The curtain cut the white eyebrows and freed your arms. The ancestor is now asking for primeval stones.'),
+                    note('ancestor', 'The ancestor is asking the people inside for primeval stones.'),
+                    note('crane', 'Lord Sky Crane remains outside the blood curtain.'),
+                    note('present', 'The third light was the Blood Curtain Skyflower. The curtain cut the white eyebrows and freed your arms.'),
                 ], {
                     duration: 1, costs: [amount('arrival_essence', -1)], cancellation: 'refund',
                     completionFailure: 'refund', completionRequires: ready, completionCoLocated: true, reservationReturns: 1,
@@ -101,13 +106,14 @@ export const guRebirth = {
                 'Use the earlier Lotus to get close, then put your strength into the throw.',
                 inside, [
                     move(ancestor, outside), bodyShift(ancestor, 'position', 'with_sky_crane'),
+                    note('ancestor', 'The ancestor is now outside with Lord Sky Crane.'),
                     note('present', 'The ancestor let you approach. You threw him outside with Lord Sky Crane. You still hold the earlier Lotus.'),
                 ], {targetId: ancestor, coLocated: true, requires: all(ready, ge(`item.${key('earlier_lotus')}`, 1))}),
         ],
     },
     presentation: {
         people: {[cicada]: {introductionKnowledgeKey: id('condition')},
-            [ancestor]: {introductionKnowledgeKey: id('threat')}, [crane]: {introductionKnowledgeKey: id('threat')}},
+            [ancestor]: {introductionKnowledgeKey: id('ancestor')}, [crane]: {introductionKnowledgeKey: id('crane')}},
         status: [
             {id: id('payment_status'), label: 'What the return spent', knowledgeKey: id('payment')},
             {id: id('memory_status'), label: 'What you remember', knowledgeKey: id('memory')},

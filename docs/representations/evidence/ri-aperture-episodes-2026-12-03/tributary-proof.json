@@ -1,0 +1,212 @@
+{
+  "bundleSha256": "1b11a15c8b861b6d7e5a10b4a5cb91276c927fdb12fd2fa7a6627113df3c7e57",
+  "initial": {
+    "clock": 0,
+    "start": "book.ri_tributary.start",
+    "local": 0,
+    "outside": 0,
+    "rate": 2,
+    "essence": 6,
+    "beds": 3,
+    "grown": 0,
+    "marks": 0,
+    "brace": 0,
+    "carpenter": false,
+    "calamity": false,
+    "checks": []
+  },
+  "filling": {
+    "clock": 1,
+    "start": "book.ri_tributary.start",
+    "local": 1,
+    "outside": 1,
+    "rate": 1,
+    "essence": 4,
+    "beds": 3,
+    "grown": 1,
+    "marks": 0,
+    "brace": 0,
+    "carpenter": false,
+    "calamity": false,
+    "checks": [
+      {
+        "definitionId": "book.ri_tributary.c_calamity",
+        "actorId": "player",
+        "targetId": null,
+        "due": 2,
+        "interval": 1,
+        "rng": 2189224172,
+        "count": 1,
+        "cause": "simulation:2"
+      },
+      {
+        "definitionId": "book.ri_tributary.d_carpenter",
+        "actorId": "player",
+        "targetId": null,
+        "due": 3,
+        "interval": 1,
+        "rng": 3202887559,
+        "count": 0,
+        "cause": "simulation:2"
+      },
+      {
+        "definitionId": "book.ri_tributary.a_pool_clock",
+        "actorId": "player",
+        "targetId": null,
+        "due": 2,
+        "interval": 1,
+        "rng": 1882555554,
+        "count": 1,
+        "cause": "simulation:2",
+        "attempts": 1,
+        "occurrences": 1,
+        "misses": 0
+      },
+      {
+        "definitionId": "book.ri_tributary.b_restore",
+        "actorId": "player",
+        "targetId": null,
+        "due": 2,
+        "interval": 1,
+        "rng": 2765531283,
+        "count": 0,
+        "cause": "simulation:2"
+      }
+    ]
+  },
+  "restored": {
+    "clock": 2,
+    "start": "book.ri_tributary.start",
+    "local": 2,
+    "outside": 2,
+    "rate": 2,
+    "essence": 5,
+    "beds": 3,
+    "grown": 2,
+    "marks": 0,
+    "brace": 0,
+    "carpenter": false,
+    "calamity": false,
+    "checks": [
+      {
+        "definitionId": "book.ri_tributary.c_calamity",
+        "actorId": "player",
+        "targetId": null,
+        "due": 3,
+        "interval": 1,
+        "rng": 2189224172,
+        "count": 2,
+        "cause": "simulation:2"
+      },
+      {
+        "definitionId": "book.ri_tributary.d_carpenter",
+        "actorId": "player",
+        "targetId": null,
+        "due": 3,
+        "interval": 1,
+        "rng": 3202887559,
+        "count": 0,
+        "cause": "simulation:2"
+      },
+      {
+        "definitionId": "book.ri_tributary.a_pool_clock",
+        "actorId": "player",
+        "targetId": null,
+        "due": 3,
+        "interval": 1,
+        "rng": 3566549682,
+        "count": 2,
+        "cause": "simulation:2",
+        "attempts": 2,
+        "occurrences": 2,
+        "misses": 0
+      }
+    ]
+  },
+  "arrived": {
+    "clock": 3,
+    "start": "book.ri_tributary.start",
+    "local": 4,
+    "outside": 3,
+    "rate": 2,
+    "essence": 7,
+    "beds": 3,
+    "grown": 4,
+    "marks": 0,
+    "brace": 0,
+    "carpenter": true,
+    "calamity": false,
+    "checks": [
+      {
+        "definitionId": "book.ri_tributary.c_calamity",
+        "actorId": "player",
+        "targetId": null,
+        "due": 4,
+        "interval": 1,
+        "rng": 2189224172,
+        "count": 3,
+        "cause": "simulation:2"
+      },
+      {
+        "definitionId": "book.ri_tributary.a_pool_clock",
+        "actorId": "player",
+        "targetId": null,
+        "due": 4,
+        "interval": 1,
+        "rng": 195766579,
+        "count": 3,
+        "cause": "simulation:2",
+        "attempts": 3,
+        "occurrences": 3,
+        "misses": 0
+      }
+    ]
+  },
+  "saved": {
+    "clock": 4,
+    "start": "book.ri_tributary.start",
+    "local": 6,
+    "outside": 4,
+    "rate": 2,
+    "essence": 9,
+    "beds": 3,
+    "grown": 6,
+    "marks": 1,
+    "brace": 1,
+    "carpenter": true,
+    "calamity": true,
+    "checks": []
+  },
+  "flattened": {
+    "clock": 3,
+    "start": "book.ri_tributary.start",
+    "local": 6,
+    "outside": 3,
+    "rate": 2,
+    "essence": 12,
+    "beds": 0,
+    "grown": 0,
+    "marks": 1,
+    "brace": 0,
+    "carpenter": true,
+    "calamity": true,
+    "checks": []
+  },
+  "paidBrace": {
+    "clock": 3,
+    "start": "book.ri_tributary.start",
+    "local": 6,
+    "outside": 3,
+    "rate": 2,
+    "essence": 8,
+    "beds": 3,
+    "grown": 6,
+    "marks": 1,
+    "brace": 1,
+    "carpenter": true,
+    "calamity": true,
+    "checks": []
+  },
+  "activeExport": "ea8ff2ef02366073f21a4670c26c71742ffbc111046656049dc2295f58aa62fc",
+  "settledExport": "2b4cd7d6d8afacd37214c6dda5fac1b62dfb15e9e0a71ff01312be3c35ee1e0f"
+}
