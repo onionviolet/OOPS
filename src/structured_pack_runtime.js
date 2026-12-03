@@ -4,6 +4,7 @@ import {structuredPeoplePresentation,admittedExtensionCommands,previewStructured
 import {energyCharge} from './energy_resources.js';
 import {hashStreamSeed} from './hash_rng.js';
 import {guCareStatus} from './book_world_gu_domain.js';
+import {guTributaryStatus} from './world_packs/book_gu_tributary.js';
 import {keeperHouseView} from './book_world_gu_keeper_domain.js';
 import {shadowCompanyStatus} from './book_world_shadow_company_domain.js';
 import {hpSchoolCalendar,hpLifeStatus} from './book_world_hp_facts.js';
@@ -147,6 +148,7 @@ function structuredCampaignViewIn(state,d,record,context) {
     status.push(...paradiseLeadTrialStatus(state));
     status.push(...paradiseIntruderStatus(state));
     status.push(...guCareStatus(state,d,record,context));
+    status.push(...guTributaryStatus(state));
     status.push(...riStoneStatus(state,context));
     status.push(...shadowCompanyStatus(state,d,record,context));
     const hpCalendar=hpSchoolCalendar(state);
