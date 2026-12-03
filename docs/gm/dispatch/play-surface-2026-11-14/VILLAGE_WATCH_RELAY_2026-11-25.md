@@ -25,3 +25,59 @@ Verification, agent-verified and not human-reviewed:
 The [native proof](../../../representations/evidence/village-watch-relay-2026-11-25/proof.json) records the exact bundle, earned checkpoint hashes, seven acceptance checks and final native accounts. Checkpoints remain private under the cited lane directory for reproduction. Export scratch files were deleted; owned browser/server processes exited. The coordinator owns the combined default build and subsequent Tingen proof. No saved schema, command definition, content pin or reward balance changed; no migration is needed for these display/arrival fixes.
 
 AD43 floor: built normal bundle and served hash above; actual fresh native preparation plus named earned browser checkpoint; visible eligibility, costs and forfeiture; native watch/relay/NPC/travel consumers exercised; three complete persistence round trips; agent-verified native route, not human-reviewed or a claim that the whole Village opening quest or Cave depths are complete. The existing bounded watch and Leave watch were verified; no additional clock-running owner was introduced.
+
+## December 3 · Wend’s receipt and Tessa’s patrol
+
+After the millers hand over their receipt, **Local life** offers an appointment
+with Wend, the old craftsman. Accepting it makes his 12:00–12:30 receipt window
+a commitment. Tessa’s 11:00 patrol takes two hours, so the offer explains the
+overlap before the player books. The player can keep the handoff and book the
+13:00 patrol, or ask Wend to move it. Wend agrees to 13:30–14:00 and Tessa books
+11:00 on that route.
+
+The noon and afternoon slots are authored Village terms. The
+[December 3 reading decision](../../../research/BATCH_READING_USE_2026-12-01.md#next-playable-checks)
+supports the separation between asking, agreeing and settling a named person’s
+work. It does not supply these times or rewards.
+
+The existing Local life transaction keeps the appointment and receipt. Tessa’s
+native patrol grants the kit, tracks the actual two-hour round and pays its
+ordinary wage. Returning the kit still uses **Patrol & custody**. A missed
+appointment pays nothing and can be rebooked. The player can release a patrol
+booking with Tessa. Older carried receipts retain the original walk-in route.
+
+| From the same 10:15 save | Receipt delivered | Patrol and kit return | Both obligations settled |
+| --- | --- | --- | --- |
+| Keep Wend’s noon handoff | 12:00, before patrol | 13:00–15:00, kit returned at 15:00 | 15:00 |
+| Ask Wend to move the handoff | 13:30, after patrol | 11:00–13:00, kit returned at 13:00 | 13:30 |
+
+Both paths pay the same 50-coin patrol wage and eight-coin relay reward once.
+Wend’s receipt also grants the existing two Perception XP and three Village
+standing. The choice changes the order of the payments and makes the second
+path finish 90 game minutes earlier. The browser verified the booked terms,
+the in-progress round with its active kit loan, and the fully settled state
+through Save, reload, Export and literal file Import on each path.
+
+Agent-verified with a rebuilt 1920×1080 Chromium candidate
+`7ca88fc8b44734e5990160ef7ccc8c6724c26dc074171c06ba5c319adbb2edb0`.
+The starting code was `973777756`. The retained old private checkpoint was
+unavailable, so the existing native watch and cave-report scripts earned a
+new Village checkpoint. It retained the two finished watches, 15 field groups
+and 25 Cave room groups. The browser imported it normally, ran the existing
+elder → millers relay and saved with Wend’s noon agreement. Both paths
+use that exact saved profile. No reward or permission is supplied by the
+harness. [Browser replay and input hashes](../../../representations/evidence/village-commitment-conflict-2026-12-03/proof.json).
+
+The focused tests passed 34/34. The four-fixture save gate, architecture,
+rules and docs checks passed. The rules check reports its standing lint
+warnings. Installation and human acceptance are separate.
+
+To recreate the disposable input and replay from the checkout:
+
+```sh
+mkdir -p .lane-builds/village-native-watch-relay-20261125
+node tests/village_watch_relay_prepare.mjs
+node tests/village_watch_relay_unlock.mjs
+BUILD_OUT="$PWD/.local/village-conflict/candidate" npm run build
+node tests/village_commitment_browser.mjs .local/village-conflict/candidate
+```

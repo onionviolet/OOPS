@@ -11,6 +11,7 @@ import {natural} from './basics.js';
 export const CAREER_RANKS = PATROL_RANKS;
 export const KIT_DEBT = watchKitLaw.costs[0].amount;
 export const PATROL_BASE_PAY = 50;
+export const PATROL_MINUTES = 120;
 export const WATCHCRAFT_BOOK = 'Tessa’s watchcraft notes';
 export const WATCHCRAFT_READING = watchcraftLesson.minutes;
 export const WATCHCRAFT_PRACTICE = WATCHCRAFT_REHEARSALS;

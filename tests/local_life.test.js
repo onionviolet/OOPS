@@ -318,3 +318,39 @@ test('parcel relays remain repeatable with explicit restart and three handoffs p
 
 }
 
+
+test('the agreed craftsman handoff and Tessa’s patrol have two non-overlapping terms',()=>{
+    const at=minute=>({worldId:'base.frontier',location:'Village',alive:true,idle:true,clock:minute,calendarMinute:minute});
+    const carried=normalizeLocalLife({parcelStep:2,parcelStarted:true});
+    assert.equal(carried.parcelCommitment,undefined,'older carried receipts stay walk-in');
+    assert.equal(localLifeAction(carried,at(615),'parcel').native.money,8);
+    const agreed=localLifeAction(carried,at(615),'relay_appointment').state;
+    assert.match(localLifeView(agreed,at(615)).commitments.join(' '),/11:00–13:00 patrol overlaps the handoff/);
+    assert.equal(localLifeAction(agreed,at(615),'parcel').ok,false);
+    assert.equal(localLifeAction(agreed,at(660),'patrol_start').ok,false);
+
+    const kept=localLifeAction(agreed,at(615),'patrol_later').state;
+    const keptReceipt=localLifeAction(kept,at(720),'parcel');
+    assert.equal(keptReceipt.native.money,8);
+    assert.equal(localLifeAction(keptReceipt.state,at(720),'parcel').ok,false);
+    assert.equal(localLifeAction(keptReceipt.state,at(779),'patrol_start').ok,false);
+    const later=localLifeAction(keptReceipt.state,at(780),'patrol_start');
+    assert.equal(later.state.parcelCommitment.started,true);
+    assert.equal(localLifeAction(later.state,at(781),'patrol_start').ok,false);
+
+    const moved=localLifeAction(agreed,at(615),'patrol_move');
+    assert.match(moved.messages.join(' '),/Wend.*13:30/);
+    const early=localLifeAction(moved.state,at(660),'patrol_start').state;
+    assert.equal(early.parcelCommitment.moved,true);
+    assert.equal(localLifeAction(early,at(720),'parcel').ok,false);
+    assert.equal(localLifeAction(early,at(809),'parcel').ok,false);
+    assert.equal(localLifeAction(early,at(810),'parcel').native.money,8);
+    assert.deepEqual(agreed.parcelCommitment,{day:0,patrol:null,moved:false,started:false});
+    assert.throws(()=>normalizeLocalLife({...moved.state,parcelStep:1}),/Invalid saved Village commitment/);
+
+    const missed=localLifeAction(kept,at(800),'patrol_start');
+    assert.equal(missed.ok,false);
+    const released=localLifeAction(kept,at(800),'patrol_release').state;
+    const next=localLifeAction(released,at(800),'relay_appointment').state;
+    assert.deepEqual(next.parcelCommitment,{day:1,patrol:null,moved:false,started:false});
+});

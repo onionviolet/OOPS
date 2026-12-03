@@ -2,6 +2,7 @@ import {formatDuration} from '../number_format.js';
 import {natural} from '../basics.js';
 import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
+import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
 // persists native diffs and this state together before publishing either.
@@ -43,7 +44,14 @@ export function normalizeLocalLife(raw={}) {
         if(raw.parcelStep>3)throw new Error('Invalid saved parcel step.');
         if(raw.watchDay!=null && !natural(raw.watchDay))throw new Error('Invalid saved watch day.');
     }
-    return {schema:3,homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
+    const commitment=raw.parcelCommitment;
+    if(commitment!=null && (typeof commitment!=='object' || ![2,3].includes(raw.parcelStep) ||
+        !natural(commitment.day) || commitment.day>Math.floor(Number.MAX_SAFE_INTEGER/1440)-1 ||
+        ![null,'early','later'].includes(commitment.patrol) || typeof commitment.moved!=='boolean' ||
+        typeof commitment.started!=='boolean' || commitment.started && !commitment.patrol ||
+        commitment.patrol==='early' && !commitment.moved || commitment.patrol==='later' && commitment.moved))
+        throw new Error('Invalid saved Village commitment.');
+    return {schema:3,...(commitment?{parcelCommitment:{day:commitment.day,patrol:commitment.patrol,moved:commitment.moved,started:commitment.started}}:{}),homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
         watchDay:stamp(raw.watchDay),watchMinutes:count(raw.watchMinutes),watchShifts:count(raw.watchShifts),
         watching:raw.watching===true,marketClaim:stamp(raw.marketClaim),
         visitorPending:raw.visitorPending===true,visitorMet:raw.visitorMet===true,pamphletRead:raw.pamphletRead===true,parcelStep:Math.min(3,count(raw.parcelStep)),parcelStarted:raw.parcelStarted===true,parcelRuns:count(raw.parcelRuns),
@@ -177,11 +185,90 @@ export function villageStandingSentence(raw,reputation) {
 const elderTrust = c => rankAllows('Village',c.villageReputation,'known_face');
 const relayOpen = (s,c) => s.pamphletRead||s.parcelStarted||s.parcelRuns>0||elderTrust(c).ok;
 
+// The craftsman has two receipt windows. Tessa's start windows leave room
+// for her full native round even if the player begins just before closing.
+const EARLY_PATROL=660, LATER_PATROL=780, HANDOFF=720, MOVED_HANDOFF=810;
+const PATROL_WINDOW=15, HANDOFF_WINDOW=30;
+const dayAt=minute=>Math.floor(minute/1440);
+const opensAt=(terms,offset)=>terms.day*1440+offset;
+const timeLabel=minute=>`${String(Math.floor(minute/60)%24).padStart(2,'0')}:${String(minute%60).padStart(2,'0')}`;
+const dayLabel=(day,now)=>day===dayAt(now)?'today':day===dayAt(now)+1?'tomorrow':day<dayAt(now)?'on an earlier day':`in ${day-dayAt(now)} days`;
+const quote=(start,end)=>`${timeLabel(start)}–${timeLabel(end)}`;
+const handoffStart=terms=>opensAt(terms,terms.moved?MOVED_HANDOFF:HANDOFF);
+const patrolStart=terms=>opensAt(terms,terms.patrol==='early'?EARLY_PATROL:LATER_PATROL);
+function handoffReason(s,now) {
+    const terms=s.parcelCommitment;
+    if(!terms || s.parcelStep!==2)return '';
+    const start=handoffStart(terms);
+    if(now<start)return `Wend expects your receipt ${dayLabel(terms.day,now)} at ${quote(start,start+HANDOFF_WINDOW)}.`;
+    return now>=start+HANDOFF_WINDOW?'You missed the agreed handoff. Ask Wend for a new time.':'';
+}
+export function villagePatrolCommitmentReason(s,now) {
+    const terms=s.parcelCommitment;
+    if(!terms || s.parcelStep===3 && (!terms.patrol || terms.started))return '';
+    if(!terms.patrol)return 'Check Tessa’s patrol times against the craftsman’s appointment in Local life.';
+    if(terms.started)return 'This patrol has already started. Finish the agreed handoff before taking another round.';
+    const start=patrolStart(terms);
+    if(now<start)return `Tessa expects you ${dayLabel(terms.day,now)} at ${quote(start,start+PATROL_WINDOW)}.`;
+    return now>=start+PATROL_WINDOW?'You missed Tessa’s patrol. Release the booking in Local life.':'';
+}
+function commitmentRows(s,c,available) {
+    if(c.location!=='Village' || s.parcelStep<2)return {lines:[],rows:[]};
+    const now=c.calendarMinute,terms=s.parcelCommitment,rows=[],lines=[];
+    const offer=(id,label,detail='')=>rows.push({id,label,disabled:!available||!!detail,detail});
+    if(!terms){
+        if(s.parcelStep===2)offer('relay_appointment',`Agree to hand the receipt to Wend at 12:00 ${now%1440<EARLY_PATROL?'today':'tomorrow'}`);
+        return {lines,rows};
+    }
+    const start=handoffStart(terms),day=dayLabel(terms.day,now);
+    if(s.parcelStep===2)lines.push(now>=start+HANDOFF_WINDOW
+        ? `You missed Wend’s ${quote(start,start+HANDOFF_WINDOW)} handoff.`
+        : `Wend, the old craftsman, expects your receipt ${day} at ${quote(start,start+HANDOFF_WINDOW)}.`);
+    if(terms.patrol){
+        const patrol=patrolStart(terms);
+        lines.push(terms.started?'You already took up this round with Tessa.':`Tessa expects you ${day} at ${quote(patrol,patrol+PATROL_WINDOW)} for her two-hour patrol.`);
+        if(!terms.started){
+            offer('patrol_release','Tell Tessa you can’t take the booked patrol');
+            if(!villagePatrolCommitmentReason(s,now))offer('patrol_start','Take the loaned lantern and baton and start Tessa’s booked patrol',
+                c.patrolKitDue?'Resolve your previous patrol kit with Tessa first.':s.watching?'Leave the Village watch first. Its unpaid reward will be forfeited.':'');
+        }
+    }else if(s.parcelStep===2 && !terms.moved && now<start+HANDOFF_WINDOW){
+        offer('patrol_later','Keep Wend’s handoff and book Tessa’s 13:00 patrol');
+        if(now<opensAt(terms,EARLY_PATROL+PATROL_WINDOW)){
+            lines.push(`Tessa’s ${quote(EARLY_PATROL,EARLY_PATROL+PATROL_MINUTES)} patrol overlaps the handoff. A full round pays ${PATROL_BASE_PAY} coins and uses her loaned lantern and baton.`);
+            offer('patrol_move','Ask Wend for 13:30, then book Tessa’s 11:00 patrol');
+        }
+    }
+    if(s.parcelStep===2 && now>=start+HANDOFF_WINDOW && (!terms.patrol || terms.started))
+        offer('relay_appointment','Ask Wend for a new 12:00 handoff');
+    return {lines,rows};
+}
+
 export function localLifeAction(raw,c,id) {
     const s=normalizeLocalLife(raw),p=result(s);
     const fail=message=>({...p,ok:false,messages:[message]});
     if(!ready(c)) return fail('Finish your current action in the home world first.');
-    if(id==='look') {
+    if(id==='relay_appointment' || id==='patrol_later' || id==='patrol_move' || id==='patrol_release' || id==='patrol_start') {
+        const action=commitmentRows(s,c,true).rows.find(row=>row.id===id);
+        if(!action||action.disabled)return fail(action?.detail||'Those Village terms are no longer available.');
+        if(id==='relay_appointment'){
+            const day=dayAt(c.calendarMinute)+(c.calendarMinute%1440<EARLY_PATROL?0:1);
+            s.parcelCommitment={day,patrol:null,moved:false,started:false};
+            p.messages.push(`Wend: “Bring me the millers’ receipt at 12:00 ${dayLabel(day,c.calendarMinute)}.”`);
+        } else if(id==='patrol_later'){
+            s.parcelCommitment.patrol='later';
+            p.messages.push('Tessa books you for 13:00. Wend still expects your receipt at 12:00.');
+        } else if(id==='patrol_move'){
+            s.parcelCommitment.moved=true;
+            s.parcelCommitment.patrol='early';
+            p.messages.push('Wend: “I’ll be back at 13:30. Bring the receipt then.” Tessa books you for 11:00.');
+        } else if(id==='patrol_release'){
+            s.parcelCommitment.patrol=null;
+            p.messages.push('Tessa releases your patrol booking. Your agreement with the craftsman still stands.');
+        } else {
+            s.parcelCommitment.started=true;
+        }
+    } else if(id==='look') {
         if(!places[c.location]) return fail('There is no local search here.');
         if(s.searches[c.location].found) return fail('You have already found the useful loose item here.');
         s.looking=!s.looking;s.lookPlace=c.location;s.searchProgress=0;
@@ -207,11 +294,16 @@ export function localLifeAction(raw,c,id) {
         s.pamphletRead=true;p.messages.push('You read the courier’s route pamphlet: elder → Eastern mill → old craftsman. Parcel relay is now available; the elder can guide your next step. Existing travel permissions still apply.');
     } else if(id==='parcel_again') {
         if(c.location!=='Village'||s.parcelStep!==3)return fail('Finish the current relay before taking another in Village.');
+        if(s.parcelCommitment?.patrol && !s.parcelCommitment.started)
+            return fail('Keep or release Tessa’s booked patrol before taking another parcel.');
+        delete s.parcelCommitment;
         s.parcelStep=0;s.parcelStarted=false;p.messages.push('Another parcel relay is available. Collect it from the elder, visit the millers and return the receipt.');
     } else if(id==='parcel') {
         if(!relayOpen(s,c)||s.parcelStep>=3)return fail(`Read the courier pamphlet or earn the elder's trust first. ${elderTrust(c).reason}`);
         const stop=PARCEL_STOPS[s.parcelStep];
         if(c.location!==stop.location)return fail(stop.text);
+        const appointment=handoffReason(s,c.calendarMinute);
+        if(appointment)return fail(appointment);
         if(s.parcelStep===0 && c.millUnlocked!==true)return fail('Clear the Cave room and report to the village elder to open the Eastern mill route first.');
         s.parcelStarted=true;s.parcelStep++;
         if(s.parcelStep===3){s.parcelRuns++;p.native.money=8;addXp(p,'Perception',2);p.native.reputation.Village=VILLAGE_STANDING.relay;
@@ -255,7 +347,9 @@ export function localLifeView(raw,c) {
     // Round 5 (PRS9, UR151): the panel speaks as the narrator; exact odds and timings sit in `detail` (shown on hover)
     // until a feat or skill earns them a place on screen.
     const method=localSearchMethod(c),dark=method.id==='touch',lead=!found && knowsWellLinen(c);
-    return {visible,title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?'Nothing left to find here.':
+    const commitment=commitmentRows(s,c,available);
+    const handoff=handoffReason(s,c.calendarMinute);
+    return {visible,commitments:commitment.lines,title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?'Nothing left to find here.':
         lead?'Tessa’s report marks a scrap of linen by the well.':
         dark?'Something might be tucked away around here, but it is too dark to look. I would have to feel for it.':'Something might be tucked away around here.',
         summaryDetail:places[c.location]&&!found&&!lead?`${Math.round(chance(s,c)*100)}% chance per look, rising 5 points with each miss up to 40%; Perception adds up to 10. ${method.text} Search work already done is kept.`:'',
@@ -263,8 +357,10 @@ export function localLifeView(raw,c) {
         exposureDetail:`Raw Potato: 20 minutes of food poisoning; Roasted rat meat: 45. Each poisoned minute trains Poison resistance (0.25 XP; ${s.poisonMinutes} minutes so far).`,
         readiness:available?'':'Finish what you are doing first.',
         rows:[{id:'look',label:found?'Nothing left to find':s.looking?`Stop looking (${s.searchProgress} of 5 searched)`:lead?`Look around the well (${formatDuration(LOCAL_LIFE_BALANCE.searchMinutes/method.rate)})`:'Look around',disabled:!available||found||!places[c.location]},
-            ...(s.parcelStep===3 && c.location==='Village'?[{id:'parcel_again',label:'Start another Village parcel relay',disabled:!available}]:[]),
-            ...(relayOpen(s,c) && s.parcelStep<3?[{id:'parcel',label:`Parcel relay ${s.parcelStep+1}/3${s.parcelStep===2?` (receipt pays 8 coins, +${VILLAGE_STANDING.relay} Village reputation)`:''}: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&!c.millUnlocked?' Clear the Cave room and report to the village elder to open Eastern mill first.':''}${s.parcelStarted?' The parcel waits while you travel or rest; nothing is lost.':''}`,disabled:!available||c.location!==PARCEL_STOPS[s.parcelStep].location||(s.parcelStep===0&&!c.millUnlocked)}]:[]),
+            ...commitment.rows,
+            ...(s.parcelStep===3 && c.location==='Village'?[{id:'parcel_again',label:'Start another Village parcel relay',
+                disabled:!available||!!(s.parcelCommitment?.patrol&&!s.parcelCommitment.started)}]:[]),
+            ...(relayOpen(s,c) && s.parcelStep<3?[{id:'parcel',label:`Parcel relay ${s.parcelStep+1}/3${s.parcelStep===2?` (receipt pays 8 coins, +${VILLAGE_STANDING.relay} Village reputation)`:''}: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&!c.millUnlocked?' Clear the Cave room and report to the village elder to open Eastern mill first.':''}${s.parcelStarted&&!s.parcelCommitment?' The parcel waits while you travel or rest; nothing is lost.':''}`,detail:handoff,disabled:!available||!!handoff||c.location!==PARCEL_STOPS[s.parcelStep].location||(s.parcelStep===0&&!c.millUnlocked)}]:[]),
             ...(c.location==='Village'?[
                 {id:'mentor',label:'Ask the village elder what to do next',disabled:!available},
                 ...(!relayOpen(s,c)?[{id:'parcel',label:"Elder's parcel work: once the village knows your face, or with the courier's pamphlet",detail:`${elderTrust(c).reason} The visiting courier's pamphlet also opens it.`,disabled:true}]:[]),

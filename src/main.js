@@ -132,7 +132,7 @@ import {clearBonusRewards, clearBonusText} from './clear_bonus.js';
 import {FORT, createFortSupply, migrateFortSupply, stageFortAction, observeFortSource, fortDisclosures, knownClearText} from './absorb_d/fort.js';
 import {registerFortContent} from './absorb_d/register.js';
 import {createFortControls} from './absorb_d/ui.js';
-import {normalizeLocalLife, advanceLocalLife, localLifeAction, localSearchMethod, recordLocalPurchases, villageStandingSentence, localLifeFacts} from './absorb_c2/local_life.js';
+import {normalizeLocalLife, advanceLocalLife, localLifeAction, villagePatrolCommitmentReason, localSearchMethod, recordLocalPurchases, villageStandingSentence, localLifeFacts} from './absorb_c2/local_life.js';
 import {createLocalLifePanel} from './absorb_c2/panel.js';
 import {setAccessoryEquipmentReader, accessoryCraftingTiers} from './absorb_c1/accessories.js';
 import {furnitureProjection, furnitureComfort, furnitureSkillMultiplier, furnitureRecovery, furniturePresentation, furnitureItemBonusText} from './absorb_b/furniture.js';
@@ -1655,7 +1655,7 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue&&!is_in_trade()&&nativeActionReasons(state).length===0,
         clock:calendarMinutes(calendar),calendarMinute:calendarMinutes(calendar),
         perception:character.getTotalSkillLevel('Perception'),money:character.money,villageReputation:character.reputation.Village,illumination:domainRegistry.project('lamplight')?.light?.light,nightVisionRatio:character.getTotalSkillLevel('Night vision')/skills['Night vision'].max_level,
-        knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,
+        knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
         foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0};
@@ -3564,6 +3564,17 @@ function start_activity(selected_activity) {
     if(expeditionOccupiesPlayer()) return;
     if(!restoringNativeSave && (!ownsSave || foundationSaveBlocked || importProbeToken))return;
     if(!restoringNativeSave && current_activity)return;
+    const villagePatrol=!restoringNativeSave && current_location.id==='Village' && selected_activity==='patrolling';
+    let bookedRound;
+    if(villagePatrol && expansionState.actors.player.worldId==='base.frontier' && localLife.parcelCommitment){
+        const context=localLifeContext();
+        const reason=villagePatrolCommitmentReason(localLife,context.calendarMinute);
+        if(reason){log_message(reason,'notification');return;}
+        if(localLife.parcelCommitment.patrol && !localLife.parcelCommitment.started){
+            bookedRound=localLifeAction(localLife,context,'patrol_start');
+            if(!bookedRound.ok){log_message(bookedRound.messages.join(' '),'notification');return;}
+        }
+    }
     if(!restoringNativeSave&&!p00PublishingActivity)interruptP23NativeWork();
     current_activity = Object.assign({},current_location.activities[selected_activity]);
     current_activity.id = selected_activity;
@@ -3597,19 +3608,28 @@ function start_activity(selected_activity) {
         if(tool_gate.message && !restoringNativeSave) log_message(tool_gate.message, "notification");
     } else throw `"${activities[current_activity.activity_name].type}" is not a valid activity type!`;
 
-    if(!restoringNativeSave && current_location.id === 'Village' && selected_activity === 'patrolling') {
+    const previousCareer=villageCareer;
+    if(villagePatrol) {
         try {villageCareer = beginVillageShift(villageCareer,watchcraftKnown());}
         catch(error) {log_message(error.message);current_activity=null;return;}
-        log_message('Tessa loans you the patrol lantern and baton. Return them after the round, or a 50-coin debt must be recorded.');
     }
     current_activity.earnings = 0;
     current_activity.gathering_time = 0;
     current_activity.gathered_materials = {};
     current_activity.gathering_time_needed = current_activity.getActivityEfficiency().gathering_time_needed;
 
+    if(bookedRound){
+        try{dispatchLocalLifePlan(bookedRound,undefined,'patrol_start');}
+        catch(error){
+            current_activity=null;
+            villageCareer=previousCareer;
+            log_message(error.message,'notification');
+            return;
+        }
+    }
+    if(villagePatrol)log_message('Tessa loans you the patrol lantern and baton. Return them after the round, or a 50-coin debt must be recorded.');
     add_to_content_stack({content_type: "activity", data: {activity: current_activity}});
-
-    //start_activity_display(current_activity);
+    return bookedRound;
 }
 
 function end_activity() {
@@ -4806,6 +4826,7 @@ function get_context() {
             const pathBonus=evolvedUse(VILLAGE_PATROL_PATH,'completed-patrol')?.amount??0;
             return {
                 kitDue:!!loan && loan.status!=='active',
+                commitmentReason:villagePatrolCommitmentReason(localLife,calendarMinutes(current_game_time)),
                 nextBonus:rehearsed ? villageWatchcraftPay(villageCareer) : 0,
                 activeBonus:loan?.watchcraft ? villageWatchcraftPay(villageCareer) : 0,
                 pathBonus,activePathBonus:loan?.teaching?0:pathBonus,
@@ -10197,7 +10218,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     if(localLife.lastClock==null)localLife.lastClock=calendarMinutes(current_game_time);
     localLifePanel=createLocalLifePanel({container:document.getElementById('location_actions_div'),
         read:()=>({state:localLife,context:localLifeContext()}),
-        act:id=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)});
+        act:id=>id==='patrol_start'?start_activity('patrolling'):dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)});
     updateP23MoonConversation();
     trancheFourPanel=createTrancheFourPanel({read:trancheFourFrame,act:actTrancheFour});
     pacingMinute??=calendarMinutes(current_game_time);

@@ -2724,6 +2724,10 @@ function create_location_choices({location, category, is_combat = false}) {
     
             insert_HTML(activity_div, `<i class="material-icons location_choice_icon">check_box_outline_blank</i> ` + job.starting_text);
             if (patrol) activity_div.append(document.createTextNode(` · ${duration} · ${patrolPayText(basePay, patrol.nextBonus)}${patrol.pathBonus?` · ${patrol.pathBonus} extra from your path`:''}`));
+            if (patrol?.commitmentReason) {
+                activity_div.setAttribute('aria-disabled','true');
+                activity_div.append(document.createTextNode(` · ${patrol.commitmentReason}`));
+            }
             choice_list.push(activity_div);
         });
     } else if (category === "train") {
