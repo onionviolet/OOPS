@@ -160,7 +160,9 @@ function structuredCampaignViewIn(state,d,record,context) {
     for(const compartment of structuredAdmittedContainers(d,record))if(compartment.stack&&known[compartment.knowledgeKey]&&state.simulation.containers?.[compartment.id]) {
         const stored=context.inventoryOwners?.[compartment.id]?.[compartment.stack.key]||0;
         const carried=context.gameplay?.player?.inventory?.[compartment.stack.key]||0;
-        status.push({label:compartment.label,value:`${stored.toLocaleString('en-US')} stones stored · ${carried.toLocaleString('en-US')} carried`});
+        const amount=stored.toLocaleString('en-US');
+        const storageText=compartment.cargoUnits?`${compartment.cargoUnits} · ${amount} stored`:`${amount} stones stored`;
+        status.push({label:compartment.label,value:`${storageText} · ${carried.toLocaleString('en-US')} carried`});
     }
     // Held claims (A2): the observer sees the belief and whether a test or a changed
     // precondition has revised it, never the hidden truth a test reads.

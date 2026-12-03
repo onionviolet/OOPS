@@ -1,0 +1,99 @@
+{
+  "bundleSha256": "81f472f4b865f05698d1059104ae6fcf1b6a8ed88fa008af116a2a81888d1e72",
+  "browser": "158.0.8127.91",
+  "errors": [],
+  "setup": "Fresh Beginning selection; public controls, with a scoped browser test hook to observe and advance played minutes.",
+  "empty": {
+    "shape": "cup",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 0,
+    "carried": 2,
+    "wax": 1,
+    "capacity": 2,
+    "receipt": null
+  },
+  "filled": {
+    "shape": "cup",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 2,
+    "carried": 0,
+    "wax": 1,
+    "capacity": 2,
+    "receipt": "Two measures are inside this cup. No water remains in your carried stock."
+  },
+  "shaped": {
+    "shape": "pitcher",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 2,
+    "carried": 0,
+    "wax": 0,
+    "capacity": 2,
+    "receipt": "The same vessel has a pouring lip. Both measures remain inside, and the binding wax is spent."
+  },
+  "poured": {
+    "shape": "pitcher",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 1,
+    "carried": 1,
+    "wax": 0,
+    "capacity": 2,
+    "receipt": "One measure is in your carried stock. One measure remains in the pitcher."
+  },
+  "reversed": {
+    "shape": "cup",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 1,
+    "carried": 1,
+    "wax": 0,
+    "capacity": 2,
+    "receipt": "The same vessel is a cup again. The wax remains spent and any water still inside stays there."
+  },
+  "recovered": {
+    "shape": "cup",
+    "units": 1,
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "storage": 0,
+    "carried": 2,
+    "wax": 0,
+    "capacity": 2,
+    "receipt": "The remaining water came out of the restored cup. The compartment is empty."
+  },
+  "shapedFileImported": true,
+  "reversedSaveReload": true,
+  "exportSha256": "7369302acac35d24695971917ac9397f24a46f8d3c6e61c05a64b298e3a2051b"
+}
