@@ -127,6 +127,7 @@ import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
 import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
 import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regressor_method.js';
+import {regressorReturnLife} from './world_packs/book_regressor_return.js';
 import {wanderingInnDoor} from './world_packs/book_wandering_inn_door.js';
 import {wishSteak} from './world_packs/book_wish_steak.js';
 import {revivalHunter} from './world_packs/book_revival_hunter.js';
@@ -219,6 +220,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId: suLead.id, label: 'Reincarnation Paradise · Su Xiao',
         arrival: 'You are injured in a dark recruitment space. Accept the contract or face death. Treatment, awakening and a trial await you.',
         means: 'Your injured body and your memories. Your family knife is missing. You have no coins or sword.'});
+    const seo = await register(regressorReturnLife);
+    choices.register({packId:seo.id,label:'A Regressor’s Tale of Cultivation · Seo’s second return',
+        arrival:'Begin with Seo and the other stranded travelers on the first morning of his second narrated life.',
+        means:'Years later, learn Young-hoon’s paired method. The story returns to this actual opening once.'});
     const olderPractice = await register(regressorPriorLife);
     choices.register({packId:olderPractice.id,label:olderPractice.title,
         arrival:'An optional practice court before the second return. Compare the same method in the separate returned forest beginning.',

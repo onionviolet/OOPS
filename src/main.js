@@ -408,6 +408,7 @@ import {syncAuthoredRegistration, applyAuthoredState, resetAuthoredState, AUTHOR
 import {createAuthoredSiteUI} from './authored_site_ui.js';
 import {createStructuredNativeRegistration} from './structured_native_registration.js';
 import {admittedExtensionCommands} from './structured_pack_extensions.js';
+import {REGRESSOR_PACK,REGRESSOR_CLOSE,REGRESSOR_RETURN_ACTION} from './regressor_return.js';
 import {beginStructuredCampaign,planStructuredSelection,structuredCampaignView,adoptStructuredExtension,replacesStructuredReportLife} from './structured_pack_runtime.js';
 import {prepareStructuredContent,requireStructuredContent,requireStructuredSelection} from './structured_pack_state.js';
 import {previewStructuredRenewal,commitStructuredRenewal} from './structured_renewal.js';
@@ -1918,11 +1919,11 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     stageGrowthNativeGrants(plan);
     stageGrowthForPublication(plan);
     const nativePublications=[tidemarkNative.stage(plan),nestedNative.stage(plan),paradiseNative.stage(plan),molNative.stage(plan),proto23Native.stage(plan),causalNative.stage(plan),prepareContextualBalmNative(expansionState,plan,{activeEffects:active_effects,itemTemplates:item_templates,effectTemplates:effect_templates,ActiveEffect,refresh:()=>{update_displayed_effects();character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}})];
-    if(plan.molRehearsalEntry||plan.molLatePracticeEntry){
+    if(plan.molRehearsalEntry||plan.molLatePracticeEntry||plan.regressorEntry){
         // Branch from the actual Village save, then use the staged destination
         // as the new initial anchor. The active save publishes both together.
         const before=JSON.parse(create_save());
-        const label=plan.molLatePracticeEntry?'Zorian · Cyoria’s later practice':ZORIAN_LIFE_LABEL;
+        const label=plan.regressorEntry?'Seo Eun-hyun · the forest and last winter':plan.molLatePracticeEntry?'Zorian · Cyoria’s later practice':ZORIAN_LIFE_LABEL;
         const branch=planContinuation(before,'branch:'+encodeURIComponent(label),{
             expectedSequence:before.continuation.sequence,token:crypto.randomUUID()
         }).continuation;
@@ -2202,6 +2203,7 @@ function commandStructuredCampaign(command, {fresh = false} = {}) {
                 }
             }
             const result=beginStructuredCampaign(entryState,d,fresh?context:structuredContext(),record,selection);plan=result.plan;
+            if(d.id===REGRESSOR_PACK)plan.regressorEntry=true;
             const initialized={...optionalPackState,structured:result.record};delete initialized.pendingStructured;
             next=packSaveState(initialized,packDefinitionsForSave());
             plan.nativePatch={...plan.nativePatch,content_packs:next};
@@ -2223,6 +2225,10 @@ function commandStructuredCampaign(command, {fresh = false} = {}) {
             } else if(command.type==='action') {
                 const a=[...d.simulation.commands,...admittedExtensionCommands(d,record)].find(a=>a.id===command.id);if(!a)throw Error('This action is unavailable.');
                 plan=commitSimulationCommand(expansionState,expeditionRegistry,{id:a.id},{...context,targetId:a.targetId},expansionState.sequence);
+                if(d.id===REGRESSOR_PACK&&a.id===REGRESSOR_CLOSE){
+                    commandContinuation(REGRESSOR_RETURN_ACTION).catch(error=>{structuredNotice=error.message;structuredPanel?.render(true);});
+                    return;
+                }
             } else if(command.type==='cancel') {
                 if(!expansionState.simulation.jobs.some(j=>j.id===command.jobId&&j.commandId.startsWith(d.id+'.')&&j.actorId==='player'))throw Error('This work is no longer pending.');
                 plan=cancelSimulationJob(expansionState,expeditionRegistry,command.jobId,context,expansionState.sequence);

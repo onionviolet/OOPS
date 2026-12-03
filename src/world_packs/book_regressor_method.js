@@ -2,7 +2,7 @@
 // native starts. The practice target, small costs and exact timings are game dials.
 const method = 'Dragon Vein Qi Method';
 const form = 'Severing Mountain form';
-const instruction = 'Set the breath before starting the form. Trace the unpowered movement gently to find where this body loses control.';
+export const REGRESSOR_INSTRUCTION = 'Set the breath before starting the form. Trace the unpowered movement gently to find where this body loses control.';
 const eq = (fact, value, reason) => ({fact, op:'eq', value, ...(reason ? {reason} : {})});
 const atLeast = (fact, value, reason) => ({fact, op:'gte', value, ...(reason ? {reason} : {})});
 const all = (...conditions) => ({all:conditions});
@@ -73,7 +73,7 @@ function regressorLife(era) {
             body:{id:id('body'),ownerId:'player',controllerId:'player',form:'human',lifeStage:'adult',hands:2,mobile:true,breathControl:!returned},
             effects:[{type:'situation',situationId,operation:'begin'},{type:'energy',energyId:energy,operation:'learn'},
                 ...(!returned?[stock('branch',1),{type:'energy',energyId:energy,operation:'recover',amount:2}]:[]),
-                note('method',instruction,{kind:returned?'recollection':'observation',attributedTo:'player',situationId})]}],
+                note('method',REGRESSOR_INSTRUCTION,{kind:returned?'recollection':'observation',attributedTo:'player',situationId})]}],
         items:[{id:id('branch'),label:'Practice branch',description:'A branch used to rehearse ' + form + '.',value:0},
             {id:id('root'),label:'Yellow bamboo root',description:'One local root that can supply a breath of internal Qi in this exercise.',value:0}],
         simulation:{people:[],commands,events:[],
