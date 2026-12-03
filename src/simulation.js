@@ -41,6 +41,7 @@ import {prepareSimulationEffects, resolveOutcomeWeights} from "./simulation_reso
 import {reserveAmuletCosts,settledAmuletEffects} from './lotm_amulet_crafting.js';
 import {settledSilverCharmEffects} from './lotm_silver_charms.js';
 import {settleGuExchangeJob} from './gu_exchange_host.js';
+import {settleNativeDivination} from './divination_law.js';
 import {advanceConstructs,nextConstructBoundary} from './temporary_construct.js';
 import {advanceKeeperRainbow,nextKeeperRainbowBoundary} from './world_packs/book_gu_keeper_sustained.js';
 import {advanceKeeperDrain,nextKeeperDrainBoundary} from './gu_keeper_propagation.js';
@@ -373,7 +374,7 @@ function completeJob(out, job, registry, contexts = {}, beforeJob=null) {
             ...(['book_paradise_campaign','book_paradise_campaign_npc'].includes(completionGroup)?{paradiseCampaignAcceptedJob:job}:{}),external:out.external,gameplay:out.gameplay,vitals:out.vitals,vitalsByActor:out.vitals,equipment:out.equipment}:job.context);
     const charmEffects=settledSilverCharmEffects(job,state,registry,contexts[job.actorId]?.charmPresence,out.gameplay[job.actorId]?.inventory||{});
     const effects=definition?.guExchange?settleGuExchangeJob(definition.guExchange,job,definition.duration):
-        charmEffects?[...job.effects,...charmEffects]:settledAmuletEffects(job,state);
+        charmEffects?[...job.effects,...charmEffects]:settleNativeDivination(definition,job,state.clock)??settledAmuletEffects(job,state);
     applySimulationEffects(out,effects,effectContext,registry,job.id);
     if(isResponseLoanJob(job.commandId))normalizeResponseLoanPlan(out,{cause:job.id});
     if(job.claim && s.claims[job.claim]?.status === "held") applySimulationEffects(out, [{type: "claim", operation: "settle", key: job.claim}], job.context, registry, job.id);

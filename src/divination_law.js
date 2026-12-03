@@ -44,6 +44,34 @@ export const DIVINATION_LAW = defineWorkingLaw({id: 'divination.reading', revisi
     }},
 }});
 
+// Native jobs already reserve the Seer's actual pool and recheck their support
+// before reaching here. Run the same observation law and keep its observer's
+// result in native knowledge, with no second charge or saved engine world.
+export function settleNativeDivination(definition, job, at) {
+    if (!definition?.divination?.sharedReading || job.revision !== 2) return null;
+    const {queryId, targetId} = definition.divination;
+    const key = `divination.${queryId}.signal`;
+    return job.effects.map(effect => {
+        if (effect.type !== 'knowledge' || effect.key !== key) return effect;
+        const {readingReliability, ...basis} = effect.basis;
+        const location = job.completionSupport.location;
+        const property = DIVINATION_DIALS.property;
+        const observation = DIVINATION_LAW.operations.read.settle({
+            bound: {
+                reader: {holder: job.actorId, place: location},
+                subject: {holder: targetId, place: location,
+                    properties: basis.status === 'signal' ? {[property]: effect.value} : {}},
+            },
+            options: {property, record: key, reliability: readingReliability, cost: 0, quantity: DIVINATION_DIALS.quantity},
+            at,
+        });
+        const record = observation.effects?.[0]?.detail.knowledge.record;
+        return {...effect, value: record?.believed.value ?? effect.value,
+            basis: {...basis, readingLaw: DIVINATION_LAW.ref, status: observation.observed.status,
+                ...(record ? {reliability: observation.observed.reliability} : {})}};
+    });
+}
+
 export function divinationMethod({id, property = DIVINATION_DIALS.property,
     reliability = DIVINATION_DIALS.reliability, minutes = DIVINATION_DIALS.minutes,
     quantity = DIVINATION_DIALS.quantity, cost = DIVINATION_DIALS.cost}) {

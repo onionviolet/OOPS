@@ -4,6 +4,7 @@ import {validateSimulationEffect} from './simulation_contracts.js';
 import {defineRitual,ritualDial,fitScore,gradeRitual} from './ritual_conditions.js';
 import {energyCharge} from './energy_resources.js';
 import {evaluateRule} from './rules.js';
+import {DIVINATION_RELIABILITY} from './divination_law.js';
 const id=x=>typeof x==='string'&&/^[a-z][a-z0-9_.:-]*$/i.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 // An answer with no named support reads as unclear rather than inventing one (WA51).
@@ -19,12 +20,14 @@ const unmetReasons=(rule,facts)=>!rule||!facts?[]:rule.all?rule.all.flatMap(r=>u
 export function defineDivinations(data,{worldId,actorId='player',group,situationId,requires,interpretEffects}={}){
  if(![worldId,actorId,group,situationId].every(id))throw Error('Invalid divination binding.');
  const commands=[],ids=new Set();
- const rowFields=new Set(['id','targetId','question','method','label','description','means','contact','requires','place','steps','ritual','dial','locator','sourceStepId','grounds']);
+ const rowFields=new Set(['id','targetId','question','method','label','description','means','contact','requires','place','steps','ritual','dial','locator','sourceStepId','grounds','readingReliability']);
  const stepFields=new Set(['id','kind','label','description','minutes','report','costs','requires','status','signal','belief','effects']);
  for(const row of data?.queries||[]){
   if(Object.keys(row).some(k=>!rowFields.has(k)))throw Error('Unsupported query field needs its owning mechanism.');
   if(!id(row.id)||!id(row.targetId)||!text(row.question)||!text(row.method)||!text(row.label)||!text(row.description)||
    !row.means||!row.contact||row.place!=null&&!id(row.place)||!Array.isArray(row.steps)||!row.steps.length)throw Error('Invalid query: declare target, question, held means, contact and ordered steps.');
+  if(row.readingReliability!=null&&(!DIVINATION_RELIABILITY.includes(row.readingReliability)||!row.place||!row.grounds))
+   throw Error('A shared reading needs a place, a grounding rule and stated reliability.');
   const kinds=row.steps.map(s=>s.kind);
   // Known stages retain their order; an explicitly unknown stage carries no
   // signal, interpretation or invented work. Omitted stages stay silent.
@@ -46,6 +49,7 @@ export function defineDivinations(data,{worldId,actorId='player',group,situation
    const gated=row.grounds&&['attempt','interpret'].includes(step.kind);
    for(const v of gated?[{suffix:'',grounded:true},{suffix:'.unclear',grounded:false}]:[{suffix:'',grounded:null}]){
    const cid=commandId+v.suffix,groundedKey=`divination.${row.id}.grounded`;
+   const readingReliability=step.kind==='attempt'&&row.readingReliability;
    const costs=structuredClone(step.costs||[]);
    // B4: an energy use is a legal spend (the engine refuses an empty pool or a strained method); stock costs keep their negative amount.
    if(!Array.isArray(costs)||costs.some(c=>c.type==='energy'?c.operation!=='use'||!c.energyId:!['resource','item','vital'].includes(c.type)||!Number.isFinite(c.amount)||c.amount>=0))throw Error('Declare explicit spent stock through a native cost.');
@@ -58,7 +62,7 @@ export function defineDivinations(data,{worldId,actorId='player',group,situation
    effects.push({type:'knowledge',actor:actorId,key:receiptKey,stage:step.kind==='interpret'?'interpreted':'seen',value:step.report,basis});
    if(step.kind==='attempt'){
     if(!['signal','obscured','unanswered'].includes(step.status)||!text(step.signal))throw Error('Attempt needs a supported signal or explicit no-answer feedback.');
-    effects.push({type:'knowledge',actor:actorId,key:`divination.${row.id}.signal`,stage:'seen',value:v.grounded===false?UNCLEAR_SIGNAL:step.signal,basis:{...basis,status:v.grounded===false?'unanswered':step.status,...(row.grounds?{grounds:row.grounds.source,supported:v.grounded!==false}:{})}});
+    effects.push({type:'knowledge',actor:actorId,key:`divination.${row.id}.signal`,stage:'seen',value:v.grounded===false?UNCLEAR_SIGNAL:step.signal,basis:{...basis,status:v.grounded===false?'unanswered':step.status,...(readingReliability?{readingReliability}:{}),...(row.grounds?{grounds:row.grounds.source,supported:v.grounded!==false}:{})}});
    }
    if(step.kind==='interpret'){
     if(!text(step.belief))throw Error('Interpretation needs a stated belief, not hidden truth.');
@@ -81,17 +85,28 @@ export function defineDivinations(data,{worldId,actorId='player',group,situation
    }
    const groundsRule=gated&&step.kind==='attempt'?eq(row.grounds.fact,v.grounded,v.grounded?`Nothing you know bears on this question yet (${row.grounds.source}).`:undefined):null;
    const flagRule=gated&&step.kind==='interpret'?eq(`actor.${groundedKey}`,v.grounded):null;
-   commands.push({id:cid,revision:1,label:step.label,description:step.description,worldId,actorId,group,
+   commands.push({id:cid,revision:readingReliability?2:1,label:step.label,description:step.description,worldId,actorId,group,
     ...(row.place?{location:row.place}:{}),once:false,duration:step.minutes,cancellation:'refund',
     visibleWhen:all(requires||eq('actor.life','alive'),groundsRule,flagRule),requires:all(support,phase,step.requires,groundsRule,flagRule),
     completionRequires:all(support,phase,step.requires,groundsRule,flagRule),completionCoLocated:!!row.place,completionFailure:'refund',costs,effects,
     divination:{queryId:row.id,question:row.question,targetId:row.targetId,method:row.method,label:row.label,
-     kind:step.kind,receiptKey,phaseKey,ritual,dial,...(step.kind==='attempt'&&!costs.length?{cost:null}:{})}});
+     kind:step.kind,receiptKey,phaseKey,ritual,dial,...(readingReliability?{sharedReading:true}:{}),...(step.kind==='attempt'&&!costs.length?{cost:null}:{})}});
    }
    previous=step.id;
   }
  }
  return commands;
+}
+// Read the original frozen terms of an already-admitted revision 1 attempt.
+export function divinationDefinitionForJob(definition, revision) {
+ if(!definition?.divination?.sharedReading||revision!==1)return definition;
+ const key=`divination.${definition.divination.queryId}.signal`;
+ const effects=definition.effects.map(effect=>{
+  if(effect.type!=='knowledge'||effect.key!==key)return effect;
+  const {readingReliability,...basis}=effect.basis;
+  return {...effect,basis};
+ });
+ return {...definition,revision:1,effects};
 }
 // The held pool's own policy prices the use (never a registry default): "1 Spirituality; 1 strain (pool 3 of 3)".
 function energyCostText(state,actorId,e){

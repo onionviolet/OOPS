@@ -1,0 +1,39 @@
+{
+  "base": "59adf03a9",
+  "bundleSha256": "8f69425345ee785737487d23cbfa093d6ad794a231f89f2912410fd1cafae478",
+  "route": "Visible developer Klein start with the public Blackthorn office fixture",
+  "viewport": "1920x1080",
+  "persistence": "Save/reload/Export/Import",
+  "current": {
+    "unanswered": {
+      "reserve": 1,
+      "status": "unanswered",
+      "fee": 0
+    },
+    "grounded": {
+      "revision": 2,
+      "minutes": 2,
+      "reserveBefore": 1,
+      "reservePending": 0,
+      "reserveSettled": 0,
+      "completed": 1,
+      "reliability": "uncertain",
+      "fee": 8
+    }
+  },
+  "baselineBundleSha256": "2ef2864bfc92b211d5f8dc39401ecd6210ee82c9691f322076998a15626df918",
+  "legacyPendingExportSha256": "67367843387de6e8017959f6ac2243c21c748684a9d66a178c17a9f166ae4e9a",
+  "pageErrors": 0,
+  "horizontalOverflow": 0,
+  "focusedTests": {
+    "passed": 35,
+    "failed": 0
+  },
+  "review": "agent-verified",
+  "legacy": {
+    "revision": 1,
+    "reserve": 0,
+    "completed": 1,
+    "fee": 8
+  }
+}

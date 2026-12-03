@@ -79,7 +79,7 @@ export function officeDeliveryCommands({office,situationId,command}) {
  const row={id:OFFICE_CHART_ROW,targetId:'lotm.div.target.office-delivery',question:common.question,method:'Astrological chart divination',
   label:'Chart the visitor’s delivery',description:'Draw an event chart from the visitor’s delivery details and key times.',place:office,
   means:beDivMethodRequires('chart',{real:true}),contact,
-  grounds:{fact:'actor.book.lotm.office.delivery.timed',source:'The delivery’s exact departure time'},
+  grounds:{fact:'actor.book.lotm.office.delivery.timed',source:'The delivery’s exact departure time'},readingReliability:'uncertain',
   steps:[
    {id:'prepare',kind:'prepare',label:'Set out the delivery details',description:'Set down the parties, deadline and the departure time you have for the delivery.',minutes:2,report:'You set out the delivery details for the event chart.'},
    {id:'ask',kind:'attempt',label:'Draw the delivery’s event chart',description:'Use your spirituality to draw the chart from the supplied times. An uncertain departure time may leave the answer unclear.',minutes:2,costs:[beSeerUse()],

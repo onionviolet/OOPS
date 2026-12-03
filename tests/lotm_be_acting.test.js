@@ -188,6 +188,10 @@ test('the return visit needs chart training and exact times; paid work uses the 
  const reserve=p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve;
  for(const [part,n] of [['prepare',2],['ask',2],['interpret',2]])run(p,`${row}.${part}`,n);
  assert.equal(p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve,reserve-1);
+ const signal=p.state.simulation.knowledge.player[`divination.${row}.signal`];
+ assert.equal(signal.basis.readingLaw,'divination.reading@1');
+ assert.equal(signal.basis.status,'signal');
+ assert.equal(signal.basis.reliability,'uncertain');
  assert.equal(A.beActingCount(p.state),1);
  const money=p.external.money;
  run(p,paid,0);
@@ -217,6 +221,10 @@ test('incomplete chart times leave an unclear answer: no fee, referral favor or 
  run(p,`${row}.prepare`,2);
  assert.equal(quote(p,`${row}.ask`),undefined,'a grounded chart is not offered without the exact time');
  run(p,`${row}.ask.unclear`,2);run(p,`${row}.interpret.unclear`,2);
+ const signal=p.state.simulation.knowledge.player[`divination.${row}.signal`];
+ assert.equal(signal.basis.readingLaw,'divination.reading@1');
+ assert.equal(signal.basis.status,'unanswered');
+ assert.equal(signal.basis.reliability,undefined);
  assert.equal(A.beActingCount(p.state),0);
  assert.equal(quote(p,'lotm.be.office.delivery-paid').eligible,false);
  assert.equal(quote(p,'lotm.be.office.delivery-courtesy').eligible,false);
@@ -228,6 +236,44 @@ test('incomplete chart times leave an unclear answer: no fee, referral favor or 
  assert.match(officeCustomerLines(p.state).join(' '),/no service completed/);
  assert.equal(A.beActingCount(p.state),0,'declining an ungrounded service is not a Seer reading');
  validateLotmState(p.state);
+});
+
+test('the old pending chart preserves its exact terms through native save validation',()=>{
+ const p=deliveryVisit(),row='lotm.div.office-delivery',ask=`${row}.ask`;
+ run(p,'lotm.be.lesson.chart',45);
+ run(p,'lotm.be.office.delivery-ledger',15);
+ run(p,`${row}.prepare`,2);
+ run(p,ask,0);
+ const job=p.state.simulation.jobs.find(j=>j.commandId===ask);
+ assert.equal(job.revision,2);
+ validateLotmState(p.state);
+ job.revision=1;
+ const signal=job.effects.find(effect=>effect.key===`divination.${row}.signal`);
+ delete signal.basis.readingReliability;
+ validateLotmState(p.state);
+ const changed=structuredClone(p.state);
+ changed.simulation.jobs.find(j=>j.commandId===ask).effects.find(e=>e.key===signal.key).value='Changed';
+ assert.throws(()=>validateLotmState(changed),/exact admitted definition/);
+ const reserve=p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve;
+ advance(p,2);
+ assert.equal(p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve,reserve);
+ assert.equal(p.state.simulation.knowledge.player[signal.key].basis.readingLaw,undefined);
+ assert.equal(p.state.actors.player.completed[ask],1);
+});
+
+test('a pending chart loses the held means before settlement and refunds instead of revealing a signal',()=>{
+ const p=deliveryVisit(),row='lotm.div.office-delivery',ask=`${row}.ask`;
+ run(p,'lotm.be.lesson.chart',45);
+ run(p,'lotm.be.office.delivery-ledger',15);
+ run(p,`${row}.prepare`,2);
+ const reserve=p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve;
+ run(p,ask,0);
+ assert.equal(p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve,reserve-1);
+ delete p.state.simulation.knowledge.player['book.lotm.div.method.chart'];
+ advance(p,2);
+ assert.equal(p.state.simulation.energies.player[B.BE_SEER_ENERGY_ID].reserve,reserve);
+ assert.equal(p.state.simulation.knowledge.player[`divination.${row}.signal`],undefined);
+ assert.equal(p.state.actors.player.completed[ask],undefined);
 });
 
 test('waiving a grounded chart’s fee keeps the helped client and one reading, with no income',async()=>{
