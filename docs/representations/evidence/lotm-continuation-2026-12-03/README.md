@@ -23,4 +23,10 @@ The native appointment wait was still running after a 15-minute headless probe. 
 
 The first four BF actions succeed from the earned BE save. At clock 81598, Henry’s report asks for 960 pence and says **Insufficient money**. Klein has 931.5 pence after paying rent in full. The visible weekly pay row offers to start the wage. The first pay week has yet to close. [Current paid-rent blocker](bf-paid-rent-blocker.json).
 
+## Earned rent comparison
+
+Both alternatives start from the same saved BD action at clock 80394, before the weekly rent closes during sleep. **Pay part** debits 74 pence and leaves 73 pence outstanding at clock 80814. The 1004.5-pence balance covers Henry’s 960-pence report. Including the later 1-pence reading and two 24-pence visits, the BF route calls for 1009 pence.
+
+**Pay a week late** leaves the 1078.5-pence balance intact and records one late rent cycle. All 19 BD actions and the late-rent state survived Save, reload and literal file transfer. This comparison has reached the same BD clock and carries the outstanding obligation into the following stages. [Rent and pay branch evidence](money-branches.json).
+
 The local replay adapters, progress receipts and raw checkpoints stay in the ignored candidate worktree under `.local/klein-bc-bh`. They copy the existing private review and drivers, check the preceding save’s hash, and exercise the visible action rows. The current source-qualified post-BH window has its own [chapter 164 note](../../../research/LOTM_KJ3BI_SOURCE_WINDOW_2026-12-03.md).

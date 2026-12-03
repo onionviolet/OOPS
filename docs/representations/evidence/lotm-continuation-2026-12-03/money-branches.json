@@ -1,0 +1,146 @@
+{
+  "bundleSha256": "f6b355b05a2390dc027c43ceaf50d2e1e3be53164a9af04f40ca3d3954aad12d",
+  "castSha256": "4e1b1e4be8d9420553259132ad02ceef7b41fb6fa0f9241aa63bcb619eea5c0e",
+  "commonBC": "6c2f3b680891de5fc40b91d3689a0ced590808e2204c49775853728a0d8ac8ec",
+  "forkAt": {
+    "checkpointSha256": "537fe88a7c9b60086ded2a2313e5ac0e3b36752fac71146d4c72ab1c9b906988",
+    "clock": 80394
+  },
+  "payPart": {
+    "checkpointSha256": "ee2d923a869c8f267507fc30b63b27507f395f4044c8e9bc4af734a1bba36162",
+    "clock": 80814,
+    "pursePence": 1004.5,
+    "outstandingPence": 73,
+    "bfTotalPence": 1009,
+    "shortfallPence": 4.5
+  },
+  "lateRent": [
+    {
+      "segment": "KJ3BD",
+      "source": "official English v1 ch139 P001\u2013ch141 P068",
+      "entrySha256": "6c2f3b680891de5fc40b91d3689a0ced590808e2204c49775853728a0d8ac8ec",
+      "terminalSha256": "068ca161acd532f230206e1f6f7cec6b16b2f44183e5521590fd3ccd04afb5e9",
+      "reviewSha256": "d9152ff9aa64956a8c43db172ef42dd75588c080f50da19eff61db5ee02049db",
+      "terminalClock": 81428,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bd.leave-fog",
+          "clock": 80029
+        },
+        {
+          "id": "book.lotm.kj3bd.report-portrait",
+          "clock": 80033
+        },
+        {
+          "id": "book.lotm.kj3bd.take-artifact",
+          "clock": 80283
+        },
+        {
+          "id": "book.lotm.kj3bd.seal-clearing",
+          "clock": 80291
+        },
+        {
+          "id": "book.lotm.kj3bd.ordinary-reading",
+          "clock": 80299
+        },
+        {
+          "id": "book.lotm.kj3bd.dangerous-reading",
+          "clock": 80302
+        },
+        {
+          "id": "book.lotm.kj3bd.recover-in-fog",
+          "clock": 80317
+        },
+        {
+          "id": "book.lotm.kj3bd.sort-impressions",
+          "clock": 80337
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-clearing",
+          "clock": 80343
+        },
+        {
+          "id": "book.lotm.kj3bd.wait-for-frye",
+          "clock": 80393
+        },
+        {
+          "id": "book.lotm.kj3bd.handoff-frye",
+          "clock": 80394
+        },
+        {
+          "id": "book.lotm.kj3bd.sleep-at-inn",
+          "clock": 80814
+        },
+        {
+          "id": "book.lotm.kj3bd.take-morning-watch",
+          "clock": 80972
+        },
+        {
+          "id": "book.lotm.kj3bd.end-morning-watch",
+          "clock": 81060
+        },
+        {
+          "id": "book.lotm.kj3bd.return-to-tingen",
+          "clock": 81218
+        },
+        {
+          "id": "book.lotm.kj3bd.nap-and-review",
+          "clock": 81338
+        },
+        {
+          "id": "book.lotm.kj3bd.go-to-club",
+          "clock": 81421
+        },
+        {
+          "id": "book.lotm.kj3bd.confirm-range",
+          "clock": 81426
+        },
+        {
+          "id": "book.lotm.kj3bd.reimburse-daxter",
+          "clock": 81428
+        }
+      ],
+      "next": "book.lotm.kj3be.hear-daxter",
+      "waits": [
+        {
+          "from": 80033,
+          "target": 80280,
+          "visibleMinutes": 13,
+          "testTickMinutes": 234
+        },
+        {
+          "from": 80814,
+          "target": 80970,
+          "visibleMinutes": 13,
+          "testTickMinutes": 143
+        },
+        {
+          "from": 81338,
+          "target": 81420,
+          "visibleMinutes": 12,
+          "testTickMinutes": 70
+        }
+      ],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": {
+        "forkAt": {
+          "id": "book.lotm.kj3bd.handoff-frye",
+          "clock": 80394
+        },
+        "chosenPolicy": "pay_late",
+        "quote": "pay a week late (a week behind; short of coin it counts as missed)"
+      },
+      "rent": {
+        "ratePence": 147,
+        "cycles": 1,
+        "before": 1078.5,
+        "after": 1078.5,
+        "lateCycles": 1
+      },
+      "earnedWage": null
+    }
+  ],
+  "paidRentWage": []
+}
