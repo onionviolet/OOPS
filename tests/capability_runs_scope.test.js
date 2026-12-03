@@ -7,7 +7,7 @@ test('Capability runs lists every run for the home hero and only a lead\'s own w
     assert.deepEqual(shown('base.frontier'), ids);
     assert.deepEqual(shown(undefined), ids, 'before a world is known nothing is hidden');
     assert.deepEqual(shown('book.ri.lead.world'), ['fang']);
-    assert.deepEqual(shown('book.lotm.tingen'), ['klein']);
+    assert.deepEqual(shown('book.lotm.tingen'), ['klein', 'lotm_utopia']);
     assert.deepEqual(shown('book.hp.lead.world'), ['harry', 'hp_fidelius', 'hp_evidence']);
     assert.deepEqual(shown('book.omniscient_reader.world'), ['orv_chungmuro']);
     assert.deepEqual(shown('book.paradise.lead.world'), ['su'], 'a life lists its own run and no other lives');
