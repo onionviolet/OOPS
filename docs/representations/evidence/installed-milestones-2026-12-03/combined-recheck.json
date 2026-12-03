@@ -1,0 +1,86 @@
+{
+  "sourceCommit": "089f15c658d58d803fb89a1537abf648d02be170",
+  "bundleSha256": "1f6d0cc6b23dcf06a01a0125dccd42cc0e4468907eba33f1820b85b98c54ffc1",
+  "installedRoutes": {
+    "fang-return": [
+      {
+        "phase": "fang-sleep",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "fang-return",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "fang-relaunch",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "fang-transfer",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      }
+    ],
+    "gu-keeper": [
+      {
+        "phase": "gu-keeper",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "gu-keeper-relaunch",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      }
+    ],
+    "harry-return": [
+      {
+        "phase": "harry-household",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "harry-return",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "harry-relaunch",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "harry-transfer",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      }
+    ],
+    "tingen-clerk": [
+      {
+        "phase": "tingen-clerk",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      },
+      {
+        "phase": "tingen-clerk-relaunch",
+        "checks": 1,
+        "exitCode": 0,
+        "assetMisses": 0
+      }
+    ]
+  }
+}

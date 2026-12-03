@@ -63,3 +63,7 @@ checkpoint both finished their final transfers on the recorded snapshot.
 Review state under AD42 is agent-verified on the hidden installed route for the
 rows above. Human review and the 8 GiB hardware check remain open. The M4 suite,
 Atlas and public source checks have their own milestone receipts.
+
+## Combined build recheck
+
+At source `089f15c65`, the installed host passed Gu Keeper, Tingen clerk, Fang’s eight-hour return and Harry’s eight-hour return in 12 fresh-profile launches. All 12 exited cleanly with no asset misses or reported errors. [Per-launch record](combined-recheck.json).

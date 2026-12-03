@@ -13,3 +13,7 @@ The scan checked the changed text in candidate `57924d9aa244b4eb52d558a56f4c4ce0
 Fifty earlier normalized spans remain across six paths. These paths are byte-identical to the baseline and fetched remote tree. The earlier receipt identifies these as numbers, catalogue or navigation material, and canonical titles. The substantive overlaps addressed in the remediation had no matches in the frozen changed text.
 
 The cutoff and extraction rules match the baseline. Image text, unreadable archives, sources outside the held EPUB corpus, untracked content, and commits outside this comparison remain outside the result. The checked Git ref is pinned. Later changes need their own comparison before carrying this result forward. The local machine result is `.local/public-tree-scan/combined-57924d9a/result.json`, SHA-256 `559ada82f912cf4e8f441711e590d9b80cd4eac63e735dc18c161bf7d76c5883`.
+
+## Combined build comparison
+
+At `089f15c658d58d803fb89a1537abf648d02be170`, the incremental comparison covered 311 changed normalized units against 158,318 member streams from the same 1,597 readable EPUBs. It found zero exact 20-token matches. The local machine result is `.local/public-tree-scan/combined-089f15c65/result.json`. The same extraction limits apply.
