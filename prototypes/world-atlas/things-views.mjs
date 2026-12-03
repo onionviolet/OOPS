@@ -475,6 +475,78 @@ function slumberRecord({parent, slumber, digest, worldId, books, list}) {
 
 // A world's Making tree. Overview: raw materials, intermediates and products ranked by how many workings touch them.
 // Focus an item: workings that make it (left, with their inputs) and workings that use it (right, with their products).
+const BENCH_FORMS = [
+    ['mix', 'Mix', 'Follow a vessel through preparation, heat, stirring and the finished dose. The classroom flask and Tingen workroom have separate routes.', [
+        ['#world/hp/making/potions', 'Hogwarts classroom routes'], ['#world/lotm/making/potions', 'Tingen potion routes']]],
+    ['shape', 'Shape', 'Follow the workpiece through heating, shaping and quenching. The Village gear workshop is the original example for this form.', [
+        ['#world/village/making', 'OOPS recipe book']]],
+    ['pattern', 'Pattern and rite', 'Follow what goes where on a carrier or in a ritual space. The Slumber record identifies inscription, use and upkeep separately.', [
+        ['#world/lotm/making/lotm.item.slumber-charm', 'Slumber charm record'], ['#world/lotm/making/candidates', 'Charm candidates']]],
+    ['living', 'Living', 'Follow the creature and its custody, supplies and needs. The local Gu keeper replay covers feeding and upkeep in one life.', [
+        ['#workbench/play-evidence/ri-gu-keeper-launch', 'Local Gu keeper replay'], ['#codex/gu_kinds', 'Gu kinds ledger']]],
+    ['design', 'Design', 'Follow the claim, material choices and trial results in a notebook. The Atlas Workbench organizes proposals for a future trial.', [
+        ['#workbench/drafts', 'Atlas drafts']]],
+];
+function routeAnchor(hash, label) {
+    const anchor = el('a', label);
+    anchor.href = hash;
+    return anchor;
+}
+function benchForms(main, world, focus) {
+    const active = BENCH_FORMS.find(([id]) => id === focus) ?? BENCH_FORMS[0];
+    const nav = el('nav', null, 'making-item-connections');
+    nav.setAttribute('aria-label', 'Bench forms');
+    for (const [id, label] of BENCH_FORMS) {
+        const link = sourceLink(world, 'making', 'benches:' + id, label);
+        if (active[0] === id) link.setAttribute('aria-current', 'page');
+        nav.append(link);
+    }
+    const sheet = el('article', null, 'sheet making-item-sheet');
+    const record = el('section', null, 'making-item-record');
+    const links = el('div', null, 'making-item-connections');
+    links.append(...active[3].map(([hash, label]) => routeAnchor(hash, label)));
+    record.append(el('h2', 'Bench forms'), nav, el('h3', active[1]), el('p', active[2]), links);
+    sheet.append(record);
+    main.append(sheet);
+}
+function potionRecords(main, world, rows, digest) {
+    const ledger = world + '_potions';
+    const sheet = el('article', null, 'sheet making-item-sheet');
+    const nav = el('div', null, 'making-item-connections');
+    nav.append(routeAnchor('#codex/' + ledger, 'Browse the full potion ledger'),
+        sourceLink(world, 'making', 'benches:mix', 'Mix and the other bench forms'));
+    sheet.append(el('h2', 'Potions and brewing'), nav);
+    for (const row of rows) {
+        const record = el('section', null, 'making-item-record');
+        record.append(el('h3', row.title), el('p', row.place), el('p', row.start));
+        if (row.inputs) record.append(el('p', 'Inputs · ' + row.inputs.join(', ')));
+        for (const variant of row.variants ?? []) {
+            const details = el('details', null, 'making-item-evidence');
+            const steps = el('ol');
+            steps.append(...variant.steps.map(step => el('li', step)));
+            details.append(el('summary', variant.label), steps, el('p', variant.result));
+            record.append(details);
+        }
+        const links = el('div', null, 'making-item-connections');
+        links.append(routeAnchor('#codex/' + ledger + '/' + encodeURIComponent(row.ledger), 'Open ' + row.title + ' in Codex'));
+        for (const id of row.reader ?? []) {
+            const rule = digest?.rules.find(rule => rule.id === id);
+            if (rule) links.append(sourceLink(world, 'making', workingFocus(id), rule.label ?? rule.name ?? 'Reader working'));
+        }
+        record.append(el('p', row.outcome), links);
+        const details = el('details', null, 'making-item-evidence');
+        details.append(el('summary', row.receipt ? 'Historical native browser receipt' : 'Native binding and evidence'),
+            el('p', row.scope ?? 'This Atlas join points to the cast binding. Browser proof is not attached here.'),
+            el('p', 'Game owner · ' + row.basis));
+        if (row.receipt) details.append(el('p', row.receipt.life + ' · ' + row.receipt.action),
+            el('p', 'Tested native bundle SHA-256 · ' + row.receipt.build), el('p', row.receipt.id));
+        else if (row.history) details.append(el('p', row.history));
+        record.append(el('p', row.binding + (row.receipt ? ' · Historical browser replay' : ' · No pinned browser receipt'), 'making-item-status'), details);
+        sheet.append(record);
+    }
+    main.append(sheet);
+}
+
 export async function makingView(shared) {
     const {main, data, controls, finder, list, button, closeCanvas, worldId, game, focus, kind} = shared;
     main.replaceChildren();
@@ -491,8 +563,21 @@ export async function makingView(shared) {
         kinds = [...new Set(rules.map(r => r.kind))];
         bar.append(el('small', `${data.recipes.oops} OOPS recipes (component recipes count once per material) · ${data.recipes.upstream} upstream · ${data.recipes.recipes.filter(r => r.state === 'added').length} added by OOPS · read statically from ${data.recipes.source} · not drawn here: the making domain (craft_resolver, cast making), LOTM brewing and charms, HP brewing, Gu refinement, native material catalogues`));
     } else {
+        const potions = gameWorld?.potions;
+        if (potions?.length) bar.append(sourceLink(worldId, 'making', 'potions', 'Potions and brewing'),
+            sourceLink(worldId, 'making', 'benches:mix', 'Bench forms'));
+        if (potions?.length && focus?.startsWith('benches:')) {
+            bar.append(sourceLink(worldId, 'making', '', 'Back to Making'));
+            benchForms(main, worldId, focus.slice('benches:'.length));
+            return;
+        }
         const d = digest = await readerDigest(worldId);
         if (!bar.isConnected) return;
+        if (potions?.length && focus === 'potions') {
+            bar.append(sourceLink(worldId, 'making', '', 'Back to Making'));
+            potionRecords(main, worldId, potions, digest);
+            return;
+        }
         const showSlumber = slumber && (focus === slumber.id || d?.entities.some(e => e.id === focus && slumberItem(e, slumber)));
         if (showSlumber || (slumber && !d?.rules.length && focus !== 'candidates')) {
             if (d?.rules.length) bar.append(button('Back to Making', () => {location.hash = `world/${worldId}/making`;}));

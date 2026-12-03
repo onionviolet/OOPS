@@ -11,6 +11,7 @@ import {SLUMBER_UPKEEP} from '../../src/lotm_silver_charms.js';
 import {fileURLToPath} from 'node:url';
 import {playStatus} from './play-status.mjs';
 import {readPinnedPlayReceipt} from './pinned-play-receipt.mjs';
+import {potionMaking} from './potion-making.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const RECHARGE_RULE='lotm.craft.charm-recharge';
@@ -98,6 +99,7 @@ export function gameMaking() {
     }
     byWorld.lotm.candidates = charmCandidates(new Map(LOTM_ACT_ROWS.map(r => [r.id, r])),
         new Map(unbound.map(r => [r.id, r.reasons])), commandCounts);
+    for (const [world, potions] of Object.entries(potionMaking())) byWorld[world].potions = potions;
     const slumber = LOTM_ACT_ROWS.find(r => r.id === 'lotm.craft.slumber-charm');
     const make = commands.find(c => c.lotmAct.rowId === slumber.id);
     const use = commands.find(c => c.lotmAct.rowId === slumber.id + '-use');
