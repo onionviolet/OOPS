@@ -1,0 +1,354 @@
+{
+  "bundleSha256": "0ac5f1f5dbb39818aa7f402c323b0cde7a5ef57146af306e2698873ed69ea146",
+  "startState": {
+    "clock": 0,
+    "place": "book.twi.preservation.inn",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 4,
+    "observation": {
+      "kept": null,
+      "boundary": null,
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 0,
+      "elapsed": 0,
+      "item": "{\"id\":\"book.twi.preservation.sample\"}"
+    },
+    "sample": {
+      "carried": 1,
+      "shifted": 0,
+      "shelf": 0,
+      "delivered": 0
+    }
+  },
+  "sheltered": {
+    "clock": 0,
+    "place": "book.twi.preservation.inn",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 2,
+    "observation": {
+      "kept": null,
+      "boundary": null,
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 0,
+      "elapsed": 0,
+      "item": "{\"id\":\"book.twi.preservation.sample\"}"
+    },
+    "sample": {
+      "carried": 0,
+      "shifted": 0,
+      "shelf": 1,
+      "delivered": 0
+    }
+  },
+  "protectedState": {
+    "clock": 3,
+    "place": "book.twi.preservation.inn",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 2,
+    "observation": {
+      "kept": {
+        "stage": "understood",
+        "value": "Three minutes later, the marked plate still looks as it did when you put it down.",
+        "at": 3,
+        "cause": "simulation:3"
+      },
+      "boundary": null,
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 3,
+      "elapsed": 0,
+      "item": "{\"id\":\"book.twi.preservation.sample\"}"
+    },
+    "sample": {
+      "carried": 0,
+      "shifted": 0,
+      "shelf": 1,
+      "delivered": 0
+    }
+  },
+  "left": {
+    "clock": 3,
+    "place": "book.twi.preservation.yard",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 0,
+    "observation": {
+      "kept": {
+        "stage": "understood",
+        "value": "Three minutes later, the marked plate still looks as it did when you put it down.",
+        "at": 3,
+        "cause": "simulation:3"
+      },
+      "boundary": {
+        "stage": "understood",
+        "value": "You are still the innkeeper. The plate is standing beyond the inn’s Field of Preservation.",
+        "at": 3,
+        "cause": "simulation:5"
+      },
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 3,
+      "elapsed": 0,
+      "item": "{\"id\":\"book.twi.preservation.sample\"}"
+    },
+    "sample": {
+      "carried": 1,
+      "shifted": 0,
+      "shelf": 0,
+      "delivered": 0
+    }
+  },
+  "midway": {
+    "clock": 5,
+    "place": "book.twi.preservation.yard",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 0,
+    "observation": {
+      "kept": {
+        "stage": "understood",
+        "value": "Three minutes later, the marked plate still looks as it did when you put it down.",
+        "at": 3,
+        "cause": "simulation:3"
+      },
+      "boundary": {
+        "stage": "understood",
+        "value": "You are still the innkeeper. The plate is standing beyond the inn’s Field of Preservation.",
+        "at": 3,
+        "cause": "simulation:5"
+      },
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 5,
+      "elapsed": 2,
+      "item": "{\"id\":\"book.twi.preservation.sample\"}"
+    },
+    "sample": {
+      "carried": 1,
+      "shifted": 0,
+      "shelf": 0,
+      "delivered": 0
+    }
+  },
+  "exposed": {
+    "clock": 6,
+    "place": "book.twi.preservation.yard",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 0,
+    "observation": {
+      "kept": {
+        "stage": "understood",
+        "value": "Three minutes later, the marked plate still looks as it did when you put it down.",
+        "at": 3,
+        "cause": "simulation:3"
+      },
+      "boundary": {
+        "stage": "understood",
+        "value": "You are still the innkeeper. The plate is standing beyond the inn’s Field of Preservation.",
+        "at": 3,
+        "cause": "simulation:5"
+      },
+      "changed": null,
+      "delivered": null
+    },
+    "exposure": {
+      "at": 6,
+      "elapsed": 3,
+      "item": "{\"id\":\"book.twi.preservation.sample_changed\"}"
+    },
+    "sample": {
+      "carried": 0,
+      "shifted": 1,
+      "shelf": 0,
+      "delivered": 0
+    }
+  },
+  "delivered": {
+    "clock": 6,
+    "place": "book.twi.preservation.yard",
+    "start": "book.twi.preservation.start",
+    "life": "book.twi.preservation.run.3591366751.1.life",
+    "role": {
+      "owner": "player",
+      "status": "held",
+      "cause": "structured:1",
+      "at": 0
+    },
+    "title": {
+      "owner": "book.twi.preservation.octavia",
+      "status": "held",
+      "cause": "simulation:8",
+      "at": 0
+    },
+    "skill": {
+      "awakened": true,
+      "active": true,
+      "suppressed": false,
+      "development": 0
+    },
+    "handling": 0,
+    "observation": {
+      "kept": {
+        "stage": "understood",
+        "value": "Three minutes later, the marked plate still looks as it did when you put it down.",
+        "at": 3,
+        "cause": "simulation:3"
+      },
+      "boundary": {
+        "stage": "understood",
+        "value": "You are still the innkeeper. The plate is standing beyond the inn’s Field of Preservation.",
+        "at": 3,
+        "cause": "simulation:5"
+      },
+      "changed": {
+        "stage": "understood",
+        "value": "The marked plate changed in the yard. It stayed as it was during the same wait on the protected shelf.",
+        "at": 6,
+        "cause": "simulation:7"
+      },
+      "delivered": {
+        "stage": "understood",
+        "value": "Octavia takes the marked plate. She can keep her work outside the inn, where it has time to change.",
+        "at": 6,
+        "cause": "simulation:8"
+      }
+    },
+    "exposure": {
+      "at": 6,
+      "elapsed": 3,
+      "item": "{\"id\":\"book.twi.preservation.sample_changed\"}"
+    },
+    "sample": {
+      "carried": 0,
+      "shifted": 0,
+      "shelf": 0,
+      "delivered": 1
+    }
+  },
+  "insideExport": "e5eb62bc0f8322c0cf25d3e28a152d4d551d3a12fb0c2df58874040df70f952b",
+  "deliveredExport": "790ebfb35040d50fabbe7f7f386c62b274569724dd9b10b882998ea2d0e922ee"
+}
