@@ -23,6 +23,10 @@ The native appointment wait was still running after a 15-minute headless probe. 
 
 The first four BF actions succeed from the earned BE save. At clock 81598, Henry’s report asks for 960 pence and says **Insufficient money**. Klein has 931.5 pence after paying rent in full. The visible weekly pay row offers to start the wage. The first pay week has yet to close. [Current paid-rent blocker](bf-paid-rent-blocker.json).
 
+## Earned salary on the paid-rent route
+
+Klein started the weekly wage at clock 81598. The replay advanced 10080 game minutes with native test ticks. The next 147-pence rent debit left 784.5 pence. The first pay week then closed at clock 91678. Klein collected 360 pence after 360 pence was withheld against his advance. The reopened salary checkpoint still held 1144.5 pence. Buying Henry’s report cost 960 pence once, ending at the later clock 91688 with 184.5 pence. [Salary and report proof](bf-wage-recovery.json).
+
 ## Earned rent comparison
 
 Both alternatives start from the same saved BD action at clock 80394, before the weekly rent closes during sleep. **Pay part** debits 74 pence and leaves 73 pence outstanding at clock 80814. The 1004.5-pence balance covers Henry’s 960-pence report. Including the later 1-pence reading and two 24-pence visits, the BF route calls for 1009 pence.
