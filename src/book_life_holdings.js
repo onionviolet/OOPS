@@ -17,7 +17,7 @@ const LIVES = [
         labels: {gem: 'soul gem', ration: 'ration', rope: 'rope', brace: 'brace', bandage: 'bandage', badge: 'stipend badge'}},
     {id: 'book.ri.academy', essence: 'primeval', noun: 'primeval essence', purse: '6 primeval essence, no coin', items: 'petals and a bamboo practice piece',
         labels: {gu: 'Moonlight Gu', petals: 'petals', bamboo: 'bamboo piece', cut_bamboo: 'cut bamboo'}},
-    {id: 'book.ri.keeper', essence: 'primeval', noun: 'primeval essence', purse: '3 primeval stones, 8 primeval essence', items: 'petals and a few Gu carriers', stock: 'stone', stockNoun: 'primeval stone',
+    {id: 'book.ri.keeper', body: 'Your opened aperture holds primeval essence.', essence: 'primeval', noun: 'primeval essence', purse: '3 primeval stones, 8 primeval essence', items: 'petals and a few Gu carriers', stock: 'stone', stockNoun: 'primeval stone',
         labels: {stone: 'primeval stone', petals: 'petals', dried: 'dried petals', lees: 'spirit lees', jade: 'raw jade shard'}},
 ];
 
@@ -59,6 +59,6 @@ export function bookLifeHoldingsReaders(life) {
     };
 }
 export function registerBookLifeHoldings() {
-    const offs = LIVES.map(life => registerOwnHoldings(`${life.id}.world`, {purse: life.purse, items: life.items, body: BODY}, bookLifeHoldingsReaders(life)));
+    const offs = LIVES.map(life => registerOwnHoldings(`${life.id}.world`, {purse: life.purse, items: life.items, body: life.body ?? BODY}, bookLifeHoldingsReaders(life)));
     return () => offs.forEach(off => off());
 }

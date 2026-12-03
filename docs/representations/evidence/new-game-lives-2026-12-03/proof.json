@@ -1,0 +1,65 @@
+{
+  "bundleSha256": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "publicLaunchWithoutHooks": true,
+  "openingTermsReachableAt": "1366x768",
+  "checks": [
+    {
+      "route": "Plain PLAY",
+      "at": "Village",
+      "staleBread": 5,
+      "existingSaveBypassesChooser": true
+    },
+    {
+      "route": "Inherit a Tingen clerk’s life → report → copy a file",
+      "minutes": 30,
+      "merit": 1,
+      "state": {
+        "profile": "lotm.early_tingen.local_probationer@1",
+        "entry": {
+          "era": 1349,
+          "method": "crossing",
+          "host": "adult",
+          "leftBehind": {
+            "money": 0
+          }
+        },
+        "money": 480,
+        "completed": 1,
+        "jobs": 0
+      },
+      "exportSha256": "7bd9b087692bf7eebf3dc03177c84b6a72afe4c3c511f0c73679818237c3ec7d",
+      "reload": true,
+      "literalImport": true
+    },
+    {
+      "route": "Local Gu keeper → clan Gu house chores",
+      "minutes": 120,
+      "stonesEarned": 1,
+      "state": {
+        "origin": {
+          "pack": "book.ri.keeper",
+          "start": "book.ri.keeper.start",
+          "contentHash": "sha256:b520860860968b72719b27f105927783599479aa0fc0e10f0bd23744767fb562",
+          "snapshotHash": "sha256:1b37cd7c736aa8e40afe0c06832664407c49dfca4fedd2ff012626fc0d68ece6",
+          "instance": "book.ri.keeper.run.2222647812.1"
+        },
+        "stones": 4,
+        "chores": {
+          "stage": "understood",
+          "value": "The steward paid 1 stone for the chores.",
+          "at": 120,
+          "cause": "simulation:2"
+        },
+        "jobs": 0
+      },
+      "exportSha256": "3f96cabe21b40b953f6f5068f68b80d6fdff70804620aea627ba3d751b58329f",
+      "reload": true,
+      "literalImport": true
+    }
+  ],
+  "pageErrors": []
+}

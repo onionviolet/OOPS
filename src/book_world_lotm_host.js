@@ -50,7 +50,8 @@ import {generatedRows,generatedDrinkIds} from './book_world_lotm_generated.js';
 const examIds=new Set(allRows.filter(r=>r.exam).map(r=>`book.lotm.${r.exam.currentId||r.exam.id}`));
 import {LOTM_PROFILES,profileKeyOf,lifeEntryEffects,leadLifeEntryEffects,validLeadLife} from './book_world_lotm_lives.js';
 import {getPrivateLotmCast} from './book_world_lotm_cast_days.js';
-import {entryRecord,entryAnswers,LOTM_ENTRY_AXES} from './book_world_lotm_entry.js';
+import {createLifeRecord} from './life_record.js';
+import {entryRecord,entryAnswers,LOTM_ENTRY_AXES,LOTM_FRESH_CLERK_NAME} from './book_world_lotm_entry.js';
 import {causeView} from './book_world_lotm_causes.js';
 import {lotmMindView,lotmMindNote,lotmMindDue,applyMindMarks} from './book_world_lotm_mind.js';
 import {brokerView} from './book_world_lotm_broker.js';
@@ -189,9 +190,10 @@ export function createLotmHost(ports){
  // The seat's observer, the same as observerForProfile(view().entryProfile) without building the view: the panel's
  // seat filter asks on every change to its DOM (G18 follow-up, UIC205).
  function observer(){return observerForProfile(state().lotm?.entryProfile);}
- function enroll(profileKey='probationer',{independent=false}={}){
+ function enroll(profileKey='probationer',{independent=false,fresh=false}={}){
   const profile=LOTM_PROFILES[profileKey];assert(profile&&(!['beside','be'].includes(profileKey)||castAvailable)&&(profileKey!=='be'||validLeadLife(getPrivateLotmCast())),'Choose one of the available Tingen starts.');
   assert(profileKey!=='be'||independent,'This life needs a fresh independent beginning.');
+  assert(!fresh||independent&&profileKey==='probationer','This life needs its own fresh beginning.');
   assert(startable(),startBlockers().join(' '));
   if(ports.idle?.()){const was=ports.stopIdle();ports.logMessage?.(`You stop ${String(was||'what you were doing').replace(/^Just /,'').toLowerCase()} and cross.`);}
   const s=state(),c=ports.context();let cur=s,external=c.external,gameplay=c.gameplay,vitals=c.vitals,equipment=c.equipment,enrolled=null;
@@ -200,22 +202,25 @@ export function createLotmHost(ports){
   if(enrolled){plan.acquisitions=[...enrolled.acquisitions];plan.unlocks=[...enrolled.unlocks];}
   plan.state.sequence++;plan.state.schema=11;enrollLotmBranch(plan.state,profileKey);
   // Money does not cross (WER9, F25): the life's own purse replaces the money held before crossing, which the entry record keeps for a later return.
-  const leftBehind=Math.max(0,Math.floor(Number(plan.external?.money)||0));
+  const leftBehind=fresh?0:Math.max(0,Math.floor(Number(plan.external?.money)||0));
   plan.external={...plan.external,money:profile.cash};if(profileKey!=='be')plan.state.lotm.entry=entryRecord(profileKey,leftBehind);
-  if(profileKey==='be'){
+  if(independent){
    // The fresh native shell supplies a default kit. It is not this person's
    // property; the pack's observed room objects are not carried inventory.
    plan.gameplay.player.inventory={};plan.equipment={...plan.equipment,player:{}};
   }
   if(profileKey!=='be')for(const [owner,stock] of Object.entries(LOTM_NATIVE_STOCK))plan.gameplay[owner]={inventory:copy(stock),skills:{},reputation:{}};
-  applySimulationEffects(plan,lifeEntryEffects(profileKey),{...c,actorId:'player'},registry,'book.lotm.enroll');
+  const entryEffects=lifeEntryEffects(profileKey);
+  if(fresh)entryEffects[0].value='You woke in the body of a Tingen clerk and kept the clerk’s purse of two pounds. Warden Hale expects you at work.';
+  applySimulationEffects(plan,entryEffects,{...c,actorId:'player'},registry,'book.lotm.enroll');
   if(profileKey==='be'){
    const opening=leadLifeEntryEffects(getPrivateLotmCast());
    applySimulationEffects(plan,opening,{...c,actorId:'player'},registry,'book.lotm.history');
    for(const e of opening)castWriteCode(plan.state,`knowledge:player:${e.key}`,'canon');
    castWriteCode(plan.state,'location:player','canon');castWriteCode(plan.state,'resource:player:money','canon');
   }
-  ports.ensureCastLocation?.(profile.start);plan.nativeLocation=profile.start;plan.nativePatch={'current location':profile.start,...(profileKey==='be'?{'character/name':getPrivateLotmCast().people.find(p=>p.id===getPrivateLotmCast().leadLife.actorId).name}:{})};
+  ports.ensureCastLocation?.(profile.start);plan.nativeLocation=profile.start;plan.nativePatch={'current location':profile.start,...(profileKey==='be'?{'character/name':getPrivateLotmCast().people.find(p=>p.id===getPrivateLotmCast().leadLife.actorId).name}:fresh?{'character/name':LOTM_FRESH_CLERK_NAME}:{})};
+  if(fresh)plan.nativePatch.life_record=createLifeRecord();
   if(!independent)plan.skillCrossing={worldId:I.world,instanceId:`lotm.entry.${plan.state.rng}.${plan.state.sequence}`};
   persist(plan,{reset:true});return plan;
  }
