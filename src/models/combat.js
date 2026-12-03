@@ -89,6 +89,7 @@ class Combat {
     #schedules = {};
     #resume;
     #settledTargets = new WeakSet();
+    #shownTraitCounters = new Set();
 
     #data = {
         defenders: {
@@ -650,10 +651,16 @@ class Combat {
             add_xp_to_skill({skill: skills[skill_id], xp_to_add: target.xp_value*target_count_xp_modifier});
         }
 
+        const traitNotes = [];
         for (const {trait, multiplier} of responses) {
             if (trait.hook === 'on_connectedstrike') damages_dealt = damages_dealt.map(value => value * multiplier);
-            if (multiplier !== 1) log_message(trait.name + ' changed strike damage by ' +
-                Math.round((multiplier - 1) * 100) + '%. ' + trait.counter, 'enemy_attacked');
+            if (multiplier === 1) continue;
+            const percent = Math.round((multiplier - 1) * 100);
+            traitNotes.push(`${trait.name} ${percent > 0 ? '+' : ''}${percent}% strike damage`);
+            if (!this.#shownTraitCounters.has(trait)) {
+                log_message(trait.counter, 'enemy_attacked');
+                this.#shownTraitCounters.add(trait);
+            }
         }
         game_stats.total_hits_taken += Number(!this.is_special_combat && !!target.tags.main_character);
         game_stats.total_hits_done += Number(!this.is_special_combat && !!fighter.tags.main_character);
@@ -741,11 +748,12 @@ class Combat {
 
         // Native damage is physical and has no body-part roll. Do not invent one.
         const condt = (!this.is_special_combat && target.tags.main_character);
+        const note = [typed.note, ...traitNotes].filter(Boolean).join(', ');
         log_message(combatHitText({target: target.name, damage: damage_taken,
-            count: damages_dealt.length, critical: critted, blocked: partially_blocked, kind: typed.kind, note: typed.note}),
+            count: damages_dealt.length, critical: critted, blocked: partially_blocked, kind: typed.kind, note}),
             condt ? (critted ? "hero_attacked_critically" : "hero_attacked")
                 : (critted ? "enemy_attacked_critically" : "enemy_attacked"), {damageType: "physical", damageKind: typed.kind,
-                combat: logEvent("hit", {amount: damage_taken, hits: damages_dealt.length, critical: critted, partial: partially_blocked, kind: typed.kind, note: typed.note})});
+                combat: logEvent("hit", {amount: damage_taken, hits: damages_dealt.length, critical: critted, partial: partially_blocked, kind: typed.kind, note})});
 
         if(game_options.do_enemy_onhit_animations) {
             do_onhit_animation({fighter_index: (is_attacker ? this.defenders : this.attackers).findIndex(x => x === target), is_attacker: !is_attacker});

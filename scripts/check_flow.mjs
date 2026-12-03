@@ -111,8 +111,8 @@ const usage = () => p.evaluate(() => [...document.querySelectorAll('#main_conten
 }));
 // What a player reads, per module: engine words and broken markers (leak), and a sentence said twice (repeat).
 const LEAK = new RegExp(`\\b(${ENGINE_WORDS.join('|')})\\b|text not found|\\bundefined\\b|\\bNaN\\b|\\[object Object\\]`, 'i');
-// In-world uses of a listed word (a place named a registry, a tailor's seam) are not leaks.
-const INWORLD = /seal registry|seams?(?= (?:reading|of|on|in)\b)/gi;
+// Treat the literal name "Seam seeker" as an in-world trait, like the other authored phrases here.
+const INWORLD = /seal registry|\bSeam seeker\b|seams?(?= (?:reading|of|on|in)\b)/gi;
 const reading = async where => {
     const mods = await p.evaluate(() => [...document.querySelectorAll('#main_content .workspace-module:not([hidden])')].filter(m => m.offsetParent)
         .map(m => ({module: m.dataset.module || '', text: m.innerText})));
