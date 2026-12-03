@@ -4,8 +4,8 @@ import {wageLedger, lotmWorkRows, renderPayLedger} from '../src/lotm_work_day.js
 import {createDom} from '../scripts/headless/dom.mjs';
 import {LOTM_BESIDE_PROFILE} from '../src/book_world_lotm_cast_host.js';
 import {SHIFT_DAY_FACT} from '../src/book_world_lotm_shift.js';
-import {WAGE_CONTRACT_NOTE} from '../src/book_world_lotm_wage.js';
-import {LOTM_RENT_RECEIPT, officeBudget, officePracticeRows, officeRecap} from '../src/lotm_office_day.js';
+import {WAGE_ADVANCE_NOTE, WAGE_CONTRACT_NOTE, WAGE_PAID_FACT, WAGE_START_NOTE, WAGE_WEEK} from '../src/book_world_lotm_wage.js';
+import {LOTM_RENT_RECEIPT, officeBudget, officePracticeRows, officeRecap, officeReturnRows} from '../src/lotm_office_day.js';
 import {fresh, hostOver} from './lotm_helpers.js';
 
 const words = n => `${n}p`;
@@ -97,4 +97,27 @@ test('the office routes one step per reading and follows the running job before 
     const job = {id: 'left', commandId: prepare.id};
     assert.equal(officePracticeRows([prepare, ask])[0].id, ask.id);
     assert.equal(officePracticeRows([prepare, ask], [job])[0].running.id, job.id);
+});
+
+test('the return rows show completed study and pay due, and replace the offer when pay is collected', () => {
+    const {state} = fresh();
+    const notes = state.simulation.knowledge.player = {
+        [WAGE_CONTRACT_NOTE]: {at: 1},
+        [WAGE_ADVANCE_NOTE]: {at: 2},
+        [WAGE_START_NOTE]: {at: 3},
+        'divination.lotm.be.lesson.chart': {at: 45, value: 'Chart lesson finished.'},
+        [LOTM_RENT_RECEIPT]: {at: 50, value: 'Standing orders already report rent.'}
+    };
+    const lesson = {at: 45, text: 'Chart lesson finished.'};
+    state.clock = WAGE_WEEK + 2;
+    assert.deepEqual(officeReturnRows(state), [lesson]);
+    state.clock += 1;
+    const [, due] = officeReturnRows(state);
+    assert.equal(due.at, WAGE_WEEK + 3);
+    assert.match(due.text, /1 pound 10 soli ready.*Collect your pay under Work & merit/);
+    state.actors.player.facts[WAGE_PAID_FACT] = 1;
+    notes['book.lotm.wage.week1'] = {at: state.clock, value: 'Mrs. Orianna paid you.'};
+    assert.deepEqual(officeReturnRows(state), [lesson, {at: state.clock, text: 'Mrs. Orianna paid you.'}]);
+    state.actors.player.worldId = 'base.frontier';
+    assert.deepEqual(officeReturnRows(state), []);
 });

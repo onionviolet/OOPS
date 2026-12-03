@@ -9683,6 +9683,7 @@ function run({freshEntry=false}={}) {
         } catch(error){log_message('Connection baseline could not be established: '+error.message,'notification');}
     }
     start_date = engineNow();
+    worldEventFeed?.render(); // Restore return controls before the first live tick.
     update();
     // RT8 test hook: replay ticks away (one game minute each while awake) through the sliced
     // stepper. Patient Furnace separately uses accepted OD4/TBANK for chosen finite native routines.

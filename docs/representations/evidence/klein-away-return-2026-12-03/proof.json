@@ -1,0 +1,110 @@
+{
+  "bundleSha256": "c617d181f9a47fb1a937b2af18796253d8a34f381858c5418ec5e3483638e908",
+  "inputSha256": "ebd217413f215f9413845932c942a15ba9140ec1d5f93a191f0b97fc34e4d3c0",
+  "checkpointSha256": "798e8cbf16d34ad17fa3d622a8c7ba40c675afb488fa92e42e2b65f23eb01d88",
+  "quote": "Learn chart divination from Old Neil · 45 min",
+  "setupMinutes": 1144,
+  "starting": {
+    "clock": 80400,
+    "at": "lotm.place.cast-0785d86b800a41be64ed",
+    "banked": 0,
+    "running": true,
+    "lessonAt": null,
+    "lesson": null,
+    "chart": null,
+    "wageOwed": 0,
+    "wagePaid": 0,
+    "payReceipt": null,
+    "rent": null,
+    "rentClosed": 7,
+    "purse": 1078.5
+  },
+  "onOpen": {
+    "clock": 80400,
+    "at": "lotm.place.cast-0785d86b800a41be64ed",
+    "banked": 480,
+    "running": true,
+    "lessonAt": null,
+    "lesson": null,
+    "chart": null,
+    "wageOwed": 0,
+    "wagePaid": 0,
+    "payReceipt": null,
+    "rent": null,
+    "rentClosed": 7,
+    "purse": 1078.5
+  },
+  "early": {
+    "clock": 80520,
+    "at": "lotm.place.cast-0785d86b800a41be64ed",
+    "banked": 360,
+    "running": false,
+    "lessonAt": 80445,
+    "lesson": "You finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart.",
+    "chart": "understood",
+    "wageOwed": 0,
+    "wagePaid": 0,
+    "payReceipt": null,
+    "rent": null,
+    "rentClosed": 7,
+    "purse": 1078.5
+  },
+  "full": {
+    "clock": 80880,
+    "at": "lotm.place.cast-0785d86b800a41be64ed",
+    "banked": 0,
+    "running": false,
+    "lessonAt": 80445,
+    "lesson": "You finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart.",
+    "chart": "understood",
+    "wageOwed": 360,
+    "wagePaid": 0,
+    "payReceipt": null,
+    "rent": "Rent paid: 12 soli 3 pence for one week.",
+    "rentClosed": 8,
+    "purse": 931.5
+  },
+  "report": {
+    "lesson": "You finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart.",
+    "rent": "Rent paid: 12 soli 3 pence for one week.",
+    "collection": "Mrs. Orianna has 1 pound 10 soli ready for you. Collect your pay under Work & merit in Tingen. (about 4 hours ago)",
+    "ownResult": "You · 2\nMrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed). (just now)\nYou finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart. (about 7 hours ago)"
+  },
+  "collected": {
+    "clock": 80880,
+    "at": "lotm.place.cast-0785d86b800a41be64ed",
+    "banked": 0,
+    "running": false,
+    "lessonAt": 80445,
+    "lesson": "You finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart.",
+    "chart": "understood",
+    "wageOwed": 0,
+    "wagePaid": 1,
+    "payReceipt": "Mrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed).",
+    "rent": "Rent paid: 12 soli 3 pence for one week.",
+    "rentClosed": 8,
+    "purse": 1291.5
+  },
+  "captures": [
+    {
+      "name": "return-1920-14.png",
+      "width": 1920,
+      "height": 1080,
+      "fontPx": 14
+    },
+    {
+      "name": "return-1536-14.png",
+      "width": 1536,
+      "height": 864,
+      "fontPx": 14
+    },
+    {
+      "name": "return-1536-21.png",
+      "width": 1536,
+      "height": 864,
+      "fontPx": 21
+    }
+  ],
+  "persistence": "Save, reload, Export, import on sibling origin, then collect once and repeat persistence",
+  "pageErrors": []
+}

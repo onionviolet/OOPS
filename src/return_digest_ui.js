@@ -16,7 +16,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    root.append(heading, groups, money, works, button, status, bankLine, recoveryLine, spend, bankStatus);
+    root.append(heading, bankLine, recoveryLine, spend, bankStatus, money, groups, works, button, status);
     let signature = '';
     button.addEventListener('click', () => {
         try {markRead(); status.textContent = '';}
@@ -32,7 +32,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         root.hidden = !shown && !banked;
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
-        bankLine.hidden = spend.hidden = !banked;
+        const canSpend = banked && bank.spendMinutes > 0;
+        bankLine.hidden = !banked;
+        spend.hidden = !canSpend;
         recoveryLine.hidden = !banked || !recovery;
         if (banked && recovery) {
             const next = recovery.minutesLeft
@@ -41,10 +43,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             recoveryLine.textContent = `Green-copper primeval essence: ${recovery.reserve}/${recovery.capacity}. ${next}`;
         } else recoveryLine.textContent = '';
         if (banked) {
-            bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}. Spending it plays your current routine forward at the normal pace and stops at any choice.`;
-            spend.textContent = `Spend ${formatDuration(bank.spendMinutes)} of banked time`;
-            spend.disabled = !spendBank || !writable || !bank.writable || bank.busy || !bank.spendMinutes;
-            if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
+            const explanation = canSpend ? ' Spending it plays your current routine forward at the normal pace and stops at any choice.' : '';
+            bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
+            if (canSpend) {
+                spend.textContent = `Spend ${formatDuration(bank.spendMinutes)} of banked time`;
+                spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
+                if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
+            } else bankStatus.textContent = '';
         } else {bankLine.textContent = ''; bankStatus.textContent = '';}
         button.hidden = !shown; status.hidden = !shown;
         if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}

@@ -105,7 +105,11 @@ export function returnDigest(state, registry, {facts = {}, lifeRecord = null, se
     const reports = feed.leads.find(e => e.id === 'chronicle:reports');
     if (reports) missed.push({text: `${reports.label}. ${reports.detail}`, at: reports.at});
     // L14 world events, already worded by the host: digestRowsFromEvents (read_models/time_digest_bridge.js) gives {around, missed}.
-    if (events) { around.push(...events.around); missed.push(...events.missed); }
+    if (events) {
+        own.push(...(events.own ?? []));
+        around.push(...events.around);
+        missed.push(...events.missed);
+    }
     // Lane E: where your livelihoods stand now (derived on read, no save key). Shown with the digest, not timed lines.
     const base = groupDigest({clock, seenAt, people, own, around, missed, threshold});
     // OB6: money is its own view; a week of paid rent alone is enough to show the digest once the dial's span has passed.

@@ -1,6 +1,6 @@
 import {LOTM_BE_ACTING_ROWS} from './lotm_be_acting.js';
 import {SHIFT_NOTE} from './book_world_lotm_shift.js';
-import {WAGE_START_NOTE, nextWageWeek, wageWords} from './book_world_lotm_wage.js';
+import {WAGE_START_NOTE, WAGE_WEEK, nextWageWeek, wageView, wageWords} from './book_world_lotm_wage.js';
 import {formatDuration} from './number_format.js';
 import {beClientView} from './book_world_lotm_be_clients.js';
 import {officeFollowupView,OFFICE_CHART_CLIENT} from './lotm_office_followup.js';
@@ -19,6 +19,9 @@ export function officeCustomerLines(state) {
 const seerReading = id => LOTM_BE_ACTING_ROWS.some(row => id.startsWith(`${row}.`));
 const seerStudy = id => id.startsWith('lotm.be.lesson.') || id.startsWith('lotm.be.office.') || seerReading(id);
 const seerPractice = id => seerStudy(id) || id.startsWith('lotm.be.club.');
+const officeStudyNotes = notes => Object.entries(notes)
+    .filter(([key]) => key.startsWith('divination.') && seerStudy(key.slice('divination.'.length)))
+    .map(([, note]) => note);
 
 export function officePracticeRows(divinations = [], jobs = []) {
     const groups = new Map();
@@ -36,12 +39,28 @@ export function officePracticeRows(divinations = [], jobs = []) {
 
 export function officeRecap(state, wage) {
     const notes = state.simulation?.knowledge?.player || {};
-    const practice = Object.entries(notes).filter(([key]) => key.startsWith('divination.') && seerStudy(key.slice('divination.'.length)))
-        .map(([, note]) => note).sort((a, b) => b.at - a.at)[0];
+    const practice = officeStudyNotes(notes).sort((a, b) => b.at - a.at)[0];
     // A shift can close the rent week. A pay collection right after it shares that clock minute.
     const pay = notes[`book.lotm.wage.week${wage.paid}`] ?? notes[WAGE_START_NOTE];
     return [pay, notes[LOTM_RENT_RECEIPT], notes[SHIFT_NOTE], practice]
         .filter(note => typeof note?.value === 'string').sort((a, b) => b.at - a.at).map(note => note.value);
+}
+
+// Reports groups these using its existing read marker. Rent comes from the standing orders row.
+export function officeReturnRows(state) {
+    const wage = wageView(state);
+    if (!wage) return [];
+    const notes = state.simulation.knowledge.player;
+    const rows = [...officeStudyNotes(notes), notes[SHIFT_NOTE], notes[`book.lotm.wage.week${wage.paid}`]]
+        .filter(note => typeof note?.value === 'string')
+        .map(({at, value}) => ({at, text: value}));
+    if (wage.owedWeeks) {
+        rows.push({
+            at: wage.nextAt - WAGE_WEEK,
+            text: `Mrs. Orianna has ${wageWords(wage.net)} ready for you. Collect your pay under Work & merit in Tingen.`
+        });
+    }
+    return rows;
 }
 
 export function officeBudget(wage, rent) {
