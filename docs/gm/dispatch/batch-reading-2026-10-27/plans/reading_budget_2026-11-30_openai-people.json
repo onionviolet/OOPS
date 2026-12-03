@@ -1,7 +1,7 @@
 {
  "ceilingUsd": 20,
- "reservedUsd": 12.9582,
- "unallocatedUsd": 7.0418,
+ "reservedUsd": 9.5728,
+ "unallocatedUsd": 10.4272,
  "approval": "Weibao 2026-11-29: “We can split and also use Codex batched readings too if need be”; 2026-11-30 “do whats next” with $181.09 OpenAI credit shown. Ceiling set by the coordinator at $20 against an expected ~$14.",
  "note": "OpenAI gpt-6-luna people pass (schema 1.6) for dcc, bdm, toa, mlm, mnl, cbun. Same rules as the Claude campaign file: reservations at run capTotal, replaced by measured spend.",
  "reservations": [
@@ -79,9 +79,9 @@
   },
   {
    "id": "v16oa-toa-books2-4",
-   "capUsd": 3.72,
-   "measured": false,
-   "note": "full cap of the three People labels and their completed pilots"
+   "capUsd": 0.3346,
+   "measured": true,
+   "note": "terminal collection: 107/110 shards accepted; excludes separately booked pilots; 3 provider expiries remain open"
   },
   {
    "id": "v16oa-toa-book5",
