@@ -1,0 +1,24 @@
+{
+  "schema": "fang-away-tradeoff-atlas-browser/1",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "find": "#find?q=Fang+Yuan&type=routes",
+  "card": "#workbench/play-evidence/fang-first-night",
+  "cardStatus": "Partial",
+  "receipt": "/native-play-record/fang/away-tradeoff",
+  "httpStatus": 200,
+  "receiptSha256": "c61b278b84765bc53085d39da9650cb192a8f32597c9442624067d924ead2c5e",
+  "testedBundleSha256": "cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d",
+  "browserBack": "#workbench/play-evidence/fang-first-night",
+  "errors": [],
+  "atlasSnapshot": {
+    "commit": "cfb0fe70a",
+    "requiredFailures": 0
+  },
+  "atlasSourceSha256": {
+    "prototypes/world-atlas/atlas-native-evidence.mjs": "510ef3b69b5d79d6dfa1e018fc220cb046fc82d2bb85fe44e762b31e3f319777",
+    "prototypes/world-atlas/serve.mjs": "7a6cf26e432986f4a50e5d236573cf3bc7826a40736ae96a9a3f6391827198f5"
+  }
+}

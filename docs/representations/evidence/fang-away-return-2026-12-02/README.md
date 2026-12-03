@@ -89,6 +89,12 @@ returns.
 
 ## Atlas replay
 
+On Fang's existing card, **Open the sleep and stone tradeoff replay** opens
+the two purchase branches that establish the time and stock difference.
+Chromium found Fang through **Find → Game route evidence**, opened the exact
+pinned tradeoff record and returned to the same card with Back.
+[Tradeoff Atlas browser check](tradeoff-atlas.json).
+
 Use **Find → Fang Yuan → Game route evidence → Fang Yuan · house, inn and
 breakfast → Open the eight-hour away-and-return replay**. Chromium confirmed
 the pinned proof opened and Back returned to the same card. The older

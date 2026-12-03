@@ -13,17 +13,24 @@ function receiptHash(bytes, expected) {
 const isHash=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const empty=a=>Array.isArray(a)&&a.length===0;
 const source=(id,path,fingerprint,format,scope,evidenceDate='2026-11-25')=>({id,path:'docs/representations/evidence/'+path,fingerprint,format,scope,evidenceDate});
+const fangReturnBundle='cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d';
+const fangReturnInput='ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5';
 const fangAwayReturn={
  ...source('fang-away-return','fang-away-return-2026-12-02/proof.json','314298077c07a188a9b56e51f24e12d8ab584559df84486849846c502605208e','fang-away-return',
   'From the same earned home save, wake after two game hours or spend all eight. Compare native sleep, stone costs, and the later inn choice.','2026-12-02'),
  label:'Open the eight-hour away-and-return replay',href:'/native-play-record/fang/away-return',independent:true,
+};
+const fangAwayTradeoff={
+ ...source('fang-away-tradeoff','fang-away-return-2026-12-02/tradeoff.json','c61b278b84765bc53085d39da9650cb192a8f32597c9442624067d924ead2c5e','fang-away-tradeoff',
+  'Play the stone top-up and full sleep from the same earned save. Compare the time, remaining bank, and untouched and partly drawn stones after lodging and the wine purchase.','2026-12-02'),
+ label:'Open the sleep and stone tradeoff replay',href:'/native-play-record/fang/away-tradeoff',independent:true,
 };
 export const NATIVE_EVIDENCE_CARDS=[
  {id:'fang-first-night',title:'Fang Yuan · house, inn and breakfast',pov:'Reverend Insanity · Fang Yuan',relatedHref:'#world/ri/things',evidenceKind:'authored-record',
   where:'From a fresh Village life, open Beginning, choose Reverend Insanity · the returned clan youth, then Confirm arrival. Play the awakening and academy opening, receive the unrefined Moonlight Gu, and continue through the home and rain scenes to Press essence into the Moonlight Gu. After the resisted first infusion, you are at your guardians’ house with fourteen of forty-four essence. Sleep in your bed or stay awake; wake early, go on with your current reserve, or draw a measured part from a held stone. The later inn room is a separate place and costs two untouched stones. Once that room is paid, use Sleep in your room at the inn without paying rent again; leaving for the grove removes the bed. After the paid night, Go downstairs for breakfast to hear Fang Zheng. Choose Take the pouch or Push the pouch back from the same offer. After taking the pouch, choose Draw from a carried small stone. Pick a piece under Stone to draw from, then draw one part.',
   setup:'Prepared English volume 1 chapter 10 paragraphs 14–43 support the resisted attempt, partial refinement, fading trace and different natural/stone recovery rates. The English compilation’s original-edition alignment was not freshly checked, and this Atlas update rereads no raw chapter. Optional first-night bed/rest, proceeding below full essence and measured carrier controls are authored play choices, not asserted source events. The aggregate separates earlier08527/fa360 observations from final d87e9e8f0df4b8c9ee45a047f516a1a5214c317fec8f3a3bf1e49cc47efd2332 checks. Desktop checks import genuinely earned first-infusion progress; that is distinct from the native normal-entry producer and earlier full-rest proofs. The separate paid-inn check uses normal build8751c15de722c1deff382507b29c841ed535f6df4772d1048f7e14c70ebc423f; its paid room and older native save are distinct from the d87e guardians’ house/source checkpoint. The later breakfast proof separately records native build13866612, desktop b7d18eb2 and already-paid compatibility a2e99fc4. Its checked English chapter17/18 source and authored reply alternatives are explained on the readable breakfast page.',
   outcome:'Natural sleep filled fourteen to forty-four essence after 450 played minutes while Fang Yuan remained asleep, keeping six untouched stones. A banked hour settled sixty minutes and four essence once. Waking at sixteen essence, two one-minute draws used the same stone and reached eighteen; cancelling a third kept the carrier at two parts drawn. The later inn left nineteen essence, three untouched stones and that carrier. Pending, kept and inn Save/reload/Export/Import passed. The corrected inn display has no guardians’ bed. Bodily recovery was checked separately on an explicit depleted-health/stamina fixture. The Moonlight Gu remains unrefined; no full Fang Yuan campaign is claimed. Separately on8751c15d, the earned inn bed entered native sleep without another rent charge and the grove showed no bed. Desktop sleep moved fifteen-to-eighteen essence while four untouched stones remained. An older paid-room native save slept fourteen-to-sixteen, retained completed worm work and inventory through Save/reload/Export/Import, then continued to breakfast. In the new breakfast offer, pushing the pouch back keeps Fang Yuan at three whole stones and leaves five whole stones plus the half piece with Fang Zheng. Taking it leaves Fang Yuan with eight whole stones and one half-sized, partly depleted piece. Neither choice records Liquor Worm work. Pending and settled choices persist; the already-paid older save keeps its stock and cannot receive a second offer. The kept half stone has an authored fifteen-part estimate; the separate draw proof records desktop14→15 with fourteen parts left, near-capacity use, refusal and older-save persistence.',
-  receipts:[fangAwayReturn],references:[{id:'fang-current-first-night',label:'Read the current first-night checkpoint summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/proof.json',fingerprint:'2dd55536e1097e3302ede9f534d086e0e05b7d8ea45025ded1d22e7b76534b76',href:'/native-play-record/fang',scope:'Current factual metadata: guardians’ house and partial-reserve choices, per-branch builds, native/desktop evidence and persistence; earlier full-rest proof remains separate.'},
+  receipts:[fangAwayReturn,fangAwayTradeoff],references:[{id:'fang-current-first-night',label:'Read the current first-night checkpoint summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/proof.json',fingerprint:'2dd55536e1097e3302ede9f534d086e0e05b7d8ea45025ded1d22e7b76534b76',href:'/native-play-record/fang',scope:'Current factual metadata: guardians’ house and partial-reserve choices, per-branch builds, native/desktop evidence and persistence; earlier full-rest proof remains separate.'},
    {id:'fang-prepared-reading',label:'Read the qualified first-refinement and recovery source',path:'docs/gm/dispatch/cross-world-systems-2026-11-07/READ_AHEAD_USE_2026-11-08.md',fingerprint:'ccf16f57c1eb1a96158b26d9baea43b8419a5af85d806b06221cd3396dcafa21',href:'#world/ri/reading/tracked%3ARI-RA9-FIRST-REFINEMENT',scope:'Existing prepared English b1 ch10 paragraphs14–43; source paraphrase and authored runtime choices remain distinct.'},
    {id:'fang-paid-inn',label:'Read the separate paid-inn evidence summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/paid-inn.json',fingerprint:'f3cb4c7279bfbdb9de8dddc6142b74e1528054bad47696b481a76136f1c42f21',href:'#workbench/play-evidence/fang-first-night/paid-inn',scope:'Separate normal build8751c15de722c1deff382507b29c841ed535f6df4772d1048f7e14c70ebc423f: earned paid-room bed, no repeated rent, grove bed absent, and older native paid-room Save/reload/Export/Import with fourteen-to-sixteen essence sleep then breakfast. The d87e house/source checkpoint remains separate.'},
    {id:'fang-breakfast',label:'Read the breakfast choices and checked source',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/breakfast.json',fingerprint:'5d85be99206ff10524d8f8f0e9f35df8379df46be5f937b98d3e2efd83affe6f',href:'#workbench/play-evidence/fang-first-night/breakfast',scope:'Separate breakfast proof: same07:13 offer, physical pouch acceptance/refusal, pending/outcome persistence and already-paid compatibility; source qualification is the current checkpoint’s direct English ch17/18 check.'},
@@ -125,9 +132,11 @@ function earnedConsumptionMatches(r){
    isHash(x.measurementSha256)&&isHash(x.saveSha256)&&isHash(x.exportSha256);
  });
 }
+function isFangReturnInput(p){
+ return empty(p.errors)&&p.bundleSha256===fangReturnBundle&&p.inputSaveSha256===fangReturnInput&&isHash(p.asleepSaveSha256);
+}
 function isFangAwayReturn(p){
- if(p.schema!=='fang-away-return/1'||!empty(p.errors)||p.bundleSha256!=='cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d'||
-  p.inputSaveSha256!=='ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5'||!isHash(p.asleepSaveSha256)||p.outcomes?.length!==3)return false;
+ if(p.schema!=='fang-away-return/1'||!isFangReturnInput(p)||p.outcomes?.length!==3)return false;
  const [early,full,native]=p.outcomes;
  const legacy=p.legacyResult,longer=p.longerResult;
  return [[early,'early',120,22,360],[full,'full',480,44,0]].every(([row,name,minutes,reserve,banked])=>
@@ -143,10 +152,27 @@ function isFangAwayReturn(p){
   typeof p.longerRecap==='string'&&/You were away for 10 h\. Banked time: 2 h/.test(p.longerRecap)&&/44\/44.*Your sea is full.*wake up/i.test(p.longerRecap);
 }
 
+function isFangAwayTradeoff(p){
+ if(p.schema!=='fang-away-tradeoff/1'||!isFangReturnInput(p)||p.outcomes?.length!==2)return false;
+ const [stone,full]=p.outcomes;
+ return [[stone,'stone',5,1,360],[full,'full',6,0,0]].every(([row,name,stones,drawn,banked])=>{
+  const {ready,atInn,atGrove}=row;
+  return row.name===name&&row.reloaded===true&&row.exportedAndImported===true&&
+   typeof row.innQuote==='string'&&/20 min.*needs 2.*primeval stone/i.test(row.innQuote)&&
+   typeof row.wineQuote==='string'&&/5 min.*needs 2.*primeval stone/i.test(row.wineQuote)&&
+   [[ready,'home',stones,0,0],[atInn,'inn',stones-2,1,0],[atGrove,'grove',stones-4,1,1]].every(([stage,scene,stock,rent,wine])=>
+    stage?.scene===scene&&stage.reserve===44&&stage.stones===stock&&stage.drawnStones===drawn&&stage.banked===banked&&
+    stage.paid===rent&&stage.winePurchased===wine&&stage.wine===wine&&Number.isSafeInteger(stage.minute))&&
+   atInn.minute-ready.minute===20&&atGrove.minute-atInn.minute===5;
+ })&&full.ready.minute-stone.ready.minute===338&&
+  typeof stone.choices==='string'&&/Fill the remaining sea from a stone\s+22 min · needs 1 × Primeval stone/.test(stone.choices);
+}
+
 function testedBundle(r,format){
  const h=format==='farm-native'?r.executedNativeBundle:format==='paradise-continuity'?r.candidateBundleSha256:format==='index'?r.kleinCleanClosure?.testedBundleSha256:format==='dice-earned-consumption'?r.headlessInitialBundleSha256:r.bundleSha256;
  if(!isHash(h))throw Error('Unrecognized bundle');
  if(format==='fang-away-return'&&!isFangAwayReturn(r))throw Error('Unrecognized Fang away return');
+ if(format==='fang-away-tradeoff'&&!isFangAwayTradeoff(r))throw Error('Unrecognized Fang away tradeoff');
  if(format==='edwin-errand'&&!(r.schema==='lotm-edwin-errand-browser/1'&&empty(r.errors)&&r.result?.length===3&&
   r.checkpoints?.some(x=>x.name==='edwin-square-ordinary'&&isHash(x.sha256)&&isHash(x.earnedOnBundleSha256))&&
   [['early','tent',true],['late','delivery',true],['control','delivery',false]].every(([mode,arrival,directions])=>
@@ -270,15 +296,34 @@ export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}=
  return {schema:'atlas-native-play-evidence/1',currentBundleSha256,entries};
 }
 
+async function readPinnedRecord(root,definition){
+ const path=join(root,definition.path);
+ if((await stat(path)).size>65536)throw Error('Receipt too large');
+ const bytes=await readFile(path);
+ if(receiptHash(bytes,definition.fingerprint)!==definition.fingerprint)throw Error('Receipt changed');
+ const proof=JSON.parse(bytes);
+ return {proof,bundleSha256:testedBundle(proof,definition.format)};
+}
+
 // Public projections contain only registered evidence and selected fields.
 export async function loadNativePlayRecord(root,pathname){
+ if(pathname===fangAwayTradeoff.href){
+  try{
+   const {proof:p,bundleSha256}=await readPinnedRecord(root,fangAwayTradeoff);
+   const showStage=({minute,reserve,stones,drawnStones,banked,paid,winePurchased,wine,scene})=>({minute,reserve,
+    untouchedStones:stones,partlyDrawnStones:drawnStones,bankedMinutes:banked,innPayments:paid,winePurchases:winePurchased,wine,scene});
+   return {schema:p.schema,title:'Fang Yuan · sleep and stone tradeoff',backHref:'#workbench/play-evidence/fang-first-night',
+    bundleSha256,inputSaveSha256:p.inputSaveSha256,asleepSaveSha256:p.asleepSaveSha256,receiptSha256:fangAwayTradeoff.fingerprint,
+    minutesSavedByStone:p.outcomes[1].ready.minute-p.outcomes[0].ready.minute,
+    innQuote:{minutes:20,stones:2},wineQuote:{minutes:5,stones:2},
+    outcomes:p.outcomes.map(({name,ready,atInn,atGrove,reloaded,exportedAndImported})=>({name,
+     topUpQuote:name==='stone'?{minutes:22,stones:1}:null,
+     ready:showStage(ready),atInn:showStage(atInn),atGrove:showStage(atGrove),reloaded,exportedAndImported}))};
+  }catch{return null;}
+ }
  if(pathname===fangAwayReturn.href){
   try{
-   const path=join(root,fangAwayReturn.path);
-   if((await stat(path)).size>65536)return null;
-   const bytes=await readFile(path);
-   if(receiptHash(bytes,fangAwayReturn.fingerprint)!==fangAwayReturn.fingerprint)return null;
-   const p=JSON.parse(bytes),bundleSha256=testedBundle(p,fangAwayReturn.format);
+   const {proof:p,bundleSha256}=await readPinnedRecord(root,fangAwayReturn);
    const [early,full,native]=p.outcomes;
    const wake=({name,gained,before,after,atWake,atInn,topUpOffered,reloaded,exportedAndImported,repeatInnOffer})=>({name,elapsedMinutes:gained,startMinute:before,wakeMinute:after,
     reserveAtWake:atWake.reserve,untouchedStonesAtWake:atWake.stones,bankedMinutesAtWake:atWake.banked,innPayments:atInn.paid,
