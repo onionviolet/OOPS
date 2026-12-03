@@ -8,7 +8,7 @@ Weibao confirmed the Difficult Concept Absorption Palette and its linked briefs 
 
 | ID | Disposition and distinguishing next check |
 |---|---|
-| HC1 · Loop, rollback and prophecy | **Played**. A later active checkpoint replaces an earlier one. Ryan retains the fatal outcome while Alchemo remembers stable readings. Acting on that difference changes the next settlement. [Native replay](../representations/evidence/ryan-firenze-checkpoint-2026-12-03/README.md) |
+| HC1 · Loop, rollback and prophecy | **Played**. The gauge-room reset restores the jammed gauge and caught latch. Tess stays outside, remembers the first attempt and keeps her original one-coin debit. Her instruction changes the second attempt. [Gauge-room replay](../representations/evidence/room-support-2026-12-03/README.md). Separately, Ryan replaces an active checkpoint and retains the fatal outcome. [Native replay](../representations/evidence/ryan-firenze-checkpoint-2026-12-03/README.md) |
 | HC2 · Body, soul and continuity | **Played.** Rell directs Mina’s hands, keeps his own lantern and pledge, and returns control to Mina. Each keeps a separate account. Mina can explicitly teach the handwheel. [Browser replay and transfers](../representations/evidence/canal-continuity-2026-12-03/README.md) |
 | HC3 · Copy, suppression and transfer | **Played.** The copied signal lights a dry delivery. Grounding and expiry each make the copy unavailable. Neri still has the original, and the handwheel lesson survives. [Browser replay and transfers](../representations/evidence/canal-continuity-2026-12-03/README.md) |
 | HC4 · Obligations and delegation | **Played.** Neri witnesses the wet crossing and can settle the pledge while Ivo is upstream. The debt follows Rell when Mina regains control. Etta receives the same seal and two escrowed coins once. [Browser replay and transfers](../representations/evidence/canal-continuity-2026-12-03/README.md) |
@@ -56,4 +56,4 @@ Weibao confirmed the Difficult Concept Absorption Palette and its linked briefs 
 
 ## Remaining work and source boundaries
 
-The HC1 room reset, HC2 promise during the handover and HC5 interrupted resupply each have a distinct acceptance condition under review. The entries above identify further source-specific cases without attributing them to the playable routes.
+The HC2 promise during the handover and HC5 interrupted resupply each have a distinct acceptance condition under review. The entries above identify further source-specific cases without attributing them to the playable routes.
