@@ -1,0 +1,61 @@
+{
+  "bundleSha256": "c5a63a33025eccd68db78780ff6b07abfec44ff31e97aed151c3bd4524848256",
+  "route": "Fresh Village → Capability runs → Canal station · Borrowed hands",
+  "authored": true,
+  "sizes": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 21
+    }
+  ],
+  "transfers": [
+    {
+      "name": "spent-and-signed-during-the-lease",
+      "clock": 3,
+      "fileSha256": "6edf1d5e605d9416a03f38d7049111dd3b1e538a26b640fec681ad90dae99070",
+      "freshOrigin": true
+    },
+    {
+      "name": "body-returned-pledge-closed-promise-open",
+      "clock": 5,
+      "fileSha256": "945cc8860bf9a06d49ac7bbbd84c81add4908cb99e1b2cf0d097fc82cc321b0f",
+      "freshOrigin": true
+    },
+    {
+      "name": "paid-in-rells-own-body",
+      "clock": 6,
+      "fileSha256": "a3df494b589127013884ee4851d630c257276c5fa563996a2758f8e1ead1d398",
+      "freshOrigin": true
+    }
+  ],
+  "errors": [],
+  "supplier": "mina",
+  "controller": "rell",
+  "returnedBodyOwner": "mina",
+  "beneficiary": "etta",
+  "witness": "neri",
+  "ticket": {
+    "before": 1,
+    "afterReturn": 0,
+    "redeemedAtDesk": 1,
+    "originalHandwheelRoute": 1
+  },
+  "promise": {
+    "signedAt": 3,
+    "remainedAfterReturnAndPledgeClose": true,
+    "paymentFromRell": 1,
+    "paymentToEtta": 1,
+    "settledOnce": true
+  }
+}

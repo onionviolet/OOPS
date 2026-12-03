@@ -91,3 +91,48 @@ test('a witnessed wet crossing binds Rell to Etta and Neri can settle it once wh
     assert.equal(facts(settled).Claim,undefined);
     assert.equal(run.act(settled,'settle'),settled);
 });
+
+test('Mina regains her body after her stock was used, and Rell owes the promise he signed while directing her hands', () => {
+    const liability = e => who(e,'dry_seal_pledge').state['canal.pledge'].debts.rows;
+    const tickets = (e,id) => who(e,id).quantities['stock:canal_dispatch_ticket'] ?? 0;
+    const own = restore(start());
+    assert.equal(tickets(own,'mina'),1);
+    const dispatched = restore(play(own,'use_mina_ticket'));
+    assert.equal(who(dispatched,'mina').properties.mind_controller,'rell');
+    assert.equal(tickets(dispatched,'mina'),0);
+    assert.equal(tickets(dispatched,'neri'),1);
+    assert.equal(item(dispatched,'etta_medicine'),'etta');
+    assert.equal(item(dispatched,'rell_copper_lantern'),'rell');
+    assert.deepEqual(liability(dispatched).map(({id,debtor,creditor,source,amount}) => ({id,debtor,creditor,source,amount})),
+        [{id:'canal.dispatch_promise',debtor:'rell',creditor:'etta',source:'mina',amount:1}]);
+    assert.equal(recordsOf(dispatched.world,'neri')['canal.dispatch_promise'].source.by,'neri');
+    assert.equal(quote(dispatched,'pay_promise'),undefined);
+    const returned = restore(play(dispatched,'return','close'));
+    assert.equal(who(returned,'mina').properties.mind_controller,undefined);
+    assert.equal(who(returned,'mina').properties.canal_owner,'mina');
+    assert.equal(tickets(returned,'mina'),0);
+    assert.equal(coin(returned,'rell'),6);
+    assert.equal(coin(returned,'etta'),0);
+    assert.equal(item(returned,'blue_ferry_seal'),'etta');
+    assert.equal(liability(returned).length,1,'the dry-seal pledge can close without settling Rell’s separate promise');
+    const paid = restore(play(returned,'pay_promise'));
+    assert.equal(coin(paid,'rell'),5);
+    assert.equal(coin(paid,'etta'),1);
+    assert.equal(coin(paid,'dry_seal_pledge'),0);
+    assert.equal(tickets(paid,'mina'),0);
+    assert.equal(tickets(paid,'neri'),1);
+    assert.equal(liability(paid).length,0);
+    assert.equal(run.act(paid,'pay_promise'),paid);
+});
+
+test('existing saves without a dispatch ticket keep the original dry and wet choices', () => {
+    const old = serializeEngineWorld(start());
+    delete old.world.holders.mina.quantities['stock:canal_dispatch_ticket'];
+    const restored = run.restore(old);
+    assert.equal(quote(restored,'use_mina_ticket'),undefined);
+    assert.ok(quote(restored,'copy'));
+    assert.ok(quote(restored,'handover'));
+    const done = play(restored,'copy','signal','close');
+    assert.equal(coin(done,'rell'),6);
+    assert.equal(item(done,'etta_medicine'),'etta');
+});
