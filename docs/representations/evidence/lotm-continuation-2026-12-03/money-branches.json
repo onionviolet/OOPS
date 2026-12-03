@@ -139,7 +139,13 @@
         "after": 1078.5,
         "lateCycles": 1
       },
-      "earnedWage": null
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 1078.5,
+        "lateRentCycles": 1,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 0
+      }
     },
     {
       "segment": "KJ3BE",
@@ -222,7 +228,13 @@
       "pageErrors": 0,
       "origin": null,
       "rent": null,
-      "earnedWage": null
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 1078.5,
+        "lateRentCycles": 1,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 0
+      }
     },
     {
       "segment": "KJ3BF",
@@ -339,7 +351,13 @@
       "pageErrors": 0,
       "origin": null,
       "rent": null,
-      "earnedWage": null
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 69.5,
+        "lateRentCycles": 1,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 0
+      }
     },
     {
       "segment": "KJ3BG",
@@ -500,7 +518,184 @@
       "pageErrors": 0,
       "origin": null,
       "rent": null,
-      "earnedWage": null
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 69.5,
+        "lateRentCycles": 1,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 0
+      }
+    },
+    {
+      "segment": "KJ3BH",
+      "source": "official English v1 ch158 P001\u2013ch163 P082",
+      "entrySha256": "425ed1e9b1891e1f140d57f59b60ea765c8aa82ff348ed80b800af6cfc8625e5",
+      "terminalSha256": "2a702be86d84403a13b3531968f1f28851baab3effddccd8ff20176b3c55b7c4",
+      "reviewSha256": "035561fde835ccbf25622660f3b4f5a358dc9e5a20a48a974528367de33ee69e",
+      "terminalClock": 91287,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bh.exchange-the-formula",
+          "clock": 88747
+        },
+        {
+          "id": "book.lotm.kj3bh.settle-the-payment",
+          "clock": 88753
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-the-acting-claim",
+          "clock": 88758
+        },
+        {
+          "id": "book.lotm.kj3bh.read-the-diary-page",
+          "clock": 88764
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-about-qilangos",
+          "clock": 88772
+        },
+        {
+          "id": "book.lotm.kj3bh.weigh-your-help",
+          "clock": 88778
+        },
+        {
+          "id": "book.lotm.kj3bh.close-the-gathering",
+          "clock": 88781
+        },
+        {
+          "id": "book.lotm.kj3bh.buy-charm-supplies",
+          "clock": 88856
+        },
+        {
+          "id": "book.lotm.kj3bh.evening-and-sleep",
+          "clock": 89276
+        },
+        {
+          "id": "book.lotm.kj3bh.settle-into-the-break-room",
+          "clock": 89780
+        },
+        {
+          "id": "book.lotm.kj3bh.play-cards",
+          "clock": 89840
+        },
+        {
+          "id": "book.lotm.kj3bh.volunteer-for-morse-town",
+          "clock": 89850
+        },
+        {
+          "id": "book.lotm.kj3bh.take-the-artifact",
+          "clock": 89870
+        },
+        {
+          "id": "book.lotm.kj3bh.ride-to-morse-town",
+          "clock": 90055
+        },
+        {
+          "id": "book.lotm.kj3bh.meet-siur",
+          "clock": 90070
+        },
+        {
+          "id": "book.lotm.kj3bh.lunch-and-order",
+          "clock": 90090
+        },
+        {
+          "id": "book.lotm.kj3bh.noah-house-and-the-rite",
+          "clock": 90115
+        },
+        {
+          "id": "book.lotm.kj3bh.divine-the-cause",
+          "clock": 90125
+        },
+        {
+          "id": "book.lotm.kj3bh.clear-the-other-two",
+          "clock": 90145
+        },
+        {
+          "id": "book.lotm.kj3bh.agree-the-shifts",
+          "clock": 90150
+        },
+        {
+          "id": "book.lotm.kj3bh.wait-in-the-cathedral",
+          "clock": 90170
+        },
+        {
+          "id": "book.lotm.kj3bh.begin-the-ritual",
+          "clock": 90182
+        },
+        {
+          "id": "book.lotm.kj3bh.finish-the-charms",
+          "clock": 90190
+        },
+        {
+          "id": "book.lotm.kj3bh.hand-over-the-emblem",
+          "clock": 90200
+        },
+        {
+          "id": "book.lotm.kj3bh.finish-shifts-and-ride-back",
+          "clock": 90440
+        },
+        {
+          "id": "book.lotm.kj3bh.meet-bella",
+          "clock": 90465
+        },
+        {
+          "id": "book.lotm.kj3bh.dinner-and-sleep",
+          "clock": 91005
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-about-neil",
+          "clock": 91230
+        },
+        {
+          "id": "book.lotm.kj3bh.divine-neils-situation",
+          "clock": 91236
+        },
+        {
+          "id": "book.lotm.kj3bh.tell-dunn-and-suggest-0611",
+          "clock": 91244
+        },
+        {
+          "id": "book.lotm.kj3bh.call-royale-and-gear-up",
+          "clock": 91256
+        },
+        {
+          "id": "book.lotm.kj3bh.ride-to-neils-house",
+          "clock": 91281
+        },
+        {
+          "id": "book.lotm.kj3bh.ring-the-bell",
+          "clock": 91287
+        }
+      ],
+      "next": null,
+      "waits": [
+        {
+          "from": 89276,
+          "target": 89760,
+          "visibleMinutes": 5,
+          "testTickMinutes": 479
+        },
+        {
+          "from": 91005,
+          "target": 91215,
+          "visibleMinutes": 5,
+          "testTickMinutes": 205
+        }
+      ],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": null,
+      "rent": null,
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 69.5,
+        "lateRentCycles": 1,
+        "missedRentCycles": 1,
+        "paidWageWeeks": 0,
+        "charmCount": 2,
+        "lastNativePlace": "lotm.place.cast-0192f5ddb44e61a719b3"
+      }
     }
   ],
   "paidRentWage": [
@@ -623,6 +818,12 @@
           "id": "book.lotm.kj3bf.go-to-henry",
           "clock": 81598
         }
+      },
+      "ending": {
+        "pursePence": 135.5,
+        "lateRentCycles": 0,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 1
       }
     },
     {
@@ -753,7 +954,222 @@
       "pageErrors": 0,
       "origin": null,
       "rent": null,
-      "earnedWage": null
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 135.5,
+        "lateRentCycles": 0,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 1
+      }
+    },
+    {
+      "segment": "KJ3BH",
+      "source": "official English v1 ch158 P001\u2013ch163 P082",
+      "entrySha256": "d6ac92f679fd167596c0f9eb3188fedab494fbdaf95a9df16f2314e33c8b6b57",
+      "terminalSha256": "f95077960f4a5366f47b8706db9e2f557fa66fb5ed16c01d9b5dc60d4a2dfd8b",
+      "reviewSha256": "035561fde835ccbf25622660f3b4f5a358dc9e5a20a48a974528367de33ee69e",
+      "terminalClock": 98211,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bh.exchange-the-formula",
+          "clock": 96365
+        },
+        {
+          "id": "book.lotm.kj3bh.settle-the-payment",
+          "clock": 96371
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-the-acting-claim",
+          "clock": 96376
+        },
+        {
+          "id": "book.lotm.kj3bh.read-the-diary-page",
+          "clock": 96382
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-about-qilangos",
+          "clock": 96390
+        },
+        {
+          "id": "book.lotm.kj3bh.weigh-your-help",
+          "clock": 96396
+        },
+        {
+          "id": "book.lotm.kj3bh.close-the-gathering",
+          "clock": 96399
+        },
+        {
+          "id": "book.lotm.kj3bh.buy-charm-supplies",
+          "clock": 96474
+        },
+        {
+          "id": "book.lotm.kj3bh.evening-and-sleep",
+          "clock": 96894
+        },
+        {
+          "id": "book.lotm.kj3bh.settle-into-the-break-room",
+          "clock": 96914
+        },
+        {
+          "id": "book.lotm.kj3bh.play-cards",
+          "clock": 96974
+        },
+        {
+          "id": "book.lotm.kj3bh.volunteer-for-morse-town",
+          "clock": 96984
+        },
+        {
+          "id": "book.lotm.kj3bh.take-the-artifact",
+          "clock": 97004
+        },
+        {
+          "id": "book.lotm.kj3bh.ride-to-morse-town",
+          "clock": 97189
+        },
+        {
+          "id": "book.lotm.kj3bh.meet-siur",
+          "clock": 97204
+        },
+        {
+          "id": "book.lotm.kj3bh.lunch-and-order",
+          "clock": 97224
+        },
+        {
+          "id": "book.lotm.kj3bh.noah-house-and-the-rite",
+          "clock": 97249
+        },
+        {
+          "id": "book.lotm.kj3bh.divine-the-cause",
+          "clock": 97259
+        },
+        {
+          "id": "book.lotm.kj3bh.clear-the-other-two",
+          "clock": 97279
+        },
+        {
+          "id": "book.lotm.kj3bh.agree-the-shifts",
+          "clock": 97284
+        },
+        {
+          "id": "book.lotm.kj3bh.wait-in-the-cathedral",
+          "clock": 97304
+        },
+        {
+          "id": "book.lotm.kj3bh.begin-the-ritual",
+          "clock": 97316
+        },
+        {
+          "id": "book.lotm.kj3bh.finish-the-charms",
+          "clock": 97324
+        },
+        {
+          "id": "book.lotm.kj3bh.hand-over-the-emblem",
+          "clock": 97334
+        },
+        {
+          "id": "book.lotm.kj3bh.finish-shifts-and-ride-back",
+          "clock": 97574
+        },
+        {
+          "id": "book.lotm.kj3bh.meet-bella",
+          "clock": 97599
+        },
+        {
+          "id": "book.lotm.kj3bh.dinner-and-sleep",
+          "clock": 98139
+        },
+        {
+          "id": "book.lotm.kj3bh.hear-about-neil",
+          "clock": 98154
+        },
+        {
+          "id": "book.lotm.kj3bh.divine-neils-situation",
+          "clock": 98160
+        },
+        {
+          "id": "book.lotm.kj3bh.tell-dunn-and-suggest-0611",
+          "clock": 98168
+        },
+        {
+          "id": "book.lotm.kj3bh.call-royale-and-gear-up",
+          "clock": 98180
+        },
+        {
+          "id": "book.lotm.kj3bh.ride-to-neils-house",
+          "clock": 98205
+        },
+        {
+          "id": "book.lotm.kj3bh.ring-the-bell",
+          "clock": 98211
+        }
+      ],
+      "next": null,
+      "waits": [],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": null,
+      "rent": null,
+      "earnedWage": null,
+      "ending": {
+        "pursePence": 135.5,
+        "lateRentCycles": 0,
+        "missedRentCycles": 0,
+        "paidWageWeeks": 1,
+        "charmCount": 2,
+        "lastNativePlace": "lotm.place.cast-0192f5ddb44e61a719b3"
+      }
     }
-  ]
+  ],
+  "terminalFreshOriginChecks": {
+    "lateRent": {
+      "branch": "late-rent",
+      "terminalSha256": "2a702be86d84403a13b3531968f1f28851baab3effddccd8ff20176b3c55b7c4",
+      "literalFileTransferOnFreshOrigin": true,
+      "saveReload": true,
+      "nextCommand": null,
+      "facts": {
+        "clock": 91287,
+        "place": "lotm.place.cast-0192f5ddb44e61a719b3",
+        "bodyPlace": "lotm.place.cast-0192f5ddb44e61a719b3",
+        "pursePence": 69.5,
+        "late": 1,
+        "missed": 1,
+        "paidWeeks": 0,
+        "charmCount": 2,
+        "bell": 1,
+        "next": null
+      }
+    },
+    "paidRentWage": {
+      "branch": "salary-chain",
+      "terminalSha256": "f95077960f4a5366f47b8706db9e2f557fa66fb5ed16c01d9b5dc60d4a2dfd8b",
+      "literalFileTransferOnFreshOrigin": true,
+      "saveReload": true,
+      "nextCommand": null,
+      "facts": {
+        "clock": 98211,
+        "place": "lotm.place.cast-0192f5ddb44e61a719b3",
+        "bodyPlace": "lotm.place.cast-0192f5ddb44e61a719b3",
+        "pursePence": 135.5,
+        "late": 0,
+        "missed": 0,
+        "paidWeeks": 1,
+        "charmCount": 2,
+        "bell": 1,
+        "next": null
+      }
+    }
+  },
+  "sourceGate": {
+    "chapter": 164,
+    "locator": "official English v1 P001\u2013P067",
+    "status": "source-qualified proposal",
+    "mountedBiCommands": 0,
+    "ownerRules": [
+      "AS-F6",
+      "AS-R1"
+    ],
+    "firstMajorArcTargetChapter": 213
+  }
 }
