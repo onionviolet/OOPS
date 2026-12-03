@@ -1,10 +1,10 @@
 # Rebuilding Klein’s earned continuation
 
-Klein’s current desktop replay reaches **official English volume 1 chapter 145 P058** on the rebuilt candidate from `4b76591f0`. The earned BE save opens BF. [Playable receipt and hashes](proof.json).
+Both earned desktop routes reach **official English volume 1 chapter 163 P082** on the rebuilt candidate from `4b76591f0`. They use the same original BA input and independently carry the later story through their funding decisions. [Common receipts](proof.json). [Branch receipts and hashes](money-branches.json).
 
 The November 25 evidence recorded a Windows BC checkpoint that was unavailable in this Mac workspace. This replay starts from the original historical BA save at clock 79256, then plays BB through BE on the same candidate. Every segment consumes the exact save earned by the preceding segment. The record labels the original BA input as historical. [November 25 evidence](../../../research/LOTM_EARNED_FRONTIER_AUDIT_2026-11-25.md#final-build-cross-build-continuation-gate).
 
-| Browser-verified leg at 1920×1080 | Official endpoint | Native actions | Exit clock |
+| Browser-verified common and initial full-rent leg at 1920×1080 | Official endpoint | Native actions | Exit clock |
 | --- | --- | ---: | ---: |
 | BB from the immutable BA save | v1 ch135 P074 | 21 | 79983 |
 | BC from the newly earned BB save | v1 ch138 P045 | 12 | 80027 |
@@ -36,5 +36,18 @@ Both alternatives start from the same saved BD action at clock 80394, before the
 ## BG on both earned routes
 
 Both branches completed the 28 BG actions through official v1 ch157 P073, with literal file transfer. The late-rent route reached clock 88741 with 69.5 pence. The full-rent wage route reached its later clock 96359 with 135.5 pence. Each saved ending opens BH. [Branch clocks and save identities](money-branches.json).
+
+## BH doorstep
+
+Each route played the 33 BH actions through the same doorbell action at official v1 ch163 P082. The 116 selected BD–BH actions were checked on each route, including the shared earned prefix. The terminal Save, reload and fresh-origin file-transfer checks kept both charms, the completed doorbell action and the exact wage and rent state. The story panel had no next command on either restored profile.
+
+| Earned route | Actual final clock | Purse | Rent and wage state |
+| --- | ---: | ---: | --- |
+| Pay a week late, retaining the historical story dates | 91287 | 69.5 pence | One late cycle, one missed cycle, no wages drawn |
+| Pay rent in full, then earn the first weekly wage | 98211 | 135.5 pence | No late or missed cycles, one week’s wages drawn |
+
+## BI status
+
+BI is a source-qualified proposal. AS-F6 calls for qualifying the scene after ch163 P082 before commissioning a new episode. AS-R1 places playable BH recovery before commissioning that successor. The mounted cast has no BI actions. The standing first-major-arc target remains ch213. [Campaign owner’s review stop](../../../gm/dispatch/refinement-audits-2026-10-31/LOTM_KLEIN_FULL_JOURNEY_PLAN.md#recommended-next-playable-stop-and-advancement-criteria).
 
 The local replay adapters, progress receipts and raw checkpoints stay in the ignored candidate worktree under `.local/klein-bc-bh`. They copy the existing private review and drivers, check the preceding save’s hash, and exercise the visible action rows. The current source-qualified post-BH window has its own [chapter 164 note](../../../research/LOTM_KJ3BI_SOURCE_WINDOW_2026-12-03.md).
