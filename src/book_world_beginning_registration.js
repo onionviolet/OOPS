@@ -133,6 +133,7 @@ import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regre
 import {riverwardHall,registerRiverwardAuthority} from './world_packs/riverward_hall.js';
 import {regressorReturnLife} from './world_packs/book_regressor_return.js';
 import {wanderingInnDoor} from './world_packs/book_wandering_inn_door.js';
+import {registerWanderingInnPreservation} from './world_packs/book_wandering_inn_preservation.js';
 import {wishSteak} from './world_packs/book_wish_steak.js';
 import {revivalHunter} from './world_packs/book_revival_hunter.js';
 
@@ -205,6 +206,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId:inn.id,label:'The Wandering Inn · Erin Solstice',
         arrival:'Try the door between the inn outside Liscor and Octavia’s shop in Celum before supper.',
         means:'An enchanted door with a little mana left, and mages waiting on the inn side.'});
+    await registerWanderingInnPreservation(register, choices);
     const worm = await register(wormLeadLife);
     await registerWormLeadBus(register, worm);
     choices.register({packId: worm.id, label: 'Worm · Taylor Hebert',
