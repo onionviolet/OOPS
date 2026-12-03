@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "lastWinterExportSha256": "36149384c569701961fc199892db744dcb985b4b562503befc32da76ef116bcb",
+  "currentRootExportSha256": "f09db62c671e044b4b6072c80ad775e8e160c16ac177fb59043ca1c8719190b9",
+  "settledExportSha256": "af4404fc42608ae40c81fae66141f81ae91225714ac1d6a4639438972f65ecdc",
+  "checkpoint": {
+    "entered": "book.rt.regression.forest",
+    "returned": "book.rt.regression.forest",
+    "bodyRestoredToOpening": true,
+    "newLifetimePin": true,
+    "treeRestored": true,
+    "deathAndReturnRecorded": true,
+    "oldReserve": 2,
+    "returnedReserve": 0
+  },
+  "observation": {
+    "lessonCause": "simulation:4",
+    "earlierBasis": "instruction",
+    "returnedBasis": "recollection",
+    "teacherRetained": true,
+    "reconditionsBody": true,
+    "completedEarlier": true,
+    "completedAfterReturn": true,
+    "returnCount": 1
+  },
+  "pageErrors": 0,
+  "bundleSha256": "8344c800eb25c884428700d645ef7cf5e48f6a309fd35e79b8f002b991574040"
+}
