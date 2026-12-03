@@ -1,0 +1,69 @@
+{
+  "bundleSha256": "9afb027023f9d0b611202826018efa606b1c1691e4243e639ce50b2250bacfe2",
+  "route": "Fresh Village → Capability runs → Ryan Romano · Firenze, 2018",
+  "source": "Held English, chapter 50, rr:36735:630893:p0029–p0062 and p0123–p0129",
+  "previousCheckpoint": 0,
+  "cancelledAt": 722,
+  "fatalAt": 726,
+  "returnedAt": 724,
+  "settledAt": 726,
+  "returned": {
+    "ryanAlive": true,
+    "alchemoAlive": true,
+    "alchemoRememberedStableReadings": true,
+    "alchemoRememberedBreach": false,
+    "powerLive": true,
+    "hatchClosed": true,
+    "alarmQuiet": true,
+    "probeInChamber": true,
+    "ryanRememberedBreach": true
+  },
+  "siblingLifePreserved": true,
+  "transitions": [
+    {
+      "name": "armed-before-pulse",
+      "fileSha256": "46797e4164bab57bf920e5ff081f00689cd3aeb74a9b8e1d79caccf857243fe9",
+      "checkpoint": "Before the trial",
+      "worldClock": 721,
+      "pointClock": 0,
+      "reloaded": true,
+      "literalFreshOriginImport": true
+    },
+    {
+      "name": "fatal-before-return",
+      "fileSha256": "f8c00e05458f79db9cfea662fe9964b6eb676946fe50f7a2ad9010f2906a79e7",
+      "checkpoint": "Inside the live trial",
+      "worldClock": 726,
+      "pointClock": 724,
+      "reloaded": true,
+      "literalFreshOriginImport": true
+    },
+    {
+      "name": "settled-shutdown",
+      "fileSha256": "3166f20c87b51f6c7de11687217f4e2753fe5a705b965b3ada898d2466e207c3",
+      "checkpoint": "Inside the live trial",
+      "worldClock": 726,
+      "pointClock": 724,
+      "reloaded": true,
+      "literalFreshOriginImport": true
+    }
+  ],
+  "sizes": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 21
+    }
+  ],
+  "errors": []
+}
