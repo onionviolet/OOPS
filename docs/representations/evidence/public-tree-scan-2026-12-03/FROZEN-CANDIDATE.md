@@ -1,0 +1,15 @@
+# M4 source-text check on the frozen candidate
+
+The scan checked the changed text in candidate `57924d9aa244b4eb52d558a56f4c4ce0ba97c6bd`, Git tree `366b7596a391fafdb642b68c89e51133ee34c33f`, against [the earlier full-tree scan](README.md). It found **zero exact normalized matches of 20 consecutive tokens or more** in the changed text. Each of the same 1,597 readable EPUBs matched its recorded SHA-256 before comparison. The scanner compared 180 text units with 158,318 EPUB member streams containing 390,415,579 normalized tokens.
+
+| Tree coverage since `59adf03a9` | Files or units |
+| --- | ---: |
+| Added paths | 88 |
+| Modified paths | 88 |
+| Changed normalized text units | 180 |
+| Excluded image, media or font paths | 28 |
+| Other omissions | 0 |
+
+The six remaining paths with earlier matches are byte-identical to the baseline and fetched remote tree. The earlier receipt identifies these as numbers, catalogue or navigation material, and canonical titles. The substantive overlaps addressed in the remediation had no matches in the frozen changed text.
+
+The cutoff and extraction rules match the baseline. Image text, unreadable archives, sources outside the held EPUB corpus, untracked content, and commits outside this comparison remain outside the result. The checked Git ref is pinned. Later changes need their own comparison before carrying this result forward. The local machine result is `.local/public-tree-scan/combined-57924d9a/result.json`.
