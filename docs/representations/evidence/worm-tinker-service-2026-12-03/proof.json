@@ -1,0 +1,287 @@
+{
+  "bundleSha256": "7464cc5cef1d8d848f24a71500773283e1f40f4d4888578f5ae19e581e8f84eb",
+  "route": "Fresh Village → Beginning → Worm · Harbor linen press",
+  "source": "Held Worm W229 p391–392 and W190 p43–51, both character statements; depot case authored.",
+  "device": "book.worm.tinker_service.harbor_press",
+  "toolCase": "book.worm.tinker_service.inez_case",
+  "sizes": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "size": 21
+    }
+  ],
+  "transfers": [
+    {
+      "name": "outage-with-dispatch-in-progress",
+      "clock": 11,
+      "fileSha256": "2b5883aeaa0e33384328746248413a8ab0d1659815f46b45f26a4a06628b2185",
+      "literalFreshOrigin": true
+    },
+    {
+      "name": "recovered-dispatch-paid-once",
+      "clock": 23,
+      "fileSha256": "9fa44aedb731ea5f250a91dfa854bce278de5e9f34900097b4e2e51014a10218",
+      "literalFreshOrigin": true
+    }
+  ],
+  "pageErrors": [],
+  "beginning": {
+    "clock": 0,
+    "pack": "book.worm.tinker_service",
+    "cleared": false,
+    "outage": false,
+    "housing": 1,
+    "service": 2,
+    "linen": 3,
+    "press": 0,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 0,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "The press has yet to be commissioned. The allotted housing is in your custody.",
+      "Inez’s blue case is at the Harbor bench.",
+      null
+    ],
+    "completed": {},
+    "jobs": [],
+    "events": []
+  },
+  "readyStock": {
+    "clock": 8,
+    "pack": "book.worm.tinker_service",
+    "cleared": true,
+    "outage": false,
+    "housing": 0,
+    "service": 1,
+    "linen": 2,
+    "press": 1,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "Inez has checked the same press. It is cleared for the dispatch load.",
+      "Inez’s blue case is at the Harbor bench.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "uninterrupted": {
+    "clock": 13,
+    "pack": "book.worm.tinker_service",
+    "cleared": true,
+    "outage": false,
+    "housing": 0,
+    "service": 1,
+    "linen": 1,
+    "press": 1,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 2,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "Inez has checked the same press. It is cleared for the dispatch load.",
+      "Inez’s blue case is at the Harbor bench.",
+      "Ada checks in the finished dispatch carrier. The depot has two packed linen carriers."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.dispatch": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "lent": {
+    "clock": 8,
+    "pack": "book.worm.tinker_service",
+    "cleared": true,
+    "outage": false,
+    "housing": 0,
+    "service": 1,
+    "linen": 2,
+    "press": 1,
+    "caseInez": 0,
+    "caseNoor": 1,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.north_depot",
+    "notes": [
+      "Inez has checked the same press. It is cleared for the dispatch load.",
+      "Noor took Inez’s blue case to the North depot. The Harbor press has three minutes of clearance left.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "mid": {
+    "clock": 11,
+    "pack": "book.worm.tinker_service",
+    "cleared": false,
+    "outage": true,
+    "housing": 0,
+    "service": 1,
+    "linen": 1,
+    "press": 1,
+    "caseInez": 0,
+    "caseNoor": 1,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.north_depot",
+    "notes": [
+      "The press’s temporary clearance has ended. The original press is still at the bench. Inez needs her blue case back to service it.",
+      "Noor took Inez’s blue case to the North depot. The Harbor press has three minutes of clearance left.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1
+    },
+    "jobs": [
+      {
+        "id": "book.worm.tinker_service.dispatch",
+        "due": 13
+      }
+    ],
+    "events": []
+  },
+  "interrupted": {
+    "clock": 13,
+    "pack": "book.worm.tinker_service",
+    "cleared": false,
+    "outage": true,
+    "housing": 0,
+    "service": 1,
+    "linen": 2,
+    "press": 1,
+    "caseInez": 0,
+    "caseNoor": 1,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.north_depot",
+    "notes": [
+      "The press’s temporary clearance has ended. The original press is still at the bench. Inez needs her blue case back to service it.",
+      "Noor took Inez’s blue case to the North depot. The Harbor press has three minutes of clearance left.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "returned": {
+    "clock": 16,
+    "pack": "book.worm.tinker_service",
+    "cleared": false,
+    "outage": true,
+    "housing": 0,
+    "service": 1,
+    "linen": 2,
+    "press": 1,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "The press’s temporary clearance has ended. The original press is still at the bench. Inez needs her blue case back to service it.",
+      "Noor returned Inez’s exact blue case. Inez can now service the original press.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1,
+      "book.worm.tinker_service.recall_case": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "serviced": {
+    "clock": 18,
+    "pack": "book.worm.tinker_service",
+    "cleared": true,
+    "outage": true,
+    "housing": 0,
+    "service": 0,
+    "linen": 2,
+    "press": 1,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 1,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "Inez has cleared the original Harbor press again. The dispatch load can run.",
+      "Noor returned Inez’s exact blue case. Inez can now service the original press.",
+      "Ada checks in the trial carrier. One bundle has reached dispatch."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1,
+      "book.worm.tinker_service.recall_case": 1,
+      "book.worm.tinker_service.restore": 1
+    },
+    "jobs": [],
+    "events": []
+  },
+  "recovered": {
+    "clock": 23,
+    "pack": "book.worm.tinker_service",
+    "cleared": true,
+    "outage": true,
+    "housing": 0,
+    "service": 0,
+    "linen": 1,
+    "press": 1,
+    "caseInez": 1,
+    "caseNoor": 0,
+    "ada": 2,
+    "noorAt": "book.worm.tinker_service.harbor_depot",
+    "notes": [
+      "Inez has cleared the original Harbor press again. The dispatch load can run.",
+      "Noor returned Inez’s exact blue case. Inez can now service the original press.",
+      "Ada checks in the finished dispatch carrier. The depot has two packed linen carriers."
+    ],
+    "completed": {
+      "book.worm.tinker_service.commission": 1,
+      "book.worm.tinker_service.trial": 1,
+      "book.worm.tinker_service.routine": 1,
+      "book.worm.tinker_service.lend_case": 1,
+      "book.worm.tinker_service.recall_case": 1,
+      "book.worm.tinker_service.restore": 1,
+      "book.worm.tinker_service.dispatch": 1
+    },
+    "jobs": [],
+    "events": []
+  }
+}
