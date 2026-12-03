@@ -12,11 +12,13 @@ const RELL = 'rell', MINA = 'mina', NERI = 'neri', ETTA = 'etta', IVO = 'ivo';
 const SEAL = 'blue_ferry_seal', LANTERN = 'rell_copper_lantern', PARCEL = 'etta_medicine', CHARTER = 'dry_seal_pledge';
 const LEDGER = 'canal.pledge', POWERS = 'canal.powers', CONTROL = 'mina.relay';
 const HANDLE = 'canal.handwheel', DESTINATION = 'canal.destination', BREACH = 'canal.seal_crossing';
+const PROMISE = 'canal.dispatch_promise', TICKET = 'stock:canal_dispatch_ticket';
 const SPARK = 'canal.signal_flame', COINS = 'stock:canal_coin', BOND = 4, FORFEIT = 2, CONTROL_MINUTES = 14, COPY_MINUTES = 6;
 const OWNER = 'canal_owner', HOLDER = 'canal_holder', WET_MARK = 'canal_crossed_wet', CODE = 'canal_instruction';
+const PROMISED = 'canal_promised_dispatch_coin';
 const castRegistry = {simulation: {powers: new Map([[SPARK, {label:'Signal flame'}]])}};
 const config = {packs: ['a.mind', KNOWLEDGE_PACK], shared: {quantities: [WORLD_QUANTITIES.stock],
-    properties: [{id: OWNER, type: 'label'}, {id: HOLDER, type: 'label'}, {id: WET_MARK, type: 'flag'}, {id: CODE, type: 'label'}]}};
+    properties: [{id: OWNER, type: 'label'}, {id: HOLDER, type: 'label'}, {id: WET_MARK, type: 'flag'}, {id: PROMISED, type: 'flag'}, {id: CODE, type: 'label'}]}};
 const body = (id, place, extra = {}) => ({id, kind:'body', place, ...extra,
     properties: {mind_awake:true, mind_memory:[], [OWNER]:id}});
 const thing = (id, place, owner, holder = owner) => ({id, kind:'thing', place, properties: {[OWNER]:owner, [HOLDER]:holder}});
@@ -31,11 +33,14 @@ const current = e => property(e,MINA,'mind_controller') === RELL ? MINA : RELL;
 const row = (e,id) => held(e,id).state[POWERS]?.[SPARK];
 const coin = (e,id) => held(e,id).quantities[COINS] ?? 0;
 const known = (e,id,key) => recordsOf(e.world,id)[key];
-const debt = e => readObligations(ledger(e).debts, {debtor:RELL, creditor:ETTA, kind:'coin'})[0];
+const owed = (e,key) => readObligations(ledger(e).debts,{debtor:RELL,creditor:ETTA,kind:'coin'}).find(row=>row.id===key);
+const debt = e => owed(e,BREACH);
+const promise = e => owed(e,PROMISE);
+const ticket = (e,id) => held(e,id).quantities[TICKET] ?? 0;
 const set = (holder, property, value) => ({op:'property', holder, property, value});
 const store = (holder, pack, value) => ({op:'state', holder, pack, value});
 const move = (holder, to) => ({op:'move', holder, to});
-const delta = (holder, amount) => ({op:'add', holder, quantity:COINS, amount});
+const delta = (holder, amount, quantity=COINS) => ({op:'add', holder, quantity, amount});
 const transferCoins = (from, to, amount) => amount ? [delta(from,-amount),delta(to,amount)] : [];
 const hand = (item, holder, place) => [set(item,HOLDER,holder),move(item,place)];
 const apply = (e, action, ops) => applyEngineOps(e,ops,'canal_continuity:' + action);
@@ -68,8 +73,8 @@ function advance(e, minutes = 1) {
 function create() {
     const e = createEngineWorld({...config, holders:[
         ...[OFFICE,WET,LANDING,AWAY].map(id => ({id,kind:'place'})),
-        body(RELL,OFFICE,{quantities:{[COINS]:6}}), body(MINA,OFFICE),
-        body(NERI,OFFICE,{state:{[POWERS]:{[SPARK]:{revision:1,owned:true,mastery:1,fragments:[],executions:0}}}}),
+        body(RELL,OFFICE,{quantities:{[COINS]:6}}), body(MINA,OFFICE,{quantities:{[TICKET]:1}}),
+        body(NERI,OFFICE,{quantities:{[TICKET]:0},state:{[POWERS]:{[SPARK]:{revision:1,owned:true,mastery:1,fragments:[],executions:0}}}}),
         body(ETTA,LANDING,{quantities:{[COINS]:0}}), body(IVO,AWAY),
         thing(SEAL,OFFICE,ETTA,NERI), thing(LANTERN,OFFICE,RELL), thing(PARCEL,OFFICE,ETTA,NERI),
         {id:CHARTER,kind:'thing',place:OFFICE,properties:{[WET_MARK]:false,[CODE]:'Lower the handwheel before lifting the catch'},
@@ -89,17 +94,21 @@ const permit = e => ledger(e).status === 'signed' && present(e,NERI) && !present
     ledger(e).deputy === NERI && ledger(e).beneficiary === ETTA;
 
 function actions(e) {
-    const p = ledger(e), power = row(e,MINA);
+    const p = ledger(e), power = row(e,MINA), promised = promise(e);
+    const payment = promised && !active(e) ? [option('pay_promise','Pay Etta the promised coin',
+        'Pay one coin from your own purse. Mina’s spent ticket stays with the dispatch desk.',
+        coin(e,RELL) < promised.amount ? 'You need one coin in your own purse.' : undefined)] : [];
     if(p.status === 'offered') return [option('sign','Sign the dry-seal pledge',
         'Keep Etta’s blue seal out of the wet gate. Put four coins in escrow. If Neri witnesses a crossing, return the exact seal and pay Etta two coins from the bond.')];
-    if(p.status !== 'signed') return [];
+    if(p.status !== 'signed') return payment;
     if(debt(e)) return [
         ...(active(e) ? [option('return','Return control to Mina','Your body and the pledge are still at the office.')] : []),
         ...(permit(e) && known(e,NERI,BREACH) && where(e,SEAL) === OFFICE
             ? [option('settle','Have Neri settle Etta’s claim','Return the same blue seal, pay Etta two coins from escrow and take back the remaining two.')] : []),
     ];
     if(delivered(e)) return [
-        option('close','Close the pledge','Return Etta’s exact seal and take back all four coins.'),
+        ...(promised && active(e) ? [option('return','Return control to Mina','Mina takes her hands back. The promise to Etta stays with you.')] : []),
+        ...payment, option('close','Close the pledge','Return Etta’s exact seal and take back all four coins.'),
     ];
     if(!active(e)) return [
         ...(!p.relayUsed && present(e,MINA) ? [option('relay','Accept Mina’s help',
@@ -107,6 +116,8 @@ function actions(e) {
         option('close','Call off the delivery','Return the seal and recover the bond. Etta’s medicine stays at the office.'),
     ];
     return [
+        ...(ticket(e,MINA) > 0 && present(e,MINA) && present(e,NERI) ? [option('use_mina_ticket','Use Mina’s dispatch ticket',
+            'Mina offers her one prepaid ticket. Redeem it to send Etta’s parcel and sign your own promise of one coin toward her next dispatch.')] : []),
         ...(!p.copied ? [option('copy','Copy Neri’s signal flame','Mina can carry the copy for six minutes. Neri keeps her own flame.')] : []),
         ...(power?.owned && borrowEnd(e) > clock(e)+1 && !p.grounded ? [option('ground','Test the grounding grille','Neri holds Mina’s copy shut for two minutes. The copy’s original expiry still runs.')] : []),
         ...(p.copied ? [option('signal','Send the medicine down the dry chute by signal','Flash Mina’s copy to open the dry chute.',
@@ -150,6 +161,23 @@ function close(e, breached) {
     {status:'closed',paid:amount,debts},[...hand(SEAL,ETTA,LANDING),
         ...transferCoins(CHARTER,ETTA,amount),...transferCoins(CHARTER,RELL,BOND-amount)]);
 }
+function spendMinaTicket(e) {
+    if(!active(e) || ticket(e,MINA) !== 1 || !present(e,MINA) || !present(e,NERI) || where(e,ETTA) !== LANDING) return e;
+    const witnessed = record(PROMISE,CHARTER,PROMISED,true,NERI,'observation',clock(e));
+    const promised = obligation({id:PROMISE,kind:'coin',debtor:RELL,creditor:ETTA,amount:1,
+        why:'Rell promised one coin for Etta’s next dispatch while directing Mina’s hands',source:MINA,since:clock(e)});
+    return say(e,'use_mina_ticket','With Mina’s leave, you redeem her ticket at Neri’s desk. Etta gets the parcel. You sign in your own name. Neri records your promise of one coin to Etta.',
+        {debts:writeObligation(ledger(e).debts,promised)},[
+            delta(MINA,-1,TICKET),delta(NERI,1,TICKET),...hand(PARCEL,ETTA,LANDING),
+            set(CHARTER,PROMISED,true),learn(NERI,NERI,OFFICE,witnessed),
+        ]);
+}
+function settlePromise(e) {
+    const promised = promise(e);
+    if(active(e) || !promised || !present(e,NERI) || !known(e,NERI,PROMISE) || coin(e,RELL)<promised.amount || where(e,ETTA)!==LANDING) return e;
+    return say(e,'pay_promise','You pay Etta one coin from your own purse. Neri marks your promise paid. Mina’s ticket remains spent.',
+        {debts:writeObligation(ledger(e).debts,{...promised,amount:0})},transferCoins(RELL,ETTA,promised.amount));
+}
 function act(e,id) {
     const action = actions(e).find(row => row.id === id);
     if(!action || action.reason) return e;
@@ -161,6 +189,8 @@ function act(e,id) {
         hand(PARCEL,ETTA,LANDING)));
     const next = id === 'return' ? advance(apply(e,'release_control',[control(e,true)])) : advance(e,id === 'crank' ? 4 : 1);
     switch(id) {
+    case 'use_mina_ticket': return spendMinaTicket(next);
+    case 'pay_promise': return settlePromise(next);
     case 'sign': return say(next,id,'Neri holds your four coins. Etta’s seal is now in your custody. Your copper lantern stays on your belt.',
         {status:'signed'},[...transferCoins(RELL,CHARTER,BOND),...hand(SEAL,RELL,OFFICE)]);
     case 'relay': return say(next,id,'Mina gives you control of her hands. Your own body sits beside the board, still carrying the copper lantern and Etta’s seal.',
@@ -210,6 +240,11 @@ function view(e) {
         ] : []),
         ...(known(e,NERI,BREACH) ? [['Witness','Neri saw the blue seal cross the wet gate']] : []),
         ...(outstanding ? [['Claim',`Rell owes Etta ${outstanding.amount} coins and must return her seal`]] : []),
+        ...(known(e,NERI,PROMISE) ? [
+            ['Mina’s hands',active(e) ? 'Directed by Rell with her leave' : 'Mina has control again'],
+            ['Dispatch ticket',`Mina holds ${ticket(e,MINA)} · Neri has redeemed ${ticket(e,NERI)}`],
+            ['Promise',promise(e) ? 'Neri recorded Rell’s promise to pay Etta one coin' : 'Rell paid Etta one coin'],
+        ] : []),
     ], result:p.result, actions:actions(e)};
 }
 
