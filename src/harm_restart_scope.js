@@ -138,6 +138,11 @@ export function scopedRestart(source,target,worldId,scopeKey=worldId) {
         // Cross-world observations and relationships belong to the continuing
         // record, even though the player's local LOTM facts rewind.
         for(const key of ['knowledge','relationships'])if(s[key])for(const actor of actors) {
+            // A local body created after the anchor has no owner in this run.
+            if(!s.people[actor]) {
+                delete s[key][actor];
+                continue;
+            }
             s[key][actor]=partition(live.simulation?.[key]?.[actor],a[key]?.[actor],
                 (id)=>key==='knowledge'?id.startsWith(prefix)&&!(bound&&keep(bound.knowledge,id)):actors.has(id));
             if(!Object.keys(s[key][actor]).length&&!Object.hasOwn(a[key]||{},actor)&&

@@ -3,6 +3,7 @@ import {quoteReset,resolveResetFields} from "./reset_rules.js";
 // event feed and the knowledge store already exist; this module only wires them for the Zorian start. No clock of its own: the run
 // clock is the expansion clock minus the run's start marker, read through the one calendar profile.
 import {MOL_START_ZORIAN} from './book_world_mol_starts.js';
+import {rememberMolPracticeReports} from './mol_late_practice.js';
 import {loopRule} from './harm_loops.js';
 import {WORLD_CALENDAR_PROFILES,WORLD_DAY_EVENTS} from './world_calendar_content.js';
 import {resolveWorldCalendar,dayEventsDue} from './world_calendar.js';
@@ -85,6 +86,7 @@ export function afterRunRestart(endedExpansion,nextExpansion,trigger='date'){
  for(const key of history.resets)delete d[key];
  d.runs=(carried.runs??1)+1;
  const foreknowledge=history.remembers?writeForeknowledge(endedExpansion,nextExpansion):[];
+ rememberMolPracticeReports(nextExpansion);
  reconcileForeknowledge(nextExpansion);
  return {foreknowledge};
 }

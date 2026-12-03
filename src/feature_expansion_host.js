@@ -5,7 +5,10 @@ import {projectAcceptedWorkLegibility,projectSimulationAftermath} from './action
 
 const text = v => typeof v === 'string' ? v : v?.known === false ? '' : v?.text || v?.reason || '';
 const itemName = key => {try {return JSON.parse(key).id || 'material';} catch {return 'material';}};
-const resourceNames={'book.paradise.coin':'district credits','book.paradise.belli':'belli','book.paradise.attention':'available attention','book.paradise.agenda':'available operation time','book.mol.crowns':'local crowns','book.mol.deviceFuel':'stored lamp charge','book.mol.personalMana':'personal mana','book.mol.attention':'available attention'};
+const resourceNames={'book.paradise.coin':'district credits','book.paradise.belli':'belli','book.paradise.attention':'available attention','book.paradise.agenda':'available operation time','book.mol.crowns':'local crowns','book.mol.deviceFuel':'stored lamp charge','book.mol.personalMana':'personal mana','book.mol.attention':'available attention',
+    'book.mol.practice.supply_allotment':'practice supply allotment',
+    'book.mol.practice.prepaid_booking':'prepaid room booking',
+    'book.mol.practice.mana_crystal':'packed mana crystal'};
 export function featureCostText(costs = []) {
     return costs.map(c => {
         if(c.type === 'transfer') return `${c.count} ${itemName(c.key)} handed over`;

@@ -10,7 +10,8 @@ export const MOL_START_ZORIAN='book.mol.zorian@1';
 export const MOL_BEGIN_ZORIAN='book.mol.begin_zorian';
 export const MOL_BEGIN_REHEARSAL='book.mol.begin_zorian_rehearsal';
 export const MOL_REHEARSAL_RESTARTS=1;
-export const isZorianEntry=id=>id===MOL_BEGIN_ZORIAN||id===MOL_BEGIN_REHEARSAL;
+export const MOL_BEGIN_LATE_PRACTICE='book.mol.begin_late_practice';
+export const isZorianEntry=id=>id===MOL_BEGIN_ZORIAN||id===MOL_BEGIN_REHEARSAL||id===MOL_BEGIN_LATE_PRACTICE;
 // The seat is the native `player` actor (the host's body, purse, inventory and passage owners all key on it;
 // the LOTM be-seat does the same). The resolver below is the single place a different seat id would enter.
 export const ZORIAN_SEAT_ACTOR='player';
