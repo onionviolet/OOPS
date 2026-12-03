@@ -1,0 +1,44 @@
+{
+  "bundle": "b9e799a5799d327f3a855f2a119be99fa70fc50ba3ae8edc9bcb72ef96fb835a",
+  "entry": "Fresh Village → Capability runs → Omniscient Reader · The weight of a Story",
+  "paidMemory": {
+    "payer": "brocade",
+    "reserveBefore": {
+      "energy:orv-memory-probability": 1,
+      "stock:orv-memory-coin-purse": 1
+    },
+    "reserveAfter": {
+      "energy:orv-memory-probability": 0,
+      "stock:orv-memory-coin-purse": 0
+    },
+    "dokjaDidNotPay": true,
+    "observer": "dokja",
+    "source": "brocade",
+    "whatWasSeen": "yoo-joonghyuk",
+    "hyunsungInformed": false
+  },
+  "earnedStory": {
+    "originalHolder": "tentacio",
+    "earnedBy": "dokja",
+    "activeScope": "nobles",
+    "retainedAfterExpiry": true,
+    "survivingNoblesAt": "factory"
+  },
+  "persisted": "Save, reload, Export and literal file Import after payment, during Story use and after forced termination",
+  "villageUnchanged": true,
+  "layouts": [
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 14,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 21,
+      "horizontalOverflow": false
+    }
+  ],
+  "pageErrors": []
+}
