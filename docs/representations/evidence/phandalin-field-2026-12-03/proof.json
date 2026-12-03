@@ -1,0 +1,16 @@
+{
+  "route": "Village → Phandalin work yard → field lesson → suppressed grounded crate → clear and dispel or let Levitate expire",
+  "bundleSha256": "1ab34105aa5bc4e99abd4d4796b38a537292784a9cf7f719dfcdad9c40e8b28a",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "savedSpellMinutes": 7,
+  "restoredOnReload": true,
+  "importedOnSiblingOrigin": true,
+  "raisedAfterClearingFeet": 10,
+  "thirdLevelDispelSpentOnce": true,
+  "expiredWhileSuppressed": true,
+  "concentrationEndedWhileSuppressed": true,
+  "errors": []
+}

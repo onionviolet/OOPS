@@ -171,3 +171,32 @@ test('the borrowed spellbook start copies Levitate before preparing it after a l
     assert.equal(view().levitation.slots,1);
     assert.equal(view().levitation.feet,10);
 });
+
+test('field practice preserves a suppressed spell’s clock and dispels only the exposed spell', () => {
+    domainRegistry.load({});
+    const click = type => run({type});
+    click('startField');
+    for (const action of ['prepareLevitate','screenedPosition','beginLevitate','resolveLevitate','nextSpellTurn','lowerCrate','coverCrate']) click(action);
+    domainRegistry.tick(3);
+    assert.equal(view().levitation.field.spellMinutes,7);
+    assert.match(cmd('quote')({type:'raiseCrate'}).reason,/inside the Antimagic Field/);
+    assert.match(cmd('quote')({type:'dispelCrate'}).reason,/cannot remove the field/);
+    const suppressed = reload();
+    click('clearCrate'); click('nextSpellTurn'); click('raiseCrate');
+    assert.equal(view().levitation.feet,10);
+    click('dispelCrate');
+    assert.equal(view().levitation.field.spellMinutes,null);
+    assert.equal(view().levitation.slots,1);
+    assert.equal(reload().dnd_phandalin.levitation.fieldLesson.dispelSpent,true);
+    domainRegistry.load(suppressed);
+    domainRegistry.tick(7); click('clearCrate');
+    assert.equal(view().levitation.field.spellMinutes,null);
+    assert.equal(view().levitation.field.dispelSpent,false);
+    domainRegistry.load(suppressed);
+    click('endLevitate'); click('clearCrate');
+    assert.equal(view().levitation.field.spellMinutes,null);
+    domainRegistry.load({});
+    click('start');
+    assert.equal(view().levitation.field,null);
+    assert.ok(!view().actions.some(x=>x.id==='coverCrate'));
+});
