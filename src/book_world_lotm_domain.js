@@ -4,7 +4,8 @@ import {tingenMishapRecords} from './lotm_amulet_protection.js';
 import {configureConstables} from './book_world_lotm_constables.js';
 import {remotePresenceFacts} from './place_remote_presence.js';
 import {tentIncidentFacts} from './lotm_tent_incident.js';
-import {castTentData} from './book_world_lotm_cast_host.js';
+import {castObjectCommands,castTentData} from './book_world_lotm_cast_host.js';
+import {normalizeKj3aaNotesEnvelope} from './lotm_kj3aa_notes.js';
 import {getPrivateLotmCast} from './book_world_lotm_cast_days.js';
 import {retainLenderStockJob} from './lotm_charm_lender_stock.js';
 import {normalizeResponseLoanEnvelope,retainResponseChoiceJobs} from './lotm_charm_response.js';
@@ -90,7 +91,12 @@ function restoreMissingCast(envelope){
  retainLenderStockJob(envelope.expansion,ports.registry);
  retainResponseChoiceJobs(envelope.expansion,ports.registry);
  normalizeResponseLoanEnvelope(envelope);
- if(castAvailable){ensureCastLocation(envelope.expansion.simulation?.people?.player?.location);for(const id of Object.keys(envelope.locations||{}))ensureCastLocation(id);return;}
+ if(castAvailable){
+  normalizeKj3aaNotesEnvelope(envelope,castObjectCommands);
+  ensureCastLocation(envelope.expansion.simulation?.people?.player?.location);
+  for(const id of Object.keys(envelope.locations||{}))ensureCastLocation(id);
+  return;
+ }
  for(const id of Object.keys(envelope.locations||{}))if(dormantCastPlace(id))place(id);
 }
 function workshopPanelView(selection) {
