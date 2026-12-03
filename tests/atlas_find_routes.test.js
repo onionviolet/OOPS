@@ -8,7 +8,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const publicReport=loadNativePlayEvidence(root);
 const routes=(report,q,world='')=>searchAtlas(buildFindIndex({playEvidence:report}),{q,type:'routes',world}).groups[0].rows;
 test('seven existing public route cards are searchable by action/name with exact direct routes and world filters',async()=>{
- const cards=NATIVE_EVIDENCE_CARDS.filter(c=>!['taylor-backpack-bus','alden-bedside-choice','ryan-wyvern-visit','fang-first-night'].includes(c.id));
+ const cards=NATIVE_EVIDENCE_CARDS.filter(c=>['farm-courtyard','su-xiao-recruitment','village-watch-relay','tingen-local','tingen-klein','starting-insight','loaded-dice'].includes(c.id));
  assert.equal(cards.length,7);const all=await publicReport,report={...all,entries:all.entries.filter(e=>cards.some(c=>c.id===e.id))};
  assert.equal(projectFindRoutes(report).length,7);
  for(const [q,id,world] of [['Klein Moretti','tingen-klein','lotm'],['Su Xiao','su-xiao-recruitment','paradise'],['Loaded Dice','loaded-dice','village'],['Edwin','tingen-local','lotm']]){
@@ -20,7 +20,7 @@ test('seven existing public route cards are searchable by action/name with exact
 });
 test('title overlay adds direct backpack and Alden routes while preserving documented scope',async()=>{
  if(NATIVE_EVIDENCE_CARDS.length===7)return; // primary without the separately owned title-card overlay
- const report=await publicReport;assert.equal(report.entries.length,11);
+ const report=await publicReport;
  const taylor=routes(report,'backpack','worm').find(r=>r.id==='taylor-backpack-bus');assert.ok(taylor);assert.equal(taylor.href,'#workbench/play-evidence/taylor-backpack-bus');assert.equal(taylor.playStatus,'Playable');assert.match(taylor.status,/Verified receipts/);
  assert.equal(routes(report,'Taylor Hebert','worm')[0].id,'taylor-backpack-bus');
  const alden=routes(report,'Alden Thorn','sup')[0];assert.equal(alden.href,'#workbench/play-evidence/alden-bedside-choice');assert.equal(alden.playStatus,'Playable');assert.match(alden.status,/Documented play route.*authored record/);assert.doesNotMatch(alden.status,/Verified/);
@@ -68,5 +68,21 @@ test('merged Atlas routes keep exact deep links under one visible home per conce
   assert.equal(location.hash,canonical);assert.equal(result.result.view,view);assert.equal(result.result[key],value);
   assert.ok(!result.sections.some(row=>['cheats','ideas'].includes(row.id)));
   assert.ok(!result.sections.find(row=>row.id==='workbench').views.includes('implementation'));
+ }
+});
+
+test('The two idle returns and the fresh seats are searchable as distinct playable actions',async()=>{
+ const report=await publicReport;
+ for(const [q,id,world,name] of [
+  ['blackthorn return','klein-away-return','lotm','Lord of the Mysteries'],
+  ['household return','harry-away-return','hp','Harry Potter'],
+  ['inherit clerk','tingen-clerk-launch','lotm','Lord of the Mysteries'],
+  ['local Gu keeper','ri-gu-keeper-launch','ri','Reverend Insanity']
+ ]){
+  const result=routes(report,q,world).find(row=>row.id===id);
+  assert.ok(result,id);
+  assert.equal(result.worldLabel,name,id);
+  assert.equal(result.playStatus,'Playable',id);
+  assert.equal(result.href,'#workbench/play-evidence/'+id);
  }
 });

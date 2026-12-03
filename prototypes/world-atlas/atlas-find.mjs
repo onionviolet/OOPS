@@ -123,7 +123,7 @@ export async function readFindSubjects({readers, library, books}) {
     return {rows: [...rows.values()], files, unreadable};
 }
 
-const routeWorlds={village:'Village',lotm:'Lord of the Mysteries',paradise:'Reincarnation Paradise',worm:'Worm',sup:'Super Supportive',pr:'The Perfect Run',ri:'Reverend Insanity'};
+const routeWorlds={village:'Village',lotm:'Lord of the Mysteries',hp:'Harry Potter',paradise:'Reincarnation Paradise',worm:'Worm',sup:'Super Supportive',pr:'The Perfect Run',ri:'Reverend Insanity'};
 // This consumes only the bounded public evidence projection. Receipt checking belongs
 // to its loader, once on the lazy index build, never to a search keystroke.
 export function projectFindRoutes(report) {

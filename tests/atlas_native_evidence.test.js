@@ -11,9 +11,9 @@ async function fixture(t){const root=await mkdtemp(join(tmpdir(),'atlas-native-e
 const raw=bundle=>({ok:true,bundleSha256:bundle,servedBundleSha256:bundle,results:[],errors:[],route:'C:/private/save.json',privateSave:{secret:'not public'}});
 async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=JSON.stringify(proof);await writeFile(join(root,'proof.json'),bytes);return [{id:'one',title:'One',pov:'Fixture',where:'Native route',setup:'Named fixture',outcome:'Played result',relatedHref:'#library/cheats/CTC64',receipts:[{id:'one',path:'proof.json',fingerprint:sha(bytes),format,scope:'One decision',...(evidenceDate?{evidenceDate}:{})}]}];}
 
-test('actual twenty-four machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
+test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,11);assert.equal(out.entries.flatMap(x=>x.receipts).length,24);
+ assert.equal(out.entries.length,15);assert.equal(out.entries.flatMap(x=>x.receipts).length,28);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -216,7 +216,7 @@ test('farm and Su Xiao cards keep execution scope separate from earned desktop c
  assert.match(su.outcome,/4318 of 4320.*No completed mission, extraction or currency conversion/);
  assert.equal(su.receipts[0].testedBundleSha256,farm.receipts[0].testedBundleSha256);
  assert.equal(su.receipts[1].testedBundleSha256,'12d9760f32ceb47f1c15e040587350b892192baad778bb4112eea664913b2cc3');
- assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','starting-insight','loaded-dice']);
+ assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','klein-away-return','harry-away-return','tingen-clerk-launch','ri-gu-keeper-launch','starting-insight','loaded-dice']);
 });
 
 test('new receipt formats reject hash-matched wrong builds and unsupported outcomes',async t=>{
@@ -383,7 +383,7 @@ test('direct world and world-items URLs render one named play link above replace
   const {document}=createDom(),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;},nav=el('nav'),trail=el('section'),main=el('main');
   const worldById=new Map(NATIVE_WORLD_ENTRIES.map(e=>[e.id,{id:e.id,label:e.label,views:['things','making','reading'],nativeEntry:e}])),SECTIONS=[{id:'worlds',label:'Worlds'}],location={hash};
   const route=Function('location','worldById','LEGACY','SECTIONS','history',routeSource+';return route();')(location,worldById,{},SECTIONS,{replaceState(){}});
-  const scope={route:()=>route,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
+  const scope={route:()=>route,savedHandoffs:()=>false,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
   scope.worldEvidenceLink=Function('el',linkSource+';return worldEvidenceLink;')(el);
   Function(...Object.keys(scope),showSource+';showPage();')(...Object.values(scope));
   const links=trail.querySelectorAll('a');assert.equal(links.length,hash==='#worlds'?0:1,hash);
@@ -399,4 +399,39 @@ test('Edwin’s observed detour and delivery replay is attached to the ordinary 
  assert.equal(card.playReceipt.id,receipt.id);
  assert.equal(card.playReceipt.build,receipt.testedBundleSha256);
  assert.match(card.outcome,/early directions.*late directions or silence/);
+});
+
+test('M2 and M3 evidence preserves each played action and withholds absent, changed and contradictory receipts',async t=>{
+ const root=await fixture(t),repo=fileURLToPath(new URL('..',import.meta.url));
+ for(const [id,mutate] of [
+  ['klein-away-return',proof=>{proof.collected.wagePaid=2;}],
+  ['harry-away-return',proof=>{proof.partial.banked=0;}],
+  ['tingen-clerk-launch',proof=>{proof.checks.find(row=>row.merit).merit=2;}],
+  ['ri-gu-keeper-launch',proof=>{proof.checks.find(row=>row.stonesEarned).state.origin.pack='book.ri.lead';}]
+ ]){
+  const card=NATIVE_EVIDENCE_CARDS.find(row=>row.id===id),def=card.receipts[0];
+  const proof=JSON.parse(await readFile(join(repo,def.path),'utf8'));
+  const target=join(root,def.path);
+  await mkdir(dirname(target),{recursive:true});
+  await rm(target,{force:true});
+  const [absent]=(await loadNativePlayEvidence(root,{cards:[card]})).entries;
+  assert.equal(absent.playStatus,'Partial',id);
+  assert.equal(absent.outcome,null,id);
+  assert.equal(absent.playReceipt,undefined,id);
+  await writeFile(target,await readFile(join(repo,def.path)));
+  const [valid]=(await loadNativePlayEvidence(root,{cards:[card]})).entries;
+  assert.equal(valid.playStatus,'Playable',id);
+  assert.equal(valid.playReceipt.id,id);
+  assert.equal(valid.playReceipt.build,proof.bundleSha256);
+  assert.equal(valid.receipts[0].buildComparison,'unavailable');
+  mutate(proof);
+  const altered=JSON.stringify(proof);
+  await writeFile(target,altered);
+  const [changed]=(await loadNativePlayEvidence(root,{cards:[card]})).entries;
+  assert.equal(changed.receipts[0].status,'changed',id);
+  assert.equal(changed.playReceipt,undefined);
+  const [contradiction]=(await loadNativePlayEvidence(root,{cards:[{...card,receipts:[{...def,fingerprint:sha(altered)}]}]})).entries;
+  assert.equal(contradiction.receipts[0].status,'unavailable',id);
+  assert.equal(contradiction.outcome,null,id);
+ }
 });

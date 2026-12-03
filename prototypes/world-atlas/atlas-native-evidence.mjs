@@ -25,6 +25,8 @@ const fangAwayTradeoff={
   'Play the stone top-up and full sleep from the same earned save. Compare the time, remaining bank, and untouched and partly drawn stones after lodging and the wine purchase.','2026-12-02'),
  label:'Open the sleep and stone tradeoff replay',href:'/native-play-record/fang/away-tradeoff',independent:true,
 };
+const launchReceipt=(id,format,scope)=>source(id,'new-game-lives-2026-12-03/proof.json',
+ '8f5c76c757839bca3abf1904cc436ce53fccdcb4d6db8b003e2fc32aedbc613c',format,scope,'2026-12-03');
 export const NATIVE_EVIDENCE_CARDS=[
  {id:'fang-first-night',title:'Fang Yuan · house, inn and breakfast',pov:'Reverend Insanity · Fang Yuan',relatedHref:'#world/ri/things',evidenceKind:'authored-record',
   where:'From a fresh Village life, open Beginning, choose Reverend Insanity · the returned clan youth, then Confirm arrival. Play the awakening and academy opening, receive the unrefined Moonlight Gu, and continue through the home and rain scenes to Press essence into the Moonlight Gu. After the resisted first infusion, you are at your guardians’ house with fourteen of forty-four essence. Sleep in your bed or stay awake; wake early, go on with your current reserve, or draw a measured part from a held stone. The later inn room is a separate place and costs two untouched stones. Once that room is paid, use Sleep in your room at the inn without paying rent again; leaving for the grove removes the bed. After the paid night, Go downstairs for breakfast to hear Fang Zheng. Choose Take the pouch or Push the pouch back from the same offer. After taking the pouch, choose Draw from a carried small stone. Pick a piece under Stone to draw from, then draw one part.',
@@ -78,6 +80,26 @@ export const NATIVE_EVIDENCE_CARDS=[
   setup:'Shopping and the later tent return were checked from separate earned checkpoints. Original reading/Decline and paid-work receipts remain historical. This is not a whole-campaign replay; refunds after a completed sale were not tested.',
   outcome:'Bakery 07:06 → market 07:08 → purchase 07:13 → unpack 07:17. The sale reserves 16p; Stop before completion returns it. Completing leaves 0p and 16 loaves, mutton and vegetables. Purchase-state Save/reload and native file Export/Import passed. On the separate return, the reply stayed unavailable before the draw and after an interrupted reading. Completing the free reading opened Decline; it charged no fee and left the groceries ready to unpack. Historical receipts separately cover clarification and the 2p paid round.',
   receipts:[source('tingen-klein-index','lotm-tent-incident-2026-11-25/native-proof-index.json','9de120c2a838f43756ffa211def470335864448554d1ebc9d2a22ef52a245a0e','index','Earned opening, final reading/response and separate clean closure linked by exact checkpoint hashes'),source('tingen-klein-closure','lotm-tent-incident-2026-11-25/klein-paid-closure-0675/result.json','9f9e302aa54793ad3c10561342c15a5f0b50a0fa8e86697082bdc0e9a9e37a38','klein','Clean paid continuation exit0; final native persistence'),source('tingen-klein-direct-market','lotm-tent-incident-2026-11-25/market-direct-browser.json','61e7371c5690fe618ce169679f6b8f9e375467d8a91f8ecdea9d4db9e41170fe','market-direct','Direct shopping and unpacking, pre-completion refund and purchase-state persistence; tent return checked separately','2026-11-26'),source('tingen-klein-market-return','lotm-tent-incident-2026-11-25/market-return-browser.json','4944c85e2a7d189afff76708000c0d1fcdc002b97d9316eeb68f4772d24c357f','market-return','Groceries-first tent return: completed free reading opens Decline; groceries remain ready to unpack','2026-11-26')]},
+ {id:'klein-away-return',title:'Klein Moretti · eight-hour Blackthorn return',pov:'Lord of the Mysteries · Klein Moretti’s lead life',relatedHref:'#world/lotm/things',
+  where:'At Blackthorn, start Learn chart divination from Old Neil in Work & merit and save while it runs. On return, spend the banked hours in Reports. Use Collect your pay in Work & merit once the wage is ready.',
+  setup:'The desktop replay used the restored Tingen cast and the earned chapter 129 checkpoint. The fixture aligns the earned household and wage records to the same rent boundary, four hours after opening. The actual lesson, bank spending, rent and wage use the game controls and standing order.',
+  outcome:'After two played hours Klein knew the chart method and six hours remained. After eight, the bank was empty and rent had settled for 12 soli 3 pence. Klein collected 1 pound 10 soli once. Save, reload and literal file Import preserved the learned method, rent and wage across the two settlements.',
+  receipts:[source('klein-away-return','klein-away-return-2026-12-03/proof.json','eeac60f4e75afdafde92cdad539a9e20aaff88b9e055d2a1987b58d6945ef41b','klein-away-return','Earned chapter 129 checkpoint with a composed week boundary, visible eight-hour bank, one rent and one wage, desktop and fresh-origin file transfer.','2026-12-03')]},
+ {id:'harry-away-return',title:'Harry Potter · eight-hour household return',pov:'Harry Potter · Harry’s lead life',relatedHref:'#world/hp/things',
+  where:'From a fresh Village game, choose Harry in Beginning. Earn the summer household routine and save during the last eight hours before term. On return, open Reports and spend the bank in one-hour steps. Take the train when it becomes available.',
+  setup:'The desktop replay earned the routine through 56 native household actions using the local Harry cast supplement. The browser’s wall clock advanced eight hours while the game was closed. Reports played those hours through the routine.',
+  outcome:'Seven spends left one hour before term. The final spend emptied the bank. The eight spends earned 48 Patience XP and opened the train on September 1. Harry boarded and reached Sorting. Save, reload and literal Import into a fresh browser origin preserved the outcome.',
+  receipts:[source('harry-away-return','harry-away-return-2026-12-03/proof.json','b2fb515f7171173f2adaa270559cd647acee4f1c01c104c66b6c97e21a649bdd','harry-away-return','Earned household checkpoint, eight visible spends, train and Sorting, fresh-origin file transfer at 1920×1080.','2026-12-03')]},
+ {id:'tingen-clerk-launch',title:'Tingen · inherit the clerk’s life',pov:'Lord of the Mysteries · Alfred Miller, inherited adult local',relatedHref:'#world/lotm/things',
+  where:'On a fresh launch, open Choose a different life, select Inherit a Tingen clerk’s life and press PLAY. Report to Warden Hale and copy a case file.',
+  setup:'The public chooser starts the clerk in 1349 with two pounds and his ordinary work obligations. The clerk and this opening are authored around the Tingen probationer rules. Browser entry, work and file transfer use the visible game controls.',
+  outcome:'The file took 30 minutes and earned one merit. The new life’s start and completed work survived reload and literal file Import. Its journal starts with this life.',
+  receipts:[launchReceipt('tingen-clerk-launch','tingen-clerk-launch','Fresh inherited clerk through public PLAY, case-file work, reload and literal Import. Desktop 1920×1080 and launch terms at 1366×768.')]},
+ {id:'ri-gu-keeper-launch',title:'Reverend Insanity · local Gu keeper',pov:'Reverend Insanity · local Gu keeper',relatedHref:'#world/ri/things',
+  where:'On a fresh launch, open Choose a different life, select Local Gu keeper and press PLAY. Sweep and haul for the Gu house steward.',
+  setup:'The public chooser starts the existing first-year Gu Keeper life in the authored Gu house. Its retained entry is world-local and uses the same registered pack.',
+  outcome:'Two hours of chores earned one primeval stone, raising the keeper’s stock from three to four. Save, reload and literal file Import kept the original start and the paid chores.',
+  receipts:[launchReceipt('ri-gu-keeper-launch','ri-gu-keeper-launch','Fresh world-local Gu keeper through public PLAY, chores and stone settlement, reload and literal Import at 1920×1080.')]},
  {id:'starting-insight',title:'+1 starting insight',pov:'Fresh ordinary and advantage beginnings',relatedHref:'#library/cheats/CTC21',
   where:'In OOPS, start a fresh game and choose Take +1 starting insight or Keep the ordinary beginning. Earn the faculty through the ordinary elder/sword/field route; use the faculty’s appraisal and recharge controls.',
   setup:'Matched fresh native games, same seed and wall clock; no injected inventory, insight or victory. Native clock stepping advances real fights.',
@@ -98,6 +120,10 @@ const playedRoutes = {
  'village-watch-relay':['village-watch-relay','Ordinary Village life','Patrol and complete the watch relay'],
  'tingen-local':['tingen-edwin-errand','Local Tingen life','Give Edwin directions and later meet him at his actual destination'],
  'tingen-klein':['tingen-klein-closure','Klein Moretti','Complete the earned tent reading and response'],
+ 'klein-away-return':['klein-away-return','Klein Moretti','Spend the eight-hour bank to finish the lesson and collect the earned wage'],
+ 'harry-away-return':['harry-away-return','Harry Potter','Spend the eight-hour bank and board the newly available train'],
+ 'tingen-clerk-launch':['tingen-clerk-launch','Alfred Miller, inherited Tingen clerk','Begin from public PLAY and copy a case file'],
+ 'ri-gu-keeper-launch':['ri-gu-keeper-launch','Local Gu keeper','Begin from public PLAY and complete the steward’s chores'],
  'starting-insight':['starting-insight','Ordinary Village life','Take starting insight, develop facets and appraise a carcass'],
  'loaded-dice':['loaded-dice','Frontier dice holder','Arm a LOW or HIGH call and consume it on a native loot draw'],
 };
@@ -168,9 +194,54 @@ function isFangAwayTradeoff(p){
   typeof stone.choices==='string'&&/Fill the remaining sea from a stone\s+22 min · needs 1 × Primeval stone/.test(stone.choices);
 }
 
+function isHarryAwayReturn(r){
+ const {checkpoint,partial,finished,arrived,sorted,persistence}=r;
+ return r.status==='browser-verified'&&r.bundleSha256==='e48dcce2ffc8aaa3d0848f3c53e20c12a5721d2f30282956f5a9ae1abf4822e3'&&
+  isHash(r.castSha256)&&isHash(r.checkpointSha256)&&r.viewport?.width===1920&&r.viewport.height===1080&&empty(r.pageErrors)&&
+  r.householdSteps===56&&r.wallMinutesAway===480&&r.patienceXpGained===48&&r.bankBalances?.length===8&&
+  r.bankBalances.every((balance,i)=>balance===(7-i)*60)&&checkpoint?.place==='book.hp.lead.homebound'&&
+  partial?.minute-checkpoint.minute===420&&partial.banked===60&&partial.trainCompleted===0&&
+  finished?.minute-checkpoint.minute===480&&finished.banked===0&&finished.routineCompleted===1&&finished.trainCompleted===0&&
+  arrived?.minute-finished.minute===480&&arrived.trainCompleted===1&&arrived.atSchool===true&&
+  sorted?.sortingCompleted===1&&sorted.atSchool===true&&persistence?.saveReload===true&&persistence.literalExport===true&&
+  persistence.literalImport===true&&persistence.freshImportOrigin===true&&persistence.onceOnlyTrainAndSorting===true;
+}
+function isKleinAwayReturn(r){
+ const {starting,onOpen,early,full,collected,report}=r;
+ return r.bundleSha256==='c617d181f9a47fb1a937b2af18796253d8a34f381858c5418ec5e3483638e908'&&
+  r.inputSha256==='ebd217413f215f9413845932c942a15ba9140ec1d5f93a191f0b97fc34e4d3c0'&&
+  isHash(r.checkpointSha256)&&Number.isSafeInteger(r.setupMinutes)&&r.setupMinutes>0&&empty(r.pageErrors)&&
+  r.quote==='Learn chart divination from Old Neil · 45 min'&&starting?.running===true&&
+  onOpen?.clock===starting.clock&&onOpen.banked===480&&onOpen.running===true&&onOpen.purse===starting.purse&&
+  early?.clock-starting.clock===120&&early.banked===360&&early.lessonAt-starting.clock===45&&
+  early.chart==='understood'&&early.wageOwed===0&&early.purse===starting.purse&&
+  full?.clock-starting.clock===480&&full.banked===0&&full.chart==='understood'&&full.wageOwed===360&&full.wagePaid===0&&
+  full.rentClosed===starting.rentClosed+1&&starting.purse-full.purse===147&&
+  /12 soli 3 pence/.test(full.rent)&&/Collect your pay under Work & merit/.test(report?.collection||'')&&
+  collected?.wageOwed===0&&collected.wagePaid===1&&collected.purse-full.purse===360&&collected.rentClosed===full.rentClosed&&
+  collected.clock===full.clock&&collected.chart==='understood'&&
+  r.persistence==='Save, reload, Export, import on sibling origin, then collect once and repeat persistence';
+}
+function isFreshSeat(r,format){
+ if(r.bundleSha256!=='a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9'||
+  r.publicLaunchWithoutHooks!==true||r.viewport?.width!==1920||r.viewport.height!==1080||!empty(r.pageErrors)||!Array.isArray(r.checks))return false;
+ const inherited=format==='tingen-clerk-launch';
+ const route=inherited?'Inherit a Tingen clerk’s life → report → copy a file':'Local Gu keeper → clan Gu house chores';
+ const row=r.checks.find(check=>check.route===route),state=row?.state;
+ if(row?.reload!==true||row.literalImport!==true||!isHash(row.exportSha256)||state?.jobs!==0)return false;
+ return inherited?r.openingTermsReachableAt==='1366x768'&&row.minutes===30&&row.merit===1&&state.completed===1&&
+  state.profile==='lotm.early_tingen.local_probationer@1'&&state.entry?.era===1349&&state.entry.host==='adult'&&
+  state.entry.leftBehind?.money===0&&state.money===480:
+  row.minutes===120&&row.stonesEarned===1&&state.stones===4&&state.chores?.at===120&&
+  state.origin?.pack==='book.ri.keeper'&&state.origin.start==='book.ri.keeper.start';
+}
+
 function testedBundle(r,format){
  const h=format==='farm-native'?r.executedNativeBundle:format==='paradise-continuity'?r.candidateBundleSha256:format==='index'?r.kleinCleanClosure?.testedBundleSha256:format==='dice-earned-consumption'?r.headlessInitialBundleSha256:r.bundleSha256;
  if(!isHash(h))throw Error('Unrecognized bundle');
+ if(format==='klein-away-return'&&!isKleinAwayReturn(r))throw Error('Unrecognized Klein away return');
+ if(format==='harry-away-return'&&!isHarryAwayReturn(r))throw Error('Unrecognized Harry away return');
+ if(['tingen-clerk-launch','ri-gu-keeper-launch'].includes(format)&&!isFreshSeat(r,format))throw Error('Unrecognized fresh seat');
  if(format==='fang-away-return'&&!isFangAwayReturn(r))throw Error('Unrecognized Fang away return');
  if(format==='fang-away-tradeoff'&&!isFangAwayTradeoff(r))throw Error('Unrecognized Fang away tradeoff');
  if(format==='edwin-errand'&&!(r.schema==='lotm-edwin-errand-browser/1'&&empty(r.errors)&&r.result?.length===3&&

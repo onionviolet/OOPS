@@ -1,0 +1,53 @@
+{
+  "scope": "Normal Find and Workbench routes over the isolated Atlas archive and tracked public gameplay receipts.",
+  "viewport": "1920x1080",
+  "checkoutWebBundleSha256": "2fffaa2a33f06fdab68dbe31a447bad976edff15008c5be01efe62f96e30807f",
+  "gameBundleUnchanged": true,
+  "routes": [
+    {
+      "id": "klein-away-return",
+      "href": "#workbench/play-evidence/klein-away-return",
+      "world": "lotm",
+      "action": "Spend the eight-hour bank to finish the lesson and collect the earned wage",
+      "pov": "Lord of the Mysteries · Klein Moretti’s lead life",
+      "receiptSha256": "eeac60f4e75afdafde92cdad539a9e20aaff88b9e055d2a1987b58d6945ef41b",
+      "playedBuild": "c617d181f9a47fb1a937b2af18796253d8a34f381858c5418ec5e3483638e908",
+      "comparison": "different",
+      "focused": true
+    },
+    {
+      "id": "harry-away-return",
+      "href": "#workbench/play-evidence/harry-away-return",
+      "world": "hp",
+      "action": "Spend the eight-hour bank and board the newly available train",
+      "pov": "Harry Potter · Harry’s lead life",
+      "receiptSha256": "b2fb515f7171173f2adaa270559cd647acee4f1c01c104c66b6c97e21a649bdd",
+      "playedBuild": "e48dcce2ffc8aaa3d0848f3c53e20c12a5721d2f30282956f5a9ae1abf4822e3",
+      "comparison": "different",
+      "focused": true
+    },
+    {
+      "id": "tingen-clerk-launch",
+      "href": "#workbench/play-evidence/tingen-clerk-launch",
+      "world": "lotm",
+      "action": "Begin from public PLAY and copy a case file",
+      "pov": "Lord of the Mysteries · Alfred Miller, inherited adult local",
+      "receiptSha256": "8f5c76c757839bca3abf1904cc436ce53fccdcb4d6db8b003e2fc32aedbc613c",
+      "playedBuild": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9",
+      "comparison": "different",
+      "focused": true
+    },
+    {
+      "id": "ri-gu-keeper-launch",
+      "href": "#workbench/play-evidence/ri-gu-keeper-launch",
+      "world": "ri",
+      "action": "Begin from public PLAY and complete the steward’s chores",
+      "pov": "Reverend Insanity · local Gu keeper",
+      "receiptSha256": "8f5c76c757839bca3abf1904cc436ce53fccdcb4d6db8b003e2fc32aedbc613c",
+      "playedBuild": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9",
+      "comparison": "different",
+      "focused": true
+    }
+  ],
+  "pageErrors": []
+}
