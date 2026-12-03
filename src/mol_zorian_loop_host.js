@@ -3,7 +3,7 @@
 //    tick branches a tethered life whose initial snapshot is this moment (day 1 in Cyoria); the restarts return there, not to the Village;
 //  - an ended life restarts (`restart:initial`); otherwise the loop row selects the first due ending.
 // Every step reads the state again on the next tick, so a reload between two steps (the continuation host reloads after each) loses nothing.
-import {loopStartOf,monthEndAt,MOL_WORLD} from './mol_zorian_loop.js';
+import {loopStartOf,monthEndAt,MOL_WORLD,zorianRestartBudget,zorianRehearsalClosed} from './mol_zorian_loop.js';
 import {loopPlan} from './harm_loops.js';
 export const ZORIAN_LIFE_LABEL = 'Zorian · Cyoria';
 export function createZorianLoopHost({state,continuation,command,alive,writable,busy,report}) {
@@ -14,13 +14,13 @@ export function createZorianLoopHost({state,continuation,command,alive,writable,
         next() {
             const s = state(), c = continuation();
             const startId = loopStartOf(s);
-            if(!c || !startId) return null;
+            if(!c || !startId || zorianRehearsalClosed(s)) return null;
             const life = c.lives?.[c.active];
             if(!life || c.challenge) return null;
             if(!loopStartOf(life.initial)) return 'branch:' + encodeURIComponent(ZORIAN_LIFE_LABEL);
             if(s.simulation?.people.player.life === 'dead' &&
                 s.simulation.knowledge.player?.['book.mol.zorian.arc1.arc_one_finished']) return null;
-            if(life.ended) return 'restart:initial';
+            if(life.ended) return zorianRestartBudget(s)?.remaining===0 ? null : 'restart:initial';
             const events = [];
             const dateAt = monthEndAt(s);
             if(dateAt !== null) events.push({kind:'date',at:dateAt});

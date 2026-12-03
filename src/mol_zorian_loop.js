@@ -22,6 +22,11 @@ export function loopStartOf(saveOrState){
  const state=saveOrState?.expansion??saveOrState;
  return state?.actors?.player?.worldId===MOL_WORLD&&state.motherOfLearning?.entryProfile===MOL_START_ZORIAN?ZORIAN_LOOP_START:null;
 }
+// Only the opted-in rehearsal owns a reserve. The ordinary start and migrated
+// saves have none, so the source's late reported balance is never a default.
+export const zorianRestartBudget = state => loopStartOf(state) ? state.motherOfLearning.restartBudget : undefined;
+export const zorianRehearsalClosed = state => zorianRestartBudget(state)?.closedAt != null;
+export const REHEARSAL_ENDED = 'The last run is saved. Resume Village in Connection.';
 export const runStartOf=d=>d.runStartedAt??d.initializedAt;
 const dayEvents=state=>{
  const view=resolveWorldCalendar(state,null);
@@ -67,6 +72,11 @@ function writeForeknowledge(ended,next){
 // Applied to the restored save after scopedRestart: a new run starts undiverged on day 1, and the earlier run's events become foreknowledge.
 export function afterRunRestart(endedExpansion,nextExpansion,trigger='date'){
  const d=nextExpansion.motherOfLearning;
+ const budget=zorianRestartBudget(endedExpansion);
+ const spent=rowOf().budget.spentPer;
+ if(budget&&(budget.closedAt!=null||budget.remaining<spent))throw Error(REHEARSAL_ENDED);
+ if(budget)d.restartBudget={remaining:budget.remaining-spent};
+ else delete d.restartBudget;
  d.runStartedAt=nextExpansion.clock;
  const policy=rowOf();
  const history=quoteReset({...policy.runHistory,triggers:policy.triggers.map(t=>t.kind)},{trigger,holder:'player'});
@@ -117,6 +127,11 @@ registerKnowledgeLens((state,knowledge)=>{
 });
 // Player-facing run line for the campaign section: where the seat is in the month, and what a restart keeps.
 export function runText(state){
- const t=todayFor(state),d=state.motherOfLearning;
- return t?`Run ${d.runs??1}, day ${t.day} of 30${d.divergence?`; this run left the timeline you remember on day ${d.divergence.day}`:''}. The month ends on day 30 and so does your body: money, items and other people reset, what you remember and can do stays.`:'';
+ const t=todayFor(state),d=state.motherOfLearning,budget=zorianRestartBudget(state);
+ if(!t)return '';
+ const date=`Run ${d.runs??1}, day ${t.day} of 30${d.divergence?`; this run left the timeline you remember on day ${d.divergence.day}`:''}.`;
+ if(budget?.closedAt!=null)return `${date} The rehearsal has ended. ${REHEARSAL_ENDED}`;
+ if(budget?.remaining===0)return `${date} Final run. The rehearsal ends if you die or the month ends.`;
+ const remaining=budget?` ${budget.remaining} restart left in this rehearsal.`:'';
+ return `${date}${remaining} The month ends on day 30 and so does your body: money, items and other people reset, what you remember and can do stays.`;
 }

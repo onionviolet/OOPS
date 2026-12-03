@@ -6,7 +6,7 @@ import {previewMolCommand,commitMolCommand,molPresentation,validateMolCampaignSt
 import {molCommands,molFacts} from '../src/book_world_mol_actions.js';
 import {validateMolEnvelope,molCalendarAt,molQuestProjection} from '../src/book_world_mol_native.js';
 import {MOL_IDS as I,MOL_LOCATIONS as L} from '../src/book_world_mol_ids.js';
-import {MOL_START_ZORIAN,MOL_BEGIN_ZORIAN,resolveSeatActor,molSupplier} from '../src/book_world_mol_starts.js';
+import {MOL_START_ZORIAN,MOL_BEGIN_ZORIAN,MOL_BEGIN_REHEARSAL,resolveSeatActor,molSupplier} from '../src/book_world_mol_starts.js';
 import {installedWorldPack} from '../src/world_pack_registry.js';
 import {advanceSimulationBoundary} from '../src/simulation.js';
 import {loadExpansionState} from '../src/expansion_engine.js';
@@ -179,6 +179,37 @@ test('G7 death restart: another trigger, same row; a second ended run does not r
  assert.equal(next.expansion.motherOfLearning.runs,3);
  assert.throws(()=>cmd(start(),'restart:initial'),/has not ended/);
 });
+test('the opted-in rehearsal spends once for either trigger and closes the final run in place',()=>{
+ const v=village();
+ const action={type:'book_mol',id:MOL_BEGIN_REHEARSAL};
+ assert.throws(()=>commitMolCommand(v.state,registry,action,context0(v)),/Mark a return point/);
+ const p=commitMolCommand(v.state,registry,action,{...context0(v),molRehearsalReady:true});
+ const start=beginContinuation(mk(p),'rehearsal');
+ const budget=s=>s.expansion.motherOfLearning.restartBudget;
+ assert.deepEqual(budget(start),{remaining:1});
+ assert.equal((cmd(pass(start,25),'die:harm').expansion.motherOfLearning.restartBudget.remaining),1);
+ assert.throws(()=>cmd(pass(start,DAY),'loop-end:date'),/month has not ended/);
+ const skipped=cmd(cmd(pass(start,DAY),'die:harm'),'restart:initial');
+ const waited=cmd(pass(start,DAYS_TO_END),'loop-end:date');
+ for(const replay of [skipped,waited]){
+  assert.deepEqual(budget(replay),{remaining:0});
+  assert.equal(replay.expansion.motherOfLearning.runs,2);
+  const month=pass(replay,DAYS_TO_END);
+  const closed=cmd(month,'loop-end:date');
+  assert.deepEqual(budget(closed),{remaining:0,closedAt:monthEndAt(month.expansion)});
+  assert.equal(closed.expansion.clock,month.expansion.clock);
+  assert.equal(closed.expansion.motherOfLearning.runs,2);
+  assert.equal(closed.continuation.deaths.length,month.continuation.deaths.length);
+  assert.throws(()=>cmd(closed,'restart:initial'),/last run is saved/);
+  assert.throws(()=>cmd(closed,'loop-end:date'),/last run is saved/);
+  assert.throws(()=>cmd(cmd(pass(replay,DAY),'die:harm'),'restart:initial'),/last run is saved/);
+  validateMolCampaignState(closed.expansion);
+ }
+ const old=cmd(pass(beginContinuation(mk(zorian()),'regular-run'),DAYS_TO_END),'loop-end:date');
+ assert.equal(budget(old),undefined);
+ assert.equal(old.expansion.motherOfLearning.runs,2);
+});
+
 test('G7 the row and the knowledge view agree on carriers and decay days',()=>{
  const row=loopRule('book.mol.cyoria','zorian');
  for(const c of row.carry.filter(x=>typeof x==='object'&&x.carrier))assert.ok(CARRIER_CODE[c.carrier],c.carrier);

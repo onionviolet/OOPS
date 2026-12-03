@@ -431,7 +431,7 @@ const structuredPacks=new Map();
 const beginningChoices=createStructuredBeginningChoices(structuredPacks,()=>foundationProbeEnabled?FOUNDATION_START_PACK_ID:null);
 const packDefinitionsForSave=()=>new Map([...optionalPacks,...structuredPacks]);
 let structuredPanel,structuredNotice='',suspendedStructuredSave=null;
-const nativeLifeEnded=(state=expansionState)=>state.chronicle?.life.endedAt!=null||structuredLifeEnded(state,optionalPackState.structured);
+const nativeLifeEnded=(state=expansionState)=>state.chronicle?.life.endedAt!=null||structuredLifeEnded(state,optionalPackState.structured)||state.motherOfLearning?.restartBudget?.closedAt!=null;
 let statusWindow;
 function cheatCalendarTime() {
     const {year, month, day, hour, minute, day_count} = current_game_time;
@@ -508,8 +508,8 @@ function commitLocalDateHeader() {if (!restoringNativeSave) localDateLog.commit(
 
 import {prepareV06Save} from "./save_migration.js";
 
-import {beginContinuation, observeContinuation, continuationView, continuationEligibility} from './continuation_state.js';
-import {createContinuationHost} from './continuation_host.js';import {createZorianLoopHost} from './mol_zorian_loop_host.js';
+import {beginContinuation, observeContinuation, continuationView, continuationEligibility, nativeSnapshot, planContinuation} from './continuation_state.js';
+import {createContinuationHost} from './continuation_host.js';import {createZorianLoopHost,ZORIAN_LIFE_LABEL} from './mol_zorian_loop_host.js';
 import {createContinuationUI} from './continuation_ui.js';
 let continuationState=null, continuationPanel=null, continuationArrivalRelease=null;
 
@@ -1918,6 +1918,23 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     stageGrowthNativeGrants(plan);
     stageGrowthForPublication(plan);
     const nativePublications=[tidemarkNative.stage(plan),nestedNative.stage(plan),paradiseNative.stage(plan),molNative.stage(plan),proto23Native.stage(plan),causalNative.stage(plan),prepareContextualBalmNative(expansionState,plan,{activeEffects:active_effects,itemTemplates:item_templates,effectTemplates:effect_templates,ActiveEffect,refresh:()=>{update_displayed_effects();character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}})];
+    if(plan.molRehearsalEntry){
+        // Branch from the actual Village save, then use the staged destination
+        // as the new initial anchor. The active save publishes both together.
+        const before=JSON.parse(create_save());
+        const branch=planContinuation(before,'branch:'+encodeURIComponent(ZORIAN_LIFE_LABEL),{
+            expectedSequence:before.continuation.sequence,token:crypto.randomUUID()
+        }).continuation;
+        nativePublications.push({
+            write:envelope=>{
+                const opening=nativeSnapshot(envelope);
+                opening.life_record=observeLifeSave(opening.life_record,opening);
+                branch.lives[branch.active].initial=opening;
+                envelope.continuation=branch;
+            },
+            publish:()=>{continuationState=branch;}
+        });
+    }
     const nativePublication={write:envelope=>nativePublications.forEach(p=>p.write(envelope)),publish:()=>nativePublications.forEach(p=>p.publish())};
     readFrame?.invalidate(); // Life observations publish through the durable owner.
     try {persistExpansionPlan(plan, {createSave: create_save, storage: freshLifeStart.storage(lifeSaveStorage,plan), bindings: stagedGameplay.bindings, ownershipBindings, unlockPublication, equipmentPublication, nativePublication,
@@ -2537,7 +2554,7 @@ function buildFeatureWaveContext(readFrame){
     const bookCurrent=paradiseContext(expansionState,referenceGameplayContext(expansionState,expeditionRegistry,nestedLifeContext(expansionState,nestedChainContext(expansionState,nestedContext(expansionState,repositoryAbsorptionContext(expansionState,expeditionRegistry,featurePowerContext(expansionState,tidemarkContext(expansionState,societyContext(expansionState,featureObjectContext(expansionState,expeditionRegistry,campaignContext(readFrame)))))))))));
     const current=paradiseCampaignContext(expansionState,molContext(expansionState,bookCurrent));
     const joined=coolingRefinementContext(expansionState,expeditionRegistry,contextualBalmContext(expansionState,gameAbsorptionAssayContext(expansionState,expeditionRegistry,factorioRetortContext(expansionState,expeditionRegistry,proto23Context(expansionState,worldCompletionContext(expansionState,auditRemainderContext(expansionState,expeditionRegistry,auditedWorkshopContext(expansionState,expeditionRegistry,nethackFieldcraftContext(expansionState,expeditionRegistry,current)))))))));
-    return steamAbsorptionContext(expansionState,expeditionRegistry,joined);
+    return {...steamAbsorptionContext(expansionState,expeditionRegistry,joined),molRehearsalReady:!!continuationState&&!continuationState.challenge};
 }
 function actManagement(command){
     if(!ownsSave||importProbeToken||foundationSaveBlocked||expansionError||is_loading_error)throw new Error('Saving must be available before this courtyard choice.');
