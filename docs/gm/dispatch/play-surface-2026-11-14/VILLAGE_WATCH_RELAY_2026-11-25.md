@@ -81,3 +81,7 @@ node tests/village_watch_relay_unlock.mjs
 BUILD_OUT="$PWD/.local/village-conflict/candidate" npm run build
 node tests/village_commitment_browser.mjs .local/village-conflict/candidate
 ```
+
+### Arriving after Tessa has closed the appointment
+
+Local life previously continued to say Tessa expected the worker after the start window had closed. The booked row now names the missed window and unpaid wage, and offers to clear the booking. From the same earned 10:15 save, the player moved Wend’s handoff, arrived at 11:15, received no kit and earned no patrol wage. Clearing the missed booking preserved Wend’s 13:30 handoff. Delivery paid eight coins once. Taking the 11:00 patrol instead earned the additional 50 coins. Both the missed start and the eventual handoff survived Save, reload and literal Export/Import. This replay covers the appointment in an established relay life. It starts after two Village watch shifts. [Native replay](../../../representations/evidence/village-late-patrol-2026-12-03/proof.json) · [Missed start at 1920×1080](../../../representations/evidence/village-late-patrol-2026-12-03/missed-start.png)

@@ -1,0 +1,373 @@
+{
+  "schema": "village-patrol-handoff-conflict/1",
+  "bundleSha256": "949a1e50921a96a20ef794c66b5ea823afaa1edcb6f998189f139e9d0d99f0ae",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "earnedSaveSha256": "6e60b9bb1be0bf51a3b8f42c4933c08cddfa01024f1a35c41dd0a8d6f0484643",
+  "acceptedSaveSha256": "f1053806a80b4a697ec6b3011c2eb22af5ef633a08ba0987dd52d3651ad161e8",
+  "accepted": {
+    "minute": 615,
+    "location": "Village",
+    "terms": {
+      "day": 359733,
+      "patrol": null,
+      "moved": false,
+      "started": false
+    },
+    "parcels": 0,
+    "step": 2,
+    "money": 126,
+    "standing": 34,
+    "perception": 25.94,
+    "shifts": 0,
+    "completed": 0,
+    "returned": 0,
+    "kit": null,
+    "activity": null
+  },
+  "outcomes": [
+    {
+      "name": "keep",
+      "conflict": "Something might be tucked away around here.\n\nRaw potatoes and roasted rat meat can turn your stomach. Cooked or safe food will not.\n\nWend, the old craftsman, expects your receipt today at 12:00–12:30.\n\nTessa’s 11:00–13:00 patrol overlaps the handoff. A full round pays 50 coins and uses her loaned lantern and baton.\n\nA supply runner is waiting by the well.\n\nLook aroundKeep Wend’s handoff and book Tessa’s 13:00 patrolAsk Wend for 13:30, then book Tessa’s 11:00 patrolParcel relay 3/3 (receipt pays 8 coins, +3 Village reputation): Return the millers’ receipt to the old craftsman in Village.\nWend expects your receipt today at 12:00–12:30.\nAsk the village elder what to do nextVillage watch: opens in 20 h 45 min (07:00–10:00)Weekly market: back in 3 days 22 h (day 1, 09:00–17:00)Midday bread: in 1 h 45 min (12:00–14:00)Offer runner a meal (5 coins; Perception +2 XP; one meal ticket)Let the runner continue (free)",
+      "agreements": "Something might be tucked away around here.\n\nRaw potatoes and roasted rat meat can turn your stomach. Cooked or safe food will not.\n\nWend, the old craftsman, expects your receipt today at 12:00–12:30.\n\nTessa expects you today at 13:00–13:15 for her two-hour patrol.\n\nA supply runner is waiting by the well.\n\nLook aroundTell Tessa you can’t take the booked patrolParcel relay 3/3 (receipt pays 8 coins, +3 Village reputation): Return the millers’ receipt to the old craftsman in Village.\nWend expects your receipt today at 12:00–12:30.\nAsk the village elder what to do nextVillage watch: opens in 20 h 45 min (07:00–10:00)Weekly market: back in 3 days 22 h (day 1, 09:00–17:00)Midday bread: in 1 h 45 min (12:00–14:00)Offer runner a meal (5 coins; Perception +2 XP; one meal ticket)Let the runner continue (free)\n\nTessa books you for 13:00. Wend still expects your receipt at 12:00.",
+      "booked": {
+        "minute": 615,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "later",
+          "moved": false,
+          "started": false
+        },
+        "parcels": 0,
+        "step": 2,
+        "money": 126,
+        "standing": 34,
+        "perception": 25.94,
+        "shifts": 0,
+        "completed": 0,
+        "returned": 0,
+        "kit": null,
+        "activity": null
+      },
+      "patrol": {
+        "started": {
+          "minute": 780,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "later",
+            "moved": false,
+            "started": true
+          },
+          "parcels": 1,
+          "step": 3,
+          "money": 134,
+          "standing": 37,
+          "perception": 27.94,
+          "shifts": 1,
+          "completed": 0,
+          "returned": 0,
+          "kit": "active",
+          "activity": {
+            "activity_id": "patrolling",
+            "earnings": 0,
+            "gathering_time": 0,
+            "gathered_materials": {}
+          }
+        },
+        "due": {
+          "minute": 900,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "later",
+            "moved": false,
+            "started": true
+          },
+          "parcels": 1,
+          "step": 3,
+          "money": 184,
+          "standing": 37,
+          "perception": 27.94,
+          "shifts": 1,
+          "completed": 1,
+          "returned": 0,
+          "kit": "return_due",
+          "activity": null
+        },
+        "returned": {
+          "minute": 900,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "later",
+            "moved": false,
+            "started": true
+          },
+          "parcels": 1,
+          "step": 3,
+          "money": 184,
+          "standing": 37,
+          "perception": 27.94,
+          "shifts": 1,
+          "completed": 1,
+          "returned": 1,
+          "kit": null,
+          "activity": null
+        }
+      },
+      "delivered": {
+        "minute": 720,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "later",
+          "moved": false,
+          "started": false
+        },
+        "parcels": 1,
+        "step": 3,
+        "money": 134,
+        "standing": 37,
+        "perception": 27.94,
+        "shifts": 0,
+        "completed": 0,
+        "returned": 0,
+        "kit": null,
+        "activity": null
+      },
+      "final": {
+        "minute": 900,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "later",
+          "moved": false,
+          "started": true
+        },
+        "parcels": 1,
+        "step": 3,
+        "money": 184,
+        "standing": 37,
+        "perception": 27.94,
+        "shifts": 1,
+        "completed": 1,
+        "returned": 1,
+        "kit": null,
+        "activity": null
+      },
+      "roundTrips": [
+        "booked",
+        "patrol in progress",
+        "both settled"
+      ]
+    },
+    {
+      "name": "move",
+      "conflict": "Something might be tucked away around here.\n\nRaw potatoes and roasted rat meat can turn your stomach. Cooked or safe food will not.\n\nWend, the old craftsman, expects your receipt today at 12:00–12:30.\n\nTessa’s 11:00–13:00 patrol overlaps the handoff. A full round pays 50 coins and uses her loaned lantern and baton.\n\nA supply runner is waiting by the well.\n\nLook aroundKeep Wend’s handoff and book Tessa’s 13:00 patrolAsk Wend for 13:30, then book Tessa’s 11:00 patrolParcel relay 3/3 (receipt pays 8 coins, +3 Village reputation): Return the millers’ receipt to the old craftsman in Village.\nWend expects your receipt today at 12:00–12:30.\nAsk the village elder what to do nextVillage watch: opens in 20 h 45 min (07:00–10:00)Weekly market: back in 3 days 22 h (day 1, 09:00–17:00)Midday bread: in 1 h 45 min (12:00–14:00)Offer runner a meal (5 coins; Perception +2 XP; one meal ticket)Let the runner continue (free)",
+      "agreements": "Something might be tucked away around here.\n\nRaw potatoes and roasted rat meat can turn your stomach. Cooked or safe food will not.\n\nWend, the old craftsman, expects your receipt today at 13:30–14:00.\n\nTessa expects you today at 11:00–11:15 for her two-hour patrol.\n\nA supply runner is waiting by the well.\n\nLook aroundTell Tessa you can’t take the booked patrolParcel relay 3/3 (receipt pays 8 coins, +3 Village reputation): Return the millers’ receipt to the old craftsman in Village.\nWend expects your receipt today at 13:30–14:00.\nAsk the village elder what to do nextVillage watch: opens in 20 h 45 min (07:00–10:00)Weekly market: back in 3 days 22 h (day 1, 09:00–17:00)Midday bread: in 1 h 45 min (12:00–14:00)Offer runner a meal (5 coins; Perception +2 XP; one meal ticket)Let the runner continue (free)\n\nWend: “I’ll be back at 13:30. Bring the receipt then.” Tessa books you for 11:00.",
+      "booked": {
+        "minute": 615,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "early",
+          "moved": true,
+          "started": false
+        },
+        "parcels": 0,
+        "step": 2,
+        "money": 126,
+        "standing": 34,
+        "perception": 25.94,
+        "shifts": 0,
+        "completed": 0,
+        "returned": 0,
+        "kit": null,
+        "activity": null
+      },
+      "patrol": {
+        "started": {
+          "minute": 660,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "early",
+            "moved": true,
+            "started": true
+          },
+          "parcels": 0,
+          "step": 2,
+          "money": 126,
+          "standing": 34,
+          "perception": 25.94,
+          "shifts": 1,
+          "completed": 0,
+          "returned": 0,
+          "kit": "active",
+          "activity": {
+            "activity_id": "patrolling",
+            "earnings": 0,
+            "gathering_time": 0,
+            "gathered_materials": {}
+          }
+        },
+        "due": {
+          "minute": 780,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "early",
+            "moved": true,
+            "started": true
+          },
+          "parcels": 0,
+          "step": 2,
+          "money": 176,
+          "standing": 34,
+          "perception": 25.94,
+          "shifts": 1,
+          "completed": 1,
+          "returned": 0,
+          "kit": "return_due",
+          "activity": null
+        },
+        "returned": {
+          "minute": 780,
+          "location": "Village",
+          "terms": {
+            "day": 359733,
+            "patrol": "early",
+            "moved": true,
+            "started": true
+          },
+          "parcels": 0,
+          "step": 2,
+          "money": 176,
+          "standing": 34,
+          "perception": 25.94,
+          "shifts": 1,
+          "completed": 1,
+          "returned": 1,
+          "kit": null,
+          "activity": null
+        }
+      },
+      "delivered": {
+        "minute": 810,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "early",
+          "moved": true,
+          "started": true
+        },
+        "parcels": 1,
+        "step": 3,
+        "money": 184,
+        "standing": 37,
+        "perception": 27.94,
+        "shifts": 1,
+        "completed": 1,
+        "returned": 1,
+        "kit": null,
+        "activity": null
+      },
+      "final": {
+        "minute": 810,
+        "location": "Village",
+        "terms": {
+          "day": 359733,
+          "patrol": "early",
+          "moved": true,
+          "started": true
+        },
+        "parcels": 1,
+        "step": 3,
+        "money": 184,
+        "standing": 37,
+        "perception": 27.94,
+        "shifts": 1,
+        "completed": 1,
+        "returned": 1,
+        "kit": null,
+        "activity": null
+      },
+      "roundTrips": [
+        "booked",
+        "patrol in progress",
+        "both settled"
+      ]
+    }
+  ],
+  "missedStart": {
+    "missed": {
+      "minute": 675,
+      "location": "Village",
+      "terms": {
+        "day": 359733,
+        "patrol": "early",
+        "moved": true,
+        "started": false
+      },
+      "parcels": 0,
+      "step": 2,
+      "money": 126,
+      "standing": 34,
+      "perception": 25.94,
+      "shifts": 0,
+      "completed": 0,
+      "returned": 0,
+      "kit": null,
+      "activity": null
+    },
+    "released": {
+      "minute": 675,
+      "location": "Village",
+      "terms": {
+        "day": 359733,
+        "patrol": null,
+        "moved": true,
+        "started": false
+      },
+      "parcels": 0,
+      "step": 2,
+      "money": 126,
+      "standing": 34,
+      "perception": 25.94,
+      "shifts": 0,
+      "completed": 0,
+      "returned": 0,
+      "kit": null,
+      "activity": null
+    },
+    "delivered": {
+      "minute": 810,
+      "location": "Village",
+      "terms": {
+        "day": 359733,
+        "patrol": null,
+        "moved": true,
+        "started": false
+      },
+      "parcels": 1,
+      "step": 3,
+      "money": 134,
+      "standing": 37,
+      "perception": 27.94,
+      "shifts": 0,
+      "completed": 0,
+      "returned": 0,
+      "kit": null,
+      "activity": null
+    },
+    "roundTrips": [
+      "missed start",
+      "receipt delivered"
+    ]
+  },
+  "errors": []
+}

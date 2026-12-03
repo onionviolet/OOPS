@@ -226,9 +226,13 @@ function commitmentRows(s,c,available) {
         : `Wend, the old craftsman, expects your receipt ${day} at ${quote(start,start+HANDOFF_WINDOW)}.`);
     if(terms.patrol){
         const patrol=patrolStart(terms);
-        lines.push(terms.started?'You already took up this round with Tessa.':`Tessa expects you ${day} at ${quote(patrol,patrol+PATROL_WINDOW)} for her two-hour patrol.`);
+        const window = quote(patrol, patrol + PATROL_WINDOW);
+        const missed = !terms.started && now >= patrol + PATROL_WINDOW;
+        if (terms.started) lines.push('You already took up this round with Tessa.');
+        else if (missed) lines.push(`You missed Tessa’s ${window} patrol start. You earned no patrol wage.`);
+        else lines.push(`Tessa expects you ${day} at ${window} for her two-hour patrol.`);
         if(!terms.started){
-            offer('patrol_release','Tell Tessa you can’t take the booked patrol');
+            offer('patrol_release', missed ? 'Clear the missed booking with Tessa' : 'Tell Tessa you can’t take the booked patrol');
             if(!villagePatrolCommitmentReason(s,now))offer('patrol_start','Take the loaned lantern and baton and start Tessa’s booked patrol',
                 c.patrolKitDue?'Resolve your previous patrol kit with Tessa first.':s.watching?'Leave the Village watch first. Its unpaid reward will be forfeited.':'');
         }
@@ -264,7 +268,7 @@ export function localLifeAction(raw,c,id) {
             p.messages.push('Wend: “I’ll be back at 13:30. Bring the receipt then.” Tessa books you for 11:00.');
         } else if(id==='patrol_release'){
             s.parcelCommitment.patrol=null;
-            p.messages.push('Tessa releases your patrol booking. Your agreement with the craftsman still stands.');
+            p.messages.push(s.parcelStep === 2 ? 'Tessa releases your patrol booking. Your agreement with the craftsman still stands.' : 'Tessa releases your patrol booking.');
         } else {
             s.parcelCommitment.started=true;
         }

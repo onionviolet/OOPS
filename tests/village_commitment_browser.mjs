@@ -124,6 +124,34 @@ async function handoff(session) {
     assert.equal(delivered.perception,prior.perception+2);
     return delivered;
 }
+async function missEarlyPatrol(profile, accepted) {
+    const session = await open(profile);
+    const panel = await local(session);
+    await action(session, 'patrol_move').click();
+    await waitUntil(session, 675);
+    const missed = account(await snapshot(session));
+    assert.match(await panel.innerText(), /You missed Tessa’s 11:00–11:15 patrol start/);
+    assert.equal(await action(session, 'patrol_start').count(), 0);
+    assert.equal(missed.shifts, accepted.shifts);
+    assert.equal(missed.money, accepted.money);
+    assert.equal(missed.kit, null);
+    await roundTrip(session);
+    await local(session);
+    await capture(session, 'missed-start');
+    await action(session, 'patrol_release').click();
+    const released = account(await snapshot(session));
+    assert.equal(released.terms.patrol, null);
+    assert.equal(released.terms.moved, true);
+    assert.match(await panel.innerText(), /receipt today at 13:30–14:00/);
+    await waitUntil(session, 810);
+    const delivered = await handoff(session);
+    assert.equal(delivered.money, accepted.money + 8);
+    assert.equal(delivered.shifts, accepted.shifts);
+    assert.equal(delivered.completed, accepted.completed);
+    await roundTrip(session);
+    await session.close();
+    return {missed, released, delivered, roundTrips:['missed start', 'receipt delivered']};
+}
 try {
     assert.deepEqual(VIEWPORT,{width:1920,height:1080});
     const setup=await open();
@@ -202,13 +230,14 @@ try {
         console.log(name,'settled',final);
         await session.close();
     }
-    assert.ok(servedBundles.length>=3);
+    const missedStart = await missEarlyPatrol(profile, accepted);
+    assert.ok(servedBundles.length>=4);
     assert.ok((await Promise.all(servedBundles)).every(bundle=>bundle===bundleSha256));
     const errors=sessions.flatMap(session=>session.errors.filter(entry=>entry.kind==='pageerror'));
     assert.deepEqual(errors,[]);
     await writeFile(join(out,'proof.json'),JSON.stringify({
         schema:'village-patrol-handoff-conflict/1',bundleSha256,viewport:VIEWPORT,earnedSaveSha256:sha(input),
-        acceptedSaveSha256:sha(saved.value),accepted,outcomes,errors
+        acceptedSaveSha256:sha(saved.value),accepted,outcomes,missedStart,errors
     },null,2)+'\n');
 }catch(error){
     const session=sessions.at(-1);
