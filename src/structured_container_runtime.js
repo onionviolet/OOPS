@@ -12,9 +12,14 @@ const objectFor=(d,key)=>d.objects.find(o=>o.key===key||o.expiredKey===key);
 const energyRegistry=registry=>registry.simulation||registry;
 
 export function validateContainerDefinition(d){
-    check(d&&id(d.id)&&natural(d.revision)&&d.revision>0&&typeof d.label==='string'&&d.holder==='player'&&id(d.worldId)&&id(d.sourceId)&&id(d.energyId)&&d.category==='storage'&&natural(d.capacity)&&d.capacity>0&&dimensions(d.aperture)&&id(d.knowledgeKey),'Invalid inventory compartment definition.');
+    check(d&&id(d.id)&&natural(d.revision)&&d.revision>0&&typeof d.label==='string'&&d.holder==='player'&&id(d.worldId)&&id(d.sourceId)&&id(d.energyId)&&d.category==='storage'&&natural(d.capacity)&&d.capacity>0&&(d.stack||dimensions(d.aperture))&&id(d.knowledgeKey),'Invalid inventory compartment definition.');
     for(const k of ['output','control','trainedOutput','developmentThreshold'])check(natural(d[k])&&d[k]>0,'Invalid compartment access policy.');
-    check(d.trainedOutput<=d.output&&Array.isArray(d.objects)&&d.objects.length>0,'Invalid compartment development policy.');
+    check(d.trainedOutput<=d.output&&Array.isArray(d.objects)&&(d.stack?d.objects.length===0:d.objects.length>0),'Invalid compartment development policy.');
+    if(d.stack){
+        check(d.aperture==null&&Object.keys(d.stack).sort().join(',')==='accessKey,key','Counted compartments need one cargo and a physical means of access.');
+        validateItemKey(d.stack.key); validateItemKey(d.stack.accessKey);
+        check(d.stack.key!==d.stack.accessKey,'Compartment key cannot be cargo.');
+    }
     if(d.accessCosts!=null) {
         check(Array.isArray(d.accessCosts)&&d.accessCosts.length>0&&d.accessCosts[0]?.development===0,'Invalid compartment access stages.');
         let previous=-1,output=d.output;
@@ -34,9 +39,11 @@ export function validateContainerDefinition(d){
     }
 }
 export function validateContainerEffect(e){
-    check(e&&e.type==='container'&&id(e.containerId)&&['prepare','install','open','close','store','retrieve'].includes(e.operation),'Invalid compartment operation.');
+    check(e&&e.type==='container'&&id(e.containerId)&&['prepare','install','open','close','store','retrieve','storeCount','retrieveCount','consumeCount'].includes(e.operation),'Invalid compartment operation.');
     if(['store','retrieve'].includes(e.operation)){validateItemKey(e.key);check(e.whole===true&&e.count==null,'Transfer only one complete identified object.');}
-    else check(e.key==null&&e.count==null,'Unexpected compartment object.');
+    else if(e.operation.endsWith('Count')){
+        check(e.key==null&&e.whole==null&&(e.operation==='retrieveCount'&&e.count==null||Number.isSafeInteger(e.count)&&e.count>0),'Counted access needs a positive count or a full retrieval.');
+    } else check(e.key==null&&e.count==null,'Unexpected compartment object.');
 }
 export function validateContainerState(s,state,registry,person){
     if(s.containers==null&&s.objectClocks==null)return;
@@ -51,11 +58,12 @@ export function validateContainerState(s,state,registry,person){
     }
     check(Object.keys(s.objectClocks).every(key=>expected.has(key)),'Unbound identified object clock.');
 }
-function access(plan,d,context,registry){
+function access(plan,d,context,registry,{charge=true}={}){
     const state=plan.state,s=state.simulation,a=state.actors[d.holder],p=s.people[d.holder],physical=context.nativeBody,body=p?.body,source=a?.sources?.[d.sourceId],faculty=s.faculties?.[d.holder]?.[d.sourceId];
     const vitals=plan.vitals?.[d.holder]||context.vitals?.[d.holder]||context.vitals||p?.vitals;
-    check(a?.worldId===d.worldId&&p?.life==='alive'&&context.nativeAlive===true&&context.nativeReady!==false&&vitals?.health>0&&physical?.ownerId===d.holder&&physical.controllerId===d.holder&&physical.hands>0&&physical.mobile!==false&&body?.mobile!==false&&body?.hands>0&&body?.channel>0&&body.control>=d.control,'This body cannot support compartment access.');
+    check(a?.worldId===d.worldId&&p?.life==='alive'&&context.nativeAlive===true&&context.nativeReady!==false&&vitals?.health>0&&physical?.ownerId===d.holder&&physical.controllerId===d.holder&&physical.mobile!==false&&body?.mobile!==false&&(d.stack||physical.hands>0&&body?.hands>0&&body?.channel>0&&body.control>=d.control),'This body cannot support compartment access.');
     check(source&&(source.expiresAt==null||source.expiresAt>state.clock)&&faculty?.awakened&&faculty.active&&!faculty.suppressed,'The actual installed source is unavailable.');
+    if(!charge)return;
     const output=d.accessCosts?d.accessCosts.filter(stage=>stage.development<=(faculty.development||0)).at(-1).output:faculty.development>=d.developmentThreshold?d.trainedOutput:d.output;
     applyEnergyEffect(state,d.holder,{type:'energy',energyId:d.energyId,operation:'use',output,control:d.control},energyRegistry(registry));
 }
@@ -77,7 +85,7 @@ export function applyContainerEffect(plan,e,context,registry,bindings){
     }
     if(['prepare','install'].includes(e.operation)){
         check(!s.containers[d.id]&&plan.state.actors[d.holder]?.worldId===d.worldId,'This compartment cannot be installed again.');
-        if(e.operation==='prepare')check(Object.keys(owner(plan,context,d.id)||{}).length===0,'Prepared native inventory must be empty.');
+        if(e.operation==='prepare'||d.stack)check(Object.keys(owner(plan,context,d.id)||{}).length===0,'New native inventory must be empty.');
         check(d.objects.every(o=>!s.objectClocks[o.unitId]),'Identified object clock already exists.');
         s.schema=Math.max(s.schema||1,6);
         s.containers[d.id]={schema:1,revision:d.revision,holder:d.holder,worldId:d.worldId,open:false,installed:e.operation==='install',definition:structuredClone(d)};
@@ -96,6 +104,25 @@ export function applyContainerEffect(plan,e,context,registry,bindings){
         return;
     }
     const r=s.containers[d.id];check(r&&r.revision===d.revision&&r.installed!==false,'Install this compartment first.');
+    if(e.operation.endsWith('Count')){
+        check(d.stack,'This compartment holds only identified objects.');
+        const carried=bindings.readInventory(plan,d.holder), cargo=owner(plan,context,d.id);
+        const {key,accessKey}=d.stack;
+        check(carried[accessKey]&&cargo&&Object.keys(cargo).every(k=>k===key),'Hold the actual storage Gu and restore its compartment.');
+        const held=cargo[key]||0, count=e.count??held, depositing=e.operation==='storeCount', consuming=e.operation==='consumeCount';
+        check(count>0&&held<=d.capacity&&(!depositing||held+count<=d.capacity),'The stone compartment cannot support this amount.');
+        if(depositing)check(!Object.values(s.custody).some(loan=>loan.holder===d.holder&&loan.key===key),'Borrowed stones cannot be stowed here.');
+        const transfer=depositing?{from:'person',to:'container'}:{from:'container',to:'person'};
+        const next=stageAcquisition({person:carried,container:cargo},consuming
+            ?{consumes:[{owner:'container',key,count}]}
+            :{transfers:[{...transfer,key,count}]});
+        // The compound refill includes access in its existing stone/time cost.
+        access(plan,d,context,registry,{charge:!consuming});
+        if(!consuming)bindings.writeInventory(plan,d.holder,next.person);
+        (plan.ownership??={})[d.id]=next.container;
+        return;
+    }
+    check(!d.stack,'Use a counted compartment action.');
     advanceContainerClocks(plan,registry,context,bindings);
     if(e.operation==='close'){r.open=false;return;}
     if(e.operation==='open'){check(!r.open,'Compartment is already open.');access(plan,d,context,registry);r.open=true;return;}
@@ -122,6 +149,10 @@ export function containerFacts(state,context,registry){
     for(const [id,c]of Object.entries(s?.objectClocks||{})){const d=definition(registry,c.containerId,s.containers?.[c.containerId]?.definition),o=d.objects.find(o=>o.unitId===id);facts[`object.${id}.fresh`]=c.key===o.key&&(o.deferred!==true||s.claims[o.titleClaimId]?.status==='held');facts[`object.${id}.elapsed`]=c.elapsed;}
     for(const [key,r]of Object.entries(s?.containers||{})){
         const d=definition(registry,key,r.definition),cargo=context.inventoryOwners?.[key]||{};
+        if(d.stack){
+            if((context.actorId||'player')===d.holder)facts[`container.${key}.item.${d.stack.key}`]=cargo[d.stack.key]||0;
+            continue;
+        }
         facts[`container.${key}.installed`]=r.installed!==false;facts[`container.${key}.open`]=r.open;
         facts[`container.${key}.known`]=!!s.knowledge?.[context.actorId||'player']?.[d.knowledgeKey];
         facts[`container.${key}.development`]=s.faculties?.[d.holder]?.[d.sourceId]?.development||0;

@@ -22,7 +22,7 @@ import {isKeeperFixedTravelEffect, keeperFixedTravel, keeperFixedTravelWorld} fr
 import {isKeeperCooperationEffect, keeperCooperationEffectPack, keeperCooperationWorld} from './gu_keeper_cooperation.js';
 import {isHostedWolfEffect, hostedWolfEffectPack, hostedWolfWorld} from './gu_hosted_wolf.js';
 import {smokePassage, smokeSteward, smokeStewardDestinations} from './gu_smoke_passage.js';
-import {requireExtensionBase,structuredSupportCommand} from './structured_pack_extensions.js';
+import {requireExtensionBase,structuredSupportCommand,supportFields} from './structured_pack_extensions.js';
 import {compileStructuredExpeditions} from './structured_expedition_runtime.js';
 import {compileStructuredAbilities} from './structured_ability_runtime.js';
 import {compileClaims} from './claim_runtime.js';
@@ -122,7 +122,10 @@ export function compileStructuredPack(raw, existingRegistry = null) {
     for(const command of d.simulation.commands||[]) {
         const walk=v=>{if(Array.isArray(v))return v.forEach(walk);if(!object(v))return;
             if(v.type==='relocate'&&(v.actor==null||['player','$actor'].includes(v.actor)))check(!(command.duration>0)||command.completionRequires!=null&&command.completionFailure==='refund', 'Timed native travel requires current completion support and refunds.');
-            if(v.type==='container')check(!(command.duration>0)&&v.operation!=='prepare', 'Container access requires an immediate native command.');
+            if(v.type==='container')check(v.operation!=='prepare'&&(!(command.duration>0)||
+                v.operation==='consumeCount'&&(command.effects||[]).includes(v)&&command.completionRequires&&
+                command.completionCoLocated===true&&command.completionFailure==='refund'),
+                'Timed counted consumption needs local completion support.');
             Object.values(v).forEach(walk);};walk(command);
     }
     if(d.capabilities.includes('source-function'))check(d.simulation.containers?.length>0,'Unsupported structured pack capability without actual consumer.');
@@ -217,19 +220,24 @@ export function stageStructuredNativeObjects(d,{availabilities,makeLocation,make
 export function registerStructuredCommandExtension(raw,contentHash,base,registry,stageObjects,{bundledInstant=false,previousRevision,guExchanges}={}) {
     jsonData(raw, 0, raw?.id || 'extension');requireExtensionBase(raw,base);
     check(raw.schema===1&&stableId(raw.id)&&raw.id.startsWith(base.id+'.')&&Number.isSafeInteger(raw.revision)&&raw.revision>0&&/^sha256:[a-f0-9]{64}$/.test(contentHash),'Invalid command extension header.');
-    check(Object.keys(raw).every(k=>['schema','id','revision','base','label','description','requires','reason','commands','items','status','locations','dependsOn','energies','roles','conditions','supportAlternatives'].includes(k))&&typeof raw.label==='string'&&typeof raw.description==='string'&&typeof raw.reason==='string'&&Array.isArray(raw.commands)&&raw.commands.length>0,'Only a command extension is supported.');
+    check(Object.keys(raw).every(k=>['schema','id','revision','base','label','description','requires','reason','commands','items','status','locations','dependsOn','energies','roles','conditions','supportAlternatives','containers'].includes(k))&&typeof raw.label==='string'&&typeof raw.description==='string'&&typeof raw.reason==='string'&&Array.isArray(raw.commands)&&raw.commands.length>0,'Only a command extension is supported.');
     validatePredicate(raw.requires);
     if(raw.supportAlternatives!==undefined) {
         check(bundledInstant&&Array.isArray(raw.supportAlternatives)&&raw.supportAlternatives.length>0,'Alternate means need a bundled method.');
         for(const a of raw.supportAlternatives) {
             const target=base.extensions?.find(e=>e.id===a?.target?.id&&e.revision===a.target.revision&&e.contentHash===a.target.contentHash);
-            check(target&&Object.keys(a).sort().join(',')==='admission,commands,replaces,requires,target'&&typeof a.admission==='boolean'&&Array.isArray(a.commands)&&a.commands.length>0&&new Set(a.commands).size===a.commands.length&&a.commands.every(id=>target.commands.some(c=>c.id===id)),'Alternate means need an exact installed target and named commands.');
+            check(target&&Object.keys(a).every(k=>['admission','commands','replaces','requires','target','fields'].includes(k))&&typeof a.admission==='boolean'&&Array.isArray(a.commands)&&a.commands.length>0&&new Set(a.commands).size===a.commands.length&&a.commands.every(id=>target.commands.some(c=>c.id===id)),'Alternate means need an exact installed target and named commands.');
             validatePredicate(a.requires);check(a.requires!=null,'Alternate means need actual support.');
             validatePredicate(a.replaces);
             const receipt=a.replaces;
-            check(object(receipt)&&Object.keys(receipt).sort().join(',')==='fact,op,value'&&receipt.fact.startsWith(`completed.${base.id}.`)&&receipt.op==='eq'&&receipt.value===true,'Alternate means replace one explicit completed receipt.');
+            const fields=a.fields||supportFields;
+            check(Array.isArray(fields)&&fields.length&&new Set(fields).size===fields.length&&fields.every(f=>supportFields.includes(f)),'Alternate means need valid support fields.');
+            check(object(receipt)&&Object.keys(receipt).sort().join(',')==='fact,op,value'&&receipt.op==='eq'&&
+                (receipt.fact.startsWith(`completed.${base.id}.`)&&receipt.value===true||
+                    !a.admission&&receipt.fact.startsWith(`actor.${target.id}.`)&&typeof receipt.value==='string'),
+                'Alternate means replace an explicit receipt or a target-owned fact.');
             const contains=rule=>JSON.stringify(rule)===JSON.stringify(receipt)||['all','any'].some(join=>rule?.[join]?.some(contains));
-            check((!a.admission||contains(target.requires))&&a.commands.every(id=>{const command=target.commands.find(c=>c.id===id);return ['requires','visibleWhen','completionRequires'].every(field=>contains(command[field]));}),'Alternate receipt must occur in admission and every named command support.');
+            check((!a.admission||contains(target.requires))&&a.commands.every(id=>{const command=target.commands.find(c=>c.id===id);return fields.every(field=>contains(command[field]));}),'Alternate receipt must occur in admission and every named command support.');
         }
     }
     check(!(base.extensions||[]).some(e=>e.id===raw.id),'Duplicate structured extension.');
@@ -249,6 +257,11 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
             (!c.powerId||base.simulation.powers?.some(power=>power.id===c.powerId));
         check(c.id.startsWith(raw.id+'.')&&!registry.simulation.commands.has(c.id)&&!c.fluency&&(timed||instant),'Unsupported or colliding extension command.');
     }
+    const containers=raw.containers||[];
+    check(raw.containers===undefined||bundledInstant&&Array.isArray(containers)&&containers.length>0&&
+        new Set(containers.map(d=>d.id)).size===containers.length&&containers.every(d=>d.stack&&d.id.startsWith(raw.id+'.')&&
+            !registry.simulation.containers.has(d.id)&&d.worldId===base.world.id&&d.holder==='player'&&d.category==='storage'),
+        'Optional inventory owners need distinct counted compartments in the bundled world.');
     const roles=raw.roles||[];
     check(raw.roles===undefined||bundledInstant&&Array.isArray(roles)&&roles.length>0&&new Set(roles.map(r=>r.id)).size===roles.length&&roles.every(role=>role&&role.id.startsWith(raw.id+'.')&&role.worldId===base.world.id&&role.inventory==='simulation'&&role.provision===false&&role.introductionKnowledgeKey?.startsWith(raw.id+'.')&&!registry.simulation.people.has(role.id)),'Optional people need distinct, non-provisioned, local role definitions.');
     check(roles.every(role=>raw.commands.some(c=>(c.effects||[]).some(e=>e.type==='knowledge'&&e.actor==='player'&&e.key===role.introductionKnowledgeKey))),'Optional people need a declared player introduction.');
@@ -294,7 +307,9 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
         const patrolLeaf=e=>bundledInstant&&raw.id==='book.ri.lead.leaf_treatment'&&base.world.id==='book.ri.lead.world'&&
             c.id==='book.ri.lead.leaf_treatment.treat'&&c.duration===0&&playerEffect(e)&&
             e.type==='fact'&&e.scope==='actor'&&e.key==='book.ri.lead.day.injured'&&e.value===false;
-        const allowedEffect=e=>bundledInstant&&raw.id==='book.ri.lead.half_stone_piece'&&c.id===raw.id+'.draw'&&e.type==='riStoneDraw'&&e.actor==='player'&&e.amount===1||spawnRole(e)||roleCondition(e)||departRole(e)||offeredTransfer(e)||['item','knowledge','xp'].includes(e.type)&&(!('amount' in e)||typeof e.amount==='number')||patrolLeaf(e)||
+        const compartment=e=>bundledInstant&&playerEffect(e)&&e.type==='container'&&
+            containers.some(d=>d.id===e.containerId)&&['install','storeCount','retrieveCount','consumeCount'].includes(e.operation);
+        const allowedEffect=e=>compartment(e)||bundledInstant&&raw.id==='book.ri.lead.half_stone_piece'&&c.id===raw.id+'.draw'&&e.type==='riStoneDraw'&&e.actor==='player'&&e.amount===1||spawnRole(e)||roleCondition(e)||departRole(e)||offeredTransfer(e)||['item','knowledge','xp'].includes(e.type)&&(!('amount' in e)||typeof e.amount==='number')||patrolLeaf(e)||
             e.type==='fact'&&['actor','world'].includes(e.scope)&&playerEffect(e)&&own(e.key)||
             e.type==='relationship'&&coLocatedTarget&&e.actor===c.targetId&&e.target==='player'&&
                 (e.axis==='tie.affection'||bundledInstant&&ownRole&&e.axis==='tie.trust')&&Number.isSafeInteger(e.amount)||
@@ -359,7 +374,7 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
     const priorItems=(base.extensions||[]).flatMap(extension=>extension.items||[]);
     const priorLocations=previous.flatMap(extension=>extension.locations||[]);
     const candidate={...base,locations:[...base.locations,...priorLocations,...locations],items:[...(base.items||[]),...priorItems,...items],presentation:{...base.presentation,people:{...base.presentation.people,...Object.fromEntries([...dependencyRoles,...roles].map(role=>[role.id,{introductionKnowledgeKey:role.introductionKnowledgeKey}]))},status:[...base.presentation.status,...status]},
-        simulation:{...base.simulation,people:[...(base.simulation.people||[]),...dependencyRoles,...roles],conditions:[...(base.simulation.conditions||[]),...conditions],energies:[...(base.simulation.energies||[]),...energies],commands:[...base.simulation.commands,...raw.commands]}};
+        simulation:{...base.simulation,people:[...(base.simulation.people||[]),...dependencyRoles,...roles],conditions:[...(base.simulation.conditions||[]),...conditions],energies:[...(base.simulation.energies||[]),...energies],containers:[...(base.simulation.containers||[]),...containers],commands:[...base.simulation.commands,...raw.commands]}};
     const compiled=compileStructuredPack(candidate);
     const commands=raw.commands.map(c=>{
         const command=compiled.registry.simulation.commands.get(c.id);
@@ -369,10 +384,11 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
     const extension=freeze({...structuredClone(raw),contentHash,commands,
         ...(previousRevision && {previousRevision:structuredClone(previousRevision)})});
     for(const c of commands)check(!registry.simulation.commands.has(c.id),'Structured extension command collision.');
-    if((items.length||locations.length)&&stageObjects)stageObjects(items,locations);
+    if((items.length||locations.length||containers.length)&&stageObjects)stageObjects(items,locations,containers);
     for(const role of roles)registry.simulation.people.set(role.id,compiled.registry.simulation.people.get(role.id));
     for(const d of conditions)registry.simulation.conditions.set(d.id,compiled.registry.simulation.conditions.get(d.id));
     for(const d of energies)registry.simulation.energies.set(d.id,compiled.registry.simulation.energies.get(d.id));
+    for(const d of containers)registry.simulation.containers.set(d.id,compiled.registry.simulation.containers.get(d.id));
     for(const c of commands)registry.simulation.commands.set(c.id,c);
     base.extensions=[...(base.extensions||[]),extension];
     // Existing methods are untouched. Resolve only the explicitly named target

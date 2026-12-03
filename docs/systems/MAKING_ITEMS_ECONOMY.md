@@ -491,6 +491,10 @@ Lives in `.claude/worktrees/agent-aae6ede3f52b50209/src/native_material_catalogu
 
 **Owner docs.** `docs/gm/LOTM_INITIATION_IMPLEMENTATION_PLAN_2026-10-15.md`; `docs/worlds/progression-gates-2026-10-23/LORD_OF_THE_MYSTERIES.md` (LMG rows); the broker header names implementation map C5/E3.
 
+### 11e. Counted compartments
+
+`structured_container_runtime.js` can bind a counted stack of one supported item to a real native storage owner, separately from the actor's carried inventory. Deposit and withdrawal transfer the existing stack. A timed consumer can debit that owner at completion with current action support. In Fang's Tusita flower, separate custody changes both the carried-stone admission requirement and which stock pays for the forest refill. The optional continuation keeps the original story pins and the existing isolated compartments for identified objects. [Tusita receipt](../representations/evidence/fang-tusita-stock-2026-12-03/README.md).
+
 ---
 
 ## 12. Quality, spoilage, gates, lineage of beings

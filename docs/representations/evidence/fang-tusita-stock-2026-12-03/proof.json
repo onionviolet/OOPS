@@ -1,0 +1,41 @@
+{
+  "bundleSha256": "186c9431f5f5b106e664edf56dec3f554c6d33b2652901b30ef2b5f965a79892",
+  "inputSha256": "5e78f927e96a52f1a23f01bf4fe36d0efbb56c2225d18c4d5d56571968e0f9ba",
+  "legacySha256": "c3756e77e71e047c523e44ba47398487d282580f5a6a47b3eafa736abab90b9f",
+  "checks": [
+    "stored passed Save, reload, Export and file Import.",
+    "pending-stored-refill passed Save, reload, Export and file Import.",
+    "completed-stored-refill passed Save, reload, Export and file Import.",
+    "pending-downstream-after-stored-refill passed Save, reload, Export and file Import.",
+    "Banquet deposit blocked carried-only admission until a partial draw. Carried route costs, one stored refill and two legacy downstream actions settled.",
+    "retrieved passed Save, reload, Export and file Import.",
+    "An actual historical pending carried refill finished at its original pins without receiving any stored stones."
+  ],
+  "pageErrors": [],
+  "requestErrors": [],
+  "refill": {
+    "before": {
+      "stored": 9300,
+      "carried": 1525,
+      "essence": 29
+    },
+    "after": {
+      "stored": 9260,
+      "carried": 1525,
+      "essence": 44
+    },
+    "minutes": 9
+  },
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "statusFont": "14px"
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "statusFont": "21px"
+    }
+  ]
+}

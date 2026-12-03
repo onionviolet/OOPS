@@ -1,6 +1,6 @@
 import {structuredQueueRepeatable} from './structured_queue_repeat.js';
 import {riStoneStatus,riStoneChoices,riStoneLegacyHidden} from './ri_stone_pieces.js';
-import {structuredPeoplePresentation,admittedExtensionCommands,previewStructuredExtension,planStructuredExtension,structuredAdmittedLocations} from './structured_pack_extensions.js';
+import {structuredPeoplePresentation,admittedExtensionCommands,previewStructuredExtension,planStructuredExtension,structuredAdmittedLocations,structuredAdmittedContainers} from './structured_pack_extensions.js';
 import {energyCharge} from './energy_resources.js';
 import {hashStreamSeed} from './hash_rng.js';
 import {guCareStatus} from './book_world_gu_domain.js';
@@ -151,6 +151,11 @@ function structuredCampaignViewIn(state,d,record,context) {
     status.push(...shadowCompanyStatus(state,d,record,context));
     const hpCalendar=hpSchoolCalendar(state);
     if(hpCalendar)status.push({label:'School calendar',value:hpCalendar.label});
+    for(const compartment of structuredAdmittedContainers(d,record))if(compartment.stack&&known[compartment.knowledgeKey]&&state.simulation.containers?.[compartment.id]) {
+        const stored=context.inventoryOwners?.[compartment.id]?.[compartment.stack.key]||0;
+        const carried=context.gameplay?.player?.inventory?.[compartment.stack.key]||0;
+        status.push({label:compartment.label,value:`${stored.toLocaleString('en-US')} stones stored · ${carried.toLocaleString('en-US')} carried`});
+    }
     // Held claims (A2): the observer sees the belief and whether a test or a changed
     // precondition has revised it, never the hidden truth a test reads.
     if(d.claims?.length) {
