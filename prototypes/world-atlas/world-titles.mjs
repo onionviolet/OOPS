@@ -1,5 +1,6 @@
 const TITLES = {
     lotm: 'Lord of the Mysteries', ri: 'Reverend Insanity', hp: 'Harry Potter', mol: 'Mother of Learning', ss: 'Shadow Slave',
+    rezero: 'Re:Zero', orv: 'Omniscient Reader', sss: 'SSS-Class Revival Hunter', riverward: 'Riverward Hall',
     coi: 'Circle of Inevitability', asl: 'A Soldier’s Life', worm: 'Worm', twi: 'The Wandering Inn',
     ttks1: 'Wizard, Hello, I’m an Imposter', ttks2: 'One Entry a Year, and a Simulated One Counts?', ttks3: 'Jujutsu Kaisen: Special-Grade Me Goes to Fight Sukuna',
     ttks4: 'Heir of All Humanity', ttks5: 'Wasteland Border Inspector', yas: 'You Are Summoned', wus: 'Wish Upon the Stars', gc: 'Godclads',

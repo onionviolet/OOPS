@@ -202,3 +202,7 @@ The suggested order above records the November 24 handoff. These are the current
 | **A4 · Unlock chain and receipt strip** | The Hogwarts chain follows Charms or the ladder to copy notes and use them on a 30-minute assignment. Its [browser receipt](../representations/evidence/atlas-harry-unlocks-2026-12-03/proof.json) exercises both routes. The [Workbench replay](../representations/evidence/atlas-workbench-historical-strips-2026-12-03/proof.json) covers all 18 cards, including three matched UI comparisons and eight single captures. Dates, receipt scope and tested builds are visible. Fang’s kitchens changed bundle and stylesheet. Klein’s office changed stylesheet on the same tested bundle. | Seven cards keep their receipt or authored-record history with no linked screenshot. Filling those gaps takes an exact capture and receipt join. Watchcraft remains Weibao’s play check under R1. |
 
 The notes-to-ideaboard move in Q1, any fresh paid reading in Q2, and consent to reconcile the weak rules D4 remain open. The wider naming change in A5 still belongs to the next ideaboard revision.
+
+### Game entry routes, December 3
+
+Worlds now lists 18 named native entries. **Game entry** opens the correct controls and the matching browser evidence from a direct world link. Public local Tingen, cupboard Harry and Cyoria are scoped separately from private cast-dependent material. The browser compared the Atlas labels with the rebuilt game’s actual menus and Notebook. [Atlas world entry replay](../representations/evidence/atlas-world-entry-roster-2026-12-03/README.md)

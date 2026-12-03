@@ -1,0 +1,108 @@
+// Named route receipts. The evidence loader checks the tracked file hash before
+// applying the route check here. These are browser replays on historical builds.
+const worldReplay = (id, world, title, life, where, setup, action, outcome, path, fingerprint, readBuild) => ({
+    card: {id, title, pov:life, relatedHref:'#world/'+world+'/entry', where, setup, outcome,
+        receipts:[{id, path:'docs/representations/evidence/'+path, fingerprint, format:'world-entry:'+id,
+            scope:setup, evidenceDate:id==='harry-cupboard-entry'?'2026-11-25':'2026-12-03'}]},
+    played:[id,life,action], readBuild,
+});
+const noBrowserErrors = errors => Array.isArray(errors) && errors.length===0;
+
+const rows = [
+    worldReplay('fang-academy-opening','ri','Reverend Insanity · Academy opening','Fang Yuan',
+        'Choose Reverend Insanity · the returned clan youth in Beginning.',
+        'Fresh browser replay with no private packs. The stone and sleep alternatives used the same earned checkpoint.',
+        'Earn the academy prize, cast a Moonblade and prepare dormitory supplies',
+        'Fang earned twenty stones and then spent essence on Moonblade practice. The dormitory restock settled after a literal file transfer.',
+        'public-headline-2026-12-03/proof.json','b3ea73657bca1d3dee3a5ae2e113b6d90dcf54d259a7abfc22a446c3ff9db65f',
+        p=>noBrowserErrors(p.pageErrors)&&p.publicTingen?.manifestStatus===404&&p.payoff?.earned===20&&
+            p.followon?.restocked?.petals===18&&p.source?.bundleSha256),
+    worldReplay('rezero-capital-market','rezero','Re:Zero · Capital market','Subaru',
+        'Open Capability runs from Village and choose Subaru · Capital market.',
+        'Fresh browser entry. The route replayed the same checkpoint and transferred pending and settled saves.',
+        'Return from the side street and compare the seller’s recognition',
+        'Subaru returned to the fruit stall and retained the date. The merchant did not recognize the earlier visit.',
+        'rezero-stall-2026-12-03/proof.json','716714036ccf985d5f19c0e8bfb64df929162ea10f21cfa96e495eb03f3b01ee',
+        p=>noBrowserErrors(p.errors)&&p.pendingAndSettledTransfer===true&&p.heroRetainedDate===true&&p.merchantRecognizedPreviousVisit===false&&p.bundleSha256),
+    worldReplay('regressor-second-return','rtoc','Seo’s second return','Seo Eun-hyun',
+        'Choose A Regressor’s Tale of Cultivation · Seo’s second return in Beginning.',
+        'Fresh browser entry, a played return, and literal imports across the lifetime boundary.',
+        'Complete the form and recondition the body after the return',
+        'The earlier teacher’s method remained a recollection. The returned body and local tree came from the forest opening, and Seo had to prepare the form again.',
+        'regressor-return-2026-12-03/proof.json','9b46fe334cb9855d586e6ca22ca799c2d8f08b5ef0f7a1c1e8fe21ea8a862127',
+        p=>p.pageErrors===0&&p.checkpoint?.bodyRestoredToOpening===true&&p.observation?.reconditionsBody===true&&p.bundleSha256),
+    worldReplay('orv-paid-story','orv','Omniscient Reader · The weight of a Story','Kim Dokja',
+        'Open Capability runs from Village and choose Omniscient Reader · The weight of a Story.',
+        'A private-save-free browser run with independent paid-display and later-story states, transferred as files.',
+        'Observe Brocade pay for a memory and use the earned Story in a new body state',
+        'The sponsor used her own resources. Dokja kept the observation and the earned Story after its temporary pressure ended.',
+        'orv-story-cost-2026-12-03/proof.json','0a92b668a2f67fd48fbb6ef5fec949a047b8924be6d1bc4a6e932c77ad86be8a',
+        p=>noBrowserErrors(p.pageErrors)&&p.paidMemory?.dokjaDidNotPay===true&&p.earnedStory?.retainedAfterExpiry===true&&p.bundle),
+    worldReplay('wandering-inn-door','twi','Erin Solstice · Between Liscor and Celum','Erin Solstice',
+        'Choose The Wandering Inn · Erin Solstice in Beginning.',
+        'Fresh browser entry and file transfer while the door recovery was pending and after delivery.',
+        'Return through the restored door and hand the sealed sample to Lyonette',
+        'An empty door kept Erin in Celum. One pooled contribution reopened it, and the same sample reached Lyonette.',
+        'wandering-inn-door-2026-12-03/proof.json','4a0c3579e48dc4421e3a950d58036e2a5a652f06c851bc66f77a16e3a1ad8bf8',
+        p=>noBrowserErrors(p.pageErrors)&&p.stock?.delivered?.supper===1&&p.linkSpend?.at(-1)===0&&p.bundleSha256),
+    worldReplay('revival-hunter-return','sss','Kim Gong-Ja · Two copied returns','Kim Gong-Ja',
+        'Choose SSS-Class Revival Hunter · Kim Gong-Ja in Beginning.',
+        'Fresh browser entry and literal import during the Class E penalty and after awakening.',
+        'Return with both copies and spend one fire-protection execution',
+        'The first death restored the studio without a penalty. The second retained the copy through a memory interval before arrival at the hotel.',
+        'revival-hunter-2026-12-03/proof.json','df7011dacc4fa9a030f5d0dd121a0bd131820ad89fb191453e83a97966f05c1e',
+        p=>noBrowserErrors(p.pageErrors)&&p.protectedReturns===1&&p.penaltyPending?.join()==='0,1,0'&&p.bundleSha256),
+    worldReplay('wish-steak-dinner','wus','Shane Wyndham · A paid Minor Wish','Shane Wyndham',
+        'Choose Wish Upon the Stars · Shane Wyndham in Beginning.',
+        'Fresh browser entry with the agreement and paid state both transferred across origins.',
+        'Transfer Benny’s game experience and serve his dinner',
+        'The large first wish spent nothing. The smaller wish took one allowance, moved the experience to Shane, and gave Benny the dinner.',
+        'wish-steak-2026-12-03/proof.json','a7e5378f32b2cbcf190e9032984ec5b79a555f2c0f62fd01a444f55c5ac8e01f',
+        p=>noBrowserErrors(p.pageErrors)&&p.allowance?.join()==='3,3,2,2'&&p.bennyExperience?.at(-1)===false&&p.bennyMeal?.join()==='0,1,0'&&p.bundleSha256),
+    worldReplay('shadow-river-passage','ss','Sunny · Great River passage','Sunny',
+        'Choose Shadow Slave · Great River passage as Sunny in Beginning.',
+        'Fresh browser play of the crossing and later return with separate file transfers.',
+        'Compare recognition at the river and retain Sunny’s own knowledge',
+        'The return preserved the player’s identity and memory. Nephis’s recognition and later affiliation were separately observed.',
+        'shadow-river-2026-12-03/proof.json','7b2e70845368776244a8150f9adf5251658c9650b3fc9ef62c8fae3b3dc58bd2',
+        p=>p.pageErrors===0&&p.recognition?.sameBody===true&&p.recognition?.rememberedBySunny===true&&p.bundleSha256),
+    worldReplay('cyoria-later-practice','mol','Zorian · Cyoria’s later practice','Zorian Kazinski',
+        'Meet the Village elder and read the Cyoria chart in Notebook → Here → Mother of Learning. Choose Begin Cyoria’s later practice as Zorian.',
+        'Both ordinary and later seats entered through public browser controls. A composed clock-only fixture reached the month boundary.',
+        'Work with two copies, receive a report, and complete a stocked Black Room session',
+        'The copies spent the shared reserve. The report needed an in-person handoff. The sealed session’s pending and settled saves transferred by file.',
+        'cyoria-late-practice-2026-12-03/proof.json','cd8d3d5442cdece66ebbdbfdbafd966838986c8acb6d4473b4fc6c582c8d92c2',
+        p=>p.checks?.pageErrors===0&&p.checks?.ordinarySeatExcluded===true&&
+            p.checks?.sealed?.state.job&&p.checks?.settled?.state.roomCount===1&&p.bundleSha256),
+    worldReplay('harry-cupboard-entry','hp','Harry Potter · A fresh cupboard opening','Harry Potter',
+        'Choose Harry Potter · the boy in the cupboard in Beginning.',
+        'Fresh browser play with no private cast, supplied save or clock manipulation. The train remained calendar-gated.',
+        'Dress in the cupboard and save the first household action',
+        'Harry completed the five-minute action and kept it after Save and reload. This replay ends before term.',
+        'harry-fresh-entry-2026-11-25/proof.json','669a4023c66a892ed079dc378284d37573c60c39559e69297dd9e761bb1a19a1',
+        p=>p.status==='passed-bounded-entry'&&p.genuinelyEarned?.savedAndReloaded===true&&p.localDependencies?.hpCast===false&&noBrowserErrors(p.pageErrors)&&p.bundleSha256),
+    worldReplay('riverward-hall-entry','riverward','Riverward Hall · The side stair','Original hall resident',
+        'Choose Riverward Hall · ward, vessel and lamp in Beginning.',
+        'Fresh browser play of the doorway and a saved arrival transferred across origins.',
+        'Use the actual pass to take a side stair',
+        'The side stair permitted entry while the front door and ward kept their original state.',
+        'riverward-hall-2026-12-03/hc7.json','b20edf57e16e043f67f3daebaf31c889fc1abe92a414bf7579dabcd312958f3c',
+        p=>noBrowserErrors(p.errors)&&p.denied?.open===false&&p.arrived?.ward===true&&p.importedAndReloaded===true&&p.bundleSha256),
+    worldReplay('canal-borrowed-hands','canal','Canal station · Borrowed hands','Rell',
+        'Open Capability runs from Village and choose Canal station · Borrowed hands.',
+        'Fresh browser play of both dry and wet outcomes, with literal transfers of active control and the later settlement.',
+        'Deliver medicine and settle the witnessed obligation after releasing control',
+        'The dry branches return the seal without debt. On the wet branch the actual seal and owed coins reach Etta, and the claim stays with its debtor.',
+        'canal-continuity-2026-12-03/proof.json','40aea464c0a0829323cd2da39c50cd74ab6c7406e204c7342688738182c091ca',
+        p=>noBrowserErrors(p.errors)&&p.dry?.settledWithoutDebt===true&&p.breach?.debtor==='rell'&&p.transfers?.length>=4&&p.bundleSha256),
+];
+export const worldEntryCards=rows.map(row=>row.card);
+export const worldEntryPlayedRoutes=Object.fromEntries(rows.map(row=>[row.card.id,row.played]));
+const formats=new Map(rows.map(row=>[row.card.receipts[0].format,row.readBuild]));
+
+export function worldEntryTestedBundle(proof,format) {
+    const read=formats.get(format);
+    const bundle=read?.(proof);
+    if(typeof bundle!=='string'||!(/^[a-f0-9]{64}$/).test(bundle))throw Error('Unrecognized world entry replay.');
+    return bundle;
+}

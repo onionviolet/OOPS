@@ -13,7 +13,7 @@ async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=J
 
 test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,18);assert.equal(out.entries.flatMap(x=>x.receipts).length,34);
+ assert.equal(out.entries.length,30);assert.equal(out.entries.flatMap(x=>x.receipts).length,46);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -216,7 +216,7 @@ test('farm and Su Xiao cards keep execution scope separate from earned desktop c
  assert.match(su.outcome,/4318 of 4320.*No completed mission, extraction or currency conversion/);
  assert.equal(su.receipts[0].testedBundleSha256,farm.receipts[0].testedBundleSha256);
  assert.equal(su.receipts[1].testedBundleSha256,'12d9760f32ceb47f1c15e040587350b892192baad778bb4112eea664913b2cc3');
- assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','fang-kitchen','klein-office','klein-away-return','harry-away-return','harry-library','tingen-clerk-launch','ri-gu-keeper-launch','starting-insight','loaded-dice']);
+ assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id).slice(0,16),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','fang-kitchen','klein-office','klein-away-return','harry-away-return','harry-library','tingen-clerk-launch','ri-gu-keeper-launch','starting-insight','loaded-dice']);
 });
 
 test('new receipt formats reject hash-matched wrong builds and unsupported outcomes',async t=>{
@@ -290,8 +290,8 @@ test('authored record links are hash checked, expose no raw prose, and fail with
 
 test('named world links focus the right evidence card and authored records have their own UI label',async()=>{
  const [{NATIVE_WORLD_ENTRIES},index,view,serve]=await Promise.all([import('../prototypes/world-atlas/world-entry-inventory.mjs'),readFile(new URL('../prototypes/world-atlas/index.html',import.meta.url),'utf8'),readFile(new URL('../prototypes/world-atlas/atlas-native-evidence-view.mjs',import.meta.url),'utf8'),readFile(new URL('../prototypes/world-atlas/serve.mjs',import.meta.url),'utf8')]);
- for(const[id,card]of[['worm','taylor-backpack-bus'],['sup','alden-bedside-choice'],['pr','ryan-wyvern-visit'],['ri','fang-first-night']])assert.equal(NATIVE_WORLD_ENTRIES.find(x=>x.id===id).evidenceHref,'#workbench/play-evidence/'+card);
- assert.match(index,/if\(w.nativeEntry\?\.evidenceHref\)side.append\(worldEvidenceLink/);assert.match(view,/No machine-readable native playtest receipt is registered/);assert.match(view,/reference.status==='verified'.*a.href=reference.href/);
+ for(const[id,card]of[['worm','taylor-backpack-bus'],['sup','alden-bedside-choice'],['pr','ryan-wyvern-visit'],['ri','fang-academy-opening']])assert.equal(NATIVE_WORLD_ENTRIES.find(x=>x.id===id).evidenceHref,'#workbench/play-evidence/'+card);
+ assert.match(index,/if\(w.nativeEntry\?\.evidenceHref\)parent.append\(worldEvidenceLink/);assert.match(view,/No machine-readable native playtest receipt is registered/);assert.match(view,/reference.status==='verified'.*a.href=reference.href/);
  assert.match(serve,/'\/native-play-record\/taylor'/);assert.match(serve,/'\/native-play-record\/alden'/);
 });
 

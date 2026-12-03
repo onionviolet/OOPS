@@ -21,6 +21,7 @@ header,main{max-width:none;padding-inline:clamp(.8rem,2vw,2rem)}
 .atlas-workspace:has(.atlas-stop:only-of-type) .atlas-plane{min-height:25em}
 @media(max-width:750px){.atlas-workspace{grid-template-columns:1fr}.atlas-plane{min-width:480px}.atlas-workspace aside{max-height:none}}
 .map-scale{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:.35rem}.map-scale button{padding:.1em .6em}.map-scale output{font-variant-numeric:tabular-nums}.atlas-stop{max-width:13rem}
+.world-entry-link{color:#bfe3c4}.world-entry-link:focus-visible{outline:2px solid #edbd7c;outline-offset:3px}
 </style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css">
 <header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Loading world records…</p></main>
 <script>
@@ -39,7 +40,7 @@ window.addEventListener('error', atlasLoadError);
 <script type="module" onerror="atlasLoadError()">
 import {boxCanvas, element as el} from '/canvas.mjs';
 import {placeMarks, villageDiagram} from '/village-layout.mjs';
-import {worldRoster,worldEntryRole,worldEntryStatus,overviewSummary,overviewRows,worldNodeLabel} from '/world-entry-inventory.mjs';
+import {worldRoster,worldEntryRole,worldEntryAvailability,worldEntryStatus,overviewSummary,overviewRows,worldNodeLabel} from '/world-entry-inventory.mjs';
 import {bookWorlds} from '/book-worlds.mjs';
 import {otherPlaces} from '/other-places.mjs';
 import {readingPipeline, libraryShelves, mechanicReadiness, libraryWorlds, worldTitle} from '/library-views.mjs';
@@ -122,6 +123,7 @@ const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'syste
  {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',views:['transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex'},{id:'changes',label:'Changes'}];
 VIEW_LABELS.handoffs='Implementation handoffs';
 VIEW_LABELS.unlocks='Unlock chain';
+VIEW_LABELS.entry='Game entry';
 VIEW_LABELS.ideas='Ideas and backlogs';
 VIEW_LABELS['card-trial']='Card-world trial';
 VIEW_LABELS['play-evidence']='Native play evidence';
@@ -158,7 +160,7 @@ function route(){
 }
 const trail=document.querySelector('.atlas-trail');
 function crumb(label,hash){const b=button(label,()=>go(hash));b.className='trail-link';return b}
-function worldEvidenceLink(entry){const link=el('a',entry.evidenceLabel||'Played choices and evidence');link.href=entry.evidenceHref;return link;}
+function worldEvidenceLink(entry){const link=el('a',entry.evidenceLabel||'Played choices and evidence','world-entry-link');link.href=entry.evidenceHref;return link;}
 function showPage(){
  const r=route();
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.section===r.section));
@@ -183,7 +185,7 @@ function showPage(){
    for(const [name,hash,active] of conceptViews){const tab=button(name,()=>go(hash));tab.setAttribute('aria-pressed',String(active));tabs.append(tab);}
    trail.append(tabs);
  }
- if(r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
+ if(r.view!=='entry'&&r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
  main.replaceChildren();
  if(savedHandoffs(r))return readingHandoffs({main,button,handoffId:r.handoffId});
  if(!data){
@@ -207,6 +209,12 @@ function showPage(){
    kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
 }
 function worldView(w,view,shared){
+ if(view==='entry'){
+  const entry=el('article');
+  entry.append(el('h1',w.label),el('p',worldEntryRole(w)));
+  appendWorldEntry(entry,w);
+  return main.append(entry);
+ }
  if(view==='rules')return worldRulesView({...shared,worldId:w.id==='ri'?'reverend-insanity':w.id==='hp'?'book.hp':w.id});
  if(view==='source')return sourceGamePage({...shared,game:w.source,focus:undefined});
  if(view==='things')return thingsView({...shared,worldId:w.id});
@@ -309,6 +317,14 @@ function worldStats(w){
  const walk=w.id==='village'?data.frontier.length:cast?(cast.places.some(p=>p.district)?cast.places.filter(p=>p.district).length:cast.places.length):0;
  return {reading,places,located,walk};
 }
+function appendWorldEntry(parent,w){
+ const status=worldEntryStatus(w,data.playEvidence);
+ parent.append(el('p',status.playStatus+(status.playGap?' · '+status.playGap:'')));
+ if(w.nativeEntry)parent.append(el('h3','Enter in OOPS'),el('p',worldEntryAvailability(w.nativeEntry)),el('p',w.nativeEntry.route),el('p',w.nativeEntry.scope));
+ if(status.playReceipt)parent.append(el('p','Played action · '+status.playReceipt.action));
+ if(w.nativeEntry?.evidenceHref)parent.append(worldEvidenceLink(w.nativeEntry));
+}
+
 function worldsIndex(){
  const stats=new Map(WORLDS.map(w=>[w.id,worldStats(w)]));
  const readingOnly=libraryWorlds(data).filter(r=>!worldById.has(r.id)||worldById.get(r.id).readOnly);
@@ -334,10 +350,7 @@ function worldsIndex(){
    const w=worldById.get(id),st=stats.get(id);
    side.append(el('small',worldEntryRole(w)),el('h2',w.label));
    if(w.note)side.append(el('p',w.note));
-   const entryStatus=worldEntryStatus(w,data.playEvidence);
-   side.append(el('p',entryStatus.playStatus+(entryStatus.playGap?' · '+entryStatus.playGap:'')));
-   if(w.nativeEntry)side.append(el('h3','Enter in OOPS'),el('p',w.nativeEntry.route),el('p',w.nativeEntry.scope));
-   if(w.nativeEntry?.evidenceHref)side.append(worldEvidenceLink(w.nativeEntry));
+   appendWorldEntry(side,w);
    side.append(listOf([
     st.places?`${st.places} places${w.cast?' from the cast pack':''}`:null,
     st.located&&w.id!=='village'?`${st.located} registered locations`:null,
