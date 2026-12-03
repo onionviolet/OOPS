@@ -17,6 +17,7 @@ export function validateContainerDefinition(d){
     check(d.trainedOutput<=d.output&&Array.isArray(d.objects)&&(d.stack?d.objects.length===0:d.objects.length>0),'Invalid compartment development policy.');
     if(d.stack){
         check(d.aperture==null&&Object.keys(d.stack).sort().join(',')==='accessKey,key','Counted compartments need one cargo and a physical means of access.');
+        if(d.cargoUnits!=null)check(typeof d.cargoUnits==='string'&&d.cargoUnits.trim().length>0&&d.cargoUnits.length<=40,'Invalid counted cargo label.');
         validateItemKey(d.stack.key); validateItemKey(d.stack.accessKey);
         check(d.stack.key!==d.stack.accessKey,'Compartment key cannot be cargo.');
     }
