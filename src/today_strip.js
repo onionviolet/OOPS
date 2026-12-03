@@ -5,6 +5,8 @@ import {current_location} from './runtime_state.js';
 import {can_work} from './activity_time.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
 import {node, syncList, visibleRenderer, minutesText, plural} from './reference_kit.js';
+import {RI_LEAD_WORLD} from './ri_calendar.js';
+import {formatCalendar, resolveWorldCalendar} from './world_calendar.js';
 
 // SX4: Today. The clock, which timed activities here are open and when they open, and how many
 // commitments are running. It reads the game clock, the location's own activity hours (through the
@@ -25,7 +27,10 @@ export function registerLocalClockSource(read) {
 }
 export function readLocalClock() {
     for (const read of localClockSources) { try { const value = read(); if (value?.clock) return value; } catch { /* unavailable during load */ } }
-    return null;
+    const expansion = readPort('expansion');
+    if (expansion?.actors?.player?.worldId !== RI_LEAD_WORLD) return null;
+    const view = resolveWorldCalendar(expansion);
+    return view ? {clock: formatCalendar(view, {time: true}), date: view.label} : null;
 }
 
 // Pure: minutes of the day, an hours window, and whether the game says it is open now.

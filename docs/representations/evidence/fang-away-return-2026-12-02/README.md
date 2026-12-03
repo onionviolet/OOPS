@@ -54,9 +54,9 @@ six hours to use later. Full sleep preserves one more untouched stone. Both
 routes finish with one jar of wine and the option to set it out in the grove.
 Save/reload and literal Export/Import kept the game clock, reserve, bank,
 stone types and wine. The room and wine offers stayed settled after return.
-These times use the Gu Yue header. After import, the generic **Right now**
-line in Reports is two hours ahead on both branches. The Gu Yue header and
-saved clock agree. [Played tradeoff](tradeoff.json).
+These times use the Gu Yue header. In the December 2 replay, after import the
+generic **Right now** line in Reports was two hours ahead on both branches.
+The Gu Yue header and saved clock agreed. [Played tradeoff](tradeoff.json).
 
 The follow-up started at `d5877c297` and rebuilt the same game bundle
 `cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d`. The
@@ -67,6 +67,17 @@ controls:
 BUILD_OUT="$PWD/.local/fang-away-tradeoff/game" npm run build
 FANG_TRADEOFF=1 node tests/fang_away_return_browser.mjs .local/fang-away-tradeoff/game .local/fang-away-tradeoff/replay
 ```
+
+### December 3 Reports clock check
+
+Reports now reads Fang’s Gu Yue calendar from the same projection as the
+header. On rebuilt bundle
+`c548fca565470b666bd7deb7a0df3e0bedfbe57be4e6c7dcb1330cc979d1d8b4`,
+the same earned save and both routes replayed through Save, reload, Export
+and file Import. At the grove, Reports showed **17:26** after the early
+stone and **23:04** after full sleep. Both room and wine payments settled
+once. The 29 focused Reports, Harry, and Tingen checks passed. Browser proof
+and captures are under `.local/fang-reports-clock-2026-12-03/replay`.
 
 ## Compatibility and longer return
 

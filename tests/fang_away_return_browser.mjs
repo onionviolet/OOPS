@@ -202,8 +202,15 @@ try {
             assert.equal(await pay.count(),0);
             assert.equal(await readyAction(session,/^Set the wine out in the bamboo grove/).isVisible(),true);
             await session.page.keyboard.press('Escape');
+            const reportsClock = session.page.locator('#reports_dock [data-dock-row="clock"]');
+            if (!await reportsClock.isVisible()) {
+                await session.page.getByRole('button', {name: 'Reports', exact: true}).click();
+            }
+            await reportsClock.waitFor({state: 'visible'});
+            const reportsTime = await reportsClock.innerText();
+            assert.match(reportsTime, new RegExp(name === 'stone' ? '\\b17:26\\b' : '\\b23:04\\b'));
             await shot(session,name+'-grove-after-import');
-            outcomes.push({name,digest,choices,ready:prepared,atInn,atGrove,innQuote,wineQuote,reloaded:true,exportedAndImported:true});
+            outcomes.push({name,digest,choices,ready:prepared,atInn,atGrove,innQuote,wineQuote,reportsTime,reloaded:true,exportedAndImported:true});
             console.log(name+' settled and restored',atGrove);
             await session.close();
             continue;
