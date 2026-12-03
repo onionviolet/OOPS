@@ -33,6 +33,7 @@ import {registerBookLifeHoldings} from './book_life_holdings.js';
 import {shadowSlaveApprentice} from './world_packs/book_shadow_slave_life.js';
 import {shadowSlaveTrial} from './world_packs/book_shadow_slave_trial.js';
 import {shadowSlaveRiver} from './world_packs/book_shadow_slave_river.js';
+import {shadowSlaveLateRiver} from './world_packs/book_shadow_slave_late_river.js';
 import {guAcademyLife} from './world_packs/book_gu_life.js';
 import {guKeeperLife} from './world_packs/book_gu_keeper.js';
 import {registerGuKeeperPropagation} from './world_packs/book_gu_keeper_propagation.js';
@@ -238,6 +239,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId:river.id,label:'Shadow Slave · Great River passage as Sunny',
         arrival:'Begin an authored episode as Sunny at the opening of the Third Nightmare with Nephis.',
         means:'Travel between two River landings and compare the marks with the time you spend away.'});
+    const lateRiver = await register(shadowSlaveLateRiver);
+    choices.register({packId:lateRiver.id,label:'Shadow Slave · later Estuary return as Sunny',
+        arrival:'Begin a separate late-volume episode as Sunny inside the Tomb of Ariel.',
+        means:'Follow Ananke’s thread with Vile. Find Nephis and look for a way back to the present.'});
     const gu = await register(guAcademyLife);
     choices.register({packId:gu.id,label:'Reverend Insanity · original Moonlight Gu novice',
         arrival:'Begin an original adult clan-sponsored novice life with an already-opened Rank-one aperture.',

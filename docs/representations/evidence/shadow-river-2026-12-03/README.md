@@ -56,7 +56,7 @@ P57–P70 show Nephis and Sunny finding the same fragment of time and Nephis
 recalling her old memories while still in the maze. Chapter 2995 P69–P88
 still places their return ahead of them. This sequence sets a boundary for
 future play: the final exit does not give Nephis her memories. It follows
-separate events at a later historical stage and has no action in this seat.
+separate events at a later historical stage. [Playable later seat](../shadow-late-river-2026-12-03/README.md)
 
 ## NC10 · A bounded Memory comparison
 

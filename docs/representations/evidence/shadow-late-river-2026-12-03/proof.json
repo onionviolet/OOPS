@@ -1,0 +1,34 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "separatedExportSha256": "9fed9188c7527f7e679f1cb91c86e96ea7b10ae0832cebc29700fe4fbe5052d8",
+  "reunitedExportSha256": "1d2eb87909d0bedd08b98b4f9248ea3fc6a21230616aa9aaacde8f0c73510ca1",
+  "outsideExportSha256": "68733bcd3d03294e3859fe3e69bbd6bab17c6a69c716df179a1053250241a081",
+  "order": {
+    "privateRecollection": 1,
+    "sharedAtVerge": 4,
+    "boarded": 11,
+    "arrived": 15
+  },
+  "vile": {
+    "distinctSpeaker": true,
+    "activeAtVerge": true,
+    "aliveInStorage": true,
+    "partyRemoved": true,
+    "oneSavedIdentity": true
+  },
+  "display": [
+    {
+      "font": 14,
+      "overflow": false
+    },
+    {
+      "font": 21,
+      "overflow": false
+    }
+  ],
+  "pageErrors": 0,
+  "bundleSha256": "45b80f1d490234fcfbdafa04dce1c21a5952a39a0e91a8d7b797b8dc573215ca"
+}
