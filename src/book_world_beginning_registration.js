@@ -9,6 +9,7 @@ import {registerParadiseLeadIntruder} from './world_packs/book_paradise_lead_int
 // One composition registration for source-qualified typed book beginnings.
 // Each book retains its own content owner and exact saved definition.
 import {wormLeadLife} from './world_packs/book_worm_lead_life.js';
+import {wormClinicRoute} from './world_packs/book_worm_clinic_route.js';
 import {supLeadLife} from './world_packs/book_sup_lead_life.js';
 import {registerHpBeginnings} from './book_world_hp_content.js';
 import {registerDomain, domainRegistry} from './domain_registry.js';
@@ -198,6 +199,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId: worm.id, label: 'Worm · Taylor Hebert',
         arrival: 'The girls have left you soaked in the school washroom. Insects crowd the room. Decide what to do before you leave.',
         means: 'You have spent three months practicing in private. You can feel the insects around you and direct them, together or one at a time.'});
+    const clinicRoute = await register(wormClinicRoute);
+    choices.register({packId:clinicRoute.id,label:clinicRoute.title,
+        arrival:'Play an original Brockton Bay aid errand from Contessa’s perspective.',
+        means:'One sealed pouch awaits pickup. Read the walking estimate, ask for a path, and use the actual crossing and handoff.'});
     const supLead = await register(supLeadLife);
     choices.register({packId: supLead.id, label: 'Super Supportive · Alden Thorn',
         arrival: 'A children’s hospital, two weeks after the opening incident. Begin at the first offered visitor choice in chapter two; the rescue is remembered context.',
