@@ -8,6 +8,7 @@ import {check, copy, natural} from './basics.js';
 import {carryCheats} from './cheat_cards.js';
 import {HARM_WORLDS,HARM_DEATH_CAUSES,resolveDeath} from './harm_state.js';
 import {scopedRestart} from './harm_restart_scope.js';
+import {REGRESSOR_RETURN_ACTION,regressorSeat,restoreRegressorCheckpoint} from './regressor_return.js';
 import {loopKey,loopPlan} from './harm_loops.js';
 import {loopStartOf,monthEndAt,monthEnded,afterRunRestart,zorianRestartBudget,zorianRehearsalClosed,REHEARSAL_ENDED} from './mol_zorian_loop.js';
 export const CONTINUATION_SCHEMA = 1;
@@ -39,7 +40,7 @@ export function continuationEligibility(save,{travelOnly=false}={}) {
     // A snapshot keeps the whole save, so a life in a world listed here can pause and resume (travel); rewinds stay Frontier-only.
     const world=save.expansion?.actors?.player?.worldId;
     // A start with its own loop row may rewind its seat's world through the scoped restart (G2/G7); the world's other starts may not.
-    if(world !== 'base.frontier' && !(travelOnly && (TRAVEL_WORLDS.has(world) || loopStartOf(save)))) return 'Return from this world needs its own temporal means. This slice supports the Frontier.';
+    if(world !== 'base.frontier' && !(travelOnly && (TRAVEL_WORLDS.has(world) || loopStartOf(save) || regressorSeat(save)))) return 'Return from this world needs its own temporal means. This slice supports the Frontier.';
     if(!travelOnly&&Object.keys(save.expansion?.worlds||{}).some(world=>world!=='base.frontier'))
         return 'Other retained worlds need a compatible temporal boundary. Their state is preserved; this first slice cannot rewind them.';
     if(!travelOnly&&(save.content_packs?.structured || save.content_packs?.pendingStructured ||
@@ -127,7 +128,7 @@ export function observeContinuation(save, {canStudy=false,knownSkills=[]}={}) {
     c.research.observedAt=at;
     return save;
 }
-function restore(source, snapshot, c) {
+function restore(source, snapshot, c, {carryMastery=true}={}) {
     const externalReason=externalEquipmentReason(c.lives[c.active],snapshot);check(!externalReason,externalReason);
     const next=copy(snapshot);
     next.cheats=carryCheats(source.cheats, next.cheats);
@@ -136,7 +137,7 @@ function restore(source, snapshot, c) {
     // World-pack histories belong to the worlds, not to one life (OD5): a crossing, resume or restart never restores a stale copy.
     if(Object.hasOwn(source,'world_packs'))next.world_packs=copy(source.world_packs);else delete next.world_packs;
     const xp=next.levels?.person?.main_character?.skill_xp;
-    if(xp&&!c.challenge)for(const skill of COMPATIBLE_MASTERY)if(c.mastery[skill]>0)xp[skill]=Math.max(xp[skill]||0,c.mastery[skill]);
+    if(xp&&carryMastery&&!c.challenge)for(const skill of COMPATIBLE_MASTERY)if(c.mastery[skill]>0)xp[skill]=Math.max(xp[skill]||0,c.mastery[skill]);
     // Native load can infer a missing parent's XP from a child. Do not let
     // retained Crafting knowledge create its parent's dexterity conditioning.
     if(xp?.Crafting>0&&!Object.hasOwn(xp,'Crafting mastery'))xp['Crafting mastery']=0;
@@ -157,8 +158,19 @@ export function planContinuation(original, command, {expectedSequence, fresh, to
     check(!life.ended||command.startsWith('restart:')||command.startsWith('die:')||command.startsWith('resume:'),
         'This life has ended. Restart from its initial point or checkpoint, or continue as a living tethered life.');
     if(c.challenge)check(['continue','challenge:return','challenge:cancel'].includes(command),'Finish or cancel the isolated challenge before another connection operation.');
-    else if(command!=='continue'){const travelOnly=command==='fresh'||command==='loop-end:date'||command.startsWith('die:')||command.startsWith('restart:')||command.startsWith('retention:')||command.startsWith('baggage:')||command.startsWith('law:')||command.startsWith('intent:')||command.startsWith('resume:')||command.startsWith('branch:')||command.startsWith('challenge:begin:');check(!continuationEligibility(source,{travelOnly}),continuationEligibility(source,{travelOnly}));}
-    if(command.startsWith('die:')) {
+    else if(command!=='continue'){const travelOnly=command===REGRESSOR_RETURN_ACTION||command==='fresh'||command==='loop-end:date'||command.startsWith('die:')||command.startsWith('restart:')||command.startsWith('retention:')||command.startsWith('baggage:')||command.startsWith('law:')||command.startsWith('intent:')||command.startsWith('resume:')||command.startsWith('branch:')||command.startsWith('challenge:begin:');check(!continuationEligibility(source,{travelOnly}),continuationEligibility(source,{travelOnly}));}
+    if(command===REGRESSOR_RETURN_ACTION){
+        check(regressorSeat(source)&&!life.ended,'This return belongs to Seo’s living practice.');
+        check(!(c.deaths||[]).some(entry=>entry.token===token),'This return has already been applied.');
+        const at=nativeMoment(source);
+        check(nativeMoment(life.initial)<at,'The forest checkpoint must precede the end of this life.');
+        const regressed=restoreRegressorCheckpoint(source,life.initial);
+        claimAttempt(life,token);
+        next=restore(source,regressed,c,{carryMastery:false});
+        c.arrivalPaused=false;
+        c.deaths=[...(c.deaths||[]),{lifeId:c.active,cause:'illness',outcome:'final',at,token},
+            {lifeId:c.active,kind:'restart',anchor:'initial',at,token}].slice(-64);
+    } else if(command.startsWith('die:')) {
         check(!(c.deaths||[]).some(entry=>entry.token===token),'This return has already been applied.');
         check(!life.ended,'This life has already ended.');
         const cause=command.slice(4),world=source.expansion?.actors?.player?.worldId;
@@ -169,6 +181,7 @@ export function planContinuation(original, command, {expectedSequence, fresh, to
         if(rehearsal?.remaining===0)rehearsal.closedAt=source.expansion.clock;
         c.deaths=[...(c.deaths||[]),{lifeId:c.active,...life.ended,token}].slice(-64);
     } else if(command.startsWith('restart:')||command==='loop-end:date') {
+        check(!regressorSeat(source),'Seo’s return is available only at the end of his last winter in this episode.');
         check(!(c.deaths||[]).some(entry=>entry.token===token),'This return has already been applied.');
         // The date end is a restart without a death: the start's loop row must carry a date trigger and the calendar must have reached it.
         const dateEnd=command==='loop-end:date',startId=loopStartOf(source),world0=source.expansion?.actors?.player?.worldId;

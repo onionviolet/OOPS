@@ -27,7 +27,8 @@ const scoped={mode:'scoped',replace:['expansion.worlds[worldId]','expansion.acto
     retain:['expansion.worlds[other]','expansion[other owners]','expansion.clock','expansion.sequence',
         'expansion.simulation[shared records]','cross-world records','bound current time'],
     reason:'The connection replays this life; other lives and their worlds continue.'};
-export const RESTART_SCOPES=deepFreeze({default:{...scoped},'book.lotm.tingen':{...scoped},'book.mol.cyoria#zorian':{...scoped,
+export const RESTART_SCOPES=deepFreeze({default:{...scoped},'book.lotm.tingen':{...scoped},
+    'book.rt.regression.world':{...scoped,prefix:'book.rt.regression.'},'book.mol.cyoria#zorian':{...scoped,
         // Whole MoL namespace replays (facts, receipts, knowledge); only the soul-bound entries of the loop row cross back (R2 proposed default,
         // `class` in harm_loops decides soul-bound versus multiplier). Memory of events (pinned loop facts) and the skill key they unlock;
         // every knowledge record under the namespace (memory of every run is soul-bound), including carried foreknowledge.
