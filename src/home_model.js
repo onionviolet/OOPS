@@ -4,6 +4,7 @@ import {validateWarehouse} from './home_warehouse.js';
 import {validateBrood,advanceBrood,broodWindow,broodPracticeBonus,planBrood} from './household_brood.js';
 import {domainRegistry} from './domain_registry.js';
 import {newHomeCondition,conditionOf,homeSupportsRest,validateHomeBuilding,settleHomeBuilding,planHomeBuilding} from './home_building_model.js';
+import {validateWashhouse,settleWashhouse} from './home_washhouse.js';
 import {admitManorStaff,planHomeStaff} from './home_staff.js';
 import {validateWorkerRooms,planWorkerRoom} from './home_workers.js';
 import {DOMICILE_FURNITURE as F, HOME_PLACES as P, nativeHomeEntries, homeWorlds, homeMoneyWord, homeRights, HOME_STARTS as S, HOME_IMPROVEMENTS as I, HOME_WORLD, HOME_SUPPLIES, HOME_SITE, HOME_MATERIALS as M, HOME_BUILDINGS as B, homeKey} from './home_content.js';
@@ -31,6 +32,7 @@ export function validateHomes(s,{clock=Number.MAX_SAFE_INTEGER,sequence=Number.M
         for(const [slot,row] of Object.entries(h.fixtures))check(record(row)&&fixture(row.key)?.slot===slot&&['player',p.owner].includes(row.owner),'invalid furnishing slot or owner');
         for(const [key,n] of Object.entries(h.stock)){let k;try{k=JSON.parse(key);}catch{throw Error('Home: invalid stock key');}check(record(k)&&(typeof k.id==='string'||record(k.components))&&natural(n)&&n>0,'invalid stored item');}
         if(h.construction!==undefined)check(B[id]&&record(h.construction)&&natural(h.construction.at)&&h.construction.at<=clock&&h.construction.site===HOME_SITE,'invalid construction receipt');
+        validateWashhouse(h,clock);
         if(h.warehouse!==undefined){check(id==='manor','this warehouse contract belongs at the manor');validateWarehouse(h.warehouse,clock);}
         if(h.circuit!==undefined){check(id==='manor','this forms circuit belongs at the manor');validateSchoolCircuit(h.circuit,clock);}
         if(h.brood!==undefined){check(id==='manor','this brood chamber belongs at the manor');validateBrood(h.brood,clock);}
@@ -71,7 +73,7 @@ export function settleHomes(raw,c,onEffects,onBuilding) {
     if(raw==null)return raw;const s=structuredClone(raw);
     for(const h of Object.values(s.properties))if(h.household&&h.household.lastClock<c.clock){const ctx=householdHomeContext(h,c);ctx.sequence=Math.max(ctx.sequence,h.household.lastSequence);const r=planHousehold(h.household,{type:'tick',clock:c.clock,sequence:ctx.sequence+1,elapsed:c.clock-h.household.lastClock},ctx);h.household=r.state;onEffects?.(h,r.effects);}
     for(const h of Object.values(s.properties))if(h.brood)advanceBrood(h.brood,c.clock,broodWindow(c,h));
-    settleHomeBuilding(s,c,createProperty,onBuilding);return s;
+    settleHomeBuilding(s,c,createProperty,onBuilding);settleWashhouse(s,c);return s;
 }
 function createProperty(id,clock,starting=false) {
     const p=P[id],h={id,name:p.name,owner:p.owner,tenure:p.tenure,access:true,acquiredAt:clock,paidUntil:p.period?clock+p.period:null,stock:{},fixtures:{},improvements:[]};

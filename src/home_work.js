@@ -20,11 +20,16 @@ export function applyHomeSimulationEffects(plan,effects,registry,c) {
     if(!effects?.length)return;ensureHomeSimulation(plan,c.location,c.body);plan.acquisitions ||= [];plan.unlocks ||= [];
     applySimulationEffects(plan,effects,homeJobContext(plan,c),registry,`home:${plan.state.sequence}`);
 }
+function requestContext(plan,request,registry,c) {
+    const ctx = homeJobContext(plan,c,request.actor||'player');
+    return {...ctx,facts:{...ctx.facts,...request.facts},targetId:registry.simulation.commands.get(request.id)?.targetId,
+        ...(request.readPlayerVitals?{vitals:{player:c.nativeVitals?.()}}:{})};
+}
 export function stageHomeJob(plan,request,registry,c) {
     ensureHomeSimulation(plan,c.location,c.body);
-    const ctx={...homeJobContext(plan,c,request.actor||'player'),targetId:registry.simulation.commands.get(request.id)?.targetId};
+    const ctx=requestContext(plan,request,registry,c);
     const next=request.cancel?cancelSimulationJob(plan.state,registry,request.cancel,ctx):commitSimulationCommand(plan.state,registry,{id:request.id},ctx);
     Object.assign(plan,{state:next.state,gameplay:next.gameplay,external:next.external});
     plan.unlocks=[...(plan.unlocks||[]),...(next.unlocks||[])];plan.acquisitions=[...(plan.acquisitions||[]),...(next.acquisitions||[])];
 }
-export function previewHomeJob(plan,request,registry,c) {return previewSimulationCommand(plan.state,registry,request.id,{...homeJobContext(plan,c,request.actor||'player'),targetId:registry.simulation.commands.get(request.id)?.targetId});}
+export function previewHomeJob(plan,request,registry,c) {return previewSimulationCommand(plan.state,registry,request.id,requestContext(plan,request,registry,c));}

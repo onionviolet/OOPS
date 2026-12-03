@@ -3,7 +3,7 @@ import {warehouseCommands} from './home_warehouse.js';
 import {contactDefinitions} from './home_contacts.js';
 import {schoolCommands} from './home_school_content.js';
 import {cultivationDefinitions} from './home_cultivation_content.js';
-import {TUTOR,SUPPLIER,HOUSEHOLD_TERMS as TERMS} from './home_household_content.js';
+import {TUTOR,SUPPLIER,HOUSEHOLD_TERMS as TERMS,WASHHOUSE as W} from './home_household_content.js';
 import {HOME_PLACES as P,nativeHomeEntries,HOME_BUILDINGS as B,HOME_SITE,HOME_WORLD,homeKey as k} from './home_content.js';
 import {eqRaw as eq} from './basics.js';
 export const BUILDER='home.hired_builder',STEWARD='home.manor.steward',COOK='home.manor.cook',KEEPER='home.manor.keeper';
@@ -57,6 +57,23 @@ homeWorkDefinitions.commands.push(
  def('home.household.pantry','Mara delivers reserved Village provisions',{actorId:STEWARD,location:P.manor.location,duration:20,targetId:SUPPLIER,participants:[STEWARD,SUPPLIER],requires:{all:[consent(STEWARD),eq('target.location','Village')]},completionRequires:{all:[eq('actor.home.employed',true),eq('target.life','alive'),eq('target.location','Village')]},
   costs:[res(STEWARD,'home.estateFunds',-8),res(STEWARD,'home.energy',-20),item(SUPPLIER,'Rat meat chunks',-4),item(SUPPLIER,'Rough wood log',-2)],
   effects:[{type:'relocate',actor:SUPPLIER,location:P.manor.location},res(SUPPLIER,'home.wages',8),item(COOK,'Rat meat chunks',4),item(COOK,'Rough wood log',2)]}),
+);
+const stretch=W.day*W.days, fee=res(STEWARD,'home.estateFunds',-W.fee), pay=res(SUPPLIER,'home.wages',W.fee);
+const workAt=location=>({all:[eq('actor.home.employed',true),eq('location',location)]});
+homeWorkDefinitions.commands.push(
+    def(W.keep,'Mara tends the washhouse path',{actorId:SUPPLIER,location:P.manor.location,duration:stretch,
+        requires:workAt(P.manor.location),completionRequires:workAt(P.manor.location),
+        costs:[fee],effects:[pay,{type:'relocate',actor:SUPPLIER,location:'Village'}]}),
+    def(W.deliver,'Mara delivers kitchen supplies',{actorId:SUPPLIER,location:'Village',duration:stretch,
+        requires:workAt('Village'),completionRequires:workAt('Village'),
+        costs:[fee,item(SUPPLIER,'Rat meat chunks',-W.meat),item(SUPPLIER,'Rough wood log',-W.logs)],
+        effects:[pay,item(COOK,'Rat meat chunks',W.meat),item(COOK,'Rough wood log',W.logs)]}),
+    def(W.cover,'Toma clears the washhouse path',{actorId:KEEPER,location:P.manor.location,duration:W.coverMinutes,
+        requires:consent(KEEPER),completionRequires:workAt(P.manor.location),
+        costs:[res(KEEPER,'home.energy',-20)]}),
+    def(W.wash,'Take a warm rinse',{actorId:'player',location:P.manor.location,duration:W.washMinutes,visibleWhen:eq('home.washhouse.open',true),
+        requires:eq('home.washhouse.open',true),completionCoLocated:true,completionRequires:eq('location',P.manor.location),
+        effects:[{type:'vital',actor:'player',key:'stamina',amount:W.washStamina}]}),
 );
 // One projection of a command's own frozen terms, so a request label cannot
 // promise anything other than what dispatch reserves and completion settles.

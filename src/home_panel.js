@@ -4,6 +4,7 @@ import {formatMoneyText} from './number_format.js';
 import {denominationsKnown,moneyText} from './reveal_chain.js';
 import {renderWarehouse} from './home_warehouse.js';
 import {renderVillageContacts} from './home_contacts.js';
+import {renderWashhouse} from './home_washhouse.js';
 import {renderHomeWork} from './home_building_panel.js';
 import {HOME_WORKERS} from './home_workers.js';
 import {centerModes} from './center_modes.js';
@@ -59,6 +60,7 @@ export function createHomePanel({read,quote,execute}) {
                 ['Services',usable?'Available to this body':'Unavailable for this body or lodging term','state']
             ]});
             detail.append(dwelling);
+            if(h.id==='manor'&&local&&usable&&c.body.form==='human')renderWashhouse({host:section(detail,'Shared washhouse'),home:h,c,el,action});
             if(p.period) {const meter=createMeterBar();meter.update({id:'home-rent',kind:'pool',label:'Prepaid lodging',value:Math.max(0,h.paidUntil-c.clock),max:Math.max(p.period,h.paidUntil-c.clock),note:'Time left on your lodging. Renew it yourself; running out adds no debt and keeps your goods.'});detail.append(meter.node);action(detail,'renew:'+h.id,`Renew lodging · ${moneyText(p.price)} a day`,{type:'renew',home:h.id});}
             action(detail,'primary:'+h.id,'Make this your main residence',{type:'primary',home:h.id});
             if(h.id==='shack'&&h.tenure==='shared')action(detail,'deed:shack','Buy the Shack deed · 60 coins',{type:'deed',home:'shack'});
@@ -104,7 +106,7 @@ export function createHomePanel({read,quote,execute}) {
         if(c.location===HOME_SITE||view.here)action(buildingBody,'weave_lining','Weave dry lining · 3 dry grass bundles · 8 min',{type:'weave_lining'});
         renderHomeWork({view,body:buildingBody,detail,h,el,section,action});
         shortcuts.replaceChildren();
-        for(const [label,match]of [['Hearth','Hearth and companion'],['Household','Family, staff'],['Storage','Residence storage'],['Furnishings','Furnishings'],['Rooms','Homeowner repairs'],['Guest room','Guest room and lodging'],['Worker room','Worker room and rota'],['Shelter','Shelter work and moving']]){
+        for(const [label,match]of [['Washhouse','Shared washhouse'],['Hearth','Hearth and companion'],['Household','Family, staff'],['Storage','Residence storage'],['Furnishings','Furnishings'],['Rooms','Homeowner repairs'],['Guest room','Guest room and lodging'],['Worker room','Worker room and rota'],['Shelter','Shelter work and moving']]){
             const target=[...detail.querySelectorAll('details')].find(n=>n.firstElementChild?.textContent.startsWith(match));
             if(target){const b=el('button',label);b.type='button';b.dataset.homeSection=label;b.onclick=()=>{target.open=true;target.firstElementChild.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});};shortcuts.append(b);}
         }

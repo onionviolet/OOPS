@@ -5,10 +5,11 @@ import {planHomeSchool} from './home_school.js';
 import {planHomeMedicine} from './home_medicine.js';
 import {planHomeCultivation} from './home_cultivation.js';
 import {admitHousehold,staffReadiness,planHouseholdLife} from './home_household.js';
+import {planWashhouse} from './home_washhouse.js';
 import {planHomeOffice} from './home_office.js';
 import {HOME_PLACES as P,HOME_STARTS as S,HOME_SITE,homeKey as k} from './home_content.js';
 import {BUILDER,STEWARD,COOK,KEEPER} from './home_work_content.js';
-import {TUTOR} from './home_household_content.js';
+import {TUTOR,WASHHOUSE} from './home_household_content.js';
 import {domainRegistry} from './domain_registry.js';
 const check=(v,m)=>{if(!v)throw Error('Home: '+m);};
 const resource=(actor,key,amount)=>({type:'resource',actor,key,amount});
@@ -29,7 +30,7 @@ export function planHomeStaff(s,r,c,out) {
     }
     const home=s.properties.manor,atManor=home?.access&&c.location===P.manor.location&&c.body.form==='human';
     const available=id=>c.people?.[id]?.life==='alive'&&c.people[id].location===(id===BUILDER?c.location:P.manor.location);
-    if(planPersonalLegacy(s,r,c,out)||planHomeWarehouse(s,r,c,out)||planHomeContacts(s,r,c,out)||planHomeSchool(s,r,c,out)||planHomeMedicine(s,r,c,out)||planHomeCultivation(s,r,c,out)||planHouseholdLife(s,r,c,out)||planHomeOffice(s,r,c,out))return true;
+    if(planPersonalLegacy(s,r,c,out)||planHomeWarehouse(s,r,c,out)||planHomeContacts(s,r,c,out)||planHomeSchool(s,r,c,out)||planHomeMedicine(s,r,c,out)||planHomeCultivation(s,r,c,out)||planHouseholdLife(s,r,c,out)||planHomeOffice(s,r,c,out)||planWashhouse(s,r,c,out))return true;
     switch(r.type) {
     case 'hire_builder': {
         check(c.body.form==='human'&&(c.body.hands||0)>0,'agree the shared work with a supported speaking body');
@@ -44,6 +45,7 @@ export function planHomeStaff(s,r,c,out) {
     case 'staff_order': {
         check(atManor,'request household services at your actual family home');check(r.service!=='gather'||!c.jobs?.some(j=>j.commandId==='home.staff.gather'),'Toma is already out gathering');const actor=r.service==='cook'?COOK:KEEPER;check(available(actor),'the willing staff member is not present');
         check(['cook','repair','dry','gather'].includes(r.service),'choose a supported household service');
+        check(actor!==KEEPER||!c.jobs?.some(j=>j.commandId===WASHHOUSE.cover),'Toma is clearing the washhouse path. Ask him after the sweep.');
         check(staffReadiness(c,actor)==='willing to consider a funded request',staffReadiness(c,actor));
         if(r.service==='repair')check((home.condition?.integrity??100)<100&&!s.projects?.manor,'the roof needs damage and no competing building project');
         if(r.service==='dry')check((home.condition?.wetness||0)>0,'the room is already dry');

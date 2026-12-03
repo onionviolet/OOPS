@@ -1,0 +1,371 @@
+{
+  "status": "passed",
+  "bundleSha256": "4d47b2f40812d25641e71ad29615d33e90393669d60af81d8ebf89e6e6f1cfe5",
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "width": 1536,
+      "height": 864
+    }
+  ],
+  "textSizes": [
+    14,
+    21
+  ],
+  "start": {
+    "clock": 0,
+    "owner": "arlmere.household",
+    "access": true,
+    "manorIntegrity": 70,
+    "washhouse": null,
+    "treasury": 60,
+    "maraLocation": "Village",
+    "maraWages": 0,
+    "maraStock": [
+      12,
+      8
+    ],
+    "kitchenStock": [
+      4,
+      3
+    ],
+    "tomaStock": [
+      4,
+      8
+    ],
+    "tomaEffort": 60,
+    "tomaWages": 0,
+    "jobs": [],
+    "completed": {
+      "home.manor.supplier": {},
+      "home.manor.keeper": {},
+      "player": {}
+    }
+  },
+  "origins": {
+    "keep": "http://127.0.0.1:65466/",
+    "deliver": "http://127.0.0.1:65465/"
+  },
+  "startingExportSha256": {
+    "keep": "8336d87a2bdf576742d7577bee6c6f44c58eaca3f9fbd4468db143af0c6667d4",
+    "deliver": "e1fdaefa5489142a211f692e2e4475d180451ea969f3c6812eef7465a090a452"
+  },
+  "matchedStartingResources": true,
+  "paths": {
+    "keep": {
+      "booked": {
+        "clock": 0,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 60,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 0
+          },
+          "term": {
+            "mode": "keep",
+            "at": 0,
+            "prior": 0,
+            "result": null
+          }
+        },
+        "treasury": 52,
+        "maraLocation": "Arlmere family manor",
+        "maraWages": 0,
+        "maraStock": [
+          12,
+          8
+        ],
+        "kitchenStock": [
+          4,
+          3
+        ],
+        "tomaStock": [
+          4,
+          8
+        ],
+        "tomaEffort": 60,
+        "tomaWages": 0,
+        "jobs": [
+          [
+            "simulation:3",
+            "home.washhouse.keep",
+            "home.manor.supplier",
+            4320
+          ]
+        ],
+        "completed": {
+          "home.manor.supplier": {},
+          "home.manor.keeper": {},
+          "player": {}
+        }
+      },
+      "mid": {
+        "clock": 1500,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 72,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 1440
+          },
+          "term": {
+            "mode": "keep",
+            "at": 0,
+            "prior": 0,
+            "result": null
+          }
+        },
+        "treasury": 50,
+        "maraLocation": "Arlmere family manor",
+        "maraWages": 0,
+        "maraStock": [
+          12,
+          8
+        ],
+        "kitchenStock": [
+          4,
+          3
+        ],
+        "tomaStock": [
+          6,
+          11
+        ],
+        "tomaEffort": 60,
+        "tomaWages": 2,
+        "jobs": [
+          [
+            "simulation:3",
+            "home.washhouse.keep",
+            "home.manor.supplier",
+            4320
+          ]
+        ],
+        "completed": {
+          "home.manor.supplier": {},
+          "home.manor.keeper": {
+            "home.staff.gather": 1
+          },
+          "player": {}
+        }
+      },
+      "end": {
+        "clock": 4320,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 96,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 4320
+          },
+          "term": {
+            "mode": "keep",
+            "at": 0,
+            "prior": 0,
+            "result": "done",
+            "resolvedAt": 4320
+          }
+        },
+        "treasury": 50,
+        "maraLocation": "Village",
+        "maraWages": 8,
+        "maraStock": [
+          12,
+          8
+        ],
+        "kitchenStock": [
+          4,
+          3
+        ],
+        "tomaStock": [
+          6,
+          11
+        ],
+        "tomaEffort": 60,
+        "tomaWages": 2,
+        "jobs": [],
+        "completed": {
+          "home.manor.supplier": {
+            "home.washhouse.keep": 1
+          },
+          "home.manor.keeper": {
+            "home.staff.gather": 1
+          },
+          "player": {
+            "home.washhouse.wash": 1
+          }
+        }
+      }
+    },
+    "deliver": {
+      "booked": {
+        "clock": 0,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 60,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 0
+          },
+          "term": {
+            "mode": "deliver",
+            "at": 0,
+            "prior": 0,
+            "result": null
+          }
+        },
+        "treasury": 52,
+        "maraLocation": "Village",
+        "maraWages": 0,
+        "maraStock": [
+          8,
+          6
+        ],
+        "kitchenStock": [
+          4,
+          3
+        ],
+        "tomaStock": [
+          4,
+          8
+        ],
+        "tomaEffort": 40,
+        "tomaWages": 0,
+        "jobs": [
+          [
+            "simulation:3",
+            "home.washhouse.deliver",
+            "home.manor.supplier",
+            4320
+          ],
+          [
+            "simulation:4",
+            "home.washhouse.cover",
+            "home.manor.keeper",
+            30
+          ]
+        ],
+        "completed": {
+          "home.manor.supplier": {},
+          "home.manor.keeper": {},
+          "player": {}
+        }
+      },
+      "mid": {
+        "clock": 1500,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 48,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 1440
+          },
+          "term": {
+            "mode": "deliver",
+            "at": 0,
+            "prior": 0,
+            "result": null
+          }
+        },
+        "treasury": 52,
+        "maraLocation": "Village",
+        "maraWages": 0,
+        "maraStock": [
+          8,
+          6
+        ],
+        "kitchenStock": [
+          4,
+          3
+        ],
+        "tomaStock": [
+          4,
+          8
+        ],
+        "tomaEffort": 60,
+        "tomaWages": 0,
+        "jobs": [
+          [
+            "simulation:3",
+            "home.washhouse.deliver",
+            "home.manor.supplier",
+            4320
+          ]
+        ],
+        "completed": {
+          "home.manor.supplier": {},
+          "home.manor.keeper": {
+            "home.washhouse.cover": 1
+          },
+          "player": {}
+        }
+      },
+      "end": {
+        "clock": 4320,
+        "owner": "arlmere.household",
+        "access": true,
+        "manorIntegrity": 70,
+        "washhouse": {
+          "condition": {
+            "integrity": 24,
+            "wetness": 0,
+            "rainMinutes": 0,
+            "lastClock": 4320
+          },
+          "term": {
+            "mode": "deliver",
+            "at": 0,
+            "prior": 0,
+            "result": "done",
+            "resolvedAt": 4320
+          }
+        },
+        "treasury": 52,
+        "maraLocation": "Village",
+        "maraWages": 8,
+        "maraStock": [
+          8,
+          6
+        ],
+        "kitchenStock": [
+          8,
+          5
+        ],
+        "tomaStock": [
+          4,
+          8
+        ],
+        "tomaEffort": 60,
+        "tomaWages": 0,
+        "jobs": [],
+        "completed": {
+          "home.manor.supplier": {
+            "home.washhouse.deliver": 1
+          },
+          "home.manor.keeper": {
+            "home.washhouse.cover": 1
+          },
+          "player": {}
+        }
+      }
+    }
+  }
+}
