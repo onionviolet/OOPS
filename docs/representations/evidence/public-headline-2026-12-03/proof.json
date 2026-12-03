@@ -1,0 +1,330 @@
+{
+  "source": {
+    "hostSnapshot": "v0.6-8cb853d2d937",
+    "hostFiles": 102,
+    "commit": "2470e8171b6a37707454410878ff138cfec2dfa3",
+    "tree": "62d65e7ed575875e4cdf912783969a575065b6a2",
+    "tracked": 30002,
+    "bundleSha256": "e3372a3f811e79b4eef8f1086ba78471f63ccebae1ade896f14bbb735a3313c9",
+    "cssSha256": "e6a810691546991e604db494eba87d5e5b7d03c8955ca4f840aa718431ab3251"
+  },
+  "publicTingen": {
+    "manifestStatus": 404,
+    "profileKeys": [
+      "probationer",
+      "machinery",
+      "storm",
+      "civil"
+    ],
+    "leadAvailable": false
+  },
+  "opening": {
+    "place": "book.ri.lead.home",
+    "aperture": false,
+    "reserve": null,
+    "moonlight": 0
+  },
+  "selections": [
+    "selection",
+    "refinement",
+    "first_night_choice",
+    "vital",
+    "vital",
+    "moonblade",
+    "dorm"
+  ],
+  "journey": [
+    {
+      "action": "muster",
+      "minutes": 2,
+      "place": "book.ri.lead.spring",
+      "reserve": null,
+      "stones": 0
+    },
+    {
+      "action": "cross",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 0
+    },
+    {
+      "action": "circulate",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 0
+    },
+    {
+      "action": "selection.week",
+      "minutes": 10075,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 0
+    },
+    {
+      "action": "selection.take_moonlight",
+      "minutes": 2,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 0
+    },
+    {
+      "action": "refinement.go_home",
+      "minutes": 120,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 6
+    },
+    {
+      "action": "refinement.search",
+      "minutes": 360,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 6
+    },
+    {
+      "action": "refinement.storm_wait",
+      "minutes": 4320,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 6
+    },
+    {
+      "action": "refinement.infuse",
+      "minutes": 30,
+      "place": "book.ri.lead.home",
+      "reserve": 14,
+      "stones": 6
+    },
+    {
+      "action": "first_night_choice.set_out",
+      "minutes": 0,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 6
+    },
+    {
+      "action": "vital.leave",
+      "minutes": 20,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 4
+    },
+    {
+      "action": "first_night_choice.stone",
+      "minutes": 30,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 5
+    },
+    {
+      "action": "vital.leave",
+      "minutes": 20,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 3
+    },
+    {
+      "action": "vital.buy_wine",
+      "minutes": 5,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 1
+    },
+    {
+      "action": "vital.lure",
+      "minutes": 180,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 1
+    },
+    {
+      "action": "vital.follow",
+      "minutes": 35,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 1
+    },
+    {
+      "action": "vital.take_worm",
+      "minutes": 3,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 1
+    },
+    {
+      "action": "vital.search_crevice",
+      "minutes": 12,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 16
+    },
+    {
+      "action": "vital.return_inn",
+      "minutes": 45,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 16
+    },
+    {
+      "action": "vital.first_night",
+      "minutes": 360,
+      "place": "book.ri.lead.home",
+      "reserve": 38,
+      "stones": 14
+    },
+    {
+      "action": "vital.brother",
+      "minutes": 15,
+      "place": "book.ri.lead.home",
+      "reserve": 39,
+      "stones": 19
+    },
+    {
+      "action": "vital.press_again",
+      "minutes": 2880,
+      "place": "book.ri.lead.home",
+      "reserve": 44,
+      "stones": 9
+    },
+    {
+      "action": "vital.refine_worm",
+      "minutes": 1,
+      "place": "book.ri.lead.home",
+      "reserve": 43,
+      "stones": 9
+    },
+    {
+      "action": "vital.refine_moonlight",
+      "minutes": 5,
+      "place": "book.ri.lead.home",
+      "reserve": 42,
+      "stones": 9
+    },
+    {
+      "action": "vital.go_academy",
+      "minutes": 15,
+      "place": "book.ri.lead.academy",
+      "reserve": 43,
+      "stones": 9
+    },
+    {
+      "action": "vital.show_elder",
+      "minutes": 2,
+      "place": "book.ri.lead.academy",
+      "reserve": 43,
+      "stones": 9
+    },
+    {
+      "action": "moonblade.collect_prize",
+      "minutes": 2,
+      "place": "book.ri.lead.academy",
+      "reserve": 43,
+      "stones": 29
+    },
+    {
+      "action": "moonblade.wait_for_lesson",
+      "minutes": 14398,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 29
+    },
+    {
+      "action": "moonblade.watch_elder",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 44,
+      "stones": 29
+    },
+    {
+      "action": "moonblade.throw_left",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 34,
+      "stones": 29
+    },
+    {
+      "action": "moonblade.hear_homework",
+      "minutes": 1,
+      "place": "book.ri.lead.academy",
+      "reserve": 34,
+      "stones": 29
+    },
+    {
+      "action": "dorm.buy_petals",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 34,
+      "stones": 28
+    },
+    {
+      "action": "dorm.retrieve_worm",
+      "minutes": 20,
+      "place": "book.ri.lead.academy",
+      "reserve": 36,
+      "stones": 28
+    },
+    {
+      "action": "dorm.buy_wine_meal",
+      "minutes": 30,
+      "place": "book.ri.lead.academy",
+      "reserve": 38,
+      "stones": 25
+    },
+    {
+      "action": "dorm.stock_wine",
+      "minutes": 20,
+      "place": "book.ri.lead.academy",
+      "reserve": 39,
+      "stones": 15
+    },
+    {
+      "action": "dorm.first_meal",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 39,
+      "stones": 15
+    },
+    {
+      "action": "dorm.top_up_petals",
+      "minutes": 5,
+      "place": "book.ri.lead.academy",
+      "reserve": 40,
+      "stones": 14
+    }
+  ],
+  "recovery": {
+    "start": 14919,
+    "stoneInn": {
+      "at": 14969,
+      "stones": 3
+    },
+    "sleepInn": {
+      "at": 15389,
+      "stones": 4
+    }
+  },
+  "payoff": {
+    "earned": 20,
+    "afterThrow": 34
+  },
+  "followon": {
+    "fed": {
+      "petals": 8,
+      "stones": 15
+    },
+    "restocked": {
+      "petals": 18,
+      "stones": 14
+    }
+  },
+  "durability": [
+    "ordinary branch point exported to fresh sibling origin",
+    "sleep branch paid inn reloaded",
+    "earned dorm reloaded, repeat paid in fresh origin"
+  ],
+  "start": "normal fresh Village with no save or fixture; browser installs no private files",
+  "timing": "read-only state queries and native engine ticks, no clock mutation or author grants",
+  "pageErrors": []
+}
