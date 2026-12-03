@@ -1,3 +1,4 @@
+import {readSnapshot,snapshotReaders} from './build.mjs';
 // Schema 1.6 character descriptions, reached from the normal Atlas entry at both desktop sizes.
 // Needs a snapshot built over the private reader folders; ATLAS_READER_ROOT may point at the checkout that holds them.
 // Screenshots show reader output, so they stay in gitignored work/. Only counts and ids are committed.
@@ -14,7 +15,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const shots = join(root, 'work/atlas-people-descriptions');
 const receipt = join(root, 'docs/representations/evidence/atlas-people-descriptions-2026-11-30');
 mkdirSync(shots, {recursive: true}); mkdirSync(receipt, {recursive: true});
-const digestFile = join(root, 'work/atlas-snapshot/readers/twi.json');
+const digestFile = join(snapshotReaders(readSnapshot()),'twi.json');
 const bytes = readFileSync(digestFile), digest = JSON.parse(bytes);
 const people = new Map(digest.entities.filter(e => e.col === 'people').map(e => [e.id, e]));
 const lead = people.get('twi.person.erin-solstice'), minor = people.get('twi.person.beycalt');
@@ -92,7 +93,7 @@ try {
     const worlds = {};
     for (const world of ['twi', 'ph', 'thr', 'hwfwm', 'rg']) {
         try {
-            const d = JSON.parse(readFileSync(join(root, `work/atlas-snapshot/readers/${world}.json`)));
+            const d = JSON.parse(readFileSync(join(snapshotReaders(readSnapshot()),world+'.json')));
             worlds[world] = {people: d.entities.filter(e => e.col === 'people').length,
                 described: d.entities.filter(e => e.col === 'people' && e.prominence).length, peopleV16: d.peopleV16 || null};
         } catch {worlds[world] = null;}

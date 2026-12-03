@@ -1,3 +1,4 @@
+import {readSnapshot,snapshotReaders} from './build.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -13,7 +14,8 @@ assert(!existsSync(out)||readdirSync(out).length===0,'Use a fresh evidence direc
 mkdirSync(out,{recursive:true});
 const inputs=['index.html','serve.mjs','atlas-find.mjs','atlas-find-view.mjs','canvas.css','atlas-type.css','library-views.mjs','world-rules-view.mjs','cheat-catalogue-view.mjs','things-views.mjs','atlas-native-evidence.mjs','atlas-native-evidence-view.mjs'].map(n=>'prototypes/world-atlas/'+n);
 inputs.push('styles/ui_tokens.css');
-inputs.push('docs/CHEAT_CATALOGUE.md','work/atlas-snapshot/snapshot.json',...readdirSync(join(root,'work/atlas-snapshot/readers')).filter(f=>f.endsWith('.json')).map(f=>'work/atlas-snapshot/readers/'+f));
+const readers=snapshotReaders(readSnapshot()).slice(root.length).replace(/^[/\\]/,'');
+inputs.push('docs/CHEAT_CATALOGUE.md','work/atlas-snapshot/snapshot.json',...readdirSync(join(root,readers)).filter(f=>f.endsWith('.json')).map(f=>join(readers,f)));
 const identity=()=>Object.fromEntries(inputs.filter(f=>existsSync(join(root,f))).map(f=>[f,createHash('sha256').update(readFileSync(join(root,f))).digest('hex')]));
 const before=identity(),errors=[],checks=[];let findRequests=0,readerRequests=0;
 const env={...process.env,ATLAS_PORT:'0'};delete env.ATLAS_REBUILD;delete env.ATLAS_READER_ROOT;

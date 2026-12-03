@@ -150,7 +150,7 @@ export function bookWorlds({main, data, controls, finder, routeButtons, button, 
                 inspectReaderPlace(record, {...reader, id: reader?.id ?? p.id, label: p.name}, digest, wid, data, p);
             };
             render(null);
-            readerDigest(wid).then(digest => {if (digest) render(digest);});
+            readerDigest(wid,data.snapshot?.readerGeneration).then(digest => {if (digest) render(digest);});
             const facts = el('details', null, 'canvas-facts');
             const rows = [
                 ['Walk status', {walk: 'District from the book', fill: 'Provisional district', authored: 'Placed in the atlas', unplaced: 'No walk route yet', host: 'Handled by the world host'}[state]],

@@ -1,8 +1,9 @@
+import {snapshotReaders} from '../prototypes/world-atlas/build.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
 import {projectFindSubjects,readFindSubjects,buildFindIndex,searchAtlas,findWorldChoices} from '../prototypes/world-atlas/atlas-find.mjs';
 import {entityLibrary} from '../prototypes/world-atlas/entity-library.mjs';import {loadWorldRules} from '../prototypes/world-atlas/world-rules.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
-const actual=(async()=>{const rules=loadWorldRules(root),snapshot=JSON.parse(await readFile(new URL('../work/atlas-snapshot/snapshot.json',import.meta.url),'utf8'));const subjects=await readFindSubjects({readers:root+'/work/atlas-snapshot/readers',library:entityLibrary([],new Map()),books:snapshot.books});return {subjects:subjects.rows,rules,index:buildFindIndex({subjects:subjects.rows,rules})};})();
+const actual=(async()=>{const rules=loadWorldRules(root),snapshot=JSON.parse(await readFile(new URL('../work/atlas-snapshot/snapshot.json',import.meta.url),'utf8'));const subjects=await readFindSubjects({readers:snapshotReaders(snapshot),library:entityLibrary([],new Map()),books:snapshot.books});return {subjects:subjects.rows,rules,index:buildFindIndex({subjects:subjects.rows,rules})};})();
 test('actual duplicate RI labels have separate demonstrated scopes and an explicit shared title filter',async()=>{
  const {subjects,rules,index}=await actual;
  assert.ok(subjects.some(r=>r.world==='ri'&&r.origin==='reader'));assert.ok(rules.records.some(r=>r.world==='reverend-insanity'&&r.id==='gu.rank.precursor'));

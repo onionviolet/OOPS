@@ -49,14 +49,15 @@ function activityHandoffs(world, activity) {
     };
     return panel;
 }
-export async function readerDigest(world) {
-    const existing = cache.get(world);if(existing)return existing;
-    const pending = fetch('/readers/' + world).then(async r => {
-        if(!r.ok){cache.delete(world);return null;}
+export async function readerDigest(world, generation) {
+    const key = generation ? world + '?generation=' + encodeURIComponent(generation) : world;
+    const existing = cache.get(key);if(existing)return existing;
+    const pending = fetch('/readers/' + key).then(async r => {
+        if(!r.ok){cache.delete(key);return null;}
         const text = await r.text(),value = JSON.parse(text);
-        cache.set(world,Promise.resolve(value),text.length*2);return value;
-    }).catch(()=>{cache.delete(world);return null;});
-    return cache.set(world,pending);
+        cache.set(key,Promise.resolve(value),text.length*2);return value;
+    }).catch(()=>{cache.delete(key);return null;});
+    return cache.set(key,pending);
 }
 function grid(items, cols, dx = 210, dy = 80, y0 = 0) {
     return items.map((it, i) => ({...it, x: (i % cols) * dx, y: y0 + Math.floor(i / cols) * dy}));
@@ -117,7 +118,7 @@ export function findingsView({main, data, controls}) {
 
 export async function readerScenesView({main, data, controls, worldId, button, focus}) {
     main.replaceChildren();
-    const bar = controls(), digest = await readerDigest(worldId);
+    const bar = controls(), digest = await readerDigest(worldId,data.snapshot?.readerGeneration);
     if (!bar.isConnected) return;
     if (!digest?.scenes) {
         bar.append(el('p', 'Rebuild the atlas where this world’s reader files are collected.'));
@@ -571,7 +572,7 @@ export async function makingView(shared) {
             benchForms(main, worldId, focus.slice('benches:'.length));
             return;
         }
-        const d = digest = await readerDigest(worldId);
+        const d = digest = await readerDigest(worldId,data.snapshot?.readerGeneration);
         if (!bar.isConnected) return;
         if (potions?.length && focus === 'potions') {
             bar.append(sourceLink(worldId, 'making', '', 'Back to Making'));
@@ -1120,7 +1121,7 @@ export async function thingsView(shared) {
         loading.dataset.subjectLoading = '';
         bar.append(loading);
     }
-    const d = nativePlaceDigest(peopleWithCast(await readerDigest(worldId), data.books?.[worldId]),worldId,data);
+    const d = nativePlaceDigest(peopleWithCast(await readerDigest(worldId,data.snapshot?.readerGeneration), data.books?.[worldId]),worldId,data);
     // A different route owns main after navigation; the pending request stays detached.
     if (!bar.isConnected) return;
     loading?.remove();

@@ -43,7 +43,7 @@ function collectReadiness(reading){
 export async function auditAtlas() {
     // Resolve the same snapshot as the normal server. Fail before loading it
     // if the adopted archive has not been installed.
-    const {readSnapshot,SNAPSHOT,READERS}=await import('../prototypes/world-atlas/build.mjs');
+    const {readSnapshot,SNAPSHOT,snapshotReaders}=await import('../prototypes/world-atlas/build.mjs');
     const adopted=readSnapshot();
     if(!adopted||!adopted.commit||!adopted.builtAt||process.env.ATLAS_REBUILD)throw Error('Use the existing adopted Atlas snapshot, with ATLAS_REBUILD unset.');
     const [{atlasData,findIndex,findIdeaRows,qualifyCheatRows},{VISION_THEMES},{worldRoster,worldEntryStatus},
@@ -110,7 +110,7 @@ export async function auditAtlas() {
         }
     }
     for(const track of CAMPAIGN_TRACKS){
-        const campaign=campaignSequencing(track,{root,readers:READERS,snapshot:adopted});
+        const campaign=campaignSequencing(track,{root,readers:snapshotReaders(adopted),snapshot:adopted});
         add('Campaigns',track.world+'/indexed',campaign.indexed,{expected:READING});
         for(const claim of [...campaign.connected,...campaign.mechanics])add('Campaigns',track.world+'/'+claim.label,claim);
     }

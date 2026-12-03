@@ -18,7 +18,7 @@ const scratch=mkdtempSync(join(scratchRoot,'atlas-handoff-refresh-'));
 const output=resolve(root,process.argv[2]||'docs/representations/evidence/atlas-handoff-refresh-2026-12-03');
 const queue=join(scratch,'queue'),snapshot=join(scratch,'snapshot','snapshot.json');
 const readerRoot=join(scratch,'readers'),collected=join(scratch,'collection.json'),started=join(scratch,'started');
-const release=join(scratch,'release'),loader=join(scratch,'loader.mjs'),batch=join(scratch,'batch.mjs'),preload=join(scratch,'preload.mjs');
+const broken=join(scratch,'broken'),release=join(scratch,'release'),loader=join(scratch,'loader.mjs'),batch=join(scratch,'batch.mjs'),preload=join(scratch,'preload.mjs');
 const label='Fixture delivery chart handoff';
 const proposal=prepareHandoff({
     recordKey:'fixture',recordRoute:'#world/fixture/things/chart',fileLines:[[1,1]],contentHash:'isolated-chart',
@@ -59,10 +59,10 @@ export function resolve(specifier,context,nextResolve){
 }
 `);
     writeFileSync(preload,`
-import {appendFileSync,existsSync} from 'node:fs';
+import {appendFileSync,existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {register} from 'node:module';
 import {setTimeout as delay} from 'node:timers/promises';
-import {basename} from 'node:path';
+import {basename,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 register(pathToFileURL(${JSON.stringify(loader)}));
 if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mjs'){
@@ -70,6 +70,17 @@ if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mj
     const deadline=performance.now()+30000;
     while(!existsSync(${JSON.stringify(release)})&&performance.now()<deadline)await delay(30);
     if(!existsSync(${JSON.stringify(release)}))throw Error('Proof did not release the archive build.');
+}
+if (basename(process.argv[1]??'')==='reader-findings.mjs'&&!process.argv.includes('--world')) {
+    if(existsSync(${JSON.stringify(broken)}))process.exit(1);
+    process.on('exit',status=>{
+        if(status)return;
+        const flag=process.argv.indexOf('--out-dir');
+        const file=join(process.argv[flag+1],'twi.json');
+        const value=JSON.parse(readFileSync(file,'utf8'));
+        value.proofEpoch=Number(readFileSync(${JSON.stringify(collected)},'utf8'));
+        writeFileSync(file,JSON.stringify(value));
+    });
 }
 `);
     const env={...process.env,ATLAS_PORT:'0',ATLAS_SNAPSHOT:snapshot,ATLAS_READER_ROOT:readerRoot,ATLAS_HANDOFFS:queue,
@@ -103,15 +114,16 @@ if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mj
     }
     const route='/#workbench/handoffs/'+id;
     const dataResponse=page.waitForResponse(response=>response.url()===base+'/data',{timeout:90000});
-    let dataReady=false;
-    const freshData=dataResponse.then(async response=>{dataReady=true;return response.json();});
+    const staleData=dataResponse.then(response=>response.json());
     const began=performance.now();
     await page.goto(base+route,{waitUntil:'domcontentloaded'});
     await waitForBuildCount(1);
     const entry=page.locator('[data-handoff-id="'+id+'"]');
     await entry.getByRole('heading',{name:label,exact:true}).waitFor({timeout:5000});
     const handoffFromNavigationMs=Math.round(performance.now()-began);
-    assert.equal(dataReady,false,'Archive data must still be blocked while the handoff renders.');
+    const stale=await staleData;
+    assert.equal(stale.snapshot.builtAt,older.builtAt);
+    assert.equal(stale.refreshing,true);
     assert.equal(await page.getByText('Loading world records…',{exact:true}).count(),0);
     await entry.getByText('Attach an implementation report',{exact:true}).click();
     const input=entry.getByLabel('Runtime consumer name',{exact:true});
@@ -122,7 +134,14 @@ if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mj
     await page.screenshot({path:join(output,'handoff-during-refresh.png')});
 
     await archive.goto(base+'/#library/pipeline',{waitUntil:'domcontentloaded'});
-    await archive.getByText('Loading world records…',{exact:true}).waitFor();
+    await archive.getByText(/^World counts by stage/).waitFor();
+    assert.match(await archive.locator('#atlas-snapshot summary').innerText(),/updating/);
+    const digest=async generation=>{
+        const response=await fetch(base+'/readers/twi?generation='+generation);
+        assert.equal(response.status,200);
+        return response.json();
+    };
+    assert.equal((await digest(stale.snapshot.readerGeneration)).proofEpoch,0);
     let postFinished=false;
     const post=fetch(base+'/refresh',{method:'POST',headers:{'Content-Type':'application/json'}})
         .then(response=>{postFinished=true;return response;});
@@ -131,10 +150,17 @@ if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mj
     await delay(150);
     assert.equal(calls(),1);
     assert.equal(postFinished,false);
-    assert.equal(dataReady,false);
     writeFileSync(release,'');
-    const fresh=await freshData;
     assert.equal((await post).status,204);
+    const fresh=await (await fetch(base+'/data')).json();
+    assert.equal(fresh.refreshing,false);
+    assert.equal((await digest(stale.snapshot.readerGeneration)).proofEpoch,0,'Prior tab still reads matching leaf.');
+    assert.equal((await digest(fresh.snapshot.readerGeneration)).proofEpoch,collection);
+    assert.equal((await fetch(base+'/readers/twi?generation=unpublished')).status,409);
+    await archive.locator('#atlas-snapshot summary').click();
+    const updated=archive.getByRole('button',{name:'Open updated data',exact:true});
+    await updated.waitFor({timeout:10000});
+    await updated.click();
     assert.equal(fresh.latestCollectedAt,collection);
     assert.notEqual(fresh.snapshot.builtAt,older.builtAt);
     assert.equal(JSON.parse(readFileSync(snapshot,'utf8')).builtAt,fresh.snapshot.builtAt);
@@ -162,11 +188,22 @@ if(process.env.ATLAS_PROOF_HOLD==='1'&&basename(process.argv[1]??'')==='build.mj
     assert.notEqual(settled.snapshot.builtAt,fresh.snapshot.builtAt);
     assert.equal(settled.latestCollectedAt,collection);
     assert.equal(calls(),2);
+    assert.equal((await fetch(base+'/readers/twi?generation='+stale.snapshot.readerGeneration)).status,409);
     assert.equal(sha(readFileSync(proposalPath)),original);
+    writeFileSync(broken,'');
+    const refused=await fetch(base+'/refresh',{method:'POST',headers:{'Content-Type':'application/json'}});
+    assert.equal(refused.status,500);
+    assert.match(await refused.text(),/previous snapshot is still available/);
+    const afterFailure=await(await fetch(base+'/data')).json();
+    assert.deepEqual(afterFailure.snapshot,settled.snapshot);
+    assert.equal((await digest(settled.snapshot.readerGeneration)).proofEpoch,collection);
+    assert.equal(calls(),3);
     assert.deepEqual(errors,[]);
     const result={scope:'Normal Atlas UI and HTTP server over an isolated handoff and archive. The fixture controls collection timestamps and gates the real build.',
-        route,viewports:['1920x1080','1366x768'],handoffFromNavigationMs,builds:{automaticWithConcurrentRefresh:1,manual:1},
-        archive:{before:older.builtAt,automatic:fresh.snapshot.builtAt,manual:settled.snapshot.builtAt},proposalUnchanged:true,
+        route,viewports:['1920x1080','1366x768'],handoffFromNavigationMs,builds:{automaticWithConcurrentRefresh:1,manual:1,failed:1},
+        archive:{before:older.builtAt,automatic:fresh.snapshot.builtAt,manual:settled.snapshot.builtAt,
+            oldIndexAvailableDuringRefresh:true,matchingOldLeafAfterRefresh:true,newLeafPublished:true,
+            expiredGenerationRejected:true,priorGenerationStillAvailableAfterFailure:true},proposalUnchanged:true,
         keptTypedInputAndFocus:true,pageErrors:errors,indexSha256:sha(readFileSync(join(root,'prototypes/world-atlas/index.html')))};
     writeFileSync(join(output,'proof.json'),JSON.stringify(result,null,2)+'\n');
     console.log(JSON.stringify(result));

@@ -1,3 +1,4 @@
+import {readSnapshot,snapshotReaders} from '../prototypes/world-atlas/build.mjs';
 // Standalone shared-view proof with a freshly measured real four-chapter subset.
 // Historical readiness artifacts are immutable. Optional URL also proves normal multi-book UI.
 import assert from 'node:assert/strict';
@@ -14,7 +15,9 @@ const root=resolve('.'),evidence=resolve('docs/representations/evidence/reading-
 const historical=resolve('docs/representations/evidence/reading-readiness-2026-11-25/recent-four.json'),sha=path=>createHash('sha256').update(readFileSync(path)).digest('hex'),historicalSha=sha(historical);
 mkdirSync(evidence,{recursive:true});
 const snapshot=join(scratch,'snapshot.json'),digestFile=join(scratch,'lotm.json'),file=join(scratch,'live-recent-four.json');
-writeFileSync(snapshot,readFileSync('work/atlas-snapshot/snapshot.json'));writeFileSync(digestFile,readFileSync('work/atlas-snapshot/readers/lotm.json'));
+const adopted=readSnapshot();
+const {readerGeneration, previousReaderGeneration, ...baseline}=adopted;
+writeFileSync(snapshot,JSON.stringify(baseline));writeFileSync(digestFile,readFileSync(join(snapshotReaders(adopted),'lotm.json')));
 const registry=registeredBooks(),live=measureReadingReadiness({world:'lotm',registry,digest:JSON.parse(readFileSync(digestFile)),snapshotBytes:readFileSync(snapshot),digestBytes:readFileSync(digestFile),keys:['lotm1'],prefixes:['lotm1c127','lotm1c128','lotm1c129','lotm1c130']});
 assert.equal(live.books[0].prefixes,4);writeFileSync(file,JSON.stringify(live,null,2)+'\n');writeFileSync(join(evidence,'live-recent-four.json'),readFileSync(file));
 let mode='measured';

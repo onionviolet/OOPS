@@ -35,7 +35,7 @@ import {searchOwnerIdeas} from './owner-idea-search.mjs';
 import {saveIdeaHandoff} from './idea-handoffs.mjs';
 import {readingReferenceBundle} from './reading-reference-bundle.mjs';
 import {prepareHandoff, saveHandoff, readHandoffs, attachImplementationReport, attachNativePlaytest, compareNativePlaytest, compareQueuePlaytests, attachProposalQualification} from './reading-handoffs.mjs';
-import {readSnapshot, buildSnapshot, latestProgress, latestBatchCollection, READERS} from './build.mjs';
+import {readSnapshot, buildAndPublish, latestProgress, latestBatchCollection, snapshotReaders} from './build.mjs';
 import {gameMaking as readGameMaking} from './game-making.mjs';
 import {readBatches, batchCommands} from './batch-status.mjs';
 import {buildCodex, summary as codexSummary, pageRows as codexPage, readLedger as codexLedger, ledgerNames as codexNames, moveSlots} from './codex.mjs';
@@ -89,48 +89,50 @@ const target=['first meeting','after play','smoky hearth'].map((stage,i)=>househ
 },observer));
 // Read collected batch receipts on each Atlas load. One shared build brings newly collected shards into the views.
 const cachedSnap=!process.env.ATLAS_REBUILD&&readSnapshot();
-let snap = cachedSnap || buildSnapshot();
-let snapFromCache = !!cachedSnap;
+let snap = cachedSnap || buildAndPublish();
 let refresh, refreshError, attemptedCollection = 0;
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const previewBooks = process.env.ATLAS_LOTM_CAST
     ? JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('./cast-places.mjs', import.meta.url))], {encoding:'utf8', maxBuffer:64e6}))
     : null;
-const currentBooks = () => previewBooks ?? snap.books;
+const currentBooks = (snapshot = snap) => previewBooks ?? snapshot.books;
 const registered=registeredBooks();
 const outputByBook=boundedCache();
 const currentGameMaking = readGameMaking;
-const currentTravel = () => selectRegisteredTravel(snap,travelLeaf,snapFromCache&&existsSync(readinessSnapshot)?travelHash('sha256').update(readFileSync(readinessSnapshot)).digest('hex'):null);
+const currentTravel = snapshot => selectRegisteredTravel(snapshot,travelLeaf,travelLeaf&&existsSync(readinessSnapshot)?travelHash('sha256').update(readFileSync(readinessSnapshot)).digest('hex'):null);
 
 function refreshAtlas() {
     if (!refresh) refresh = run(process.execPath, [fileURLToPath(new URL('./build.mjs', import.meta.url))], {cwd: root})
-        .then(() => {snap = readSnapshot(); snapFromCache = true; refreshError = null; atlasFindIdeas = undefined; atlasFindIndex = undefined;})
+        .then(() => {syncSnapshot(); refreshError = null; atlasFindIdeas = undefined;})
         .catch(error => {refreshError = 'Atlas refresh failed. The previous snapshot is still available.'; throw error;})
         .finally(() => {refresh = null;});
     return refresh;
 }
 function syncSnapshot(){
     const current=readSnapshot();
-    if(current?.builtAt>snap.builtAt){snap=current;snapFromCache=true;atlasFindIndex=undefined;}
+    if(current && (current.builtAt!==snap.builtAt || current.readerGeneration!==snap.readerGeneration)){
+        snap=current;atlasFindIndex=undefined;
+    }
 }
 export async function atlasData() {
-    if (refresh) await refresh.catch(() => {});
     const reading = readLibrary(registered);
     const batches = readBatches(reading.keys.map(k => k.key));
     const latestCollectedAt = latestBatchCollection(batches);
     syncSnapshot();
-    if (latestCollectedAt > Math.max(snap.latestCollectedAt ?? Date.parse(snap.builtAt), attemptedCollection)) {
+    if (!refresh && latestCollectedAt > Math.max(snap.latestCollectedAt ?? Date.parse(snap.builtAt), attemptedCollection)) {
         attemptedCollection = latestCollectedAt;
-        await refreshAtlas().catch(() => {});
+        refreshAtlas().catch(() => {});
     }
-    const {builtAt, commit, dirty, failures, findings, recipes, sources, mechanics, frontier, others} = snap;
+    const snapshot = snap;
+    const {builtAt, commit, dirty, failures, findings, recipes, sources, mechanics, frontier, others, readerGeneration} = snapshot;
+    const registeredTravel = currentTravel(snapshot);
     const playEvidence=await loadNativePlayEvidence(root);
-    return {registeredTravel:currentTravel(), findings, recipes, gameMaking:currentGameMaking(), transfer, snapshot:{builtAt, commit, dirty, failures}, sources, mechanics,
+    return {registeredTravel, findings, recipes, gameMaking:currentGameMaking(), transfer, snapshot:{builtAt, commit, dirty, failures, readerGeneration:readerGeneration??'legacy'}, sources, mechanics,
         playEvidence:{entries:playEvidence.entries.map(({id,playStatus,playReceipt,playGap})=>({id,playStatus,playReceipt,playGap}))},
-        progress: latestProgress(), batches, latestCollectedAt, refreshError, reading, readingRequests: loadRequests(),
+        progress: latestProgress(), batches, latestCollectedAt, refreshing:!!refresh, refreshError, reading, readingRequests: loadRequests(),
         frontier:frontier.map(row=>({...row,...registeredPlaceStatus()})), others:others.map(row=>({...row,...registeredPlaceStatus()})),
-        books:Object.fromEntries(Object.entries(currentBooks()).map(([id,book])=>[id,{...book,
+        books:Object.fromEntries(Object.entries(currentBooks(snapshot)).map(([id,book])=>[id,{...book,
             places:book.places.map(place=>({...place,...registeredPlaceStatus()}))}])),
         library:entityLibrary(places,actors), target, places, placeActions, placeActivities, personActions,
         actors:Object.fromEntries(actors), encounters, fields:DRAFT_FIELDS, draft:DEFAULT_DRAFT, implementation, mapMarksAvailable, creatureRecordAvailable};
@@ -154,20 +156,21 @@ let atlasFindIdeas;
 export function findIndex() {
     syncSnapshot();
     if(atlasFindIndex)return atlasFindIndex;
+    const snapshot=snap;
     atlasFindIndex=(async()=>{
         worldRuleCatalogue??=loadWorldRules(root);
-        const subjects=await readFindSubjects({readers:READERS,library:entityLibrary(places,actors),books:currentBooks()});
+        const subjects=await readFindSubjects({readers:snapshotReaders(snapshot),library:entityLibrary(places,actors),books:currentBooks(snapshot)});
         // One bounded public evidence check per lazy Find index, not per query.
         let playEvidence;
         try{playEvidence=await loadNativePlayEvidence(root);}catch{}
         const cheats=await loadCheatCatalogue(root,playEvidence);
-        const index=buildFindIndex({subjects:subjects.rows,rules:worldRuleCatalogue,cheats,playEvidence,systems:findSystems(snap.systems)});
+        const index=buildFindIndex({subjects:subjects.rows,rules:worldRuleCatalogue,cheats,playEvidence,systems:findSystems(snapshot.systems)});
         return {
             ...index,
             sourceScope:{readerFiles:subjects.files,unreadableReaderFiles:subjects.unreadable,playableRoutesUnavailable:!playEvidence},
         };
     })().catch(error=>{
-        atlasFindIndex=null;
+        if(snap===snapshot)atlasFindIndex=null;
         throw error;
     });
     return atlasFindIndex;
@@ -179,10 +182,10 @@ export function qualifyCheatRows(rows,report) {
     return rows.map(row=>({...row,...(row.kind==='candidate'?playStatus():cheatPlayStatus(row.id,row.docStatus,report))}));
 }
 const handoffDirectory = process.env.ATLAS_HANDOFFS || root+'work/atlas-reading-handoffs';
-async function outputPage(key, prefix, pass, kind, offset, explain = false, mentions = false, mentionOffset = 0) {
+async function outputPage(key, prefix, pass, kind, offset, explain = false, mentions = false, mentionOffset = 0, snapshot = snap) {
     const book = registered.find(row => row.key === key);
     if (!book) return null;
-    const file = READERS + '/' + book.world + '.json';
+    const file = join(snapshotReaders(snapshot),book.world+'.json');
     const digest = existsSync(file) ? JSON.parse(await readFile(file,'utf8')) : null;
     const {readOutputRecords} = await import('./output-records.mjs');
     return readOutputRecords(book,{prefix,pass,kind,offset,explain,mentions,mentionOffset},{registry:registered,digest});
@@ -307,6 +310,12 @@ const server=createServer(async(req,res)=>{
         if(req.method === 'GET' && req.url === '/data') {
             const data = await atlasData();
             return res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(data));
+        }
+        if(req.method === 'GET' && req.url === '/snapshot-status') {
+            syncSnapshot();
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({
+                builtAt:snap.builtAt, refreshing:!!refresh, refreshError,
+            }));
         }
         if(req.method === 'POST' && req.url === '/refresh' && req.headers['content-type'] === 'application/json') {
             try {
@@ -527,7 +536,7 @@ const server=createServer(async(req,res)=>{
         if (req.url?.startsWith('/reading-readiness-followups?') && req.method === 'GET') {
             const query=new URL(req.url,'http://localhost').searchParams,world=query.get('world');
             if(!registered.some(book=>book.world===world))return res.writeHead(404).end();
-            try{const page=readReadinessFollowups({world,registry:registered,snapshot:readinessSnapshot,digestFile:READERS+'/'+world+'.json'},
+            try{const page=readReadinessFollowups({world,registry:registered,snapshot:readinessSnapshot,digestFile:snapshotReaders(snap)+'/'+world+'.json'},
                 {reason:query.get('reason')??'unindexed',offset:Number(query.get('offset')??0),limit:Number(query.get('limit')??25)});
                 return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(page));
             }catch{return res.writeHead(400,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Invalid follow-up query.'}));}
@@ -535,13 +544,13 @@ const server=createServer(async(req,res)=>{
         if (req.url?.startsWith('/reading-readiness?') && req.method === 'GET') {
             const world=new URL(req.url,'http://localhost').searchParams.get('world');
             if(!registered.some(book=>book.world===world))return res.writeHead(404).end();
-            const summary=readMeasuredReadiness({world,registry:registered,snapshot:readinessSnapshot,digestFile:READERS+'/'+world+'.json'});
+            const summary=readMeasuredReadiness({world,registry:registered,snapshot:readinessSnapshot,digestFile:snapshotReaders(snap)+'/'+world+'.json'});
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(summary));
         }
         if (req.url?.startsWith('/campaign-sequencing?') && req.method === 'GET') {
             const world=new URL(req.url,'http://localhost').searchParams.get('world'),track=CAMPAIGN_TRACKS.find(row=>row.world===world);
             if(!track)return res.writeHead(404).end();
-            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(campaignSequencing(track,{root,readers:READERS,snapshot:snap})));
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(campaignSequencing(track,{root,readers:snapshotReaders(snap),snapshot:snap})));
         }
         const qualificationRoute = /^\/reading-handoffs\/([a-f0-9]{64})\/qualifications$/.exec(req.url);
         if (qualificationRoute && req.method === 'POST') {
@@ -591,10 +600,11 @@ const server=createServer(async(req,res)=>{
         if(req.method === 'GET' && req.url.startsWith('/reading-output-records/')){
             const url = new URL(req.url, 'http://localhost');
             const [key,prefix,pass,kind] = url.pathname.slice('/reading-output-records/'.length).split('/').map(decodeURIComponent);
+            const snapshot = snap;
             const page = await outputPage(key,prefix,pass,kind,Number(url.searchParams.get('offset')||0),url.searchParams.get('explain') === '1',
-                url.searchParams.get('mentions') === '1',Number(url.searchParams.get('mentionOffset')||0));
+                url.searchParams.get('mentions') === '1',Number(url.searchParams.get('mentionOffset')||0),snapshot);
             if (!page) return res.writeHead(404).end('Unknown reading key');
-            const result = url.searchParams.get('format') === 'references' ? readingReferenceBundle(page,snap) : page;
+            const result = url.searchParams.get('format') === 'references' ? readingReferenceBundle(page,snapshot) : page;
             return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(result));
         }
         if(req.method === 'GET' && req.url.startsWith('/reading-chapter-coverage/')){
@@ -602,7 +612,7 @@ const server=createServer(async(req,res)=>{
             const [key,prefix] = url.pathname.slice('/reading-chapter-coverage/'.length).split('/').map(decodeURIComponent);
             const book = registered.find(row=>row.key===key);
             if(!book)return res.writeHead(404).end('Unknown reading key');
-            const file = READERS + '/' + book.world + '.json';
+            const file = join(snapshotReaders(snap),book.world+'.json');
             const digest = existsSync(file) ? JSON.parse(await readFile(file,'utf8')) : null;
             const {readChapterCoverage} = await import('./chapter-coverage.mjs');
             const coverage = readChapterCoverage(book,prefix,{registry:registered,digest,complete:url.searchParams.get('complete')==='1'});
@@ -632,13 +642,20 @@ const server=createServer(async(req,res)=>{
             return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(requests));
         }
         // One reader digest per world, fetched when a Things or Making view opens (LOTM's is several MB).
-        const reader=/^\/readers\/([a-z0-9-]+)$/.exec(req.url);
+        const reader=/^\/readers\/([a-z0-9-]+)(?:\?.*)?$/.exec(req.url);
         if(req.method === 'GET' && reader){
-            if (refresh) await refresh.catch(() => {});
-            const file=READERS+'/'+reader[1]+'.json';
+            syncSnapshot();
+            const requested = new URL(req.url,'http://localhost').searchParams.get('generation');
+            const current = snap.readerGeneration ?? 'legacy';
+            // Only the current or previous published set can be read.
+            const previous = snap.previousReaderGeneration ?? 'legacy';
+            if (requested && requested !== current && requested !== previous)
+                return res.writeHead(409,{'Content-Type':'text/plain'}).end('This Atlas data has expired. Reload the page.');
+            const snapshot = requested ? {readerGeneration:requested === 'legacy' ? null : requested} : snap;
+            const file=join(snapshotReaders(snapshot),reader[1]+'.json');
             if(!existsSync(file))return res.writeHead(404,{'Content-Type':'text/plain'}).end('No reader digest for this world. Run node prototypes/world-atlas/build.mjs.');
             const body=await readFile(file);
-            return res.writeHead(200,{'Content-Type':'application/json'}).end(body);
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(body);
         }
         if(req.method === 'GET' && req.url === '/transfer')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await transferState()));
         if(req.method === 'POST' && req.url === '/pick'){

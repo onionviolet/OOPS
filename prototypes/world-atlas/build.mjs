@@ -2,9 +2,10 @@
 // a lead run or a progress-atlas run can refresh the atlas with one command at its end.
 //   node prototypes/world-atlas/build.mjs [--out work/atlas-snapshot/snapshot.json]
 // Prints a one-line JSON summary (counts per part, seconds per part, failures). Exit 1 if a required part fails.
+import {randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {readLibrary} from './library-reading.mjs';
 import {readBatches} from './batch-status.mjs';
@@ -16,7 +17,13 @@ import {readSystems} from './systems.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url)), root = join(here, '..', '..');
 export const SNAPSHOT = process.env.ATLAS_SNAPSHOT || join(root, 'work/atlas-snapshot/snapshot.json');
-export const READERS = join(dirname(SNAPSHOT), 'readers');
+const GENERATION=/^[a-f0-9-]{36}$/;
+export function snapshotReaders(snapshot, file = SNAPSHOT) {
+    const generation = snapshot?.readerGeneration;
+    if (generation == null) return join(dirname(file), 'readers');
+    if (!GENERATION.test(generation)) throw Error('Invalid Atlas reader generation.');
+    return join(dirname(file), 'reader-generations', generation);
+}
 const run = (file, args = []) => JSON.parse(execFileSync(process.execPath, [join(here, file), ...args], {cwd: root, encoding: 'utf8', maxBuffer: 256e6, stdio: ['ignore', 'pipe', 'pipe']}));
 const readJson = p => JSON.parse(readFileSync(p, 'utf8'));
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -48,7 +55,7 @@ export function latestBatchCollection(rows) {
     return rows.reduce((latest, row) => Math.max(latest, row.latestCollectedAt), 0);
 }
 
-export function buildSnapshot({out = SNAPSHOT} = {}) {
+function buildSnapshot({out, readers}) {
     const latestCollectedAt = latestBatchCollection(readBatches(readLibrary().keys.map(k => k.key)));
     const dirty = Boolean(execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], {cwd: root, encoding: 'utf8'}).trim());
     const timings = {}, failures = [];
@@ -76,8 +83,8 @@ export function buildSnapshot({out = SNAPSHOT} = {}) {
     const mechanics = part('mechanics', () => run('mechanics.mjs'));
     const progress = part('progress', () => latestProgress());
     // Reader findings: the matrix rides in the snapshot; one digest per world goes beside it for the Things and Making views.
-    const findings = part('findings', () => run('reader-findings.mjs', ['--out-dir', join(dirname(out), 'readers')]), true);
-    const systems = part('systems', () => readSystems(root,join(dirname(out),'readers'),findings?.worlds.map(row=>row.world)??[]),true);
+    const findings = part('findings', () => run('reader-findings.mjs', ['--out-dir', readers]), true);
+    const systems = part('systems', () => readSystems(root,readers,findings?.worlds.map(row=>row.world)??[]),true);
     const recipes = part('recipes', () => run('game-recipes.mjs'));
     const gameMaking = part('gameMaking', () => run('game-making.mjs'));
     const codex = part('codex', () => buildCodex()); // aggregates only; row pages are served on demand (C1)
@@ -90,17 +97,44 @@ export function buildSnapshot({out = SNAPSHOT} = {}) {
     return snapshot;
 }
 
-export function readSnapshot(file = SNAPSHOT) {return existsSync(file) ? readJson(file) : null;}
+export function readSnapshot(file = SNAPSHOT) {
+    try {return readJson(file);}
+    catch (error) {if (error.code==='ENOENT') return null; throw error;}
+}
+
+export function buildAndPublish(out = SNAPSHOT) {
+    const readerGeneration = randomUUID();
+    const readers = snapshotReaders({readerGeneration},out);
+    const temporary = out + '.' + readerGeneration + '.tmp';
+    try {
+        const snapshot = buildSnapshot({out,readers});
+        if (snapshot.failures.some(f => f.required)) {
+            rmSync(readers,{recursive:true,force:true});
+            return snapshot;
+        }
+        const previous = readSnapshot(out);
+        snapshot.readerGeneration = readerGeneration;
+        snapshot.previousReaderGeneration = previous?.readerGeneration ?? null;
+        mkdirSync(dirname(out),{recursive:true});
+        writeFileSync(temporary,JSON.stringify(snapshot));
+        // The one atomic switch exposes an already complete index/reader pair.
+        renameSync(temporary,out);
+        if (previous?.previousReaderGeneration && previous.previousReaderGeneration !== snapshot.previousReaderGeneration) {
+            try {
+                rmSync(snapshotReaders({readerGeneration:previous.previousReaderGeneration},out),{recursive:true,force:true});
+            } catch {} // An obsolete generation can be cleared separately if the filesystem refuses.
+        }
+        return snapshot;
+    } catch (error) {
+        rmSync(temporary,{force:true});
+        rmSync(readers,{recursive:true,force:true});
+        throw error;
+    }
+}
 
 if (import.meta.main) {
     const i = process.argv.indexOf('--out'), out = i > 0 ? resolve(process.argv[i + 1]) : SNAPSHOT;
-    const s = buildSnapshot({out});
-    if (!s.failures.some(f => f.required)) {
-        mkdirSync(dirname(out), {recursive: true});
-        const temporary = out + '.' + process.pid + '.tmp';
-        writeFileSync(temporary, JSON.stringify(s));
-        renameSync(temporary, out);
-    }
+    const s = buildAndPublish(out);
     const count = v => v ? v.places?.length ?? v.length ?? Object.keys(v).length : 0;
     console.log(JSON.stringify({out, commit: s.commit, books: Object.fromEntries(Object.entries(s.books).map(([k, v]) => [k, v.places.length])),
         village: s.frontier.length, others: s.others.length, sources: Object.fromEntries(Object.entries(s.sources).map(([k, v]) => [k, count(v)])),

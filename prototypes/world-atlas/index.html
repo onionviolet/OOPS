@@ -74,7 +74,7 @@ const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=f
 const list=rows=>{const ul=el('ul');for(const r of rows)ul.append(el('li',r));return ul};const listOf=list;
 const detail=(title,value)=>{const d=el('details');d.append(el('summary',title),el('pre',value));return d};
 // The saved handoff queue has its own endpoint. Keep the shell and queue usable
-// while archive-backed views wait for one fresh snapshot.
+// even on a first-ever start with no saved archive snapshot.
 let data, dataPending, dataFailed, mapDecorations;
 let draft, WORLDS, recById, creatures, libraryGroups;
 let worldById=new Map();
