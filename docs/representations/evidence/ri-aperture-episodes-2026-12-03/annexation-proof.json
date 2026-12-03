@@ -1,0 +1,317 @@
+{
+  "bundleSha256": "1b11a15c8b861b6d7e5a10b4a5cb91276c927fdb12fd2fa7a6627113df3c7e57",
+  "opening": {
+    "clock": 0,
+    "start": "book.ri_annexation.start",
+    "resources": {
+      "strength_marks": 10,
+      "water_marks": 0,
+      "quarry_strength": 16,
+      "quarry_water": 4,
+      "quarry_ore": 3,
+      "ore": 0,
+      "next": 6,
+      "passed": 6,
+      "skipped": 0,
+      "stay": 1,
+      "faced_here": 0,
+      "initial_lift": 0,
+      "later_lift": 0,
+      "sluice_before": 0,
+      "sluice_after": 0,
+      "fuel": 2
+    },
+    "facts": {
+      "choice": "none",
+      "original_window_closed": false
+    },
+    "faculties": {
+      "strength": {
+        "awakened": true,
+        "active": true,
+        "suppressed": false,
+        "development": 0
+      }
+    },
+    "claims": {
+      "calendar": {
+        "stage": "understood",
+        "value": "The next earthly calamity is six turns away.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "training": {
+        "stage": "understood",
+        "value": "You brought strength-path attainment to the quarry. You can use a little water Gu for rinsing, but you have no water-path attainment.",
+        "at": 0,
+        "cause": "structured:1"
+      }
+    }
+  },
+  "before": {
+    "clock": 3,
+    "start": "book.ri_annexation.start",
+    "resources": {
+      "strength_marks": 10,
+      "water_marks": 0,
+      "quarry_strength": 16,
+      "quarry_water": 4,
+      "quarry_ore": 3,
+      "ore": 0,
+      "next": 6,
+      "passed": 6,
+      "skipped": 0,
+      "stay": 1,
+      "faced_here": 0,
+      "initial_lift": 10,
+      "later_lift": 0,
+      "sluice_before": 15,
+      "sluice_after": 0,
+      "fuel": 1
+    },
+    "facts": {
+      "choice": "none",
+      "original_window_closed": false
+    },
+    "faculties": {
+      "strength": {
+        "awakened": true,
+        "active": true,
+        "suppressed": false,
+        "development": 0
+      }
+    },
+    "claims": {
+      "calendar": {
+        "stage": "understood",
+        "value": "The next earthly calamity is six turns away.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "training": {
+        "stage": "understood",
+        "value": "You brought strength-path attainment to the quarry. You can use a little water Gu for rinsing, but you have no water-path attainment.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "survey": {
+        "stage": "understood",
+        "value": "The quarry has sixteen strength and four water marks. Strength is the dominant path. The neighboring spring needs water-path attainment.",
+        "at": 0,
+        "cause": "simulation:2"
+      },
+      "acknowledgment": {
+        "stage": "understood",
+        "value": "The marker is upright again. The quarry spirit acknowledges your claim.",
+        "at": 1,
+        "cause": "simulation:3"
+      },
+      "lift": {
+        "stage": "understood",
+        "value": "The chain reeled in a load. The gauge records the amount you moved.",
+        "at": 2,
+        "cause": "simulation:4"
+      }
+    }
+  },
+  "absorbed": {
+    "clock": 3,
+    "start": "book.ri_annexation.start",
+    "resources": {
+      "strength_marks": 14,
+      "water_marks": 1,
+      "quarry_strength": 0,
+      "quarry_water": 0,
+      "quarry_ore": 0,
+      "ore": 3,
+      "next": 10,
+      "passed": 6,
+      "skipped": 2,
+      "stay": 0,
+      "faced_here": 0,
+      "initial_lift": 10,
+      "later_lift": 0,
+      "sluice_before": 15,
+      "sluice_after": 0,
+      "fuel": 1
+    },
+    "facts": {
+      "choice": "annexed",
+      "original_window_closed": false
+    },
+    "faculties": {
+      "strength": {
+        "awakened": true,
+        "active": true,
+        "suppressed": false,
+        "development": 0
+      }
+    },
+    "claims": {
+      "calendar": {
+        "stage": "understood",
+        "value": "The next earthly calamity is six turns away.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "training": {
+        "stage": "understood",
+        "value": "You brought strength-path attainment to the quarry. You can use a little water Gu for rinsing, but you have no water-path attainment.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "survey": {
+        "stage": "understood",
+        "value": "The quarry has sixteen strength and four water marks. Strength is the dominant path. The neighboring spring needs water-path attainment.",
+        "at": 0,
+        "cause": "simulation:2"
+      },
+      "acknowledgment": {
+        "stage": "understood",
+        "value": "The marker is upright again. The quarry spirit acknowledges your claim.",
+        "at": 1,
+        "cause": "simulation:3"
+      },
+      "lift": {
+        "stage": "understood",
+        "value": "The chain reeled in a load. The gauge records the amount you moved.",
+        "at": 2,
+        "cause": "simulation:4"
+      },
+      "result": {
+        "stage": "understood",
+        "value": "The working quarry and its ore arrived together. Four strength marks and one water mark took hold. The two earlier trials fell off your calendar.",
+        "at": 3,
+        "cause": "simulation:6"
+      }
+    }
+  },
+  "measured": {
+    "clock": 5,
+    "start": "book.ri_annexation.start",
+    "resources": {
+      "strength_marks": 14,
+      "water_marks": 1,
+      "quarry_strength": 0,
+      "quarry_water": 0,
+      "quarry_ore": 0,
+      "ore": 3,
+      "next": 10,
+      "passed": 6,
+      "skipped": 2,
+      "stay": 0,
+      "faced_here": 0,
+      "initial_lift": 10,
+      "later_lift": 14,
+      "sluice_before": 15,
+      "sluice_after": 13,
+      "fuel": 0
+    },
+    "facts": {
+      "choice": "annexed",
+      "original_window_closed": false
+    },
+    "faculties": {
+      "strength": {
+        "awakened": true,
+        "active": true,
+        "suppressed": false,
+        "development": 0
+      }
+    },
+    "claims": {
+      "calendar": {
+        "stage": "understood",
+        "value": "The next earthly calamity is six turns away.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "training": {
+        "stage": "understood",
+        "value": "You brought strength-path attainment to the quarry. You can use a little water Gu for rinsing, but you have no water-path attainment.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "survey": {
+        "stage": "understood",
+        "value": "The quarry has sixteen strength and four water marks. Strength is the dominant path. The neighboring spring needs water-path attainment.",
+        "at": 0,
+        "cause": "simulation:2"
+      },
+      "acknowledgment": {
+        "stage": "understood",
+        "value": "The marker is upright again. The quarry spirit acknowledges your claim.",
+        "at": 1,
+        "cause": "simulation:3"
+      },
+      "lift": {
+        "stage": "understood",
+        "value": "The chain reeled in a load. The gauge records the amount you moved.",
+        "at": 4,
+        "cause": "simulation:7"
+      },
+      "result": {
+        "stage": "understood",
+        "value": "The working quarry and its ore arrived together. Four strength marks and one water mark took hold. The two earlier trials fell off your calendar.",
+        "at": 3,
+        "cause": "simulation:6"
+      }
+    }
+  },
+  "faced": {
+    "clock": 6,
+    "start": "book.ri_annexation.start",
+    "resources": {
+      "strength_marks": 16,
+      "water_marks": 0,
+      "quarry_strength": 16,
+      "quarry_water": 4,
+      "quarry_ore": 3,
+      "ore": 0,
+      "next": 10,
+      "passed": 7,
+      "skipped": 0,
+      "stay": 1,
+      "faced_here": 1,
+      "initial_lift": 0,
+      "later_lift": 0,
+      "sluice_before": 0,
+      "sluice_after": 0,
+      "fuel": 2
+    },
+    "facts": {
+      "choice": "none",
+      "original_window_closed": true
+    },
+    "faculties": {
+      "strength": {
+        "awakened": true,
+        "active": true,
+        "suppressed": false,
+        "development": 0
+      }
+    },
+    "claims": {
+      "calendar": {
+        "stage": "understood",
+        "value": "The next earthly calamity is six turns away.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "training": {
+        "stage": "understood",
+        "value": "You brought strength-path attainment to the quarry. You can use a little water Gu for rinsing, but you have no water-path attainment.",
+        "at": 0,
+        "cause": "structured:1"
+      },
+      "survey": {
+        "stage": "understood",
+        "value": "The quarry has sixteen strength and four water marks. Strength is the dominant path. The neighboring spring needs water-path attainment.",
+        "at": 0,
+        "cause": "simulation:2"
+      }
+    }
+  },
+  "decisionExport": "0d84cae0b63a7e5cd67682bf8423860e15b8671d6ef1e832acd23b9488cf1dd9",
+  "finishedExport": "bae6dbfcaa79c7ed7afde7a0d75cf620943d1195584c35de422b15891c0f1a3c"
+}
