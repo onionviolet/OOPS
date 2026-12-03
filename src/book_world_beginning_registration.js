@@ -123,6 +123,7 @@ import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
 import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
 import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regressor_method.js';
+import {wanderingInnDoor} from './world_packs/book_wandering_inn_door.js';
 
 export function bookPassageClockRequest(state,record) {
     return hpSummerClockRequest(state,record) ?? hpSchoolPassageClockRequest(state,record) ?? hpDuelPassageClockRequest(state,record) ??
@@ -181,6 +182,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId: lead.id, label: 'Harry Potter · the boy in the cupboard',
         arrival: 'Begin as a ten-year-old in your guardians\' household on the morning of a cousin\'s birthday. This is an opt-in lead life; the school and trade lives are unchanged.',
         means: 'No money, no wand and no method of your own. Your aunt and uncle decide the day; something in you sometimes acts on its own.'});
+    const inn = await register(wanderingInnDoor);
+    choices.register({packId:inn.id,label:'The Wandering Inn · Erin Solstice',
+        arrival:'Try the door between the inn outside Liscor and Octavia’s shop in Celum before supper.',
+        means:'An enchanted door with a little mana left, and mages waiting on the inn side.'});
     const worm = await register(wormLeadLife);
     await registerWormLeadBus(register, worm);
     choices.register({packId: worm.id, label: 'Worm · Taylor Hebert',
