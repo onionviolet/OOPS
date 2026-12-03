@@ -25,7 +25,7 @@ The first four BF actions succeed from the earned BE save. At clock 81598, Henry
 
 ## Earned salary on the paid-rent route
 
-Klein started the weekly wage at clock 81598. The replay advanced 10080 game minutes with native test ticks. The next 147-pence rent debit left 784.5 pence. The first pay week then closed at clock 91678. Klein collected 360 pence after 360 pence was withheld against his advance. The reopened salary checkpoint still held 1144.5 pence. Buying Henry’s report cost 960 pence once, ending at the later clock 91688 with 184.5 pence. [Salary and report proof](bf-wage-recovery.json).
+Klein started the weekly wage at clock 81598. The replay advanced 10080 game minutes with native test ticks. The next 147-pence rent debit left 784.5 pence. The first pay week then closed at clock 91678. Klein collected 360 pence after 360 pence was withheld against his advance. The reopened salary checkpoint still held 1144.5 pence. Buying Henry’s report cost 960 pence once, ending at the later clock 91688 with 184.5 pence. The BF continuation played all 23 source actions through v1 ch151 P059, ending at actual clock 93573 with 135.5 pence. Save, reload and literal transfer kept the wage count and BF outcome. [Salary and report proof](bf-wage-recovery.json).
 
 ## Earned rent comparison
 
