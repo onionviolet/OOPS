@@ -1,0 +1,45 @@
+{
+  "bundleSha256": "45b88ed89b53af7ed5039a90ef19d8f1e6eb6905fbc4d11bc173fd12ffbf016e",
+  "pack": "book.wus.steak",
+  "source": {
+    "editionSha256": "980d69073080060d283c6890071562630d4f8b41a7865545c0078dbd8deef25a",
+    "chapter": 2,
+    "paragraphs": "9, 35–38, 43–79"
+  },
+  "allowance": [
+    3,
+    3,
+    2,
+    2
+  ],
+  "bennyExperience": [
+    true,
+    true,
+    false,
+    false
+  ],
+  "shaneDonor": "book.wus.steak.benny",
+  "bennyMeal": [
+    0,
+    1,
+    0
+  ],
+  "playerMeal": 0,
+  "roundtrips": [
+    "agreed, before payment",
+    "paid, before Benny eats"
+  ],
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "px": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "px": 21
+    }
+  ],
+  "pageErrors": []
+}
