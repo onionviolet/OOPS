@@ -454,25 +454,51 @@ export function retrieveFromExtendedContainer(engine, selection) {
 
 const refugeRecord = place => `refuge:${place}`;
 const refugeWard = (engine, place) => engine.world.laws.find(field => field.scope === place && field.kind === 'secret-refuge');
-function knowsRefuge(engine, actor, place, keeper) {
+const refugeKeepers = ward => ward.params.successorKeepers ?? [ward.params.keeper];
+function knowsRefuge(engine, actor, place, ward) {
     const record = recordsOf(engine.world, actor)[refugeRecord(place)];
-    return record?.believed.value === place &&
-        (actor === keeper || record.source.kind === 'instruction' && record.source.by === keeper);
+    if (record?.believed.value !== place) return false;
+    if (actor === ward.params.keeper) return true;
+    // Original refuge worlds keep their earlier attribution. New disclosures
+    // also leave a durable authorization, even if the listener heard a rumor first.
+    return (ward.params.heardBy ?? []).includes(actor) ||
+        (record.source.kind === 'instruction' && record.source.by === ward.params.keeper);
+}
+
+export function refugeAccess(engine, {actor, place}) {
+    const traveler = engine.world.holders[actor];
+    const ward = refugeWard(engine, place);
+    const available = traveler?.kind === 'body' && traveler.properties.alive !== false;
+    const admitted = available && (!ward || knowsRefuge(engine, actor, place, ward));
+    return {admitted, keeper: !!(admitted && ward && refugeKeepers(ward).includes(actor))};
 }
 
 export function discloseRefuge(engine, {actor, listener, place}) {
     const ward = refugeWard(engine, place);
     const keeper = engine.world.holders[actor], student = engine.world.holders[listener];
-    if (ward?.params.keeper !== actor || keeper?.kind !== 'body' || keeper.properties.mind_awake !== true ||
-        student?.kind !== 'body' || student.place !== keeper.place || !knowsRefuge(engine, actor, place, actor)) return engine;
-    return applyEngineOps(engine, [{op: 'publish', kind: KNOWLEDGE_KINDS.teach, place: keeper.place, by: actor,
-        detail: {knowledge: {from: actor, to: listener, record: refugeRecord(place), at: engine.world.clock}}}], 'disclose-refuge');
+    if (!ward || actor === listener || !refugeAccess(engine, {actor, place}).keeper || keeper.properties.mind_awake !== true ||
+        student?.kind !== 'body' || student.properties.alive === false || student.place !== keeper.place || knowsRefuge(engine, listener, place, ward)) return engine;
+    return applyEngineOps(engine, [
+        {op: 'publish', kind: KNOWLEDGE_KINDS.teach, place: keeper.place, by: actor,
+            detail: {knowledge: {from: actor, to: listener, record: refugeRecord(place), at: engine.world.clock}}},
+        {op: 'law_params', id: ward.id, params: {heardBy: [...(ward.params.heardBy ?? []), listener]}},
+    ], 'disclose-refuge');
+}
+
+// B7 ch6: people already admitted take over when the original keeper dies.
+// Those told after the change may enter, while this succession record stays fixed.
+export function settleRefugeSuccession(engine, place) {
+    const ward = refugeWard(engine, place);
+    if (!ward || ward.params.successorKeepers || engine.world.holders[ward.params.keeper]?.properties.alive !== false) return engine;
+    const successorKeepers = Object.values(engine.world.holders)
+        .filter(h => h.kind === 'body' && h.properties.alive !== false && knowsRefuge(engine, h.id, place, ward))
+        .map(h => h.id);
+    return applyEngineOps(engine, [{op: 'law_params', id: ward.id, params: {successorKeepers}}], 'refuge-succession');
 }
 
 export function approachRefuge(engine, {actor, place}) {
     const traveler = engine.world.holders[actor];
-    const ward = refugeWard(engine, place);
-    if (traveler?.kind !== 'body' || (ward && !knowsRefuge(engine, actor, place, ward.params.keeper)) ||
+    if (!refugeAccess(engine, {actor, place}).admitted ||
         !linkNeighbours(worldLinks(engine.world), traveler.place, {kinds: ['path']}).includes(place)) return engine;
     return applyEngineOps(engine, [{op: 'move', holder: actor, to: place}], 'approach-refuge');
 }
