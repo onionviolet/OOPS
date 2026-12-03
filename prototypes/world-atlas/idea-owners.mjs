@@ -46,7 +46,7 @@ export function readIdeaOwners(root, handoffs=[]) {
     }
     for(const handoff of handoffs)for(const token of ownerReferenceTokens(handoff.proposal?.backlog)) {
         const [file,fragment]=token.split('#');
-        const candidates=file.startsWith('docs/')?[resolve(root,file)]:publicMarkdown.filter(path=>basename(path)===file);
+        const candidates=file.startsWith('docs/')?[resolve(docs,file.slice('docs/'.length))]:publicMarkdown.filter(path=>basename(path)===file);
         if(candidates.length!==1)continue;
         const path=candidates[0],title=basename(path,'.md').replaceAll('_',' ');
         add(path,'',title,'Owners cited by reading handoffs');

@@ -29,7 +29,7 @@ test('reader shelf IDs share the native world row; readings and source games can
 test('overview map includes all named entries with selected directions, without claiming reader-place travel',async()=>{
  const index=await readFile(new URL('../prototypes/world-atlas/index.html',import.meta.url),'utf8'),serve=await readFile(new URL('../prototypes/world-atlas/serve.mjs',import.meta.url),'utf8');
  const ids=overviewRows.flat();for(const e of NATIVE_WORLD_ENTRIES){assert.equal(ids.filter(id=>id===e.id).length,1);assert.match(e.scope,/Reader places are not all travel destinations|does not.*expose all reader places/)}
- assert.match(index,/const WORLDS=worldRoster\(data,worldTitle\)/);assert.match(index,/const order=overviewRows/);assert.match(index,/label:worldNodeLabel\(w,count\)/);assert.match(index,/overviewSummary\(WORLDS,readingOnly\)/);assert.match(index,/worldEntryRole\(w\)/);assert.match(index,/if\(w.nativeEntry\).*w.nativeEntry.route.*w.nativeEntry.scope/);
+ assert.match(index,/WORLDS=worldRoster\(loaded,worldTitle\)/);assert.match(index,/const order=overviewRows/);assert.match(index,/label:worldNodeLabel\(w,count\)/);assert.match(index,/overviewSummary\(WORLDS,readingOnly\)/);assert.match(index,/worldEntryRole\(w\)/);assert.match(index,/if\(w.nativeEntry\).*w.nativeEntry.route.*w.nativeEntry.scope/);
  assert.doesNotMatch(index,/read but not used by the game yet|reading worlds have no game consumer yet/);assert.match(serve,/'\/world-entry-inventory.mjs':\['.\/world-entry-inventory.mjs'/);
  const roster=worldRoster({});for(const id of ['proto23','testpacks','frontier'])assert.equal(roster.find(w=>w.id===id).registeredOnly,true);
 });
