@@ -120,6 +120,7 @@ import {registerGuLeadLycan} from './world_packs/book_gu_lead_lightning_lycan.js
 import {registerGuLeadInvestigator} from './world_packs/book_gu_lead_investigator.js';
 import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
+import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
 
 export function bookPassageClockRequest(state,record) {
     return hpSummerClockRequest(state,record) ?? hpSchoolPassageClockRequest(state,record) ?? hpDuelPassageClockRequest(state,record) ??
@@ -305,4 +306,8 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     const company=await register(shadowCompanyLife);
     choices.register({packId:company.id,label:'Shadow Slave · original Shadowbound company',arrival:'Begin an original Woken life with an explicitly acquired Shadowbound fan-law binding and one already-owned shadow.',
         means:'An injured stored marsh-hound shadow, two gems and actual patrol supplies. Recovery and independent gem sleep feed a prepared two-person causeway patrol with Sera’s finite stipend.'});
+    const historical = await register(lotmHistoricalBorrowing);
+    choices.register({packId: historical.id, label: historical.title,
+        arrival: 'Begin as a later Klein in an original records-room exercise with Fors.',
+        means: 'Fors brings a real sealed bottle and spends two measures to hold your earlier image for five minutes.'});
 }

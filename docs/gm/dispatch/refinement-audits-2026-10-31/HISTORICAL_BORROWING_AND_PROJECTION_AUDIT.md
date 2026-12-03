@@ -75,3 +75,13 @@ Community sources supply edge questions and interpretations, not canon authority
 ## Checks and status
 
 Source findings are paragraph-qualified at the stated boundaries. Planning additions are proposals integrated into existing owners. Document links, anchors, required IDs, private exclusion and whitespace are checked in the private verification receipt; source/code/changed-doc identities are recorded there. No runtime code, gameplay, save, build, test suite, package, commit or deployment changed by this audit. Remaining runtime gate belongs to the selected implementation consumer, not completion of every later-source question.
+
+## December 3 selected runtime case
+
+The optional later-life Beginning **A borrowed moment** uses the construct,
+supplier, knowledge and inventory rules for one HB1/HB3–HB6 case. Fors spends
+her own reserve. The earlier angle yields a batch mark that survives the
+image’s expiry, and the separately held bottle returns for the clerk’s filing
+action. The [records-room replay](../../../representations/evidence/historical-borrowing-2026-12-03/README.md)
+records the costs, expiry and transfers. The audit’s remaining source questions
+apply when another case needs those rules.
