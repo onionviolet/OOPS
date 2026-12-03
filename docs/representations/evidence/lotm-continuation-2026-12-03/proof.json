@@ -294,6 +294,89 @@
         "before": 1078.5,
         "after": 931.5
       }
+    },
+    {
+      "segment": "KJ3BE",
+      "source": "official English v1 ch142 P001\u2013ch145 P058",
+      "entrySha256": "d265f6d052b11e5dc7f4431731e9330ef16e331d600e313c91efea202a87e65d",
+      "reviewSha256": "27fadf5fb13f007e7daadff25428856ba63d4cf76b9111a84cc678563e903a6e",
+      "terminalSha256": "488240ecaeacc994ac9141cc8f8a356b072bb37f47c09bcbff2683379558f6fb",
+      "steps": [
+        {
+          "id": "book.lotm.kj3be.hear-daxter",
+          "clock": 81433
+        },
+        {
+          "id": "book.lotm.kj3be.agree-with-daxter",
+          "clock": 81440
+        },
+        {
+          "id": "book.lotm.kj3be.weigh-church-and-practice",
+          "clock": 81467
+        },
+        {
+          "id": "book.lotm.kj3be.hear-elizabeth",
+          "clock": 81470
+        },
+        {
+          "id": "book.lotm.kj3be.prepare-home-reading",
+          "clock": 81528
+        },
+        {
+          "id": "book.lotm.kj3be.confirm-clown-reading",
+          "clock": 81531
+        },
+        {
+          "id": "book.lotm.kj3be.call-sun",
+          "clock": 81533
+        },
+        {
+          "id": "book.lotm.kj3be.set-notice-protocol",
+          "clock": 81537
+        },
+        {
+          "id": "book.lotm.kj3be.open-gathering",
+          "clock": 81541
+        },
+        {
+          "id": "book.lotm.kj3be.arrange-formula-deal",
+          "clock": 81548
+        },
+        {
+          "id": "book.lotm.kj3be.exchange-and-read",
+          "clock": 81554
+        },
+        {
+          "id": "book.lotm.kj3be.hear-intelligence",
+          "clock": 81560
+        },
+        {
+          "id": "book.lotm.kj3be.hear-qilangos-request",
+          "clock": 81564
+        }
+      ],
+      "pendingJobRestore": "book.lotm.kj3be.hear-daxter",
+      "next": "book.lotm.kj3bf.hear-hunger",
+      "servedResponses": 12,
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "waits": [
+        {
+          "from": 81470,
+          "target": 81525,
+          "visibleMinutes": 13,
+          "testTickMinutes": 42
+        },
+        {
+          "from": 81537,
+          "target": 81540,
+          "visibleMinutes": 3,
+          "testTickMinutes": 0
+        }
+      ],
+      "recoveredStages": 0,
+      "rent": null
     }
   ],
   "viewport": "1920x1080"
