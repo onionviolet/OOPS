@@ -450,6 +450,19 @@ test('a restored Fidelius refuge opens to someone told by its keeper', () => {
     assert.equal(recordsOf(retold.world, 'stranger')['refuge:refuge'].source.by, 'guest');
     assert.equal(approach(retold, 'stranger'), retold);
 
+    const access = (engine, actor) => pack.refugeAccess(engine, {actor, place: 'refuge'});
+    assert.equal(pack.settleRefugeSuccession(retold, 'refuge'), retold);
+    const afterDeath = applyEngineOps(retold, [{op: 'property', holder: 'keeper', property: 'alive', value: false}], 'keeper-death');
+    const succeeded = restore(pack.settleRefugeSuccession(afterDeath, 'refuge'));
+    assert.deepEqual(access(succeeded, 'guest'), {admitted: true, keeper: true});
+    assert.deepEqual(access(succeeded, 'keeper'), {admitted: false, keeper: false});
+    assert.deepEqual(access(succeeded, 'stranger'), {admitted: false, keeper: false});
+    const newDisclosure = restore(tell(succeeded, 'guest', 'stranger'));
+    assert.deepEqual(access(newDisclosure, 'stranger'), {admitted: true, keeper: false});
+    assert.equal(approach(newDisclosure, 'stranger').world.holders.stranger.place, 'refuge');
+    assert.equal(tell(newDisclosure, 'guest', 'stranger'), newDisclosure);
+    assert.equal(pack.settleRefugeSuccession(newDisclosure, 'refuge'), newDisclosure);
+
     const moved = applyEngineOps(pending, ['keeper', 'wand'].map(holder => ({op: 'move', holder, to: 'lane'})), 'keeper-moves');
     const missed = advance(restore(moved));
     assert.match(missed.records.workings.conceal.landed[0].reason, /no clear path/);

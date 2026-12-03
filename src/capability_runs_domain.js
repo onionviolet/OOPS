@@ -53,7 +53,9 @@ function commit(id, action) {
         if (!durable) saved = previous;
         throw error;
     }
-    // The run's own line also goes to Reports, so a played act is on the record beside everything else that happened.
+    // Later-book visits keep their discoveries in the visit, outside the
+    // active life's own reports. Other runs still add their usual line.
+    if (run.reportResults === false) return;
     const line = run.view(run.restore(saved.runs[id])).result;
     if (line && line !== (current ? run.view(run.restore(current)).result : undefined)) ports.logMessage?.(line, 'notification');
 }

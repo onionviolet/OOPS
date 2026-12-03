@@ -1,0 +1,42 @@
+{
+  "bundle": "b52c29d9daec40d1c4459e1f670dc09e1e8159669a36f73145a6edf57041b837",
+  "route": "Fresh Harry cupboard → Capability runs → optional later-book scenes; same rendered controls after reload and literal import",
+  "fidelius": {
+    "hidden": "The houses look ordinary. You cannot find the meeting place.",
+    "refused": "Your friend still cannot find the door. Being told let you enter, while authority to share stayed with the keeper.",
+    "role": "Where you are\nOn the street\nWhat you can do\nEnter and disclose the secret\nYour friend\nAn informed recipient\n\nYour disclosure lets your friend find the door. Your friend can enter as a recipient.\n\nWatch your friend find the door\n\nSee how the newly informed visitor uses the address.",
+    "friendEntered": true
+  },
+  "evidence": {
+    "records": [
+      "archive:clouded-vial",
+      "archive:portrait",
+      "archive:diary",
+      "archive:second-vial"
+    ],
+    "filed": "The archivist accepts your record. The two memories support the comparison. You recorded the portrait’s guidance and left the diary’s accusation unverified. Both phials are back in the cabinet.",
+    "bothPhialsInCabinet": true
+  },
+  "persistence": "Save, reload, Export and import on a second origin mid-Fidelius and with both runs complete",
+  "firstYear": {
+    "world": "book.hp.lead.world",
+    "place": "book.hp.lead.cupboard",
+    "inventoryAndAbilitiesUnchanged": true,
+    "optionalDiscoveriesStayedInTheirRuns": true
+  },
+  "layouts": [
+    {
+      "width": 1536,
+      "height": 864,
+      "requestedFont": 14,
+      "renderedFont": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "requestedFont": 21,
+      "renderedFont": 21
+    }
+  ],
+  "pageErrors": []
+}
