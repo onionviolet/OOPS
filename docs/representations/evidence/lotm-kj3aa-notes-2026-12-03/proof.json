@@ -1,0 +1,124 @@
+{
+  "bundleSha256": "d95845ff4ba17ffd2dbf9f1722055edd16800ba974fe3ade7f2f8161404b8420",
+  "castSha256": "4e1b1e4be8d9420553259132ad02ceef7b41fb6fa0f9241aa63bcb619eea5c0e",
+  "checks": [
+    "Unmodified earned checkpoint admits the next KJ3AA writing action with no notes in stock.",
+    "Writing leaves one inventory group of four pages and the same current card offers one burn.",
+    "Save, reload, and literal file import preserve the pending timer and all four carried pages.",
+    "Cancelling the imported burn keeps the pages and lets Klein try again.",
+    "Completing the original burn consumes only the exact pages once, retains remembered questions, and opens the separate letter.",
+    "The native ch57 letter and ch58 Melissa handoff still run and survive reload and literal file transfer.",
+    "The old earned pre-burn checkpoint receives its exact carrier once and can finish the existing action.",
+    "The old earned post-burn checkpoint stays empty and retains the letter admission.",
+    "No browser errors."
+  ],
+  "steps": [
+    {
+      "id": "book.lotm.kj3aa.loose",
+      "settled": true,
+      "before": 15730,
+      "after": 15750,
+      "pageGroups": 1
+    },
+    {
+      "id": "book.lotm.kj3aa.burn",
+      "settled": false,
+      "before": 15750,
+      "after": 15750,
+      "pageGroups": 1
+    },
+    {
+      "id": "book.lotm.kj3aa.burn",
+      "settled": true,
+      "before": 15750,
+      "after": 15760,
+      "pageGroups": 0
+    },
+    {
+      "id": "book.lotm.kj3aa.letter",
+      "settled": true,
+      "before": 15760,
+      "after": 15770,
+      "pageGroups": 0
+    },
+    {
+      "id": "book.lotm.kj3ab.letter",
+      "settled": true,
+      "before": 15770,
+      "after": 16290,
+      "pageGroups": 0
+    },
+    {
+      "id": "book.lotm.kj3aa.burn",
+      "settled": true,
+      "before": 15750,
+      "after": 15760,
+      "pageGroups": 0
+    }
+  ],
+  "transfers": [
+    {
+      "name": "KJ3AA-pending.txt",
+      "sha256": "bcf6a160122a87f338fb76873faf22fb0c5ea05a78bd11490700fb10566c89fe",
+      "bytes": 1707384,
+      "cleanOrigin": true
+    },
+    {
+      "name": "KJ3AA-past-letter.txt",
+      "sha256": "d91499b0c95abf674d1e4eb01d8b8906b4cb44cedd8f8f99ac8a2fc594936090",
+      "bytes": 1710864,
+      "cleanOrigin": true
+    }
+  ],
+  "seed": {
+    "name": "earned-ritual.json",
+    "sha256": "9a07a0c203a9024f41162a93d96b544f58da45b65583d02af26e159b5078118c",
+    "clock": 15730
+  },
+  "held": {
+    "clock": 15750,
+    "place": "lotm.place.cast-266d12fc010442f95bac",
+    "money": 799,
+    "pageGroups": 1,
+    "rememberedAt": 15750
+  },
+  "burned": {
+    "clock": 15760,
+    "next": "book.lotm.kj3aa.letter",
+    "pageGroups": 0,
+    "rememberedAt": 15750
+  },
+  "errors": [],
+  "codeBase": "253106dc87c41b3696c39a4c369a8b7db2bbb4c0",
+  "review": "Rebuilt desktop browser from named earned checkpoint. No installation or player sign-off.",
+  "separateBrowserProbe": {
+    "operation": "Remove the exact native item from a copy of the earned post-writing save and boot in a clean profile.",
+    "outcome": "Burn disabled. The four private pages need to be in your inventory.",
+    "errors": []
+  },
+  "desktopScreenshots": [
+    {
+      "name": "burned.png",
+      "sha256": "0b581353dc8072a7023ac2e32b555a457273c5686578f0e668da9561caaf4a57"
+    },
+    {
+      "name": "held-1536.png",
+      "sha256": "98ac1c667702376e35c84ff9c563020678ee752b746095f60f4fd04720f6ebb1"
+    },
+    {
+      "name": "held-1920.png",
+      "sha256": "f6df65033c5a9392384802dddac6131d11ada296be5e170ca7534bfe2cb84fdf"
+    }
+  ],
+  "checksExit": {
+    "build": 0,
+    "browser": 0,
+    "separateBrowserProbe": 0,
+    "focused": 0,
+    "arch": 0,
+    "rules": 0,
+    "docs": 0,
+    "whitespace": 0,
+    "focusedPassed": 23
+  }
+}

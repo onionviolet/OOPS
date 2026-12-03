@@ -39,6 +39,7 @@ import {defineCastExchanges,quoteCastExchanges} from './cast_exchange_adapter.js
 import {bindSeerBrew, seedSeerStock, SEER_BREW_BINDING} from './lotm_seer_brew.js';
 import {defineCastMaking,quoteCastMaking,validateCastMakingConsumers} from './cast_making_adapter.js';
 import {amuletTrialCommands,LEGACY_EARLY_AMULET_TRIAL} from './lotm_amulet_crafting.js';
+import {bindKj3aaNotesCommands,kj3aaNotesData,KJ3AA_LEGACY_BURN} from './lotm_kj3aa_notes.js';
 import {awakeForConversation,isSlumberAsleep} from './lotm_silver_charms.js';
 import {defineTopicTalks,quoteTopicTalks,pendingTopicTalkReports,settleTopicTalkReports} from './cast_topic_talk.js';
 import {collectMindMarks,applyMindMarks} from './book_world_lotm_mind.js';
@@ -147,13 +148,13 @@ export function castExchangeOffers(state,preview,options={}){
 export let castMakingCommands=[];
 export function castMakingOffers(state,preview,options={}){
  if(!lotmBe(state)||!castAvailable)return [];
- const commands=castMakingCommands.filter(d=>d.id!==LEGACY_EARLY_AMULET_TRIAL);
+ const commands=castMakingCommands.filter(d=>d.id!==LEGACY_EARLY_AMULET_TRIAL&&d.id!==KJ3AA_LEGACY_BURN);
  return quoteCastMaking(state,commands,preview,options);
 }
 export let castObjectCommands=[];
 export let castTentData=null,castDirectShoppingData=null;
 let castDirectShoppingCommands=[];
-let castTentCommands=[],castObjectData=null;
+let castTentCommands=[],castObjectData=null,castChronicleData=null;
 let seerMaker;
 export function castObjectOffers(state,preview,options={}){
  if(!lotmCastLife(state)||!castAvailable)return [];
@@ -162,7 +163,7 @@ export function castObjectOffers(state,preview,options={}){
  const tentIds=new Set([...castTentCommands,...castDirectShoppingCommands].map(d=>d.id));
  const optional=directGroceriesDone(state)&&tentIncidentFacts(state,castTentData)['tent.optionalReadingOpen']?
   castObjectCommands.filter(d=>[TENT_READING,TENT_DECLINE].includes(d.id)):[];
- return [...(lotmBe(state)?quotePlaceActs(state,castObjectCommands.filter(d=>!tentIds.has(d.id)),tentSequenceData(getPrivateLotmCast()?.householdActs),preview,options):[]),
+ return [...(lotmBe(state)?quotePlaceActs(state,castObjectCommands.filter(d=>!tentIds.has(d.id)),castChronicleData,preview,options):[]),
   ...quotePlaceActs(state,castTentCommands,castTentData,preview,options),
   ...(lotmBe(state)?quotePlaceActs(state,castDirectShoppingCommands,castDirectShoppingData,preview,options):[]),
   ...quotePlaceActs(state,optional,{acts:getPrivateLotmCast()?.householdActs?.acts||[]},preview,options)]
@@ -257,7 +258,8 @@ function deriveCast(pack){
  castMoves=Object.fromEntries(castPlaces.filter(p=>p.travel).map(p=>[`lotm.move.${p.id}`,p.id]));
  castWalkCommands=[];walksById.clear();walkPlaces=new Map([...Object.values(L),...castPlaces.map(p=>p.id)].map(id=>[walkPart(id),id]));
  const placeInquiries=defineDivinations(pack.householdActs?.inquiries,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION});
- castObjectCommands=definePlaceActs(tentSequenceData(pack.householdActs),{worldId:I.world,group:'book_lotm',
+ castChronicleData=kj3aaNotesData(tentSequenceData(pack.householdActs));
+ castObjectCommands=definePlaceActs(castChronicleData,{worldId:I.world,group:'book_lotm',
   situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be'),inquiries:new Map(placeInquiries.map(d=>[d.id,d]))});
  for(const d of castObjectCommands)if([TENT_READING,TENT_DECLINE].includes(d.id)){
   const guard={fact:'tent.refused',op:'eq',value:false,reason:'You declined the free reading and continued your errands.'};
@@ -277,7 +279,7 @@ function deriveCast(pack){
   d.once=true;
   for(const e of d.effects)if(e.type==='knowledge')e.basis.provenance='divergent';
  }
- castObjectCommands=bindResponseLoanCommands(castObjectCommands);
+ castObjectCommands=bindKj3aaNotesCommands(bindResponseLoanCommands(castObjectCommands));
  castTentCommands=castTentData?defineTentIncidentCommands(castTentData,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION}):[];
  castObjectCommands.push(...castTentCommands,...castDirectShoppingCommands);
  castObjectData={...pack.householdActs,acts:[...(pack.householdActs?.acts||[]),...(castTentData?.acts||[]),...(castDirectShoppingData?.acts||[])]};
