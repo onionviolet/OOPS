@@ -1,7 +1,7 @@
 {
  "ceilingUsd": 20,
- "reservedUsd": 19.0711,
- "unallocatedUsd": 0.9289,
+ "reservedUsd": 12.9582,
+ "unallocatedUsd": 7.0418,
  "approval": "Weibao 2026-11-29: “We can split and also use Codex batched readings too if need be”; 2026-11-30 “do whats next” with $181.09 OpenAI credit shown. Ceiling set by the coordinator at $20 against an expected ~$14.",
  "note": "OpenAI gpt-6-luna people pass (schema 1.6) for dcc, bdm, toa, mlm, mnl, cbun. Same rules as the Claude campaign file: reservations at run capTotal, replaced by measured spend.",
  "reservations": [
@@ -55,15 +55,15 @@
   },
   {
    "id": "v16oa-toa-opening",
-   "capUsd": 1.96,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 0.1624,
+   "measured": true,
+   "note": "terminal collection: 59/59 shards accepted; excludes any separately booked pilots"
   },
   {
    "id": "v16oa-retry1",
-   "capUsd": 1.0,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 0.0588,
+   "measured": true,
+   "note": "terminal collection: 17/20 shards accepted; excludes any separately booked pilots"
   },
   {
    "id": "v16oa-mlm",
@@ -73,15 +73,21 @@
   },
   {
    "id": "v16oa-cbun",
-   "capUsd": 4.68,
-   "measured": false,
-   "note": "run file capTotal (true bound) until replaced by measured spend"
+   "capUsd": 0.3459,
+   "measured": true,
+   "note": "terminal collection: 108/133 shards accepted; excludes any separately booked pilots"
   },
   {
    "id": "v16oa-toa-books2-4",
    "capUsd": 3.72,
    "measured": false,
    "note": "full cap of the three People labels and their completed pilots"
+  },
+  {
+   "id": "v16oa-toa-book5",
+   "capUsd": 0.96,
+   "measured": false,
+   "note": "existing 29-shard People plan cap; completed pilot booked in v16oa-toa-pilot"
   }
  ]
 }
