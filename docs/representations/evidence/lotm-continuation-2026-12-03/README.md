@@ -33,4 +33,8 @@ Both alternatives start from the same saved BD action at clock 80394, before the
 
 **Pay a week late** leaves the 1078.5-pence balance intact and records one late rent cycle. All 19 BD actions and the late-rent state survived Save, reload and literal file transfer. The comparison kept the historical clocks through BE and all 23 BF actions, ending at official v1 ch151 P059 and clock 83543. The report debited 960 pence once at clock 81608. The remaining BF costs debit 49 pence, leaving 69.5 pence. The full BF outcome survives the same literal transfer. [Rent and pay branch evidence](money-branches.json).
 
+## BG on both earned routes
+
+Both branches completed the 28 BG actions through official v1 ch157 P073, with literal file transfer. The late-rent route reached clock 88741 with 69.5 pence. The full-rent wage route reached its later clock 96359 with 135.5 pence. Each saved ending opens BH. [Branch clocks and save identities](money-branches.json).
+
 The local replay adapters, progress receipts and raw checkpoints stay in the ignored candidate worktree under `.local/klein-bc-bh`. They copy the existing private review and drivers, check the preceding save’s hash, and exercise the visible action rows. The current source-qualified post-BH window has its own [chapter 164 note](../../../research/LOTM_KJ3BI_SOURCE_WINDOW_2026-12-03.md).

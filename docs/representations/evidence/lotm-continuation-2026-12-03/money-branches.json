@@ -340,6 +340,167 @@
       "origin": null,
       "rent": null,
       "earnedWage": null
+    },
+    {
+      "segment": "KJ3BG",
+      "source": "official English v1 ch152 P001\u2013ch157 P073",
+      "entrySha256": "f02664d7f271266f3d85bccb0c8dbb8d0ec6e49a34bd891c04c4a471c2c1eca6",
+      "terminalSha256": "425ed1e9b1891e1f140d57f59b60ea765c8aa82ff348ed80b800af6cfc8625e5",
+      "reviewSha256": "f2ec8d9b8e43d7a325ca715f737ee69d1ac5e391d8b82d8c183b87e43a4f0a63",
+      "terminalClock": 88741,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bg.draft-fool-wording",
+          "clock": 83555
+        },
+        {
+          "id": "book.lotm.kj3bg.read-the-wording",
+          "clock": 83561
+        },
+        {
+          "id": "book.lotm.kj3bg.summon-yourself",
+          "clock": 83571
+        },
+        {
+          "id": "book.lotm.kj3bg.answer-above-the-fog",
+          "clock": 83579
+        },
+        {
+          "id": "book.lotm.kj3bg.sleep-and-dream",
+          "clock": 83999
+        },
+        {
+          "id": "book.lotm.kj3bg.search-and-club",
+          "clock": 84299
+        },
+        {
+          "id": "book.lotm.kj3bg.tell-the-club",
+          "clock": 84324
+        },
+        {
+          "id": "book.lotm.kj3bg.read-azik-letter",
+          "clock": 84329
+        },
+        {
+          "id": "book.lotm.kj3bg.reach-blackthorn",
+          "clock": 85680
+        },
+        {
+          "id": "book.lotm.kj3bg.ask-dunn",
+          "clock": 85705
+        },
+        {
+          "id": "book.lotm.kj3bg.type-and-tell-leonard",
+          "clock": 85725
+        },
+        {
+          "id": "book.lotm.kj3bg.share-with-team",
+          "clock": 85745
+        },
+        {
+          "id": "book.lotm.kj3bg.sign-and-hand-in",
+          "clock": 85751
+        },
+        {
+          "id": "book.lotm.kj3bg.relieve-royale",
+          "clock": 85763
+        },
+        {
+          "id": "book.lotm.kj3bg.hear-neil",
+          "clock": 85783
+        },
+        {
+          "id": "book.lotm.kj3bg.receive-daxter-letter",
+          "clock": 85791
+        },
+        {
+          "id": "book.lotm.kj3bg.meet-daxter",
+          "clock": 85820
+        },
+        {
+          "id": "book.lotm.kj3bg.report-to-dunn",
+          "clock": 85830
+        },
+        {
+          "id": "book.lotm.kj3bg.guard-through-night",
+          "clock": 86880
+        },
+        {
+          "id": "book.lotm.kj3bg.breakfast-and-sleep",
+          "clock": 87120
+        },
+        {
+          "id": "book.lotm.kj3bg.lunch-with-elizabeth",
+          "clock": 87165
+        },
+        {
+          "id": "book.lotm.kj3bg.visit-the-association",
+          "clock": 87265
+        },
+        {
+          "id": "book.lotm.kj3bg.deflect-melissa",
+          "clock": 87285
+        },
+        {
+          "id": "book.lotm.kj3bg.monday-search",
+          "clock": 88550
+        },
+        {
+          "id": "book.lotm.kj3bg.lunch-and-read",
+          "clock": 88700
+        },
+        {
+          "id": "book.lotm.kj3bg.warn-the-sun",
+          "clock": 88735
+        },
+        {
+          "id": "book.lotm.kj3bg.look-at-the-sun",
+          "clock": 88739
+        },
+        {
+          "id": "book.lotm.kj3bg.open-the-gathering",
+          "clock": 88741
+        }
+      ],
+      "next": "book.lotm.kj3bh.exchange-the-formula",
+      "waits": [
+        {
+          "from": 84329,
+          "target": 85676,
+          "visibleMinutes": 5,
+          "testTickMinutes": 1342
+        },
+        {
+          "from": 85791,
+          "target": 85800,
+          "visibleMinutes": 5,
+          "testTickMinutes": 4
+        },
+        {
+          "from": 87285,
+          "target": 88320,
+          "visibleMinutes": 5,
+          "testTickMinutes": 1030
+        },
+        {
+          "from": 88700,
+          "target": 88720,
+          "visibleMinutes": 5,
+          "testTickMinutes": 15
+        },
+        {
+          "from": 88739,
+          "target": 88740,
+          "visibleMinutes": 1,
+          "testTickMinutes": 0
+        }
+      ],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": null,
+      "rent": null,
+      "earnedWage": null
     }
   ],
   "paidRentWage": [
@@ -463,6 +624,136 @@
           "clock": 81598
         }
       }
+    },
+    {
+      "segment": "KJ3BG",
+      "source": "official English v1 ch152 P001\u2013ch157 P073",
+      "entrySha256": "456eedb32c10a4618475bbe745a95fe097ae3ad018a6d2a1541deb2af30d7584",
+      "terminalSha256": "d6ac92f679fd167596c0f9eb3188fedab494fbdaf95a9df16f2314e33c8b6b57",
+      "reviewSha256": "f2ec8d9b8e43d7a325ca715f737ee69d1ac5e391d8b82d8c183b87e43a4f0a63",
+      "terminalClock": 96359,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bg.draft-fool-wording",
+          "clock": 93585
+        },
+        {
+          "id": "book.lotm.kj3bg.read-the-wording",
+          "clock": 93591
+        },
+        {
+          "id": "book.lotm.kj3bg.summon-yourself",
+          "clock": 93601
+        },
+        {
+          "id": "book.lotm.kj3bg.answer-above-the-fog",
+          "clock": 93609
+        },
+        {
+          "id": "book.lotm.kj3bg.sleep-and-dream",
+          "clock": 94029
+        },
+        {
+          "id": "book.lotm.kj3bg.search-and-club",
+          "clock": 94329
+        },
+        {
+          "id": "book.lotm.kj3bg.tell-the-club",
+          "clock": 94354
+        },
+        {
+          "id": "book.lotm.kj3bg.read-azik-letter",
+          "clock": 94359
+        },
+        {
+          "id": "book.lotm.kj3bg.reach-blackthorn",
+          "clock": 94363
+        },
+        {
+          "id": "book.lotm.kj3bg.ask-dunn",
+          "clock": 94388
+        },
+        {
+          "id": "book.lotm.kj3bg.type-and-tell-leonard",
+          "clock": 94408
+        },
+        {
+          "id": "book.lotm.kj3bg.share-with-team",
+          "clock": 94428
+        },
+        {
+          "id": "book.lotm.kj3bg.sign-and-hand-in",
+          "clock": 94434
+        },
+        {
+          "id": "book.lotm.kj3bg.relieve-royale",
+          "clock": 94446
+        },
+        {
+          "id": "book.lotm.kj3bg.hear-neil",
+          "clock": 94466
+        },
+        {
+          "id": "book.lotm.kj3bg.receive-daxter-letter",
+          "clock": 94474
+        },
+        {
+          "id": "book.lotm.kj3bg.meet-daxter",
+          "clock": 94494
+        },
+        {
+          "id": "book.lotm.kj3bg.report-to-dunn",
+          "clock": 94504
+        },
+        {
+          "id": "book.lotm.kj3bg.guard-through-night",
+          "clock": 95554
+        },
+        {
+          "id": "book.lotm.kj3bg.breakfast-and-sleep",
+          "clock": 95794
+        },
+        {
+          "id": "book.lotm.kj3bg.lunch-with-elizabeth",
+          "clock": 95839
+        },
+        {
+          "id": "book.lotm.kj3bg.visit-the-association",
+          "clock": 95939
+        },
+        {
+          "id": "book.lotm.kj3bg.deflect-melissa",
+          "clock": 95959
+        },
+        {
+          "id": "book.lotm.kj3bg.monday-search",
+          "clock": 96189
+        },
+        {
+          "id": "book.lotm.kj3bg.lunch-and-read",
+          "clock": 96339
+        },
+        {
+          "id": "book.lotm.kj3bg.warn-the-sun",
+          "clock": 96354
+        },
+        {
+          "id": "book.lotm.kj3bg.look-at-the-sun",
+          "clock": 96358
+        },
+        {
+          "id": "book.lotm.kj3bg.open-the-gathering",
+          "clock": 96359
+        }
+      ],
+      "next": "book.lotm.kj3bh.exchange-the-formula",
+      "waits": [],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": null,
+      "rent": null,
+      "earnedWage": null
     }
   ]
 }
