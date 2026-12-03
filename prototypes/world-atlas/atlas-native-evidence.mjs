@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {playStatus} from './play-status.mjs';
 import {activityReceiptSpecs} from './place-activity-evidence.mjs';
 import {browserHistories} from './native-browser-history.mjs';
+import {worldEntryCards,worldEntryPlayedRoutes,worldEntryTestedBundle} from './native-world-entry-evidence.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Tracked text may be checked out as CRLF. Accept the canonical Git text bytes
 // for a pinned receipt, while rejecting every other edit.
@@ -145,11 +146,13 @@ export const NATIVE_EVIDENCE_CARDS=[
   where:'Start a fresh default game. Talk to the Village elder about leaving and starting gear, take and equip his sword, then fight in the Infested field. In All panels, open Continuing insight and Explore your continuing insight. Use Retain insight on ready milestones, then develop True Appraisal followed by Loaded Dice. Call LOW or HIGH before another fight, then process its pelt.',
   setup:'Ordinary native headless preparation earned the sword, fight, insights and first facet without an extra starting point. Desktop play then developed Loaded Dice and queued HIGH; it did not measure loot. Matched headless continuation checks passed, but the combined final source guard failed after unrelated edits. This is not a passed whole-run verification. Historical acquisition and held-card proofs remain separate.',
   outcome:'No-call/LOW/HIGH earned-save continuations produced pelt quality 75/70/80 after 26 fighting ticks apiece. Every pelt was scraps with 35 integrity; HIGH did not undo battle damage. Each call spent one reserve. The older held-card comparison separately checked browser persistence and rejected-write recovery.',
-  receipts:[source('loaded-dice-acquisition','cheat-starting-insight-normal-2026-11-25/ordinary-proof.json','0eb8cd43ba22a706478a1e54b397290b40b0a37fdc5477bf6cc3d3d26370a1d6','dice-acquisition','Ordinary fresh beginning: earned insight and developed the first three facets, including Loaded Dice; no extra starting point'),source('loaded-dice','cheat-loaded-dice-normal-2026-11-25/proof.json','7f5cd530d7d9b87b2d86410b7e93b62d7d61e67e87c7743cc60a2b3e4f7facbe','dice','Ordinary/low/high actual combat→owned graded pelt; held-card fixture, separate from acquisition'),source('loaded-dice-earned-development','cheat-loaded-dice-normal-2026-11-25/ordinary-acquisition-2026-11-26.json','f49d56e530c64b5255c1afa1486864f8b0bfa8568c2eca5586378896b3548889','dice-earned-development','Native headless earned preparation; desktop development and queued HIGH, without a measured loot outcome','2026-11-26'),source('loaded-dice-earned-consumption','cheat-loaded-dice-normal-2026-11-25/earned-consumption-2026-11-26.json','3472d3b0d1a7c932dd5f3542e5d525e008e4b6d10ec06c071b5f2ac4c41263b7','dice-earned-consumption','Matched native-headless case assertions passed; combined run exit1 at whole-tree source guard. Actual headless bundle, not browser acceptance or reload/import acceptance','2026-11-26')]}
+  receipts:[source('loaded-dice-acquisition','cheat-starting-insight-normal-2026-11-25/ordinary-proof.json','0eb8cd43ba22a706478a1e54b397290b40b0a37fdc5477bf6cc3d3d26370a1d6','dice-acquisition','Ordinary fresh beginning: earned insight and developed the first three facets, including Loaded Dice; no extra starting point'),source('loaded-dice','cheat-loaded-dice-normal-2026-11-25/proof.json','7f5cd530d7d9b87b2d86410b7e93b62d7d61e67e87c7743cc60a2b3e4f7facbe','dice','Ordinary/low/high actual combat→owned graded pelt; held-card fixture, separate from acquisition'),source('loaded-dice-earned-development','cheat-loaded-dice-normal-2026-11-25/ordinary-acquisition-2026-11-26.json','f49d56e530c64b5255c1afa1486864f8b0bfa8568c2eca5586378896b3548889','dice-earned-development','Native headless earned preparation; desktop development and queued HIGH, without a measured loot outcome','2026-11-26'),source('loaded-dice-earned-consumption','cheat-loaded-dice-normal-2026-11-25/earned-consumption-2026-11-26.json','3472d3b0d1a7c932dd5f3542e5d525e008e4b6d10ec06c071b5f2ac4c41263b7','dice-earned-consumption','Matched native-headless case assertions passed; combined run exit1 at whole-tree source guard. Actual headless bundle, not browser acceptance or reload/import acceptance','2026-11-26')]},
+ ...worldEntryCards,
 ];
 // A receipt supports this action only. Other receipts on the card can cover
 // persistence, setup or neighbouring branches without establishing play.
 const playedRoutes = {
+ ...worldEntryPlayedRoutes,
  'taylor-backpack-bus':['taylor-bus-fresh','Taylor Hebert','Collect the backpack and ride toward home'],
  'farm-courtyard':['farm-desktop','Ordinary Village life','Host Bram with Mira’s stored grain'],
  'su-xiao-recruitment':['paradise-opening','Su Xiao','Sign, receive treatment and open the trial panel'],
@@ -289,6 +292,7 @@ function validatedStandardBuild(r,format){
  return r.bundle;
 }
 function testedBundle(r,format){
+ if(format.startsWith('world-entry:'))return worldEntryTestedBundle(r,format);
  if(['kitchen-standard','office-standard'].includes(format))return validatedStandardBuild(r,format);
  if(format==='fang-stone-desktop'){
   const build=r.testedBundleSha256;

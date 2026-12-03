@@ -1,0 +1,157 @@
+{
+  "bundleSha256": "8344c800eb25c884428700d645ef7cf5e48f6a309fd35e79b8f002b991574040",
+  "summary": "18 worlds with native routes listed in this Atlas · 3 source-game references · 42 reading worlds without a listed native entry",
+  "manifestStatus": 404,
+  "gameChoices": {
+    "typed": {
+      "book.ri.lead": "Reverend Insanity · the returned clan youth",
+      "book.worm.lead": "Worm · Taylor Hebert",
+      "book.sup.lead": "Super Supportive · Alden Thorn",
+      "book.hp.lead": "Harry Potter · the boy in the cupboard",
+      "book.ss.river": "Shadow Slave · Great River passage as Sunny",
+      "book.su.lead": "Reincarnation Paradise · Su Xiao",
+      "book.rt.regression": "A Regressor’s Tale of Cultivation · Seo’s second return",
+      "book.twi.door": "The Wandering Inn · Erin Solstice",
+      "book.sss.revival": "SSS-Class Revival Hunter · Kim Gong-Ja",
+      "book.wus.steak": "Wish Upon the Stars · Shane Wyndham",
+      "original.riverward_hall": "Riverward Hall · ward, vessel and lamp"
+    },
+    "capability": {
+      "ryan": "Ryan Romano · New Rome",
+      "rezero_stall": "Subaru · Capital market",
+      "orv_story_cost": "Omniscient Reader · The weight of a Story",
+      "canal_continuity": "Canal station · Borrowed hands"
+    },
+    "clerk": "Lord of the Mysteries · inherit a Tingen clerk’s life",
+    "cyoria": "Do this: Begin Cyoria’s later practice as Zorian"
+  },
+  "atlas": [
+    {
+      "world": "ri",
+      "kind": "typed-beginning",
+      "choice": "Reverend Insanity · the returned clan youth",
+      "card": "fang-academy-opening",
+      "build": "e3372a3f811e79b4eef8f1086ba78471f63ccebae1ade896f14bbb735a3313c9"
+    },
+    {
+      "world": "worm",
+      "kind": "typed-beginning",
+      "choice": "Worm · Taylor Hebert",
+      "card": "taylor-backpack-bus",
+      "build": "6cd80403907c3c913edcf3c85c02dc0e917b5a0a2e9dc2e922c2f5b7d6ef1b69"
+    },
+    {
+      "world": "sup",
+      "kind": "typed-beginning",
+      "choice": "Super Supportive · Alden Thorn",
+      "card": "alden-bedside-choice",
+      "build": "c7a58589ddac5f9aaba9b0c1c365dcd20f3f5a926c06c168c14cb13139fb4f76"
+    },
+    {
+      "world": "pr",
+      "kind": "capability-run",
+      "choice": "Ryan Romano · New Rome",
+      "card": "ryan-wyvern-visit",
+      "build": "b9d9d7572f628b9d34cafce3ed3a2003e12d966dd195f71db3a3130ef28c5989"
+    },
+    {
+      "world": "village",
+      "kind": "native-start",
+      "choice": "PLAY",
+      "card": "village-watch-relay",
+      "build": "e0dad8c74287a13b5fb99ea452c238eb49e0253cbc29839cac61a6e04b064bd6"
+    },
+    {
+      "world": "lotm",
+      "kind": "fresh-launch",
+      "choice": "Lord of the Mysteries · inherit a Tingen clerk’s life",
+      "card": "tingen-clerk-launch",
+      "build": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9"
+    },
+    {
+      "world": "mol",
+      "kind": "world-doorway",
+      "choice": "Begin Cyoria’s later practice as Zorian",
+      "card": "cyoria-later-practice",
+      "build": "a61b2d541196eebdd84464ff0442ce8df668c7a888898cc5f231b2138aa7eeb8"
+    },
+    {
+      "world": "hp",
+      "kind": "typed-beginning",
+      "choice": "Harry Potter · the boy in the cupboard",
+      "card": "harry-cupboard-entry",
+      "build": "027e28270ce0a49f2165716fea2164622695e6404005d191a379b4a13ad0de6c"
+    },
+    {
+      "world": "ss",
+      "kind": "typed-beginning",
+      "choice": "Shadow Slave · Great River passage as Sunny",
+      "card": "shadow-river-passage",
+      "build": "61131d45a7e310ec63de14626dd9125d11494b3e42f0aab05b2e16f33c8df3e9"
+    },
+    {
+      "world": "paradise",
+      "kind": "typed-beginning",
+      "choice": "Reincarnation Paradise · Su Xiao",
+      "card": "su-xiao-recruitment",
+      "build": "7bfb24cde35027e515ea30a019f975ef5bd4e78bc1fe3b8c96709011a6894cec"
+    },
+    {
+      "world": "rezero",
+      "kind": "capability-run",
+      "choice": "Subaru · Capital market",
+      "card": "rezero-capital-market",
+      "build": "f965419abe892b546d4383b7ab6876eab2b308b1a1d462a11d6d3ddc99e81b1e"
+    },
+    {
+      "world": "rtoc",
+      "kind": "typed-beginning",
+      "choice": "A Regressor’s Tale of Cultivation · Seo’s second return",
+      "card": "regressor-second-return",
+      "build": "b8adc54fb76537030258595165b26182d6e5e5fe38da7e0f5c39322251faed4d"
+    },
+    {
+      "world": "orv",
+      "kind": "capability-run",
+      "choice": "Omniscient Reader · The weight of a Story",
+      "card": "orv-paid-story",
+      "build": "b9e799a5799d327f3a855f2a119be99fa70fc50ba3ae8edc9bcb72ef96fb835a"
+    },
+    {
+      "world": "twi",
+      "kind": "typed-beginning",
+      "choice": "The Wandering Inn · Erin Solstice",
+      "card": "wandering-inn-door",
+      "build": "17d70a9742f07ed50c0397041fcf40146b067a8f5ee0d3705c01a53df37f7931"
+    },
+    {
+      "world": "sss",
+      "kind": "typed-beginning",
+      "choice": "SSS-Class Revival Hunter · Kim Gong-Ja",
+      "card": "revival-hunter-return",
+      "build": "b1d7bd582adb05a44fe6c08d209b42ac05d3ed02b27fb0be3bbb9a3f061591c6"
+    },
+    {
+      "world": "wus",
+      "kind": "typed-beginning",
+      "choice": "Wish Upon the Stars · Shane Wyndham",
+      "card": "wish-steak-dinner",
+      "build": "45b88ed89b53af7ed5039a90ef19d8f1e6eb6905fbc4d11bc173fd12ffbf016e"
+    },
+    {
+      "world": "riverward",
+      "kind": "typed-beginning",
+      "choice": "Riverward Hall · ward, vessel and lamp",
+      "card": "riverward-hall-entry",
+      "build": "81f472f4b865f05698d1059104ae6fcf1b6a8ed88fa008af116a2a81888d1e72"
+    },
+    {
+      "world": "canal",
+      "kind": "capability-run",
+      "choice": "Canal station · Borrowed hands",
+      "card": "canal-borrowed-hands",
+      "build": "18e6579fbce2fd815c33f831036093e48a1eaf891f1bb6a58d4410783e025fb7"
+    }
+  ],
+  "errors": []
+}

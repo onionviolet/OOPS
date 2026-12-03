@@ -51,7 +51,7 @@ test('public cards distinguish matched pairs, exact single captures and receipt-
     const groups=Object.groupBy(entries,entry=>entry.visualEvidence);
     assert.deepEqual(groups.pair.map(entry=>entry.id).sort(),['fang-kitchen','harry-library','klein-office']);
     assert.equal(groups.capture.length,8);
-    assert.equal(groups.unmapped.length,7);
+    assert.equal(groups.unmapped.length,19);
     for(const entry of groups.unmapped)assert.equal(await loadNativePlayHistory(repo,entry.id),null);
     for(const entry of [...groups.pair,...groups.capture]){
         const manifest=await loadNativePlayHistory(repo,entry.id);
