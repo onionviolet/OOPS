@@ -10,7 +10,7 @@ I direct the game. AI tools write a lot of the code and game text, research and 
 
 ## The fun parts
 
-- **Whole lives in book worlds.** Start a life in Tingen (a Lord of the Mysteries setting) from the village and keep both lives going, each with its own progress. Klein and Harry Potter both have playable routes, built chapter by chapter.
+- **Whole lives in book worlds.** Start a life in Tingen (a Lord of the Mysteries setting) from the village and keep both lives going, each with its own progress. In the distributable build, Fang can awaken, refine his first Gu, win the academy prize and decide how to pay for its next meal. Tingen has public starts of its own. The longer Klein campaign also uses local development material.
 - **Standing that does something.** Finishing a village watch shift earns local reputation, which changes trade prices. Confiscated property really leaves your inventory, and jail time moves the clock.
 - **Growth.** Skills evolve in place, fuse and consolidate, and sleeping in the village hands out growth points to spend on them.
 - **Combat with some teeth.** Enemies get counter-traits, parries and counterattacks actually resolve, and encounters and rewards scale with how dangerous the zone is.
