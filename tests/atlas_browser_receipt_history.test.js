@@ -45,3 +45,31 @@ test('altered images or absent receipt withhold historical comparison without fa
         await rm(root,{recursive:true,force:true});
     }
 });
+
+test('public cards distinguish matched pairs, exact single captures and receipt-only records',async()=>{
+    const {entries}=await loadNativePlayEvidence(repo);
+    const groups=Object.groupBy(entries,entry=>entry.visualEvidence);
+    assert.deepEqual(groups.pair.map(entry=>entry.id).sort(),['fang-kitchen','harry-library','klein-office']);
+    assert.equal(groups.capture.length,8);
+    assert.equal(groups.unmapped.length,7);
+    for(const entry of groups.unmapped)assert.equal(await loadNativePlayHistory(repo,entry.id),null);
+    for(const entry of [...groups.pair,...groups.capture]){
+        const manifest=await loadNativePlayHistory(repo,entry.id);
+        assert.equal(manifest.kind,entry.visualEvidence);
+        assert.equal(manifest.frames.length,entry.visualEvidence==='pair'?2:1);
+        for(const frame of manifest.frames){
+            const receipt=entry.receipts.find(proof=>proof.id===frame.receiptId);
+            assert.equal(receipt.status,'verified');
+            assert.equal(frame.date,receipt.evidenceDate);
+            assert.equal(frame.scope,receipt.scope);
+            if(entry.id!=='harry-library')assert.equal(frame.build,receipt.testedBundleSha256);
+        }
+        if(entry.id==='fang-kitchen'||entry.id==='klein-office'){
+            const [before,after]=manifest.frames;
+            assert.equal(before.build===after.build,entry.id==='klein-office');
+            assert.notEqual(before.stylesheet,after.stylesheet);
+        }
+    }
+    assert.equal(await loadNativePlayHistory(repo,'tingen-clerk-launch','gu-house'),null);
+    assert.equal(await loadNativePlayHistory(repo,'fang-kitchen','piece'),null);
+});

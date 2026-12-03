@@ -13,14 +13,14 @@ async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=J
 
 test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,16);assert.equal(out.entries.flatMap(x=>x.receipts).length,29);
+ assert.equal(out.entries.length,18);assert.equal(out.entries.flatMap(x=>x.receipts).length,34);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
  const fang=out.entries.find(x=>x.id==='fang-first-night');
  assert.equal(fang.status,'documented');assert.equal(fang.playStatus,'Partial');assert.equal(fang.playReceipt,undefined);
  assert.ok(fang.outcome);assert.match(fang.playGap,/native replay on the same build/);
- assert.equal(fang.receipts.length,2);
+ assert.equal(fang.receipts.length,3);
  const [awayReturn,tradeoff]=fang.receipts;
  assert.equal(awayReturn.id,'fang-away-return');assert.equal(awayReturn.href,'/native-play-record/fang/away-return');
  assert.equal(awayReturn.status,'verified');assert.equal(awayReturn.actualSha256,awayReturn.expectedSha256);
@@ -216,7 +216,7 @@ test('farm and Su Xiao cards keep execution scope separate from earned desktop c
  assert.match(su.outcome,/4318 of 4320.*No completed mission, extraction or currency conversion/);
  assert.equal(su.receipts[0].testedBundleSha256,farm.receipts[0].testedBundleSha256);
  assert.equal(su.receipts[1].testedBundleSha256,'12d9760f32ceb47f1c15e040587350b892192baad778bb4112eea664913b2cc3');
- assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','klein-away-return','harry-away-return','harry-library','tingen-clerk-launch','ri-gu-keeper-launch','starting-insight','loaded-dice']);
+ assert.deepEqual(out.entries.filter(x=>!['farm-courtyard','su-xiao-recruitment'].includes(x.id)).map(x=>x.id),['fang-first-night','ryan-wyvern-visit','taylor-backpack-bus','alden-bedside-choice','village-watch-relay','tingen-local','tingen-klein','fang-kitchen','klein-office','klein-away-return','harry-away-return','harry-library','tingen-clerk-launch','ri-gu-keeper-launch','starting-insight','loaded-dice']);
 });
 
 test('new receipt formats reject hash-matched wrong builds and unsupported outcomes',async t=>{

@@ -189,3 +189,16 @@ Agreed order (Astra O1-O5): land the codex work and extend it; design kit in par
 5. **A5** Rename the ideaboard codes (F7) whenever the ideaboard is next committed.
 
 Open: **Q1** whether this note should be folded into the ideaboard as a round once its author's work is committed; **Q2** any spend on the 29 pending world reads ($816.18 bound) stays Weibao's call.
+
+## Round Five delivery as of December 3
+
+The suggested order above records the November 24 handoff. These are the current results against it.
+
+| Deliverable | Current evidence | Remaining boundary |
+| --- | --- | --- |
+| **A1b · Grammar and live kit** | The [design grammar](../DESIGN_GRAMMAR.md) names the existing components and the [live Graphite kit](../../prototypes/design-kit/index.html) renders them, including the shared [Fold primitive](../../src/ui/fold.js). The [kit capture](../representations/evidence/design-kit-2026-11-24/kit.png) records that adoption. | The grammar stays an AD32 proposal. The component gaps and duplicate owners are still listed in the grammar. |
+| **A2 · Gu kinds** | The Atlas [Codex owner](../../prototypes/world-atlas/codex-views.mjs) serves `gu_kinds` directly from its [coverage ledger](../coverage/gu_kinds.jsonl) with a coverage bar, per-row blockers and an evidence ladder. The [blocker map](../../prototypes/world-atlas/codex-map.mjs) and the [Lotus native replay](../../tests/gu_lotus_route_play.test.js) cover the ledger-to-play pilot. | Whole-catalogue reader-ID coverage and an in-game Gu kind list were separate ambitions. A ledger row or available reader citation alone does not establish native play. |
+| **A3 · Making and potions** | LOTM and Harry Making link four exact Codex records to their corresponding brewing context. Harry’s two timed Cure for Boils branches, the classroom Draught exercise, Spectator bottling and five navigable bench forms have [Atlas browser evidence](../representations/evidence/atlas-making-round-five-2026-12-03/proof.json). | The bench-form index points to existing owners. Each card states the scope of its own gameplay receipt. |
+| **A4 · Unlock chain and receipt strip** | The Hogwarts chain follows Charms or the ladder to copy notes and use them on a 30-minute assignment. Its [browser receipt](../representations/evidence/atlas-harry-unlocks-2026-12-03/proof.json) exercises both routes. The [Workbench replay](../representations/evidence/atlas-workbench-historical-strips-2026-12-03/proof.json) covers all 18 cards, including three matched UI comparisons and eight single captures. Dates, receipt scope and tested builds are visible. Fang’s kitchens changed bundle and stylesheet. Klein’s office changed stylesheet on the same tested bundle. | Seven cards keep their receipt or authored-record history with no linked screenshot. Filling those gaps takes an exact capture and receipt join. Watchcraft remains Weibao’s play check under R1. |
+
+The notes-to-ideaboard move in Q1, any fresh paid reading in Q2, and consent to reconcile the weak rules D4 remain open. The wider naming change in A5 still belongs to the next ideaboard revision.

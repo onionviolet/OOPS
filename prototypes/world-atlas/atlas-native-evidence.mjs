@@ -1,9 +1,10 @@
 import {readFile,stat} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {dirname,join} from 'node:path';
+import {join} from 'node:path';
 import {playStatus} from './play-status.mjs';
 import {activityReceiptSpecs} from './place-activity-evidence.mjs';
+import {browserHistories} from './native-browser-history.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Tracked text may be checked out as CRLF. Accept the canonical Git text bytes
 // for a pinned receipt, while rejecting every other edit.
@@ -32,18 +33,27 @@ const libraryReceipt={
  id:'harry-library-standard',path:activityReceiptSpecs.hp.path,fingerprint:activityReceiptSpecs.hp.fingerprint,
  format:'harry-library-standard',scope:'Matched Astronomy fixture, native actions and persistence on both historical browser builds.',evidenceDate:'2026-11-26',
 };
-const libraryFrames=[
- {id:'before',label:'Before the row update',fingerprint:'11e5e3a8f37f837920ca4d274e1a0bd809df635969f0bc3a8f5d154803eeb7e8',
-  description:'Library choices and blocked copy reason before the shared row layout.'},
- {id:'after',label:'After the row update',fingerprint:'799bc8d52bb06da20eeec669f82f12e1b6fc23069db6d8f733103c02f65aca4e',
-  description:'Shared action height and spacing, with costs and blocked reasons directly below the action.'},
+const fangStoneDesktop={...source('fang-stone-desktop','fang-yuan-first-night-2026-11-26/individual-stone-desktop.json',
+ '2fcd5e7ac6445a9a2e1bd1fd7f616e35c1b824b5b532bdf35c8d06a13f121d7f','fang-stone-desktop',
+ 'Controlled three-piece desktop fixture. One timed draw from the selected piece and persisted selection.','2026-11-26'),independent:true};
+const kitchenReceipts=[
+ source('fang-kitchen-before','fang-kitchen-standard-2026-11-26/before.json','5edcd4b54d7a6a60c75d1d74e0a425a0deedd7debf59ed15ff6a569df523c42d',
+  'kitchen-standard','Composed Wood Charm kitchen setup, running hand cut in the previous layout.','2026-11-26'),
+ source('fang-kitchen-after','fang-kitchen-standard-2026-11-26/after.json','1e658642744b495714bddf9237ecef975204a76f7b374b38263af6ef8dc448f8',
+  'kitchen-standard','Same kitchen setup on the standardized layout. Browser file transfer exercised at 1920×1080.','2026-11-26'),
+];
+const officeReceipts=[
+ source('klein-office-before','klein-office-day-standard-2026-11-26/before.json','76613dfa873f8d0b3b45a307935ae7fc28ada488c1315874e265880bde5b837f',
+  'office-standard','Composed Blackthorn office day, running chart lesson in the previous layout.','2026-11-26'),
+ source('klein-office-after','klein-office-day-standard-2026-11-26/after.json','6908fddc4bf264a06c3a88c032601fe9bbf748498982b72caa4c857dc9a63883',
+  'office-standard','Same Blackthorn office day on the standardized layout. Browser file transfer exercised at 1920×1080.','2026-11-26'),
 ];
 export const NATIVE_EVIDENCE_CARDS=[
  {id:'fang-first-night',title:'Fang Yuan · house, inn and breakfast',pov:'Reverend Insanity · Fang Yuan',relatedHref:'#world/ri/things',evidenceKind:'authored-record',
   where:'From a fresh Village life, open Beginning, choose Reverend Insanity · the returned clan youth, then Confirm arrival. Play the awakening and academy opening, receive the unrefined Moonlight Gu, and continue through the home and rain scenes to Press essence into the Moonlight Gu. After the resisted first infusion, you are at your guardians’ house with fourteen of forty-four essence. Sleep in your bed or stay awake; wake early, go on with your current reserve, or draw a measured part from a held stone. The later inn room is a separate place and costs two untouched stones. Once that room is paid, use Sleep in your room at the inn without paying rent again; leaving for the grove removes the bed. After the paid night, Go downstairs for breakfast to hear Fang Zheng. Choose Take the pouch or Push the pouch back from the same offer. After taking the pouch, choose Draw from a carried small stone. Pick a piece under Stone to draw from, then draw one part.',
   setup:'Prepared English volume 1 chapter 10 paragraphs 14–43 support the resisted attempt, partial refinement, fading trace and different natural/stone recovery rates. The English compilation’s original-edition alignment was not freshly checked, and this Atlas update rereads no raw chapter. Optional first-night bed/rest, proceeding below full essence and measured carrier controls are authored play choices, not asserted source events. The aggregate separates earlier08527/fa360 observations from final d87e9e8f0df4b8c9ee45a047f516a1a5214c317fec8f3a3bf1e49cc47efd2332 checks. Desktop checks import genuinely earned first-infusion progress; that is distinct from the native normal-entry producer and earlier full-rest proofs. The separate paid-inn check uses normal build8751c15de722c1deff382507b29c841ed535f6df4772d1048f7e14c70ebc423f; its paid room and older native save are distinct from the d87e guardians’ house/source checkpoint. The later breakfast proof separately records native build13866612, desktop b7d18eb2 and already-paid compatibility a2e99fc4. Its checked English chapter17/18 source and authored reply alternatives are explained on the readable breakfast page.',
   outcome:'Natural sleep filled fourteen to forty-four essence after 450 played minutes while Fang Yuan remained asleep, keeping six untouched stones. A banked hour settled sixty minutes and four essence once. Waking at sixteen essence, two one-minute draws used the same stone and reached eighteen; cancelling a third kept the carrier at two parts drawn. The later inn left nineteen essence, three untouched stones and that carrier. Pending, kept and inn Save/reload/Export/Import passed. The corrected inn display has no guardians’ bed. Bodily recovery was checked separately on an explicit depleted-health/stamina fixture. The Moonlight Gu remains unrefined; no full Fang Yuan campaign is claimed. Separately on8751c15d, the earned inn bed entered native sleep without another rent charge and the grove showed no bed. Desktop sleep moved fifteen-to-eighteen essence while four untouched stones remained. An older paid-room native save slept fourteen-to-sixteen, retained completed worm work and inventory through Save/reload/Export/Import, then continued to breakfast. In the new breakfast offer, pushing the pouch back keeps Fang Yuan at three whole stones and leaves five whole stones plus the half piece with Fang Zheng. Taking it leaves Fang Yuan with eight whole stones and one half-sized, partly depleted piece. Neither choice records Liquor Worm work. Pending and settled choices persist; the already-paid older save keeps its stock and cannot receive a second offer. The kept half stone has an authored fifteen-part estimate; the separate draw proof records desktop14→15 with fourteen parts left, near-capacity use, refusal and older-save persistence.',
-  receipts:[fangAwayReturn,fangAwayTradeoff],references:[{id:'fang-current-first-night',label:'Read the current first-night checkpoint summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/proof.json',fingerprint:'2dd55536e1097e3302ede9f534d086e0e05b7d8ea45025ded1d22e7b76534b76',href:'/native-play-record/fang',scope:'Current factual metadata: guardians’ house and partial-reserve choices, per-branch builds, native/desktop evidence and persistence; earlier full-rest proof remains separate.'},
+  receipts:[fangAwayReturn,fangAwayTradeoff,fangStoneDesktop],references:[{id:'fang-current-first-night',label:'Read the current first-night checkpoint summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/proof.json',fingerprint:'2dd55536e1097e3302ede9f534d086e0e05b7d8ea45025ded1d22e7b76534b76',href:'/native-play-record/fang',scope:'Current factual metadata: guardians’ house and partial-reserve choices, per-branch builds, native/desktop evidence and persistence; earlier full-rest proof remains separate.'},
    {id:'fang-prepared-reading',label:'Read the qualified first-refinement and recovery source',path:'docs/gm/dispatch/cross-world-systems-2026-11-07/READ_AHEAD_USE_2026-11-08.md',fingerprint:'ccf16f57c1eb1a96158b26d9baea43b8419a5af85d806b06221cd3396dcafa21',href:'#world/ri/reading/tracked%3ARI-RA9-FIRST-REFINEMENT',scope:'Existing prepared English b1 ch10 paragraphs14–43; source paraphrase and authored runtime choices remain distinct.'},
    {id:'fang-paid-inn',label:'Read the separate paid-inn evidence summary',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/paid-inn.json',fingerprint:'f3cb4c7279bfbdb9de8dddc6142b74e1528054bad47696b481a76136f1c42f21',href:'#workbench/play-evidence/fang-first-night/paid-inn',scope:'Separate normal build8751c15de722c1deff382507b29c841ed535f6df4772d1048f7e14c70ebc423f: earned paid-room bed, no repeated rent, grove bed absent, and older native paid-room Save/reload/Export/Import with fourteen-to-sixteen essence sleep then breakfast. The d87e house/source checkpoint remains separate.'},
    {id:'fang-breakfast',label:'Read the breakfast choices and checked source',path:'docs/representations/evidence/fang-yuan-first-night-2026-11-26/breakfast.json',fingerprint:'5d85be99206ff10524d8f8f0e9f35df8379df46be5f937b98d3e2efd83affe6f',href:'#workbench/play-evidence/fang-first-night/breakfast',scope:'Separate breakfast proof: same07:13 offer, physical pouch acceptance/refusal, pending/outcome persistence and already-paid compatibility; source qualification is the current checkpoint’s direct English ch17/18 check.'},
@@ -91,6 +101,16 @@ export const NATIVE_EVIDENCE_CARDS=[
   setup:'Shopping and the later tent return were checked from separate earned checkpoints. Original reading/Decline and paid-work receipts remain historical. This is not a whole-campaign replay; refunds after a completed sale were not tested.',
   outcome:'Bakery 07:06 → market 07:08 → purchase 07:13 → unpack 07:17. The sale reserves 16p; Stop before completion returns it. Completing leaves 0p and 16 loaves, mutton and vegetables. Purchase-state Save/reload and native file Export/Import passed. On the separate return, the reply stayed unavailable before the draw and after an interrupted reading. Completing the free reading opened Decline; it charged no fee and left the groceries ready to unpack. Historical receipts separately cover clarification and the 2p paid round.',
   receipts:[source('tingen-klein-index','lotm-tent-incident-2026-11-25/native-proof-index.json','9de120c2a838f43756ffa211def470335864448554d1ebc9d2a22ef52a245a0e','index','Earned opening, final reading/response and separate clean closure linked by exact checkpoint hashes'),source('tingen-klein-closure','lotm-tent-incident-2026-11-25/klein-paid-closure-0675/result.json','9f9e302aa54793ad3c10561342c15a5f0b50a0fa8e86697082bdc0e9a9e37a38','klein','Clean paid continuation exit0; final native persistence'),source('tingen-klein-direct-market','lotm-tent-incident-2026-11-25/market-direct-browser.json','61e7371c5690fe618ce169679f6b8f9e375467d8a91f8ecdea9d4db9e41170fe','market-direct','Direct shopping and unpacking, pre-completion refund and purchase-state persistence; tent return checked separately','2026-11-26'),source('tingen-klein-market-return','lotm-tent-incident-2026-11-25/market-return-browser.json','4944c85e2a7d189afff76708000c0d1fcdc002b97d9316eeb68f4772d24c357f','market-return','Groceries-first tent return: completed free reading opens Decline; groceries remain ready to unpack','2026-11-26')]},
+ {id:'fang-kitchen',title:'Fang Yuan · Village kitchens',pov:'Reverend Insanity · Fang Yuan after Wood Charm',relatedHref:'#world/ri/things',
+  where:'At the Clan academy, open Fang Yuan’s day and choose Sell wolf meat by hand or the Moonglow kitchen task. Feed the Gu before using it.',
+  setup:'The composed comparison starts after earned Wood Charm, with the ordinary day admitted and twelve jin of meat supplied to compare two sales.',
+  outcome:'The hand route took fifteen minutes. The Moonglow route took ten minutes and four essence after feeding. Each sale paid one primeval stone once. The newer layout play verified native Save, reload, Export and file Import.',
+  receipts:kitchenReceipts},
+ {id:'klein-office',title:'Klein Moretti · Blackthorn office day',pov:'Lord of the Mysteries · Klein Moretti',relatedHref:'#world/lotm/things',
+  where:'At Blackthorn, open Work & merit. Learn chart divination from Old Neil, work the Chanis Gate shift, and collect the pay when due.',
+  setup:'Matched composed office starts based on the retained Klein life, with contract, advance and standing rent order. The earlier and later captures are the same lesson with different stylesheets.',
+  outcome:'The 45-minute chart lesson and six-hour shift settled. The replay recorded one pay week, one 66-pence rent payment and a 774-pence purse. The newer layout play verified Save, reload, Export and file Import.',
+  receipts:officeReceipts},
  {id:'klein-away-return',title:'Klein Moretti · eight-hour Blackthorn return',pov:'Lord of the Mysteries · Klein Moretti’s lead life',relatedHref:'#world/lotm/things',
   where:'At Blackthorn, start Learn chart divination from Old Neil in Work & merit and save while it runs. On return, spend the banked hours in Reports. Use Collect your pay in Work & merit once the wage is ready.',
   setup:'The desktop replay used the restored Tingen cast and the earned chapter 129 checkpoint. The fixture aligns the earned household and wage records to the same rent boundary, four hours after opening. The actual lesson, bank spending, rent and wage use the game controls and standing order.',
@@ -105,7 +125,7 @@ export const NATIVE_EVIDENCE_CARDS=[
   where:'During term at Hogwarts, open Library work. Bring the star-chart book down by ladder or with Levitation, copy the reference notes, then use them on the waiting Astronomy assignment.',
   setup:'Both historical browser builds replayed the same prepared school day and the same library choices. This is a prepared library route; the full opening through Sorting has separate coverage.',
   outcome:'The ladder and copying took 15 minutes. Reference homework took 30 minutes. Two magic attempts exercised the failure and successful retrieval. Two notes and one marked assignment were retained after Save, reload, Export and file Import.',
-  receipts:[libraryReceipt],browserHistory:true},
+  receipts:[libraryReceipt]},
  {id:'tingen-clerk-launch',title:'Tingen · inherit the clerk’s life',pov:'Lord of the Mysteries · Alfred Miller, inherited adult local',relatedHref:'#world/lotm/things',
   where:'On a fresh launch, open Choose a different life, select Inherit a Tingen clerk’s life and press PLAY. Report to Warden Hale and copy a case file.',
   setup:'The public chooser starts the clerk in 1349 with two pounds and his ordinary work obligations. The clerk and this opening are authored around the Tingen probationer rules. Browser entry, work and file transfer use the visible game controls.',
@@ -136,6 +156,8 @@ const playedRoutes = {
  'village-watch-relay':['village-watch-relay','Ordinary Village life','Patrol and complete the watch relay'],
  'tingen-local':['tingen-edwin-errand','Local Tingen life','Give Edwin directions and later meet him at his actual destination'],
  'tingen-klein':['tingen-klein-closure','Klein Moretti','Complete the earned tent reading and response'],
+ 'fang-kitchen':['fang-kitchen-after','Fang Yuan after Wood Charm','Cut and sell wolf meat by hand and with Moonglow'],
+ 'klein-office':['klein-office-after','Klein at Blackthorn','Learn the chart method, work the shift and collect earned pay'],
  'klein-away-return':['klein-away-return','Klein Moretti','Spend the eight-hour bank to finish the lesson and collect the earned wage'],
  'harry-away-return':['harry-away-return','Harry Potter','Spend the eight-hour bank and board the newly available train'],
  'harry-library':[libraryReceipt.id,activityReceiptSpecs.hp.life,activityReceiptSpecs.hp.action],
@@ -253,7 +275,28 @@ function isFreshSeat(r,format){
   state.origin?.pack==='book.ri.keeper'&&state.origin.start==='book.ri.keeper.start';
 }
 
+function validatedStandardBuild(r,format){
+ const run=r.runs?.find(row=>row.width===1920&&row.height===1080),result=run?.result;
+ if(!['before','after'].includes(r.version)||!isHash(r.bundle)||!isHash(r.fixture)||!isHash(r.stylesheet?.sha256)||
+  !run?.captures?.includes(r.version+'-1920-active.png')||!empty(run.pageErrors)||run.persisted!==(r.version==='after'))
+  throw Error('Unrecognized layout capture');
+ const expected=format==='kitchen-standard'
+  ?r.stylesheet.file==='styles/daily_powers.css'&&result?.reserve===40&&result.work?.length===2&&
+     result.work.every(([,count])=>count===1)
+  :r.stylesheet.file==='styles/workroom_tabs.css'&&result?.money===774&&result.pay===1&&result.work===1&&
+     result.learned?.includes('divination.lotm.be.lesson.chart')&&result.rent?.value==='Rent paid: 5 soli 6 pence for one week.';
+ if(!expected)throw Error('Unrecognized played layout scope');
+ return r.bundle;
+}
 function testedBundle(r,format){
+ if(['kitchen-standard','office-standard'].includes(format))return validatedStandardBuild(r,format);
+ if(format==='fang-stone-desktop'){
+  const build=r.testedBundleSha256;
+  if(isHash(build)&&r.schema==='fang-individual-stone-desktop/1'&&r.status==='passed'&&r.servedBundleSha256?.[0]===build&&
+   r.selectedPiece?.before===9&&r.selectedPiece.after===8&&r.selectedPiece.sameKey===true&&r.selectedPiece.persistedSelection===true&&
+   r.otherPiecesUnchanged===true&&r.saveReload===true&&empty(r.pageErrors))return build;
+  throw Error('Unrecognized individual stone capture');
+ }
  if(format==='harry-library-standard'){
   const before=activityReceiptSpecs.hp.playedBuild({after:r.before}),after=activityReceiptSpecs.hp.playedBuild(r);
   if(isHash(before)&&isHash(after)&&before!==after&&isHash(r.fixtureSha256)&&r.before.route===r.after.route&&
@@ -384,9 +427,12 @@ export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}=
   const gap=card.id==='fang-first-night'?'The first night, breakfast and half-stone use still need one native replay on the same build.':
    card.id==='taylor-backpack-bus'?'The fresh and earned backpack replay files need their pinned identity and action scope confirmed.':
     'The named native replay could not be verified for this route.';
+  const history=Object.hasOwn(browserHistories,card.id)?browserHistories[card.id]:null;
+  const visualReady=history?.frames.every(frame=>receipts.some(row=>row.id===frame.receipt&&row.status==='verified'));
   entries.push({id:card.id,title:card.title,pov:card.pov,relatedHref:card.relatedHref,where:card.where,setup:card.setup,outcome:verified?card.outcome:null,status:verified?(card.evidenceKind==='authored-record'?'documented':'verified'):'unavailable',
-   ...playStatus({receipt:verified?exercised:null,gap}),receipts,...(card.evidenceKind?{evidenceKind:card.evidenceKind}:{}),...(references.length?{references}:{}),
-   ...(card.browserHistory?{browserHistory:verified?'/native-play-history/'+card.id:null}:{})});
+   ...playStatus({receipt:verified?exercised:null,gap}),receipts,
+   ...(card.evidenceKind?{evidenceKind:card.evidenceKind}:{}),...(references.length?{references}:{}),
+   visualEvidence:history?.kind??'unmapped',...(history?{browserHistory:visualReady?'/native-play-history/'+card.id:null}:{})});
  }
  return {schema:'atlas-native-play-evidence/1',currentBundleSha256,entries};
 }
@@ -400,23 +446,33 @@ async function readPinnedRecord(root,definition){
  return {proof,bundleSha256:testedBundle(proof,definition.format)};
 }
 
-export async function loadNativePlayHistory(root,card,frame) {
- if(card!=='harry-library'||(frame&&!libraryFrames.some(row=>row.id===frame)))return null;
+export async function loadNativePlayHistory(root,cardId,frame) {
+ const history=Object.hasOwn(browserHistories,cardId)?browserHistories[cardId]:null;
+ const card=NATIVE_EVIDENCE_CARDS.find(row=>row.id===cardId);
+ if(!history||!card||(frame&&!history.frames.some(row=>row.id===frame)))return null;
  try{
-  const {proof}=await readPinnedRecord(root,libraryReceipt);
-  const frames=await Promise.all(libraryFrames.map(async row=>{
-   const path=join(root,dirname(libraryReceipt.path),row.id+'-1920.png');
-   if((await stat(path)).size>2*1024*1024)throw Error('Screenshot too large');
-   const bytes=await readFile(path);
+  const records=new Map();
+  const frames=await Promise.all(history.frames.map(async row=>{
+   const definition=card.receipts.find(receipt=>receipt.id===row.receipt);
+   if(!records.has(row.receipt))records.set(row.receipt,readPinnedRecord(root,definition));
+   const {proof,bundleSha256}=await records.get(row.receipt);
+   if(history.match==='stylesheet'&&(proof.version!==row.id||
+    !proof.runs.some(run=>run.width===row.width&&run.height===row.height&&run.captures.includes(row.file))))throw Error('Mismatched frame phase');
+   if((await stat(join(root,row.path))).size>2*1024*1024)throw Error('Screenshot too large');
+   const bytes=await readFile(join(root,row.path));
    if(sha(bytes)!==row.fingerprint)throw Error('Screenshot changed');
-   return {id:row.id,label:row.label,description:row.description,build:proof[row.id].servedBundleSha256,
-    href:'/native-play-history/'+card+'/'+row.id,bytes};
+   const build=history.match==='library'?proof[row.id].servedBundleSha256:bundleSha256;
+   const stylesheet=history.match==='library'?proof[row.id].stylesheetSha256LF:proof.stylesheet?.sha256;
+   return {id:row.id,label:row.label,description:row.description,build,stylesheet,date:definition.evidenceDate,
+    receiptId:definition.id,scope:definition.scope,width:row.width,height:row.height,fixture:proof.fixture,
+    href:'/native-play-history/'+cardId+'/'+row.id,bytes};
   }));
+  if(history.match==='stylesheet'){
+   const [before,after]=frames;
+   if(before.fixture!==after.fixture||before.stylesheet===after.stylesheet)throw Error('Unmatched layout comparison');
+  }
   if(frame)return frames.find(row=>row.id===frame).bytes;
-  return {
-   scope:'Same Astronomy chart-book setup and library controls at 1920×1080. The newer frame applies the shared workroom row spacing, height and hairline rules. A separate Nox adjustment also changed the game bundle.',
-   frames:frames.map(({bytes,...row})=>row),
-  };
+  return {kind:history.kind,scope:history.scope,frames:frames.map(({bytes,fixture,...row})=>row)};
  }catch{return null;}
 }
 

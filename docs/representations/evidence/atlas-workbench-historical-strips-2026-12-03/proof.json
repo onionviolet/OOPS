@@ -1,0 +1,261 @@
+{
+  "scope": "Every published Workbench native evidence card under an isolated Atlas archive.",
+  "viewport": "1536×864",
+  "browser": "158.0.8127.91",
+  "cards": [
+    {
+      "id": "fang-first-night",
+      "visual": "capture",
+      "dates": [
+        "2026-11-26",
+        "2026-12-02",
+        "2026-12-02"
+      ],
+      "frames": [
+        {
+          "id": "piece",
+          "date": "2026-11-26",
+          "receiptId": "fang-stone-desktop",
+          "build": "af4b5f7a5d243dd50ee988b96de36cb79dd21733c3dbbb3c8b0f7d12d9478cfb"
+        }
+      ]
+    },
+    {
+      "id": "ryan-wyvern-visit",
+      "visual": "unmapped",
+      "dates": []
+    },
+    {
+      "id": "taylor-backpack-bus",
+      "visual": "unmapped",
+      "dates": [
+        "2026-11-26",
+        "2026-11-26"
+      ]
+    },
+    {
+      "id": "alden-bedside-choice",
+      "visual": "unmapped",
+      "dates": []
+    },
+    {
+      "id": "farm-courtyard",
+      "visual": "unmapped",
+      "dates": [
+        "2026-11-26",
+        "2026-11-26"
+      ]
+    },
+    {
+      "id": "su-xiao-recruitment",
+      "visual": "unmapped",
+      "dates": [
+        "2026-11-26",
+        "2026-11-26"
+      ]
+    },
+    {
+      "id": "village-watch-relay",
+      "visual": "capture",
+      "dates": [
+        "2026-11-25"
+      ],
+      "frames": [
+        {
+          "id": "watch-completed",
+          "date": "2026-11-25",
+          "receiptId": "village-watch-relay",
+          "build": "e0dad8c74287a13b5fb99ea452c238eb49e0253cbc29839cac61a6e04b064bd6"
+        }
+      ]
+    },
+    {
+      "id": "tingen-local",
+      "visual": "capture",
+      "dates": [
+        "2026-11-25",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-26",
+        "2026-11-26",
+        "2026-12-02"
+      ],
+      "frames": [
+        {
+          "id": "exact-close",
+          "date": "2026-11-25",
+          "receiptId": "tingen-local-boundaries",
+          "build": "06758b45d2e5de05aa4e2cb6819e7cc8dc757188e73f4d51fa8dceb34b791634"
+        }
+      ]
+    },
+    {
+      "id": "tingen-klein",
+      "visual": "capture",
+      "dates": [
+        "2026-11-25",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-26"
+      ],
+      "frames": [
+        {
+          "id": "paid-round",
+          "date": "2026-11-25",
+          "receiptId": "tingen-klein-closure",
+          "build": "06758b45d2e5de05aa4e2cb6819e7cc8dc757188e73f4d51fa8dceb34b791634"
+        }
+      ]
+    },
+    {
+      "id": "fang-kitchen",
+      "visual": "pair",
+      "dates": [
+        "2026-11-26",
+        "2026-11-26"
+      ],
+      "frames": [
+        {
+          "id": "before",
+          "date": "2026-11-26",
+          "receiptId": "fang-kitchen-before",
+          "build": "d36707e5b8032b425293d5a278bf3e183709be84370e1794c90bdff173d06fa6",
+          "stylesheet": "5848fd09e932eb444fe2d5b6b5fd5187bb1e18c7085c915eadc35e4f818aa2ab"
+        },
+        {
+          "id": "after",
+          "date": "2026-11-26",
+          "receiptId": "fang-kitchen-after",
+          "build": "c2b6405fe68e90c3c190a541c9ef68b9f391aeabbc4fddd65ac95fbb29985a65",
+          "stylesheet": "6f54e357319097d380141ea1bbd44c3db92c7ce96233b65f2e33bf85b31e71a0"
+        }
+      ]
+    },
+    {
+      "id": "klein-office",
+      "visual": "pair",
+      "dates": [
+        "2026-11-26",
+        "2026-11-26"
+      ],
+      "frames": [
+        {
+          "id": "before",
+          "date": "2026-11-26",
+          "receiptId": "klein-office-before",
+          "build": "d36707e5b8032b425293d5a278bf3e183709be84370e1794c90bdff173d06fa6",
+          "stylesheet": "17ea430cf550f71ce9772555fa27b25b1f3c54c4670ff9cb3358aa8de2510054"
+        },
+        {
+          "id": "after",
+          "date": "2026-11-26",
+          "receiptId": "klein-office-after",
+          "build": "d36707e5b8032b425293d5a278bf3e183709be84370e1794c90bdff173d06fa6",
+          "stylesheet": "c9330dfc419642eeb731681fcf5564f1f12d1c3b4edeb92749411b98d5ec3212"
+        }
+      ]
+    },
+    {
+      "id": "klein-away-return",
+      "visual": "unmapped",
+      "dates": [
+        "2026-12-03"
+      ]
+    },
+    {
+      "id": "harry-away-return",
+      "visual": "unmapped",
+      "dates": [
+        "2026-12-03"
+      ]
+    },
+    {
+      "id": "harry-library",
+      "visual": "pair",
+      "dates": [
+        "2026-11-26"
+      ],
+      "frames": [
+        {
+          "id": "before",
+          "date": "2026-11-26",
+          "receiptId": "harry-library-standard",
+          "build": "bad145eadb086e720c01a512af40a6d4029720678944f6a02c47c6b526c7a4d4",
+          "stylesheet": "bb1471ab629712a7dd70a51fbf9097df14d6316f94b6edf412bbf7f1af32192d"
+        },
+        {
+          "id": "after",
+          "date": "2026-11-26",
+          "receiptId": "harry-library-standard",
+          "build": "0f6b81ae3403ac45fe9af83166549e661db16a619d58ffb78e5bbab952a89734",
+          "stylesheet": "ab26c0d8a4afb016f186a8e089e600a0b098b5305e498d724d909e7e029af098"
+        }
+      ]
+    },
+    {
+      "id": "tingen-clerk-launch",
+      "visual": "capture",
+      "dates": [
+        "2026-12-03"
+      ],
+      "frames": [
+        {
+          "id": "clerk-work",
+          "date": "2026-12-03",
+          "receiptId": "tingen-clerk-launch",
+          "build": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9"
+        }
+      ]
+    },
+    {
+      "id": "ri-gu-keeper-launch",
+      "visual": "capture",
+      "dates": [
+        "2026-12-03"
+      ],
+      "frames": [
+        {
+          "id": "gu-house",
+          "date": "2026-12-03",
+          "receiptId": "ri-gu-keeper-launch",
+          "build": "a64dc278828baa29e36536e5c2cad7ddfc638e4ac99245b24366084f452d7eb9"
+        }
+      ]
+    },
+    {
+      "id": "starting-insight",
+      "visual": "capture",
+      "dates": [
+        "2026-11-25"
+      ],
+      "frames": [
+        {
+          "id": "insight-imported",
+          "date": "2026-11-25",
+          "receiptId": "starting-insight",
+          "build": "b691073af3c1a5a3c1ccf49171c4d97175873f992e4b7d00e8d6b1c05eca9d2a"
+        }
+      ]
+    },
+    {
+      "id": "loaded-dice",
+      "visual": "capture",
+      "dates": [
+        "2026-11-25",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-26"
+      ],
+      "frames": [
+        {
+          "id": "high-result",
+          "date": "2026-11-25",
+          "receiptId": "loaded-dice",
+          "build": "06758b45d2e5de05aa4e2cb6819e7cc8dc757188e73f4d51fa8dceb34b791634"
+        }
+      ]
+    }
+  ],
+  "staleOrCrossCardFrameRequestsRejected": true,
+  "errors": []
+}

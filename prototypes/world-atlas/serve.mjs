@@ -420,12 +420,13 @@ const server=createServer(async(req,res)=>{
             const report=await loadNativePlayEvidence(root);
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(report));
         }
-        const historyUrl=/^\/native-play-history\/([a-z0-9-]+)(?:\/(before|after))?$/.exec(req.url);
+        const historyUrl=/^\/native-play-history\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/.exec(req.url);
         if(req.method==='GET'&&historyUrl){
             const [,card,frame]=historyUrl;
             const history=await loadNativePlayHistory(root,card,frame);
             if(!history)return res.writeHead(404,{'Cache-Control':'no-store'}).end();
-            return res.writeHead(200,{'Content-Type':frame?'image/png':'application/json; charset=utf-8','Cache-Control':'no-store'})
+            const type=frame?(history[0]===0xff?'image/jpeg':'image/png'):'application/json; charset=utf-8';
+            return res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
                 .end(frame?history:JSON.stringify(history));
         }
         if(req.method==='GET'&&(req.url==='/systems-data'||req.url.startsWith('/system-source/'))){
