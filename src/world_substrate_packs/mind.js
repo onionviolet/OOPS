@@ -102,9 +102,11 @@ function influence(view, id, {kind, by, place, detail}) {
     const {parts, application} = detail ?? {};
     if (!parts || !Array.isArray(application?.targets) || !application.targets.includes(id)) return [];
     const {mind, minutes, working} = application;
-    if (kind === 'effect.end.working')
-        return application.targets.length === 1
-            ? endHold(view, id, working, mind?.faculty === 'awareness' ? ['mind_awake'] : counterable) : [];
+    if (kind === 'effect.end.working') {
+        if (application.targets.length !== 1) return [];
+        if (mind?.faculty === 'control') return endHold(view, id, working, ['mind_controller']);
+        return endHold(view, id, working, mind?.faculty === 'awareness' ? ['mind_awake'] : counterable);
+    }
     if (!mind) return [];
 
     // Sustained workings refresh a short lease under their own identity. A
@@ -137,6 +139,7 @@ function influence(view, id, {kind, by, place, detail}) {
             changes = {mind_instinct: value(mind.to)};
         if (mind.faculty === 'fixation' && lease && mind.subject !== id && view.holder(mind.subject)?.kind === 'body')
             changes = {mind_fixation: value(mind.subject)};
+        if (mind.faculty === 'control' && view.holder(by) && lease) changes = {mind_controller: value(by)};
         if (mind.faculty === 'will' && view.holder(by) && view.holder(mind.to)?.kind === 'place' && lease)
             changes = {mind_controller: value(by), mind_order: value(mind.to)};
         break;

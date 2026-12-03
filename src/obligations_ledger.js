@@ -1,7 +1,7 @@
 // IM32 / IM29 (AD14: bindings and duties carry by their own rules): one record shape for the
-// debt-like states that live in separate places today. This module is pure and not wired into
-// save or gameplay; the adapters READ the existing shapes and emit records, so a later lane can
-// migrate each writer without this file changing them. See
+// debt-like states. This module is pure. Existing household and career adapters project their
+// own records, while the canal case writes its scene's ledger through the same functions.
+// The caller owns persistence and the physical remedy. See
 // docs/research/itch-io-2026-10-22/IM32_OBLIGATIONS_LEDGER.md for the mapping and migration note.
 export const OBLIGATIONS_FAMILY = 'obligations@1';
 export const MAX_OBLIGATIONS = 256;
