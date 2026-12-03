@@ -123,11 +123,42 @@ async function saveReload(p,expected,label){
     assert.deepEqual(await inspect(p),expected,label);
 }
 
+async function playToDorm(p,{capture=false}={}){
+    for(const n of ['buy_wine','lure','follow','take_worm','search_crevice','return_inn','first_night','brother','press_again','refine_worm','refine_moonlight','go_academy','show_elder'])await act(p,'vital.'+n);
+    const approved=await inspect(p);
+    await pick(p,'moonblade');
+    const prize=await act(p,'moonblade.collect_prize');assert.equal(prize.bag.stone-approved.bag.stone,20);
+    await act(p,'moonblade.wait_for_lesson');await act(p,'moonblade.watch_elder');
+    const used=await act(p,'moonblade.throw_left');assert.equal(used.reserve,34);
+    await act(p,'moonblade.hear_homework');
+    if(capture)await screenshot(p,'moonblade-payoff-1920.png',1920,1080,14,/grass knits together again/i);
+    await pick(p,'dorm');
+    for(const n of ['buy_petals','retrieve_worm','buy_wine_meal','stock_wine','first_meal'])await act(p,'dorm.'+n);
+    const fed=await inspect(p);
+    assert.equal(fed.bag.petals,8);assert.match(fed.knowledge[id('dorm.care')],/first meal/);
+    if(capture)await screenshot(p,'dorm-next-1536.png',1536,864,21,/Buy a second bag of petals/);
+    return {fed,prize:prize.bag.stone-approved.bag.stone,reserveAfterThrow:used.reserve};
+}
+async function restock(p,fed){
+    const more=await act(p,'dorm.top_up_petals');
+    assert.equal(more.bag.petals,18);assert.equal(more.bag.stone,fed.bag.stone-1);
+    assert.equal(more.completed[id('vital.leave')],1);
+    assert.equal(more.completed[id('moonblade.collect_prize')],1);
+    assert.equal(more.completed[id('dorm.top_up_petals')],1);
+    return {petals:more.bag.petals,stones:more.bag.stone};
+}
+
 try {
     const p=await start(origins[0]);
     assert.equal((await get(p))['current location'],'Village');
     const manifest=await p.request.get(origins[0].url+'/private_packs/manifest.json');
     assert.equal(manifest.status(),404);
+    const privatePaths=['lotm-cast/cast.json','hp-cast/cast.json'].map(path=>'/private_packs/'+path);
+    const castChecks=Object.fromEntries(await Promise.all(privatePaths.map(async path=>{
+        const response=await p.request.get(origins[0].url+path);
+        assert.equal(response.status(),404);
+        return [path,response.status()];
+    })));
     await openPanel(p,'lotm');
     const lotm=await p.evaluate(()=>simulationTestHooks.project('lotm'));
     assert.ok(lotm.profiles.some(profile=>profile.key!=='be'));
@@ -136,11 +167,14 @@ try {
     assert.ok(await lotmPanel.isVisible());
     assert.equal(await lotmPanel.getByText(/Developer playthrough|Cast unavailable/).count(),0);
     await p.screenshot({path:join(out,'public-tingen-1920.png')});
-    const publicTingen={manifestStatus:manifest.status(),profileKeys:lotm.profiles.map(pr=>pr.key),leadAvailable:false};
+    const publicTingen={manifestStatus:manifest.status(),profileKeys:lotm.profiles.map(pr=>pr.key),leadAvailable:false,bundledCastRoutes:castChecks};
 
     await openPanel(p,'beginning');
     const choices=p.getByRole('combobox',{name:'Optional world and life'});
     assert.ok(await choices.locator(`option[value="${pack}"]`).count());
+    const laterPractice=choices.locator('option[value="book.lotm_borrowing"]');
+    assert.equal(await laterPractice.textContent(),'Lord of the Mysteries · a borrowed moment');
+    publicTingen.separateBeginning=await laterPractice.textContent();
     await choices.selectOption(pack);
     await p.locator('[data-structured-begin="begin"]').click();
     await p.waitForFunction(world=>simulationTestHooks.snapshot().expansion.actors.player.worldId===world,id('world'));
@@ -183,31 +217,29 @@ try {
     await pick(p,'vital');
     const fastInn=await act(p,'vital.leave');assert.equal(fastInn.bag.stone,3);
     assert.ok(fastInn.clock<sleepInn.clock);
-    for(const n of ['buy_wine','lure','follow','take_worm','search_crevice','return_inn','first_night','brother','press_again','refine_worm','refine_moonlight','go_academy','show_elder'])await act(p,'vital.'+n);
-    const approved=await inspect(p);
-    await pick(p,'moonblade');
-    const prize=await act(p,'moonblade.collect_prize');assert.equal(prize.bag.stone-approved.bag.stone,20);
-    await act(p,'moonblade.wait_for_lesson');await act(p,'moonblade.watch_elder');
-    const used=await act(p,'moonblade.throw_left');assert.equal(used.reserve,34);
-    await act(p,'moonblade.hear_homework');
-    await screenshot(p,'moonblade-payoff-1920.png',1920,1080,14,/grass knits together again/i);
-    await pick(p,'dorm');
-    for(const n of ['buy_petals','retrieve_worm','buy_wine_meal','stock_wine','first_meal'])await act(p,'dorm.'+n);
-    const fed=await inspect(p);
-    assert.equal(fed.bag.petals,8);assert.match(fed.knowledge[id('dorm.care')],/first meal/);
-    await screenshot(p,'dorm-next-1536.png',1536,864,21,/Buy a second bag of petals/);
-    await saveReload(p,fed,'earned dorm reload');
-    await importFile(other,await exportFile(p),fed,'earned-dorm-from-ordinary-start');
-    const more=await act(other,'dorm.top_up_petals');
-    assert.equal(more.bag.petals,18);assert.equal(more.bag.stone,fed.bag.stone-1);
+    const stonePayoff=await playToDorm(p,{capture:true});
+    await saveReload(p,stonePayoff.fed,'stone recovery dorm reload');
+    const stoneExport=await exportFile(p);
+    const sleepPayoff=await playToDorm(other);
+    await saveReload(other,sleepPayoff.fed,'sleep recovery dorm reload');
+    const sleepExport=await exportFile(other);
+    assert.equal(sleepPayoff.fed.bag.stone-stonePayoff.fed.bag.stone,1);
+    assert.equal(sleepPayoff.fed.clock-stonePayoff.fed.clock,420);
+    await importFile(other,stoneExport,stonePayoff.fed,'stone-recovery-dorm');
+    const stoneRestocked=await restock(other,stonePayoff.fed);
+    await importFile(p,sleepExport,sleepPayoff.fed,'sleep-recovery-dorm');
+    const sleepRestocked=await restock(p,sleepPayoff.fed);
     assert.deepEqual(pageErrors,[]);
     assert.deepEqual([...new Set(await Promise.all(bundleRequests))],[source.bundleSha256]);
     assert.ok(manifestStatus.length>0&&manifestStatus.every(s=>s===404));
     const result={source,publicTingen,opening:{place:opening.place,aperture:opening.aperture,reserve:opening.reserve,moonlight:opening.bag.moon},
         selections,journey,recovery:{start:firstNight.clock,stoneInn:{at:fastInn.clock,stones:fastInn.bag.stone},sleepInn:{at:sleepInn.clock,stones:sleepInn.bag.stone}},
-        payoff:{earned:prize.bag.stone-approved.bag.stone,afterThrow:used.reserve},
-        followon:{fed:{petals:fed.bag.petals,stones:fed.bag.stone},restocked:{petals:more.bag.petals,stones:more.bag.stone}},
-        durability:['ordinary branch point exported to fresh sibling origin','sleep branch paid inn reloaded','earned dorm reloaded, repeat paid in fresh origin'],
+        payoff:{stone:{earned:stonePayoff.prize,afterThrow:stonePayoff.reserveAfterThrow},sleep:{earned:sleepPayoff.prize,afterThrow:sleepPayoff.reserveAfterThrow}},
+        followon:{
+            stone:{fed:{petals:stonePayoff.fed.bag.petals,stones:stonePayoff.fed.bag.stone},restocked:stoneRestocked},
+            sleep:{fed:{petals:sleepPayoff.fed.bag.petals,stones:sleepPayoff.fed.bag.stone},restocked:sleepRestocked}},
+        durability:['ordinary branch point exported to fresh sibling origin','sleep branch paid inn reloaded',
+            'both earned dorm states reloaded and imported across origins before the separate restock payments'],
         start:'normal fresh Village with no save or fixture; browser installs no private files',
         timing:'read-only state queries and native engine ticks, no clock mutation or author grants',pageErrors};
     await writeFile(join(out,'proof.json'),JSON.stringify(result,null,2)+'\n');console.log('Proof complete',result.payoff,result.followon);

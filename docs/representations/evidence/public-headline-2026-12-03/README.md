@@ -1,5 +1,7 @@
 # Distributable headline replay
 
+[Final frozen replay at 36915be7](final-36915be7/README.md) covers both recovery branches through the dormitory payment.
+
 Built from `2470e8171b6a37707454410878ff138cfec2dfa3` (tree `62d65e7ed575875e4cdf912783969a575065b6a2`, 30,002 tracked paths) in a clean worktree. The regular Tauri snapshot tool froze the rebuilt page in a disposable profile as `v0.6-8cb853d2d937`. Its 102 regular files comprise 97 byte-checked tracked assets and five rebuilt files. The snapshot had no symlinks or private packs. Its sorted file checksum manifest has SHA-256 `a624b77e474f7d85d72df90d2e5cfb5c755ce503a1063b664597f5c03a69f214`. The served JavaScript SHA-256 is `e3372a3f811e79b4eef8f1086ba78471f63ccebae1ade896f14bbb735a3313c9`.
 
 ## What the player could reach

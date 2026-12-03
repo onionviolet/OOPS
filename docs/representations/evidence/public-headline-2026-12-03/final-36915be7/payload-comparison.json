@@ -1,0 +1,28 @@
+{
+  "previousCommit": "2470e8171b6a37707454410878ff138cfec2dfa3",
+  "candidateCommit": "36915be7287cdde40fc0d81cec8403536c71a570",
+  "snapshot": "v0.6-fefc1af636ea",
+  "regularFiles": 102,
+  "trackedByteMatches": 97,
+  "rebuiltFiles": 5,
+  "privatePacks": false,
+  "symlinks": 0,
+  "identicalFiles": 99,
+  "addedFiles": [],
+  "removedFiles": [],
+  "changedFiles": {
+    "dist/bundle.js": {
+      "previous": "e3372a3f811e79b4eef8f1086ba78471f63ccebae1ade896f14bbb735a3313c9",
+      "current": "d6e137e4d67b9388bf917bff0bc0607e2b87f14d383efba69af6e5a959a0d62c"
+    },
+    "dist/bundle.js.map": {
+      "previous": "7e1378c428882ab3c1e1f530760e6d45c4351c8ed7d58ecb77cabad41db424fd",
+      "current": "b7e7a413911f91ff3916f94f1b403f0b4c68b4b4c11ad8059ee38ef7bd602c2b"
+    },
+    "index.html": {
+      "previous": "066faa16d9d42eb385145211f3862fb38ec9da85ec0f36ee3251b2a9ea49efd9",
+      "current": "427131141d1d884a0e911782d4733c69606ac1ccd89ff4ff948dbea21f2e3210"
+    }
+  },
+  "manifestSha256": "9165ac8d142f69b3b390d8c1227637e0bdf389e44d3c1e6895cd510cb7937e1a"
+}
