@@ -1,0 +1,22 @@
+{
+  "scope": "Normal Atlas UI and HTTP server over an isolated handoff and archive. The fixture controls collection timestamps and gates the real build.",
+  "route": "/#workbench/handoffs/bf5e2b2e6eedd9a14dbca4afb7662f7fc2a7d95c25f39c47bd9bb624ace6a17c",
+  "viewports": [
+    "1920x1080",
+    "1366x768"
+  ],
+  "handoffFromNavigationMs": 459,
+  "builds": {
+    "automaticWithConcurrentRefresh": 1,
+    "manual": 1
+  },
+  "archive": {
+    "before": "2026-12-03T17:27:42.993Z",
+    "automatic": "2026-12-03T17:28:08.086Z",
+    "manual": "2026-12-03T17:28:26.708Z"
+  },
+  "proposalUnchanged": true,
+  "keptTypedInputAndFocus": true,
+  "pageErrors": [],
+  "indexSha256": "e7b1805fc8a45ff3aa88b09726b634ef96bb14bc83367fbf0c298646b8d76e4a"
+}

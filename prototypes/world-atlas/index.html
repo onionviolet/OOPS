@@ -71,9 +71,35 @@ mountFind(document.querySelector('header'));
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=fn;return b};
 const list=rows=>{const ul=el('ul');for(const r of rows)ul.append(el('li',r));return ul};const listOf=list;
 const detail=(title,value)=>{const d=el('details');d.append(el('summary',title),el('pre',value));return d};
-const data=await (await fetch('/data')).json();data.bookIndex={};
-snapshotStatus(document.getElementById('atlas-snapshot'), data);
-const mapDecorations=data.mapMarksAvailable ? import('/map-marks.js') : null;
+// The saved handoff queue has its own endpoint. Keep the shell and queue usable
+// while archive-backed views wait for one fresh snapshot.
+let data, dataPending, dataFailed, mapDecorations;
+let draft, WORLDS, recById, creatures, libraryGroups;
+let worldById=new Map();
+function savedHandoffs(route){return route.view==='handoffs'&&!route.handoffTab}
+function loadWorldRecords(){
+ if(dataPending)return;
+ dataFailed=false;
+ dataPending=fetch('/data').then(response=>{
+  if(!response.ok)throw Error('World records unavailable.');
+  return response.json();
+ }).then(loaded=>{
+  loaded.bookIndex={};
+  draft={...loaded.draft};
+  WORLDS=worldRoster(loaded,worldTitle);
+  worldById=new Map(WORLDS.map(w=>[w.id,w]));
+  recById=new Map(loaded.library.map(r=>[r.id,r]));
+  creatures=creatureOverview(loaded.library);
+  libraryGroups=Map.groupBy(loaded.library,libraryGroup);
+  mapDecorations=loaded.mapMarksAvailable ? import('/map-marks.js') : null;
+  snapshotStatus(document.getElementById('atlas-snapshot'),loaded);
+  data=loaded;
+ }).catch(()=>{dataFailed=true;}).finally(()=>{
+  dataPending=null;
+  // A background refresh must not restart the queue or discard an open form.
+  if(!savedHandoffs(route()))showPage();
+ });
+}
 let creatureRecordModule;
 function loadCreatureRecord(){
  if(!data.creatureRecordAvailable)return null;
@@ -83,10 +109,7 @@ function loadCreatureRecord(){
  }
  return creatureRecordModule;
 }
-let draft={...data.draft};
 // A world owns its places, walks and reading. Old tab links still land.
-const WORLDS=worldRoster(data,worldTitle);
-const worldById=new Map(WORLDS.map(w=>[w.id,w]));
 const VIEW_LABELS={things:'Things',people:'People',groups:'Groups',making:'Making',powers:'Powers',findings:'Reader findings',source:'Source map',scenes:'Scenes','reader-scenes':'Reader scenes',overview:'Where things stand',mechanics2:'Mechanics',transfer:'Send to the game',places:'Places',locations:'Registered locations',districts:'Walk districts',encounter:'Cyoria encounter',reading:'Reading',
  pipeline:'Reading pipeline',shelves:'Library shelves',mechanics:'Mechanic readiness',kinds:'Creatures and kinds','reader-creatures':'From the readers',observations:'Identified target',site:'Village site workshop',implementation:'Implementation',list:'Catalogue',candidates:'Candidates',drafts:'Drafts'};
 VIEW_LABELS.outputs='Reading outputs';
@@ -160,6 +183,14 @@ function showPage(){
  }
  if(r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
  main.replaceChildren();
+ if(savedHandoffs(r))return readingHandoffs({main,button,handoffId:r.handoffId});
+ if(!data){
+  const status=el('p',dataFailed?'World records could not be loaded.':'Loading world records…');
+  status.setAttribute('role','status');
+  main.append(status);
+  if(dataFailed)main.append(button('Retry',()=>{loadWorldRecords();showPage();}));
+  return;
+ }
  const shared={main,data,controls,finder,list:listOf,button,routeButtons,closeCanvas};
  if(r.section==='find')return atlasFindView(shared);
  if(r.section==='systems')return systemsView({...shared,systemId:r.systemId});
@@ -171,7 +202,7 @@ function showPage(){
  if(r.section==='codex')return codexView({...shared,ledger:r.ledger,focus:r.focus,go});
  if(r.section==='changes')return changesView(shared);
  ({pipeline:()=>readingPipeline(shared),coverage:()=>readingSurvey(shared),campaigns:()=>campaignSequencingView(shared),rules:()=>worldRulesView({...shared,worldId:r.ruleWorld,focus:r.ruleFocus}),cheats:()=>r.cheatTab?cheatsView({...shared,tab:r.cheatTab,focus:r.cheatId}):renderCheatCatalogue(main,r.cheatId),outputs:()=>r.output?readingOutputRecords(shared,r.output):readingOutputs({...shared,bookKey:r.bookKey}),shelves:()=>libraryShelves(shared),mechanics:()=>mechanicReadiness(shared),
-   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>r.handoffTab?implementationView(shared):readingHandoffs({...shared,handoffId:r.handoffId}),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
+   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
 }
 function worldView(w,view,shared){
  if(view==='rules')return worldRulesView({...shared,worldId:w.id==='ri'?'reverend-insanity':w.id==='hp'?'book.hp':w.id});
@@ -193,7 +224,6 @@ function worldView(w,view,shared){
 }
 for(const s of SECTIONS){const b=button(s.label,()=>go(s.id));b.dataset.section=s.id;nav.append(b)}
 window.addEventListener('hashchange',showPage);
-const recById=new Map(data.library.map(r=>[r.id,r]));
 function tree(parent,label,value,opened=false){
  if(value==null||value===''||(typeof value==='object'&&!Object.keys(value).length))return;
  if(typeof value!=='object'||Array.isArray(value)){
@@ -318,8 +348,6 @@ const libraryGroup = rec => rec.group === 'Living kinds' ? rec.world : rec.group
 const groupNames = new Map([
  ['animal', 'Animals'], ['person', 'People (kind)'], ['plant', 'Plants'], ['construct', 'Constructs'], ['gu', 'Gu']
 ]);
-const creatures = creatureOverview(data.library);
-const libraryGroups = Map.groupBy(data.library, libraryGroup);
 
 async function inspectRecord(rec, side) {
  if (rec.id === 'household.moss') {
@@ -473,4 +501,5 @@ function editor(){
  });
 }
 showPage();
+loadWorldRecords();
 </script></html>
