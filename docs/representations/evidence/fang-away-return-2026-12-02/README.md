@@ -51,8 +51,24 @@ player can read its price before making any commitment.
 
 The current desktop bundle is `cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d`.
 [Browser replay](proof.json). The shared save gate also passed on this bundle
-for Fang, Klein, Ryan and Alden. The older combined Fang Atlas route keeps its
-previous scope. M2 still needs the other lead lives’ eight-hour returns.
+for Fang, Klein, Ryan and Alden. M2 still needs the other lead lives’ eight-hour
+returns.
+
+## Atlas replay
+
+Use **Find → Fang Yuan → Game route evidence → Fang Yuan · house, inn and
+breakfast → Open the eight-hour away-and-return replay**. Chromium confirmed
+the pinned proof opened and Back returned to the same card. The older
+combined first-night, breakfast and half-stone route remains Partial. The
+Atlas correctly reported that its ambient checkout build differed from the
+isolated gameplay build used for this proof. [Atlas browser check](atlas.json).
+
+The older Taylor and Fang pins were checked against their actual claims
+before updating. Taylor’s desktop record still identifies the coordinator’s
+1280×720 replay. Fang’s qualified first-refinement reading was unchanged in
+the relevant section. The broader Atlas test run passed 355 of 356 checks.
+The existing typed multi-reference handoff test failed the same way on a
+clean checkout of `37dd9ccde`.
 
 ## Reproduce
 

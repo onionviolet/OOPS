@@ -1,0 +1,76 @@
+{
+  "schema": "fang-away-return-atlas-browser/1",
+  "viewport": [
+    1366,
+    768
+  ],
+  "entry": "/",
+  "find": "#find?q=Fang+Yuan&type=routes",
+  "card": "#workbench/play-evidence/fang-first-night",
+  "cardStatus": "Partial",
+  "receipt": "/native-play-record/fang/away-return",
+  "httpStatus": 200,
+  "receiptSha256": "314298077c07a188a9b56e51f24e12d8ab584559df84486849846c502605208e",
+  "testedBundleSha256": "cb98896b3e5f5da5fea0b0e714c92a67d50291f8f7c689d0df8d5f5e7ea2155d",
+  "checkoutComparison": {
+    "sha256": "2fffaa2a33f06fdab68dbe31a447bad976edff15008c5be01efe62f96e30807f",
+    "status": "different"
+  },
+  "outcomes": [
+    {
+      "name": "early",
+      "elapsedMinutes": 120,
+      "startMinute": 14919,
+      "wakeMinute": 15039,
+      "reserveAtWake": 22,
+      "untouchedStonesAtWake": 6,
+      "bankedMinutesAtWake": 360,
+      "innPayments": 1,
+      "untouchedStonesAfterInn": 4,
+      "reserveAfterInn": 24,
+      "topUpOffered": true,
+      "topUpQuote": {
+        "minutes": 22,
+        "stones": 1
+      },
+      "innQuote": {
+        "minutes": 20,
+        "stones": 2
+      },
+      "reloaded": true,
+      "exportedAndImported": true,
+      "repeatInnOffer": false
+    },
+    {
+      "name": "full",
+      "elapsedMinutes": 480,
+      "startMinute": 14919,
+      "wakeMinute": 15399,
+      "reserveAtWake": 44,
+      "untouchedStonesAtWake": 6,
+      "bankedMinutesAtWake": 0,
+      "innPayments": 1,
+      "untouchedStonesAfterInn": 4,
+      "reserveAfterInn": 44,
+      "topUpOffered": false,
+      "topUpQuote": null,
+      "innQuote": {
+        "minutes": 20,
+        "stones": 2
+      },
+      "reloaded": true,
+      "exportedAndImported": true,
+      "repeatInnOffer": false
+    },
+    {
+      "name": "native",
+      "siblingOrigin": true,
+      "elapsedMinutes": 480,
+      "reserve": 44,
+      "untouchedStones": 6,
+      "bankedMinutes": 0
+    }
+  ],
+  "browserBack": "#workbench/play-evidence/fang-first-night",
+  "pageErrors": []
+}

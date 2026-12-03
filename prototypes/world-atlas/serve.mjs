@@ -405,9 +405,9 @@ const server=createServer(async(req,res)=>{
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(body);
         }
         if(req.method==='GET'&&req.url==='/cheat-catalogue')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await loadCheatCatalogue(root,await loadNativePlayEvidence(root))));
-        if(req.method==='GET'&&['/native-play-record/taylor','/native-play-record/alden','/native-play-record/ryan','/native-play-record/fang'].includes(req.url)){
+        if(req.method==='GET'&&['/native-play-record/taylor','/native-play-record/alden','/native-play-record/ryan','/native-play-record/fang','/native-play-record/fang/away-return'].includes(req.url)){
             const record=await loadNativePlayRecord(fileURLToPath(new URL('../..',import.meta.url)),req.url);
-            return res.writeHead(record?200:404,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(record));
+            return res.writeHead(record?200:404,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(record));
         }
         if(req.method==='GET'&&req.url==='/native-breakfast-evidence'){
             return res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(await loadBreakfastEvidence(root)));

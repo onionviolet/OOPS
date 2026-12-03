@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {loadNativePlayEvidence,loadNativePlayRecord,NATIVE_EVIDENCE_CARDS} from '../prototypes/world-atlas/atlas-native-evidence.mjs';
@@ -11,16 +11,19 @@ async function fixture(t){const root=await mkdtemp(join(tmpdir(),'atlas-native-e
 const raw=bundle=>({ok:true,bundleSha256:bundle,servedBundleSha256:bundle,results:[],errors:[],route:'C:/private/save.json',privateSave:{secret:'not public'}});
 async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=JSON.stringify(proof);await writeFile(join(root,'proof.json'),bytes);return [{id:'one',title:'One',pov:'Fixture',where:'Native route',setup:'Named fixture',outcome:'Played result',relatedHref:'#library/cheats/CTC64',receipts:[{id:'one',path:'proof.json',fingerprint:sha(bytes),format,scope:'One decision',...(evidenceDate?{evidenceDate}:{})}]}];}
 
-test('actual twenty-two machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
+test('actual twenty-three machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,11);assert.equal(out.entries.flatMap(x=>x.receipts).length,22);
+ assert.equal(out.entries.length,11);assert.equal(out.entries.flatMap(x=>x.receipts).length,23);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
  const fang=out.entries.find(x=>x.id==='fang-first-night');
  assert.equal(fang.status,'documented');assert.equal(fang.playStatus,'Partial');assert.equal(fang.playReceipt,undefined);
  assert.ok(fang.outcome);assert.match(fang.playGap,/native replay on the same build/);
- assert.deepEqual(fang.receipts,[]);
+ assert.equal(fang.receipts.length,1);
+ const [awayReturn]=fang.receipts;
+ assert.equal(awayReturn.id,'fang-away-return');assert.equal(awayReturn.href,'/native-play-record/fang/away-return');
+ assert.equal(awayReturn.status,'verified');assert.equal(awayReturn.actualSha256,awayReturn.expectedSha256);
  for(const id of ['fang-current-first-night','fang-paid-inn','fang-breakfast','fang-half-stone']){
   const ref=fang.references.find(x=>x.id===id);
   assert.equal(ref.status,'verified',id);assert.equal(ref.actualSha256,ref.expectedSha256,id);
@@ -301,8 +304,40 @@ test('direct public-record HTTP endpoints return only scoped projections, never 
   assert.doesNotMatch(body,/C:\\|\/Users\/|\/private\/|SSH alias|shard_|pre-copy-native-export|work\/|\.epub\b/i);
   assert.doesNotMatch(body,/# Agent|## Reading and source qualification|Paragraphs|Source Library short identity/);
  }
+ const awayResponse=await fetch('http://127.0.0.1:'+server.address().port+'/native-play-record/fang/away-return');
+ assert.equal(awayResponse.status,200);
+ const awayBody=await awayResponse.text(),away=JSON.parse(awayBody);
+ assert.equal(away.schema,'fang-away-return/1');
+ assert.equal(away.backHref,'#workbench/play-evidence/fang-first-night');
+ const awayDefinition=NATIVE_EVIDENCE_CARDS.find(c=>c.id==='fang-first-night').receipts[0];
+ assert.equal(away.receiptSha256,awayDefinition.fingerprint);
+ const tracked=JSON.parse(await readFile(join(root,awayDefinition.path),'utf8'));
+ assert.equal(away.bundleSha256,tracked.bundleSha256);assert.equal(away.inputSaveSha256,tracked.inputSaveSha256);
+ assert.equal(away.asleepSaveSha256,tracked.asleepSaveSha256);assert.equal(away.outcomes[2].siblingOrigin,true);
+ assert.deepEqual(away.outcomes.map(r=>[r.name,r.elapsedMinutes,r.reserveAtWake??r.reserve,r.bankedMinutesAtWake??r.bankedMinutes]),
+  [['early',120,22,360],['full',480,44,0],['native',480,44,0]]);
+ assert.deepEqual(away.outcomes.slice(0,2).map(r=>[r.untouchedStonesAtWake,r.untouchedStonesAfterInn,r.innPayments]),[[6,4,1],[6,4,1]]);
+ assert.deepEqual(away.outcomes.slice(0,2).map(r=>r.topUpQuote),[{minutes:22,stones:1},null]);
+ assert.ok(away.outcomes.slice(0,2).every(r=>r.reloaded&&r.exportedAndImported&&r.repeatInnOffer===false));
+ assert.equal(away.longerReturn.bankedMinutes,120);
+ assert.doesNotMatch(awayBody,/C:\\|\/Users\/|\/private\/|\.save\.json|longerRecap|digest|"path"/i);
  assert.equal((await fetch('http://127.0.0.1:'+server.address().port+'/native-play-record/../../docs')).status,404);
  const serve=await readFile(new URL('../prototypes/world-atlas/serve.mjs',import.meta.url),'utf8');assert.match(serve,/await loadNativePlayRecord/);assert.doesNotMatch(serve,/'\/native-play-record\/(?:taylor|alden)':\[/);
+});
+
+test('a changed away-return replay withholds its own link while keeping the older Fang record',async t=>{
+ const root=await fixture(t),sourceRoot=fileURLToPath(new URL('..',import.meta.url));
+ const card=NATIVE_EVIDENCE_CARDS.find(c=>c.id==='fang-first-night'),[definition]=card.receipts;
+ for(const record of [...card.references,definition]){
+  const destination=join(root,record.path);
+  await mkdir(dirname(destination),{recursive:true});
+  const bytes=await readFile(join(sourceRoot,record.path));
+  await writeFile(destination,record===definition?JSON.stringify({...JSON.parse(bytes),errors:['changed']}):bytes);
+ }
+ const {entries:[fang]}=await loadNativePlayEvidence(root,{cards:[card]});
+ assert.equal(fang.playStatus,'Partial');assert.equal(fang.status,'documented');assert.ok(fang.outcome);
+ assert.equal(fang.receipts[0].status,'changed');assert.equal(fang.receipts[0].href,undefined);
+ assert.equal(await loadNativePlayRecord(root,definition.href),null);
 });
 
 

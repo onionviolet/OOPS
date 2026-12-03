@@ -17,9 +17,15 @@ export async function nativePlayEvidenceView({main}){
     const card=el('section');card.id='native-evidence-'+entry.id;card.dataset.nativeEvidence=entry.id;card.style.marginBlock='1.5rem';card.style.overflowWrap='anywhere';
     card.append(el('h3',entry.title),el('p',entry.playStatus,'atlas-find-status-note'));
     if(entry.playGap)card.append(el('p',entry.playGap));
+    for(const proof of entry.receipts.filter(row=>row.label)){
+     const block=el('p');
+     if(proof.href){const a=el('a',proof.label);a.href=proof.href;block.append(a);}
+     else block.textContent=proof.label+' · replay unavailable';
+     card.append(block);
+    }
     card.append(el('p',entry.pov),el('h4','Where to play'),el('p',entry.where),el('h4','Setup and scope'),el('p',entry.setup));
     if(entry.playReceipt){const {life,action,build}=entry.playReceipt;card.append(el('p',life+' · '+action+' · Build '+build));}
-    if(entry.evidenceKind==='authored-record')card.append(el('p','Documented checkpoint record. No machine-readable native playtest receipt is registered for this card.'));
+    if(entry.evidenceKind==='authored-record')card.append(el('p',entry.receipts.length?'Documented checkpoint record with a separate replay below.':'Documented checkpoint record. No machine-readable native playtest receipt is registered for this card.'));
     if(entry.outcome)card.append(el('h4','Played result'),el('p',entry.outcome));else card.append(el('p','A registered receipt changed or is unavailable. Its played-result claim is withheld; this does not mean the feature is absent.'));
     const link=el('a','Open related Atlas record');link.href=entry.relatedHref;card.append(link);
     for(const reference of entry.references||[]){const block=el('p');if(reference.status==='verified'){const a=el('a',reference.label);a.href=reference.href;block.append(a);}else block.textContent=reference.label+' · record changed or unavailable';block.append(el('span',' · '+reference.scope));card.append(block);}
