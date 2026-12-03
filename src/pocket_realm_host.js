@@ -1,6 +1,9 @@
 import {check as assert, copy as clone, eqNoReason as eq, eq as requirement} from './basics.js';
 import {createPocketDoorConnection} from './pocket_realm_rules.js';
 import {exchangeContext} from './exchange.js';
+import {EXCHANGE_CLERK} from './exchange_content.js';
+import {stageAcquisition} from './acquisition.js';
+import {applySimulationEffects} from './simulation_effects.js';
 import {buildNativePocketCargo,previewNativeRealmTraveler} from './native_realm_traveler.js';
 import {commitSimulationCommand,previewSimulationCommand,cancelSimulationJob,simulationOccupiesActor} from './simulation.js';
 import {validateExpansionState} from './expansion_engine.js';
@@ -45,12 +48,20 @@ definitions.commands.push(
 );
 // Supplied workshop service: the resident's real stock and effort fund the
 // batch; the shared job owner reserves/refunds each participant's inputs.
+const woodKey=JSON.stringify({id:'Rough wood log'});
+const stageSupplyId=commandId('stage_outer_supply'),acceptSupplyId='pocket.accept_outer_supply';
+const sealInsideId='pocket.seal_inside',liftLatchId='pocket.lift_latch';
+const commissionId=commandId('commission_kits');
 const supplyPresent={all:[eq('worldVisit.instanceId',ids.instanceId),eq(`knowledge.${prefix}.meeting.seen`)]};
 const supplyWilling=requirement(`person.${content.caretakerId}.willing`,true,'Joss is not offering supplies or bench work now.');
 const supplyWorkSupport={reason:'Uncover the repaired bench; Joss must be here, willing and holding his actual reusable template. After his gift, use your taught packing pattern instead.',all:[supplyPresent,supplyWilling,
  requirement(`world.${prefix}.bench.open`,true,'Uncover the repaired bench before ordering kits.'),
  requirement('glasshouse.scene.caretakerTemplateAvailable',true,'Joss needs his actual unencumbered reusable template. After his gift, use your taught packing pattern instead.')]};
 definitions.commands.push(
+ {...rootCommand(stageSupplyId,'Leave 2 logs with Iona for the Glasshouse','base.frontier','Village',[],[
+  {type:'transfer',key:woodKey,from:'player',to:EXCHANGE_CLERK,count:2},
+  know('outer_supply','Iona accepted two logs to hand through the open doorway when you ask from inside.')]),
+  targetId:EXCHANGE_CLERK,coLocated:true,once:true,visibleWhen:eq(`knowledge.${prefix}.lead.seen`),requires:eq('exchange.clerkWilling')},
  {...rootCommand(commandId('supply_logs'),'Give Joss 2 logs · replenish his workshop stock',ids.worldId,POCKET_LOCATION,[],[
   {type:'transfer',key:JSON.stringify({id:'Rough wood log'}),from:'player',to:content.caretakerId,count:2},
   know('supply_logs','You gave Joss two real logs for his workshop. They remain his stock when you leave; this gift grants no withdrawal rights or wages.')]),
@@ -72,6 +83,9 @@ export const pocketSimulationDefinitions=definitions;
 const hiddenInternal=new Set(['pocket.open_payment','pocket.enter_receipt','pocket.exit_receipt','pocket.close_receipt']);
 export const pocketRealmActions=[{id:'pocket.open',label:'Open or reopen the folded doorway · 1 wooden coin'},
  {id:'pocket.enter',label:'Step into the Glasshouse · carry your actual belongings'}, {id:'pocket.exit',label:'Return to the Village · keep carried belongings'}, {id:'pocket.close',label:'Close the doorway · keep the interior'},
+ {id:sealInsideId,label:'Close the doorway from inside'},
+ {id:liftLatchId,label:'Lift the repaired inside latch'},
+ {id:acceptSupplyId,label:'Take Iona’s 2 logs through the doorway for Joss'},
  ...definitions.commands.filter(d=>d.actorId==='player'&&!hiddenInternal.has(d.id)&&!d.id.startsWith('pocket.observation.')).map(d=>({id:d.id,label:d.label})),...pocketObservationActions,{id:'pocket.cancel',label:'Cancel your current Glasshouse work'}];
 export function pocketContext(state,context){context=exchangeContext(state,context);const inv=context.gameplay?.player?.inventory||{},key=JSON.stringify({id:'Sealing template'});return pocketObservationContext(state,{...context,facts:{...context.facts,...realmFacts(state),
  'glasshouse.handsUsable':(state.simulation?.people.player?.body?.hands??2)>=2&&!bodyFacts(state)['body.handsTender'],
@@ -87,22 +101,70 @@ function routeContext(state,context){
   bindings:[content.connectionProposal.from,content.endpoint].map(endpoint=>({endpoint,available:true,positions:[{id:'doorway.arrival',free:true,bodyForms:['human']}]}))};
 }
 function request(state,direction='forward'){return {expectedSequence:state.sequence,expectedRevision:state.realmPrototype.connection.revision,direction,operation:'passage'};}
+function insideDoorContact(state,context,id){
+ const r=state.realmPrototype,connection=r?.connection,visit=activeRealmVisit(state),reasons=[];
+ const staged=!!state.actors.player.completed[stageSupplyId]&&!state.actors.player.completed[acceptSupplyId];
+ const site=r?.instances[ids.instanceId];
+ const repaired=site?.facts['repair.status']==='repaired'&&site.sites['glasshouse.frame'].open;
+ const visible=!!visit&&(id===sealInsideId?connection.open&&repaired:id===liftLatchId?!connection.open:staged);
+ if(!visible)return {visible:false,eligible:false,reasons};
+ if(context.facts.location!==POCKET_LOCATION||!context.facts['glasshouse.handsUsable']||context.nativeAlive===false||state.simulation.people.player.life!=='alive')
+  reasons.push('You need your living body and supported hands at the inside frame.');
+ const s=state.simulation;
+ const ownJobs=s.jobs.filter(job=>job.participants.includes('player'));
+ const benchOnly=ownJobs.length===1&&ownJobs[0].commandId===commissionId&&!Object.entries(s.sessions).some(([actor,session])=>(session.participants||[actor]).includes('player'));
+ if(context.busy||(simulationOccupiesActor(state)&&!(benchOnly&&id!==liftLatchId))||activePractice(state.actors.player)||state.chronicle?.session||state.chronicle?.life.endedAt!=null||waitingSimulationChoice(state)||state.pending.some(j=>j.context.actorId==='player'))
+  reasons.push('Finish or cancel your current work first.');
+ if(id===acceptSupplyId){
+  if(!connection.open||!connection.flows.includes('cargo'))reasons.push('The doorway is closed. Iona’s logs stay outside.');
+  const iona=s.people[EXCHANGE_CLERK],joss=s.people[content.caretakerId];
+  if(iona?.life!=='alive'||iona.location!=='Village'||state.actors[EXCHANGE_CLERK]?.worldId!=='base.frontier'||
+      (s.owners[EXCHANGE_CLERK]?.[woodKey]||0)<2||Object.values(s.custody).some(c=>c.holder===EXCHANGE_CLERK&&c.key===woodKey))
+   reasons.push('Iona and her two held logs must be at the Village doorway.');
+  if(joss?.life!=='alive'||joss.location!==POCKET_LOCATION||state.actors[content.caretakerId]?.worldId!==ids.worldId||!state.actors[content.caretakerId]?.facts['glasshouse.willing'])
+   reasons.push('Meet willing Joss to bring supplies into his stock.');
+ }
+ return {visible,eligible:reasons.length===0,reasons};
+}
+function commitInsideDoorContact(state,registry,id,context){
+ const next=clone(state);syncRealmClock(next);
+ const r=next.realmPrototype,current=r.connection;
+ const plan={state:next,external:clone(context.external),gameplay:clone(context.gameplay),acquisitions:[],unlocks:[]};
+ const cause=`glasshouse:${++next.sequence}`;
+ if(id===acceptSupplyId){
+  next.simulation.owners=stageAcquisition(next.simulation.owners,{transfers:[{from:EXCHANGE_CLERK,to:content.caretakerId,key:woodKey,count:2}]});
+  next.actors.player.completed[acceptSupplyId]=1;
+  applySimulationEffects(plan,[know('outer_supply_arrived','Iona passed her two held logs through the open doorway. Joss has them in his workshop stock.')],context,registry,cause);
+ }else{
+  const contact={...routeContext(next,context),busy:false};
+  // The repaired latch operates the existing doorway from its inside endpoint.
+  // The exterior still uses its original opening price and binding.
+  const reversed={...current,from:current.to,to:current.from,openingCosts:[]};
+  const quote=id===sealInsideId?planRealmClosure(current,contact,request(next,'reverse')):
+   planRealmOpening(reversed,contact,request(next));
+  assert(quote.allowed,quote.reasons.join(' '));
+  r.connection={...quote.nextConnection,from:current.from,to:current.to,openingCosts:current.openingCosts};
+ }
+ record(plan,id);validateRealmState(next);validateExpansionState(next,registry);return plan;
+}
+
 export function previewPocketRealmAction(state,registry,id,context){
  context=pocketContext(state,context);const r=state.realmPrototype,inside=!!activeRealmVisit(state),connection=r?.connection;
+ if([sealInsideId,liftLatchId,acceptSupplyId].includes(id))return insideDoorContact(state,context,id);
  if(id.startsWith('pocket.observation.'))return previewPocketObservationAction(state,registry,id,context,previewSimulationCommand);
  if(id===commandId('export_template')&&r?.instances[ids.instanceId].claims['glasshouse.template_export'])return {visible:false,eligible:false,reasons:['Joss’s one template gift is already claimed.']};
  if(id==='pocket.cancel')return {visible:!!state.simulation?.jobs.some(j=>j.actorId==='player'&&j.commandId.startsWith(prefix)),eligible:true,reasons:[]};
  if(!id.startsWith('pocket.')||['pocket.frontier_pack','pocket.fund_bench'].includes(id)){
   const d=registry.simulation.commands.get(id);if(!d)return {visible:false,eligible:false,reasons:[]};
   const result=previewSimulationCommand(state,registry,id,{...context,targetId:d.targetId||null});
-  return {...result,visible:result.visible&&!(d.once&&state.actors.player.completed[id])&&(id===leadId||['pocket.frontier_pack','pocket.fund_bench'].includes(id)||inside)};
+  return {...result,visible:result.visible&&!(d.once&&state.actors.player.completed[id])&&(id===leadId||id===stageSupplyId||['pocket.frontier_pack','pocket.fund_bench'].includes(id)||inside)};
  }
  const reasons=[];if(context.busy||simulationOccupiesActor(state)||activePractice(state.actors.player)||state.chronicle?.session||state.chronicle?.life.endedAt!=null||waitingSimulationChoice(state)||state.pending.some(j=>j.context.actorId==='player'))reasons.push('Finish or cancel your current work first.');
  let visible=true;
  if(id==='pocket.open'){visible=!inside&&!connection?.open; if(!state.simulation?.knowledge.player?.[`${prefix}.lead`])reasons.push('Ask Iona about the folded workshop frame first.'); if(context.external.money<1)reasons.push('Opening costs one wooden coin.');}
  else if(id==='pocket.close'){visible=!inside&&!!connection?.open;}
  else if(id==='pocket.enter'){visible=!inside&&!!connection?.open;if(Object.values(r?.observation?.state.leases||{}).some(l=>l.status==='active'))reasons.push('Close the viewing slit before carrying your body through the doorway.'); if(connection){const rc=routeContext(state,context),p=previewRealmPassage(connection,rc,request(state)),t=previewNativeRealmTraveler(state,context,rc,p);reasons.push(...rc.cargoReasons,...p.reasons,...t.reasons);}else reasons.push('Open the doorway first.');}
- else if(id==='pocket.exit'){visible=inside;if(state.simulation?.jobs.some(j=>j.actorId===content.caretakerId))reasons.push('Joss has local work reserved. Wait for that commitment to finish before leaving.');if(connection){const rc=routeContext(state,context),p=previewRealmPassage(connection,rc,request(state,'reverse')),t=previewNativeRealmTraveler(state,context,rc,p);reasons.push(...rc.cargoReasons,...p.reasons,...t.reasons);}else reasons.push('No return doorway is bound.');}
+ else if(id==='pocket.exit'){visible=inside;if(state.simulation?.jobs.some(j=>j.actorId===content.caretakerId))reasons.push('Joss has local work reserved. Wait for that commitment to finish before leaving.');if(connection?.open){const rc=routeContext(state,context),p=previewRealmPassage(connection,rc,request(state,'reverse')),t=previewNativeRealmTraveler(state,context,rc,p);reasons.push(...rc.cargoReasons,...p.reasons,...t.reasons);}else reasons.push(connection?'The doorway is closed. Lift the repaired inside latch before returning.':'No return doorway is bound.');}
  else return {visible:false,eligible:false,reasons:['Unsupported doorway action.']};
  if(!inside&&context.facts.location!=='Village')reasons.push('Return to the Village doorway.');
  return {visible,eligible:reasons.length===0,reasons};
@@ -112,6 +174,7 @@ function record(plan,id){const r=plan.state.realmPrototype;if(!r)return;r.receip
 export function commitPocketRealmAction(state,registry,id,context,expectedSequence=state.sequence){
  assert(expectedSequence===state.sequence,'This doorway action is stale.');context=pocketContext(state,context);
  const preview=previewPocketRealmAction(state,registry,id,context);assert(preview.visible&&preview.eligible,preview.reasons.join(' ')||'This action is unavailable.');
+ if([sealInsideId,liftLatchId,acceptSupplyId].includes(id))return commitInsideDoorContact(state,registry,id,context);
  let plan;
  if(id.startsWith('pocket.observation.')){
   const next=clone(state);syncRealmClock(next);
@@ -147,6 +210,6 @@ export function commitPocketRealmAction(state,registry,id,context,expectedSequen
 export function pocketRealmView(state){
  const r=state.realmPrototype,inside=!!activeRealmVisit(state),known=state.simulation?.knowledge.player||{},i=r?.instances[ids.instanceId];
  const local=i&&inside?worldInstanceView(i,definition,{discovered:true,identityKnown:true,clockKnown:true,factKeys:['repair.status','repair.route','research.complete','bench.open'],siteIds:[],actorIds:[],claimIds:[]}):null;
- return {discovered:!!known[`${prefix}.lead`],inside,observation:pocketObservationView(state),description:inside?`Local time: ${local.elapsedPlayedMinutes} supported minutes. Frame: ${local.facts['repair.status']}. Your presence or a live supported view allows new resident work. Already paid jobs keep their completion time. The manual doorway has no timed expiry.`:r?.connection?.open?'The doorway is open. Entering carries the same native body and bag. Return borrowed goods and close any live viewing slit before passage.':'The doorway is closed. The same room, resident and work remain for a later opening.',
+ return {discovered:!!known[`${prefix}.lead`],inside,observation:pocketObservationView(state),description:inside?`Local time: ${local.elapsedPlayedMinutes} supported minutes. Frame: ${local.facts['repair.status']}. Your presence or a live supported view allows new resident work. Already paid jobs keep their completion time. ${r.connection.open?'The doorway is open for passage and supply.':'The doorway is sealed. Outside supplies stop here. The repaired latch opens the way back once your hands are free.'}`:r?.connection?.open?'The doorway is open. Entering carries the same native body and bag. Return borrowed goods and close any live viewing slit before passage.':'The doorway is closed. The same room, resident and work remain for a later opening.',
  records:Object.entries(known).filter(([k])=>k.startsWith(`${prefix}.`)).map(([key,r])=>({key,text:r.value,at:r.at}))};
 }

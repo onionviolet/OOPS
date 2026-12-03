@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {expeditionRegistry as registry} from '../src/expedition_content.js';
-import {previewPocketRealmAction} from '../src/pocket_realm_host.js';
+import {commitPocketRealmAction,previewPocketRealmAction} from '../src/pocket_realm_host.js';
 import {cancelSimulationJob} from '../src/simulation.js';
 import {createSupplyFixture,supplyAct,supplyTick,supplyReload,supplyContext,WOOD,KIT,TEMPLATE,CARETAKER,PREFIX} from '../scripts/playtest/pocket-realm-supply.mjs';
 const stock=p=>p.state.simulation.owners[CARETAKER];
@@ -50,7 +50,6 @@ test('cancelled or unsupported pending commission refunds the actual owners and 
  }
 });
 test('commissioned kits return through the actual doorway and fund the existing survey consumer',async()=>{
- const {commitPocketRealmAction}=await import('../src/pocket_realm_host.js');
  const {commitAction,advanceSimulation}=await import('../src/expansion_engine.js');
  let p=createSupplyFixture();delete p.gameplay.player.inventory[KIT];p=supplyTick(supplyAct(p,'commission_kits'),3);assert.equal(count(p),2);
  p=commitPocketRealmAction(p.state,registry,'pocket.exit',{...supplyContext(p),equipment:{player:{}}});
@@ -61,4 +60,25 @@ test('commissioned kits return through the actual doorway and fund the existing 
  p=commitAction(p.state,registry,'frontier.secure',context());assert.equal(count(p),1);
  p=advanceSimulation(p.state,registry,8,p.external,p.gameplay);
  assert.equal(p.state.actors.player.facts.surveyed,true);assert.equal(p.state.worlds['base.frontier'].facts.crossing,'repaired');
+});
+
+test('an occupied repaired Glasshouse retains its visit, stock and paid bench deadline during closure',()=>{
+ const p=createSupplyFixture(),pending=supplyAct(p,'commission_kits');
+ const act=(plan,id)=>commitPocketRealmAction(plan.state,registry,id,{...supplyContext(plan),equipment:{player:{}}});
+ const sealed=act(pending,'pocket.seal_inside'),job=pending.state.simulation.jobs[0];
+ assert.equal(sealed.state.realmPrototype.connection.open,false);
+ assert.equal(sealed.state.realmPrototype.activeVisitId,pending.state.realmPrototype.activeVisitId);
+ assert.deepEqual(sealed.state.simulation.jobs[0],job);
+ assert.deepEqual(sealed.gameplay,pending.gameplay);
+ assert.deepEqual(stock(sealed),stock(pending));
+ assert.throws(()=>act(sealed,'pocket.lift_latch'),/Finish or cancel/);
+ assert.throws(()=>act(sealed,'pocket.exit'),/closed/);
+ const settled=supplyTick(supplyReload(sealed),3);
+ assert.equal(count(settled),count(p)+2);
+ const opened=act(settled,'pocket.lift_latch');
+ assert.equal(opened.state.realmPrototype.connection.open,true);
+ assert.equal(opened.external.money,settled.external.money);
+ const exited=act(opened,'pocket.exit');
+ assert.equal(exited.state.actors.player.worldId,'base.frontier');
+ assert.deepEqual(exited.gameplay,settled.gameplay);
 });

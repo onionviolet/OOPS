@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "sealedExportSha256": "0175c82312eb36461b323359fca033235ea551ea78c0a0dcb257ad8477cdea59",
+  "matrix": [
+    {
+      "size": 14,
+      "overflow": false
+    },
+    {
+      "size": 21,
+      "overflow": false
+    }
+  ],
+  "villageExportSha256": "c28f577666ecea7be185d6e38582ae450f55e14b2aeb60cdd6f67573c102e122",
+  "results": {
+    "normalEntry": true,
+    "openWhilePendingMovedLogs": true,
+    "closedWhilePendingKeptLogsOutside": true,
+    "localElapsed": 3,
+    "paidJobCompletedWhileSealed": true,
+    "kitOutput": 2,
+    "logsDeliveredAfterReopening": 2,
+    "sameInstanceAndTitle": true,
+    "nativeInventoryOnExitRetained": true
+  },
+  "pageErrors": 0,
+  "bundleSha256": "f5011effea15ec8a8fa96d2344e037dd41f57540334352c19652c270655af2bc"
+}
