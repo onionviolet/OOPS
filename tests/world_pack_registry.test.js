@@ -7,6 +7,7 @@ import {authorReport} from '../src/world_pack_loader.js';
 import {lintWorldPack} from '../src/world_pack.js';
 import {buildMolWorldPack} from '../src/world_pack_mol.js';
 import * as content from '../src/book_world_mol_content.js';
+import {molPracticeCommands} from '../src/mol_late_practice.js';
 import {MOL_SOURCE_HASH, MOL_SOURCE_SNAPSHOT} from '../src/book_world_mol_ids.js';
 
 // WAC28: every bundled pack loads without errors. This is the same list the runtime installs.
@@ -26,9 +27,13 @@ test('a broken pack added to the list fails the suite check, and a dormant pack 
     assert.throws(() => installedWorldPack('book.mol', bad), /did not load/);
 });
 
-test('Cyoria installs from the pack: original exports retain the conversion hash beside additive lore and ID owners', () => {
-    // Keep conversion parity for the original content while permitting the
-    // separately tested additive lore family. Do not replace the baseline hash.
+test('Cyoria installs from the pack: original exports retain the conversion hash alongside added content', () => {
+    // Later practice appends its own commands to the runtime adapter. Match
+    // those exact rows before projecting the earlier definitions for WA17.
+    const commands = content.molDefinitions.commands;
+    const practiceStartsAt = commands.length - molPracticeCommands.length;
+    assert.deepEqual(commands.slice(practiceStartsAt), molPracticeCommands);
+    const earlierDefinitions = {...content.molDefinitions, commands: commands.slice(0, practiceStartsAt)};
     const loreItems = new Set(['Cyorian borrowed workshop packet', 'Cyorian single-cube tracing guide']);
     const loreKeys = new Set([...loreItems].map(id => JSON.stringify({id})));
     // Zorian's Arc 1 (2026-11-09) added items, three places and one person id to these exports
@@ -44,7 +49,7 @@ test('Cyoria installs from the pack: original exports retain the conversion hash
             ? Object.fromEntries(Object.entries(value).filter(([key, child]) => !arcAdded.has(key) && !(typeof child === 'string' && arcAdded.has(child)) && !loreKeys.has(key) && !(key === 'energies' && Array.isArray(child) && child.every(e => e.id.startsWith('book.mol.zorian.')))).map(([key, child]) => [key, original(child)]))
             : value;
     const out = {};
-    for (const k of Object.keys(content).sort()) if (typeof content[k] !== 'function') out[k] = original(content[k]);
+    for (const k of Object.keys(content).sort()) if (typeof content[k] !== 'function') out[k] = original(k === 'molDefinitions' ? earlierDefinitions : content[k]);
     const sha = createHash('sha256').update(JSON.stringify(out, null, 1) + '\n').digest('hex');
     assert.equal(sha, '5196c95ca7a7849e684f19d71035edb2d6e8aa7f2ca04d3890deb8156892ebe4', 'book_world_mol_content exports changed from the hand-coded baseline (WA17)');
     const loaded = installedWorldPack('book.mol');
