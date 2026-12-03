@@ -126,6 +126,7 @@ import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
 import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
 import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regressor_method.js';
+import {riverwardHall,registerRiverwardAuthority} from './world_packs/riverward_hall.js';
 import {wanderingInnDoor} from './world_packs/book_wandering_inn_door.js';
 import {wishSteak} from './world_packs/book_wish_steak.js';
 
@@ -221,6 +222,11 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId:returnedPractice.id,label:returnedPractice.title,
         arrival:'An optional forest beginning after the second return, with the earlier method remembered.',
         means:'An unpracticed body, no branch and no internal Qi. Rehearse gently and find what this body needs.'});
+    const riverward = await register(riverwardHall);
+    registerRiverwardAuthority();
+    choices.register({packId:riverward.id,label:riverward.title,
+        arrival:'Visit an original working hall. The ward seals the front door.',
+        means:'Ask the keeper about the side stair, experiment with a filled vessel, and light the ledger lamp with the hall’s officers.'});
     const d = await register(shadowSlaveApprentice);
     choices.register({packId: d.id, label: 'Shadow Slave · divergent Memory apprentice',
         arrival: 'Begin a divergent Woken artisan life with rare acquired weave sight and replication training.',

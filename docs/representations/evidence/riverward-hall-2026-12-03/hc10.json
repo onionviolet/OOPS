@@ -1,0 +1,88 @@
+{
+  "bundleSha256": "81f472f4b865f05698d1059104ae6fcf1b6a8ed88fa008af116a2a81888d1e72",
+  "browser": "158.0.8127.91",
+  "errors": [],
+  "setup": "Fresh Beginning selection; public controls, with a scoped browser test hook to observe and advance played minutes.",
+  "first": {
+    "lit": false,
+    "seat": "original.riverward_hall.senna",
+    "seal": "held",
+    "treasury": 4,
+    "payer": 0,
+    "senna": 0,
+    "elio": 0,
+    "sennaPlace": "original.riverward_hall.hall",
+    "elioPlace": "original.riverward_hall.hall",
+    "receipt": null,
+    "ledger": null
+  },
+  "vacancy": {
+    "lit": false,
+    "seat": "original.riverward_hall.treasurer",
+    "seal": "held",
+    "treasury": 4,
+    "payer": 0,
+    "senna": 0,
+    "elio": 0,
+    "sennaPlace": "original.riverward_hall.landing",
+    "elioPlace": "original.riverward_hall.hall",
+    "receipt": "Senna withdrew and left the hall. The treasurer holds the vacant seat. Lighting needs a witness; the treasury keeps its marks.",
+    "ledger": null
+  },
+  "pending": {
+    "lamp": {
+      "lit": false,
+      "seat": "original.riverward_hall.elio",
+      "seal": "held",
+      "treasury": 4,
+      "payer": 0,
+      "senna": 0,
+      "elio": 0,
+      "sennaPlace": "original.riverward_hall.landing",
+      "elioPlace": "original.riverward_hall.hall",
+      "receipt": "Elio agreed to act as witness. The treasurer and Elio can now light the lamp together.",
+      "ledger": null
+    },
+    "jobs": [
+      {
+        "id": "original.riverward_hall.light_elio",
+        "participants": [
+          "player",
+          "original.riverward_hall.treasurer",
+          "original.riverward_hall.elio"
+        ]
+      }
+    ]
+  },
+  "paid": {
+    "lit": true,
+    "seat": "original.riverward_hall.elio",
+    "seal": "settled",
+    "treasury": 2,
+    "payer": 1,
+    "senna": 0,
+    "elio": 1,
+    "sennaPlace": "original.riverward_hall.landing",
+    "elioPlace": "original.riverward_hall.hall",
+    "receipt": "The lamp is lit. The hall treasury paid one mark to the treasurer and one to Elio.",
+    "ledger": null
+  },
+  "read": {
+    "lit": true,
+    "seat": "original.riverward_hall.elio",
+    "seal": "settled",
+    "treasury": 2,
+    "payer": 1,
+    "senna": 0,
+    "elio": 1,
+    "sennaPlace": "original.riverward_hall.landing",
+    "elioPlace": "original.riverward_hall.hall",
+    "receipt": "The lamp is lit. The hall treasury paid one mark to the treasurer and one to Elio.",
+    "ledger": "By the lit lamp, you read the service ledger and recorded the completed ceremony."
+  },
+  "importedPendingAndSettled": true,
+  "settledSaveReload": true,
+  "pendingExportSha256": "16df8bc59a1751b7055176d52530434c9d64bf65404170bb18725fd9c6b3bc51",
+  "settledExportSha256": "facde3f987af73f8181402321a856e509b3faec29e2b221c290800c850b205b5",
+  "fontProfile": "1536×864 at 21 px"
+}

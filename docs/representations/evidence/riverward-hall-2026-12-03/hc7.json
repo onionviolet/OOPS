@@ -1,0 +1,32 @@
+{
+  "bundleSha256": "81f472f4b865f05698d1059104ae6fcf1b6a8ed88fa008af116a2a81888d1e72",
+  "browser": "158.0.8127.91",
+  "errors": [],
+  "setup": "Fresh Beginning selection; public controls, with a scoped browser test hook to observe and advance played minutes.",
+  "denied": {
+    "place": "original.riverward_hall.landing",
+    "ward": true,
+    "open": false,
+    "pass": 0,
+    "openCount": 0,
+    "receipt": null
+  },
+  "permitted": {
+    "place": "original.riverward_hall.landing",
+    "ward": true,
+    "open": false,
+    "pass": 1,
+    "openCount": 0,
+    "receipt": "The keeper issued a side-stair pass. It gives no permission to open the front door."
+  },
+  "arrived": {
+    "place": "original.riverward_hall.hall",
+    "ward": true,
+    "open": false,
+    "pass": 1,
+    "openCount": 0,
+    "receipt": "You reached the hall by the side stair. The front door stayed closed."
+  },
+  "importedAndReloaded": true,
+  "exportSha256": "1fdf7f24ad63a2010e395e197e10ddd09af2209fcb8fc23f378d2e5b4165f7d1"
+}
