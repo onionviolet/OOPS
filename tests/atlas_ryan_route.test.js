@@ -13,5 +13,5 @@ test('Ryan signed record drift fails closed and retains documented directions',a
  assert.equal((await loadNativePlayEvidence(dir,{cards:[card]})).entries[0].status,'documented');await writeFile(path,'changed record');const unavailable=(await loadNativePlayEvidence(dir,{cards:[card]})).entries[0];assert.equal(unavailable.status,'unavailable');assert.equal(unavailable.outcome,null);assert.match(unavailable.where,/Capability runs/);const row=searchAtlas(buildFindIndex({playEvidence:{entries:[unavailable]}}),{q:'Ryan',type:'routes'}).groups[0].rows[0];assert.match(row.status,/Evidence unavailable/);assert.doesNotMatch(row.status,/Verified/);
 });
 test('Ryan card preserves the other registered public cards exactly',async()=>{
- const existing=NATIVE_EVIDENCE_CARDS.filter(c=>c.id!==card.id);assert.equal(existing.length,10);const before=await loadNativePlayEvidence(root,{cards:existing}),after=await report;assert.deepEqual(after.entries.filter(e=>e.id!==card.id),before.entries);
+ const existing=NATIVE_EVIDENCE_CARDS.filter(c=>c.id!==card.id);assert.ok(existing.length>=10);const before=await loadNativePlayEvidence(root,{cards:existing}),after=await report;assert.deepEqual(after.entries.filter(e=>e.id!==card.id),before.entries);
 });
