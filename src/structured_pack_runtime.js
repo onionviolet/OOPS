@@ -6,6 +6,7 @@ import {hashStreamSeed} from './hash_rng.js';
 import {guCareStatus} from './book_world_gu_domain.js';
 import {keeperHouseView} from './book_world_gu_keeper_domain.js';
 import {shadowCompanyStatus} from './book_world_shadow_company_domain.js';
+import {shadowRiverStatus} from './world_packs/book_shadow_slave_river.js';
 import {hpSchoolCalendar,hpLifeStatus} from './book_world_hp_facts.js';
 import {paradiseLeadTrialStatus,paradiseLeadOpeningStatus} from './world_packs/book_paradise_lead_life.js';
 import {paradiseIntruderStatus} from './paradise_intruder.js';
@@ -149,6 +150,7 @@ function structuredCampaignViewIn(state,d,record,context) {
     status.push(...guCareStatus(state,d,record,context));
     status.push(...riStoneStatus(state,context));
     status.push(...shadowCompanyStatus(state,d,record,context));
+    status.unshift(...shadowRiverStatus(state,record));
     const hpCalendar=hpSchoolCalendar(state);
     if(hpCalendar)status.push({label:'School calendar',value:hpCalendar.label});
     for(const compartment of structuredAdmittedContainers(d,record))if(compartment.stack&&known[compartment.knowledgeKey]&&state.simulation.containers?.[compartment.id]) {

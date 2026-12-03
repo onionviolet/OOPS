@@ -1,0 +1,50 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "midCrossingExportSha256": "8ac400f489ed1908b70942cfc25113c598835ebda8217a9a170c56c44dd97a32",
+  "riverControl": {
+    "entry": "Later mark",
+    "outbound": "Earlier mark after 5 minutes",
+    "wait": "Earlier mark after 8 minutes",
+    "boatReturn": "Same later mark after 15 minutes",
+    "oldRecognition": "Intact"
+  },
+  "bellExportSha256": "54a570ee351cec46789a52bcd1010116813e4e26eb6ec683be70b2f2d6d2b452",
+  "laterExportSha256": "eaef714970ddf07841572f12ae9c7c7ba896a7fa2fbdee82d0f4beeb9623ced9",
+  "recognition": {
+    "sameBody": true,
+    "riverElapsed": 19,
+    "wakingClock": "Same departure reading",
+    "rememberedBySunny": true,
+    "recognizedByNephis": false,
+    "presentAffiliationAccepted": true,
+    "cassieNoteRetained": true,
+    "cassieAuthorshipRecalled": false
+  },
+  "memory": {
+    "shadowBondRetained": true,
+    "trueNameAvailable": false,
+    "runesResponded": false,
+    "crownResponded": false,
+    "manifestedBells": 1,
+    "afterDismissal": 0
+  },
+  "display": [
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 14,
+      "overflow": false
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 21,
+      "overflow": false
+    }
+  ],
+  "pageErrors": 0,
+  "bundleSha256": "61131d45a7e310ec63de14626dd9125d11494b3e42f0aab05b2e16f33c8df3e9"
+}

@@ -31,6 +31,7 @@ import {registerHpLifeHoldings} from './hp_life_holdings.js';
 import {registerBookLifeHoldings} from './book_life_holdings.js';
 import {shadowSlaveApprentice} from './world_packs/book_shadow_slave_life.js';
 import {shadowSlaveTrial} from './world_packs/book_shadow_slave_trial.js';
+import {shadowSlaveRiver} from './world_packs/book_shadow_slave_river.js';
 import {guAcademyLife} from './world_packs/book_gu_life.js';
 import {guKeeperLife} from './world_packs/book_gu_keeper.js';
 import {registerGuKeeperPropagation} from './world_packs/book_gu_keeper_propagation.js';
@@ -223,6 +224,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId: trial.id, label: 'Shadow Slave · original Second Trial',
         arrival: 'Begin an original Woken student life at a training hall, one trial from Risen.',
         means: 'Four trial supplies and one healing salve. Prepare, cross into the Far Reach, choose a steady or rushed route, then settle the trial or retreat.'});
+    const river = await register(shadowSlaveRiver);
+    choices.register({packId:river.id,label:'Shadow Slave · Great River passage as Sunny',
+        arrival:'Begin an authored episode as Sunny at the opening of the Third Nightmare with Nephis.',
+        means:'Travel between two River landings and compare the marks with the time you spend away.'});
     const gu = await register(guAcademyLife);
     choices.register({packId:gu.id,label:'Reverend Insanity · original Moonlight Gu novice',
         arrival:'Begin an original adult clan-sponsored novice life with an already-opened Rank-one aperture.',
