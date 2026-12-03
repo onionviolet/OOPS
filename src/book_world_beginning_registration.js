@@ -9,6 +9,7 @@ import {registerParadiseLeadIntruder} from './world_packs/book_paradise_lead_int
 // One composition registration for source-qualified typed book beginnings.
 // Each book retains its own content owner and exact saved definition.
 import {wormLeadLife} from './world_packs/book_worm_lead_life.js';
+import {wormTinkerService} from './world_packs/book_worm_tinker_service.js';
 import {wormClinicRoute} from './world_packs/book_worm_clinic_route.js';
 import {supLeadLife} from './world_packs/book_sup_lead_life.js';
 import {registerHpBeginnings} from './book_world_hp_content.js';
@@ -216,6 +217,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId:clinicRoute.id,label:clinicRoute.title,
         arrival:'Play an original Brockton Bay aid errand from Contessa’s perspective.',
         means:'One sealed pouch awaits pickup. Read the walking estimate, ask for a path, and use the actual crossing and handoff.'});
+    const tinkerService = await register(wormTinkerService);
+    choices.register({packId:tinkerService.id,label:tinkerService.title,
+        arrival:'Run a civilian shift at an original Brockton Bay linen depot.',
+        means:'One housing, two service packs and three bundles of linen. Inez does the Tinker work with her own blue case.'});
     const supLead = await register(supLeadLife);
     choices.register({packId: supLead.id, label: 'Super Supportive · Alden Thorn',
         arrival: 'A children’s hospital, two weeks after the opening incident. Begin at the first offered visitor choice in chapter two; the rescue is remembered context.',
