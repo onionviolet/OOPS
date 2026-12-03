@@ -16,6 +16,8 @@ Paragraph numbers for the sampled EPUB files are one-based `<p>` positions withi
 
 If the latest Village build already handles the single appointment, use the Village reader’s stronger alternative. Let Tessa offer a patrol that overlaps a courier handoff the player already agreed to. The worker can book a later patrol or ask the named recipient to move the handoff. Verify who expects the player before and after the change, and settle each wage, kit return or parcel receipt once.
 
+**December 3 status.** A1 landed in the December 2 replay. Early directions sent Edwin to the tent, while late or absent directions kept his bakery commitment. The replay checked actual arrivals, player knowledge and saved outcomes. Use A2 for the next source-backed gameplay question. The existing Village replay proves the watch and relay individually. It leaves open what happens when their commitments overlap. [Edwin replay](../gm/dispatch/play-surface-2026-11-14/TINGEN_BAKERY_CUSTOMER_2026-11-26.md#december-2-replay-receipt) · [Village replay](../gm/dispatch/play-surface-2026-11-14/VILLAGE_WATCH_RELAY_2026-11-25.md)
+
 ## Where the rest of the readings go
 
 The Mac run enumerated every key in the [book registry](../gm/dispatch/batch-reading-2026-10-27/plans/books.json). `reading_review.mjs` counted 272 keys, 254 with selected rows, and 1,299,519 selected file rows across the five base passes. `build.mjs` admitted 11,821 slices, including 66 legacy and 98 orphan slices through the existing Atlas gates. It also selects qualified schema 1.6 People rows where they exist. The counts describe file or slice coverage. The proposals above come from the specific source comparisons shown.
