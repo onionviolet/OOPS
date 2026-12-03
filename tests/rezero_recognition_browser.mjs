@@ -4,7 +4,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {serve} from '../scripts/perf/lib.mjs';
 import {Session} from '../scripts/playtest/lib.mjs';
-import {openPanel} from '../scripts/fixture_browser.cjs';
+import {enterCapability, exportGameFile as exportFile, importCapabilityFile} from '../scripts/playtest/capability_files.mjs';
 
 const root = resolve(process.argv[2] || '.local/nc24/game');
 const out = resolve(process.argv[3] || '.local/nc24/proof');
@@ -22,32 +22,12 @@ async function open(url) {
     session.page.on('dialog',d=>d.accept());
     return session;
 }
-async function enter(session) {
-    const p = session.page;
-    await p.waitForFunction(()=>!!window.simulationTestHooks);
-    await p.evaluate(()=>simulationTestHooks.pause());
-    const play = p.locator('#loading_screen_play_button');
-    if (await play.isVisible()) await play.click({force:true});
-    await openPanel(p,'capability-runs');
-    await p.locator('[data-capability-run=rezero]').click();
-    await p.locator('#capability_runs_view').waitFor({state:'visible'});
-}
+const seat = 'rezero';
+const enter = session => enterCapability(session,seat);
+const importFile = (session,file) => importCapabilityFile(session,file,seat);
 const button = (s,id) => s.page.locator('[data-capability-action="'+id+'"]');
 const press = (s,id) => button(s,id).click();
 const panel = s => s.page.locator('#capability_runs_view');
-async function exportFile(s) {
-    const download=s.page.waitForEvent('download');
-    await s.page.locator('#save_to_file_button').click();
-    const chunks=[];
-    for await (const chunk of await (await download).createReadStream()) chunks.push(chunk);
-    return Buffer.concat(chunks);
-}
-async function importFile(s,buffer) {
-    const loaded=s.page.waitForEvent('domcontentloaded');
-    await s.page.locator('#saved_file_input').setInputFiles({name:'yard.txt',mimeType:'text/plain',buffer});
-    await loaded;
-    await enter(s);
-}
 try {
     const first = await open(host.url);
     await enter(first);
