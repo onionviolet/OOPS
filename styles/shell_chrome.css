@@ -166,25 +166,25 @@ font-size:var(--shell-context-size,var(--ui-type-body));line-height:1.25;color:v
 #launch_life_choice {
     position: fixed;
     top: 530px;
-    z-index: 101;
+    z-index: calc(var(--ui-layer-screen) + 1);
     box-sizing: border-box;
     width: min(42rem, calc(100vw - 32px));
     max-height: calc(100vh - 594px);
     overflow: auto;
-    padding: .6rem .9rem;
+    padding: var(--ui-space-4) var(--ui-space-5);
     color: var(--p23-text);
     background: var(--p23-context);
     border: 1px solid var(--p23-line);
     font: var(--ui-type-body)/1.4 var(--ui-font);
 }
 #launch_life_choice summary {cursor: pointer;}
-#launch_life_choice label {display: grid; gap: .25rem; margin-top: .5rem;}
+#launch_life_choice label {display: grid; gap: var(--ui-space-2); margin-top: var(--ui-space-4);}
 #launch_life_choice select {max-width: 100%; font: inherit; color: var(--p23-text); background: var(--p23-blue);}
-#launch_life_choice dl:not(:empty) {display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: .35rem .7rem; margin: .7rem 0 .15rem;}
+#launch_life_choice dl:not(:empty) {display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: var(--ui-space-3) var(--ui-space-5); margin: var(--ui-space-5) 0 var(--ui-space-1);}
 #launch_life_choice dl:empty {display: none;}
 #launch_life_choice dt {font-weight: var(--ui-weight-strong);}
 #launch_life_choice dd {margin: 0;}
-#launch_life_choice .launch-life-error {margin: .6rem 0 0;}
+#launch_life_choice .launch-life-error {margin: var(--ui-space-4) 0 0;}
 @media (max-height: 760px), (max-width: 1000px) {
     #launch_life_choice {max-height: none;}
 }

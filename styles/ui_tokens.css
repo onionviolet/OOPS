@@ -244,6 +244,7 @@
     --ui-space-7: round(calc(var(--ui-space-unit) * 24), 1px);
     --ui-space-panel: var(--custom-spacing, var(--ui-space-4));
     /* UR66 control heights: header/tab, ordinary control, routine action row. */
+    --ui-control-target: max(24px, var(--ui-control-sm));
     --ui-control-sm: round(calc(var(--ui-space-unit) * 20), 1px);
     --ui-control-md: round(calc(var(--ui-space-unit) * 28), 1px);
     --ui-control-lg: round(calc(var(--ui-space-unit) * 42), 1px);
