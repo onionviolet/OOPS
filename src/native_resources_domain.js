@@ -1,5 +1,5 @@
 import {domainRegistry, registerDomain} from './domain_registry.js';
-import {createHarvest,validateHarvest,validateHarvestEnvelope,supportedHarvest,drawSpecimen,addCarcass,beginHarvest,cancelHarvest,advanceHarvest,setHarvestRoutine,pauseHarvestRoutine,resumeHarvestRoutine,cancelHarvestRoutine,observeCarcass} from './harvest.js';
+import {createHarvest,validateHarvest,validateHarvestEnvelope,supportedHarvest,drawSpecimen,addCarcass,beginHarvest,cancelHarvest,advanceHarvest,setHarvestRoutine,pauseHarvestRoutine,resumeHarvestRoutine,cancelHarvestRoutine,observeCarcass,lastHarvestPelt,recordPeltAppraisal} from './harvest.js';
 import {validateHabitat,migrateHabitat,planHabitatAction} from './habitat_care.js';
 import {SHEEP_HOLDER} from './fleece_from_care.js';
 import {addMoodThought,readMood} from './mood_thoughts_domain.js';
@@ -23,6 +23,16 @@ export function receiveHarvest(target){
     if(harvestOwner.left>left)ports.logMessage('Carcass lot full: one '+target.name+' left behind. Enable auto-processing to retain incoming parts.','notification');
     harvestPanel?.render();
 }
+function traderCanSeePelt() {
+    const pelt = lastHarvestPelt(harvestOwner);
+    return !!pelt && ports.harvestReady() && ports.marketPelt(pelt.item_key);
+}
+
+function harvestProjection() {
+    return {state: harvestOwner, context: ports.harvestContext(), writable: ports.harvestWritable(),
+        ready: ports.harvestReady(), automaticReady: ports.harvestAutomaticReady(), traderCanSeePelt: traderCanSeePelt()};
+}
+
 function actHarvest(request){
     if(!ports.harvestWritable())throw Error('Processing requires a living player in the writable frontier game.');
     if(request.type==='begin'&&!ports.harvestReady())throw Error('Finish the current activity before processing.');
@@ -35,6 +45,7 @@ function actHarvest(request){
     else if(request.type==='cancel')cancelHarvest(harvestOwner);
     else if(request.type==='begin')beginHarvest(harvestOwner,request.species,request.choice,ports.harvestContext(),false,request.specimenKey);
     else if(request.type==='observe')observeCarcass(harvestOwner,request.species,request.specimenKey,ports.harvestContext());
+    else if(request.type==='appraise-pelt')recordPeltAppraisal(harvestOwner,{clock:ports.clock(),traderCanSeePelt:traderCanSeePelt()});
     else throw Error('Unknown processing action.');});
     harvestPanel?.render();
 }
@@ -78,5 +89,5 @@ registerDomain({id:'harvest',initialState:()=>null,
     validate:(_,save)=>validateHarvestEnvelope(save,envelopeClock(save)),
     migrate:(slice,save)=>slice==null?null:structuredClone(validateHarvest(slice,envelopeClock(save))),load:setHarvestOwner,
     tick:tickHarvest,commands:{act:actHarvest,receive:receiveHarvest},
-    projection:()=>({state:harvestOwner,context:ports.harvestContext(),writable:ports.harvestWritable(),ready:ports.harvestReady(),automaticReady:ports.harvestAutomaticReady()}),
-    panels:[()=>{harvestPanel=createHarvestPanel({container:ports.harvestContainer(),read:()=>({state:harvestOwner,context:ports.harvestContext(),writable:ports.harvestWritable(),ready:ports.harvestReady(),automaticReady:ports.harvestAutomaticReady()}),readInspector:ports.readInspector,act:actHarvest,developer:ports.developer()});}]});
+    projection:harvestProjection,
+    panels:[()=>{harvestPanel=createHarvestPanel({container:ports.harvestContainer(),read:harvestProjection,readInspector:ports.readInspector,act:actHarvest,developer:ports.developer()});}]});

@@ -75,6 +75,20 @@ export function finishHarvest(state,specimen,choice,context){
     state.last={specimen:structuredClone(specimen),key:specimen.key,species:specimen.species,choice,outputs:plan.outputs,damage:specimen.damage,draw:specimen.draw,skill:context.skill,tool:context.tool,clock:context.clock};
     return plan;
 }
+export function lastHarvestPelt(state) {
+    return state?.last?.outputs.find(output => output.part === 'pelt') ?? null;
+}
+
+export function recordPeltAppraisal(state, {clock, traderCanSeePelt}) {
+    const pelt = lastHarvestPelt(state);
+    if (!pelt || state.last.appraisal || !traderCanSeePelt || !natural(clock) || clock < state.last.clock) {
+        throw Error('Bring the last pelt you butchered to the Village trader.');
+    }
+    // The trader sees the finished pelt. The keyed loot decision belongs to its holder.
+    state.last.appraisal = {observer: 'villageTrader', at: clock, quality: pelt.quality, completeness: pelt.completeness};
+    state.sequence++;
+}
+
 export function addCarcass(state,specimen,context){
     const lot=state.lots[specimen.species]??=[];
     const cap=HARVEST_CAP-Number(state.job?.specimen.species===specimen.species);
@@ -136,6 +150,12 @@ export function validateHarvest(s,clock=Number.MAX_SAFE_INTEGER){
     for(const [species,lot] of Object.entries(s.lots)){if(!supportedHarvest(species)||!Array.isArray(lot)||lot.length>HARVEST_CAP)fail();for(const x of lot){if(x.species!==species)fail();visit(x);}}
     if(s.job!=null){const j=s.job;if(!object(j)||typeof j.automatic!=='boolean'||!Number.isFinite(j.remaining)||j.remaining<=0)fail();visit(j.specimen);const plan=planHarvest(j.specimen,j.choice,{clock,skill:0,tool:0});if(j.remaining>plan.minutes||(s.lots[j.specimen.species]?.length??0)+1>HARVEST_CAP)fail();if(j.total!=null&&(![plan.minutes,plan.minutes/2].includes(j.total)||j.remaining>j.total))fail();}
     if(s.last!=null){const l=s.last;validateSpecimen(l.specimen,clock);if(!natural(l.clock)||l.clock>clock||l.clock<l.specimen.born||!Number.isFinite(l.skill)||l.skill<0||!Number.isFinite(l.tool)||l.tool<0)fail();const expected=(l.outputs?.some(o=>JSON.parse(o.item_key).lineage)?settledHarvestPlan:planHarvest)(l.specimen,l.choice,l);if(JSON.stringify(expected.outputs)!==JSON.stringify(l.outputs)||l.key!==l.specimen.key||l.species!==l.specimen.species||l.draw!==l.specimen.draw||JSON.stringify(l.damage)!==JSON.stringify(l.specimen.damage))fail();}
+    if (s.last?.appraisal != null) {
+        const a = s.last.appraisal, pelt = lastHarvestPelt(s);
+        if (!pelt || !object(a) || Object.keys(a).length !== 4 || a.observer !== 'villageTrader' ||
+            !natural(a.at) || a.at < s.last.clock || a.at > clock ||
+            a.quality !== pelt.quality || a.completeness !== pelt.completeness) fail();
+    }
     return s;
 }
 export function validateHarvestEnvelope(envelope,clock=Number.MAX_SAFE_INTEGER){

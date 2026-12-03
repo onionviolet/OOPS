@@ -6,7 +6,7 @@ import {definePanel} from './panel_kit.js';
 import {decorateActionComponents} from './ui_components.js';
 import {formatDuration} from './number_format.js';
 export function createHarvestPanel({container,read,act,developer=false,readInspector}){
-    const panel=document.createElement('details');panel.id='harvest_panel';panel.style.cssText='padding:8px;border:1px solid #888;margin:6px 0;font-size:13px;max-width:900px;';
+    const panel=document.createElement('details');panel.id='harvest_panel';panel.style.cssText='padding:8px;border:1px solid #888;margin:6px 0;font-size:var(--shell-context-size,var(--ui-type-body));max-width:900px;';
     panel.dataset.surfaceType='place-service';const title=document.createElement('summary');title.textContent='Carcass processing';panel.append(title);
     const body=document.createElement('div'),work=createWorkStatusView(),routineMeter=createMeterBar();panel.append(body);let signature='';decorateActionComponents(panel);
     // DRC12: name the first cause a disabled harvest control is waiting on.
@@ -15,7 +15,7 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
     const inspector=createChainInspector({container,developer,read:readInspector});
     const run=command=>{try{act(command);notice='';}catch(e){notice=e.message;}render(true);};let notice='';const selectedBySpecies=new Map();
     function render(force=false){inspector.render();const frame=read(),s=frame.state;panel.hidden=!s; if(!panel.isConnected)container.append(panel);if(!s)return;
-        const next=JSON.stringify([s,frame.context,frame.ready,frame.writable,frame.automaticReady]);if(next===signature&&!force)return;signature=next;const active=panel.contains(document.activeElement)?document.activeElement:null;const focus=active?{specimen:active.dataset.harvestSpecimen,choice:active.dataset.harvestChoice,action:active.dataset.harvest}:null;body.replaceChildren();
+        const next=JSON.stringify([s,frame.context,frame.ready,frame.writable,frame.automaticReady,frame.traderCanSeePelt]);if(next===signature&&!force)return;signature=next;const active=panel.contains(document.activeElement)?document.activeElement:null;const focus=active?{specimen:active.dataset.harvestSpecimen,choice:active.dataset.harvestChoice,action:active.dataset.harvest}:null;body.replaceChildren();
         const text=document.createElement('p');text.style.margin='6px 0';// UIC194: a hint, not a manual (PRS9). The rules live in the forecast beside each button.
         text.textContent=`Butcher a carcass whole for every part, or take one part faster and lose the rest. Fresh carcasses give better parts; they spoil over about four hours.${s.left?` ${s.left} were left where they fell: you can keep ${HARVEST_CAP} of a kind.`:''}`;body.append(text);
         const auto=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=s.auto;check.disabled=!frame.writable;check.dataset.harvest='auto';check.onchange=()=>run({type:'auto',value:check.checked});auto.append(check,' Butcher whole carcasses as they come in while you fight');body.append(auto);
@@ -46,6 +46,19 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
             for(const choice of ['whole',...partNames(species)]){const plan=planHarvest(selected,choice,frame.context);const line=document.createElement('div');const button=document.createElement('button');button.dataset.harvestChoice=choice;button.textContent=choice==='whole'?'Process whole':`Take only ${choice}`;button.disabled=!frame.ready||!!s.job;why(button,blockedWhy);if(button.disabled&&blockedWhy)button.setAttribute('aria-describedby',shared.id);button.onclick=()=>run({type:'begin',species,choice,specimenKey:selected.key});const forecast=document.createElement('span');forecast.textContent=`${plan.minutes} min, ${plan.xp} Butchering XP; `+plan.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}: ${o.completeness}, quality ${o.quality}%`).join('; ');line.append(button,forecast);row.append(line);}
             body.append(row);}
         if(s.last){const receipt=document.createElement('p');receipt.id='harvest_receipt';receipt.textContent=`Butchered ${s.last.species} (${s.last.choice}), ${formatDuration(Math.max(0,s.last.clock-s.last.specimen.born))} old: `+s.last.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}, ${o.completeness}, quality ${o.quality}%`).join('; ');body.append(receipt);}
+        if (s.last?.appraisal) {
+            const {quality, completeness} = s.last.appraisal;
+            const appraisal = document.createElement('p');
+            appraisal.dataset.harvestAppraisal = '';
+            appraisal.textContent = `Dunstan: “Quality ${quality}%, ${completeness}. You may have got lucky with the animal. The hide is all I saw.”`;
+            body.append(appraisal);
+        } else if (frame.traderCanSeePelt) {
+            const show = document.createElement('button');
+            show.dataset.harvest = 'appraise-pelt';
+            show.textContent = 'Ask Dunstan to appraise the last pelt';
+            show.onclick = () => run({type: 'appraise-pelt'});
+            body.append(show);
+        }
         if(notice){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=notice;body.append(status);}
         if(focus){const target=(items,key,value)=>Array.from(body.querySelectorAll(items)).find(el=>el.dataset[key]===value);const restored=(focus.specimen&&target('select[data-harvest-specimen]','harvestSpecimen',focus.specimen))||(focus.choice&&target('button[data-harvest-choice]','harvestChoice',focus.choice))||(focus.action&&target('[data-harvest]','harvest',focus.action));(restored||panel.querySelector('summary'))?.focus();}
     }

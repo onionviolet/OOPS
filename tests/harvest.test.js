@@ -45,3 +45,25 @@ test('paused routine resumes with remaining target and cancel returns the pendin
  h.resumeHarvestRoutine(s);h.advanceHarvest(s,1,{...ctx,clock:5});const pending=s.job.specimen.key;h.cancelHarvestRoutine(s);assert.equal(s.routine.status,'cancelled');assert.equal(s.auto,false);assert.ok(s.lots['Wolf rat'].some(x=>x.key===pending));h.validateHarvest(s,5);
  const stages=h.harvestWorkStages({specimen:specimen(),choice:'whole',total:8});assert.deepEqual(stages.map(x=>x.duration),[4,2,2]);
 });
+
+test('Dunstan records only the latest shown pelt and its visible grade', () => {
+    const state = h.createHarvest();
+    h.finishHarvest(state, specimen(), 'pelt', ctx);
+    const oldSave = structuredClone(state);
+    assert.equal(h.validateHarvest(oldSave, 1), oldSave);
+    assert.throws(() => h.recordPeltAppraisal(state, {clock: 1, traderCanSeePelt: false}), /Bring the last pelt/);
+    assert.deepEqual(state, oldSave);
+    h.recordPeltAppraisal(state, {clock: 1, traderCanSeePelt: true});
+    const visible = h.lastHarvestPelt(state);
+    assert.deepEqual(state.last.appraisal, {observer: 'villageTrader', at: 1, quality: visible.quality,
+        completeness: visible.completeness});
+    const reload = JSON.parse(JSON.stringify(state));
+    assert.deepEqual(h.validateHarvest(reload, 1), state);
+    assert.throws(() => h.recordPeltAppraisal(state, {clock: 1, traderCanSeePelt: true}));
+    assert.throws(() => h.validateHarvest(reload, 0));
+    assert.throws(() => h.validateHarvest({...reload, last: {...reload.last,
+        appraisal: {...reload.last.appraisal, cause: 'some hidden result'}}}, 1));
+    h.finishHarvest(state, {...specimen(), key: 'next'}, 'tail', {...ctx, clock: 2});
+    assert.equal(h.lastHarvestPelt(state), null);
+    assert.equal(state.last.appraisal, undefined);
+});
