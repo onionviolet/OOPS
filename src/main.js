@@ -1918,11 +1918,12 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     stageGrowthNativeGrants(plan);
     stageGrowthForPublication(plan);
     const nativePublications=[tidemarkNative.stage(plan),nestedNative.stage(plan),paradiseNative.stage(plan),molNative.stage(plan),proto23Native.stage(plan),causalNative.stage(plan),prepareContextualBalmNative(expansionState,plan,{activeEffects:active_effects,itemTemplates:item_templates,effectTemplates:effect_templates,ActiveEffect,refresh:()=>{update_displayed_effects();character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}})];
-    if(plan.molRehearsalEntry){
+    if(plan.molRehearsalEntry||plan.molLatePracticeEntry){
         // Branch from the actual Village save, then use the staged destination
         // as the new initial anchor. The active save publishes both together.
         const before=JSON.parse(create_save());
-        const branch=planContinuation(before,'branch:'+encodeURIComponent(ZORIAN_LIFE_LABEL),{
+        const label=plan.molLatePracticeEntry?'Zorian · Cyoria’s later practice':ZORIAN_LIFE_LABEL;
+        const branch=planContinuation(before,'branch:'+encodeURIComponent(label),{
             expectedSequence:before.continuation.sequence,token:crypto.randomUUID()
         }).continuation;
         nativePublications.push({

@@ -1,0 +1,119 @@
+{
+  "bundleSha256": "a61b2d541196eebdd84464ff0442ce8df668c7a888898cc5f231b2138aa7eeb8",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "routes": {
+    "NC11": "Two actual simultaneous bodies charge the original 4 units, then his own action refuses at zero.",
+    "NC22": "Different private observations, remote refusal, one report attributed to the returned copy, one dismissal leaves its finding private.",
+    "NC12": "Unpacked refusal, 15 outside minutes equal 450 inside, 60 outside minutes equal 30 hours inside, one prepaid booking and one upfront kit, no ambient refill, two units from crystal, and kit allotment refreshes next month."
+  },
+  "checks": {
+    "sealed": {
+      "state": {
+        "clock": 30,
+        "reserve": 0,
+        "job": {
+          "id": "simulation:11",
+          "sequence": 11,
+          "commandId": "book.mol.practice.study_in_room",
+          "revision": 1,
+          "actorId": "player",
+          "targetId": null,
+          "due": 75,
+          "effects": [
+            {
+              "type": "energy",
+              "actor": "player",
+              "energyId": "book.mol.practice.mana",
+              "operation": "recover",
+              "amount": 2
+            },
+            {
+              "type": "knowledge",
+              "actor": "player",
+              "key": "book.mol.practice.room_notes",
+              "stage": "understood",
+              "value": "I spent thirty hours working through my notes inside the chamber. An hour passed outside. The crystal restored two units of my practice mana."
+            }
+          ],
+          "costs": [
+            {
+              "type": "resource",
+              "actor": "player",
+              "key": "book.mol.practice.prepaid_booking",
+              "amount": -1
+            },
+            {
+              "type": "item",
+              "actor": "player",
+              "key": "{\"id\":\"Cyorian bread parcel\"}",
+              "amount": -1
+            },
+            {
+              "type": "item",
+              "actor": "player",
+              "key": "{\"id\":\"Cyorian research paper\"}",
+              "amount": -1
+            },
+            {
+              "type": "resource",
+              "actor": "player",
+              "key": "book.mol.practice.mana_crystal",
+              "amount": -1
+            }
+          ],
+          "cancellation": "none",
+          "siteId": null,
+          "claim": null,
+          "label": "Seal the Black Room and study",
+          "roll": null,
+          "outcomeId": null,
+          "context": {
+            "actorId": "player",
+            "targetId": null,
+            "partyIds": []
+          },
+          "participants": [
+            "player"
+          ],
+          "reservationReturns": 1
+        },
+        "food": 0,
+        "notes": 0,
+        "booking": 0
+      },
+      "exportSha256": "77100e992ceb7186de840d21ea62b7cfafb01526731b42f17af55bb68a9ba1aa"
+    },
+    "settled": {
+      "state": {
+        "reserve": 2,
+        "notes": {
+          "stage": "understood",
+          "value": "I spent thirty hours working through my notes inside the chamber. An hour passed outside. The crystal restored two units of my practice mana.",
+          "at": 75,
+          "cause": "simulation:11"
+        },
+        "knownCopy": {
+          "stage": "understood",
+          "value": "The library catalogue lists a duplicate ward diagram under the old building name.",
+          "at": 15,
+          "cause": "simulation:7",
+          "basis": {
+            "kind": "instruction",
+            "attributedTo": "book.mol.practice.library_copy",
+            "situationId": "book.mol.visitor_branch"
+          }
+        },
+        "withheld": null,
+        "departed": "departed",
+        "roomCount": 1
+      },
+      "exportSha256": "1414bd9322261b2069116a68138ae41d92469bd4e0bd7b9197c3040b2b0eeede"
+    },
+    "ordinarySeatExcluded": true,
+    "closureAndRefresh": "Clock-only month-end fixture on ordinary native restart route",
+    "pageErrors": 0
+  }
+}
