@@ -60,6 +60,13 @@ export function createContinuationUI({read,command}) {
             confirm('Complete challenge and return','challenge:return',c.description,c.have<c.need||!s.canWrite,c.have<c.need?'Meet the stated goal or cancel this run.':''),
             confirm('Cancel challenge and return','challenge:cancel','Discard this challenge body, stock and progression. Resume the original body and possessions. Your own journal text stays with the continuing self.',!s.canWrite));return;}
         const travelReason=s.travelReason||(!s.canWrite?'Use the writable game tab.':'');
+        if(s.rehearsalClosed){
+            body.append(node('p','The Cyoria rehearsal ended. Your last run is saved.'));
+            for(const life of s.paused.filter(life=>life.reachable))body.append(confirm(
+                `Resume ${life.label} · ${date(life.date)}`,`resume:${life.id}`,
+                'Resume the earlier life from the moment it paused.',!!travelReason,travelReason));
+            return;
+        }
         const packed=s.baggage?.selectedItems||[],anchors=(s.retention?.choices||[]).filter(q=>q.anchors>0),learned=(s.mastery||[]).filter(q=>q.usable);
         const passage=`Selected baggage: ${packed.length?packed.map(q=>`${q.count} × ${q.label}${q.available<q.count?' (no longer all available)':''}`).join('; '):'no items'}; ${s.baggage?.coins||0} coins. Retained learned skills: ${learned.length?learned.map(q=>q.skill).join(', '):'none recorded'}. Anchored aptitude: ${anchors.length?anchors.map(q=>`${q.skill}, future learning ×${q.multiplier.toFixed(5)}`).join('; '):'no anchors'}. Your current body and unpacked possessions stay in this paused life. Body-dependent skill levels begin with the new body.`;
         const research=node('div','','panel-info ui-panel-section');

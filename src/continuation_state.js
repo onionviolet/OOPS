@@ -9,7 +9,7 @@ import {carryCheats} from './cheat_cards.js';
 import {HARM_WORLDS,HARM_DEATH_CAUSES,resolveDeath} from './harm_state.js';
 import {scopedRestart} from './harm_restart_scope.js';
 import {loopKey,loopPlan} from './harm_loops.js';
-import {loopStartOf,monthEnded,afterRunRestart} from './mol_zorian_loop.js';
+import {loopStartOf,monthEndAt,monthEnded,afterRunRestart,zorianRestartBudget,zorianRehearsalClosed,REHEARSAL_ENDED} from './mol_zorian_loop.js';
 export const CONTINUATION_SCHEMA = 1;
 export const STUDY_MINUTES = 10;
 // Worlds whose lives may pause and resume through the connection (RET4). Early Tingen joined 2026-10-27.
@@ -151,7 +151,8 @@ export function planContinuation(original, command, {expectedSequence, fresh, to
     check(expectedSequence===c.sequence,'This continuation choice is stale. Inspect it again.');
     check(id(token),'Missing continuation event identity.');
     check(c.lastTransition?.token!==token,'This return has already been applied.');
-    const life=c.lives[c.active];let next=source;
+    const life=c.lives[c.active],rehearsal=zorianRestartBudget(source.expansion);let next=source;
+    check(!zorianRehearsalClosed(source.expansion)||command==='continue'||command.startsWith('resume:'),REHEARSAL_ENDED);
     // Ended embodiments have no connection actions until their explicit restart.
     check(!life.ended||command.startsWith('restart:')||command.startsWith('die:')||command.startsWith('resume:'),
         'This life has ended. Restart from its initial point or checkpoint, or continue as a living tethered life.');
@@ -165,6 +166,7 @@ export function planContinuation(original, command, {expectedSequence, fresh, to
         const outcome=resolveDeath(rules,cause).default;
         check(outcome==='final',"This world's outcome is not a death.");
         life.ended={cause,outcome,at:nativeMoment(source)};
+        if(rehearsal?.remaining===0)rehearsal.closedAt=source.expansion.clock;
         c.deaths=[...(c.deaths||[]),{lifeId:c.active,...life.ended,token}].slice(-64);
     } else if(command.startsWith('restart:')||command==='loop-end:date') {
         check(!(c.deaths||[]).some(entry=>entry.token===token),'This return has already been applied.');
@@ -174,18 +176,22 @@ export function planContinuation(original, command, {expectedSequence, fresh, to
             check(startId&&loopPlan(world0,{trigger:'date',startId}),'This world has no month that ends a run.');
             check(!life.ended&&monthEnded(source.expansion),'The month has not ended yet.');
         } else if(startId)check(loopPlan(world0,{trigger:'death',lifeEnded:true,startId}),'This start has no restart after a death.');
-        const anchor=dateEnd?'initial':command.slice(8);check(['initial','checkpoint'].includes(anchor),'Choose an initial or checkpoint restart.');
-        check(dateEnd||life.ended,'This life has not ended.');
-        const target=anchor==='initial'?life.initial:life.checkpoint;
-        check(target,'There is no later checkpoint in this life.');
-        check(nativeMoment(target)<=nativeMoment(source),'That recorded point lies in an abandoned future. This connection does not grant forward travel.');
-        const at=nativeMoment(source),world=source.expansion?.actors?.player?.worldId;
-        claimAttempt(life,token);
-        next=restore(source,scopedRestart(source,target,world,startId?loopKey(world,startId):world),c);
-        // The new run starts on day 1, undiverged, and the ended run's dated events become day-stamped foreknowledge.
-        if(startId)afterRunRestart(source.expansion,next.expansion,dateEnd?'date':'death');
-        delete life.ended;c.arrivalPaused=false;
-        c.deaths=[...(c.deaths||[]),{lifeId:c.active,kind:'restart',anchor,at,token,...(dateEnd?{trigger:'date'}:{})}].slice(-64);
+        if(dateEnd&&rehearsal?.remaining===0)rehearsal.closedAt=monthEndAt(source.expansion);
+        else {
+            check(rehearsal?.remaining!==0,REHEARSAL_ENDED);
+            const anchor=dateEnd?'initial':command.slice(8);check(['initial','checkpoint'].includes(anchor),'Choose an initial or checkpoint restart.');
+            check(dateEnd||life.ended,'This life has not ended.');
+            const target=anchor==='initial'?life.initial:life.checkpoint;
+            check(target,'There is no later checkpoint in this life.');
+            check(nativeMoment(target)<=nativeMoment(source),'That recorded point lies in an abandoned future. This connection does not grant forward travel.');
+            const at=nativeMoment(source),world=source.expansion?.actors?.player?.worldId;
+            claimAttempt(life,token);
+            next=restore(source,scopedRestart(source,target,world,startId?loopKey(world,startId):world),c);
+            // The new run starts on day 1, undiverged, and the ended run's dated events become day-stamped foreknowledge.
+            if(startId)afterRunRestart(source.expansion,next.expansion,dateEnd?'date':'death');
+            delete life.ended;c.arrivalPaused=false;
+            c.deaths=[...(c.deaths||[]),{lifeId:c.active,kind:'restart',anchor,at,token,...(dateEnd?{trigger:'date'}:{})}].slice(-64);
+        }
     } else if(command.startsWith('baggage:')){planBaggage(source,c,command.slice(8));}
     else if(command.startsWith('intent:')){anchorIntent(source,c,command.slice(7));}
     else if(command.startsWith('law:')){purchaseLawAnchor(source,c,command.slice(4));}
@@ -263,7 +269,7 @@ export function continuationView(save) {
     if(!save?.continuation)return {available:false,reason:continuationEligibility(save,{travelOnly:true})};
     const c=validateContinuation(save.continuation),life=c.lives[c.active];
     return {available:true,reason:continuationEligibility(save),travelReason:continuationEligibility(save,{travelOnly:true}),retention:retentionView(c,save.character?.money||0),laws:lawMemoryView(c,save.character?.money||0),intents:intentMemoryView(c,save.character?.money||0),baggage:baggageView(save,c),challenge:c.challenge?{...copy(c.challenge),...CHALLENGE_GOALS[c.challenge.kind],...challengeProgress(save,c.challenge.kind)}:null,challengeHistory:copy(c.challengeHistory||[]),sequence:c.sequence,life:life.label,activeId:c.active,active:c.active,
-        ended:copy(life.ended||null),deaths:copy(c.deaths||[]).map(d=>({...d,lifeLabel:c.lives[d.lifeId]?.label||'Earlier life'})),
+        rehearsalClosed:zorianRehearsalClosed(save.expansion),ended:copy(life.ended||null),deaths:copy(c.deaths||[]).map(d=>({...d,lifeLabel:c.lives[d.lifeId]?.label||'Earlier life'})),
         initialBlocked:externalEquipmentReason(life,life.initial),checkpointBlocked:externalEquipmentReason(life,life.checkpoint),initialDate:copy(life.initial['current time']),checkpointDate:life.checkpoint?copy(life.checkpoint['current time']):null,
         checkpointReachable:!!life.checkpoint&&!externalEquipmentReason(life,life.checkpoint)&&(!save['current time']||nativeMoment(life.checkpoint)<=nativeMoment(save)),
         memories:copy(c.memories||[]).map(m=>({...m,lifeLabel:c.lives[m.lifeId]?.label||'Earlier life'})),arrivalPaused:!!c.arrivalPaused,research:copy(c.research),loop:copy(c.loop),mastery:Object.entries(c.mastery).filter(([skill,xp])=>xp>0&&(c.knownMastery||[]).includes(skill)).map(([skill,xp])=>({skill,xp,usable:COMPATIBLE_MASTERY.includes(skill)})),

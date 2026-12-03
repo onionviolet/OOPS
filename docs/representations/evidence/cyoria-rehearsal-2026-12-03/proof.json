@@ -1,0 +1,49 @@
+{
+  "bundleSha256": "0cc3347edc3c50eb1b9663764dfc49894440080e5e6b4fa1c905c11436142c50",
+  "release": "agent-verified",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "via": "Fresh Village, open Cyoria chart, choose one-restart rehearsal, earn lecture, let the month end, use remembered drill, let final month end, resume Village.",
+  "setup": "Both clock-only fixtures skip uneventful time and shift scheduled checks by the same delta. The native calendar resolves the two boundaries.",
+  "checks": {
+    "ordinaryStartOffered": true,
+    "freshDrillRefused": true,
+    "restarted": {
+      "state": {
+        "budget": {
+          "remaining": 0
+        },
+        "runs": 2,
+        "clock": 42784,
+        "at": "Cyoria Imaya household",
+        "lecture": true,
+        "drill": 0,
+        "settledRestarts": 1
+      },
+      "exportSha256": "3cbcfbef1dafc66a8cf2956d744f0506a731f7480c38d3bbd2f18fbfd95d4b2e",
+      "reload": true,
+      "literalImport": true
+    },
+    "closed": {
+      "state": {
+        "budget": {
+          "remaining": 0,
+          "closedAt": 85564
+        },
+        "runs": 2,
+        "clock": 85565,
+        "at": "Cyoria supervised practice court",
+        "lecture": true,
+        "drill": 1,
+        "settledRestarts": 1
+      },
+      "exportSha256": "b5e53eb943e73481a1bd7856afb05fd941e69600f74a2ef1ad03b1305c163e0e",
+      "reload": true,
+      "literalImport": true
+    },
+    "villageResumed": true,
+    "pageErrors": 0
+  }
+}

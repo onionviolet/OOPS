@@ -8,6 +8,9 @@ import {MOL_IDS as I,MOL_LOCATIONS as L} from './book_world_mol_ids.js';
 export const MOL_START_VISITOR='independent_nonmage_visitor';
 export const MOL_START_ZORIAN='book.mol.zorian@1';
 export const MOL_BEGIN_ZORIAN='book.mol.begin_zorian';
+export const MOL_BEGIN_REHEARSAL='book.mol.begin_zorian_rehearsal';
+export const MOL_REHEARSAL_RESTARTS=1;
+export const isZorianEntry=id=>id===MOL_BEGIN_ZORIAN||id===MOL_BEGIN_REHEARSAL;
 // The seat is the native `player` actor (the host's body, purse, inventory and passage owners all key on it;
 // the LOTM be-seat does the same). The resolver below is the single place a different seat id would enter.
 export const ZORIAN_SEAT_ACTOR='player';

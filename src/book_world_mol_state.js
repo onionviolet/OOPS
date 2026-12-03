@@ -5,7 +5,7 @@ import {createRealmConnection,realmConnectionBinding,validateRealmConnectionBind
 import {validateWorldRecords,planWorldClock} from './world_instances.js';
 import {molCommands} from './book_world_mol_actions.js';
 import {jsonData} from './simulation_contracts.js';
-import {MOL_START_VISITOR,MOL_START_ZORIAN} from './book_world_mol_starts.js';
+import {MOL_START_VISITOR,MOL_START_ZORIAN,MOL_REHEARSAL_RESTARTS} from './book_world_mol_starts.js';
 import {molSchoolWait} from './mol_zorian_sensing.js';
 import {compactEndedWorldVisits,previewWorldVisitRoom} from './world_visit_history.js';
 const assert=(ok,text)=>{if(!ok)throw Error(text);},natural=x=>Number.isSafeInteger(x)&&x>=0;
@@ -26,13 +26,21 @@ export function validateMolCampaignState(state){
   for(const [id,a] of Object.entries(state.actors||{})){assert(!Object.keys(a.resources||{}).some(optionalPrefix)&&!Object.keys(a.sources||{}).some(optionalPrefix),'Cyoria means require the matching optional owner.');if(id==='player')assert(!Object.keys(a.completed||{}).some(k=>optionalPrefix(k)&&k!=='book.mol.chart')&&!Object.keys(a.facts||{}).some(k=>optionalPrefix(k)&&k!=='book.mol.chart'),'Absent Cyoria retains only deliberate entry reading.');}
   assert(!Object.keys(s?.knowledge?.player||{}).some(k=>optionalPrefix(k)&&k!=='book.mol.chart'),'Absent Cyoria retains only its explicit entry terms.');return true;
  }
- jsonData(d);shape(d,['schema','definitionRevision','sourceSnapshot','sourceHash','initializedAt','nativeRevision','bodyPolicy','absence','entryProfile','instances','visits','activeVisitId','connections','retrievalOpenedAt','receipts'],'Mother of Learning campaign fields',['runStartedAt','runs','divergence']);
- assert(state.schema===11&&d.schema===1&&d.definitionRevision===1&&d.sourceSnapshot===MOL_SOURCE_SNAPSHOT&&d.sourceHash===MOL_SOURCE_HASH&&d.bodyPolicy==='same_native_body'&&d.absence==='freeze'&&[MOL_START_VISITOR,MOL_START_ZORIAN].includes(d.entryProfile),'Unsupported exact Cyoria source/entry/body/clock semantics. Preserve this save for its matching reader.');
+ jsonData(d);shape(d,['schema','definitionRevision','sourceSnapshot','sourceHash','initializedAt','nativeRevision','bodyPolicy','absence','entryProfile','instances','visits','activeVisitId','connections','retrievalOpenedAt','receipts'],'Mother of Learning campaign fields',['runStartedAt','runs','divergence','restartBudget']);
+ assert(state.schema===11&&d.schema===1&&d.definitionRevision===1&&d.sourceSnapshot===MOL_SOURCE_SNAPSHOT&&d.sourceHash===MOL_SOURCE_HASH&&d.bodyPolicy==='same_native_body'&&d.absence==='freeze'&&[MOL_START_VISITOR,MOL_START_ZORIAN,MOL_REHEARSAL_RESTARTS].includes(d.entryProfile),'Unsupported exact Cyoria source/entry/body/clock semantics. Preserve this save for its matching reader.');
  assert(natural(d.initializedAt)&&d.initializedAt<=state.clock&&natural(d.nativeRevision)&&Array.isArray(d.instances)&&d.instances.length===1&&Array.isArray(d.visits)&&d.visits.length<=MOL_VISIT_CAPACITY,'Invalid retained Cyoria owners/history.');
  validateWorldRecords({definitions:footprints.map(f=>f.definition),instances:d.instances,visits:d.visits},{actorIds:Object.keys(state.actors),externalInstances:[{id:'frontier.main',worldId:'base.frontier',parentInstanceId:null}]});
  const f=footprints[0],instance=d.instances[0];assert(instance.id===f.instanceId&&instance.worldId===I.world&&instance.continuityId===f.continuityId&&instance.eraId===f.eraId&&instance.parentInstanceId===null&&instance.clock.observedAt<=state.clock,'Cyoria instance era/continuity changed.');
  assert(state.worlds[I.world]&&Object.entries(MOL_INITIAL_FACTS[I.world]).every(([key,value])=>typeof state.worlds[I.world].facts[key]===typeof value),'Missing retained Cyoria local facts.');
  const zorian=d.entryProfile===MOL_START_ZORIAN;
+ if(Object.hasOwn(d,'restartBudget')){
+  const budget=d.restartBudget;
+  shape(budget,['remaining'],'Cyoria restart budget',['closedAt']);
+  assert(zorian&&natural(budget.remaining)&&budget.remaining<=MOL_REHEARSAL_RESTARTS
+    &&(d.runs??1)+budget.remaining===MOL_REHEARSAL_RESTARTS+1,'Invalid Cyoria restart reserve.');
+  if(Object.hasOwn(budget,'closedAt'))assert(budget.remaining===0&&natural(budget.closedAt)
+    &&budget.closedAt>=(d.runStartedAt??d.initializedAt)&&budget.closedAt<=state.clock,'Invalid Cyoria rehearsal closing time.');
+ }
  assert(Array.isArray(d.connections)&&d.connections.length===(zorian?0:1),'Missing actual Cyoria entry passage owner.');d.connections.forEach((c,i)=>{validateRealmConnectionBinding(c,binding[i]);assert(c.open&&c.openedAt===d.initializedAt,'Cyoria entry approval changed.');});
  const visit=activeMolVisit(state),active=d.visits.filter(v=>v.status==='active');assert(d.activeVisitId===null?active.length===0:!!visit&&active.length===1&&visit.actorId==='player','One actual native body needs one Cyoria visit.');
  if(zorian)assert(!visit&&d.visits.length===0&&state.actors.player.worldId===I.world&&molLocationWorld[s?.people.player?.location]===I.world,'The Zorian start lives in Cyoria with no visitor passage.');
