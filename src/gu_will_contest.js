@@ -18,7 +18,7 @@ export const GU_WILL_DIALS = Object.freeze({
         hungerRelief: Object.freeze({value: 2, why: 'Authored: a hungry Gu takes essence eagerly (Gu live on it), so each level of hunger (0 fed to 3 starving) takes this much off its will.'}),
         injuryRelief: Object.freeze({value: 3, why: 'Authored: a hurt Gu has less to resist with.'}),
         waryPer: Object.freeze({value: 2, why: 'Authored (RWT19): a Gu that slipped a hold is warier, so each failed try adds this much to its will.'}),
-        imprintPer: Object.freeze({value: 6, why: 'Authored (RWT34): another master\'s will is already on the Gu, so each point of the mark\'s strength adds this much to what must be worn down.'}),
+        imprintPer: Object.freeze({value: 6, why: 'Authored (RWT34): another master\'s imprint adds resistance per point of strength.'}),
     }),
     refiner: Object.freeze({
         perRank: Object.freeze({value: 8, why: 'Authored: the same step as the Gu\'s rank, so equal ranks meet evenly.'}),
@@ -56,7 +56,13 @@ export function refinerWill({rank = 1, realm = 0, steadiness} = {}) {
 // beyond that the odds, not the price, carry a stronger Gu.
 // Whose will resists is data: `resist` is a list of {source, strength} (the Gu's own will, the imprint as a 'mark', a former owner's 'hostility'), summed.
 // `gu` is the common case and expands to the Gu's own rows, with another's imprint as its own source (RWT51, RWT47 reuse this).
-export const guResist = (gu, refiner) => guWill(gu, refiner).rows.map(row => ({source: row.why === 'imprint' ? 'mark' : 'gu', why: row.why, strength: row.amount}));
+export function guResist(gu, refiner = 'player') {
+    const rows = guWill(gu, refiner).rows.map(row => ({source: row.why === 'imprint' ? 'mark' : 'gu', why: row.why, strength: row.amount}));
+    if(gu?.hostility?.strength > 0 && gu.hostility.by !== refiner) {
+        rows.push({source: 'hostility', why: 'former owner', strength: gu.hostility.strength});
+    }
+    return rows;
+}
 export function willContest({gu, resist, refiner, ceiling, cowed = false}) {
     const rows = resist ?? guResist(gu), g = {value: Math.max(1, rows.reduce((n, row) => n + row.strength, 0)), rows};
     const r = refinerWill(refiner), O = GU_WILL_DIALS.odds;

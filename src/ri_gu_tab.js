@@ -3,6 +3,7 @@
 // a meal. Reads daily-loops' diets and need reader (ri_lead_day_facts.js) and the energy he already has; writes nothing.
 import * as riDay from './ri_lead_day_facts.js';
 import {RI_WILD_GU_KINDS, RI_WILD_REFINEMENT, RI_WILD_ROUTES, RI_WILD_WARY, riWildGuItem} from './ri_wild_gu.js';
+import {RI_MARKED_SPECIMEN, RI_MARKED_LOAN} from './ri_marked_gu.js';
 import {heldIn} from './ready_sources.js';
 import {formatDuration} from './number_format.js';
 
@@ -28,6 +29,11 @@ export function riGuTabModel(state, carried = null) {
     if (wild > 0) {
         const wary = state.actors.player.facts?.[RI_WILD_WARY] > 0;
         finds.push(`Wild Gu × ${wild} · ${wary ? 'warier after slipping your hold' : 'unrefined'}`);
+    }
+    if (heldIn(carried, owners, RI_MARKED_SPECIMEN) > 0) {
+        const loan = state.simulation?.custody?.[RI_MARKED_LOAN];
+        finds.push(loan ? 'Little Light Gu · chipped wing · on loan, answers to the elder'
+            : 'Little Light Gu · chipped wing · answers to you');
     }
     for (const job of state.simulation?.jobs || []) {
         if (job.actorId === 'player' && refinementCommands.has(job.commandId)) {

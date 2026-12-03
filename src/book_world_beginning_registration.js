@@ -106,6 +106,7 @@ import {registerGuLeadIceSoul,guLeadIceSoulClockRequest} from './world_packs/boo
 import {registerGuLeadIceCrystal} from './world_packs/book_gu_lead_ice_crystal.js';
 import {registerGuLeadDay} from './world_packs/book_gu_lead_day.js';
 import {registerRiDailyPowers} from './ri_daily_powers.js';
+import {registerGuLeadMarkedGu} from './world_packs/book_gu_lead_marked_gu.js';
 import {registerGuLeadWildRefinement} from './world_packs/book_gu_lead_wild_refinement.js';
 import './ri_lead_sea_domain.js'; // Fang Yuan's sea refills on its own (stage hook)
 import './ri_tide_ledger.js'; // Fang Yuan's patrols and merit per wolf tide (stage hook, academy line)
@@ -310,6 +311,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     await registerGuLeadDay(register, guLead);
     registerRiDailyPowers(hpPorts);
     await registerGuLeadWildRefinement(register, guLead);
+    await registerGuLeadMarkedGu(register, guLead);
     await registerGuLeadEarlyRecovery(register, guLead);
     await registerGuLeadFirstNightChoice(register, guLead);
     await registerGuLeadBreakfast(register, guLead, hpPorts);

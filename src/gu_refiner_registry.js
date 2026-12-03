@@ -12,26 +12,32 @@ export function registerGuRefiner(world, {pack, operations, consequences}) {
     if(!text(world) || !text(pack) || !Array.isArray(operations) || !operations.length || !operations.every(text) || typeof consequences !== 'function') {
         throw Error('A Gu refiner needs a world, its pack, its operations and a consequence function.');
     }
-    const prior = refiners.get(world);
-    if(prior && prior.pack !== pack) throw Error(`World ${world} already has a Gu refiner.`);
-    refiners.set(world, Object.freeze({pack, operations: Object.freeze([...operations]), consequences}));
+    const worldRefiners = refiners.get(world) ?? new Map();
+    if(operations.some(operation => worldRefiners.has(operation) && worldRefiners.get(operation).pack !== pack)) {
+        throw Error(`World ${world} already has a refiner for this operation.`);
+    }
+    for(const [operation, prior] of worldRefiners) {
+        if(prior.pack === pack) worldRefiners.delete(operation);
+    }
+    const refiner = Object.freeze({pack, consequences});
+    for(const operation of operations) worldRefiners.set(operation, refiner);
+    refiners.set(world, worldRefiners);
 }
 
 export function isGuRefineEffect(e) {
-    const r = e?.type === 'guRefine' && refiners.get(e.world);
-    return !!r && e.actor === 'player' && r.operations.includes(e.operation) &&
+    return e?.type === 'guRefine' && !!refiners.get(e.world)?.get(e.operation) && e.actor === 'player' &&
         Object.keys(e).every(k => ['type', 'actor', 'world', 'operation'].includes(k));
 }
 
 // The pack-definition gate: the registered pack, in its own world, on the command named for the operation, for the player.
 export function guRefinePackEffect(e, {pack, world, command, player}) {
-    return player && isGuRefineEffect(e) && e.world === world && refiners.get(world).pack === pack && command === `${pack}.${e.operation}`;
+    return player && isGuRefineEffect(e) && e.world === world && refiners.get(world).get(e.operation).pack === pack && command === `${pack}.${e.operation}`;
 }
 
 // Settle: the world's refiner runs the engine and returns the effects to apply. The actor must be in that world.
 export function guRefineConsequences(state, e, context) {
     if(!isGuRefineEffect(e) || context?.actorId !== 'player' || state.actors?.player?.worldId !== e.world) throw Error('There is no Gu here to refine.');
-    const out = refiners.get(e.world).consequences(state, e, context);
+    const out = refiners.get(e.world).get(e.operation).consequences(state, e, context);
     if(!Array.isArray(out) || out.some(x => x?.type === 'guRefine')) throw Error('A Gu refiner returns ordinary effects.');
     return out;
 }
