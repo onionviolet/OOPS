@@ -1,5 +1,6 @@
 {
   "schema": "village-patrol-handoff-conflict/1",
+  "route": "Earn the Village mill route and carry its receipt. Book Tessa’s patrol and Wend’s handoff, then keep the original time, move the handoff and attend, or miss the earlier patrol and deliver at 13:30.",
   "bundleSha256": "949a1e50921a96a20ef794c66b5ea823afaa1edcb6f998189f139e9d0d99f0ae",
   "viewport": {
     "width": 1920,

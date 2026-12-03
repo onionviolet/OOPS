@@ -1,0 +1,36 @@
+{
+  "proposalId": "df16824c2bb17b6b9b6ad9ec74dec9b323ed2c4c1e8d01b2937d80b829fe0df2",
+  "reportId": "cf442720c6422789c103927639c5c10475bf8e980a0fe974a60b2cc43efc95ce",
+  "playtestId": "36f086b5497736da3759be7de1da6c1718c2cf35c16e1f8ac86cd9ed7197f494",
+  "consumer": {
+    "name": "Tessa’s booked patrol and a missed start",
+    "path": "src/absorb_c2/local_life.js",
+    "resolvedPath": "src/absorb_c2/local_life.js",
+    "sha256": "0afe7a6b907fabe631ec833e6fe112250c755fd4189b8085e61e025a9f265e07"
+  },
+  "receipt": {
+    "path": "docs/gm/dispatch/play-surface-2026-11-14/VILLAGE_WATCH_RELAY_2026-11-25.md",
+    "resolvedPath": "docs/gm/dispatch/play-surface-2026-11-14/VILLAGE_WATCH_RELAY_2026-11-25.md",
+    "sha256": "df01df7df3363b52f305eb34708c610cc1b9f1660ff8c074ab319b7e43d3c3dc"
+  },
+  "playerRoute": "In an earned Village life after two local watch shifts, accept Wend’s handoff and move it to 13:30. Start Tessa’s first booked round at 11:00 to earn 50 coins and return her kit, or arrive after booking closes at 11:15 and clear the missed appointment. Both routes retain Wend’s eight-coin handoff. Completed work, late arrival and persistence are covered. Access to a new job following this patrol remains unverified.",
+  "comparison": {
+    "id": "36f086b5497736da3759be7de1da6c1718c2cf35c16e1f8ac86cd9ed7197f494",
+    "testedBundleSha256": "949a1e50921a96a20ef794c66b5ea823afaa1edcb6f998189f139e9d0d99f0ae",
+    "entry": {
+      "route": "Earn the Village mill route and carry its receipt. Book Tessa’s patrol and Wend’s handoff, then keep the original time, move the handoff and attend, or miss the earlier patrol and deliver at 13:30.",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    "proof": {
+      "status": "unchanged"
+    },
+    "status": "different-build",
+    "currentBundleSha256": "2fffaa2a33f06fdab68dbe31a447bad976edff15008c5be01efe62f96e30807f"
+  },
+  "reloaded": true,
+  "preservedProposal": true,
+  "errors": []
+}

@@ -236,7 +236,9 @@ try {
     const errors=sessions.flatMap(session=>session.errors.filter(entry=>entry.kind==='pageerror'));
     assert.deepEqual(errors,[]);
     await writeFile(join(out,'proof.json'),JSON.stringify({
-        schema:'village-patrol-handoff-conflict/1',bundleSha256,viewport:VIEWPORT,earnedSaveSha256:sha(input),
+        schema:'village-patrol-handoff-conflict/1',
+        route:"Earn the Village mill route and carry its receipt. Book Tessa’s patrol and Wend’s handoff, then keep the original time, move the handoff and attend, or miss the earlier patrol and deliver at 13:30.",
+        bundleSha256,viewport:VIEWPORT,earnedSaveSha256:sha(input),
         acceptedSaveSha256:sha(saved.value),accepted,outcomes,missedStart,errors
     },null,2)+'\n');
 }catch(error){
