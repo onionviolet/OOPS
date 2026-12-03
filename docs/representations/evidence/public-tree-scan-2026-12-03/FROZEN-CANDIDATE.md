@@ -10,6 +10,6 @@ The scan checked the changed text in candidate `57924d9aa244b4eb52d558a56f4c4ce0
 | Excluded image, media or font paths | 28 |
 | Other omissions | 0 |
 
-The six remaining paths with earlier matches are byte-identical to the baseline and fetched remote tree. The earlier receipt identifies these as numbers, catalogue or navigation material, and canonical titles. The substantive overlaps addressed in the remediation had no matches in the frozen changed text.
+Fifty earlier normalized spans remain across six paths. These paths are byte-identical to the baseline and fetched remote tree. The earlier receipt identifies these as numbers, catalogue or navigation material, and canonical titles. The substantive overlaps addressed in the remediation had no matches in the frozen changed text.
 
-The cutoff and extraction rules match the baseline. Image text, unreadable archives, sources outside the held EPUB corpus, untracked content, and commits outside this comparison remain outside the result. The checked Git ref is pinned. Later changes need their own comparison before carrying this result forward. The local machine result is `.local/public-tree-scan/combined-57924d9a/result.json`.
+The cutoff and extraction rules match the baseline. Image text, unreadable archives, sources outside the held EPUB corpus, untracked content, and commits outside this comparison remain outside the result. The checked Git ref is pinned. Later changes need their own comparison before carrying this result forward. The local machine result is `.local/public-tree-scan/combined-57924d9a/result.json`, SHA-256 `559ada82f912cf4e8f441711e590d9b80cd4eac63e735dc18c161bf7d76c5883`.
