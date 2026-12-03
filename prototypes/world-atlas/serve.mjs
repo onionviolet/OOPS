@@ -282,6 +282,7 @@ const assets = {
     '/implementation-view.mjs':['./implementation-view.mjs','text/javascript'],
     '/transfer-view.mjs':['./transfer-view.mjs','text/javascript'],
     '/things-views.mjs':['./things-views.mjs','text/javascript'],
+    '/unlock-chain-view.mjs':['./unlock-chain-view.mjs','text/javascript'],
     '/people-detail-views.mjs':['./people-detail-views.mjs','text/javascript'],
     '/place-details-view.mjs':['./place-details-view.mjs','text/javascript'],
     '/texture-life.mjs':['./texture-life.mjs','text/javascript'],

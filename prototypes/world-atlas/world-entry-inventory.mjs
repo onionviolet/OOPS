@@ -44,7 +44,7 @@ export function worldRoster(data, title=id=>id){
   {id:'village',label:'The Village',note:'Native region, where a fresh game starts',game:'oops',views:['places','making']},
   {id:'lotm',label:'Lord of the Mysteries',cast:'lotm',group:'Lord of the Mysteries',views:['places','scenes','things','making','locations','districts','reading']},
   {id:'mol',label:'Mother of Learning',cast:'mol',group:'Mother of Learning',views:['places','scenes','things','making','locations','encounter','reading']},
-  {id:'hp',label:'Harry Potter',group:'Harry Potter',views:['locations','things','making','reading']},
+  {id:'hp',label:'Harry Potter',group:'Harry Potter',views:['locations','things','making','unlocks','reading']},
   {id:'ri',label:'Reverend Insanity',group:'Reverend Insanity',views:['locations','things','making','reading']},
   {id:'ss',label:'Shadow Slave',group:'Shadow Slave',views:['locations','things','making','reading']},
   {id:'paradise',label:'Reincarnation Paradise',group:'Reincarnation Paradise',views:['locations']},

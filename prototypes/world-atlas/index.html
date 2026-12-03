@@ -59,6 +59,7 @@ import {sourceGamePage, scenesView, mechanicsView, progressView} from '/atlas-vi
 import {implementationView, snapshotStatus} from '/implementation-view.mjs';
 import {transferView} from '/transfer-view.mjs';
 import {findingsView, thingsView, makingView, readerScenesView, readerCreatureShelf} from '/things-views.mjs';
+import {unlockChainView} from '/unlock-chain-view.mjs';
 import {codexView} from '/codex-views.mjs';
 import {cheatsView, changesView} from '/cheats-views.mjs';
 import {ideasView} from '/ideas-views.mjs';
@@ -120,6 +121,7 @@ VIEW_LABELS.rules='World rules';VIEW_LABELS.cheats='Cheat catalogue';
 const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','outputs','coverage','campaigns','rules','cheats','shelves','mechanics']},
  {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',views:['transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex'},{id:'changes',label:'Changes'}];
 VIEW_LABELS.handoffs='Implementation handoffs';
+VIEW_LABELS.unlocks='Unlock chain';
 VIEW_LABELS.ideas='Ideas and backlogs';
 VIEW_LABELS['card-trial']='Card-world trial';
 VIEW_LABELS['play-evidence']='Native play evidence';
@@ -212,6 +214,7 @@ function worldView(w,view,shared){
  if(view==='groups')return thingsView({...shared,worldId:w.id,tab:'groups'});
  if(view==='powers')return thingsView({...shared,worldId:w.id,tab:'abilities'});
  if(view==='making')return makingView({...shared,worldId:w.id,game:w.game});
+ if(view==='unlocks')return unlockChainView(shared);
  if(view==='scenes')return scenesView({...shared,worldId:w.cast});
  if(view==='reader-scenes')return readerScenesView({...shared,worldId:w.id});
  if(view==='places'&&w.id==='village')return regionalMap();
