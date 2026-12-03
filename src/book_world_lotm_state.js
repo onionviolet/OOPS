@@ -28,6 +28,7 @@ import {beFirearmAssertions} from './book_world_lotm_be_firearm.js';
 import {validEntryRecord} from './book_world_lotm_entry.js';
 import {SEER_BREW_BINDING,SEER_BREW_FACTS} from './lotm_seer_brew.js';
 import {resolveEffectAmount} from './power_models.js';
+import {divinationDefinitionForJob} from './cast_divination_adapter.js';
 const assert=(ok,text)=>{if(!ok)throw Error(text);},natural=x=>Number.isSafeInteger(x)&&x>=0;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // A command with outcomes freezes its own effects plus the drawn outcome's; a formula amount ({fact,min,max}) freezes to a number inside its bounds.
@@ -67,7 +68,8 @@ export function validateLotmState(state){
  if(d.entryProfile!==BE_PROFILE_ID)assert(sup&&a[I.supervisor]?.worldId===I.world&&sup.body?.id===`native.person.${I.supervisor}.body`&&sup.body.ownerId===I.supervisor&&sup.body.controllerId===I.supervisor,'The Tingen supervisor needs their own independent body.');
  for(const j of (s.jobs||[]).filter(j=>prefix(j.commandId)||[...castBodyCommands,...castObjectCommands,...castJourneyCommands,...castDivinationCommands,...castRecordCommands,...castMakingCommands,...castInferenceCommands,...castExchangeCommands,...castAbilityCommands].some(c=>c.id===j.commandId))){
   if(lotmCastLife(state)&&dormantCastWalk(j))continue;
-  const def=castWalkDefinitionById(j.commandId)||[...lotmBeSpellCommands,...castBodyCommands,...lotmCommands,...castWalkCommands,...castObjectCommands,...castTopicCommands,...castJourneyCommands,...castDivinationCommands,...castRecordCommands,...castMakingCommands,...castInferenceCommands,...castExchangeCommands,...castAbilityCommands].find(c=>c.id===j.commandId);
+  const current=castWalkDefinitionById(j.commandId)||[...lotmBeSpellCommands,...castBodyCommands,...lotmCommands,...castWalkCommands,...castObjectCommands,...castTopicCommands,...castJourneyCommands,...castDivinationCommands,...castRecordCommands,...castMakingCommands,...castInferenceCommands,...castExchangeCommands,...castAbilityCommands].find(c=>c.id===j.commandId);
+  const def=divinationDefinitionForJob(current,j.revision);
   // The pending dose freezes the numeric hazard of the cup it will consume.
   const hazard=`actor.${SEER_BREW_FACTS.madness}`;
   const effects=def?.id===SEER_BREW_BINDING.consumer
