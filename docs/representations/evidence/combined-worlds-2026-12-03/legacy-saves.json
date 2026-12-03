@@ -1,0 +1,57 @@
+{
+  "schema": "save-gate-fixtures/1",
+  "bundleSha256": "d3ac488e32314605ebd35b1705699cdb0270b52c1e1e5f285c1fd1fc8c7b61cf",
+  "loader": "rebuilt normal browser entry",
+  "results": [
+    {
+      "id": "fang-first-night",
+      "inputSha256": "ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5",
+      "result": "passed",
+      "startClock": 14919,
+      "afterIdleClock": 14920,
+      "reloadClock": 14920,
+      "importClock": 14920,
+      "location": "book.ri.lead.home",
+      "character": "Hero",
+      "browserPageErrors": 0
+    },
+    {
+      "id": "klein-ch129",
+      "inputSha256": "ebd217413f215f9413845932c942a15ba9140ec1d5f93a191f0b97fc34e4d3c0",
+      "result": "passed",
+      "startClock": 79256,
+      "afterIdleClock": 79257,
+      "reloadClock": 79257,
+      "importClock": 79257,
+      "location": "lotm.place.kj3ba.cargo-deck",
+      "character": "Klein Moretti",
+      "browserPageErrors": 0
+    },
+    {
+      "id": "ryan-ch1",
+      "inputSha256": "3ba2981f1400b202bbd4c39b1afc1819af1f382ccea23c3fc73dc513feba4820",
+      "result": "passed",
+      "startClock": 0,
+      "afterIdleClock": 1,
+      "reloadClock": 1,
+      "importClock": 1,
+      "location": "Village",
+      "character": "Hero",
+      "browserPageErrors": 0,
+      "ryanRunClock": 7,
+      "ryanPhase": "complete"
+    },
+    {
+      "id": "alden-hospital",
+      "inputSha256": "3fdd19100b02ffabb75208b6289e850cc898dfcae29c56229835d80c53c63ab0",
+      "result": "passed",
+      "startClock": 1020,
+      "afterIdleClock": 1021,
+      "reloadClock": 1021,
+      "importClock": 1021,
+      "location": "book.sup.lead.hospital_room",
+      "character": "Hero",
+      "browserPageErrors": 0
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "bundleSha256": "d3ac488e32314605ebd35b1705699cdb0270b52c1e1e5f285c1fd1fc8c7b61cf",
+  "source": "https://wanderinginn.com/2017/11/28/3-33/",
+  "sourcePhase": "Original web serial, volume 3",
+  "place": [
+    "book.twi.door.inn",
+    "book.twi.door.stitchworks"
+  ],
+  "phaseCharges": [
+    3,
+    2,
+    0,
+    2,
+    1
+  ],
+  "stock": {
+    "start": {
+      "shop": 1,
+      "carried": 0,
+      "supper": 0
+    },
+    "stranded": {
+      "shop": 0,
+      "carried": 1,
+      "supper": 0
+    },
+    "delivered": {
+      "shop": 0,
+      "carried": 0,
+      "supper": 1
+    }
+  },
+  "linkSpend": [
+    1,
+    1,
+    0
+  ],
+  "checks": [
+    "Native beginning, both actual destinations and the blocked return",
+    "Pending link saved, reloaded, exported and imported onto a clean origin",
+    "Cancellation retained the link. Successful completion spent it once.",
+    "The same sample arrived and stayed with Lyonette after literal file transfer."
+  ],
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "px": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "px": 21
+    }
+  ],
+  "pageErrors": []
+}

@@ -1,0 +1,9 @@
+# Combined world checks
+
+Candidate `88289c86a` contains the committed playable bundle `d3ac488e32314605ebd35b1705699cdb0270b52c1e1e5f285c1fd1fc8c7b61cf`. Each replay below served that bundle from a detached checkout with the local pack inputs available.
+
+- Subaru’s side-street save imported on a fresh origin. He returned to the fruit stall with the date he had learned, while the seller treated him as a new customer. The settled file transferred back. [Capital replay](capital-return.json)
+- Erin’s door ran dry, leaving the sample with her in Celum. Cancelling the recharge kept the mage’s contribution available. Finishing it let her return and deliver the sample once. Both pending and completed files transferred. [Inn replay](inn-door.json)
+- All four historical save fixtures passed load, idle advance, save, reload and file import in the rebuilt game. The existing Ryan continuation remained selectable. [Save gate](legacy-saves.json)
+
+A full suite against an earlier core candidate ran 8,909 tests. Its 50 failures included repeated Village table-reader failures which prevented multiple suites from reaching their assertions. Fixes on the integration branch cover those missing patrol constants, Atlas citations, route registration expectations, party victory credit, and native fixture-worker cancellation. The 79-case focused rerun spanning the Village families and four Atlas suites passed. A later 10-case Atlas card rerun also passed. The release gate still needs a passing full suite on the final candidate.
