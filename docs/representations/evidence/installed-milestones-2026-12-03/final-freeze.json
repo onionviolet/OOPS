@@ -1,0 +1,523 @@
+{
+  "schema": "oops-installed-milestones/1",
+  "commit": "36915be7287cdde40fc0d81cec8403536c71a570",
+  "bundleSha256": "d6e137e4d67b9388bf917bff0bc0607e2b87f14d383efba69af6e5a959a0d62c",
+  "snapshotSha256": "9497b8d1955ffdb756c49d0843f13c0aaa7815c16f7afb01c3486ed09eb06aa5",
+  "snapshotFiles": 151,
+  "frozenBuild": "v0.6-9497b8d1955f",
+  "host": {
+    "app": "~/Applications/Yet Another Idle RPG.app",
+    "identifier": "local.yairpg.tauri",
+    "executable": "yairpg-tauri",
+    "version": "0.1.0",
+    "binarySha256": "e71e324f3941d22c5259e9ab9e34d56b885a7c0a40566d83c86b93bb2cf2436e"
+  },
+  "os": "27.2",
+  "frontend": "WebKit/605.1.15",
+  "viewport": [
+    1920,
+    1048
+  ],
+  "hidden": true,
+  "memoryGiB": 64,
+  "routes": [
+    {
+      "route": "gu-wall",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "b6a57a81baa61cebe9165fedecac446badc67aeee3a66c9cc6db888439125b5e",
+      "launches": [
+        {
+          "phase": "gu-wall",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "played the wall lead-in and settled the four-activation Gu exchange",
+          "quote": "Hold the ladder with Water Shield and three Moonblades15 min · needs 9 Green-copper primeval essence, 5 Green-copper primeval essence, 5 Green-copper primeval essence, 5 Green-copper primeval essence Details",
+          "reserve": {
+            "before": 36,
+            "pending": 12,
+            "after": 12
+          },
+          "commandRevision": 2,
+          "elapsedMinutes": 15,
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "fang-kitchen",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "8bef561c6522656f94ea81890ef13e523d50467a76cd2f6fbc5296bc5709a4d5",
+      "launches": [
+        {
+          "phase": "fang-kitchen-setup",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "opened Fang’s ordinary day continuation and saved at the academy",
+          "fileImported": true,
+          "errors": []
+        },
+        {
+          "phase": "fang-kitchen",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "opened Village kitchens, read the ready and running terms, and settled a six-jin sale",
+          "quote": "Sell wolf meat by hand 6 jin for 1 stone · 15 min",
+          "active": "Village kitchens Stop cutting 15 min left",
+          "result": "The kitchens paid a primeval stone for 6 jin of wolf meat.",
+          "elapsedMinutes": 15,
+          "stonesEarned": 1,
+          "fileImported": false,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "klein-office",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "33ffeb88edf991817c21576795a6cee8e3762a47ed398eb6a2e4b4aebb3d3f48",
+      "launches": [
+        {
+          "phase": "klein-office",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "opened Work & merit, studied chart divination with Old Neil and read the office recap",
+          "quote": "Learn chart divination from Old Neil · 45 min",
+          "elapsedMinutes": 45,
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "harry-school",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "494fd22d58497be39a1c94410133d528542cfa7078a0cc34100fcecccc1e62b3",
+      "launches": [
+        {
+          "phase": "harry-school",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "attended Charms through the school timetable and opened feather practice",
+          "classRow": "Attend your first Charms lesson · 30 min Enter by 09:59 · the Charms classroom",
+          "featherRow": "Ready now · 6 ready · 11 close Go up to your dormitory At once Practise the levitation charm in Charms · 30 min 30 min Cast the levitation charm on a feather At once · needs 1 stamina Float your feather over to Ron At once · needs 2 stamina Read up Locomotor Mortis in the library · 30 min 30 min Read up Petrificus Totalus in the library · 30 min 30 min Attend Potions · 45 min The required knowledge, means or circumstances are missing. Practise together with Ron · 20 min Spend some school time with Ron first. Simmer the nettles, fangs and slugs Needs 2 more Dried nettles, 1 more Crushed snake fangs, 1 more Stewed horned slugs and 1 more Porcupine quills. Hand in your flask · 5 min Needs 1 more Flask of Cure for Boils. Revise Transfiguration · 90 min The required knowledge, means or circumstances are missing. Revise Charms · 90 min The required knowledge, means or circumstances are missing. Revise Herbology · 90 min The required knowledge, means or circumstances are missing. Revise Potions · 90 min The required knowledge, means or circumstances are missing. Revise Astronomy · 90 min The required knowledge, means or circumstances are missing. Revise Defence Against the Dark Arts · 90 min The required knowledge, means or circumstances are missing. Revise History of Magic · 90 min The required knowledge, means or circumstances are missing.",
+          "elapsedMinutes": 30,
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "fang-return",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5",
+      "launches": [
+        {
+          "phase": "fang-sleep",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "started from the earned house save, slept in bed, clicked Save",
+          "facts": {
+            "minute": 14919,
+            "sleeping": true,
+            "essence": 14,
+            "bank": 0,
+            "stones": 6,
+            "wine": 0,
+            "roomPaid": 0,
+            "winePaid": 0,
+            "scene": "home"
+          },
+          "fileImported": true,
+          "errors": []
+        },
+        {
+          "phase": "fang-return",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "spent eight hours in Reports, paid for a room and wine, reached the grove",
+          "initialReports": "While you were away You were away for 8 h. Banked time: 8 h. Spending it plays your current routine forward at the normal pace and stops at any choice. Green-copper primeval essence: 14/44. Sleep another 7 h 30 min to fill it, or wake with what you have. Spend 1 h of banked time",
+          "digest": "While you were away You were away for 8 h. Banked time: 0 min. Green-copper primeval essence: 44/44. Your sea is full. You can wake up and keep any time left in the bank.",
+          "before": {
+            "minute": 14919,
+            "sleeping": true,
+            "essence": 14,
+            "bank": 480,
+            "stones": 6,
+            "wine": 0,
+            "roomPaid": 0,
+            "winePaid": 0,
+            "scene": "home"
+          },
+          "rested": {
+            "minute": 15399,
+            "sleeping": true,
+            "essence": 44,
+            "bank": 0,
+            "stones": 6,
+            "wine": 0,
+            "roomPaid": 0,
+            "winePaid": 0,
+            "scene": "home"
+          },
+          "facts": {
+            "minute": 15424,
+            "sleeping": false,
+            "essence": 44,
+            "bank": 0,
+            "stones": 2,
+            "wine": 1,
+            "roomPaid": 1,
+            "winePaid": 1,
+            "scene": "grove"
+          },
+          "innQuote": "Take a room at the inn 20 min · needs 2 × Primeval stone",
+          "wineQuote": "Buy green bamboo wine 5 min · needs 2 × Primeval stone",
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "fang-relaunch",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept time, reserve, bank, stock and one-time costs",
+          "facts": {
+            "minute": 15424,
+            "sleeping": false,
+            "essence": 44,
+            "bank": 0,
+            "stones": 2,
+            "wine": 1,
+            "roomPaid": 1,
+            "winePaid": 1,
+            "scene": "grove"
+          },
+          "clock": "Gu Yue · 22 March, year 1 23:04 春 Spring",
+          "clockSurface": "place header",
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "fang-transfer",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept time, reserve, bank, stock and one-time costs",
+          "facts": {
+            "minute": 15424,
+            "sleeping": false,
+            "essence": 44,
+            "bank": 0,
+            "stones": 2,
+            "wine": 1,
+            "roomPaid": 1,
+            "winePaid": 1,
+            "scene": "grove"
+          },
+          "clock": "Gu Yue · 22 March, year 1 23:04 春 Spring",
+          "clockSurface": "place header",
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "klein-return",
+      "setup": "File Import through the installed WebView",
+      "fixtureSha256": "33ffeb88edf991817c21576795a6cee8e3762a47ed398eb6a2e4b4aebb3d3f48",
+      "launches": [
+        {
+          "phase": "klein-lesson",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "started Old Neil’s chart lesson and saved mid-job",
+          "quote": "Learn chart divination from Old Neil · 45 min",
+          "facts": {
+            "minute": 80400,
+            "bank": 0,
+            "purse": 1078.5,
+            "lessonDue": 80445,
+            "lessonAt": null,
+            "chart": null,
+            "rentClosed": 7,
+            "rent": null,
+            "wagePaid": 0,
+            "payReceipt": null
+          },
+          "fileImported": true,
+          "errors": []
+        },
+        {
+          "phase": "klein-return",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "played eight Reports hours, settled the lesson and rent, then collected the week’s pay",
+          "digest": "While you were away · about 8 hours You were away for 8 h. Banked time: 0 min. Rent and dues paid: 12 soli 3 pence. You · 2 Mrs. Orianna has 1 pound 10 soli ready for you. Collect your pay under Work & merit in Tingen. (about 4 hours ago) You finished Old Neil's lesson. Old Neil taught you event charts: take the parties and the key times from the client, place them on paper, and read the drift of the matter from the finished chart. (about 7 hours ago) Around · 2 Captain Dunn's office is still waiting on your expense application for the week. (about 4 hours ago) Your landlady stops you on the stair: this week's rent is due. (about 4 hours ago) Mark as read",
+          "worked": {
+            "minute": 80880,
+            "bank": 0,
+            "purse": 931.5,
+            "lessonDue": null,
+            "lessonAt": 80445,
+            "chart": "understood",
+            "rentClosed": 8,
+            "rent": "Rent paid: 12 soli 3 pence for one week.",
+            "wagePaid": 0,
+            "payReceipt": null
+          },
+          "facts": {
+            "minute": 80880,
+            "bank": 0,
+            "purse": 1291.5,
+            "lessonDue": null,
+            "lessonAt": 80445,
+            "chart": "understood",
+            "rentClosed": 8,
+            "rent": "Rent paid: 12 soli 3 pence for one week.",
+            "wagePaid": 1,
+            "payReceipt": "Mrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed)."
+          },
+          "payQuote": "Draw the weekly pay 1 pound 10 soli for one week, 1 pound 10 soli kept against the advance",
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "klein-relaunch",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept the chart lesson, rent and one-time pay",
+          "facts": {
+            "minute": 80880,
+            "bank": 0,
+            "purse": 1291.5,
+            "lessonDue": null,
+            "lessonAt": 80445,
+            "chart": "understood",
+            "rentClosed": 8,
+            "rent": "Rent paid: 12 soli 3 pence for one week.",
+            "wagePaid": 1,
+            "payReceipt": "Mrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed)."
+          },
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "klein-transfer",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept the chart lesson, rent and one-time pay",
+          "facts": {
+            "minute": 80880,
+            "bank": 0,
+            "purse": 1291.5,
+            "lessonDue": null,
+            "lessonAt": 80445,
+            "chart": "understood",
+            "rentClosed": 8,
+            "rent": "Rent paid: 12 soli 3 pence for one week.",
+            "wagePaid": 1,
+            "payReceipt": "Mrs. Orianna paid you 1 pound 10 soli for week 1; she kept 1 pound 10 soli against the advance (10 pounds 10 soli still owed)."
+          },
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "harry-return",
+      "setup": "Empty installed WebView profile",
+      "fixtureSha256": null,
+      "launches": [
+        {
+          "phase": "harry-household",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "earned the Harry household checkpoint through all 56 actions and saved with eight hours left",
+          "facts": {
+            "minute": 45120,
+            "bank": 0,
+            "place": "book.hp.lead.homebound",
+            "patience": 382.7,
+            "routineDue": 45600,
+            "routineCompleted": 0,
+            "trainCompleted": 0,
+            "sortingCompleted": 0,
+            "house": null
+          },
+          "stages": 56,
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "harry-return",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "played eight household Reports hours, unlocked the term, took the train and completed Sorting",
+          "facts": {
+            "minute": 46111,
+            "bank": 0,
+            "place": "book.hp.lead.school_hall",
+            "patience": 481.8,
+            "routineDue": null,
+            "routineCompleted": 1,
+            "trainCompleted": 1,
+            "sortingCompleted": 1,
+            "house": "gryffindor"
+          },
+          "patienceXp": 48,
+          "locked": {
+            "minutesToTerm": 60,
+            "trainOffered": false
+          },
+          "trainQuote": "Take the train to Hogwarts · 8 h 8 h",
+          "sortingSteps": 5,
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "harry-relaunch",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept zero bank, the household routine, the train and Gryffindor placement",
+          "facts": {
+            "minute": 46111,
+            "bank": 0,
+            "place": "book.hp.lead.school_hall",
+            "patience": 481.8,
+            "routineDue": null,
+            "routineCompleted": 1,
+            "trainCompleted": 1,
+            "sortingCompleted": 1,
+            "house": "gryffindor"
+          },
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "harry-transfer",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "kept zero bank, the household routine, the train and Gryffindor placement",
+          "facts": {
+            "minute": 46111,
+            "bank": 0,
+            "place": "book.hp.lead.school_hall",
+            "patience": 481.8,
+            "routineDue": null,
+            "routineCompleted": 1,
+            "trainCompleted": 1,
+            "sortingCompleted": 1,
+            "house": "gryffindor"
+          },
+          "fileImported": true,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "tingen-clerk",
+      "setup": "Empty installed WebView profile",
+      "fixtureSha256": null,
+      "launches": [
+        {
+          "phase": "tingen-clerk",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "inherited the Tingen clerk and copied a case file for one merit",
+          "before": {
+            "minute": 0,
+            "money": 480,
+            "staleBread": 0,
+            "name": "Alfred Miller",
+            "entry": "crossing",
+            "lives": 1,
+            "merit": 0,
+            "caseFiles": 0
+          },
+          "facts": {
+            "minute": 30,
+            "money": 480,
+            "staleBread": 0,
+            "name": "Alfred Miller",
+            "entry": "crossing",
+            "lives": 1,
+            "merit": 1,
+            "caseFiles": 1
+          },
+          "minutes": 30,
+          "terms": "Lord of the Mysteries · inherit a Tingen clerk’s life Starting life Arrival Tingen, 1349. You wake in the body of a clerk who died during the night. Body An adult human, healthy enough to work. Memories Your own memories stay with you. The clerk’s come in fragments: faces, the office routine and the way home. Name and papers The post is in Alfred Miller’s name. You report as him, with no papers in your bag. Language The clerk’s Loenese is familiar. Money and belongings You have the clerk’s purse of 2 pounds. System You begin without one. Who notices Colleagues see a clerk who seems a little changed. Former life There is no return to a former life from this start. First duty Report to Warden Hale for your supervised probation. You can copy case files or take a watch.",
+          "workQuote": "Copy a closed case file into the church… · 30 min · earns 1 meritPractises your copying hand. Each completed 30 min assignment earns 1 merit. Issuer Warden Hale. Risk: None beyond a cramped hand.",
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "tingen-clerk-relaunch",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "resumed the saved life with its first job settled",
+          "facts": {
+            "minute": 30,
+            "money": 480,
+            "staleBread": 0,
+            "name": "Alfred Miller",
+            "entry": "crossing",
+            "lives": 1,
+            "merit": 1,
+            "caseFiles": 1
+          },
+          "fileImported": false,
+          "errors": []
+        }
+      ]
+    },
+    {
+      "route": "gu-keeper",
+      "setup": "Empty installed WebView profile",
+      "fixtureSha256": null,
+      "launches": [
+        {
+          "phase": "gu-keeper",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "began as a Gu keeper and finished house chores for one stone",
+          "before": {
+            "minute": 0,
+            "money": 0,
+            "staleBread": 0,
+            "start": "book.ri.keeper.start",
+            "stones": 3,
+            "chores": false
+          },
+          "facts": {
+            "minute": 120,
+            "money": 0,
+            "staleBread": 0,
+            "start": "book.ri.keeper.start",
+            "stones": 4,
+            "chores": true
+          },
+          "minutes": 120,
+          "terms": "Reverend Insanity · local Gu keeper Starting life Life You grew up in the clan. You are an adult in your first year as a Gu keeper. Home Your clan sponsors you and expects you at the Gu house. You know its language and customs. Means You have 3 primeval stones, an opened Rank-one aperture and food for a Moonlight Gu. The clan pays a weekly stipend. Gu house Take in the Moonlight Gu and feed it, or earn another stone doing chores for the steward. Former life This life starts here. You come with your local memories and no system.",
+          "workQuote": "Do clan Gu house chores · 120 min, 1 stone2 hRepeat ×3 Details",
+          "fileImported": false,
+          "errors": []
+        },
+        {
+          "phase": "gu-keeper-relaunch",
+          "exitCode": 0,
+          "assetMisses": [],
+          "route": "resumed the saved life with its first job settled",
+          "facts": {
+            "minute": 120,
+            "money": 0,
+            "staleBread": 0,
+            "start": "book.ri.keeper.start",
+            "stones": 4,
+            "chores": true
+          },
+          "fileImported": false,
+          "errors": []
+        }
+      ]
+    }
+  ]
+}
