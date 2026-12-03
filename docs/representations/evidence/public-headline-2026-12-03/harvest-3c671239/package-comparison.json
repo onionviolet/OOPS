@@ -1,0 +1,31 @@
+{
+  "previousCandidate": "36915be7287cdde40fc0d81cec8403536c71a570",
+  "candidate": "3c671239c1b9eec2b37045ad4f3f129664532de3",
+  "tree": "0ea1c2369e50113fcf70e1b10919a6d32196fb6c",
+  "snapshot": "v0.6-4024a924d843",
+  "regularFiles": 102,
+  "previousFiles": 102,
+  "addedFiles": [],
+  "removedFiles": [],
+  "changedFiles": {
+    "dist/bundle.js": {
+      "previous": "d6e137e4d67b9388bf917bff0bc0607e2b87f14d383efba69af6e5a959a0d62c",
+      "current": "b9cfb77efab84223ba683020c863416b72b5952d0ee2ec30fe1c4055ef6332b8"
+    },
+    "dist/bundle.js.map": {
+      "previous": "b7e7a413911f91ff3916f94f1b403f0b4c68b4b4c11ad8059ee38ef7bd602c2b",
+      "current": "5b2a91722b0270c494c136aaca12329faf36f5db75895ff1e828d2e63665ffe9"
+    },
+    "index.html": {
+      "previous": "427131141d1d884a0e911782d4733c69606ac1ccd89ff4ff948dbea21f2e3210",
+      "current": "e1d3d496ee27a1a75e4dfe5354ab1b36e2df4e65116db426a27d689514cd9a0c"
+    },
+    "styles/action_legibility.css": {
+      "previous": "c7969c441ea9b824a3a2843a3d8a071638eff37ecfa960e33a950ef84e14ccc5",
+      "current": "f63475c0a5b4a047d71c17a6c3e1f1f8ec4543d83138ace6f86885a0eadb0b5f"
+    }
+  },
+  "bundleSha256": "b9cfb77efab84223ba683020c863416b72b5952d0ee2ec30fe1c4055ef6332b8",
+  "stylesheetSha256": "f63475c0a5b4a047d71c17a6c3e1f1f8ec4543d83138ace6f86885a0eadb0b5f",
+  "stylesheetMatchesSource": true
+}
