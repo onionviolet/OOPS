@@ -1,0 +1,62 @@
+{
+  "bundleSha256": "b1d7bd582adb05a44fe6c08d209b42ac05d3ed02b27fb0be3bbb9a3f061591c6",
+  "pack": "book.sss.revival",
+  "source": [
+    "https://lite.wuxiaworld.com/novel/sss-class-revival-hunter/sss-chapter-3",
+    "https://lite.wuxiaworld.com/novel/sss-class-revival-hunter/sss-chapter-4",
+    "https://lite.wuxiaworld.com/novel/sss-class-revival-hunter/sss-chapter-16",
+    "https://lite.wuxiaworld.com/novel/sss-class-revival-hunter/sss-chapter-17"
+  ],
+  "locations": [
+    "book.sss.revival.alley",
+    "book.sss.revival.studio",
+    "book.sss.revival.mansion",
+    "book.sss.revival.hotel",
+    "book.sss.revival.mansion"
+  ],
+  "life": [
+    "alive",
+    "alive",
+    "incapacitated",
+    "alive",
+    "alive"
+  ],
+  "localMinuteBeforeDeath": [
+    0,
+    1440,
+    0,
+    1440
+  ],
+  "comment": [
+    true,
+    false
+  ],
+  "copiedFrom": [
+    "book.sss.revival.yoo_soo_ha",
+    "book.sss.revival.hellfire_maiden"
+  ],
+  "penaltyPending": [
+    0,
+    1,
+    0
+  ],
+  "protectedReturns": 1,
+  "roundtrips": [
+    "Class F studio",
+    "Class E penalty before arrival",
+    "Class E hotel"
+  ],
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "px": 14
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "px": 21
+    }
+  ],
+  "pageErrors": []
+}

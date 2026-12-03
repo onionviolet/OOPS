@@ -486,9 +486,11 @@ export function withdrawSimulationEncounter(state, context, expectedSequence = s
     delete out.state.simulation.sessions[context.actorId]; out.state.sequence++; return out;
 }
 
-function occur(out, registry, d, check, roll) {
+function occur(out, registry, d, check, roll, nativeContext = {}) {
     const state = out.state, s = state.simulation, actorId = check.actorId || d.actorId || "player", targetId = check.targetId || d.targetId || null;
-    const id = `occurrence:${++state.sequence}`, context = {actorId, targetId};
+    const id = `occurrence:${++state.sequence}`, context = {actorId, targetId,
+        structuredNative: nativeContext.structuredNative, nativeAlive: nativeContext.nativeAlive};
+    // A scheduled event may restore someone to a native location only through the live location adapter.
     const event = {id, definitionId: d.id, revision: d.revision, actorId, targetId, mode: d.mode, at: state.clock,
         expiresAt: d.lifetime ? state.clock + d.lifetime : null, status: d.mode === "ambient" ? "resolved" : "open", roll,
         label: d.label, responses: copy(d.responses || []), onExpire: copy(d.onExpire || []), discoveredBy: [], cause: check.cause || id};
@@ -728,7 +730,7 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
             assert(chance >= 0 && chance <= 1, "Event chance must be within zero and one.");
             const roll = draw(c), guaranteed = d.guaranteeAfter != null && (c.misses || 0) + 1 >= d.guaranteeAfter;
             c.attempts = (c.attempts || 0) + 1;
-            if(guaranteed || roll < chance) {occur(out, registry, d, c, roll); c.occurrences = (c.occurrences || 0) + 1; c.misses = 0;}
+            if(guaranteed || roll < chance) {occur(out, registry, d, c, roll, contexts.player); c.occurrences = (c.occurrences || 0) + 1; c.misses = 0;}
             else c.misses = (c.misses || 0) + 1;
         }
         if(d.maxOccurrences != null && (c.occurrences || 0) >= d.maxOccurrences) delete s.checks[id]; work++;

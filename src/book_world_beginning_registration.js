@@ -128,6 +128,7 @@ import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrow
 import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regressor_method.js';
 import {wanderingInnDoor} from './world_packs/book_wandering_inn_door.js';
 import {wishSteak} from './world_packs/book_wish_steak.js';
+import {revivalHunter} from './world_packs/book_revival_hunter.js';
 
 export function bookPassageClockRequest(state,record) {
     return hpSummerClockRequest(state,record) ?? hpSchoolPassageClockRequest(state,record) ?? hpDuelPassageClockRequest(state,record) ??
@@ -190,6 +191,10 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId:wish.id,label:wish.title,
         arrival:'Meet Benny at the park just after discovering Minor Wish.',
         means:'One small wish, and a friend willing to trade his game experience for dinner.'});
+    const revival = await register(revivalHunter);
+    choices.register({packId:revival.id,label:revival.title,
+        arrival:'Begin as Kim Gong-Ja in his studio in the Tower’s first-floor city.',
+        means:'A Class F hunter with one new ability and a live interview on an old television.'});
     const inn = await register(wanderingInnDoor);
     choices.register({packId:inn.id,label:'The Wandering Inn · Erin Solstice',
         arrival:'Try the door between the inn outside Liscor and Octavia’s shop in Celum before supper.',
