@@ -342,5 +342,127 @@
       "earnedWage": null
     }
   ],
-  "paidRentWage": []
+  "paidRentWage": [
+    {
+      "segment": "KJ3BF",
+      "source": "official English v1 ch146 P001\u2013ch151 P059",
+      "entrySha256": "488240ecaeacc994ac9141cc8f8a356b072bb37f47c09bcbff2683379558f6fb",
+      "terminalSha256": "456eedb32c10a4618475bbe745a95fe097ae3ad018a6d2a1541deb2af30d7584",
+      "reviewSha256": "e825f5a4ca7e9bed0fc2788e221274a3cf2005e1c829fb9ca84935b9d22c59ad",
+      "terminalClock": 93573,
+      "steps": [
+        {
+          "id": "book.lotm.kj3bf.hear-hunger",
+          "clock": 81568
+        },
+        {
+          "id": "book.lotm.kj3bf.accept-search",
+          "clock": 81571
+        },
+        {
+          "id": "book.lotm.kj3bf.close-gathering",
+          "clock": 81573
+        },
+        {
+          "id": "book.lotm.kj3bf.go-to-henry",
+          "clock": 81598
+        },
+        {
+          "id": "book.lotm.kj3bf.collect-report",
+          "clock": 91688
+        },
+        {
+          "id": "book.lotm.kj3bf.read-report",
+          "clock": 91738
+        },
+        {
+          "id": "book.lotm.kj3bf.visit-fifteen",
+          "clock": 91858
+        },
+        {
+          "id": "book.lotm.kj3bf.dinner-and-evening",
+          "clock": 92100
+        },
+        {
+          "id": "book.lotm.kj3bf.daly-visit",
+          "clock": 92133
+        },
+        {
+          "id": "book.lotm.kj3bf.daly-parting-and-sleep",
+          "clock": 92643
+        },
+        {
+          "id": "book.lotm.kj3bf.reach-blackthorn",
+          "clock": 92647
+        },
+        {
+          "id": "book.lotm.kj3bf.tell-dunn",
+          "clock": 92662
+        },
+        {
+          "id": "book.lotm.kj3bf.check-neil",
+          "clock": 92687
+        },
+        {
+          "id": "book.lotm.kj3bf.train-through-day",
+          "clock": 93102
+        },
+        {
+          "id": "book.lotm.kj3bf.visit-ten",
+          "clock": 93192
+        },
+        {
+          "id": "book.lotm.kj3bf.tell-azik",
+          "clock": 93207
+        },
+        {
+          "id": "book.lotm.kj3bf.ride-to-lamud",
+          "clock": 93370
+        },
+        {
+          "id": "book.lotm.kj3bf.walk-to-castle",
+          "clock": 93385
+        },
+        {
+          "id": "book.lotm.kj3bf.enter-castle",
+          "clock": 93393
+        },
+        {
+          "id": "book.lotm.kj3bf.coffin-and-blood",
+          "clock": 93411
+        },
+        {
+          "id": "book.lotm.kj3bf.walk-back-and-ask",
+          "clock": 93436
+        },
+        {
+          "id": "book.lotm.kj3bf.ride-home",
+          "clock": 93520
+        },
+        {
+          "id": "book.lotm.kj3bf.benson-and-seal",
+          "clock": 93573
+        }
+      ],
+      "next": "book.lotm.kj3bg.draft-fool-wording",
+      "waits": [],
+      "saveReload": true,
+      "literalFileTransfer": true,
+      "pageErrors": 0,
+      "origin": null,
+      "rent": null,
+      "earnedWage": {
+        "sha256": "26d5ca591bfa8a096a62d37ae78f55a64fea992bd93f3d22bc3a27201b6af78b",
+        "sourceSha": "debe9929ed29c0dba6f92e170810b25b389f8658af054f3f1dd1c06c701fe3c9",
+        "bundleSha": "f6b355b05a2390dc027c43ceaf50d2e1e3be53164a9af04f40ca3d3954aad12d",
+        "clock": 91678,
+        "wagePence": 360,
+        "advanceWithheldPence": 360,
+        "earnedFrom": {
+          "id": "book.lotm.kj3bf.go-to-henry",
+          "clock": 81598
+        }
+      }
+    }
+  ]
 }
