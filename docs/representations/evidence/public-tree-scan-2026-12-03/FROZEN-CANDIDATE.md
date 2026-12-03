@@ -23,3 +23,5 @@ A later run at `253106dc87c41b3696c39a4c369a8b7db2bbb4c0` compared 359 changed t
 ## December 3 release candidate
 
 At `36915be7287cdde40fc0d81cec8403536c71a570`, the scanner compared 414 changed normalized text units since `59adf03a9` with 158,318 member streams from 1,597 held EPUBs. It found zero exact matches of 20 or more consecutive tokens. The earlier full-tree baseline and the exclusions above still apply. The local result is `.local/public-tree-scan/freeze-36915be72/result.json`, SHA-256 `49d5133f881f72897ee6667950a7fafeca1433c75b56bd4db6c817cc8ac0fc16`.
+
+After the harvest appraisal UI correction, the comparison at `3c671239c1b9eec2b37045ad4f3f129664532de3` covered 421 changed normalized units against 158,318 member streams from the same 1,597 EPUBs. It found zero matches at the 20-token cutoff. Local result `.local/public-tree-scan/final-3c671239c/result.json`, SHA-256 `40149c278734ecea5907bc40a28b051e3711acc66b3a1b349dac3bcad9fef123`.
