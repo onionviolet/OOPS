@@ -9,8 +9,15 @@ function check(condition, message) {
 
 // MR44 (RWT22): a claim keeps the same individual. `recipe.claim` lets a wild Gu of the recipe's own kind and rank be refined in place:
 // the specimen keeps its id, traits and provenance and changes only its holder's control (`wild` ends, an imprint is set, RWT34).
-const advances = (specimen, recipe) => specimen.rank < recipe.rank || recipe.claim === true && specimen.wild === true &&
-    specimen.kind === recipe.kind && specimen.rank === recipe.rank;
+function canRefinePrecursor(specimen, recipe, refiner) {
+    const sameKindAndRank = specimen.kind === recipe.kind && specimen.rank === recipe.rank;
+    if (recipe.claim === 'marked') {
+        // RWT34. This mortal claim cannot unset an Immortal or vital bond.
+        return sameKindAndRank && !specimen.wild && !specimen.uniqueKey && !specimen.vitalMaster &&
+            stableId(specimen.imprint?.by) && specimen.imprint.by !== refiner;
+    }
+    return specimen.rank < recipe.rank || recipe.claim === true && specimen.wild === true && sameKindAndRank;
+}
 const FAILURES = ['destroy', 'injure', 'wary'];
 
 export function beginGuRefinement(state, {id, refiner, recipe, precursor, ingredients = {}, productId = id, at}) {
@@ -21,6 +28,8 @@ export function beginGuRefinement(state, {id, refiner, recipe, precursor, ingred
         (recipe.uniqueKey === undefined || stableId(recipe.uniqueKey)) &&
         Array.isArray(recipe.stages) && recipe.stages.length > 0, 'Invalid refinement procedure.');
     const roles = recipe.ingredients ?? {};
+    check(recipe.claim !== 'marked' || recipe.precursorKind === recipe.kind && !recipe.uniqueKey && Object.keys(roles).length === 0,
+        'A marked claim needs its exact mortal Gu and cannot use fusion ingredients.');
     check(recipe.vitalSuccessorRole === undefined || precursor === undefined && Object.hasOwn(roles, recipe.vitalSuccessorRole),
         'A vital successor needs a bound fusion ingredient.');
     check(Object.keys(ingredients).length === Object.keys(roles).length, 'Choose every refinement ingredient.');
@@ -35,7 +44,7 @@ export function beginGuRefinement(state, {id, refiner, recipe, precursor, ingred
     if (recipe.precursorKind !== undefined) {
         const specimen = state.gu.find(gu => gu.id === precursor);
         check(specimen?.alive && specimen.holder === refiner && specimen.kind === recipe.precursorKind &&
-            advances(specimen, recipe), 'The refinement needs its living precursor in your custody.');
+            canRefinePrecursor(specimen, recipe, refiner), 'The refinement needs its living precursor in your custody.');
         check(!specimen.uniqueKey || recipe.uniqueKey, 'Advancement needs the resulting Immortal identity.');
         check(!specimen.uniqueKey || specimen.kind !== recipe.kind || recipe.uniqueKey === specimen.uniqueKey,
             'Advancing the same Immortal Gu kind must preserve its unique identity.');
@@ -79,7 +88,7 @@ export function stepGuRefinement(state, id, {controlFailed = false, isLivingMast
     const {recipe} = job;
     const specimen = job.precursor === undefined ? null : next.gu.find(gu => gu.id === job.precursor);
     if (job.precursor !== undefined && (!specimen?.alive || specimen.holder !== job.refiner ||
-        specimen.kind !== recipe.precursorKind || !advances(specimen, recipe))) {
+        specimen.kind !== recipe.precursorKind || !canRefinePrecursor(specimen, recipe, job.refiner))) {
         finishUnsuccessful(next, job, 'precursor-unavailable');
         return next;
     }
@@ -113,6 +122,7 @@ export function stepGuRefinement(state, id, {controlFailed = false, isLivingMast
         // Same individual: only holder-side facts change. The find stays in its provenance; the claim is added to it.
         delete specimen.wild;
         delete specimen.wary;
+        if (recipe.claim === 'marked') delete specimen.hostility;
         specimen.provenance = {...specimen.provenance, claim: {recipe: recipe.id, revision: recipe.revision}};
         specimen.imprint = {by: job.refiner, strength: recipe.imprintStrength ?? 1, at: job.at ?? 0};
     } else if (specimen) {

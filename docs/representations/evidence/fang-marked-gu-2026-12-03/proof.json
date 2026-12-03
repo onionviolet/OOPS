@@ -1,0 +1,466 @@
+{
+  "route": "Literal import of the earned first-night save, draw a stone, walk the standard vital-Gu and academy-assessment actions, choose the marked Gu lesson, take the loan, collect the Moonblade prize and wait for the lesson, attempt ordinary refinement, quiet with the Cicada, use the exact Gu.",
+  "earnedSha256": "ea22d85a40cec94cb79b88b66e7fe0752a99608676aef845a13d87d5952d5db5",
+  "bundleSha256": "232780c4ade9f47aa44d44fdc507ad9ef4e3c7525b39ff1bb2946949feb38c4d",
+  "specimen": "book.ri.lead.marked_gu.chipped_light",
+  "sizes": [
+    "1920×1080 at 14px",
+    "1536×864 at 14px and 21px"
+  ],
+  "held": {
+    "clock": 18527,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 0,
+    "stone": 9,
+    "count": 1,
+    "reserve": 2,
+    "assessment": 1,
+    "imprint": "book.ri.lead.academy_elder",
+    "imprintAt": 18527,
+    "hostility": 7,
+    "wary": 0,
+    "loan": {
+      "owner": "book.ri.lead.academy_elder",
+      "holder": "player",
+      "key": "{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+      "count": 1,
+      "at": 18527,
+      "cause": "simulation:26"
+    },
+    "result": "You hold the chipped Little Light Gu on loan. It answers to the elder’s imprint. You can feel the Gu’s own will fluttering beneath the old keeper’s hostility.",
+    "shelf": null,
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "cancelled": {
+    "clock": 32927,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 0,
+    "stone": 29,
+    "count": 1,
+    "reserve": 44,
+    "assessment": 1,
+    "imprint": "book.ri.lead.academy_elder",
+    "imprintAt": 18527,
+    "hostility": 7,
+    "wary": 0,
+    "loan": {
+      "owner": "book.ri.lead.academy_elder",
+      "holder": "player",
+      "key": "{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+      "count": 1,
+      "at": 18527,
+      "cause": "simulation:26"
+    },
+    "result": "You hold the chipped Little Light Gu on loan. It answers to the elder’s imprint. You can feel the Gu’s own will fluttering beneath the old keeper’s hostility.",
+    "shelf": null,
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "failed": {
+    "clock": 32937,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 0,
+    "stone": 29,
+    "count": 1,
+    "reserve": 32,
+    "assessment": 1,
+    "imprint": "book.ri.lead.academy_elder",
+    "imprintAt": 18527,
+    "hostility": 7,
+    "wary": 1,
+    "loan": {
+      "owner": "book.ri.lead.academy_elder",
+      "holder": "player",
+      "key": "{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+      "count": 1,
+      "at": 18527,
+      "cause": "simulation:26"
+    },
+    "result": "The Gu snapped its wings shut. Its own will resisted, the elder’s imprint still holds, and the former keeper’s hostility surged through it. You spent 12 parts. The same chipped Gu stays in your hand on loan. It will not give you light.",
+    "shelf": null,
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1,
+      "book.ri.lead.marked_gu.contest_mark": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "claimed": {
+    "clock": 32962,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 0,
+    "stone": 29,
+    "count": 1,
+    "reserve": 31,
+    "assessment": 1,
+    "imprint": "player",
+    "imprintAt": 32962,
+    "hostility": 0,
+    "wary": 0,
+    "loan": null,
+    "result": "The Cicada’s aura quieted the Gu. Your imprint holds now. The elder releases the loan as agreed. The same chipped Gu is yours and answers when you call for light. You spent 1 part.",
+    "shelf": null,
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1,
+      "book.ri.lead.marked_gu.contest_mark": 1,
+      "book.ri.lead.marked_gu.quiet_mark": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "used": {
+    "clock": 32962,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 0,
+    "stone": 31,
+    "count": 1,
+    "reserve": 30,
+    "assessment": 1,
+    "imprint": "player",
+    "imprintAt": 32962,
+    "hostility": 0,
+    "wary": 0,
+    "loan": null,
+    "result": "The Cicada’s aura quieted the Gu. Your imprint holds now. The elder releases the loan as agreed. The same chipped Gu is yours and answers when you call for light. You spent 1 part.",
+    "shelf": "The chipped wing flares on your command. You hold the light steady until the elder sorts the faded tally slips. He puts two primeval stones in your hand. The Gu settles back in your hand.",
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1,
+      "book.ri.lead.marked_gu.contest_mark": 1,
+      "book.ri.lead.marked_gu.quiet_mark": 1,
+      "book.ri.lead.marked_gu.light_shelf": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "returned": {
+    "clock": 32937,
+    "location": "book.ri.lead.academy",
+    "seed": 3275721402,
+    "elderHas": 1,
+    "stone": 29,
+    "count": 0,
+    "reserve": 32,
+    "assessment": 1,
+    "imprint": "book.ri.lead.academy_elder",
+    "imprintAt": 18527,
+    "hostility": 7,
+    "wary": 1,
+    "loan": null,
+    "result": "The elder takes the Gu with the chipped wing back. It still answers to his imprint.",
+    "shelf": null,
+    "commands": {
+      "book.ri.lead.marked_gu.take_on_loan": 1,
+      "book.ri.lead.marked_gu.contest_mark": 1,
+      "book.ri.lead.marked_gu.give_back_loan": 1
+    },
+    "pin": {
+      "id": "book.ri.lead.marked_gu",
+      "revision": 1,
+      "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+    },
+    "job": null
+  },
+  "marks": [
+    {
+      "name": "ordinary-pending",
+      "state": {
+        "clock": 32931,
+        "location": "book.ri.lead.academy",
+        "seed": 3275721402,
+        "elderHas": 0,
+        "stone": 29,
+        "count": 1,
+        "reserve": 32,
+        "assessment": 1,
+        "imprint": "book.ri.lead.academy_elder",
+        "imprintAt": 18527,
+        "hostility": 7,
+        "wary": 0,
+        "loan": {
+          "owner": "book.ri.lead.academy_elder",
+          "holder": "player",
+          "key": "{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+          "count": 1,
+          "at": 18527,
+          "cause": "simulation:26"
+        },
+        "result": "You hold the chipped Little Light Gu on loan. It answers to the elder’s imprint. You can feel the Gu’s own will fluttering beneath the old keeper’s hostility.",
+        "shelf": null,
+        "commands": {
+          "book.ri.lead.marked_gu.take_on_loan": 1
+        },
+        "pin": {
+          "id": "book.ri.lead.marked_gu",
+          "revision": 1,
+          "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+        },
+        "job": {
+          "id": "simulation:31",
+          "sequence": 31,
+          "commandId": "book.ri.lead.marked_gu.contest_mark",
+          "revision": 1,
+          "actorId": "player",
+          "targetId": null,
+          "due": 32937,
+          "effects": [
+            {
+              "type": "knowledge",
+              "actor": "player",
+              "key": "book.ri.lead.marked_gu.result",
+              "stage": "understood",
+              "value": "You finished the attempt."
+            },
+            {
+              "type": "guRefine",
+              "actor": "player",
+              "world": "book.ri.lead.world",
+              "operation": "contest_mark"
+            }
+          ],
+          "costs": [
+            {
+              "type": "energy",
+              "actor": "player",
+              "energyId": "book.ri.lead.primeval",
+              "operation": "use",
+              "output": 12,
+              "control": 1
+            }
+          ],
+          "cancellation": "refund",
+          "siteId": null,
+          "claim": null,
+          "label": "Refine the marked Gu by hand",
+          "roll": null,
+          "outcomeId": null,
+          "context": {
+            "actorId": "player",
+            "targetId": null,
+            "partyIds": []
+          },
+          "participants": [
+            "player"
+          ],
+          "reservationReturns": 1,
+          "completionSupport": {
+            "schema": 1,
+            "requires": {
+              "all": [
+                {
+                  "all": [
+                    {
+                      "all": [
+                        {
+                          "fact": "actor.life",
+                          "op": "eq",
+                          "value": "alive"
+                        },
+                        {
+                          "fact": "native.ready",
+                          "op": "eq",
+                          "value": true
+                        },
+                        {
+                          "fact": "native.alive",
+                          "op": "eq",
+                          "value": true
+                        },
+                        {
+                          "fact": "body.ownerId",
+                          "op": "eq",
+                          "value": "player"
+                        },
+                        {
+                          "fact": "body.controllerId",
+                          "op": "eq",
+                          "value": "player"
+                        },
+                        {
+                          "fact": "body.mobile",
+                          "op": "eq",
+                          "value": true
+                        },
+                        {
+                          "fact": "claim.book.ri.lead.academy_roll.held",
+                          "op": "eq",
+                          "value": true
+                        },
+                        {
+                          "fact": "claim.book.ri.lead.academy_roll.owner",
+                          "op": "eq",
+                          "value": "player"
+                        },
+                        {
+                          "fact": "faculty.book.ri.lead.aperture.active",
+                          "op": "eq",
+                          "value": true
+                        },
+                        {
+                          "fact": "actor.location",
+                          "op": "eq",
+                          "value": "book.ri.lead.academy"
+                        }
+                      ]
+                    },
+                    {
+                      "fact": "completed.book.ri.lead.vital.show_elder",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "fact": "structured.extension.book.ri.lead.marked_gu.admitted",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "all": [
+                    {
+                      "fact": "item.{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+                      "op": "eq",
+                      "value": 1,
+                      "reason": "Keep the chipped Little Light Gu in your hand."
+                    },
+                    {
+                      "fact": "custody.book.ri.lead.marked_gu.loan.holder",
+                      "op": "eq",
+                      "value": "player"
+                    },
+                    {
+                      "fact": "custody.book.ri.lead.marked_gu.loan.owner",
+                      "op": "eq",
+                      "value": "book.ri.lead.academy_elder"
+                    },
+                    {
+                      "fact": "actor.book.ri.lead.marked_gu.imprint",
+                      "op": "eq",
+                      "value": "book.ri.lead.academy_elder"
+                    }
+                  ]
+                }
+              ]
+            },
+            "coLocated": true,
+            "location": "book.ri.lead.academy",
+            "failure": "refund"
+          },
+          "audience": [
+            "player"
+          ]
+        }
+      },
+      "reload": true,
+      "literalImport": true,
+      "freshOrigin": true
+    },
+    {
+      "name": "ordinary-refused",
+      "state": {
+        "clock": 32937,
+        "location": "book.ri.lead.academy",
+        "seed": 3275721402,
+        "elderHas": 0,
+        "stone": 29,
+        "count": 1,
+        "reserve": 32,
+        "assessment": 1,
+        "imprint": "book.ri.lead.academy_elder",
+        "imprintAt": 18527,
+        "hostility": 7,
+        "wary": 1,
+        "loan": {
+          "owner": "book.ri.lead.academy_elder",
+          "holder": "player",
+          "key": "{\"id\":\"book.ri.lead.marked_gu.chipped_light\"}",
+          "count": 1,
+          "at": 18527,
+          "cause": "simulation:26"
+        },
+        "result": "The Gu snapped its wings shut. Its own will resisted, the elder’s imprint still holds, and the former keeper’s hostility surged through it. You spent 12 parts. The same chipped Gu stays in your hand on loan. It will not give you light.",
+        "shelf": null,
+        "commands": {
+          "book.ri.lead.marked_gu.take_on_loan": 1,
+          "book.ri.lead.marked_gu.contest_mark": 1
+        },
+        "pin": {
+          "id": "book.ri.lead.marked_gu",
+          "revision": 1,
+          "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+        },
+        "job": null
+      },
+      "reload": true,
+      "literalImport": true,
+      "freshOrigin": true
+    },
+    {
+      "name": "owned-and-used",
+      "state": {
+        "clock": 32962,
+        "location": "book.ri.lead.academy",
+        "seed": 3275721402,
+        "elderHas": 0,
+        "stone": 31,
+        "count": 1,
+        "reserve": 30,
+        "assessment": 1,
+        "imprint": "player",
+        "imprintAt": 32962,
+        "hostility": 0,
+        "wary": 0,
+        "loan": null,
+        "result": "The Cicada’s aura quieted the Gu. Your imprint holds now. The elder releases the loan as agreed. The same chipped Gu is yours and answers when you call for light. You spent 1 part.",
+        "shelf": "The chipped wing flares on your command. You hold the light steady until the elder sorts the faded tally slips. He puts two primeval stones in your hand. The Gu settles back in your hand.",
+        "commands": {
+          "book.ri.lead.marked_gu.take_on_loan": 1,
+          "book.ri.lead.marked_gu.contest_mark": 1,
+          "book.ri.lead.marked_gu.quiet_mark": 1,
+          "book.ri.lead.marked_gu.light_shelf": 1
+        },
+        "pin": {
+          "id": "book.ri.lead.marked_gu",
+          "revision": 1,
+          "contentHash": "sha256:a34bcc7a803d50dd634b8e60f39415fa5b852844b4a9dd0e4894aada9ec4b077"
+        },
+        "job": null
+      },
+      "reload": true,
+      "literalImport": true,
+      "freshOrigin": true
+    }
+  ],
+  "pageErrors": []
+}
