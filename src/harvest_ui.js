@@ -5,8 +5,9 @@ import {createMeterBar} from './meter_bar.js';
 import {definePanel} from './panel_kit.js';
 import {decorateActionComponents} from './ui_components.js';
 import {formatDuration} from './number_format.js';
+import {kitElement,kitVerb} from './ui/kit.js';
 export function createHarvestPanel({container,read,act,developer=false,readInspector}){
-    const panel=document.createElement('details');panel.id='harvest_panel';panel.style.cssText='padding:8px;border:1px solid #888;margin:6px 0;font-size:var(--shell-context-size,var(--ui-type-body));max-width:900px;';
+    const panel=document.createElement('details');panel.id='harvest_panel';
     panel.dataset.surfaceType='place-service';const title=document.createElement('summary');title.textContent='Carcass processing';panel.append(title);
     const body=document.createElement('div'),work=createWorkStatusView(),routineMeter=createMeterBar();panel.append(body);let signature='';decorateActionComponents(panel);
     // DRC12: name the first cause a disabled harvest control is waiting on.
@@ -48,15 +49,12 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
         if(s.last){const receipt=document.createElement('p');receipt.id='harvest_receipt';receipt.textContent=`Butchered ${s.last.species} (${s.last.choice}), ${formatDuration(Math.max(0,s.last.clock-s.last.specimen.born))} old: `+s.last.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}, ${o.completeness}, quality ${o.quality}%`).join('; ');body.append(receipt);}
         if (s.last?.appraisal) {
             const {quality, completeness} = s.last.appraisal;
-            const appraisal = document.createElement('p');
+            const appraisal = kitElement('p', '', `Dunstan: “Quality ${quality}%, ${completeness}. You may have got lucky with the animal. The hide is all I saw.”`);
             appraisal.dataset.harvestAppraisal = '';
-            appraisal.textContent = `Dunstan: “Quality ${quality}%, ${completeness}. You may have got lucky with the animal. The hide is all I saw.”`;
             body.append(appraisal);
         } else if (frame.traderCanSeePelt) {
-            const show = document.createElement('button');
+            const show = kitVerb({label: 'Ask Dunstan to appraise the last pelt', run: () => run({type: 'appraise-pelt'})});
             show.dataset.harvest = 'appraise-pelt';
-            show.textContent = 'Ask Dunstan to appraise the last pelt';
-            show.onclick = () => run({type: 'appraise-pelt'});
             body.append(show);
         }
         if(notice){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=notice;body.append(status);}

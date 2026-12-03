@@ -177,6 +177,15 @@
     background: var(--ui-fill) !important;
 }
 
+#harvest_panel {
+    box-sizing: border-box;
+    max-inline-size: min(100%, 64rem);
+    margin-block: var(--ui-space-2);
+    padding: var(--ui-space-2);
+    border: var(--ui-space-hairline) solid var(--workspace-border, var(--ui-hairline));
+    font-size: var(--shell-context-size, var(--ui-type-body));
+}
+
 /* UIC153: headings on the type tokens, not the browser's h2/h3 sizes. */
 .action-legibility h2 { font-size: var(--ui-type-title); }
 .action-legibility__card h3 { font-size: var(--ui-type-body); }
