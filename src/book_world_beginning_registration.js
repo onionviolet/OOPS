@@ -40,6 +40,7 @@ import {registerGuKeeperInsightMoth} from './world_packs/book_gu_keeper_insight_
 import {guCoordinationTrial} from './world_packs/book_gu_coordination.js';
 import {registerGuTributary} from './world_packs/book_gu_tributary.js';
 import {registerGuRebirth} from './world_packs/book_gu_rebirth.js';
+import {registerGuAnnexation} from './world_packs/book_gu_annexation.js';
 import {registerGuKeeperMoonblade} from './world_packs/book_gu_keeper_moonblade.js';
 import {registerGuKeeperMoonlightTrial} from './world_packs/book_gu_keeper_moonlight_trial.js';
 import {registerGuKeeperMoonlightProspect} from './world_packs/book_gu_keeper_moonlight_prospect.js';
@@ -254,6 +255,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
         means:'Eighteen Gu and three separate essence reserves. Coordinate the draw and test the merged form at the weighted gate.'});
     await registerGuTributary(register, choices);
     await registerGuRebirth(register, choices);
+    await registerGuAnnexation(register, choices);
     const guLead = await register(guLeadLife);
     await registerGuLeadSelection(register, guLead);
     await registerGuLeadRefinement(register, guLead);
