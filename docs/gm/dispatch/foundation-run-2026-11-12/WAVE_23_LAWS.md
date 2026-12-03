@@ -36,4 +36,6 @@ Coordination: the lotus-route-v1 Codex lane owns the new Gu keeper lotus files. 
 
 Finding: soul-state and mind-binding are limited by labels and slug splits, not by the engine. The next useful step for both is a labelling and slug-split pass (proposals in each lane REPORT.md), then rerun the dry runs.
 
-Next: played tie-in for divination (Klein's readings through `src/cast_divination_adapter.js`, per w23-divination/REPORT.md); spatial-storage law once the Gu keeper lotus lane lands.
+The December 3 Blackthorn event-chart replay exercised the divination law through Klein’s native reading. With a recorded departure time the chart yielded an uncertain signal and opened the existing fee or courtesy choice. Without the time the reading consumed the same Spirituality and returned unanswered. An actual revision-1 pending save resumed and paid once. The composed fixture supplies the Blackthorn prerequisites. [Played tie-in and compatibility receipt](../../../representations/evidence/klein-divination-law-2026-12-03/README.md).
+
+Spatial storage still needs a Keeper action whose result depends on where something is stored. The Lotus route has landed. Its essence yield alone does not establish a storage consumer.
