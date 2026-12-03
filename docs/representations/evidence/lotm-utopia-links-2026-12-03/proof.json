@@ -1,0 +1,37 @@
+{
+  "bundle": "935427f4dd42dc2889ce2c87a977bea7e16936e4f29c3a6ae792c325dee7eb26",
+  "entry": "Fresh Village → Capability runs → Lord of the Mysteries · A door to Utopia",
+  "controlledEntrance": {
+    "id": "washroom-door",
+    "graftedTo": "utopia-lobby",
+    "restoredTo": "mi9-quarters",
+    "witnessStayedIn": "utopia-lobby",
+    "courierArrivedIn": "mi9-quarters"
+  },
+  "lossOfSupport": {
+    "survivingSuppliers": [
+      "castle-worms"
+    ],
+    "bilesStillPresent": true,
+    "counterSignature": false,
+    "receiptRetainedBy": "wendel",
+    "learnedFrom": "biles"
+  },
+  "persisted": "Save, reload, Export and literal file Import with the graft and intake working and after loss of support and restoration",
+  "mainLifeUnchanged": true,
+  "layouts": [
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 14,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "font": 21,
+      "horizontalOverflow": false
+    }
+  ],
+  "pageErrors": []
+}
