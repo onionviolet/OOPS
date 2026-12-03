@@ -122,6 +122,7 @@ import {registerGuLeadInvestigator} from './world_packs/book_gu_lead_investigato
 import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
 import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
+import {regressorPriorLife,regressorReturnedLife} from './world_packs/book_regressor_method.js';
 
 export function bookPassageClockRequest(state,record) {
     return hpSummerClockRequest(state,record) ?? hpSchoolPassageClockRequest(state,record) ?? hpDuelPassageClockRequest(state,record) ??
@@ -195,6 +196,14 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     choices.register({packId: suLead.id, label: 'Reincarnation Paradise · Su Xiao',
         arrival: 'You are injured in a dark recruitment space. Accept the contract or face death. Treatment, awakening and a trial await you.',
         means: 'Your injured body and your memories. Your family knife is missing. You have no coins or sword.'});
+    const olderPractice = await register(regressorPriorLife);
+    choices.register({packId:olderPractice.id,label:olderPractice.title,
+        arrival:'An optional practice court before the second return. Compare the same method in the separate returned forest beginning.',
+        means:'A branch, steady breathing and 2 internal Qi. Complete one full form.'});
+    const returnedPractice = await register(regressorReturnedLife);
+    choices.register({packId:returnedPractice.id,label:returnedPractice.title,
+        arrival:'An optional forest beginning after the second return, with the earlier method remembered.',
+        means:'An unpracticed body, no branch and no internal Qi. Rehearse gently and find what this body needs.'});
     const d = await register(shadowSlaveApprentice);
     choices.register({packId: d.id, label: 'Shadow Slave · divergent Memory apprentice',
         arrival: 'Begin a divergent Woken artisan life with rare acquired weave sight and replication training.',

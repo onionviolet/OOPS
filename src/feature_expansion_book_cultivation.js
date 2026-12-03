@@ -480,6 +480,7 @@ export const cultivationBookProfiles = freeze({
         },
         evidence: [
             evidence('RT-Q01', 'regressors-tale/workers/0001-0006/NOTES.md', 'ord1, OEBPS/chapter0.html p119–146; ord6,OEBPS/chapter5.html p375–402', 'E/N, narrow early returned state', 'Memory/youthful arrival returns are shown; no early complete inventory, universal observer carry or transferable regression follows.'),
+            evidence('RT-NC16-NC29', 'regressors-tale/BRIEF.md', 'OEBPS/chapter5.html p145,p375–402; chapter6.html p3–12,p126–138; chapter7.html p68–90', 'E/N, repeated form and renewed means', 'The second return preserves the paired forms and method. Seo notices reduced control, then uses a fresh body, branch and local root to run the method again.'),
             evidence('RT-Q07', 'regressors-tale/workers/0001-0006/NOTES.md', 'ord5,OEBPS/chapter4.html p36–80,p88–170; ord6,OEBPS/chapter5.html p7–74', 'E/N, paid means and individual talent', 'Herbs fund clothes, residence and paid sect access; Kim’s unusual pace is not an ordinary learner rate.'),
             evidence('RT-Q09', 'regressors-tale/workers/0001-0006/NOTES.md', 'ord5,OEBPS/chapter4.html p116–170; ord6,OEBPS/chapter5.html p136–178,p241–250', 'E/W/N, local institutional distinction', 'Donation grants outer-disciple admission with selected technique access; actual institution rights differ from martial rank.'),
             evidence('RT-Cheonji-ord5', 'regressors-tale/POWERS.md', 'ord5,OEBPS/chapter4.html p103–115', 'N/W/T, individually compared sensing', 'Method teaching, reported lower-abdominal Qi sensing and accumulated reserve differ;3/8/13months are individual comparisons.'),
@@ -563,7 +564,7 @@ export const cultivationBookProfiles = freeze({
         ],
         rules: [
             recognition(['rt.seokyung.ord0005', 'rt.bright_cold.ord0298', 'rt.ham_relay.ord0373'], ['RT-Q09', 'RT-0367-0374-C01', 'RT-0295-0302-C01']),
-            rule('remembered-method-execution', ['rt.seokyung.ord0005', 'rt.bright_cold.ord0298'], ['RT-treatise-ord6', 'RT-Cheonji-ord5'], [
+            rule('remembered-method-execution', ['rt.seokyung.ord0005', 'rt.bright_cold.ord0298'], ['RT-treatise-ord6', 'RT-Cheonji-ord5', 'RT-NC16-NC29'], [
                 yes('actual.method.instructionsKnown', 'Instructions/remembered text must actually be available.'),
                 yes('actual.method.understood', 'Memorization alone is not comprehension.'),
                 yes('actual.method.executionLearned', 'The present actor needs practiced control.'),
