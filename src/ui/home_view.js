@@ -33,7 +33,7 @@ export function renderHomeView(node, model, {onSelect = null, onOpenHomes = null
 
     const head = model.header;
     node.append(el('h3', 'home-view-name', head.name),
-        el('p', 'home-view-glance', `${head.tenure} · ${head.comfort?.label ? `comfort: ${head.comfort.label.toLowerCase()}` : 'comfort not assessed'} · ${head.where}${head.usable ? '' : ' Services are unavailable to this body right now.'}`, {'data-home-glance': ''}));
+        el('p', 'home-view-glance', [head.tenure, head.comfort?.label ? `comfort: ${head.comfort.label.toLowerCase()}` : '', `${head.where}${head.usable ? '' : ' Services are unavailable to this body right now.'}`.trim()].filter(Boolean).join(' · '), {'data-home-glance': ''}));
 
     if (model.next.length) {
         const list = el('ul', 'home-view-next', undefined, {'aria-label': 'What to do next'});
