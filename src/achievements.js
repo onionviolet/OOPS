@@ -43,7 +43,7 @@ const announced = new WeakMap();
 export function unlockEarned(storage, facts, at = Date.now(), catalog = achievement_catalog) {
     const profile = readProfile(storage), earned = [], told = announced.get(storage) || new Set();
     for (const a of catalog) if (!profile.unlocked[a.id] && !told.has(a.id) && a.test(facts)) { profile.unlocked[a.id] = {at}; earned.push(a.id); told.add(a.id); }
-    if (earned.length) { announced.set(storage, told); writeProfile(storage, profile); }
+    if (earned.length) { if (storage && typeof storage === "object") announced.set(storage, told); writeProfile(storage, profile); }
     return earned;
 }
 
