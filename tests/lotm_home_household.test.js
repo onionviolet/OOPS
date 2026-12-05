@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const {lotmHomeView} = await import('../src/lotm_home_household.js');
+const {lotmHomeView, shutReasonLines} = await import('../src/lotm_home_household.js');
+test('shut acts that share one reason read as one line with a count, a different reason stays', () => {
+    const shut = reason => ({eligible: false, reason});
+    assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: not enough pence')]), ['Not enough pence for 3 of these.']);
+    assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: work at the flat.'), {eligible: true, reason: ''}]), ['Not enough pence for 2 of these.', 'Work at the flat.']);
+    assert.deepEqual(shutReasonLines([shut('Home: not enough pence')]), ['Not enough pence']);
+    assert.deepEqual(shutReasonLines(undefined), []);
+});
 
 const pack = {
     leadLife: {profile: {start: 'fx.place.flat'}},
