@@ -4,13 +4,14 @@
 
 ## Resume block
 
-**State at Dec 5, afternoon.** origin/master is `73f821e10`, and local master equals it. The private cast pack is mounted at `cast-reviewed-kj3bn-b58deb98749006d4` (backup `cast.json.2026-12-05-pre-kj3bn.bak`), carrying KJ3BM with the whistle as an item. Clean push-gate worktree: `.worktrees/push-gate`. Kept agent worktrees with uncommitted files from earlier lanes, not this run's merges: `agent-a22c9532961b0932f` and `agent-ae6ad0e2472fc7599` (both at `4b9749b35`). Locked by the harness: `agent-a0d0552ccdce07a0c` (merged find bar) and `agent-a793af82c565b78a3` (merged B-Clown).
+**State at Dec 5, midday.** origin/master is `991bf721f`; local master adds the Done here fold (`7ecd50539`, dist `a6db0ba37`) and its record `b279dfc9f`, gate running. The private cast pack is mounted at `cast-reviewed-errata2-1cc7e3a6e9452ac4` (backup `cast.json.2026-12-05-pre-errata2.bak`): KJ3BJ to KJ3BO with player text cleaned, place acts named once, Tolle spelled as in the editions. Newest replay start: `kj3bo-maynard-scene-2026-12-05/run4-errata2/completed-checkpoint.json` (private). Klein episodes stop at ch172 P054 until Q1 and a spirituality recovery owner. Clean push-gate worktree: `.worktrees/push-gate`. Kept agent worktrees with uncommitted files from earlier lanes, not this run's merges: `agent-a22c9532961b0932f` and `agent-ae6ad0e2472fc7599` (both at `4b9749b35`). Locked by the harness: `agent-a0d0552ccdce07a0c` (merged find bar) and `agent-a793af82c565b78a3` (merged B-Clown).
 
 **Waiting on Weibao.**
 - Q1: should the Maynard zombie be a playable fight now (needs an act-launched encounter seam and the Clown agility row) or a text-told scene? Only the beats from ch172 P073 on wait for this.
 - Q2: the day-order anchor. Two explicit weekdays say the advance was Friday; ch172 P013 and 171.50 put it on Saturday ([day order](../research/LOTM_KJ3B_DAY_ORDER_2026-12-05.md)).
 - The wage step from 3 to 6 pounds between ch9 and ch171, which no episode authors.
 - UR142's dial: one world-voiced label for undiscovered Journal tabs in book lives, instead of two "???????" tabs.
+- Tolle and Inspector Tolle are two person records (`cast-2d6d…`, 29 references; `cast-dbac…`, 1 reference) for one man. Merge the ids (touches the people table in saves) or leave them apart?
 - O4 in the [Knows options note](../audits/JOURNAL_KNOWS_LONG_LIST_2026-12-05.md): pins and a since-last-look cursor would add saved state.
 
 **Upstream check, Dec 5 afternoon.** `upstream/master` (last commit Jun 23, `e3356432a`) has nothing beyond master since U2.
