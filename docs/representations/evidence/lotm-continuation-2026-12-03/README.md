@@ -46,8 +46,21 @@ Each route played the 33 BH actions through the same doorbell action at official
 | Pay a week late, retaining the historical story dates | 91287 | 69.5 pence | One late cycle, one missed cycle, no wages drawn |
 | Pay rent in full, then earn the first weekly wage | 98211 | 135.5 pence | No late or missed cycles, one week’s wages drawn |
 
-## BI status
+## BI doorway encounter and immediate search
 
-BI is a source-qualified proposal. AS-F6 calls for qualifying the scene after ch163 P082 before commissioning a new episode. AS-R1 places playable BH recovery before commissioning that successor. The mounted cast has no BI actions. The standing first-major-arc target remains ch213. [Campaign owner’s review stop](../../../gm/dispatch/refinement-audits-2026-10-31/LOTM_KLEIN_FULL_JOURNEY_PLAN.md#recommended-next-playable-stop-and-advancement-criteria).
+The December 4 continuation starts from either of the two earned BH saves above. It covers official English v1 ch164 P001–P067 and ch165 P001–P021. Eight local actions use the existing Tingen place-act sequence. The first task opens at Old Neil’s house. From the Tingen panel, follow the current task, using **Open your Spirit Vision** under **Powers** when the doorway asks for it. The search takes the chapter’s stated half hour. Seven one-minute interactions are authored pacing.
 
-The local replay adapters, progress receipts and raw checkpoints stay in the ignored candidate worktree under `.local/klein-bc-bh`. They copy the existing private review and drivers, check the preceding save’s hash, and exercise the visible action rows. The current source-qualified post-BH window has its own [chapter 164 note](../../../research/LOTM_KJ3BI_SOURCE_WINDOW_2026-12-03.md).
+Neil’s account is attributed to him in Klein’s knowledge. The broken dream leaves the carried Slumber Charm unspent. Dunn’s use of 3-0611 transfers it from his custody to the room, and the two companions determine the outcome while Klein hesitates. Old Neil’s life status settles in the same command. The search reads the artifact’s location, finds the notes, and permits crushing them. Klein retains what he read after the paper is gone. The existing Spirit Vision command spends one point of spirituality before the doorway opens.
+
+Both branches completed all eight actions on the rebuilt browser bundle `b9cfb77efab84223ba683020c863416b72b5952d0ee2ec30fe1c4055ef6332b8` with the private cast `56651d822906ea2f47daff553f062ca53c89d7c96d6a46f74896eadfd1fdaba2`. The blocked doorway exposed its Spirit Vision requirement. The pending search survived reopening, and the terminal Save, reload and literal Export/Import preserved actor life, artifact location, held resources, notes, and the original rent and wage state. Both viewports had zero page errors and horizontal overflow. The generic place sheet at Neil’s house still shows the Moretti household card.
+
+| Earned scenario | Viewport | Final clock | Purse | Local browser receipt |
+| --- | --- | ---: | ---: | --- |
+| `lotm-kjw50-late-rent` | 1920×1080 | 91324 | 69.5 pence | [Late rent](../../../research/novels/lord-of-mysteries/private/kj3bi-door-and-search-2026-12-04/late-rent/result.json) |
+| `lotm-kjw50-full-rent` | 1536×864 | 98248 | 135.5 pence | [Full rent](../../../research/novels/lord-of-mysteries/private/kj3bi-door-and-search-2026-12-04/full-rent/result.json) |
+
+All 33 focused tests passed. The tested cast is mounted in the local checkout. Installed-desktop acceptance and human review are pending.
+
+The [chapter 164 reading note](../../../research/LOTM_KJ3BI_SOURCE_WINDOW_2026-12-03.md) covers the encounter. The private review also checks the 21 paragraphs immediately following it. The funeral begins at ch165 P022 and remains the next story window toward the ch213 first-major-arc target. [Campaign owner](../../../gm/dispatch/refinement-audits-2026-10-31/LOTM_KLEIN_FULL_JOURNEY_PLAN.md#recommended-next-playable-stop-and-advancement-criteria).
+
+The original BH replay adapters, receipts and checkpoints remain in the ignored worktree under `.local/klein-bc-bh`. The BI generator, review, replay driver and earned checkpoints use their own [private episode directory](../../../research/novels/lord-of-mysteries/private/kj3bi-door-and-search-2026-12-04/).
