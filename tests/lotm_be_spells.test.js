@@ -9,7 +9,7 @@ import {BE_SPIRIT_VISION, BE_SPIRIT_EXHAUSTION, BE_SEER_ENERGY, BE_SEER_ENERGY_I
 import {createSimulationRegistry, meets, validateSimulationEffect} from '../src/simulation_contracts.js';
 
 const [cmd] = lotmBeSpellCommands;
-const base = {'actor.life': 'alive', 'lotm.beSeer.supported': true, [`condition.${BE_SPIRIT_VISION}`]: 0, [`condition.${BE_SPIRIT_EXHAUSTION}`]: 0};
+const base = {'actor.life': 'alive', 'lotm.beSeer.supported': true, 'lotm.beSeer.pool': 3, [`condition.${BE_SPIRIT_VISION}`]: 0, [`condition.${BE_SPIRIT_EXHAUSTION}`]: 0};
 
 test('the same lowering gives two worlds different laws: LOTM stays plain, Harry gets outcomes', () => {
     assert.equal(lotmBeSpellCommands.length, 2);
@@ -46,6 +46,8 @@ test('it needs the Seer source, a closed vision and a rested mind: the story\'s 
     assert.equal(meets(cmd.requires, {...base, [`condition.${BE_SPIRIT_VISION}`]: 1}), false, 'already open');
     assert.equal(meets(cmd.requires, {...base, [`condition.${BE_SPIRIT_EXHAUSTION}`]: 3}), false, 'too worn');
     assert.equal(meets(cmd.requires, {...base, 'actor.life': 'dead'}), false);
+    assert.equal(meets(cmd.requires, {...base, 'lotm.beSeer.pool': 0}), false, 'a spent pool refuses before the cost');
+    assert.match(cmd.requires.reason, /Cogitate quietly \(10 min\) to recover spirituality/, 'the one reason players see names the act that refills this pool');
 });
 
 test('the registry accepts the command with the spirituality pool', () => {

@@ -38,13 +38,16 @@ export const lotmBeSpellSet = definePowerGrammar([{
     lotmBePowerLaw, lotmSpellAdapter({worldId: WORLD, prefix: PREFIX}));
 
 const castId = lotmBeSpellSet.ids[KEY].command;
+// The Seer pool refills only through Cogitation (the Tingen pool's sleep writes a different id), so a spent pool is a named need (S6, AXD2).
+// Only the command's top-level reason reaches the player (simulation.js ruleReason), so that one reason names every need and the way back.
+const SPIRIT_LEFT = {fact: 'lotm.beSeer.pool', op: 'gte', value: BE_SEER_ENERGY.output};
 export const lotmBeChanceFact = id => `lotm.be.spell.${id.slice(PREFIX.length + 1)}.failChance`;
 
 // A spell row must name a prefix-owned source, so the row uses a generated one and the command's requires are rewritten onto the story's own gate
 // (the real Seer source, through the host fact lotm.beSeer.supported), as the Harry caller does for its power. The grammar's native energy-use price now travels through ability_records with the other costs.
 export const lotmBeSpellCommands = lowerSpellCasts(lotmBeSpellSet, {chanceFact: lotmBeChanceFact, practice: {sourceOf: () => BE_SEER_SOURCE, amount: 1}}).filter(c => c.id === castId).map(c => ({
     ...c, group: 'book_lotm', worldId: WORLD, audience: ['$actor'],
-    requires: {all: [{fact: 'actor.life', op: 'eq', value: 'alive'}, beSpiritVisionOnRequires()], reason: 'This needs the Seer potion in you, your Spirit Vision closed and a rested mind.'}}));
+    requires: {all: [{fact: 'actor.life', op: 'eq', value: 'alive'}, beSpiritVisionOnRequires(), SPIRIT_LEFT], reason: 'This needs the Seer potion in you, your Spirit Vision closed, a rested mind and spirituality to spend. Cogitate quietly (10 min) to recover spirituality.'}}));
 
 export const lotmBeSpellFacts = state => spellCastFacts(state, lotmBeSpellSet, {chanceFact: lotmBeChanceFact});
 
