@@ -22,7 +22,8 @@ export function applyEnergyEffect(state, actorId, e, registry) {
     const records = (state.simulation.energies ||= {})[actorId] ||= {};
     if(e.operation === "learn") {
         check(!records[e.energyId], "This energy method is already learned.");
-        const policy = structuredClone(e.policy || definition); validateEnergyPolicy(policy);
+        // recoverHint is player wording read from the live definition; it stays out of the saved policy.
+        const {recoverHint, ...policy} = structuredClone(e.policy || definition); validateEnergyPolicy(policy);
         records[e.energyId] = {policy, reserve: 0, strain: 0}; return;
     }
     const owned = records[e.energyId]; check(owned, "Learn this energy method first.");
@@ -37,7 +38,7 @@ export function applyEnergyEffect(state, actorId, e, registry) {
         check(owned.reserve + cost <= policy.capacity && owned.strain >= policy.strainPerUse, "Invalid reserved energy refund.");
         owned.reserve += cost; owned.strain -= policy.strainPerUse;
     } else {
-        check(owned.reserve >= cost, `${policy.label || "Energy"} is too low (${owned.reserve} of ${policy.capacity}, this needs ${cost}). Recover it before using this method.`);
+        check(owned.reserve >= cost, `${policy.label || "Energy"} is too low (${owned.reserve} of ${policy.capacity}, this needs ${cost}). ${definition.recoverHint || "Recover it before using this method."}`);
         check(owned.strain + policy.strainPerUse <= policy.strainLimit, "Rest this method before adding more strain.");
         owned.reserve -= cost; owned.strain += policy.strainPerUse;
     }

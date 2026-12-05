@@ -6,7 +6,7 @@ import {boot} from '../scripts/headless/runner.mjs';
 // Private research file: untracked, so a linked worktree can point at the main checkout's copy with LOTM_CHECKPOINT.
 // Use the end of the newest mounted episode: an earlier checkpoint has the next episode stage ready, and the
 // ordered-episode filter then hides every other object act. Move this when a later episode is mounted.
-const REL = 'docs/research/novels/lord-of-mysteries/private/kj3bo-maynard-scene-2026-12-05/run3-errata/completed-checkpoint.json';
+const REL = 'docs/research/novels/lord-of-mysteries/private/kj3bp-mediumship-2026-12-05/run1/completed-checkpoint.json';
 const SAVE = [process.env.LOTM_CHECKPOINT, new URL('../' + REL, import.meta.url).pathname].find(p => p && fs.existsSync(p)) || '';
 test('finished object acts fold away and shut ones show one visible reason per row', {skip: !SAVE && 'private checkpoint not present'}, async t => {
     const game = await boot(JSON.parse(fs.readFileSync(SAVE, 'utf8')), {seed: 7});
