@@ -43,3 +43,9 @@ About two days: Friday morning to Sunday morning, roughly 44 to 48 hours. Saturd
 7. The Alger harbor scene (170.91 to 170.94) is wedged between two Friday scenes with no weekday, so any placement on Friday is INFERENCE.
 
 No paragraph in the range names Saturday as the examination or advance day.
+
+## Conflict found on the ch172 spot-check (Dec 5)
+
+A haiku check of ch172 found a second relative reference that this note missed: ch172 P013 says Klein advanced "the day before" the Maynard call, which is Sunday. With Dunn's "yesterday" at 171.50, two relative references put the advance on Saturday. Two explicit weekday lines (165.63 Friday, 171.48 Sunday) put it on Friday. The exam and the advance are one unbroken scene, so the source contradicts itself.
+
+The KJ3BN candidate follows the explicit weekdays: Friday for everything through Gawain, then a weekend-passes act to Sunday morning. That reading keeps the existing `book.lotm.kj3bj.friday-reached` fact true. The other reading would move the examination to Saturday and drop the weekend-passes act. Open for Weibao: which anchor wins. Until then the episode keeps the weekday reading.
