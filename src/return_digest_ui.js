@@ -16,9 +16,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    // What happened and what survived come first and scroll; the bank and its one action sit below, always in view.
+    // What happened, what survived and the bank read first and scroll; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
-    body.append(heading, money, groups, works); actions.append(bankLine, recoveryLine, spend, bankStatus, button, status);
+    body.append(heading, money, groups, works, bankLine, recoveryLine); actions.append(spend, bankStatus, button, status);
     root.append(body, actions);
     let signature = '';
     button.addEventListener('click', () => {
