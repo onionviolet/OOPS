@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
-import {homeOverviewModel, homeFigureSpec, timeWords} from '../src/home_overview_model.js';
+import {homeOverviewModel, homeFigureSpec, timeWords, worldHomeModel} from '../src/home_overview_model.js';
 import {renderHomeView} from '../src/ui/home_view.js';
 import {figureText} from '../src/ui/figure.js';
 import {HOME_COTTAGE_VIEW, HOME_NEST_VIEW, HOME_RENTAL_VIEW, HOME_MANOR_FULL_VIEW, HOME_MANOR_LIMITED_VIEW} from '../src/ui/preview/fixtures/homes.js';
@@ -103,4 +103,18 @@ test('a world home can show room plans before it has any furniture',async()=>{
  const model=worldHomeModel({place:{id:'world.empty_house',name:'Empty house'}});
  model.rooms=[{id:'world.study',label:'Fit a study',state:'empty',note:'Not fitted yet.'}];
  const n=host();assert.doesNotThrow(()=>renderHomeView(n,model));assert.match(n.textContent,/Fit a study/);
+});
+
+test('the status line omits an unassessed comfort and still shows an assessed one', () => {
+    const glance = m => { const n = host(); renderHomeView(n, m); return all(n, e => e.getAttribute('data-home-glance') !== null)[0].textContent; };
+    const flat = worldHomeModel({place: {id: 'flat', name: 'Moretti flat'}, tenure: 'rented', here: true});
+    assert.equal(flat.header.comfort, null);
+    assert.equal(glance(flat), 'rented · You are here.');
+    assert.doesNotMatch(glance(flat), /assessed/);
+    const away = worldHomeModel({place: {id: 'flat', name: 'Moretti flat'}, tenure: 'rented', here: false});
+    assert.equal(glance(away), 'rented');
+    const assessed = structuredClone(flat); assessed.header.comfort = {label: 'Snug'};
+    assert.equal(glance(assessed), 'rented · comfort: snug · You are here.');
+    assert.equal(homeFigureSpec({...assessed, fittings: [{label: 'Bed', state: 'done'}]}).summary, 'Snug. You are here.');
+    assert.doesNotMatch(homeFigureSpec({...flat, fittings: [{label: 'Bed', state: 'done'}]}).summary, /assessed/);
 });

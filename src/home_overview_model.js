@@ -145,7 +145,7 @@ export function homeFigureSpec(model) {
     const chips = model.fittings.length ? [{id: 'fittings', label: `Fittings: ${done(model.fittings)} of ${model.fittings.length} fitted`, items: model.fittings.map(chip)}] : [];
     if (model.rooms.length) chips.push({id: 'rooms', label: `Rooms: ${done(model.rooms)} of ${model.rooms.length} built`, items: model.rooms.map(chip)});
     if(!chips.length) return null;
-    return {id: `home-strip-${model.id}`, title: `${model.header.name}: rooms and fittings`, summary: `${model.header.comfort?.label || 'Comfort not assessed'}. ${model.header.where}`, size: 720, chips,
+    return {id: `home-strip-${model.id}`, title: `${model.header.name}: rooms and fittings`, summary: [model.header.comfort?.label ? `${model.header.comfort.label}.` : '', model.header.where].filter(Boolean).join(' '), size: 720, chips,
         notes: model.fittings.filter(f => f.state === 'broken' || f.state === 'strained').map(f => ({state: f.state, text: `${f.label}: ${f.note}`})),
         legend: [{state: 'done', label: 'fitted or built'}, {state: 'empty', label: 'not yet'}, {state: 'strained', label: 'works, with a problem'}, {state: 'broken', label: 'cannot be used'}]};
 }
