@@ -56,6 +56,13 @@ test('firsts and lives read the records their owners keep', () => {
     assert.equal(deedFacts({expansion: {motherOfLearning: {runs: 3}}}).loopsLived, 2);
 });
 
+test('an unwritable profile still tells each unlock once, not on every refresh (Reports F7)', () => {
+    const s = {getItem: () => null, setItem: () => { throw new Error('quota'); }};
+    const facts = {counters: {}, titlesHeld: 1, named: 0, relics: 0};
+    assert.deepEqual(unlockEarned(s, facts), ['first_title']);
+    assert.deepEqual(unlockEarned(s, facts), [], 'the second refresh does not announce it again');
+});
+
 test('hidden deeds show nothing until earned; deeds share the profile store and survive a new run', () => {
     const s = memory();
     unlockEarned(s, {counters: {}, titlesHeld: 1, named: 0, relics: 0});            // a naming-row unlock already held

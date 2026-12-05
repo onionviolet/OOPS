@@ -37,10 +37,13 @@ export function writeProfile(storage, profile) {
 // Returns newly unlocked ids (catalog order) and persists. A storage failure still reports the unlock
 // for this session, so the player is told once and nothing is lost silently.
 // `catalog` lets deeds.js share this one store (same key, schema and record shape) with its own rows.
+// "Once" also holds when the profile cannot be written or read back: each storage remembers what it
+// already announced, so a refresh never logs the same Deed/Achievement line again (Reports F7).
+const announced = new WeakMap();
 export function unlockEarned(storage, facts, at = Date.now(), catalog = achievement_catalog) {
-    const profile = readProfile(storage), earned = [];
-    for (const a of catalog) if (!profile.unlocked[a.id] && a.test(facts)) { profile.unlocked[a.id] = {at}; earned.push(a.id); }
-    if (earned.length) writeProfile(storage, profile);
+    const profile = readProfile(storage), earned = [], told = announced.get(storage) || new Set();
+    for (const a of catalog) if (!profile.unlocked[a.id] && !told.has(a.id) && a.test(facts)) { profile.unlocked[a.id] = {at}; earned.push(a.id); told.add(a.id); }
+    if (earned.length) { announced.set(storage, told); writeProfile(storage, profile); }
     return earned;
 }
 
