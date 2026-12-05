@@ -118,3 +118,15 @@ test('the status line omits an unassessed comfort and still shows an assessed on
     assert.equal(homeFigureSpec({...assessed, fittings: [{label: 'Bed', state: 'done'}]}).summary, 'Snug. You are here.');
     assert.doesNotMatch(homeFigureSpec({...flat, fittings: [{label: 'Bed', state: 'done'}]}).summary, /assessed/);
 });
+
+test('unknown weather leaves no line; known weather still shows (no "not recorded" noise)',async()=>{
+ const {worldHomeModel}=await import('../src/home_overview_model.js');
+ const model=worldHomeModel({place:{id:'world.flat',name:'Flat'},residents:[{name:'Aunt'}]});
+ assert.equal(model.weather,null);
+ const unknown=host();renderHomeView(unknown,model);
+ assert.equal(all(unknown,e=>e.getAttribute('data-weather')!==null).length,0);
+ assert.doesNotMatch(unknown.textContent,/Weather not recorded/);
+ const known=host();renderHomeView(known,homeOverviewModel(HOME_NEST_VIEW));
+ const line=all(known,e=>e.getAttribute('data-weather')!==null);
+ assert.equal(line.length,1);assert.match(line[0].textContent,/^Raining now\./);
+});
