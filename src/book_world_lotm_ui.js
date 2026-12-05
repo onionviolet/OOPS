@@ -32,7 +32,7 @@ import {officeBudget,officePracticeRows} from './lotm_office_day.js';
 import {kitControl,kitRow} from './ui/kit.js';
 import {formatDuration} from './number_format.js';
 import {homeModelLines} from './home_overview_model.js';
-import {shutReasonLines} from './lotm_home_household.js';
+import {shutReasonGroups} from './lotm_home_household.js';
 import {renderHomeView} from './ui/home_view.js';
 import {renderCircusHandbill} from './ui/lotm_circus_handbill.js';
 import {LOTM_GUARD_DUTY_ID,LOTM_RENT_ID} from './book_world_lotm_duties.js';
@@ -441,8 +441,9 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    else{h.append(node('h3','Home'),...v.home.lines.filter(l=>!homeModelLines(v.home.model).includes(l)).map(l=>node('p',l)));
    const detail=node('div');detail.dataset.worldHomeView='';renderHomeView(detail,v.home.model);h.append(detail);}
    // W3a-S3: home acts through the shared home engine (take up the flat, buy at the market, fit a piece); a shut one says why.
-   for(const a of v.home.actions||[]){const b=node('button',a.label);b.type='button';b.dataset.lotmHomeAct=a.id;b.disabled=!a.eligible;if(!a.eligible)b.title=a.reason;b.onclick=()=>run(()=>homeAct?.(a.request));h.append(b);}
-   for(const line of shutReasonLines(v.home.actions))h.append(node('p',line));
+   const shut=shutReasonGroups(v.home.actions);
+   for(const a of v.home.actions||[]){const b=node('button',a.label);b.type='button';b.dataset.lotmHomeAct=a.id;b.disabled=!a.eligible;if(!a.eligible)b.title=shut.lineFor.get(a.reason)||a.reason;b.onclick=()=>run(()=>homeAct?.(a.request));h.append(b);}
+   for(const line of shut.lines)h.append(node('p',line));
    actions.append(h);}
   if(v.pausedLife){const r=row(node('span',`${v.pausedLife} is paused where you left it. Your continuing connection is the way back.`),button('Open Continuing connection','open_connection',()=>expandWorkspaceModule('continuation'),false,'Resuming pauses this Tingen life in turn.'));r.dataset.lotmPausedLife='';actions.append(r);}
   if(!resident&&v.cause.line)path.append(node('p',v.cause.line));

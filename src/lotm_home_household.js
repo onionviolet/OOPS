@@ -39,15 +39,24 @@ function rentOf(duties) {
 }
 
 // Shut home acts often share one reason ("not enough pence" on every piece for sale). Say each reason once, with how many it shuts (UR88, UR147).
-export function shutReasonLines(actions) {
+// lineFor maps each raw reason to the line that covers it: a shut button carries that line as its title, so the
+// page-wide disabled-reason sweeper finds the same words beside it and does not print a second, raw copy (UIV1).
+export function shutReasonGroups(actions) {
     const seen = new Map();
     for(const a of actions || []) {
         if(a.eligible || !a.reason) continue;
         const text = String(a.reason).replace(/^Home:\s*/, '').replace(/^./, c => c.toUpperCase());
-        seen.set(text, (seen.get(text) || 0) + 1);
+        const group = seen.get(text) || seen.set(text, {n: 0, reasons: new Set()}).get(text);
+        group.n++; group.reasons.add(a.reason);
     }
-    return [...seen].map(([text, n]) => n > 1 ? `${text.replace(/[.\s]+$/, '')} for ${n} of these.` : text);
+    const lines = [], lineFor = new Map();
+    for(const [text, {n, reasons}] of seen) {
+        const line = n > 1 ? `${text.replace(/[.\s]+$/, '')} for ${n} of these.` : text;
+        lines.push(line); for(const r of reasons) lineFor.set(r, line);
+    }
+    return {lines, lineFor};
 }
+export const shutReasonLines = actions => shutReasonGroups(actions).lines;
 
 export function lotmHomeView(state, {pack, duties, homes = null, quote = null} = {}) {
     const placeId = pack?.leadLife?.profile?.start || null;
