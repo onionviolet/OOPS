@@ -8,12 +8,18 @@ import {boot} from '../scripts/headless/runner.mjs';
 // ordered-episode filter then hides every other object act. Move this when a later episode is mounted.
 const REL = 'docs/research/novels/lord-of-mysteries/private/kj3bo-maynard-scene-2026-12-05/run3-errata/completed-checkpoint.json';
 const SAVE = [process.env.LOTM_CHECKPOINT, new URL('../' + REL, import.meta.url).pathname].find(p => p && fs.existsSync(p)) || '';
-test('shut object acts show one visible reason per row', {skip: !SAVE && 'private checkpoint not present'}, async t => {
+test('finished object acts fold away and shut ones show one visible reason per row', {skip: !SAVE && 'private checkpoint not present'}, async t => {
     const game = await boot(JSON.parse(fs.readFileSync(SAVE, 'utf8')), {seed: 7});
     t.after(() => game.close());
     await game.settle(800);
+    // Finished once-only acts fold into a closed "Done here" list with no buttons; this checkpoint has two.
+    const done = document.querySelector('details[data-lotm-object-acts] details[data-lotm-object-acts-done]');
+    assert(done && !done.open, 'finished acts sit in a closed Done here list');
+    assert.match(done.querySelector('summary').textContent, /^Done here · [1-9]/);
+    assert.equal(done.querySelectorAll('button').length, 0);
+    assert(![...document.querySelectorAll('details[data-lotm-object-acts] [data-panel-row]')].some(r => /already been completed/.test(r.textContent)), 'no open row says it is already completed');
+    // Any act still shut for another reason prints that reason once.
     const rows = [...document.querySelectorAll('details[data-lotm-object-acts] [data-panel-row]')].filter(r => r.querySelector('button:disabled'));
-    assert(rows.length > 0, 'the checkpoint has shut object acts');
     for (const row of rows) {
         // The row and any line printed straight after it before the next description.
         const after = []; for (let n = row.nextElementSibling; n && n.tagName !== 'P'; n = n.nextElementSibling) after.push(n);

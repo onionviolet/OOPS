@@ -48,6 +48,8 @@ import {advanceKeeperDrain,nextKeeperDrainBoundary} from './gu_keeper_propagatio
 import {advanceRoamingWorm,nextRoamingWormBoundary} from './gu_keeper_wild.js';
 import {advanceFixedWatch,nextFixedWatchBoundary} from './gu_keeper_fixed_claim.js';
 import {pursuitReservesActor,nextPursuitBoundary,advancePursuits} from "./pursuit.js";
+// The refusal a finished once-only action gives; the UI folds such acts away by it.
+export const ONCE_DONE_REASON='This action has already been completed.';
 export {createSimulationRegistry} from "./simulation_contracts.js";
 export {simulationFacts,simulationRuleFacts} from "./simulation_effects.js";
 
@@ -176,7 +178,7 @@ function previewCommand(state, registry, commandId, context, rehearse, knownFact
         if(d.participantsCoLocated===true&&p?.location!==(context.facts?.location||s.people[context.actorId]?.location))reasons.push('Meet all required participants at this location.');
     }
     if(context.actorId === "player" && (state.chronicle?.session || state.chronicle?.life.endedAt != null || waitingSimulationChoice(state))) reasons.push("Resolve the waiting encounter or life ending first.");
-    if(d.once && state.actors[context.actorId].completed[d.id]) reasons.push("This action has already been completed.");
+    if(d.once && state.actors[context.actorId].completed[d.id]) reasons.push(ONCE_DONE_REASON);
     if(d.claim && s.claims[d.claim]) reasons.push("This unique claim is already held or settled.");
     if(d.siteId && !s.sites[d.siteId]) reasons.push("Discover or commission this work site first.");
     else if(d.siteId && Object.keys(s.sites[d.siteId].reservations).length >= s.sites[d.siteId].capacity) reasons.push("The work site is at capacity.");

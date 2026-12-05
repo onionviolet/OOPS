@@ -12,6 +12,7 @@ import {createMeterBar} from './meter_bar.js';
 import {shortActionLabel} from './ui/action_label.js';
 import {decorateActionComponents} from './ui_components.js';
 import {tidyReasons,playerReasonText} from './player_reasons.js';
+import {ONCE_DONE_REASON} from './simulation.js';
 import {PERSPECTIVE_CONTROLS} from './perspective_controls.js';
 import {observerForProfile,registerCapability} from './observer_view.js';
 import {renderFigure} from './ui/figure.js';
@@ -564,11 +565,19 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const otherObjectActs=(v.objectActs||[]).filter(a=>summary?.targetId!==a.id&&!v.jobs.some(j=>j.commandId===a.id&&j.id===summary?.workId));
   if(otherObjectActs.length){
    const objects=node('details');objects.open=true;objects.dataset.lotmObjectActs='';objects.append(node('summary','Things at hand'));
+   // A finished once-only act cannot come back; fold it into a closed "Done here" list so the open list holds what can still happen.
+   const done=otherObjectActs.filter(a=>!a.eligible&&(a.reasons||[]).includes(ONCE_DONE_REASON));
    for(const a of otherObjectActs){
+    if(done.includes(a))continue;
     // UIV1: the reason sits in the button's row, worded as the page sweeper words it, so the sweeper adds no second copy.
     const reason=playerReasonText(tidyReasons(a.reasons));
     const act=renderObjectAction(a);if(!a.eligible&&reason)act.append(node('span',reason));
     objects.append(node('p',a.description),act);
+   }
+   if(done.length){
+    const past=node('details');past.dataset.lotmObjectActsDone='';past.append(node('summary',`Done here · ${done.length}`));
+    for(const a of done)past.append(node('p',a.label));
+    objects.append(past);
    }
    actions.append(objects);
   }
