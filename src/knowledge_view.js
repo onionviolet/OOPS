@@ -102,6 +102,13 @@ export function knowsCases(rows, {labels = {}} = {}) {
     return list;
 }
 
+/** Shelf label: Today and Yesterday as they are; older shelves add the status bar's game day number when known. */
+export function knowsDayLabel(age, dayNumber) {
+    if (age === 0) return 'Today';
+    if (age === 1) return 'Yesterday';
+    return Number.isFinite(dayNumber) && dayNumber - age >= 1 ? `Day ${dayNumber - age} · ${age} days ago` : `${age} days ago`;
+}
+
 /**
  * Day shelves (KNW26, journal long-list O1): rows bucketed by the game day they were learned,
  * newest first. Labels follow whenText ("Today", "Yesterday", "N days ago"); a row from after the
@@ -109,7 +116,7 @@ export function knowsCases(rows, {labels = {}} = {}) {
  * lists before "Show N more", `hidden` the rest, so shown + hidden always equals rows.length.
  * Rows with no finite `at` go on a last "No date" shelf. Pure: callers pass the rows to shelve.
  */
-export function knowsByDay(rows, {clock, open = 2, cap = 50} = {}) {
+export function knowsByDay(rows, {clock, open = 2, cap = 50, dayNumber} = {}) {
     const dated = rows.filter(r => Number.isFinite(r.at)), undated = rows.filter(r => !Number.isFinite(r.at));
     const day = at => Math.floor(at / MINUTES_PER_DAY);
     const today = Number.isFinite(clock) ? day(clock) : dated.length ? Math.max(...dated.map(r => day(r.at))) : 0;
@@ -121,7 +128,7 @@ export function knowsByDay(rows, {clock, open = 2, cap = 50} = {}) {
     }
     const shelf = (id, label, list, isOpen) => ({id, label, rows: list, shown: Math.min(list.length, cap), hidden: Math.max(0, list.length - cap), open: isOpen});
     const shelves = [...byAge.keys()].sort((a, b) => a - b).map((age, i) =>
-        shelf(`day.${age}`, age === 0 ? 'Today' : age === 1 ? 'Yesterday' : `${age} days ago`, byAge.get(age), i < open));
+        shelf(`day.${age}`, age === 0 ? 'Today' : age === 1 ? 'Yesterday' : knowsDayLabel(age, dayNumber), byAge.get(age), i < open));
     if (undated.length) shelves.push(shelf('day.none', 'No date', undated, false));
     return shelves;
 }
@@ -139,12 +146,18 @@ export const KNOWS_BASES = Object.freeze([
 /**
  * Find bar filter: case-insensitive substring over the line the player is shown (knowsLine, never
  * the key or other hidden fields), and an optional basis chip id from KNOWS_BASES. No text and no
- * chip returns the same rows. Pure; filter before knowsByDay so matches stay on their day shelves.
+ * chip returns the same rows. Matches the shelved line (the when-part is never searched, so "today" does not match every line). Pure; filter before knowsByDay.
  */
 export function knowsFilter(rows, {text = '', basis = null} = {}) {
     const needle = String(text).trim().toLowerCase(), chip = basis && KNOWS_BASES.find(b => b.id === basis);
     if (!needle && !chip) return rows;
-    return rows.filter(row => (!chip || chip.test(row)) && (!needle || knowsLine(row).toLowerCase().includes(needle)));
+    return rows.filter(row => (!chip || chip.test(row)) && (!needle || knowsLine(row, {shelved: true}).toLowerCase().includes(needle)));
+}
+
+/** List mode split: unanswered questions pinned as their own group, everything else for the day shelves. Plans stay in their own group. */
+export function knowsListSplit(rows) {
+    const plain = rows.filter(r => !r.intent);
+    return {open: plain.filter(r => r.certainty === 'open'), rest: plain.filter(r => r.certainty !== 'open')};
 }
 
 /** A case line: a plan row names the plan only, since its reading sits just above it. */
@@ -165,8 +178,8 @@ export function knowsGroups(rows) {
 
 /** One plain line per row: the text form the list shows and the board's description shares (UR37). */
 const DEPTH = {seen: '', interpreted: '', understood: 'understood'};
-export function knowsLine(row) {
-    return `${row.certaintyLabel}${row.certainty === 'known' && DEPTH[row.depth] ? ` (${DEPTH[row.depth]})` : ''}: ${row.text} (${row.provenance}${row.evidence?.length && !row.intent ? `, from ${row.evidence.length} ${row.evidence.length === 1 ? 'clue' : 'clues'}` : ''}${row.when ? `, ${row.when}` : ''}${row.uncertainty ? `; doubt: ${row.uncertainty}` : ''})`;
+export function knowsLine(row, {shelved = false} = {}) {
+    return `${row.certaintyLabel}${row.certainty === 'known' && DEPTH[row.depth] ? ` (${DEPTH[row.depth]})` : ''}: ${row.text} (${row.provenance}${row.evidence?.length && !row.intent ? `, from ${row.evidence.length} ${row.evidence.length === 1 ? 'clue' : 'clues'}` : ''}${row.when && !shelved ? `, ${row.when}` : ''}${row.uncertainty ? `; doubt: ${row.uncertainty}` : ''})`;
 }
 
 const short = text => text.length <= LABEL_MAX ? text : `${text.slice(0, LABEL_MAX - 1).replace(/\s+\S*$/, '')}…`;
