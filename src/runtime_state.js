@@ -8,6 +8,8 @@ export const global_flags = {
     is_mofu_mofu_enabled: true,
     is_guard_met: false,
     is_hero_created: false, //changed after going through hero creation panel
+    does_know_about_ritual: false,
+    is_memory_restored: false, //no use yet
 };
 
 export const languages = {
