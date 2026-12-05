@@ -49,5 +49,7 @@ const FELT={unsettled:'The Seer potion still sits unsettled in you',settling:'Th
 export function lotmBeActingLine(state){
  if(state?.lotm?.entryProfile!==BE_PROFILE_ID||state.actors?.player?.facts?.['book.lotm.be.seer.ingested']!==true)return null;
  const n=beActingCount(state),f=digestionFacts({},'lotm.be',Math.min(n,LOTM_DIGEST_ACTS),LOTM_DIGEST_ACTS);
+ // After the Clown drink the Seer count is a closed record, not a potion still settling (B-Clown).
+ if(state.actors?.player?.facts?.['book.lotm.be.clown.ingested']===true)return `Before you advanced you gave ${n} ${n===1?'reading':'readings'} to others in the Seer's role.`;
  return `${FELT[digestionFelt(f,'lotm.be')]}: ${Math.min(n,LOTM_DIGEST_ACTS)} of ${LOTM_DIGEST_ACTS} readings given to others in the Seer's role.`;
 }

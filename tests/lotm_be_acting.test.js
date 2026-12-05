@@ -115,6 +115,7 @@ test('club client sessions the pack records count once each; six settle the poti
  f['book.lotm.be.acting.tarot-lost-object']=true;
  assert.match(A.lotmBeActingLine(p.state),/^The Seer potion has settled; you feel it fully yours: 6 of 6/);
  f['book.lotm.be.acting.future-row']=true;assert.match(A.lotmBeActingLine(p.state),/6 of 6/,'shown count stops at the need');
+ f['book.lotm.be.clown.ingested']=true;assert.match(A.lotmBeActingLine(p.state),/^Before you advanced you gave \d+ readings to others in the Seer's role\.$/,'after the Clown drink the Seer count is a closed record');delete f['book.lotm.be.clown.ingested'];
  assert.equal(A.lotmBeActingLine({...p.state,lotm:{...p.state.lotm,entryProfile:'lotm.early_tingen.canon_beside@1'}}),null);
  const dry=hostOver(bare());dry.host.enroll('be',{independent:true});assert.equal(A.lotmBeActingLine(dry.box.p.state),null,'no potion, no digestion');
 });
