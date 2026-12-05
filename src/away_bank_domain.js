@@ -93,7 +93,7 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
     },
     projection:()=>{
         if(!state)return null;settle();
-        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),lastReturn:state.lastReturn,lastSpend,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
+        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
             busy,writable:ports?.writable?.()!==false};
     },
     commands:{spend:spendAwayBank}});

@@ -44,7 +44,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         } else recoveryLine.textContent = '';
         if (banked) {
             const explanation = canSpend ? ' Spending it plays your current routine forward at the normal pace and stops at any choice.' : '';
-            bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
+            bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
             if (canSpend) {
                 spend.textContent = `Spend ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;

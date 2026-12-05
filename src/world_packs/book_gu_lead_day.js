@@ -51,7 +51,7 @@ function act(name, label, duration, description, effects, {needs = [], costs = [
     return {
         id: local(name), revision: 1, label, description, group: 'structured_local', worldId: world,
         actorId: 'player', location: academy, audience: ['$actor'], once: false, duration, visibleWhen: visible ? all(admitted, visible) : admitted,
-        requires: all(support, ...needs, ...(parts ? [{fact: `energy.${essence}.reserve`, op: 'gte', value: parts, reason: `You need ${parts} parts of essence in your sea.`}] : [])),
+        requires: all(support, ...needs, ...(parts ? [{fact: `energy.${essence}.reserve`, op: 'gte', value: parts, reason: `You need ${parts} parts of essence in your sea. Draw on a primeval stone or let the sea refill with time.`}] : [])),
         // An instant verb settles on the spot, so it has no completion support or reservation to return.
         ...(duration ? {completionRequires: support, completionCoLocated: true, completionFailure: 'refund', cancellation: 'refund', reservationReturns: 1} : {}),
         costs: parts ? [...costs, spend(parts)] : costs, effects
@@ -177,7 +177,7 @@ function moonglowSale(seen) {
         group: 'structured_local', worldId: world, actorId: 'player', location: academy, audience: ['$actor'],
         once: false, duration: minutes, visibleWhen: all(holdingMoonglow, sight),
         requires: all(support, ...saleNeeds, {fact: `energy.${essence}.reserve`, op: 'gte', value: parts,
-            reason: `You need ${parts} parts of essence in your sea.`}),
+            reason: `You need ${parts} parts of essence in your sea. Draw on a primeval stone or let the sea refill with time.`}),
         // The witness is selected at acceptance, when the crescent flashes.
         // Only the living player and the original work site need to persist.
         completionRequires: all(ready, admitted, powersAdmitted, at), completionCoLocated: true,
