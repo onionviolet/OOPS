@@ -31,7 +31,11 @@ function rentOf(duties) {
     else line = `This week's rent of ${soli(week)} is due${dueIn === null ? '' : ` in ${timeWords(dueIn)}`}.`;
     if(item.escalation) line += ` ${item.escalation}`;
     if(item.seizureWaiting) line += ` ${item.seizureWaiting}`;
-    return {owed, dueIn, line};
+    // What happens next, not a button that does not exist: the week is paid by the standing order from the purse (OB4); back rent only
+    // when the player settles with the landlady's side (OB10), so the line says it stays owed.
+    const next = behind ? 'Back rent stays owed until it is settled with the landlady.'
+        : item.policy && item.policy !== 'pay_on_time' ? `Your standing order: ${item.policyLabel}.` : 'Your standing order pays it from your purse when it falls due, if the pence are there.';
+    return {owed, dueIn, line, next};
 }
 
 export function lotmHomeView(state, {pack, duties, homes = null, quote = null} = {}) {
@@ -48,7 +52,7 @@ export function lotmHomeView(state, {pack, duties, homes = null, quote = null} =
         .filter(r => Number.isFinite(r.amount) && r.amount > 0).map(r => ({label: r.label, count: r.amount}));
     const model = worldHomeModel({homeId: LOTM_FLAT_HOME, here: state?.simulation?.people?.player?.location === placeId, place: {id: placeId, name: placeName}, tenure: 'rented',
         residents: residents.map(r => ({...r, self: r.relation === 'you'})),
-        dues: [{id: LOTM_RENT_ID, label: 'Rent', words: rent.line, warn: rent.owed > 0, next: rent.owed > 0 ? 'Pay the rent when you can.' : undefined}],
+        dues: [{id: LOTM_RENT_ID, label: 'Rent', words: rent.line, warn: rent.owed > 0, next: rent.owed > 0 ? rent.next : undefined}],
         stores: stored}, homes);
     const lines = homeModelLines(model);
     // W3a-S3: once the flat is a home in the shared engine, its fittings and storage are the engine's, read from its own record.

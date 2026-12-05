@@ -25,6 +25,10 @@ test('rent line comes from the rent duty item', () => {
     assert.equal(behind.rent.owed, 294, 'the week the item carries (2 Daffodil Street)'); assert.match(behind.rent.line, /2 weeks behind.*24 soli 6 pence.*Your landlady knocks/);
     const none = lotmHomeView(stateOf(), {pack, duties: {items: []}});
     assert.equal(none.rent.owed, 0);
+    // The next step names what really happens, not a Pay button the panel does not have.
+    assert.match(due.rent.next, /standing order pays it from your purse/); assert.match(behind.rent.next, /stays owed until it is settled/);
+    const late = lotmHomeView(stateOf(), {pack, duties: {items: [{id: 'lotm.rent', status: 'due', shutsIn: 60, missed: 0, policy: 'pay_late', policyLabel: 'pay a week late'}]}});
+    assert.equal(late.rent.next, 'Your standing order: pay a week late.');
 });
 test('empty stores read sensibly and stocked ones list counts', () => {
     assert.deepEqual(lotmHomeView(stateOf(), {pack, duties: null}).stored, []);
