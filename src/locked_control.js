@@ -4,7 +4,7 @@
 // uses aria-disabled instead and its owner returns early from its own handler after calling `say`.
 // The reason is shown in one polite status line pinned under the control. It is position:fixed, so
 // showing it never moves a neighbour (UR52), and it clears itself.
-let line = null, timer = 0;
+let line = null, timer = 0, anchorNow = null;
 
 function status() {
     if (line?.isConnected) return line;
@@ -15,14 +15,25 @@ function status() {
     return line;
 }
 
-/** Show `text` under `anchor` for a few seconds. */
+// A tab's reason sits beside its tab bar, on the bar's own row, so it never covers the panel the tab
+// opened; anything else sits under its control. Either way it stays inside the viewport.
+function place(node, anchor) {
+    const box = anchor?.getBoundingClientRect?.();
+    if (!box) return;
+    const bar = anchor.closest?.('[role="tablist"]'), shown = bar && [...bar.children].filter(b => b.getClientRects().length);
+    const end = shown?.length ? Math.max(...shown.map(b => b.getBoundingClientRect().right)) : 0;
+    const room = window.innerWidth - 4 - node.offsetWidth;
+    if (end && end + 8 <= room) { node.style.left = `${Math.round(end + 8)}px`; node.style.top = `${Math.round(box.top)}px`; return; }
+    node.style.left = `${Math.round(Math.min(Math.max(4, box.left), Math.max(4, room)))}px`; node.style.top = `${Math.round(box.bottom + 4)}px`;
+}
+
+/** Show `text` under `anchor` (beside it for a tab) for a few seconds. */
 export function sayReason(anchor, text) {
     const node = status(), words = String(text || '').trim();
     if (!words) return;
     if (node.textContent !== words) node.textContent = words;
-    const box = anchor?.getBoundingClientRect?.();
-    if (box) { node.style.left = `${Math.max(4, Math.round(box.left))}px`; node.style.top = `${Math.round(box.bottom + 4)}px`; }
-    node.hidden = false;
+    node.hidden = false; anchorNow = anchor || null;
+    place(node, anchor);
     clearTimeout(timer); timer = setTimeout(() => { node.hidden = true; }, 6000);
 }
 
@@ -62,5 +73,11 @@ export function mountReasonDelegate(doc = document) {
     doc.addEventListener('focusin', sayFact);
     doc.addEventListener('click', say, true);
     doc.addEventListener('keydown', event => { if (event.key === 'Escape' && line && !line.hidden) clearReason(); }, true);
+    // The line is pinned to the viewport, so a scroll would leave it over whatever slid under it.
+    // Only a scroll that moves the control counts: the Reports log scrolls itself as lines arrive.
+    doc.addEventListener('scroll', event => {
+        const t = event.target, moved = t === doc || t === doc.documentElement || !anchorNow || t?.contains?.(anchorNow);
+        if (moved && line && !line.hidden) clearReason();
+    }, {capture: true, passive: true});
     doc.addEventListener('pointerdown', event => { if (line && !line.hidden && !lockedFrom(event.target) && !event.target?.closest?.('[data-say]')) clearReason(); }, true);
 }

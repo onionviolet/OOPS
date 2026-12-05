@@ -3008,7 +3008,7 @@ i {
 	#world_event_feed button:disabled { cursor: default; }
 	#world_event_feed ol { margin: var(--ui-space-3) 0; padding-left: 20px; }
 	#world_event_feed li { margin-bottom: var(--ui-space-3); }
-	#return_digest { flex: none; max-height: 40%; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: 1px solid var(--ui-swatch-076); }
+	#return_digest { flex: none; max-height: 40%; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: var(--kit-border, 1px) solid var(--ui-muted, var(--ui-swatch-076)); margin-bottom: var(--ui-space-2); }
 	#return_digest[hidden] { display: none; }
 	#return_digest .return-digest-body { min-height: 0; overflow-y: auto; }
 	#return_digest .return-digest-actions { flex: none; padding-top: var(--ui-space-2); }
@@ -3018,6 +3018,13 @@ i {
 	#return_digest li { margin-bottom: var(--ui-space-1); }
 	#return_digest .return-digest-who { font-weight: var(--ui-weight-strong); }
 	#return_digest .return-digest-status:empty { display: none; }
+	/* Under the pinned digest the log scrolls; once it has scrolled, its top line fades out instead of
+	   being sliced flush against the digest's buttons, so the edge reads as more above. */
+	@property --report-top-fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
+	@keyframes report-top-fade { to { --report-top-fade: 1.5em; } }
+	@supports (animation-timeline: scroll()) {
+		#return_digest:not([hidden]) ~ #message_box_div { mask-image: linear-gradient(to bottom, transparent 0, currentColor var(--report-top-fade)); animation: report-top-fade linear both; animation-timeline: scroll(self); animation-range: 0 1.5em; }
+	}
 	.message_background {
 		display: var(--message_background_display);
 	}
