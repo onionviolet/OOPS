@@ -1051,7 +1051,7 @@ const location_types = {
 }
 
 const achievements = {
-    "achievement fate name": "Master of fate",
+    "achievement fate name": "Twisted fate",
     "achievement fate desc": "Complete the temple ritual.",
     "achievement rat name": "Rat",
     "achievement rat desc": "Rat? Rat. You got as close as possible to becoming a rat without receiving the Rat God's blessing",
