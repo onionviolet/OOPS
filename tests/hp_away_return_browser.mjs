@@ -96,7 +96,7 @@ async function spendOneHour(session) {
     const before = await bank(session);
     const startMinute = await clock(session);
     const button = spendButton(session);
-    assert.equal(await button.innerText(), 'Spend 1 h of banked time');
+    assert.equal(await button.innerText(), 'Play 1 h of banked time');
     await button.click();
     await session.page.waitForFunction(balance => {
         const next = simulationTestHooks.project('awayBank');
@@ -153,7 +153,7 @@ try {
     await openPanel(returned.page, 'hp');
     assert.deepEqual(facts(await snapshot(returned)), {...checkpoint, banked: eightHours});
     assert.deepEqual((await bank(returned)).lastReturn, {minutes: eightHours, banked: eightHours, dropped: 0});
-    assert.match(await digest(returned).innerText(), /You were away for 8 h\. Banked time: 8 h/);
+    assert.match(await digest(returned).innerText(), /In real time you were away for 8 h\. Banked time: 8 h/);
     assert.equal(await action(returned, train).isDisabled(), true);
     const bankPosition = await spendButton(returned).evaluate(button => {
         const recap = button.closest('#return_digest');

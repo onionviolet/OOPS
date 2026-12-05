@@ -117,7 +117,7 @@
     }
     async function spendEightHours(afterSpend) {
         const initialReports = await reports('#return_digest');
-        requireThat(/You were away for 8 h/.test(initialReports), 'Reports did not acknowledge the eight-hour gap');
+        requireThat(/In real time you were away for 8 h/.test(initialReports), 'Reports did not acknowledge the eight-hour gap');
         for (let hours = 8; hours > 0; hours--) {
             (await control('#away_bank_spend')).click();
             await wait(() => !bank().busy && bank().bankedMinutes === (hours - 1) * 60, `bank to spend hour ${9 - hours}`);

@@ -570,16 +570,16 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const a of v.inferences)thoughts.append(node('p',`${a.chainLabel}: ${a.description} ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))),...(a.record?[node('p',a.record)]:[]),...(a.status?[node('p',`Your intention: ${a.status}`)]:[]),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[]));
    actions.append(thoughts);
   }
-  // W2b: powers on the shared spell lowering; a shut one says why (UR70-UR75).
-  if(v.powers?.length){const pw=node('div');pw.dataset.lotmPowers='';pw.append(node('h3','Powers'));for(const a of v.powers)pw.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))),...(a.description?[node('p',a.description)]:[]),...(!a.eligible&&a.reasons.length?[node('p',tidyReasons(a.reasons))]:[]));actions.append(pw);}
+  // W2b: powers on the shared spell lowering; a shut one says why (UR70-UR75), once: the reason sits in the button's row so the shared note stands down (UIV1).
+  if(v.powers?.length){const pw=node('div');pw.dataset.lotmPowers='';pw.append(node('h3','Powers'));for(const a of v.powers)pw.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(!a.eligible&&a.reasons.length?[node('p',tidyReasons(a.reasons))]:[])),...(a.description?[node('p',a.description)]:[]));actions.append(pw);}
   if(v.abilityConflicts?.length){
    const encounter=node('details');encounter.dataset.lotmAbilityConflicts='';encounter.dataset.perspective='player';encounter.append(node('summary','Encounters · Your encounter'));
-   for(const a of v.abilityConflicts)encounter.append(node('p',`${a.encounterLabel}: ${a.description} ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))),...(a.record?[node('p',a.record)]:[]),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[]));
+   for(const a of v.abilityConflicts)encounter.append(node('p',`${a.encounterLabel}: ${a.description} ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[])),...(a.record?[node('p',a.record)]:[]));
    actions.append(encounter);
   }
   if(v.divinations?.length){
    const rites=node('details');rites.dataset.lotmDivinations='';rites.dataset.perspective='player';rites.append(node('summary','Rites and questions · Your rite'));
-   for(const a of v.divinations)rites.append(node('p',`${a.queryLabel}: ${a.question} ${a.method}. ${a.description} ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))),...(a.record?[node('p',a.record)]:[]),...(a.signal?[node('p',a.signal)]:[]),...(a.belief?[node('p',`Your interpretation: ${a.belief}`)]:[]),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[]));
+   for(const a of v.divinations)rites.append(node('p',`${a.queryLabel}: ${a.question} ${a.method}. ${a.description} ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[])),...(a.record?[node('p',a.record)]:[]),...(a.signal?[node('p',a.signal)]:[]),...(a.belief?[node('p',`Your interpretation: ${a.belief}`)]:[]));
    actions.append(rites);
   }
   if(v.altarRites?.length){

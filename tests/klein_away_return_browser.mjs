@@ -180,7 +180,7 @@ try {
     assert.deepEqual(onOpen, {...starting, banked: 480}, 'Wall time only fills the bank');
     const digest = await showReports(page);
     await digest.waitFor({state: 'visible'});
-    assert.match(await digest.innerText(), /You were away for 8 h/);
+    assert.match(await digest.innerText(), /In real time you were away for 8 h/);
     await page.screenshot({path: join(output, 'banked-return.png')});
     const bank = await page.evaluate(() => window.simulationTestHooks.project('awayBank'));
     assert.equal(bank.writable, true);

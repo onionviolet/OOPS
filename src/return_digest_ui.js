@@ -12,11 +12,12 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const heading = node(doc, 'strong'), groups = node(doc, 'ul', '', 'return-digest-groups');
     const button = node(doc, 'button', 'Mark as read'), status = node(doc, 'p', '', 'return-digest-status');
     button.type = 'button';
-    const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Spend banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
+    const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Play banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    root.append(heading, bankLine, recoveryLine, spend, bankStatus, money, groups, works, button, status);
+    // What happened and what survived come first; the bank and its one action follow, so the recap ends on the next choice.
+    root.append(heading, money, groups, works, bankLine, recoveryLine, spend, bankStatus, button, status);
     let signature = '';
     button.addEventListener('click', () => {
         try {markRead(); status.textContent = '';}
@@ -44,9 +45,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         } else recoveryLine.textContent = '';
         if (banked) {
             const explanation = canSpend ? ' Spending it plays your current routine forward at the normal pace and stops at any choice.' : '';
-            bankLine.textContent = `${r ? `You were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
+            bankLine.textContent = `${r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
             if (canSpend) {
-                spend.textContent = `Spend ${formatDuration(bank.spendMinutes)} of banked time`;
+                spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
                 if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
             } else bankStatus.textContent = '';

@@ -85,10 +85,10 @@ test('digest row shows the bank and spends it from the button', async () => {
     row.update(null, {bank: {bankedMinutes: 95, capacity: 10080, lastReturn: {minutes: 90, dropped: 0}, spendMinutes: 60, writable: true}});
     assert.equal(row.node.hidden, false);
     const line = els.find(e => e.className === 'return-digest-bank'), btn = els.find(e => e.id === 'away_bank_spend');
-    assert.match(line.textContent, /You were away for 1 h 30 min\. Banked time: 1 h 35 min\./); assert.equal(btn.textContent, 'Spend 1 h of banked time');
+    assert.match(line.textContent, /In real time you were away for 1 h 30 min\. Banked time: 1 h 35 min\./); assert.equal(btn.textContent, 'Play 1 h of banked time');
     // UR161: from a day up the human unit leads and the exact count rides beside it; what did not fit is named.
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
-    assert.match(line.textContent, /You were away for 316 days 16 h \(456,011 minutes\)\. The bank holds 7 days, so 309 days 16 h went unbanked\. Banked time: 7 days\./);
+    assert.match(line.textContent, /In real time you were away for 316 days 16 h \(456,011 minutes\)\. The bank holds 7 days, so 309 days 16 h went unbanked\. Banked time: 7 days\./);
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, capacityGrowth: 'Every 30 days you have played, the bank keeps one more day of unused time.', lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
     assert.match(line.textContent, /went unbanked\. Every 30 days you have played, the bank keeps one more day of unused time\. Banked time: 7 days\./, 'an overflow says how the bank grows (AXD2)');
     const banked = {bankedMinutes: 120, spendMinutes: 60, writable: true};
