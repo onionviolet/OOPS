@@ -2,7 +2,7 @@
 // in words when it is clicked or focused. A tooltip may repeat the reason, never hold it alone.
 // A native `disabled` button cannot be focused or clicked, so it can answer nothing; a locked control
 // uses aria-disabled instead and its owner returns early from its own handler after calling `say`.
-// The reason is shown in one polite status line pinned under the control. It is position:fixed, so
+// The reason is shown in one polite status line under the control (beside the bar for a tab). It is position:fixed, so
 // showing it never moves a neighbour (UR52), and it clears itself.
 let line = null, timer = 0, anchorNow = null;
 
@@ -20,10 +20,16 @@ function status() {
 function place(node, anchor) {
     const box = anchor?.getBoundingClientRect?.();
     if (!box) return;
-    const bar = anchor.closest?.('[role="tablist"]'), shown = bar && [...bar.children].filter(b => b.getClientRects().length);
-    const end = shown?.length ? Math.max(...shown.map(b => b.getBoundingClientRect().right)) : 0;
-    const room = window.innerWidth - 4 - node.offsetWidth;
-    if (end && end + 8 <= room) { node.style.left = `${Math.round(end + 8)}px`; node.style.top = `${Math.round(box.top)}px`; return; }
+    node.style.left = '0px'; // measure the line at full width, not shrink-wrapped against its last place
+    const width = node.offsetWidth, room = window.innerWidth - 4 - width;
+    const bar = anchor.closest?.('[role="tablist"]');
+    if (bar) {
+        // Only the anchor's own row, and only inside the bar, so the line never spills into the next column.
+        const row = [...bar.children].filter(b => b.getClientRects().length && Math.abs(b.getBoundingClientRect().top - box.top) < 2);
+        const end = row.length ? Math.max(...row.map(b => b.getBoundingClientRect().right)) : 0;
+        const limit = Math.min(window.innerWidth - 4, bar.getBoundingClientRect().right);
+        if (end && end + 8 + width <= limit) { node.style.left = `${Math.round(end + 8)}px`; node.style.top = `${Math.round(box.top)}px`; return; }
+    }
     node.style.left = `${Math.round(Math.min(Math.max(4, box.left), Math.max(4, room)))}px`; node.style.top = `${Math.round(box.bottom + 4)}px`;
 }
 
@@ -77,7 +83,10 @@ export function mountReasonDelegate(doc = document) {
     // Only a scroll that moves the control counts: the Reports log scrolls itself as lines arrive.
     doc.addEventListener('scroll', event => {
         const t = event.target, moved = t === doc || t === doc.documentElement || !anchorNow || t?.contains?.(anchorNow);
-        if (moved && line && !line.hidden) clearReason();
+        if (!moved || !line || line.hidden) return;
+        // Focus can scroll a control into view right after it speaks; follow it while it stays on screen.
+        const r = anchorNow?.isConnected ? anchorNow.getBoundingClientRect() : null;
+        if (r && r.bottom > 0 && r.top < window.innerHeight) place(line, anchorNow); else clearReason();
     }, {capture: true, passive: true});
     doc.addEventListener('pointerdown', event => { if (line && !line.hidden && !lockedFrom(event.target) && !event.target?.closest?.('[data-say]')) clearReason(); }, true);
 }
