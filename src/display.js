@@ -6555,14 +6555,15 @@ function add_achievement_to_display(achievement_id) {
 }
 
 function sort_displayed_achievements() {
-    [...achievement_list.children].sort((a,b) => {
+    // Same order as upstream, set in one replaceChildren like the list's own fill (UI contract: no foreign-host appends).
+    achievement_list.replaceChildren(...[...achievement_list.children].sort((a,b) => {
         
         const text_a = a.querySelector(".achievement_name").textContent;
         const text_b = b.querySelector(".achievement_name").textContent;
 
         return text_a.localeCompare(text_b);
 
-    }).forEach(node=>achievement_list.appendChild(node));
+    }));
     
 }
 
