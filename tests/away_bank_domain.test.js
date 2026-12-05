@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {domainRegistry} from '../src/domain_registry.js';
-import {awayBankDomain} from '../src/away_bank_domain.js';
+import {awayBankDomain, savedAtMs} from '../src/away_bank_domain.js';
 import {configureNativeToolDomains} from '../src/native_tool_domains.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
 
@@ -132,4 +132,25 @@ test('a spend counts minutes on the root clock, so a multi-minute tick cannot ov
         assert.deepEqual(options, [{untilClock: before + 30}], 'the spend names the clock minute it stops at');
         assert.equal(r.consumed, 18); assert.equal(project().bankedMinutes, 12, 'the debit is what the clock consumed');
     } finally {stride = 1; stopAt = Infinity;}
+});
+
+test('S5: a stamp with its UTC offset reads as the true instant in any timezone; an old stamp keeps its local reading', () => {
+    const tz = process.env.TZ;
+    try {
+        const instant = Date.UTC(2026, 11, 4, 15, 0); // 10:00 in New York (-0500)
+        for(const zone of ['America/New_York', 'America/Los_Angeles', 'Asia/Tokyo', 'UTC']) {
+            process.env.TZ = zone;
+            assert.equal(savedAtMs('2026-12-04 10_00_00-0500'), instant, `offset stamp in ${zone}`);
+            assert.equal(savedAtMs('2026-12-05 00_00_00+0900'), instant, `east offset in ${zone}`);
+        }
+        // Repeated fall-back hour: 01:30 EST (second pass) and 01:30 EDT (first pass) are an hour apart.
+        assert.equal(savedAtMs('2027-11-07 01_30_00-0500') - savedAtMs('2027-11-07 01_30_00-0400'), 60 * 60000);
+        // A move east after saving no longer credits the offset difference (the audit measured 840 minutes for New York to Tokyo).
+        process.env.TZ = 'Asia/Tokyo';
+        assert.equal((instant + 60 * 60000 - savedAtMs('2026-12-04 10_00_00-0500')) / 60000, 60);
+        // Old stamps without an offset keep the local reading: they are their own fallback.
+        process.env.TZ = 'America/New_York';
+        assert.equal(savedAtMs('2026-12-04 10_00_00'), instant);
+        for(const bad of ['2026-12-04 10_00_00+05', '2026-12-04 10_00_00 +0500', 'x', undefined]) assert.ok(Number.isNaN(savedAtMs(bad)), String(bad));
+    } finally {if(tz === undefined) delete process.env.TZ; else process.env.TZ = tz;}
 });

@@ -6794,7 +6794,7 @@ function update_export_button_tooltip(time_passed, time_until_reward) {
 
 function update_backup_load_button(date_string){
     if(date_string) {
-        backup_load_button.innerText = `Load the backup autosave [${date_string.replaceAll("_",":")}]`;
+        backup_load_button.innerText = `Load the backup autosave [${date_string.replace(/[+-]\d{4}$/,"").replaceAll("_",":")}]`;
         backup_load_button.style["background-image"] = `var(--options_gradient);`;
         backup_load_button.style["background-color"] = "transparent";
         backup_load_button.style.color = "white";
