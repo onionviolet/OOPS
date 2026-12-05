@@ -396,6 +396,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
      practiceRow.firstElementChild.dataset.lotmOfficePracticeLink=a.id;
      g.append(practiceRow);
     }
+    if(v.beSequence?.number===8){const seq=node('p',`You are a Sequence ${v.beSequence.number} ${v.beSequence.name}. The Seer readings below are the record of your first potion.`);seq.dataset.lotmMind='sequence';g.append(seq);}
     if(v.beDigestion){const digestion=node('p',v.beDigestion);digestion.dataset.lotmMind='digestion';g.append(digestion);}
     office.append(g);
    }
@@ -445,6 +446,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   if(!resident&&v.cause.line)path.append(node('p',v.cause.line));
   // FRC51: what the lead witnessed and has not shaken off, under Here for resident and other lives alike (prose, never a count).
   for(const line of v.mind?.lines||[]){const p=node('p',line);p.dataset.lotmMind='';actions.append(p);}
+  if(v.beSequence?.number===8&&!office){const p=node('p',`You are a Sequence ${v.beSequence.number} ${v.beSequence.name}. The Seer readings below are the record of your first potion.`);p.dataset.lotmMind='sequence';actions.append(p);}
   if(v.beDigestion&&!office){const p=node('p',v.beDigestion);p.dataset.lotmMind='digestion';actions.append(p);}
   if(!resident&&v.clearance.length){path.append(node('h3',`Clearance · ${v.role.replace(/_/g,' ')}`));for(const g of v.clearance){const r=node('p',`Grade ${g.grade}: ${g.ok?'you may handle it here. ':''}${g.ok?g.line:tidyReasons(g.reasons,'; ')}`);r.dataset.clearance=String(g.grade);path.append(r);}}
   // FD8: recurring duties as plain prose (UR70-UR75) for resident and non-resident lives alike: what it is, when it shuts, how many missed; a button only while the window is open.
