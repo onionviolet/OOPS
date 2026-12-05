@@ -2,6 +2,8 @@
 
 [Game Idea Bank, ported 2026-11-24](ideas/GAME_IDEA_BANK_2026-11-24.md): Weibao's banked game concepts from the planning vault, ported with his yes. GIB1 progression-fantasy life simulation (continues in OOPS), GIB2 an AI and DNA evolution concept, GIB3 a scale-growing war game with GIB3a-GIB3z. His words verbatim, interpretations labelled apart. Proposal.
 
+[YAIR Discord ideas, 2026-12-05](research/YAIR_DISCORD_IDEAS_2026-12-05.md): YXD1-YXD10 from the YAIR community channel and #proto-23, with permalinks and no usernames. Top three for OOPS: a second use for cooking in each lead life, a visible bad-luck counter on drops, and a taper rule for away time. Proposal.
+
 [Proto23 Discord ideas, 2026-11-24](research/PROTO23_DISCORD_IDEAS_2026-11-24.md): PXD1-PXD30 paraphrased from a sample of 504 #proto-23 messages (2021-2026), top 10 ranked for OOPS: save recovery, skill progress clues, bulk actions, a returning-player recap, early food. No usernames or quotes. Proposal.
 
 [Monarch Lotus in ordinary play, 2026-11-24](research/MONARCH_LOTUS_ACQUISITION_LORE_2026-11-24.md): what Reverend Insanity says about obtaining a Heavenly Essence Treasure Monarch Lotus (paraphrased, locators only) and three acquisition options; recommends earning the rank three precursor and advancing it with seven spirit springs. Three questions for Weibao. Proposal.
