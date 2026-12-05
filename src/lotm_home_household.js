@@ -51,7 +51,9 @@ export function shutReasonGroups(actions) {
     }
     const lines = [], lineFor = new Map();
     for(const [text, {n, reasons}] of seen) {
-        const line = n > 1 ? `${text.replace(/[.\s]+$/, '')} for ${n} of these.` : text;
+        // When one reason shuts every act on the card, a count beside the purse reads like a threshold; say "any".
+        const all = n > 1 && seen.size === 1 && n === (actions || []).length;
+        const line = n > 1 ? `${text.replace(/[.\s]+$/, '')} for ${all ? 'any' : n} of these.` : text;
         lines.push(line); for(const r of reasons) lineFor.set(r, line);
     }
     return {lines, lineFor};

@@ -14,11 +14,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     button.type = 'button';
     const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Play banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
+    // The bank total and any loss stay in view beside the buttons; the full explanation scrolls above.
+    const bankSummary = node(doc, 'p', '', 'return-digest-bank-summary');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
     // What happened, what survived and the bank read first and scroll; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
-    body.append(heading, money, groups, works, bankLine, recoveryLine); actions.append(spend, bankStatus, button, status);
+    body.append(heading, money, groups, works, bankLine, recoveryLine); actions.append(bankSummary, spend, bankStatus, button, status);
     root.append(body, actions);
     let signature = '';
     button.addEventListener('click', () => {
@@ -36,7 +38,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
         const canSpend = banked && bank.spendMinutes > 0;
-        bankLine.hidden = !banked;
+        bankLine.hidden = !banked; bankSummary.hidden = !banked;
         spend.hidden = !canSpend;
         recoveryLine.hidden = !banked || !recovery;
         if (banked && recovery) {
@@ -48,12 +50,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (banked) {
             const explanation = canSpend ? ' Spending it plays your current routine forward at the normal pace and stops at any choice.' : '';
             bankLine.textContent = `${r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
+            bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}${r?.dropped ? ` · ${formatDuration(r.dropped)} unbanked` : ''}`;
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
                 if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
             } else bankStatus.textContent = '';
-        } else {bankLine.textContent = ''; bankStatus.textContent = '';}
+        } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         button.hidden = !shown; status.hidden = !shown;
         if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
         button.disabled = !writable;
@@ -61,7 +64,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const next = JSON.stringify([digest.spanText, digest.groups, digest.livelihoods, digest.money]);
         if (next === signature) return;
         signature = next;
-        heading.textContent = `While you were away · ${digest.spanText}`;
+        // The span is game time; the bank line below is real time, so the heading names its clock.
+        heading.textContent = `While you were away · ${digest.spanText} in play`;
         const m = digest.money, mtext = m ? [...m.lines.map(l => l.text), ...m.exceptions.map(e => `${e.text}.`)].join(' ') : '';
         money.hidden = !mtext; money.textContent = mtext;
         works.hidden = !digest.livelihoods?.length;

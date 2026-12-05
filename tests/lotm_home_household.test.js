@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 const {lotmHomeView, shutReasonLines, shutReasonGroups} = await import('../src/lotm_home_household.js');
 test('shut acts that share one reason read as one line with a count, a different reason stays', () => {
     const shut = reason => ({eligible: false, reason});
-    assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: not enough pence')]), ['Not enough pence for 3 of these.']);
+    assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: not enough pence')]), ['Not enough pence for any of these.']);
     assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: work at the flat.'), {eligible: true, reason: ''}]), ['Not enough pence for 2 of these.', 'Work at the flat.']);
     assert.deepEqual(shutReasonLines([shut('Home: not enough pence')]), ['Not enough pence']);
     assert.deepEqual(shutReasonLines(undefined), []);
+    // A count stays when only some acts are shut, so it cannot be read as a price threshold for all of them.
+    assert.deepEqual(shutReasonLines([shut('Home: not enough pence'), shut('Home: not enough pence'), {eligible: true, reason: ''}]), ['Not enough pence for 2 of these.']);
     // Each shut button's title is the covering line, so the shared sweeper sees those words beside it and stays quiet.
     const {lineFor} = shutReasonGroups([shut('Home: not enough pence'), shut('Home: not enough pence'), shut('Home: work at the flat.')]);
     assert.equal(lineFor.get('Home: not enough pence'), 'Not enough pence for 2 of these.');
