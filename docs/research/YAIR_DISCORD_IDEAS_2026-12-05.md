@@ -31,3 +31,20 @@ Scope read: #yet-another-idle-rpg from 2026-11-19 to 2026-12-04 (in full through
 1. **YXD5**, a second consumer for cooking in each lead life. Ordinary skills staying useful is a standing priority.
 2. **YXD3**, a visible bad-luck counter on drop tables. It is small and removes a known quit point.
 3. **YXD1**, an explicit taper rule for away time, so M2 returns stay worth it without making waiting the best play.
+
+## Arcanum game channels
+
+The same server hosts Arcanum (Theory of Magic), an idle class-and-tier game. A second haiku pass read its tier channels (#tier0-2, #tier3-4 and #tier5-6). Discord rate limits cut several searches short. #user-modules, #lore-discussion, #issues-discussion, #testing-chat and #guide were not read, and #class-discussion was read in part.
+
+| Code | Mechanic or pain point, as players describe it | Source | Fit in OOPS |
+| --- | --- | --- | --- |
+| AXD1 | Tier gates chain classes, and some classes sit between tiers. Players worry that mixing lines was a mistake. | [message](https://discord.com/channels/622495527485046805/639584534190489610/1539755868109807626) | Let later paths combine with early choices instead of locking them out. Compare with skill evolution in [PROGRESSION_GATE_RULES](../PROGRESSION_GATE_RULES.md). |
+| AXD2 | A resource cap blocks progress (80 souls against a 100 requirement), and the cap-raising upgrade is hard to find. | [message](https://discord.com/channels/622495527485046805/639584534190489610/1545398173835726850) | Every cap names how to raise it. A good test for Spirituality and Gu essence. |
+| AXD3 | Automation is a late unlock, and players want more of it. | [message](https://discord.com/channels/622495527485046805/635195973261459459/1503290898245746928) | Earned automation of a repeated loop. Overlaps PXD8. |
+| AXD4 | Repeat visits to a place of learning build mastery. | [message](https://discord.com/channels/622495527485046805/639584534190489610/1531169058962280469) | Libraries and teachers as repeatable mastery sites, for example Harry's library loop. |
+| AXD5 | Selling furniture reveals unique upgrades. | [message](https://discord.com/channels/622495527485046805/622495527485046807/1521518025990213754) | Home furnishings with discoverable trade-offs, on the shared home engine. |
+| AXD6 | Throttled background tabs feed stored time, which players exploit. | [message](https://discord.com/channels/622495527485046805/622495527485046807/1486733174640738488) | Check that banked time cannot be inflated by tab throttling. |
+| AXD7 | The wiki and class chart disagree with the live build. | [message](https://discord.com/channels/622495527485046805/639584534190489610/1325222172481814578) | Supports the Atlas rule that each entry's label matches receipts on the current build. |
+| AXD8 | Gem and rune crafting is tedious, and one rune is scarce. | [tedium](https://discord.com/channels/622495527485046805/639584534190489610/1394869273964445736), [scarcity](https://discord.com/channels/622495527485046805/639584534190489610/1324932358264197171) | Bulk making and visible scarcity sources. Overlaps PXD4. |
+
+AXD2 and AXD6 are the most direct checks on existing OOPS systems.
