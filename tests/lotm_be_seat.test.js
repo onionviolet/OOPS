@@ -394,3 +394,48 @@ test('an admitted Cogitation job validates against its exported definition and r
  const bad=structuredClone(o.box.p.state);bad.simulation.jobs[0].effects[0].amount=99;
  assert.throws(()=>validateLotmState(bad),/exact admitted definition/);
 });
+
+test('B-Clown: the Clown drink needs a stabilized Seer chain, then reads Sequence 8 with the Seer pool and Cogitation intact, and round-trips',async()=>{
+ const B=await import('../src/book_world_lotm_be_seer.js'),C=await import('../src/book_world_lotm_be_clown.js');
+ const {simulationFacts}=await import('../src/simulation_effects.js');
+ const {meets,validateSimulationEffect}=await import('../src/simulation_contracts.js');
+ const {lotmFacts}=await import('../src/book_world_lotm_actions.js');
+ const o=hostOver(bare());o.host.enroll('be',{independent:true});
+ const plan=structuredClone(o.box.p),apply=effects=>applySimulationEffects(plan,effects,{actorId:'player'},registry,'fixture.be.clown');
+ const facts=()=>{const ctx={actorId:'player',external:plan.external,gameplay:plan.gameplay,facts:{}};
+  return {...simulationFacts(plan.state,ctx,registry),...lotmFacts(plan.state,ctx)};};
+ const can=rule=>meets(rule,facts());
+ for(const e of C.beClownDrinkEffects())validateSimulationEffect(e);
+ assert.notEqual(C.BE_CLOWN_SOURCE,LOTM_IDS.clown);
+ // Old save: no Clown state, loads and validates, reads Sequence 0 before the potion.
+ validateLotmState(plan.state);assert.equal(facts()['lotm.beSequence'],0);assert.equal(C.beSequenceView(facts()),null);
+ // Refusal: no Seer potion. The requires fails and the engine refuses the resulting state.
+ assert.equal(can(C.beClownDrinkRequires()),false,'no Seer, no Clown');
+ const before=structuredClone(plan.state);
+ apply(C.beClownDrinkEffects());
+ assert.throws(()=>validateLotmState(plan.state),/steadied first/);
+ plan.state=before;
+ // Seer drunk but unstabilized.
+ apply(B.beSeerDrinkEffects());
+ assert.equal(facts()['lotm.beSequence'],9);assert.equal(can(C.beClownDrinkRequires()),false,'unstabilized');
+ const unstable=structuredClone(plan.state);
+ apply(C.beClownDrinkEffects());
+ assert.throws(()=>validateLotmState(plan.state),/steadied first/);
+ plan.state=unstable;
+ apply(B.beSeerSteadyEffects());
+ assert.equal(can(C.beClownDrinkRequires()),true);
+ assert.equal(can(C.beClownDrinkRequires({fact:'lotm.beSeer.pool',op:'gte',value:999})),false,'extra act gate is honored');
+ apply(C.beClownDrinkEffects());
+ const s=plan.state;validateLotmState(s);validateSimulationState(s.simulation,s,registry.simulation);
+ assert.equal(facts()['lotm.beClown.supported'],true);assert.equal(facts()['lotm.beSequence'],8);
+ assert.equal(C.beSequenceView(facts()).label,'Sequence 8 · Clown');
+ assert.equal(can(C.beClownDrinkRequires()),false,'no second Clown drink');
+ // The Seer pool and Cogitation still work.
+ assert.equal(facts()['lotm.beSeer.supported'],true);
+ apply([B.beSeerUse()]);apply(B.beSeerCogitateEffects());
+ assert.ok(facts()['lotm.beSeer.pool']>0);
+ // Round trip through save and load.
+ const back=JSON.parse(JSON.stringify(plan.state));validateLotmState(back);validateSimulationState(back.simulation,back,registry.simulation);
+ assert.equal(JSON.stringify(back),JSON.stringify(plan.state));
+ const noFlag=structuredClone(plan.state);delete noFlag.actors.player.facts['book.lotm.be.clown.ingested'];assert.throws(()=>validateLotmState(noFlag),/Clown source and its recorded drink/);
+});
