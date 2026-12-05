@@ -31,6 +31,14 @@ test('the world pack generator reapplies reviewed disclosure metadata and report
  assert.deepEqual(input,before);assert.equal(readPlaceActAnnotations(pack,{root:dir}),null);
 });
 
+test('a step whose verb already names the object names it once',()=>{
+ const scenes=[{beat:'dream',pov:'lead',place:'reader.place.room',steps:[{verb:"observe Sir Deville's aura",object:"Sir Deville's aura"},{verb:'inspect',object:'the key'}]}];
+ const acts=buildPlaceActs({scenes,crosswalk,registry,pack}).data.acts.filter(a=>a.id.startsWith('place.act.dream'));
+ assert.deepEqual(acts.map(a=>[a.description,a.report]),[
+  ["observe Sir Deville's aura at this place.","You observe Sir Deville's aura."],
+  ['inspect the key at this place.','You inspect the key.']]);
+});
+
 test('objectless knowledge acts require a reviewed cited paragraph and a resolved place',()=>{
  const scenes=[{beat:'thought',pov:'lead',place:'reader.place.room',evidence:[{label:'S',locator:'zh 第1章 p2'}],steps:[{verb:'recall',object:'a memory'}]}];
  const args={scenes,crosswalk,registry,pack};

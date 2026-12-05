@@ -122,9 +122,11 @@ export function buildPlaceActs({scenes,crosswalk,registry,pack,knowledgeEvidence
   if(acts.some(a=>a.id===id)){rejected.ambiguousObject++;continue;}
   const label=String(step.verb||family).trim().replace(/\s+/g,' ');
   const source=scene.evidence?.[0]||{};
-  const report=`You ${label.toLowerCase()} ${raw||operation}.`;
+  // Newer steps put the object in the verb ("draw the woman seen in the dream"); name it once.
+  const target=raw||operation,phrase=label.toLowerCase().includes(target.toLowerCase())?label:`${label} ${target}`;
+  const report=`You ${phrase.charAt(0).toLowerCase()}${phrase.slice(1)}.`;
   const row={...mechanism,id,sourceStepId:stepId,objectId,operation,place,minutes:d.minutes,minutesBasis:d.basis,label,
-   description:`${label} ${raw||operation} at this place.`,report,knowledgeKey:`place.act.${safe(stepId)}.result`};
+   description:`${phrase} at this place.`,report,knowledgeKey:`place.act.${safe(stepId)}.result`};
   acts.push(row); actByStep[stepId]=id;
   rowsByFamily[family]=(rowsByFamily[family]||0)+1; rowsByVolume[volume]=(rowsByVolume[volume]||0)+1;
   rowsByFamilyAndVolume[family]||={}; rowsByFamilyAndVolume[family][volume]=(rowsByFamilyAndVolume[family][volume]||0)+1;
