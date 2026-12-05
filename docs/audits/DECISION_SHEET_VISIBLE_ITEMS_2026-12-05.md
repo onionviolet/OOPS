@@ -57,3 +57,61 @@ canon beat if P073 has not landed, so retire it the day P073 lands.
 - The KJ3BP place acts in Things at hand start lowercase and drop their articles, for
   example "inspect corpse under sheet with Tolle at this place." This is private pack
   text, so the fix belongs in the errata builder.
+
+## Style check after "does OOPS lose its prior style?" (added 2026-12-05 evening)
+
+Like-for-like pictures are in `.local/impeccable-compare-2026-12-05/`. The same KJ3BN save
+and the same steps were captured on the build before the Impeccable lane (`075267845`) and
+on the current build: `before-1-day-view` against `after-1-day-view`, `before-2-journal`
+against `after-2-journal`, and `before-3-knows-list` against `after-3-knows-list`.
+
+- **Sectioning and columns did not change.** The earlier "after" Knows shot was taken at
+  Moretti flat, where the Here column (Desk, Wall lamp, Gas meter) takes a column. The
+  "before" shot was at the duty room, so the two did not compare like for like.
+- **One look change was real: the 72-character Knows rows.** They left the right half of
+  the full-width Journal empty. They are reverted to full-width rows. A centred 72ch column
+  can come back as a picture option if you want it.
+- The first old-build capture rendered in a system font because the bitmap face is a
+  private, gitignored file. That is fixed by linking it in, and the before shots now use
+  the real font.
+
+### Reports seam: the line still clips under the buttons
+
+`before-reports.png` and `after-reports-pushed.png` show the problem: the log scrolls
+right up to the digest buttons, and its top line is cut. The pushed fade softens the cut
+but does not remove it. `MOCK-reports-colours-and-seam.png` shows the fix: a small
+"Earlier reports" head row starts the log as its own section, and the log settles on
+whole lines (measured: top line cut 0 px, last line fully shown).
+**Recommendation: ship it.** The head row adds a row to the layout, so it waits for your yes.
+
+### Reports colours: one per kind
+
+Same picture. Each filter button and the left rule of its lines use one colour from the
+existing log palette (`--log-*` tokens):
+- Growth: lilac
+- Events: grey-blue
+- Crafting: apricot
+- Combat: rose
+- Loot: straw
+- Ready: green
+- Story: cyan
+- World: slate
+
+Text contrast on the panel ranges from 7.8:1 (Events) to 13.2:1 (Loot).
+
+The catch: lines restored from a save (`report-earlier`) keep no kind, so only lines made
+in this session get a colour. Colouring restored history means saving each line's kind,
+a persistence change that needs your decision.
+**Recommendation: ship the chip and new-line colours now; save the kind later only if you want old lines coloured.**
+
+### Known and Guessed marks
+
+`MOCK-knows-known-guessed-marks.png`: known notes get a solid grey-blue rule, guessed ones
+a dashed apricot rule, and open ones a dotted rose rule. The "Known:" and "Guessed:" words
+stay. **Recommendation: ship.**
+
+### More in the same spirit (proposals only, not built)
+
+- Heading and accent blue measures 4.37:1, just under 4.5:1. Lighten that one token a step.
+- "Things here" lists bare nouns (Desk, Wall lamp, Gas meter). Name what each one does, or fold the panel away when nothing does.
+- Gold is used both for warnings ("Back rent stays owed") and for links ("Draw the weekly pay"). Give one of them a different treatment.
