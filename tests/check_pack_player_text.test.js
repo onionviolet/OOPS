@@ -43,3 +43,12 @@ test('exit 0 on a clean pack, 1 on a dirty pack', () => {
  assert.match(out.at(-1), /clean/);
  assert.equal(run([tmp(pack({report: 'Five minutes is authored.'}))], () => {}), 1);
 });
+
+test('an id path in the allowlist survives rows inserted earlier', () => {
+ const act = {id: 'a.watch', description: 'The watch had not shown the hour.'};
+ const allow = new Set(['$.householdActs.acts[id=a.watch].description']);
+ assert.deepEqual(scanPack({householdActs: {acts: [act]}}, {allow}), []);
+ assert.deepEqual(scanPack({householdActs: {acts: [{id: 'new.row', label: 'Sit'}, act]}}, {allow}), []);
+ assert.equal(scanPack({householdActs: {acts: [act]}})[0].idPath, '$.householdActs.acts[id=a.watch].description');
+});
+
