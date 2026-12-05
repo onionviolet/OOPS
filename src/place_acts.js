@@ -5,6 +5,7 @@ import {compilePlaceActOperation} from './place_act_operations.js';
 import {evaluateRule} from './rules.js';
 import {divinationCostText} from './cast_divination_adapter.js';
 const validId=x=>typeof x==='string'&&/^[a-z][a-z0-9_.:-]*$/i.test(x)&&!['__proto__','constructor','prototype'].includes(x);
+// Turns each act row of the private pack into a simulation command. A stage of an episode is marked once:true so it cannot repeat.
 export function definePlaceActs(data,{worldId,actorId='player',group,situationId,requires=null,inquiries=new Map()}={}){
  if(!validId(worldId)||!validId(actorId)||!validId(group)||!validId(situationId))throw Error('Invalid place act binding.');
  const ids=new Set();
@@ -90,6 +91,7 @@ function disclosedReasons(rule,facts){
  const result=evaluateRule(rule,facts);
  return result.known&&!result.met&&rule.reason?[rule.reason]:[];
 }
+// Builds the button rows for the Here panel: only acts at the player's place that sequenceOffers lets through, each with its cost and any blocking reasons.
 export function quotePlaceActs(state,commands,data,preview,{blocked='',decide=()=>({allowed:true}),facts=()=>null}={}){
  const place=state.simulation?.people?.player?.location,pending=new Set((state.simulation?.jobs||[]).map(j=>j.commandId));
  const rows=new Map((data?.acts||[]).map(row=>[row.id,row]));

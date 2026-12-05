@@ -687,6 +687,7 @@ export const currentCastBeatLedger=()=>domainRegistry.command('beatLedger','stat
 export const castBeatsPending=state=>planLotmCastBeats(state,currentCastBeatLedger()).results.length>0;
 // The ledger rides the existing durable expansion envelope, then publishes to
 // its domain holder. A rejected save leaves both the holder and Reports alone.
+// Saves a plan, then publishes the reports it produced (including finished place acts) to the Reports log, so a line is never shown for unsaved state.
 export function persistLotmCastPlan(plan,persist,{reset=false,publish=()=>{},writeKnowledge=(p,e,c)=>applySimulationEffects(p,e,{actorId:'player'},null,c)}={}){
  if(!lotmCastLife(plan.state))return persist(plan);
  const out=planLotmCastBeats(plan.state,reset?newBeatState():currentCastBeatLedger());

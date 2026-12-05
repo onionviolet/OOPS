@@ -71,6 +71,7 @@ export function takeAwayBank(minutes){
     if(n>0){state.bankedMinutes-=n;ports?.persist?.(()=>{});}
     return n;
 }
+// Banked time is not applied in one jump: this replays it as ordinary ticks through fastForward in main.js, so costs and stops still apply.
 export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
     settle();
     if(!ports||!state)throw new Error('The game is still loading.');

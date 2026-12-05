@@ -27,6 +27,7 @@ export function createEventFeed({registry, read, open}) {
     lifePanel.id='life_event_view'; heardPanel.id='heard_event_view';
     lifePanel.append(node('summary','Life'),lifeHistory);heardPanel.append(node('summary','Heard'),heardHistory);panel.append(lifePanel,heardPanel);
     const rows = new Map(); let historySignature,lifeSignature,heardSignature;
+    // Rebuilds the digest row and the World events cards from current state; it only reads, and keeps existing buttons mounted so focus survives.
     function render() {
         const snapshot = read(), {state,context} = snapshot, feed = eventFeed(state,registry,context.facts,snapshot.lifeRecord);
         const marker=domainRegistry.project('returnDigest');

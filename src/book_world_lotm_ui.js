@@ -524,6 +524,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    commonActions.append(node('h3','Common actions'),node('p','Wait here while the day continues. A local decision can interrupt the wait.'));
    for(const a of v.waits||[]){const reasons=activeWait?'Stop waiting before choosing another time.':tidyReasons(a.reasons),b=button(a.label,a.id,()=>startWait(a.id),!!activeWait||!a.eligible,reasons);waitButtons.set(a.id,b);commonActions.append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));}
   }
+  // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
   const renderObjectAction=a=>row(button(a.label,a.id,()=>run(()=>{
    const before=(v.records||[]).find(r=>r.id===a.knowledgeKey);
    act(a.id);

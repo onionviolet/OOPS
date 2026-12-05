@@ -47,6 +47,7 @@ export function placeActSequenceView(state,data,actorId='player'){
         next:current?{id:current.commandId,label:current.label,place:current.place,readyAt:Number.isSafeInteger(current.readyOffset)&&state.lotm?state.lotm.initializedAt+current.readyOffset:null}:null,
         aftermath:latest?.value??null,aftermathAt:latest?.at??null,conclusion:current?null:arc.conclusion};
 }
+// Hides every stage of an episode except the earliest unfinished one (plus anything already running), so the player only ever sees the next step.
 export function sequenceOffers(state,data,commands,actorId='player'){
     const stages=placeActStages(data);if(!stages.length)return commands;
     const known=state.simulation?.knowledge?.[actorId]||{},ledger=state.actors?.[actorId]?.completed||{},pending=new Set((state.simulation?.jobs||[]).map(j=>j.commandId));

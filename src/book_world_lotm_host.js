@@ -251,6 +251,7 @@ export function createLotmHost(ports){
  };
  function waitPorts(){return {read:()=>{const s=state();return {clock:s.clock,place:s.simulation.people.player.location,state:s};},options:r=>waits(r.state),advance:minutes=>ports.advanceWaitMinute(minutes),blocked:waitReason,nextBoundary:(r,target)=>nextCastBeatTime(r.state,target,currentCastBeatLedger())};}
  function beginWait(id){writable();assert(!waitReason(),waitReason());return createWaitUntil(id,waitPorts());}
+ // The one entry point for every button in the Tingen panel; it checks the rules, then starts the command as a timed job (the effects land when the job finishes).
  function act(id){
   if(id===COPY_FILE.entrust||id===COPY_FILE.resume){
    writable();const s=state();assert(!ports.sleeping(),'You are asleep. Wake up first.');
@@ -354,6 +355,7 @@ export function createLotmHost(ports){
  // Native sleep ended by any cause before the job finished: the job is forfeited, nothing is restored (D4).
  function wake(){const s=state(),job=s.lotm&&sleepJob(s);if(job&&!ports.restoring()&&ports.writable())cancel(job.id);}
  // The job finished (or was cancelled) while native sleep was still on: end native sleep once.
+ // Runs once per clock advance (clock_owner.js calls domainRegistry.tick). A finished act settles its report here and the next stage becomes visible.
  function tick(minutes=0){
   // Mind routes settle first: a closed route may leave pressure in the inbox for the drain below.
   if(state().lotm)settleMind(state());

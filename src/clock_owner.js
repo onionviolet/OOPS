@@ -10,6 +10,7 @@ export function setClockSpanModeForTests(mode) {
 }
 export function createClockOwner({clock, save, body, world, ui}) {
     //update game time
+    // Advance the game clock and return how many game minutes passed (0 means nothing moved). With no argument it is one ordinary tick.
     function update_timer(time_in_minutes, source = null) {
         if(stepSpansForTests && time_in_minutes > 1) time_in_minutes = 1;
         if(clock.authorityOperationBusy||clock.authorityBootError)return 0;
@@ -45,6 +46,7 @@ export function createClockOwner({clock, save, body, world, ui}) {
         if(minutes === 0) return 0;
         const heldNow=time_in_minutes==null?clock.expansionState.actors?.player?.facts?.[TEMPO_FACT_HELD]||0:0,heldStep=passage==null?Math.min(heldNow,60):0;
         minutes+=heldStep;
+        // Three ways to advance: an active optional pack (above), the joined clock here (a book-world life), or the plain native clock below.
         if(clock.usesJoinedClock()) {
             if(save.importProbeToken || !save.ownsSave || clock.expansionError || save.foundationSaveBlocked || save.is_loading_error || body.nativeLifeEnded()) return 0;
             // An open tempo fight waits indefinitely; its away minutes are kept for after (LSD315, LSD317).

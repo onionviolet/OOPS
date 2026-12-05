@@ -19,6 +19,7 @@ function arm(timer) {
         try {timer.callback();} finally {dispatchTime = null;}
     }, Math.max(0, timer.due - (Date.now() + logicalOffset)));
 }
+// Every game timer goes through here instead of calling setTimeout directly, so tests can pause the engine and step time by hand.
 export function engineTimeout(callback, delay, kind = 'engine') {
     const timer = {id:nextId++, callback, due:engineNow() + Math.max(0, delay), kind};
     pending.set(timer.id, timer);
