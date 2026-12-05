@@ -6,7 +6,8 @@ import {observerView} from './observer_view.js';
 import {figureText} from './ui/figure.js';
 import {mountFormSwitch} from './ui/figure_forms.js';
 const boardForms = new Map(); // form chosen per board, kept across redraws (bk-forms)
-import {knowledgeView, knowsLine, caseLine} from './knowledge_view.js';
+const shelfOpen = new Map(), shelfExpanded = new Map(); // day-shelf open and expanded state, memory only, never saved
+import {knowledgeView, knowsLine, caseLine, knowsByDay} from './knowledge_view.js';
 import {whoKnowsFor, whoKnowsLine, askRows} from './who_knows_view.js';
 import {relationshipWebPeople} from './relationship_web_view.js';
 import {registerChangeCounter} from './change_badges.js';
@@ -16,6 +17,32 @@ import {registerChangeCounter} from './change_badges.js';
 // form and the default view; the board (RPX12) draws the same rows and carries the same text.
 // Everything comes from knowledge_view.js through the seat observer; nothing here is saved.
 // People keep their own panel (UR74): this tab links there instead of copying it.
+
+// KNW26: day shelves as <details>. A shelf lists `shown` rows; "Show N more" reveals the rest in place.
+function dayShelves(rows, clock, scope, makeLi) {
+    const wrap = node('div');
+    for (const shelf of knowsByDay(rows, {clock})) {
+        const stateKey = `${scope}:${shelf.id}`;
+        const details = node('details', null, {'data-shelf': shelf.id});
+        details.open = shelfOpen.has(stateKey) ? shelfOpen.get(stateKey) : shelf.open;
+        details.addEventListener('toggle', () => shelfOpen.set(stateKey, details.open));
+        const ul = node('ul');
+        const fill = () => {
+            ul.replaceChildren();
+            const count = shelfExpanded.get(stateKey) ? shelf.rows.length : shelf.shown;
+            for (const row of shelf.rows.slice(0, count)) ul.append(makeLi(row));
+            if (count < shelf.rows.length) {
+                const more = node('button', `Show ${shelf.rows.length - count} more`, {type: 'button', 'data-shelf-more': shelf.id});
+                more.onclick = () => { shelfExpanded.set(stateKey, true); fill(); };
+                const li = node('li'); li.append(more); ul.append(li);
+            }
+        };
+        fill();
+        details.append(node('summary', `${shelf.label} (${shelf.rows.length})`), ul);
+        wrap.append(details);
+    }
+    return wrap;
+}
 
 function mountKnowsTab() {
     const bar = document.getElementById('journal_control_div'), content = document.getElementById('journal_content_div');
@@ -49,11 +76,11 @@ function mountKnowsTab() {
 
     const render = visibleRenderer(box, () => {
         const state = readPort('expansion');
-        if (!state) return {mode, rows: [], groups: [], cases: [], glance: '', board: null};
+        if (!state) return {mode, rows: [], groups: [], cases: [], glance: '', board: null, clock: undefined};
         const observer = observerView(state), base = knowledgeView(observer, {clock: state.clock});
         let whoRows = [], askList = [];
         try { whoRows = whoKnowsFor(observer, state, base.rows, relationshipWebPeople(state, observer.facts())); askList = askRows(observer, state, relationshipWebPeople(state, observer.facts())); } catch { whoRows = []; askList = []; }
-        return {mode, ...base, whoRows, askList};
+        return {mode, ...base, whoRows, askList, clock: state.clock};
     }, view => {
         status.textContent = view.rows.length ? `${view.glance}. Open lines are questions you asked that have no answer yet.` : 'Nothing learned yet. Look around, ask, read or think, and it is kept here.';
         canAsk.replaceChildren(); canAsk.hidden = !view.askList?.length;
@@ -80,28 +107,21 @@ function mountKnowsTab() {
         for (const c of view.cases) {
             const section = node('section', null, {class: 'knows-case', 'data-case': c.id});
             section.style.marginBlock = 'var(--ui-space-2)';
-            const ul = node('ul');
-            for (const row of c.rows) {
-                const li = node('li', caseLine(row));
-                li.dataset.certainty = row.certainty;
-                ul.append(li);
-            }
+            const makeLi = row => { const li = node('li', caseLine(row)); li.dataset.certainty = row.certainty; return li; };
             const h = node('h4', `${c.label} · `);
             h.append(node('span', c.status, {class: 'knows-case-status'}));
-            section.append(h, ul);
+            section.append(h, c.id === 'loose' ? dayShelves(c.rows, view.clock, 'loose', makeLi) : (() => { const ul = node('ul'); for (const row of c.rows) ul.append(makeLi(row)); return ul; })());
             cases.append(section);
         }
         list.replaceChildren();
-        for (const group of view.groups) {
-            if (!group.rows.length) continue;
-            const section = node('section', null, {'data-certainty': group.id});
-            const ul = node('ul');
-            for (const row of group.rows) {
-                const li = node('li', knowsLine(row));
-                li.dataset.certainty = row.certainty;
-                ul.append(li);
-            }
-            section.append(node('h4', `${group.label} (${group.rows.length})`), ul);
+        const listLi = row => { const li = node('li', knowsLine(row)); li.dataset.certainty = row.certainty; return li; };
+        const plain = view.rows.filter(r => !r.intent);
+        if (plain.length) list.append(dayShelves(plain, view.clock, 'list', listLi));
+        const plans = view.groups.find(g => g.id === 'intent');
+        if (plans?.rows.length) {
+            const section = node('section', null, {'data-certainty': plans.id}), ul = node('ul');
+            for (const row of plans.rows) ul.append(listLi(row));
+            section.append(node('h4', `${plans.label} (${plans.rows.length})`), ul);
             list.append(section);
         }
         if (view.mode === 'board' && view.board) {
