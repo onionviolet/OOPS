@@ -1,0 +1,22 @@
+# OOPS weekend run, December 4 to 7, 2026
+
+*Run record for the weekend slices. The run follows the [checkpoint rule](../../PROJECT.md#current-focus): a slice is done when it has a commit and a capture or replay from the normal entry. Each slice records its candidate, observation, decision and next step here before it ends, so a compaction loses nothing. Order (Weibao through the orchestrator session): absorb upstream, find ideas (repo, Discord, Arcanum), then build concepts from readings. Pushing slices that pass the push gate is approved ("yes push passing slices for both").*
+
+## Resume block
+
+| Slice | Where it is | State | Next step |
+| --- | --- | --- | --- |
+| A1 story walks `d111603cb` | master | Committed. Push gate in a clean worktree with the private packs and Atlas snapshot linked: 7 of 8 stages pass, the full suite had 8,928 passes and 5 fixture-worker timeouts in the R1 files at load 40 to 165 (65 min against 10 min on Dec 3). | Serial rerun of the five R1 files. Push `d111603cb` if they pass. |
+| Docs `639b79f87`, `02da37b41`, `ca99b3dab`, `0e9dabb8c`, `bbe11741e` | master | Committed: Klein funeral reading note, YXD/AXD Discord ideas, Harry Book 2 opening note, banked-time audit, cap audit, OQ8. | Docs-reach push gate, then push. |
+| U2 upstream absorb | `.worktrees/yair-dev-1204`, branch `absorb/yair-dev-1204` | Merge of 11 YAIR dev commits, conflicts resolved, not committed. Adds `migrateSavedAchievementIds` (old "Master of fate" saves keep the status as "Twisted fate") and fixes upstream's string-typed achievement reward. `tests/upstream_achievements.test.js` passes and fails on the upstream bug. | Commit the merge, run `ui_contract`, `check:arch`, `gate:save`, a browser proof of the temple achievement and a renamed-save load, then integrate with a regenerated `dist/`. Record U2 in UPSTREAM_DIRECTION, including the declined item-log sort. |
+| S1 Neil's house home card | primary checkout: `src/lotm_home_household.js`, `src/book_world_lotm_ui.js`, `tests/lotm_home_household.test.js` | Uncommitted. The full flat card now shows at the flat. Away from it, the home acts offered there remain, under "Your home". Unit tests pass. | Build, replay from `lotm-kjw50-late-rent` and `lotm-kjw50-full-rent`: no flat card at Neil's, full card at the flat, compact row at a furniture market. Check `scripts/playtest/cross-world-ties.mjs` line 81. |
+| S6 cap refusals name their raise path | primary checkout: `src/energy_resources.js`, `src/world_packs/book_gu_lead_day.js`, `src/home_model.js`, `src/growth_points.js`, `src/away_bank_domain.js`, `src/return_digest_ui.js`, three tests | Uncommitted. Five refusal texts from the [cap audit](../audits/CAP_RAISE_PATH_AUDIT_2026-12-05.md). 35 focused tests pass. | Confirm a player sees the Spirituality text from an earned Klein save (a LOTM `requires` may refuse first). Commit as its own source commit, with the rebuilt `dist/` in the later commit. |
+| S5 banked time on a UTC stamp | not started | From the [banked-time audit](../audits/BANKED_TIME_THROTTLE_AUDIT_2026-12-05.md): DST and forward clock jumps credit free banked time. | After S6 lands. Persistence change: a missing UTC stamp falls back to `saved_at`, plus `gate:save` and Save/reload/Export/Import proof. |
+| Klein funeral episode | not started | [Reading note](../research/LOTM_KJ3BJ_SOURCE_WINDOW_2026-12-05.md) qualifies ch165 P022 to ch166 P079. | Build the episode on the earned kjw50 saves. |
+
+## Findings recorded during the run
+
+- The push gate in a clean checkout cannot load the save-gate fixtures without the gitignored `private_packs/`, and `atlas_find_worlds.test.js` needs the gitignored `work/atlas-snapshot`. Both are environment dependencies, not defects in the pushed commits. The Dec 3 release gate ran with them present.
+- The typed multi-reference handoff test in `atlas_idea_owners.test.js` passed in both clean-checkout full suites on `d111603cb`, so the failure recorded in the [Fang away-return evidence](../representations/evidence/fang-away-return-2026-12-02/README.md) no longer reproduces.
+- Harry's Book 1 route is complete through King's Cross (`hp-w11-farewell`). Book 2 episodes wait for direction, because Book 1's farewell was the recorded first-arc target.
+- Blocked: Fang Yuan ch177 waits on [OQ8](../OPEN_QUESTIONS.md). M4 still needs the physical 8 GB check. M5 still needs release authorization. Klein's door-and-search walk still needs installed-desktop acceptance, and this run does no installs.
