@@ -153,6 +153,23 @@ test('one pool: the filter runs over every row, plans and case rows included, so
     if (plan) assert.equal(knowsFilter(rows, {text: plan.text.slice(0, 8)}).includes(plan), true);
 });
 
+test('one observation noted under two keys reads once in its case and keeps both keys reachable', () => {
+    const base = {certainty: 'known', certaintyLabel: 'Known', provenance: 'Divined by Pendulum', depth: 'seen', method: 'Pendulum', when: '', uncertainty: '', evidence: [], caseId: 'divination.q', at: 5};
+    const rows = [
+        {...base, key: 'divination.q.attempt', text: 'The pendulum turns clockwise.'},
+        {...base, key: 'divination.q.signal', text: 'The pendulum turns clockwise.'},
+        {...base, key: 'divination.q.other', text: 'The pendulum stalls.'},
+        {...base, key: 'divination.q.guess', text: 'The pendulum turns clockwise.', certainty: 'guessed', certaintyLabel: 'Guessed'},
+    ];
+    const c = knowsCases(rows).find(x => x.id === 'divination.q');
+    const lines = c.rows.map(knowsLine);
+    assert.equal(new Set(lines).size, lines.length, 'no repeated line');
+    assert.equal(c.rows.length, 3, 'a differently labelled row still shows');
+    const kept = c.rows.find(r => r.key === 'divination.q.attempt');
+    assert.deepEqual(kept.alsoKeys, ['divination.q.signal']);
+    assert.equal(rows.length, 4, 'input rows are untouched');
+});
+
 test('open rows are pinned and never repeated in the rest', () => {
     const r = (key, certainty, extra = {}) => ({key, certainty, at: 1, text: key, ...extra});
     const rows = [r('k', 'known'), r('o', 'open'), r('g', 'guessed'), r('plan', 'open', {intent: 'considering'})];

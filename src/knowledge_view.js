@@ -68,6 +68,16 @@ function caseOf(key) {
     const m = /^(inference|divination)\.([^.]+)\./.exec(key);
     return m ? `${m[1]}.${m[2]}` : '';
 }
+// An adapter can note one observation under two keys (a query's attempt and its signal) with the
+// same text and basis. The case shows that line once; the dropped keys stay reachable as alsoKeys.
+function sameLineOnce(rows) {
+    const kept = new Map(), out = [];
+    for (const row of rows) {
+        const line = row.intent ? `intent:${row.key}` : knowsLine(row), first = kept.get(line);
+        if (!first) { const copy = {...row, alsoKeys: []}; kept.set(line, copy); out.push(copy); } else first.alsoKeys.push(row.key);
+    }
+    return out.map(row => row.alsoKeys.length ? row : (({alsoKeys, ...rest}) => rest)(row));
+}
 const ROLE_ORDER = {known: 0, guessed: 1, open: 2};
 const rank = row => row.intent ? 3 : ROLE_ORDER[row.certainty];
 
@@ -95,7 +105,7 @@ export function knowsCases(rows, {labels = {}} = {}) {
         const reading = [...c.rows].reverse().find(r => r.certainty === 'guessed' && !r.intent);
         const label = labels[c.id] || (c.id.startsWith('divination.') ? `Asked by ${method || 'a rite'}` : `Thinking about: ${short(reading?.text || c.rows[0].text)}`);
         const latest = Math.max(...c.rows.map(r => r.at ?? -1));
-        return {id: c.id, label, status, rows: c.rows, latest};
+        return {id: c.id, label, status, rows: sameLineOnce(c.rows), latest};
     }).sort((a, b) => b.latest - a.latest);
     const loose = rows.filter(row => !placed.has(row.key));
     if (loose.length) list.push({id: 'loose', label: 'Other things you know', status: `${loose.length} ${loose.length === 1 ? 'line' : 'lines'}`, rows: loose, latest: -1});
