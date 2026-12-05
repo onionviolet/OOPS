@@ -1,6 +1,6 @@
 // D1 (SFC10, drafts 2026-11-15, "build both"): Klein's work day as rows under the Find work verb and one "Pay and debts"
 // ledger. Pay reads wageView and office shifts link to the existing workroom controls through the host's shift quote.
-import {wageView, wageWords, WAGE_DIALS} from './book_world_lotm_wage.js';
+import {wageView, wageWords, wageWeeks, WAGE_DIALS} from './book_world_lotm_wage.js';
 import {formatDuration} from './number_format.js';
 
 // Ready rows (ready_rows.js shape). Drawing pay is ready when a week has closed; before the first draw it is ready too
@@ -29,15 +29,13 @@ export function lotmWorkRows(state, {collect, open, shift, openShift} = {}) {
 // drawn), next (the week running now), ahead.
 export function wageLedger(v, dials = WAGE_DIALS) {
     if (!v) return {rows: [], weekly: null, advanceLeft: 0, started: false};
-    const weekly = dials.weeklyPence.value, half = weekly * dials.keptShare.value, advance = v.advance ? dials.advancePence.value : 0;
-    const clearWeeks = half > 0 ? Math.ceil(advance / half) : 0, closed = v.started ? v.closed : 0, paid = v.started ? v.paid : 0;
-    const last = Math.min(52, Math.max(clearWeeks, closed + 1));
-    const rows = [];
-    for (let w = 1; w <= last; w++) {
-        const kept = Math.max(0, Math.min(half, advance - (w - 1) * half));
-        const status = !v.started ? 'ahead' : w <= paid ? 'paid' : w <= closed ? 'owed' : w === closed + 1 ? 'next' : 'ahead';
-        rows.push({week: w, paid: weekly - kept, kept, advanceLeft: Math.max(0, advance - w * half), status});
-    }
+    const base = dials.weeklyPence.value, weekly = v.weeklyPence ?? base, advance = v.advance ? dials.advancePence.value : 0;
+    const closed = v.started ? v.closed : 0, paid = v.started ? v.paid : 0;
+    const plan = wageWeeks(52, {base, rate: v.rate ?? null, startAt: v.startAt, advancePence: advance, keptShare: dials.keptShare.value});
+    const clear = advance > 0 ? plan.findIndex(w => w.left <= 0) + 1 || 53 : 0;
+    const last = Math.min(52, Math.max(clear, closed + 1));
+    const rows = plan.slice(0, last).map(({week: w, gross, kept, left}) => ({week: w, paid: gross - kept, kept, advanceLeft: Math.max(0, left),
+        status: !v.started ? 'ahead' : w <= paid ? 'paid' : w <= closed ? 'owed' : w === closed + 1 ? 'next' : 'ahead'}));
     return {rows, weekly, advanceLeft: v.advanceLeft, started: v.started, owed: v.started ? v.net : 0};
 }
 
@@ -87,7 +85,7 @@ export function lotmBioRows(state, duties) {
     const v = wageView(state);
     if (!v) return [];
     const rows = [];
-    const half = WAGE_DIALS.weeklyPence.value * WAGE_DIALS.keptShare.value;
+    const half = (v.weeklyPence ?? WAGE_DIALS.weeklyPence.value) * WAGE_DIALS.keptShare.value;
     if (v.advance) rows.push({label: 'Owes', value: v.advanceLeft ? `advance ${wageWords(v.advanceLeft)} · about ${Math.ceil(v.advanceLeft / half)} weeks to clear` : 'nothing; the advance is repaid'});
     const rent = (duties?.items || []).find(d => d.id === 'lotm.rent');
     if (rent) rows.push({label: 'Rent', value: `${rent.status === 'late' ? 'late' : `due in ${formatDuration(rent.shutsIn)}`}${rent.missed ? ` · ${rent.missed} ${rent.missed === 1 ? 'week' : 'weeks'} behind` : ''}`});
