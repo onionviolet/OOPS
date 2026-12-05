@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {renderFigure, figureText, validateFigureSpec} from '../src/ui/figure.js';
 import {observerView} from '../src/observer_view.js';
-import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance} from '../src/knowledge_view.js';
+import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance, knowsByDay} from '../src/knowledge_view.js';
 import {knowledgeFixtureState, SEALED_LINE, KNOWLEDGE_FIXTURE} from '../src/ui/preview/fixtures/knowledge.js';
 
 const view = state => knowledgeView(observerView(state), {clock: state.clock});
@@ -98,4 +98,18 @@ test('a host can name its cases; an empty seat has one plain glance line', () =>
     assert.equal(knowsCases(rows, {labels: {'inference.bell': 'Who silenced the bell'}}).find(c => c.id === 'inference.bell').label, 'Who silenced the bell');
     assert.equal(knowsGlance([]), 'Nothing learned yet.');
     assert.match(knowsLine(rows.find(r => r.key === 'inference.bell.someone')), /from 2 clues/);
+});
+
+test('day shelves: newest first, labelled by age, newest two open, nothing lost to the cap', () => {
+    const row = (key, at) => ({key, at, text: key, certainty: 'known'});
+    const rows = [...Array.from({length: 120}, (_, i) => row(`t${i}`, 3 * 1440 + i)), row('y', 2 * 1440 + 5), row('old', 1440), row('older', 5), row('nodate', undefined), row('nan', NaN)];
+    const shelves = knowsByDay(rows, {clock: 3 * 1440 + 500});
+    assert.deepEqual(shelves.map(s => s.label), ['Today', 'Yesterday', '2 days ago', '3 days ago', 'No date']);
+    assert.deepEqual(shelves.map(s => s.open), [true, true, false, false, false]);
+    assert.equal(shelves[0].shown, 50);
+    assert.equal(shelves[0].hidden, 70);
+    assert.equal(shelves.reduce((n, s) => n + s.shown + s.hidden, 0), rows.length);
+    assert.deepEqual(shelves.at(-1).rows.map(r => r.key), ['nodate', 'nan']);
+    assert.equal(knowsByDay([]).length, 0);
+    assert.equal(knowsByDay(rows, {clock: 3 * 1440 + 500, open: 3})[2].open, true);
 });

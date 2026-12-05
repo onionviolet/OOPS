@@ -102,6 +102,30 @@ export function knowsCases(rows, {labels = {}} = {}) {
     return list;
 }
 
+/**
+ * Day shelves (KNW26, journal long-list O1): rows bucketed by the game day they were learned,
+ * newest first. Labels follow whenText ("Today", "Yesterday", "N days ago"); a row from after the
+ * clock counts as today. The newest `open` shelves start open. `shown` is how many rows a shelf
+ * lists before "Show N more", `hidden` the rest, so shown + hidden always equals rows.length.
+ * Rows with no finite `at` go on a last "No date" shelf. Pure: callers pass the rows to shelve.
+ */
+export function knowsByDay(rows, {clock, open = 2, cap = 50} = {}) {
+    const dated = rows.filter(r => Number.isFinite(r.at)), undated = rows.filter(r => !Number.isFinite(r.at));
+    const day = at => Math.floor(at / MINUTES_PER_DAY);
+    const today = Number.isFinite(clock) ? day(clock) : dated.length ? Math.max(...dated.map(r => day(r.at))) : 0;
+    const byAge = new Map();
+    for (const row of dated) {
+        const age = Math.max(0, today - day(row.at));
+        if (!byAge.has(age)) byAge.set(age, []);
+        byAge.get(age).push(row);
+    }
+    const shelf = (id, label, list, isOpen) => ({id, label, rows: list, shown: Math.min(list.length, cap), hidden: Math.max(0, list.length - cap), open: isOpen});
+    const shelves = [...byAge.keys()].sort((a, b) => a - b).map((age, i) =>
+        shelf(`day.${age}`, age === 0 ? 'Today' : age === 1 ? 'Yesterday' : `${age} days ago`, byAge.get(age), i < open));
+    if (undated.length) shelves.push(shelf('day.none', 'No date', undated, false));
+    return shelves;
+}
+
 /** A case line: a plan row names the plan only, since its reading sits just above it. */
 export const caseLine = row => row.intent ? `${row.certaintyLabel}.` : knowsLine(row);
 
