@@ -15,6 +15,7 @@ import {BENCH_STOCK,STOCK_REV_KEY,LOTM_CHARACTERISTIC as CORE} from './book_worl
 import {LOTM_BENCH_ITEMS,FORMULA_ROWS_REVISION} from './lotm_formula_rows.js';
 import {RITE_ITEMS} from './book_world_lotm_ritual.js';
 import {HOUSEHOLD_MEAL_ITEMS} from './household_meal_items.js';
+import {copperWhistleItem} from './lotm_copper_whistle.js';
 import './book_world_lotm_item_names.js'; // ITM23: registers what each broker lot can be known as
 export {LOTM_IDS,LOTM_LOCATIONS,LOTM_KEYS,LOTM_SOURCE_HASH,LOTM_SOURCE_SNAPSHOT} from './book_world_lotm_ids.js';
 export {lotmSources};
@@ -91,7 +92,7 @@ const LEAD_ITEMS=[
  ['sirius_scene_dried_chamomile','Dried chamomile petals','Dried petals kept apart from the other supplies.']
 ].map(([id,name,description])=>({id:'book.lotm.'+id,name,description,value:1,tags:{expedition:true,book_world_lotm:true}}));
 export function registerLotmItems({itemTemplates,OtherItem,Amulet}) {
- for(const spec of [...LOTM_ITEM_SPECIFICATIONS,...HOUSEHOLD_MEAL_ITEMS,...LEAD_ITEMS]){
+ for(const spec of [...LOTM_ITEM_SPECIFICATIONS,...HOUSEHOLD_MEAL_ITEMS,...LEAD_ITEMS,copperWhistleItem]){
   if(itemTemplates[spec.id])throw Error(`Duplicate Lord of the Mysteries item ${spec.id}.`);
   itemTemplates[spec.id]=isTingenAmulet(spec.id)
    ? new Amulet({...spec,tags:{...spec.tags,fixedStockKey:true},stats:{},item_tier:1,use_quality:false})
