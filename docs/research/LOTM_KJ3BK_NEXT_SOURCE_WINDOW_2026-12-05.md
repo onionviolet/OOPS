@@ -46,3 +46,13 @@ Stop at ch169 P040, where Crestet walks out through the hidden door and Klein is
 
 
 *Spot-check, 2026-12-05: a second haiku read checked the rows from ch169 P041 to ch172 P027 against the source. Corrections are folded in above with locators. The KJ3BM author's reread corrected one of them: the thrown object at P052–P055 is the formula sheet, not a tarot card. Its reread also found the formula burning, the office visit and the Azik visit inside one morning, which the day-order read confirms as one Friday morning.*
+
+*Spot-check 2, 2026-12-05: a haiku read checked ch172 P028 to ch173 P075 against the source. Corrections, by locator:*
+
+- ch172 P028–P054: "Naked on crimson sheets" is STATED by Tolle (P035). The body is SHOWN at P055. Missing: an overnight guest gathering (P042) at the Golden Indus bungalow (P044), two male and four female probationary inspectors (P046), and guests in evening wear (P047).
+- ch172 P055–P075: The dream does not place the scene in a bedroom (P064). The affair-and-exhaustion guess is Klein's INFERENCE (P068). The portrait comes from a second ritual (P069). The zombie scene opens with a throat-clearing (P073).
+- ch173 P001–P030: The zombie's eyes fix on the left pocket (P017), and Klein later reads that as an attack on it (P047); it does not reach for it. Klein lands on the oriel window ledge (P018), the chair breaks (P019), and he holds a pistol as a fallback (P025). The Requiem charm (triangular silver plate, P012–P016) and the Slumber charm (rectangular plate, P020–P029) are both thrown with the incantation "Crimson!". Neither is stated as spent: thrown (SHOWN), spent UNCERTAIN.
+- ch173 P031–P043: The source calls it a sacrificial altar. Components (P030): Holy Night Powder, Amantha extract from Night vanilla, Slumber flower and Chamomile, Drago bark, and Full Moon Essence Oil. Three candles are lit, and the oil and powders go on the flames (P032); only those two are consumed explicitly. The powder seals a spirituality wall around the altar and the corpse (P031). Spirit Vision and divination after purification (P042).
+- ch173 P044–P053: Klein recalls the suited clown case (P046), carries the corpse back to bed (P052) and covers it (P053). The cane strike to the ribs (P007) left a mark (P053).
+- ch173 P054–P075: Klein's cover story to Tolle is a joke about a hug (P059), then "an unconfirmed reason" and purification (P061). The heart event is his hedged INFERENCE (P063–P065). Sharon is Baron Khoy's second wife, her stepson is the current Baron, and she has ties to Backlund nobles (P070–P072). Klein admits the cane strike (P075).
+- Day order: ch172 P013 says the advance was "the day before" the Sunday call. See the conflict section in the [day order note](LOTM_KJ3B_DAY_ORDER_2026-12-05.md).
