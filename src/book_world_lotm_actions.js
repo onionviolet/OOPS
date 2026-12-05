@@ -22,6 +22,7 @@ import {clearanceCommands,clearanceFacts,LOTM_ROLE_OF} from './book_world_lotm_c
 import {beClientFacts} from './book_world_lotm_be_clients.js';
 import {payFacts} from './book_world_lotm_pay.js';
 import {BE_SEER_FLAGS,BE_SEER_ENERGY,beSeerSources,beSeerFacts} from './book_world_lotm_be_seer.js';
+import {BE_CLOWN_FLAGS,beClownSources,beClownFacts} from './book_world_lotm_be_clown.js';
 import {beFirearmFacts} from './book_world_lotm_be_firearm.js';
 import './book_world_lotm_fight.js'; // registers the AT15 proof tempo opener
 import './book_world_lotm_collector.js'; // registers the OB10 collector-at-the-door tempo opener
@@ -113,10 +114,10 @@ export const lotmPowers=freeze([{id:I.method,revision:1,label:'Material percepti
 export const lotmEnergies=freeze([LOTM_ENERGY,BE_SEER_ENERGY]);
 export const lotmSources=freeze([{id:I.source,revision:1,label:'Seer source (initiated)',kind:'trait',origin:'acquired',grants:[],bioDetail:'One consumed supervised dose. Source ownership is separate from control, strain and any later digestion; none of those follows from it alone.'},
  {id:I.clown,revision:1,label:'Clown source (Sequence 8)',kind:'trait',origin:'acquired',grants:[],bioDetail:'A second consumed dose after an assessed digestion. Canon grants fine body coordination, combat intuition and facial control; the Tingen slice has no fight or performance that reads them yet.'},
- ...pathwayRows.flatMap(pathwaySources),...generatedRows.flatMap(pathwaySources),...seq7Sources,...beSeerSources]);
+ ...pathwayRows.flatMap(pathwaySources),...generatedRows.flatMap(pathwaySources),...seq7Sources,...beSeerSources,...beClownSources]);
 const LIFE_FLAGS=['contract.signed','sealed.held',...lotFlags,...causeFlags];
 const DISTRICT_FLAGS=LOTM_DISTRICTS.map(d=>`endorsed.${d.id}`);
-const LOTM_FLAGS=[...BE_SEER_FLAGS,'reportedIn','allocated','declined','ingested','stabilized','methodLearned','refusedHigh','assessed','exam.required','examined','promoted',...pathwayRows.flatMap(pathwayFlags),...generatedRows.flatMap(pathwayFlags),...seq7Flags,...brewFlags,...benchFlags,...ritualFlags,...DISTRICT_FLAGS,...LIFE_FLAGS,...LOTM_SAMPLES.flatMap(n=>[`took.${n}`,`observed.${n}`,`returned.${n}`])];
+const LOTM_FLAGS=[...BE_SEER_FLAGS,...BE_CLOWN_FLAGS,'reportedIn','allocated','declined','ingested','stabilized','methodLearned','refusedHigh','assessed','exam.required','examined','promoted',...pathwayRows.flatMap(pathwayFlags),...generatedRows.flatMap(pathwayFlags),...seq7Flags,...brewFlags,...benchFlags,...ritualFlags,...DISTRICT_FLAGS,...LIFE_FLAGS,...LOTM_SAMPLES.flatMap(n=>[`took.${n}`,`observed.${n}`,`returned.${n}`])];
 export function lotmFacts(state,ctx={}){
  const s=state.simulation||{},p=s.people?.player,sup=s.people?.[I.supervisor],f={};
  const alive=x=>x?.life==='alive'&&x.body?.form==='human'&&(x.body.hands??0)>=2&&x.body.mobile===true;
@@ -168,6 +169,7 @@ export function lotmFacts(state,ctx={}){
  if(enrolled)brokerFacts(state,f,{alive,enrolled,player:p,inventory:ctx.gameplay?.[I.broker]?.inventory||{}});else{f['lotm.brokerHere']=false;f['lotm.escrow']=0;}
  for(const id of [I.supervisor,I.stormOfficer,I.machineryOfficer,I.seniorDeacon,I.stormDeacon,I.evernightDeacon,I.member])f[`lotm.attention.${id}`]=state.actors?.[id]?.resources?.['book.lotm.attention']??0;
  beSeerFacts(state,f,{enrolled,flag});
+ beClownFacts(state,f,{enrolled});
  beFirearmFacts(state,f,{enrolled});
  beClientFacts(state,f);payFacts(state,f);
  f['lotm.supervisorAttention']=state.actors?.[I.supervisor]?.resources?.['book.lotm.attention']??0;
