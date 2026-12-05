@@ -37,7 +37,7 @@ export function quoteGrowthPoints(rule,state,id,count=1) {
     const next=structuredClone(state);
     const used=state.allocated[id] ?? 0;
     if (count>growthPointBalance(rule,state,option.pool)) return {reason:'Bank more points before allocating.'};
-    if (used+count>(option.cap ?? Infinity)) return {reason:'This allocation is full.'};
+    if (used+count>(option.cap ?? Infinity)) return {reason:`This allocation is full (${used} of ${option.cap}).${rule.respec?.reason?` ${rule.respec.reason}`:''}`};
     next.allocated[id]=used+count;
     const pair=option.pair && next.allocated[option.pair];
     const warning=option.pair && Math.abs(next.allocated[id]-(pair ?? 0))>(rule.safeSpread ?? 0) ? rule.warning : undefined;

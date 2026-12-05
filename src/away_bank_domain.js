@@ -11,7 +11,7 @@ import {formatDuration} from './number_format.js';
 // Capacity is the AD18 improvement hook: ports.capacity() may return a larger value.
 // Compatibility: a save without the slice starts at an empty bank with lastSeen = now, so old
 // saves never receive a retroactive bank. The last-seen time is the save's own `saved_at` stamp (local
-// time, second precision), so the slice holds no wall time and the durable writer's unchanged-bytes
+// time, second precision, with its UTC offset since S5), so the slice holds no wall time and the durable writer's unchanged-bytes
 // dedupe (D3) and byte-equal save tests keep working. Every save restamps it, so played time never banks.
 // Patient Furnace rule: while its routine is assigned it accrues the same wall time itself, so
 // this ledger only rebases and does not also credit it.
@@ -38,9 +38,13 @@ let ports=null,state=null,pending=null,busy=false,lastSpend='';
 export function configureAwayBank(operations){ports=operations;}
 const now=()=>ports?.now?.()??Date.now();
 const capacity=()=>Math.max(AWAY_BANK_DEFAULTS.capacity+capacityParts().reduce((n,p)=>n+p.minutes,0),ports?.capacity?.()??0);
+// S5: a stamp with its UTC offset (+HHMM) reads as the true instant. A stamp without one (saves before S5,
+// test fixtures) keeps the old local-time reading, so it is its own fallback and needs no migration.
 export function savedAtMs(stamp){
-    const m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2})_(\d{2})_(\d{2})$/.exec(stamp??'');
-    return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime():NaN;
+    const m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2})_(\d{2})_(\d{2})(?:([+-])(\d{2})(\d{2}))?$/.exec(stamp??'');
+    if(!m)return NaN;
+    if(!m[7])return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();
+    return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])-(m[7]==='-'?-1:1)*(+m[8]*60+ +m[9])*60000;
 }
 export function validateAwayBank(slice){
     if(slice==null)return slice;
@@ -93,7 +97,7 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
     },
     projection:()=>{
         if(!state)return null;settle();
-        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),lastReturn:state.lastReturn,lastSpend,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
+        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
             busy,writable:ports?.writable?.()!==false};
     },
     commands:{spend:spendAwayBank}});

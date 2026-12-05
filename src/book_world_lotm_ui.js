@@ -432,8 +432,12 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   }
   // RET3: the paused Village life is resumed from the connection panel, not from here. It leads the Here tab: the other life is a crossing fact, not a path detail.
   // W1d (LT10 read side): the flat on the household model: who lives there, the rent, what is kept there.
-  if(v.home?.lines?.length){const h=node('div');h.dataset.lotmHome='';h.append(node('h3','Home'),...v.home.lines.filter(l=>!homeModelLines(v.home.model).includes(l)).map(l=>node('p',l)));
-   const detail=node('div');detail.dataset.worldHomeView='';renderHomeView(detail,v.home.model);h.append(detail);
+  // Away from the flat the place sheet belongs to where Klein stands: only the home acts offered here (market pieces, fitting) remain, under the flat's name.
+  const homeAway=v.home&&v.home.here===false;
+  if(v.home?.lines?.length&&(!homeAway||v.home.actions?.length)){const h=node('div');h.dataset.lotmHome=homeAway?'away':'';
+   if(homeAway)h.append(node('h3',`Your home · ${v.home.place.name}`));
+   else{h.append(node('h3','Home'),...v.home.lines.filter(l=>!homeModelLines(v.home.model).includes(l)).map(l=>node('p',l)));
+   const detail=node('div');detail.dataset.worldHomeView='';renderHomeView(detail,v.home.model);h.append(detail);}
    // W3a-S3: home acts through the shared home engine (take up the flat, buy at the market, fit a piece); a shut one says why.
    for(const a of v.home.actions||[]){const b=node('button',a.label);b.type='button';b.dataset.lotmHomeAct=a.id;b.disabled=!a.eligible;if(!a.eligible)b.title=a.reason;b.onclick=()=>run(()=>homeAct?.(a.request));h.append(b);if(!a.eligible&&a.reason)h.append(node('p',a.reason));}
    actions.append(h);}

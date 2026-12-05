@@ -6558,7 +6558,7 @@ function give_export_reward() {
     log_message("Gained a Spark of Inspiration!", "export_reward");
 }
 
-function get_date() {
+function get_date(withOffset) { // withOffset: the save stamp carries its UTC offset (+HHMM) so a timezone change or the repeated fall-back hour cannot mint banked time (S5)
     const date = new Date();
     const year = date.getFullYear();
     const month_num = date.getMonth()+1;
@@ -6567,7 +6567,7 @@ function get_date() {
     const hour = date.getHours() > 9 ? date.getHours().toString() : "0" + date.getHours().toString();
     const minute = date.getMinutes() > 9 ? date.getMinutes().toString() : "0" + date.getMinutes().toString();
     const second = date.getSeconds() > 9 ? date.getSeconds().toString() : "0" + date.getSeconds().toString();
-    return `${year}-${month}-${day} ${hour}_${minute}_${second}`;
+    const off = -date.getTimezoneOffset(); return `${year}-${month}-${day} ${hour}_${minute}_${second}${withOffset ? `${off < 0 ? "-" : "+"}${String(Math.floor(Math.abs(off) / 60)).padStart(2, "0")}${String(Math.abs(off) % 60).padStart(2, "0")}` : ""}`;
 }
 
 function process_hovered_notificationable(event) {
@@ -6677,7 +6677,7 @@ function create_save({forExport = false} = {}) {
         if(continuationState) {observeContinuationLearning();save_data.continuation=structuredClone(continuationState);}
         save_data["current time"] = current_game_time;
         save_data["language"] = language;
-        save_data.saved_at = get_date();
+        save_data.saved_at = get_date(true);
         save_data.total_playtime = game_stats.total_playtime;
         save_data.total_deaths = game_stats.total_deaths;
         save_data.total_crafting_attempts = game_stats.total_crafting_attempts;

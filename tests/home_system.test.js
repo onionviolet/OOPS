@@ -34,7 +34,7 @@ test('furnishings use exact native custody, one slot and actual recovery/XP read
 
 test('finite local storage, meaningful capacity and own fixture removal conserve objects',()=>{
     const r=rig();r.run({type:'start',profile:'fox'});const id='burrow',h=r.state.properties[id];
-    for(let i=0;i<homeCapacity(h);i++)r.run({type:'deposit',home:id,key:k('Rough wood log')});assert.throws(()=>r.run({type:'deposit',home:id,key:k('Rough wood log')}),/full/);
+    for(let i=0;i<homeCapacity(h);i++)r.run({type:'deposit',home:id,key:k('Rough wood log')});assert.throws(()=>r.run({type:'deposit',home:id,key:k('Rough wood log')}),/Local storage is full \(\d+ of \d+\)\. Fitting a straw basket adds 8 and a storage box adds 30\./);
     r.c.inventory[k('Home straw basket')]=1;r.run({type:'install',home:id,key:k('Home straw basket')});r.run({type:'deposit',home:id,key:k('Rough wood log')});
     assert.throws(()=>r.run({type:'remove',home:id,slot:'basket'}),/empty enough/);r.run({type:'withdraw',home:id,key:k('Rough wood log')});r.run({type:'remove',home:id,slot:'basket'});assert.equal(r.c.inventory[k('Home straw basket')],1);
     assert.throws(()=>r.run({type:'improve',home:id,improvement:'restore'}),/usable hand/);

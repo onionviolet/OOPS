@@ -60,7 +60,8 @@ export function lotmHomeView(state, {pack, duties, homes = null, quote = null} =
         }).filter(Boolean);
         lines.push(fitted.length ? `Fitted: ${fitted.join(', ')}.` : 'Nothing is fitted yet.');
     }
-    return {place: {id: placeId, name: placeName}, residents, rent, stored, lines, model, settled: !!flat, actions: [...homeActions(state, {flat, quote}),...homeMarketActions(state,homes,quote)]};
+    const here = state?.simulation?.people?.player?.location === placeId;
+    return {place: {id: placeId, name: placeName}, here, residents, rent, stored, lines, model, settled: !!flat, actions: [...homeActions(state, {flat, quote}),...homeMarketActions(state,homes,quote)]};
 }
 
 // The home acts this place offers, quoted through the home engine (one authority for what is allowed and what it costs).

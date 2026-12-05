@@ -31,7 +31,7 @@ test('reagents react by the craft law, bank heat, and the heat alone powers the 
     assert.equal(SLAKE_HEAT, 2, 'one measure each releases two units of heat under the law');
     assert.equal(heat(f).reserve, 0);
     assert.equal(preview(f, 'bake').eligible, false, 'a cold plate bakes nothing');
-    assert.match(preview(f, 'bake').reasons.join(' '), /energy/i);
+    assert.match(preview(f, 'bake').reasons.join(' '), /heat is too low/i);
     act(f, 'slake');
     assert.equal(stock(f, 'quicklime'), 2); assert.equal(stock(f, 'water'), 2); assert.equal(stock(f, 'slaked_lime'), 1, 'mass is conserved into slaked lime');
     assert.equal(heat(f).reserve, SLAKE_HEAT);

@@ -38,3 +38,9 @@ test('no pack and no engine words', () => {
     const bare = lotmHomeView({}, {});
     assert.equal(bare.residents.length, 0); assert.equal(bare.place.name, 'Your rented flat');
 });
+test('the view says whether Klein stands at the flat, so another house does not show the flat card', () => {
+    const at = location => ({...stateOf(), simulation: {...stateOf().simulation, people: {player: {location}}}});
+    assert.equal(lotmHomeView(at('fx.place.flat'), {pack}).here, true);
+    assert.equal(lotmHomeView(at('fx.place.neil'), {pack}).here, false);
+    assert.deepEqual(lotmHomeView(at('fx.place.neil'), {pack}).actions, [], 'no home act is offered at someone else’s house');
+});

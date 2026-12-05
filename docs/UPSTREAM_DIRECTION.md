@@ -2,6 +2,21 @@
 
 Checked 2026-10-01. Requested research: consider the original developer's current plan, what the fork can use, and how to adapt it later. This is a source review and integration proposal. It selects no merge, mechanic, plot or save migration. [PROJECT.md](../PROJECT.md) owns accepted direction; [ENGINE_EXPANSION.md](ENGINE_EXPANSION.md) owns our architecture proposal.
 
+## 2026-12-04 YAIR development merge (U2), candidate
+
+The weekend run merged the next 11 development commits, `be3276b1f` through `774257abd`, on branch `absorb/yair-dev-1204` (merge `00def7167`, parents `d111603cb` and `774257abd`). It is not on master yet. The [run record](gm/WEEKEND_RUN_2026-12-04.md) owns its state and remaining checks.
+
+| Area | Resolution |
+| --- | --- |
+| Achievements | Upstream renamed Master of fate to Twisted fate. `migrateSavedAchievementIds` in `src/data/achievements.js` moves an old save's earned status and notification to the new id on load, so earlier saves keep the award. Upstream's memory ritual gave its reward as a string; the merge makes it an array of real ids, and `tests/upstream_achievements.test.js` fails on the upstream form. Achievement sorting comes in through `sort_displayed_achievements`. |
+| Notifications | Upstream's notification check for newly unlocked tabs is kept, with the fork's dataset guard. |
+| Equipment comparison | Upstream's multiplier display is kept, with a default of 1 when a stat has no multiplier. |
+| Item log | Declined: upstream re-sorts the log as divs. The fork keeps its cached table. |
+| Main story flags | `does_know_about_ritual` and `is_memory_restored` join the fork's flags in `src/runtime_state.js`, where global flags live. |
+| Built bundle | `dist/` is regenerated on integration rather than merged, because a merged bundle would not match the merged source. |
+
+Remaining before master: `ui_contract`, `gate:save`, a browser proof that an old Master of fate save loads as Twisted fate and that the temple line awards it once, then Save, reload, Export and Import.
+
 ## 2026-11-27 YAIR development merge (U1)
 
 Weibao chose to merge the development repository. The integration joins 62 upstream commits from `f0e32c200` through `be3276b1f001ce68c579726ea1a5b4e153a461fd`. The merge keeps both parents and the upstream license and attribution. [Upstream scan](research/PROTOLIKE_SCAN_2026-11-27.md)
@@ -10,7 +25,7 @@ Weibao chose to merge the development repository. The integration joins 62 upstr
 | --- | --- |
 | Town, forest, traders and crafts | Bring in YAIR location, dialogue, inventory and material rows. Keep the fork's public names and legacy item/NPC IDs addressable. Trader quality uses upstream per-item quantization and fork keyed draws. Gathering retains fork tool yields and counted material custody. |
 | Combat and XP | Keep native exchange transactions, seeded callbacks, combat review and evolved forms. Adopt stance target counts, per-weapon XP and enemy effect notices through that exchange. The parent XP award uses the existing owner and loading flag. The two multiplier fixes agree. The heavy armor shield multiplier applies before the existing EV2 skin rules evaluate body damage. |
-| Achievements and Reports | Keep YAIR's achievement panel and availability flags. The existing temple restoration is the consumer for Master of fate. Its notification also appears in Reports through the current reporter. Keep OOPS title and Growth ownership. |
+| Achievements and Reports | Keep YAIR's achievement panel and availability flags. The existing temple restoration is the consumer for Master of fate (renamed Twisted fate upstream; see U2 above). Its notification also appears in Reports through the current reporter. Keep OOPS title and Growth ownership. |
 | Delayed rewards and saves | Validate the optional native pending_rewards record. Old saves without it start with an empty queue. The temple reward advances on committed Village time and writes its dialogue unlock with its queue removal in the existing transaction. The OOPS fork schema, expansion, retired content and import preflight keep their existing owners. Plain v0.6 dev saves map the old guild spelling to the existing location ID and discard the unearned placeholder recipe flag. The developer content verifier receives the native context from its caller. |
 | Browser shell and map | Keep native controls and creator credits. The Data tab opens YAIR's data viewer, including its original canvas map. Later work can decide how to join that developer view to the player-facing RPG map. |
 
