@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {renderFigure, figureText, validateFigureSpec} from '../src/ui/figure.js';
 import {observerView} from '../src/observer_view.js';
-import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance, knowsByDay} from '../src/knowledge_view.js';
+import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance, knowsByDay, knowsFilter} from '../src/knowledge_view.js';
 import {knowledgeFixtureState, SEALED_LINE, KNOWLEDGE_FIXTURE} from '../src/ui/preview/fixtures/knowledge.js';
 
 const view = state => knowledgeView(observerView(state), {clock: state.clock});
@@ -112,4 +112,22 @@ test('day shelves: newest first, labelled by age, newest two open, nothing lost 
     assert.deepEqual(shelves.at(-1).rows.map(r => r.key), ['nodate', 'nan']);
     assert.equal(knowsByDay([]).length, 0);
     assert.equal(knowsByDay(rows, {clock: 3 * 1440 + 500, open: 3})[2].open, true);
+});
+
+test('find bar: text matches the shown line case-insensitively, never hidden keys, and chips narrow by basis', () => {
+    const row = (key, text, extra = {}) => ({key, at: 1440 + key.length, text, certainty: 'known', certaintyLabel: 'Known', provenance: 'You saw it', depth: 'seen', evidence: [], when: 'today', uncertainty: '', ...extra});
+    const rows = [row('secret.vault.key', 'The bell rope was cut'), row('b', 'A lantern burns', {provenance: 'You were told'}), row('c', 'Maybe the baker lied', {certainty: 'guessed', certaintyLabel: 'Guessed', provenance: 'You worked it out'}), row('d', 'Who rang it?', {certainty: 'open', certaintyLabel: 'Open', provenance: 'Asked by tarot; nothing answered'})];
+    assert.equal(knowsFilter(rows), rows);
+    assert.equal(knowsFilter(rows, {text: '  ', basis: null}), rows);
+    assert.deepEqual(knowsFilter(rows, {text: 'BELL ROPE'}).map(r => r.key), ['secret.vault.key']);
+    assert.deepEqual(knowsFilter(rows, {text: 'vault'}), [], 'a hidden key must not match');
+    assert.deepEqual(knowsFilter(rows, {basis: 'told'}).map(r => r.key), ['b']);
+    assert.deepEqual(knowsFilter(rows, {basis: 'worked'}).map(r => r.key), ['c']);
+    assert.deepEqual(knowsFilter(rows, {basis: 'open'}).map(r => r.key), ['d']);
+    assert.deepEqual(knowsFilter(rows, {text: 'the', basis: 'guessed'}).map(r => r.key), ['c']);
+    // Filter first, then shelve: no match is lost to the cap or the shelving.
+    const many = Array.from({length: 120}, (_, i) => row(`k${i}`, i % 2 ? 'odd note' : 'even note', {at: 3 * 1440 + i}));
+    const hits = knowsFilter(many, {text: 'ODD'}), shelves = knowsByDay(hits, {clock: 3 * 1440 + 500});
+    assert.equal(hits.length, 60);
+    assert.equal(shelves.reduce((n, s) => n + s.shown + s.hidden, 0), hits.length);
 });

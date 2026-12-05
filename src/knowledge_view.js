@@ -126,6 +126,27 @@ export function knowsByDay(rows, {clock, open = 2, cap = 50} = {}) {
     return shelves;
 }
 
+// KNW26 find bar (long-list O3): the basis chips, each a test over what the row already carries.
+export const KNOWS_BASES = Object.freeze([
+    {id: 'saw', label: 'Saw', test: r => r.provenance === 'You saw it'},
+    {id: 'told', label: 'Told', test: r => r.provenance === 'You were told'},
+    {id: 'read', label: 'Read', test: r => r.provenance === 'You read it'},
+    {id: 'worked', label: 'Worked out', test: r => r.provenance === 'You worked it out'},
+    {id: 'guessed', label: 'Guessed', test: r => r.certainty === 'guessed'},
+    {id: 'open', label: 'Open', test: r => r.certainty === 'open'},
+]);
+
+/**
+ * Find bar filter: case-insensitive substring over the line the player is shown (knowsLine, never
+ * the key or other hidden fields), and an optional basis chip id from KNOWS_BASES. No text and no
+ * chip returns the same rows. Pure; filter before knowsByDay so matches stay on their day shelves.
+ */
+export function knowsFilter(rows, {text = '', basis = null} = {}) {
+    const needle = String(text).trim().toLowerCase(), chip = basis && KNOWS_BASES.find(b => b.id === basis);
+    if (!needle && !chip) return rows;
+    return rows.filter(row => (!chip || chip.test(row)) && (!needle || knowsLine(row).toLowerCase().includes(needle)));
+}
+
 /** A case line: a plan row names the plan only, since its reading sits just above it. */
 export const caseLine = row => row.intent ? `${row.certaintyLabel}.` : knowsLine(row);
 

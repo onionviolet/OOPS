@@ -7,7 +7,7 @@ import {figureText} from './ui/figure.js';
 import {mountFormSwitch} from './ui/figure_forms.js';
 const boardForms = new Map(); // form chosen per board, kept across redraws (bk-forms)
 const shelfOpen = new Map(), shelfExpanded = new Map(); // day-shelf open and expanded state, memory only, never saved
-import {knowledgeView, knowsLine, caseLine, knowsByDay} from './knowledge_view.js';
+import {knowledgeView, knowsLine, caseLine, knowsByDay, knowsFilter, KNOWS_BASES} from './knowledge_view.js';
 import {whoKnowsFor, whoKnowsLine, askRows} from './who_knows_view.js';
 import {relationshipWebPeople} from './relationship_web_view.js';
 import {registerChangeCounter} from './change_badges.js';
@@ -19,13 +19,13 @@ import {registerChangeCounter} from './change_badges.js';
 // People keep their own panel (UR74): this tab links there instead of copying it.
 
 // KNW26: day shelves as <details>. A shelf lists `shown` rows; "Show N more" reveals the rest in place.
-function dayShelves(rows, clock, scope, makeLi) {
+function dayShelves(rows, clock, scope, makeLi, forceOpen = false) {
     const wrap = node('div');
     for (const shelf of knowsByDay(rows, {clock})) {
         const stateKey = `${scope}:${shelf.id}`;
         const details = node('details', null, {'data-shelf': shelf.id});
-        details.open = shelfOpen.has(stateKey) ? shelfOpen.get(stateKey) : shelf.open;
-        details.addEventListener('toggle', () => shelfOpen.set(stateKey, details.open));
+        details.open = forceOpen || (shelfOpen.has(stateKey) ? shelfOpen.get(stateKey) : shelf.open);
+        details.addEventListener('toggle', () => { if (!forceOpen) shelfOpen.set(stateKey, details.open); });
         const ul = node('ul');
         const fill = () => {
             ul.replaceChildren();
@@ -56,11 +56,27 @@ function mountKnowsTab() {
     const boardButton = node('button', 'Board', {type: 'button', class: 'journal_control_button', 'aria-pressed': 'false'});
     views.append(casesButton, listButton, boardButton);
     const status = node('p', '', {role: 'status', 'aria-live': 'polite', class: 'reference-empty'});
+    // KNW26 find bar (O3): view state only, in memory, never saved. Filters the List and the loose shelf.
+    const find = node('div', null, {class: 'flex_wrap', role: 'search', 'aria-label': 'Find in what you know'});
+    const findLabel = node('label', 'Find a note ', {});
+    const findInput = node('input', null, {type: 'search', 'aria-label': 'Find a note', 'data-knows-find': ''});
+    findLabel.append(findInput);
+    const chipBar = node('span', null, {role: 'group', 'aria-label': 'How you came to know it', class: 'flex_wrap'});
+    const findCount = node('p', '', {role: 'status', 'aria-live': 'polite', class: 'reference-empty', 'data-knows-count': ''});
+    let findText = '', findBasis = null, findTimer = 0;
+    const chips = KNOWS_BASES.map(b => {
+        const chip = node('button', b.label, {type: 'button', class: 'journal_control_button', 'aria-pressed': 'false', 'data-knows-basis': b.id});
+        chip.onclick = () => { findBasis = findBasis === b.id ? null : b.id; for (const c of chips) { const on = c.dataset.knowsBasis === findBasis; c.setAttribute('aria-pressed', String(on)); c.classList.toggle('active_selection_button', on); } render(true); };
+        return chip;
+    });
+    chipBar.append(...chips);
+    findInput.oninput = () => { clearTimeout(findTimer); findTimer = setTimeout(() => { findText = findInput.value; render(true); }, 150); };
+    find.append(findLabel, chipBar);
     const canAsk = node('section', null, {class: 'knows-ask', 'aria-label': 'Who you can ask'}), who = node('section', null, {class: 'knows-who', 'aria-label': 'Who else knows'}), cases = node('div', null, {class: 'knows-cases'}), list = node('div', null, {class: 'knows-list'}), board = node('div', null, {class: 'knows-board'});
     list.hidden = true; board.hidden = true;
     const people = node('button', 'Open People', {type: 'button', title: 'What you know about each person is kept in the People panel'});
     people.onclick = () => expandWorkspaceModule('known-people');
-    box.append(node('h3', 'What you know'), node('p', 'What you know, how you came to know it, and what is still open.'), views, status, cases, canAsk, who, list, board, people);
+    box.append(node('h3', 'What you know'), node('p', 'What you know, how you came to know it, and what is still open.'), views, status, find, findCount, cases, canAsk, who, list, board, people);
     const notebook = document.getElementById('journal_show_notebook');
     bar.insertBefore(tab, notebook || null);
     content.append(box);
@@ -103,6 +119,10 @@ function mountKnowsTab() {
             }
             section.append(node('h4', `Who else knows: ${entry.text}`), ul); who.append(section);
         }
+        const filtering = !!(findText.trim() || findBasis), q = {text: findText, basis: findBasis};
+        const looseRows = view.cases.find(c => c.id === 'loose')?.rows || [], listRows = view.rows.filter(r => !r.intent);
+        const pool = view.mode === 'list' ? listRows : looseRows, hits = knowsFilter(pool, q);
+        findCount.hidden = !filtering; findCount.textContent = filtering ? `${hits.length} of ${pool.length} notes match` : '';
         cases.replaceChildren();
         for (const c of view.cases) {
             const section = node('section', null, {class: 'knows-case', 'data-case': c.id});
@@ -110,13 +130,13 @@ function mountKnowsTab() {
             const makeLi = row => { const li = node('li', caseLine(row)); li.dataset.certainty = row.certainty; return li; };
             const h = node('h4', `${c.label} · `);
             h.append(node('span', c.status, {class: 'knows-case-status'}));
-            section.append(h, c.id === 'loose' ? dayShelves(c.rows, view.clock, 'loose', makeLi) : (() => { const ul = node('ul'); for (const row of c.rows) ul.append(makeLi(row)); return ul; })());
+            section.append(h, c.id === 'loose' ? dayShelves(knowsFilter(c.rows, q), view.clock, 'loose', makeLi, filtering) : (() => { const ul = node('ul'); for (const row of c.rows) ul.append(makeLi(row)); return ul; })());
             cases.append(section);
         }
         list.replaceChildren();
         const listLi = row => { const li = node('li', knowsLine(row)); li.dataset.certainty = row.certainty; return li; };
-        const plain = view.rows.filter(r => !r.intent);
-        if (plain.length) list.append(dayShelves(plain, view.clock, 'list', listLi));
+        const plain = knowsFilter(listRows, q);
+        if (plain.length) list.append(dayShelves(plain, view.clock, 'list', listLi, filtering));
         const plans = view.groups.find(g => g.id === 'intent');
         if (plans?.rows.length) {
             const section = node('section', null, {'data-certainty': plans.id}), ul = node('ul');
