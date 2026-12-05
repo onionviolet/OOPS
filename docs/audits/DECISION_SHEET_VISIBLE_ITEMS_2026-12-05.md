@@ -52,8 +52,8 @@ canon beat if P073 has not landed, so retire it the day P073 lands.
 ## Found while capturing (not decisions)
 
 - The centre Journal, opened from the bottom bar, shows no tab row. The docked Journal
-  on Here shows it (`UR142-A-now-question-marks.png` against an earlier centre capture).
-  This needs a check.
+  on Here shows it. Fixed and pushed in `b6bf36aeb`: a rule meant for the companion
+  beside the actions hid the row.
 - The KJ3BP place acts in Things at hand start lowercase and drop their articles, for
   example "inspect corpse under sheet with Tolle at this place." This is private pack
   text, so the fix belongs in the errata builder.
