@@ -83,6 +83,7 @@ const rows = [
     ['sealed-records', 'in-world', 'Records admitted to this character through the current custodian and clearance.'],
     ['record-row', 'in-world', 'A record read or requested by this character through admitted means.'],
     ['object-acts', 'in-world', 'Things at hand the character can act on here.'],
+    ['object-acts-done', 'in-world', 'Things the character has already done here.'],
     ['job', 'in-world', 'Current work performed by this character.'],
     ['job-command', 'in-world', 'The current work’s command identity restores focus within this life.'],
     ['path', 'in-world', 'Current pathway information.'],
