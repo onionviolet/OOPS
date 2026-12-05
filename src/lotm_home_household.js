@@ -38,6 +38,17 @@ function rentOf(duties) {
     return {owed, dueIn, line, next};
 }
 
+// Shut home acts often share one reason ("not enough pence" on every piece for sale). Say each reason once, with how many acts it shuts (UR88, UR147).
+export function shutReasonLines(actions) {
+    const seen = new Map();
+    for(const a of actions || []) {
+        if(a.eligible || !a.reason) continue;
+        const text = String(a.reason).replace(/^Home:\s*/, '').replace(/^./, c => c.toUpperCase());
+        seen.set(text, (seen.get(text) || 0) + 1);
+    }
+    return [...seen].map(([text, n]) => n > 1 ? `${text.replace(/[.\s]+$/, '')} (${n} acts shut).` : text);
+}
+
 export function lotmHomeView(state, {pack, duties, homes = null, quote = null} = {}) {
     const placeId = pack?.leadLife?.profile?.start || null;
     const place = (pack?.places || []).find(p => p.id === placeId);
