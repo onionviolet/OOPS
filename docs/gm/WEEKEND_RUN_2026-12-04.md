@@ -13,6 +13,8 @@
 - UR142's dial: one world-voiced label for undiscovered Journal tabs in book lives, instead of two "???????" tabs.
 - O4 in the [Knows options note](../audits/JOURNAL_KNOWS_LONG_LIST_2026-12-05.md): pins and a since-last-look cursor would add saved state.
 
+**Upstream check, Dec 5 afternoon.** `upstream/master` (last commit Jun 23, `e3356432a`) has nothing beyond master since U2.
+
 **Deeds finding (no change).** Deeds are profile-scoped by an accepted AR6 compatibility decision (`src/achievements.js:1-4`). The repeated "Deed done" line after fresh-origin loads or Imports is a side effect, seen mainly in dev replays. The log-only fix (skip the line when the log already has it) needs a browser timing check and has no player consumer, so it is not built.
 
 
