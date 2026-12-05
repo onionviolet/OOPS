@@ -30,7 +30,8 @@ The throttling hole does not exist in OOPS. Banked time is not computed from mis
 **F4. Forward system clock mints bank. PARTIAL HOLE, low severity.**
 - Mechanism: `computeAway` just rejects `now < lastSeen` (`away_ledger.js:23`, result `clock-back`, no credit). Any forward jump is trusted. `saved_at` is local time with second precision and no timezone or offset (`main.js:6553-6563`, parsed by `savedAtMs` at `away_bank_domain.js:41-45` with `new Date(y,m,d,h,mi,s)`).
 - Reproduction (inference from the code, not run): save, close the tab, set the OS clock 7 days ahead, reload. `settle` credits up to the cap (about 10,080 minutes). Spend it via the Reports panel "Spend 1 h of banked time" (60 minutes per click, `AWAY_BANK_DEFAULTS.spendMinutes`). Set the clock back, reload (clock-back gives nothing and zeroes the remainder, `:56`), set it forward again, reload. Each load refills to the cap. Cost: the player fiddles with their own clock; the benefit is bounded per load but repeatable.
-- Unintended variants, same cause: a timezone change eastward-to-westward trip, or a DST spring-forward (local stamp jumps one hour), credits up to the offset (about 1 to 14 hours) for free. Westward or fall-back gives nothing (clock-back). Inference; no test covers it.
+- Unintended variants, corrected 2026-12-05 by measurement (`savedAtMs` run under switched `TZ`, before the S5 fix): a DST spring-forward credits the true gap, because the local `Date` constructor applies that date's zone rules. The real variants are a save made in the repeated fall-back hour (credited 90 minutes for a true 30, so 60 minutes free) and a timezone change between save and load: eastward credits the offset difference free (Los Angeles to New York +180 minutes, New York to Tokyo +840), westward reads as clock-back and banks nothing, losing the real gap.
+- Fixed in S5 (weekend run, Dec 5): saves stamp `saved_at` with their UTC offset (`+HHMM`) and `savedAtMs` reads it as the true instant. An old stamp without an offset keeps the local reading, so it is its own fallback. The bank slice still holds no wall time, which keeps the writer dedupe and byte-equal saves. Pinned in `tests/away_bank_domain.test.js` (the S5 test). A deliberate forward clock set is still trusted, as below.
 - Severity: low. OOPS is single-player with no server, the old-saves-disposable note applies, and the player can already edit saves and use the cheat panel. It matters only if the bank is treated as scarce.
 
 **F5. Export/import and backups re-credit the same gap.** Severity: low, near neutral.
@@ -47,12 +48,12 @@ The throttling hole does not exist in OOPS. Banked time is not computed from mis
 - `tests/away_bank_lotm.test.js`: spending in a LOTM life, waiting-choice stop, non-LOTM rent.
 - `tests/headless/away_bank_equivalence.test.js`, `tests/engine_game_seam.test.js`: seam coverage (not read in detail).
 - Browser scripts (not run): `tests/away_bank_browser.mjs`, `klein_`/`fang_`/`hp_away_return_browser.mjs`.
-- Not covered: forward clock jump, DST or timezone shift, repeated clock-forward reload cycles, double import of one export file.
+- Not covered: forward clock jump, repeated clock-forward reload cycles, double import of one export file. Timezone and fall-back stamps are covered since S5.
 
 ## Recommended minimal fix (F4, optionally F5)
 
 Cap the credit by something the player cannot move with the system clock, using a monotonic or persisted witness:
-1. Store `lastSeenMs` (UTC epoch, `Date.now()`) in the bank slice instead of parsing local `saved_at`. That removes the DST and timezone variants, but not a deliberate forward set.
+1. Done differently in S5: the UTC offset rides inside `saved_at` instead of a `lastSeenMs` in the bank slice, because the slice is kept free of wall time for the writer dedupe and byte-equal saves (header of `away_bank_domain.js`). That removes the timezone and fall-back variants, but not a deliberate forward set.
 2. A deliberate forward clock set cannot be detected offline (no server time). Accept it as a documented low-severity dial, or cap credit per load at a smaller value than 7 days if the bank should feel scarce.
 - Pinning test (add to `tests/away_bank_domain.test.js`): load with a `saved_at` written in one timezone offset and `now` in another (set `process.env.TZ` or inject `ports.now`), and assert the credit equals the true UTC gap; plus a case where the stored UTC `lastSeenMs` is in the future relative to `now` banks nothing.
 
