@@ -2,7 +2,7 @@
 // npm run gate:push: the gate before a push, sized to the push (Weibao 2026-11-16, approving tiered gates; AD36).
 // Run it in a clean checkout of the commit you will push. Usage:
 //   node scripts/push_gate.mjs [--base origin/master] [--full] [--list]
-// Always: gate:save, check:arch, check:rules, check:docs, and the bundle rebuilt from HEAD matching dist/.
+// Always: gate:save, check:arch, the precommit scan over the push range, check:rules, check:docs, and the bundle rebuilt from HEAD matching dist/.
 // check:flow: when the push changes what a player sees (src/, styles/, index.html, dist/, resources/).
 // Idle ceiling: on the same visible changes, the crowded fixture's idle main-thread busy share from the save probe
 // must stay under scripts/perf/budgets.json (crowded.taskBusyPct). It fails only when two runs both exceed it, so one
@@ -17,6 +17,7 @@ import {mkdtempSync, readFileSync, rmSync, symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {formatReport, scanDiff} from './precommit_scan.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Paths every test leans on: the harness, shared fixtures, the composition root, saves, the build and the runners.
@@ -58,6 +59,13 @@ function bundleMatches() {
         return readFileSync(bundle).equals(checkedInBundle) ? 0 : 1;
     } catch (e) { console.error(`push gate: bundle rebuild failed: ${e.message}`); return 1; }
     finally { rmSync(tree, {recursive: true, force: true}); }
+}
+
+/** Secrets, conflict markers, oversized files and .local/ paths in the push range block; warnings print and pass. */
+function scanPush(base) {
+    const r = scanDiff({cwd: root, base});
+    console.log(formatReport(r));
+    return r.blocks.length ? 1 : 0;
 }
 
 /** Pure: whether idle samples break the ceiling. Every sample must exceed it, so a single noisy run passes. */
@@ -105,7 +113,7 @@ async function main(argv) {
     }
     console.log(`push gate: ${changed.length} file(s) since ${opt.base}; gate:save: yes; tests: ${tests} (${plan.why}); check:flow: ${plan.flow ? 'yes' : 'skipped, nothing a player sees changed'}`);
     if (opt.list) return 0;
-    const steps = [['gate:save', () => npm('gate:save')], ['check:arch', () => npm('check:arch')], ['check:rules', () => npm('check:rules')], ['check:docs', () => npm('check:docs')],
+    const steps = [['gate:save', () => npm('gate:save')], ['check:arch', () => npm('check:arch')], ['precommit scan (push range)', () => scanPush(opt.base)], ['check:rules', () => npm('check:rules')], ['check:docs', () => npm('check:docs')],
         ['bundle matches HEAD', bundleMatches]];
     if (plan.flow) steps.push(['check:flow', () => npm('check:flow')]);
     if (plan.flow && !opt.noIdle) steps.push(['crowded idle ceiling', idleCeiling]);
