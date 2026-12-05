@@ -670,7 +670,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
                 }
                 if(equip_stats_0[effect_key].multiplier != null) {
                     item_tooltip += 
-                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: ×${equip_stats_0[effect_key].multiplier} - ${equip_stats_1[effect_key].multiplier}`;
+                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: ×${equip_stats_0[effect_key].multiplier ?? 1} - ${equip_stats_1[effect_key].multiplier ?? 1}`;
                 }
             });
         } else {
@@ -6530,12 +6530,14 @@ function add_achievement_to_display(achievement_id) {
         return;
     }
 
+    const achievement = achievements[achievement_id];
+
     const achievement_div = create_displayed_achievement_content(achievement_id);
     achievement_entry_divs[achievement_id] = achievement_div;
     achievement_div.classList.add("achievement_div");
     achievement_list.replaceChildren(...Object.values(achievement_entry_divs));
 
-    notification_sources.set(achievement_div, achievements[achievement_id]);
+    notification_sources.set(achievement_div, achievement);
 
     const controller = document.getElementById(journal_box_to_controller["achievement_box_div"]);
     
@@ -6544,7 +6546,7 @@ function add_achievement_to_display(achievement_id) {
             controller.classList.remove("hidden");
         }
 
-        if(!achievements[achievement_id].getNotificationComponent().isFinished()) {
+        if(!achievement.getNotificationComponent().isFinished()) {
             controller.classList.add("active_notification");
             achievement_div.classList.add("active_notification");
             achievement_div.dataset.notification_source = true;
@@ -6552,9 +6554,25 @@ function add_achievement_to_display(achievement_id) {
     }
 }
 
+function sort_displayed_achievements() {
+    // Same order as upstream, set in one replaceChildren like the list's own fill (UI contract: no foreign-host appends).
+    achievement_list.replaceChildren(...[...achievement_list.children].sort((a,b) => {
+        
+        const text_a = a.querySelector(".achievement_name").textContent;
+        const text_b = b.querySelector(".achievement_name").textContent;
+
+        return text_a.localeCompare(text_b);
+
+    }));
+    
+}
+
 function create_displayed_achievement_content(achievement_id) {
     const elem = document.createElement("div");
-    elem.innerText = translate(achievements[achievement_id].name);
+
+    const achievement_name = document.createElement("div");
+    achievement_name.innerText = translate(achievements[achievement_id].name);
+    achievement_name.classList.add("achievement_name");
 
     const tooltip = document.createElement("div");
     tooltip.classList.add("achievement_tooltip");
@@ -6571,6 +6589,7 @@ function create_displayed_achievement_content(achievement_id) {
     tooltip.appendChild(tooltip_desc);
     tooltip.appendChild(tooltip_bonuses);
 
+    elem.appendChild(achievement_name);
     elem.appendChild(tooltip);
     return elem;
 }
@@ -6992,7 +7011,7 @@ export {
     unassign_dynamic_messages,
     fill_character_bio, create_race_tooltip, create_height_tooltip, create_gender_tooltip,
     insert_HTML, clear_HTML_content,
-    add_achievement_to_display, update_displayed_achievements,
+    add_achievement_to_display, update_displayed_achievements, sort_displayed_achievements,
     notification_sources,
     remove_displayed_notification,
 }

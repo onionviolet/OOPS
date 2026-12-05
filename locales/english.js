@@ -402,6 +402,7 @@ const dialogues = {
     "cat cafe special 2 answ": "Okay then. How about... Thrice as many cats, plus air filled with catnip vapors? It will cost 3 gold coins, because they might "
                                  + "spend rest of the day sleeping and be unavailable to other clients.",                             
     
+    //GALLOWS GUARD
     "gallows guard description": "The lonely guard is clearly bored beyond anything. The kind of person that is constantly pondering on whether she should just quit her job, "+
                                 "but knows she needs to have some kind of income and can't find anything else. She keeps glancing at you as if almost hoping that you would try doing anything "
                                 +"that could be an excuse to leave her post for even a moment. She's equipped with a typical for this town set of steel chainmail, spear, and sword.",
@@ -417,6 +418,48 @@ const dialogues = {
     "gallows guard what": "Sounds like this's who I was looking for. I was robbed some time ago and knocked out, lost my memories too. Honestly I don't know what to do now.",
     "gallows guard what answ": "Can't help you with that, sorry. However... It might be worth checking the local temple if you haven't done that yet, just ask for help "
                               +"with this specific issue and who knows, they might have some kind of healing magic or a ritual that would work for your problem.",
+    
+    "gallows guard hi 2": "So how's it going?",
+    "gallows guard hi 2 answ": "Believe it or not, but I'm really bored",
+
+    //TEMPLE PRIEST
+    "temple priest description": "The only priestess in here is a young woman with white hair, wearing a white kimono-like robe "
+                                +"paired with a long red skirt. She's smiling, but also seems to be on alert for anyone who could require her assistance.",
+    "mofu#temple priest description": "The only priestess in here is a young woman with white hair, wearing a white kimono-like robe "
+                                     +"paired with a long red skirt. She's a fox girl, with long pointy ears and a massive and fluffy tail. "
+                                     +"She's smiling, but also seems to be on alert for anyone who could require her assistance.",
+    "temple priest hi": "Hi.",
+    "temple priest hi answ": "Welcome visitor, welcome to our temple~!",
+    "temple priest services": "What services do you offer?",
+    "temple priest services answ": "Prayer, spiritual guidance, and of course blessings. Gods are plentiful and what they wish for in their followers varies, "
+                                 + "but most of them freely grant their blessings in exchange for a simple offering.",
+    "temple priest memory": "I was told that it might be possible to get help restoring my missing memories.",
+    "temple priest memory answ": "Oh, a memory issue? Why yes, it's certainly possible to fix, at least to some degree. Full success of the ritual cannot be guaranteed, but "
+                                +"you would recover at least some memories. I must mention that I will get an involuntary glance at them during the ritual, but I'll swear"
+                                +"full secrecy. It will also cost you a bit, because it requires some very specialized magic equipment, "
+                                +"takes a while to ensure its safe, and then there's our fee. A total of... mhm... *[she pauses and looks at you]* ...40 silver coins. "
+                                +"It will also take five or six days to prepare, so if you decide that you want to proceed with it, best to pay as soon as you can~",
+    "temple priest agree": "I want to undergo the memory restoration ritual. Here's the money.",
+    "temple priest agree answ": "Mhm... Yes, it seems to be correct. Very well then, as I said, please come visit me in five or six days. Or any time in between, "
+                               +"we do have other services after all and most of preparations for the ritual don't require my presence.",
+
+    "temple priest remind": "Please remind me what we discussed about the ritual",
+    "temple priest remind answ": "Oh my, issues with your memory seem serious. As I said earlier, it will cost you 40 silver coins and then you will have to wait "
+                                +"for the preparations to be completed. I will make an oath to keep secret any memory I might happen to glance at.",
+    "temple priest ready": "Is the ritual ready?",
+    "temple priest ready answ": "My my, so impatient. Yes, it is ready. It also doesn't take long, maybe a quarter-hour, so we can perform it whenever you wish~",
+    "temple priest restore": "Perform the memory restoration ritual",
+    "temple priest restore answ": "You two move to a small side room. Priestess swears to keep anything she sees a secret, then you lie on the floor inside a perfectly drawn ritual circle with your "
+                                + "head on her lap. Next dozen minutes pass in a haze, until a series of memories flashes through your mind near the end. " 
+                                + "Childhood, travels, journey to this very city, random bandit attack on the way. It's much more mundane than anyone would have expected, "
+                                + "disappointing even, but it also leaves your heart free of this worry, the path forward belonging only to you. The future is yours to choose. The priestess meanwhile "
+                                + "makes a strange face and mumbles something about fate.",
+    "temple priest fate": "What was it you said about fate?",
+    "temple priest fate answ": "It's... twisted around you. I haven't seen much, but you shouldn't have survived that attack, it was supposed to be the end of you. Yet "
+                              +"it's as if the fate suddenly broke and then remade itself, its flow even now uneven. Someone more skilled would need to read it further "
+                              +"to give a definite explanation.",
+    "temple priest fate 2": "Is there anyone in the temple I could ask for a proper fate reading?",
+    "temple priest fate 2 answ": "No, not currently.",
     //SWAMPCHIEF
     "swampchief description 1": "Looking around the encampment, you see a large hut framed by banners and lit torches. You approach the hut, calling out in greeting, but getting no response. "
                             +"As you step closer, you see a large man in thick scaly armor wielding a great trident emerge. He points the trident at you as he takes a firm stance.",
@@ -701,7 +744,24 @@ const dialogues = {
     "swampscout help not": "I'm sorry, can you... show me what you're giving me?",
     "swampscout foraging": "I would actually be really interested in hearing about what things are growing in the swamp.",
     "swampscout foraging answ": "Alright... Sit down on the bed, and I'll tell you... about what I've seen over the years.",
-};
+
+    "rat 1 description": "You see a strangely short person, shorter than even a dwarf, wearing a way too oversized trenchcoat. At first you think it might be a kobold "
+                        +"in disguise, but then you notice whiskers on its face.",
+    "rat 1 who": "And who are you?",
+    "rat 1 who answ": "A nobody-nobody. You can ignorat me, yes-yes.",
+    "rat 1 expose": "Pull the trenchcoat and reveal the creature",
+    "rat 1 expose answ": "When you grab and pull the trenchcoat, it reveals three wolf rats, standing one atop the other. "
+                        +"The second their snouts are exposed, they skedaddle away before anyone could possibly catch them.",
+
+    "rat last description": "You see a strangely tall person, wearing a trenchcoat. At first you think it might be a group of three kobolds "
+                           +"in disguise, pretending to be a human, but then you notice whiskers on its face.",
+    "rat last expose": "Pull the trenchcoat and reveal the creature",
+    "rat last expose answ": "When you grab and pull the trenchcoat, it reveals a whopping nine wolf rats, standing one atop the other. "
+                           +"The second their snouts are exposed, they skedaddle away and disappear in a hole in the nearby wall. Right after that you hear some shouts, clang of weapons, "
+                           +"and then a few angry words. Sounds like this stupid chase ended with them escaping in the worst possible place and getting killed by some startled guards.",
+    
+
+    };
 
 const misc_texts = {
     "go back": "Go back",
@@ -991,10 +1051,12 @@ const location_types = {
 }
 
 const achievements = {
-    "achievement fate name": "Master of fate",
+    "achievement fate name": "Twisted fate",
     "achievement fate desc": "Complete the temple ritual.",
     "achievement rat name": "Rat",
     "achievement rat desc": "Rat? Rat. You got as close as possible to becoming a rat without receiving the Rat God's blessing",
+    "achievement trenchcoats name": "Were you expecting kobolds?",
+    "achievement trenchcoats desc": "Instead it was a bunch of rats in a trenchcoat~",
 }
 
 const english = {...dialogues, ...racial, ...ui, ...stats, ...skills, ...bio, ...misc_texts, ...locations, ...location_types, ...achievements};

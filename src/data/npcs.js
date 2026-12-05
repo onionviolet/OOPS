@@ -101,4 +101,11 @@ NPCRegistry.add("swamplandTrader", new NPC({name: "swampland trader", displayNam
 NPCRegistry.add("nekomimiTrader", new NPC({name: "nekomimi trader", displayName: "Tama, the nekomimi trader", trader: traders["nekomimi trader"]})); // names: allow internal key; players read displayName
 NPCRegistry.add("catCafeTrader", new NPC({name: "cat cafe trader", displayName: "Nori, the Whisker Corner trader", trader: traders["cat cafe trader"]})); // names: allow internal key; players read displayName
 
+
+//rats
+NPCRegistry.add("rat1", new NPC({name: "strange short person", dialogue: dialogues["rat 1"]}));
+NPCRegistry.add("rat2", new NPC({name: "strange short person", dialogue: dialogues["rat 2"]}));
+NPCRegistry.add("rat3", new NPC({name: "strange short person", dialogue: dialogues["rat 3"]}));
+NPCRegistry.add("rat4", new NPC({name: "strange tall person", dialogue: dialogues["rat 4"]}));
+
 export default NPCRegistry;

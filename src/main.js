@@ -355,6 +355,8 @@ import { end_activity_animation,
          update_displayed_achievements,
          notification_sources,
          remove_displayed_notification,
+         add_achievement_to_display,
+         sort_displayed_achievements,
         } from "./display.js";
 import { update_displayed_fighters_stats, update_displayed_health_of_fighter, } from "./ui/combat_display.js";
 import { compare_game_version, crafting_tags_to_skills, get_component_name, is_a_older_than_b, get_item_mapping, skill_consumable_tags, rtp, write_availability_status, npc_key_mapping, format_working_time, stat_names } from "./misc.js";
@@ -386,7 +388,7 @@ import { ReputationManager } from "./reputation.js";
 import { traders } from "./data/traders.js";
 import { dialogue_owners } from "./components/dialogue_component.js";
 import {readDelayedRewards,settleDelayedRewards} from "./delayed_rewards.js";
-import { achievements } from "./data/achievements.js";
+import { achievements, migrateSavedAchievementIds } from "./data/achievements.js";
 
 fill_availability_methods();
 registerFortContent({locations,item_templates,book_stats,quests,availabilities,SafeLocation,CombatZone,Book,BookData,Quest,QuestTask});
@@ -4466,10 +4468,9 @@ function process_rewards({rewards = {}, source_type, source_name, is_first_clear
     if(rewards.actions) {
         for(let i = 0; i < rewards.actions?.length; i++) {
             if(rewards.actions[i].dialogue) {
-                const dialogue = dialogues[rewards.actions[i].dialogue];
                 unlock_action({
-                                dialogue: dialogue.name,
-                                action: dialogue.actions[rewards.actions[i].action],
+                                dialogue: rewards.actions[i].dialogue,
+                                action: dialogues[rewards.actions[i].dialogue].actions[rewards.actions[i].action],
                                 skip_message: is_from_loading,
                             });
             } else if(rewards.actions[i].location){
@@ -4571,6 +4572,7 @@ function process_rewards({rewards = {}, source_type, source_name, is_first_clear
         if(any) {
             character.updateStatsAndDisplay();
             update_displayed_achievements();
+            sort_displayed_achievements();
         }
     }
 
@@ -4800,7 +4802,7 @@ function renderTickPanels() {withDisplayFactsFrame(expansionState,()=>{
 });}
 
 /**
- * 
+ * @description called when textline in dialogue is clicked
  * @param {String} textline_key 
  */
 function start_textline(textline_key){
@@ -4808,6 +4810,12 @@ function start_textline(textline_key){
     if(current_dialogue==='villageElder'&&textline_key==='p23 moon bed')discoverP23MoonBed();
     const dialogue = NPCRegistry.get(current_dialogue).getDialogueComponent();
     const textline = dialogue.textlines[textline_key];
+
+    if(!textline.canBeStarted(get_context())) {
+        //this generally shouldn't be reachable:
+        //handle everything with display_conditions, only use start_conditions for things like taking money from player
+        return;
+    }
 
     process_rewards({rewards: textline.rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue});
     if(textline.delayed_rewards) prepare_delayed_rewards({delayed_rewards: textline.delayed_rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue});
@@ -6572,17 +6580,13 @@ function process_hovered_notificationable(event) {
         target = target.parentElement;
     }
 
-    if(!target || target.querySelector("[data-notificationable_tab]")) {
+    if(!target || "notificationable_tab" in target.dataset || target.querySelector("[data-notificationable_tab]")) {
         return;
     }
 
     const source = notification_sources.get(target);
     if(!source) {
         console.warn('Failed to get source for element with notification!');
-        return;
-    }
-
-    if("notificationable_tab" in target.dataset) {
         return;
     }
 
@@ -7250,6 +7254,7 @@ function load(save_data) {
             });
         }
 
+        migrateSavedAchievementIds(save_data["availabilities"]);
         Object.keys(save_data["availabilities"] || {}).forEach(category_key => {
             if(!availabilities[category_key]) {
                 console.error(`No such category of availability having elements as "${category_key}"`);

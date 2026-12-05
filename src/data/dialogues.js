@@ -1011,7 +1011,7 @@ dialogues["suspicious man"] = new DialogueComponent({
                     actions: [{dialogue: "suspicious man", action: "headpat"}],
                     locks: {
                         textlines: {"gate guard": ["enter"]}, //for saves from before
-                    }
+                    },
                 }
             }),
             "tricks": new Textline({ 
@@ -1414,12 +1414,18 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "gallows guard what answ",
                 is_unlocked: false,
                 rewards: {
-                    textlines: [{dialogue: "temple priest", lines: ["memory"]}],
+                    textlines: [{dialogue: "gallows guard", lines: ["hi 2"]}],
                     quest_progress: [
                         {quest_id: "Lost memory", task_index: 4},
                     ],
+                    flags: ["does_know_about_ritual"],
                 },
                 locks_lines: ["what now"],
+            }),
+            "hi 2": new Textline({
+                name: "gallows guard hi 2",
+                text: "gallows guard hi 2",
+                is_unlocked: false,
             }),
         }
     });
@@ -1434,7 +1440,7 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "temple priest hi answ",
                 is_unlocked: true,
                 rewards: {
-                    textlines: [{dialogue: "temple priest", lines: ["services"]}],
+                    textlines: [{dialogue: "temple priest", lines: ["services", "memory"]}],
                 },
                 locks_lines: ["hi"],
             }),
@@ -1443,7 +1449,7 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "temple priest services answ",
                 is_unlocked: false,
                 rewards: {
-                    flags: ["are_temple_blessings_unlocked"], //better this way since they are likely to be expanded
+                    flags: ["are_temple_blessings_unlocked"], //better this way than direct unlock of a bunch of actions, since they are likely to be expanded
                 },
                 locks_lines: ["services"],
             }),
@@ -1451,9 +1457,12 @@ dialogues["suspicious man"] = new DialogueComponent({
                 name: "temple priest memory",
                 text: "temple priest memory answ",
                 is_unlocked: false,
+                display_conditions: {
+                    flags: ["does_know_about_ritual"],
+                },
                 rewards: new Rewards({
                     quest_progress: [
-                        {quest_id: "Lost memory", task_index: 4},
+                        {quest_id: "Lost memory", task_index: 5},
                     ],
                     textlines: [{dialogue: "temple priest", lines: ["remind", "agree"]}],
                 }),
@@ -1471,27 +1480,209 @@ dialogues["suspicious man"] = new DialogueComponent({
                 name: "temple priest agree",
                 text: "temple priest agree answ",
                 is_unlocked: false,
+                display_conditions: {
+                    money: 30000,
+                },
+                start_conditions: [{
+                    money: {
+                        number: 30000,
+                        remove: true,
+                    },
+                }],
                 delayed_rewards: [
                     {
-                        delay: 60*24*7,
+                        delay: 60*24*5,
                         id: "temple_ritual",
                     }
                 ],
                 locks_lines: ["agree"],
             }),
-            "restore": new Textline({
-                name: "temple priest restore",
-                text: "temple priest restore answ",
+            "ready": new Textline({
+                name: "temple priest ready",
+                text: "temple priest ready answ",
                 is_unlocked: false,
-                locks_lines: ["remind", "restore"],
+                locks_lines: ["remind", "ready"],
                 rewards: new Rewards({
-                    achievements: ["Master of fate"],
+                    actions: {dialogue: "temple priest", action: "restore"},
+                }),
+            }),
+            "fate": new Textline({
+                name: "temple priest fate",
+                text: "temple priest fate answ",
+                is_unlocked: false,
+                locks_lines: ["fate"],
+                rewards: new Rewards({
+                    achievements: ["Twisted fate"],
+                    textlines: [{dialogue: "temple priest", lines: ["fate 2"]}],
+                }),
+            }),
+            "fate 2": new Textline({
+                name: "temple priest fate 2",
+                text: "temple priest fate 2 answ",
+                is_unlocked: false,
+            }),
+        },
+        actions: {
+            "memory ritual": new DialogueAction({
+                action_id: "memory ritual",
+                starting_text: "temple priest restore",
+                description: "",
+                action_text: "",
+                success_text: "temple priest restore answ",
+                repeatable: false,
+                is_unlocked: false,
+                attempt_duration: 15,
+                success_chances: [1],
+                rewards: new Rewards({
                     quest_progress: [
-                        {quest_id: "Lost memory", task_index: 5},
+                        {quest_id: "Lost memory", task_index: 6},
                     ],
+                    textlines: [{dialogue: "temple priest", lines: ["fate"]}],
+                    flags: ["is_memory_restored"],
+                }),
+            }),
+        }
+    });
+
+    dialogues["rat 1"] = new DialogueComponent({
+        name: "Strange short person",
+        is_unlocked: true,
+        description: "rat 1 description",
+        textlines: {
+            "who": new Textline({
+                name: "rat 1 who",
+                text: "rat 1 who answ",
+                is_unlocked: true,
+                locks_lines: ["who"],
+                rewards: new Rewards({
+                    actions: [{dialogue: "rat 1", action: "expose rat"}],
                 }),
             }),
         },
+        actions: {
+            "expose rat": new DialogueAction({
+                action_id: "expose rat",
+                starting_text: "rat 1 expose",
+                description: "",
+                action_text: "",
+                success_text: "rat 1 expose answ",
+                repeatable: false,
+                is_unlocked: false,
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    skill_xp: {
+                        Perception: 100,
+                    },
+                    textlines: [{dialogue: "rat 2", lines: ["who"], skip_message: true}],
+                }),
+            }),
+        }
+    });
+    dialogues["rat 2"] = new DialogueComponent({
+        name: "Strange short person",
+        is_unlocked: true,
+        description: "rat 1 description",
+        textlines: {
+            "who": new Textline({
+                name: "rat 1 who",
+                text: "rat 1 who answ",
+                is_unlocked: false,
+                locks_lines: ["who"],
+                rewards: new Rewards({
+                    actions: [{dialogue: "rat 2", action: "expose rat"}],
+                }),
+            }),
+        },
+        actions: {
+            "expose rat": new DialogueAction({
+                action_id: "expose rat",
+                starting_text: "rat 1 expose",
+                description: "",
+                action_text: "",
+                success_text: "rat 1 expose answ",
+                repeatable: false,
+                is_unlocked: false,
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    skill_xp: {
+                        Perception: 150,
+                    },
+                    textlines: [{dialogue: "rat 3", lines: ["who"], skip_message: true}],
+                }),
+            }),
+        }
+    });
+    dialogues["rat 3"] = new DialogueComponent({
+        name: "Strange short person",
+        is_unlocked: true,
+        description: "rat 1 description",
+        textlines: {
+            "who": new Textline({
+                name: "rat 1 who",
+                text: "rat 1 who answ",
+                is_unlocked: false,
+                locks_lines: ["who"],
+                rewards: new Rewards({
+                    actions: [{dialogue: "rat 3", action: "expose rat"}],
+                }),
+            }),
+        },
+        actions: {
+            "expose rat": new DialogueAction({
+                action_id: "expose rat",
+                starting_text: "rat 1 expose",
+                description: "",
+                action_text: "",
+                success_text: "rat 1 expose answ",
+                repeatable: false,
+                is_unlocked: false,
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    skill_xp: {
+                        Perception: 200,
+                    },
+                    textlines: [{dialogue: "rat 4", lines: ["who"], skip_message: true}],
+                }),
+            }),
+        }
+    });
+    dialogues["rat 4"] = new DialogueComponent({
+        name: "Strange tall person",
+        is_unlocked: true,
+        description: "rat last description",
+        textlines: {
+            "who": new Textline({
+                name: "rat 1 who",
+                text: "rat 1 who answ",
+                is_unlocked: false,
+                locks_lines: ["who"],
+                rewards: new Rewards({
+                    actions: [{dialogue: "rat 4", action: "expose rat"}],
+                }),
+            }),
+        },
+        actions: {
+            "expose rat": new DialogueAction({
+                action_id: "expose rat",
+                starting_text: "rat last expose",
+                description: "",
+                action_text: "",
+                success_text: "rat last expose answ",
+                repeatable: false,
+                is_unlocked: false,
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    skill_xp: {
+                        Perception: 250,
+                    },
+                    achievements: ["Rats in trenchcoats"],
+                }),
+            }),
+        }
     });
 
 

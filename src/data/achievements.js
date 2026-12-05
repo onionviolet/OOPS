@@ -19,13 +19,23 @@ const achievements = {};
             },
         },
     });
-    achievements["Master of fate"] = new Achievement({
+    achievements["Twisted fate"] = new Achievement({
         //for doing the memory restoration ritual
         name: "achievement fate name",
         description: "achievement fate desc",
         bonuses: {
             xp_multipliers: {
                 all: 2, //big big buff
+            }
+        }
+    });
+    achievements["Rats in trenchcoats"] = new Achievement({
+        //for finding all 4 rats
+        name: "achievement trenchcoats name",
+        description: "achievement trenchcoats desc",
+        bonuses: {
+            xp_multipliers: {
+                Perception: 1.2,
             }
         }
     });
@@ -41,4 +51,19 @@ Object.keys(achievements).forEach(id => {
     availabilities["achievement_notification"][id] = achievements[id].getNotificationComponent().getAvailabilityComponent();
 });
 
-export { achievements };
+// Achievement ids upstream renamed. A save keeps the earned status under the new id (YAIR dev, 2026-12).
+const RENAMED_ACHIEVEMENTS = Object.freeze({"Master of fate": "Twisted fate"});
+function migrateSavedAchievementIds(savedAvailabilities) {
+    for(const category of ["achievement", "achievement_notification"]) {
+        const saved = savedAvailabilities?.[category];
+        if(!saved) continue;
+        for(const [old_id, new_id] of Object.entries(RENAMED_ACHIEVEMENTS)) {
+            if(!(old_id in saved)) continue;
+            saved[new_id] ??= saved[old_id];
+            delete saved[old_id];
+        }
+    }
+    return savedAvailabilities;
+}
+
+export { achievements, migrateSavedAchievementIds };
