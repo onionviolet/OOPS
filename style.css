@@ -3008,8 +3008,11 @@ i {
 	#world_event_feed button:disabled { cursor: default; }
 	#world_event_feed ol { margin: var(--ui-space-3) 0; padding-left: 20px; }
 	#world_event_feed li { margin-bottom: var(--ui-space-3); }
-	#return_digest { flex: none; max-height: 40%; overflow-y: auto; box-sizing: border-box; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: 1px solid var(--ui-swatch-076); }
+	#return_digest { flex: none; max-height: 40%; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: 1px solid var(--ui-swatch-076); }
 	#return_digest[hidden] { display: none; }
+	#return_digest .return-digest-body { min-height: 0; overflow-y: auto; }
+	#return_digest .return-digest-actions { flex: none; padding-top: var(--ui-space-2); }
+	#return_digest .return-digest-actions button ~ button { margin-inline-start: var(--ui-space-3); }
 	#return_digest button.return-digest-who { font: inherit; font-weight: var(--ui-weight-strong); padding: 0; background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; }
 	#return_digest ul { margin: var(--ui-space-2) 0; padding-left: var(--ui-space-6); }
 	#return_digest li { margin-bottom: var(--ui-space-1); }
