@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {renderFigure, figureText, validateFigureSpec} from '../src/ui/figure.js';
 import {observerView} from '../src/observer_view.js';
-import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance, knowsByDay, knowsFilter} from '../src/knowledge_view.js';
+import {knowledgeView, knowsLine, knowsRows, knowsCases, caseLine, knowsGlance, knowsByDay, knowsFilter, knowsListSplit, knowsDayLabel} from '../src/knowledge_view.js';
 import {knowledgeFixtureState, SEALED_LINE, KNOWLEDGE_FIXTURE} from '../src/ui/preview/fixtures/knowledge.js';
 
 const view = state => knowledgeView(observerView(state), {clock: state.clock});
@@ -130,4 +130,43 @@ test('find bar: text matches the shown line case-insensitively, never hidden key
     const hits = knowsFilter(many, {text: 'ODD'}), shelves = knowsByDay(hits, {clock: 3 * 1440 + 500});
     assert.equal(hits.length, 60);
     assert.equal(shelves.reduce((n, s) => n + s.shown + s.hidden, 0), hits.length);
+});
+
+test('shelved lines drop the when-part and the filter never matches it', () => {
+    const row = {key: 'a', at: 1440, text: 'A lantern burns', certainty: 'known', certaintyLabel: 'Known', provenance: 'You saw it', depth: 'seen', evidence: [], when: 'today', uncertainty: ''};
+    assert.match(knowsLine(row), /\(You saw it, today\)/);
+    assert.equal(knowsLine(row, {shelved: true}), 'Known: A lantern burns (You saw it)');
+    assert.deepEqual(knowsFilter([row], {text: 'today'}), []);
+    assert.equal(knowsFilter([row], {text: 'lantern'}).length, 1);
+});
+
+test('one pool: the filter runs over every row, plans and case rows included, so both modes count the same', () => {
+    const rows = knowsRows(observerView(knowledgeFixtureState()), {});
+    const hits = knowsFilter(rows, {text: 'bell'}), keys = new Set(hits.map(r => r.key));
+    const cases = knowsCases(rows);
+    const inCases = cases.flatMap(c => c.rows.filter(r => keys.has(r.key)));
+    const inList = [...knowsListSplit(rows.filter(r => keys.has(r.key))).open, ...knowsListSplit(rows.filter(r => keys.has(r.key))).rest, ...rows.filter(r => r.intent && keys.has(r.key))];
+    assert.equal(inCases.length, hits.length);
+    assert.equal(inList.length, hits.length);
+    assert.ok(cases.length > 0 && hits.length < rows.length, 'filter narrows');
+    const plan = rows.find(r => r.intent);
+    if (plan) assert.equal(knowsFilter(rows, {text: plan.text.slice(0, 8)}).includes(plan), true);
+});
+
+test('open rows are pinned and never repeated in the rest', () => {
+    const r = (key, certainty, extra = {}) => ({key, certainty, at: 1, text: key, ...extra});
+    const rows = [r('k', 'known'), r('o', 'open'), r('g', 'guessed'), r('plan', 'open', {intent: 'considering'})];
+    const {open, rest} = knowsListSplit(rows);
+    assert.deepEqual(open.map(x => x.key), ['o']);
+    assert.deepEqual(rest.map(x => x.key), ['k', 'g']);
+});
+
+test('day labels: Today and Yesterday stay, older shelves carry the game day number', () => {
+    assert.equal(knowsDayLabel(0, 66), 'Today');
+    assert.equal(knowsDayLabel(1, 66), 'Yesterday');
+    assert.equal(knowsDayLabel(51, 66), 'Day 15 \u00b7 51 days ago');
+    assert.equal(knowsDayLabel(51, undefined), '51 days ago');
+    const row = (key, at) => ({key, at, text: key, certainty: 'known'});
+    const shelves = knowsByDay([row('a', 10 * 1440), row('b', 8 * 1440)], {clock: 10 * 1440 + 5, dayNumber: 66});
+    assert.deepEqual(shelves.map(s => s.label), ['Today', 'Day 64 \u00b7 2 days ago']);
 });

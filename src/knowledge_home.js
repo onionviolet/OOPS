@@ -7,7 +7,8 @@ import {figureText} from './ui/figure.js';
 import {mountFormSwitch} from './ui/figure_forms.js';
 const boardForms = new Map(); // form chosen per board, kept across redraws (bk-forms)
 const shelfOpen = new Map(), shelfExpanded = new Map(); // day-shelf open and expanded state, memory only, never saved
-import {knowledgeView, knowsLine, caseLine, knowsByDay, knowsFilter, KNOWS_BASES} from './knowledge_view.js';
+import {castCalendar} from './lotm_cast_calendar.js';
+import {knowledgeView, knowsLine, caseLine, knowsByDay, knowsFilter, knowsListSplit, KNOWS_BASES} from './knowledge_view.js';
 import {whoKnowsFor, whoKnowsLine, askRows} from './who_knows_view.js';
 import {relationshipWebPeople} from './relationship_web_view.js';
 import {registerChangeCounter} from './change_badges.js';
@@ -19,9 +20,9 @@ import {registerChangeCounter} from './change_badges.js';
 // People keep their own panel (UR74): this tab links there instead of copying it.
 
 // KNW26: day shelves as <details>. A shelf lists `shown` rows; "Show N more" reveals the rest in place.
-function dayShelves(rows, clock, scope, makeLi, forceOpen = false) {
+function dayShelves(rows, clock, scope, makeLi, forceOpen = false, dayNumber) {
     const wrap = node('div');
-    for (const shelf of knowsByDay(rows, {clock})) {
+    for (const shelf of knowsByDay(rows, {clock, dayNumber})) {
         const stateKey = `${scope}:${shelf.id}`;
         const details = node('details', null, {'data-shelf': shelf.id});
         details.open = forceOpen || (shelfOpen.has(stateKey) ? shelfOpen.get(stateKey) : shelf.open);
@@ -92,11 +93,12 @@ function mountKnowsTab() {
 
     const render = visibleRenderer(box, () => {
         const state = readPort('expansion');
-        if (!state) return {mode, rows: [], groups: [], cases: [], glance: '', board: null, clock: undefined};
+        if (!state) return {mode, rows: [], groups: [], cases: [], glance: '', board: null, clock: undefined, dayNumber: undefined};
         const observer = observerView(state), base = knowledgeView(observer, {clock: state.clock});
         let whoRows = [], askList = [];
         try { whoRows = whoKnowsFor(observer, state, base.rows, relationshipWebPeople(state, observer.facts())); askList = askRows(observer, state, relationshipWebPeople(state, observer.facts())); } catch { whoRows = []; askList = []; }
-        return {mode, ...base, whoRows, askList, clock: state.clock};
+        let dayNumber; try { dayNumber = state.lotm ? castCalendar(state).calendar.day_count : undefined; } catch { dayNumber = undefined; } // the status bar's Day N (sceneClock)
+        return {mode, ...base, whoRows, askList, clock: state.clock, dayNumber};
     }, view => {
         status.textContent = view.rows.length ? `${view.glance}. Open lines are questions you asked that have no answer yet.` : 'Nothing learned yet. Look around, ask, read or think, and it is kept here.';
         canAsk.replaceChildren(); canAsk.hidden = !view.askList?.length;
@@ -120,28 +122,37 @@ function mountKnowsTab() {
             section.append(node('h4', `Who else knows: ${entry.text}`), ul); who.append(section);
         }
         const filtering = !!(findText.trim() || findBasis), q = {text: findText, basis: findBasis};
-        const looseRows = view.cases.find(c => c.id === 'loose')?.rows || [], listRows = view.rows.filter(r => !r.intent);
-        const pool = view.mode === 'list' ? listRows : looseRows, hits = knowsFilter(pool, q);
-        findCount.hidden = !filtering; findCount.textContent = filtering ? `${hits.length} of ${pool.length} notes match` : '';
+        const boardMode = view.mode === 'board';
+        find.style.display = boardMode ? 'none' : '';
+        const hits = filtering && !boardMode ? knowsFilter(view.rows, q) : view.rows, hitKeys = new Set(hits.map(r => r.key));
+        findCount.hidden = !filtering || boardMode; findCount.textContent = filtering && !boardMode ? `${hits.length} of ${view.rows.length} notes match` : '';
         cases.replaceChildren();
         for (const c of view.cases) {
+            const shownRows = filtering ? c.rows.filter(r => hitKeys.has(r.key)) : c.rows;
+            if (filtering && !shownRows.length) continue;
             const section = node('section', null, {class: 'knows-case', 'data-case': c.id});
             section.style.marginBlock = 'var(--ui-space-2)';
             const makeLi = row => { const li = node('li', caseLine(row)); li.dataset.certainty = row.certainty; return li; };
             const h = node('h4', `${c.label} · `);
-            h.append(node('span', c.status, {class: 'knows-case-status'}));
-            section.append(h, c.id === 'loose' ? dayShelves(knowsFilter(c.rows, q), view.clock, 'loose', makeLi, filtering) : (() => { const ul = node('ul'); for (const row of c.rows) ul.append(makeLi(row)); return ul; })());
+            h.append(node('span', filtering && c.id === 'loose' ? `${shownRows.length} ${shownRows.length === 1 ? 'line' : 'lines'}` : c.status, {class: 'knows-case-status'}));
+            section.append(h, c.id === 'loose' ? dayShelves(shownRows, view.clock, 'loose', row => { const li = node('li', knowsLine(row, {shelved: true})); li.dataset.certainty = row.certainty; return li; }, filtering, view.dayNumber) : (() => { const ul = node('ul'); for (const row of shownRows) ul.append(makeLi(row)); return ul; })());
             cases.append(section);
         }
         list.replaceChildren();
         const listLi = row => { const li = node('li', knowsLine(row)); li.dataset.certainty = row.certainty; return li; };
-        const plain = knowsFilter(listRows, q);
-        if (plain.length) list.append(dayShelves(plain, view.clock, 'list', listLi, filtering));
-        const plans = view.groups.find(g => g.id === 'intent');
-        if (plans?.rows.length) {
+        const {open: openRows, rest} = knowsListSplit(view.rows.filter(r => hitKeys.has(r.key)));
+        if (openRows.length) {
+            const section = node('section', null, {'data-certainty': 'open'}), ul = node('ul');
+            for (const row of openRows) ul.append(listLi(row));
+            section.append(node('h4', `Open (${openRows.length})`), ul);
+            list.append(section);
+        }
+        if (rest.length) list.append(dayShelves(rest, view.clock, 'list', (row => { const li = node('li', knowsLine(row, {shelved: true})); li.dataset.certainty = row.certainty; return li; }), filtering, view.dayNumber));
+        const plans = view.groups.find(g => g.id === 'intent'), planRows = plans ? plans.rows.filter(r => hitKeys.has(r.key)) : [];
+        if (planRows.length) {
             const section = node('section', null, {'data-certainty': plans.id}), ul = node('ul');
-            for (const row of plans.rows) ul.append(listLi(row));
-            section.append(node('h4', `${plans.label} (${plans.rows.length})`), ul);
+            for (const row of planRows) ul.append(listLi(row));
+            section.append(node('h4', `${plans.label} (${planRows.length})`), ul);
             list.append(section);
         }
         if (view.mode === 'board' && view.board) {
