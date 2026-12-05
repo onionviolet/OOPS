@@ -11,7 +11,7 @@ import {expandWorkspaceModule,setWorkspaceModuleTitle} from './workspace_layout.
 import {createMeterBar} from './meter_bar.js';
 import {shortActionLabel} from './ui/action_label.js';
 import {decorateActionComponents} from './ui_components.js';
-import {tidyReasons} from './player_reasons.js';
+import {tidyReasons,playerReasonText} from './player_reasons.js';
 import {PERSPECTIVE_CONTROLS} from './perspective_controls.js';
 import {observerForProfile,registerCapability} from './observer_view.js';
 import {renderFigure} from './ui/figure.js';
@@ -565,8 +565,10 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   if(otherObjectActs.length){
    const objects=node('details');objects.open=true;objects.dataset.lotmObjectActs='';objects.append(node('summary','Things at hand'));
    for(const a of otherObjectActs){
-    const reason=[...new Set(a.reasons||[])].join(' ');
-    objects.append(node('p',a.description),renderObjectAction(a),...(!a.eligible?[node('span',reason)]:[]));
+    // UIV1: the reason sits in the button's row, worded as the page sweeper words it, so the sweeper adds no second copy.
+    const reason=playerReasonText(tidyReasons(a.reasons));
+    const act=renderObjectAction(a);if(!a.eligible&&reason)act.append(node('span',reason));
+    objects.append(node('p',a.description),act);
    }
    actions.append(objects);
   }
