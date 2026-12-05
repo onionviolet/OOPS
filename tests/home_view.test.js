@@ -104,3 +104,15 @@ test('a world home can show room plans before it has any furniture',async()=>{
  model.rooms=[{id:'world.study',label:'Fit a study',state:'empty',note:'Not fitted yet.'}];
  const n=host();assert.doesNotThrow(()=>renderHomeView(n,model));assert.match(n.textContent,/Fit a study/);
 });
+
+test('unknown weather leaves no line; known weather still shows (no "not recorded" noise)',async()=>{
+ const {worldHomeModel}=await import('../src/home_overview_model.js');
+ const model=worldHomeModel({place:{id:'world.flat',name:'Flat'},residents:[{name:'Aunt'}]});
+ assert.equal(model.weather,null);
+ const unknown=host();renderHomeView(unknown,model);
+ assert.equal(all(unknown,e=>e.getAttribute('data-weather')!==null).length,0);
+ assert.doesNotMatch(unknown.textContent,/Weather not recorded/);
+ const known=host();renderHomeView(known,homeOverviewModel(HOME_NEST_VIEW));
+ const line=all(known,e=>e.getAttribute('data-weather')!==null);
+ assert.equal(line.length,1);assert.match(line[0].textContent,/^Raining now\./);
+});

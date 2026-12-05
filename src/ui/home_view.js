@@ -62,7 +62,8 @@ export function renderHomeView(node, model, {onSelect = null, onOpenHomes = null
     if (model.upkeep.length) for (const r of model.upkeep) meterRow(upkeep, r);
     else upkeep.append(el('p', 'home-view-note', 'This home keeps no structural wear of its own.'));
     meterRow(upkeep, {id: 'storage', label: 'Storage', value: model.storage.used, max: model.storage.cap, words: model.storage.words, warn: model.storage.warn});
-    upkeep.append(el('p', 'home-view-note', model.weather?.words || 'Weather not recorded here.', {'data-weather': model.weather?.raining ? 'rain' : 'dry'}));
+    // Unknown weather is left out: a "not recorded" line tells the player nothing they can act on.
+    if (model.weather?.words) upkeep.append(el('p', 'home-view-note', model.weather.words, {'data-weather': model.weather.raining ? 'rain' : 'dry'}));
 
     if (model.construction.length || model.sites.length) {
         const work = section('Construction', 'construction');
