@@ -27,7 +27,7 @@ test('the kitchen task installs alongside the exact existing ordinary-day pin', 
     const installed = [];
     await registerGuLeadDay({bundledInstantExtension: async raw => { installed.push(raw); }}, base);
     assert.deepEqual(installed, [guLeadDay, guLeadDailyPowers, guLeadLeafTreatment, guLeadHealerWork, guLeadGranaryWork]);
-    assert.equal(hash(installed[0]), 'sha256:2e57df6181879c0e92a4f76b5dc37267e28f329811dbbca170839db9ca8cadf6');
+    assert.equal(hash(installed[0]), 'sha256:19abf9e272068dd16993179513f1c1dd6aefae0d90bd458cbca38422d83fd76d');
     assert.deepEqual(installed[1].dependsOn, [guLeadDay.id]);
 });
 

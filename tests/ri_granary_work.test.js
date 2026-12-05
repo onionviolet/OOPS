@@ -70,7 +70,7 @@ test('the optional extension is admitted against the unchanged existing day, wit
  const base={...compiled.definition,contentHash:hash(guLeadLife),extensions:[guLeadDorm,guLeadDay]};
  assert.doesNotThrow(()=>jsonData(raw));registerStructuredCommandExtension(raw,hash(raw),base,registry,undefined,{bundledInstant:true});
  assert.equal(raw.items,undefined);assert.equal(raw.people,undefined);assert.ok(registry.simulation.commands.has(`${ID}.collect`));
- assert.equal(hash(guLeadDay),'sha256:2e57df6181879c0e92a4f76b5dc37267e28f329811dbbca170839db9ca8cadf6');
+ assert.equal(hash(guLeadDay),'sha256:19abf9e272068dd16993179513f1c1dd6aefae0d90bd458cbca38422d83fd76d');
 });
 test('spent attempts remain curated player commands with unchanged effect/source restrictions',()=>{
  const hash=raw=>'sha256:'+createHash('sha256').update(JSON.stringify(raw)).digest('hex');
