@@ -51,7 +51,7 @@ The first eleven passed the gate at `440da4c11`; the gate result for the full st
 3. **Simulation speed.** Needs nothing. Cache simulation facts per state revision and validate once per batch, the 3 to 10x path in the speed report. Start with a benchmark harness under `.local/` and measure before changing anything.
 
 *Checks still owed.*
-- The 23 files in `tests/headless/` are outside `npm test` and the push gate, because `suiteFiles()` lists only `tests/*.test.js`. `feedback_controls` "re-pressing the shown tab names itself" fails on master (it expects "Already showing Actions.").
+- The 23 files in `tests/headless/` are outside `npm test` and the push gate, because `suiteFiles()` lists just `tests/*.test.js`. `feedback_controls` "re-pressing the shown tab names itself" fails on master (it expects "Already showing Actions.").
 - The KJ3BP place acts start lowercase. The fix belongs in the errata builder and the private pack.
 - A full-label Here tab with People and Things rows is still uncaptured for the density options, because the KJ3BN stop has none.
 
@@ -107,6 +107,7 @@ The first eleven passed the gate at `440da4c11`; the gate result for the full st
 | Decision sheet with pictures | pushed in `035436315` ([note](../audits/DECISION_SHEET_VISIBLE_ITEMS_2026-12-05.md)) | Real-build captures and mocks for UR142, O4, Q1 and the Maynard house exit, one recommendation each, in `.local/decision-sheet-1205/`. |
 | Finish-review fixes and centre Journal tabs | pushed in `b6bf36aeb` (gate exit 0, full suite) | The reason line fits inside its bar's row and follows its control on a focus scroll. The centre Journal shows its tab row again on Quests (a companion-only rule hid it). Browser-checked. |
 | Deeds and achievements told once (F7) | local `e1a1955a9` (lane `79e3c59ad`, guard `82cdb0680`) | The repeated "Deed done" and "Achievement unlocked" lines in Reports are stored in the replayed save: 5 and 4 copies, one per fresh-origin replay, since deeds live in the browser profile (see the findings below). A browser load added exactly one more of each, which is correct. A player on one profile sees each line once. The lane's change covers a narrower case, a profile that cannot be written, where it now announces once per session. It is kept because it is harmless and tested, but it does not change the captured repeats. |
+| Handoff gate | the push gate runs on this commit, the tip of the local stack | The result goes in the Dec 6 handoff reply and in the next commit to this log. | Push on Weibao's yes. |
 
 ## Findings recorded during the run
 
