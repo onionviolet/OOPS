@@ -733,17 +733,19 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
 #main_content.workspace-active[data-parity="r3"] #character_xp_div {order:2;}
 #main_content.workspace-active[data-parity="r3"] #character_stamina_div {order:3;}
 #main_content.workspace-active[data-parity="r3"] #character_mana_div {order:4;}
+#main_content.workspace-active[data-parity="r3"] #character_spirituality_div {order:5;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(.character_bar_parent_div,#character_name_div) {margin:0!important;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max) {height:1.25em; min-height:20px; outline:0; background:var(--p23-track); overflow:hidden;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value) {height:1.25em;min-height:20px;line-height:1.25;font-size:inherit;white-space:nowrap;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max, #character_spirituality_bar_max) {height:1.25em; min-height:20px; outline:0; background:var(--p23-track); overflow:hidden;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value, #character_spirituality_value) {height:1.25em;min-height:20px;line-height:1.25;font-size:inherit;white-space:nowrap;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div {font-size:var(--custom-size,var(--ui-type-body));}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div #character_name_field {font-size:inherit;height:1.5em;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) #character_healthbar_current {background:var(--p23-health-fill)!important;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) #character_xp_bar_current {background:var(--p23-xp-fill)!important;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) #character_stamina_bar_current {background:var(--p23-energy-fill)!important;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) #character_mana_bar_current {background:var(--p23-mana-fill)!important;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) #character_spirituality_bar_current {background:var(--p23-mana-fill)!important;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_health_value,#character_xp_value) {color:var(--p23-dark-value);text-shadow:none;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_stamina_value,#character_mana_value) {color:var(--p23-text);text-shadow:var(--ui-text-shadow);}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_stamina_value,#character_mana_value, #character_spirituality_value) {color:var(--p23-text);text-shadow:var(--ui-text-shadow);}
 #main_content.workspace-active[data-parity="r3"] .shell-statline {grid-template-columns:repeat(3,minmax(0,1fr));background:transparent;}
 #main_content.workspace-active[data-parity="r3"] .shell-statline > span {padding:3px 5px; font-size:inherit; border:0; border-right:1px solid var(--p23-line);border-bottom:1px solid var(--p23-line);}
 #main_content.workspace-active[data-parity="r3"] .shell-gear-disclosure > summary {padding:3px;}
@@ -795,7 +797,7 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
 }
 @media (min-width:1001px) {
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div .character_bar_parent_div {height:1.25em;min-height:20px;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max) {background:var(--p23-track)!important;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max, #character_spirituality_bar_max) {background:var(--p23-track)!important;}
 #main_content.workspace-active[data-parity="r3"] #proto23_character:has(.shell-gear-disclosure[open]) > .shell-statline {display:none;}
 #main_content.workspace-active[data-parity="r3"] .shell-equipment > button {font-size:inherit;}
 #main_content.workspace-active[data-parity="r3"] .shell-native-item-description,
@@ -806,8 +808,8 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
 #main_content.workspace-active[data-parity="r3"] .parity-inventory-controls {font-size:var(--shell-context-size,var(--ui-type-body));padding:var(--ui-space-1) 3px;}
 }
 @media (min-width:1001px) {
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value) {font-size:var(--custom-size,var(--ui-type-body))!important;line-height:1.25;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value) {color:var(--p23-text)!important;text-shadow:1px 1px var(--p23-frame),-1px -1px var(--p23-frame),1px -1px var(--p23-frame),-1px 1px var(--p23-frame)!important;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value, #character_spirituality_value) {font-size:var(--custom-size,var(--ui-type-body))!important;line-height:1.25;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value, #character_spirituality_value) {color:var(--p23-text)!important;text-shadow:1px 1px var(--p23-frame),-1px -1px var(--p23-frame),1px -1px var(--p23-frame),-1px 1px var(--p23-frame)!important;}
 #main_content.workspace-active[data-parity="r3"] #inventory_content_div > [data-ui-selected] {background:var(--p23-selected);outline-color:var(--p23-text);}
 #main_content.workspace-active[data-parity="r3"] #inventory_content_div > .inventory_item_control:hover {background:var(--p23-hover-fill);}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]),
@@ -823,7 +825,7 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
 #main_content.workspace-active[data-parity="r3"] .shell-item-actions > button {flex:0 0 auto;}
 #main_content.workspace-active[data-parity="r3"] .shell-item-more {flex:0 1 auto;min-width:0;}
 #main_content.workspace-active[data-parity="r3"] #basic_character_info_div .character_bar_parent_div,
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max) {font-size:var(--custom-size,var(--ui-type-body))!important;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div :is(#character_healthbar_max,#character_xp_bar_max,#character_stamina_bar_max,#character_mana_bar_max, #character_spirituality_bar_max) {font-size:var(--custom-size,var(--ui-type-body))!important;}
 }
 @media (min-width:1001px) {
 #main_content.workspace-active[data-parity="r3"] {--p23-track:var(--p23-context);}
@@ -1206,7 +1208,7 @@ body:has(#main_content[data-parity="r3"]) #workspace_navigation > button[hidden]
 /* Crisp reading treatment. Individual palettes and font choices remain native. */
 #main_content.workspace-active[data-parity="r3"] {--ui-font:var(--ui-font-gothic);--p23-growth:#f1a6d1;--p23-log-prose:#e5e9f2;}
 #main_content.workspace-active[data-parity="r3"] .workspace-module-header strong {letter-spacing:0!important;text-transform:none;font-weight:600;}
-#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value) {width:max-content!important;max-width:100%;left:50%;transform:translateX(-50%);padding:0 round(.35em, 1px);background:var(--p23-dark-value);color:var(--p23-text)!important;text-shadow:none!important;font-weight:600;font-variant-numeric:tabular-nums;}
+#main_content.workspace-active[data-parity="r3"] #basic_character_info_div:not([data-custom-palette="true"]) :is(#character_health_value,#character_xp_value,#character_stamina_value,#character_mana_value, #character_spirituality_value) {width:max-content!important;max-width:100%;left:50%;transform:translateX(-50%);padding:0 round(.35em, 1px);background:var(--p23-dark-value);color:var(--p23-text)!important;text-shadow:none!important;font-weight:600;font-variant-numeric:tabular-nums;}
 #main_content.workspace-active[data-parity="r3"] #character_mana_div[data-zero-capacity="true"] {display:none!important;}
 #main_content.workspace-active[data-parity="r3"] [data-effect-anchor="opponent-health"] {text-shadow:none!important;color:var(--p23-dark-value)!important;font-weight:600;}
 #main_content.workspace-active[data-parity="r3"] .shell-log-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;}
@@ -2048,3 +2050,5 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
  --graphite-health: #44bb44; --graphite-energy: #bb4444; --graphite-xp: #4444bb;
 }
 
+/* The Spirituality bar shows only in a life that holds that pool (src/ui/spirit_bar.js); a hidden one takes no room. */
+#main_content #character_spirituality_div[hidden] {display:none!important;}

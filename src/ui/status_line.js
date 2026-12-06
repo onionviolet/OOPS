@@ -17,6 +17,7 @@ import {centerModes} from '../center_modes.js';
 import {TEMPO_SCHEMA} from '../tempo_fight_contract.js';
 import {observerView} from '../observer_view.js';
 import {semanticInk} from './semantic_ink.js';
+import {isSpiritEnergy, renderSpiritBar} from './spirit_bar.js';
 
 const SLOTS = ['place', 'when', 'weather', 'reserve', 'today', 'work', 'save'];
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -34,7 +35,8 @@ export function statusReserveWords(state) {
     const fight = state.simulation?.sessions?.[actorId]?.nativeBattle;
     const essence = fight?.schema === TEMPO_SCHEMA && !fight.result && worldId === 'book.ri.lead.world'
         ? fight.fighters?.[actorId]?.means?.essence : undefined;
-    return reserveWords(energyView(state, actorId).map(e => e.id === 'book.ri.lead.primeval' && Number.isFinite(essence)
+    // Spirituality has its own vitals bar (spirit_bar.js), so it does not repeat here.
+    return reserveWords(energyView(state, actorId).filter(e => !isSpiritEnergy(e)).map(e => e.id === 'book.ri.lead.primeval' && Number.isFinite(essence)
         ? {...e, reserve: essence} : e));
 }
 let reserveReader = () => statusReserveWords(readPort('expansion'));
@@ -114,7 +116,7 @@ export function mountStatusLine({bar}) {
         if (spine.isConnected) { if (strip.parentNode !== spine) spine.append(strip); }
         else if (home && strip.parentNode !== home) home.prepend(strip);
     };
-    const tick = () => { adoptStrip(); setStatusText('reserve', reserveReader(), {title: 'What your powers draw on, as it stands now.'}); };
+    const tick = () => { adoptStrip(); setStatusText('reserve', reserveReader(), {title: 'What your powers draw on, as it stands now.'}); renderSpiritBar(readPort('expansion')); };
     tick();
     const timer = setInterval(tick, 1000);
     // Rules that step aside for the line (PS71: the place panel's own header) key off this, not a document-wide :has().

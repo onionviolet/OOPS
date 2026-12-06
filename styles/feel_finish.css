@@ -55,7 +55,7 @@
 :root:is([data-feel-ready="pulse"], [data-feel-ready="edge"]) #main_content :is(.ready-hub__row--near, .recipe_div[data-craft-state="near"]) {outline: 1px dashed color-mix(in srgb, var(--feel-near) 70%, transparent); outline-offset: -1px;}
 
 /* PS155: bars ease to their new value; a number that grows ticks up for a moment. */
-:root:not([data-look-motion="reduce"]) #main_content :is(#character_healthbar_current, #character_stamina_bar_current, #character_mana_bar_current, #character_xp_bar_current, .skill_bar_current, .meter-bar-fill) {
+:root:not([data-look-motion="reduce"]) #main_content :is(#character_healthbar_current, #character_stamina_bar_current, #character_mana_bar_current, #character_spirituality_bar_current, #character_xp_bar_current, .skill_bar_current, .meter-bar-fill) {
     transition: width var(--ui-motion-settle) var(--ui-motion-ease);
 }
 @keyframes feel-tick-up {

@@ -2038,7 +2038,7 @@ i {
 	left: 140px;
 }
 
-#character_health_div, #character_stamina_div, #character_mana_div, #character_xp_div {
+#character_health_div, #character_stamina_div, #character_mana_div, #character_spirituality_div, #character_xp_div {
 	width: 340px;
 	margin: auto;
 	margin-top: 10px;
@@ -2057,7 +2057,7 @@ i {
 	height: 100%;
 }
 
-#character_health_value, #character_health_text, #character_xp_value, #character_mana_value, #character_stamina_value {
+#character_health_value, #character_health_text, #character_xp_value, #character_mana_value, #character_spirituality_value, #character_stamina_value {
 	color: white;
 	width: 340px;
 	text-align: center;
@@ -2078,20 +2078,20 @@ i {
 	font-weight: bold;
 }
 
-#character_mana_bar_max {
+#character_mana_bar_max, #character_spirituality_bar_max {
 	outline: 2px solid var(--ui-swatch-056);
 	margin: auto;
 	height: 15px;
 	background-color: var(--ui-swatch-057);
 }
 
-#character_mana_bar_current {
+#character_mana_bar_current, #character_spirituality_bar_current {
 	height: 15px;
 	width: 0%;
 	background-color: var(--ui-swatch-058);
 }
 
-#character_mana_value {
+#character_mana_value, #character_spirituality_value {
 	font-size: var(--ui-type-body);
 	top: 77px;
 }

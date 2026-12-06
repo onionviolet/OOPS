@@ -219,6 +219,7 @@
 #main_content.workspace-active[data-parity="r3"][data-combat-lanes="native"] #character_xp_div { order: 3; }
 #main_content.workspace-active[data-parity="r3"][data-combat-lanes="native"] #character_stamina_div { order: 4; }
 #main_content.workspace-active[data-parity="r3"][data-combat-lanes="native"] #character_mana_div { order: 5; }
+#main_content.workspace-active[data-parity="r3"][data-combat-lanes="native"] #character_spirituality_div { order: 6; }
 
 #main_content[data-combat-lanes="tempo"] .tempo-player-details:not([hidden]) {
     display: block;

@@ -77,7 +77,7 @@ export function decorateItemRow(row) {
 }
 
 // PS155: a number that grows ticks up for a moment. Watched values are the vitals and the purse.
-const TICKED = '#character_xp_value, #character_health_value, #character_stamina_value, #character_mana_value, #money_div, [data-feel-tick-watch]';
+const TICKED = '#character_xp_value, #character_health_value, #character_stamina_value, #character_mana_value, #character_spirituality_value, #money_div, [data-feel-tick-watch]';
 const firstNumber = text => { const m = String(text).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? Number(m[0]) : null; };
 const lastValue = new WeakMap();
 function tick(node) {

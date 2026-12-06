@@ -381,7 +381,7 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
         for(const select of [sort]){const active=[...select.options].find(o=>document.getElementById(o.value)?.classList.contains('active_selection_button'));if(active)select.value=active.value;}
         // A zero-capacity native resource is empty, including the currently
         // unimplemented 0/0 mana slot. Keep native numeric text untouched.
-        if(root.dataset.parity==='r3')for(const id of ['character_health','character_xp','character_stamina','character_mana']){
+        if(root.dataset.parity==='r3')for(const id of ['character_health','character_xp','character_stamina','character_mana','character_spirituality']){
             const value=document.getElementById(id+'_value'),host=document.getElementById(id+'_div');
             if(value&&host){if(host.tabIndex!==0)host.tabIndex=0;const text=value.textContent.trim(),zero=String(/\/\s*0(?:\s|$)/.test(text));if(host.dataset.zeroCapacity!==zero)host.dataset.zeroCapacity=zero;if(value.title!==text)value.title=text;}
         }

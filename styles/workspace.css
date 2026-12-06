@@ -359,11 +359,13 @@
 #main_content.workspace-active .workspace-module-body #character_health_div,
 #main_content.workspace-active .workspace-module-body #character_stamina_div,
 #main_content.workspace-active .workspace-module-body #character_mana_div,
+#main_content.workspace-active .workspace-module-body #character_spirituality_div,
 #main_content.workspace-active .workspace-module-body #character_xp_div { width: 100%; position: relative; margin-top: var(--ui-space-4); }
 #main_content.workspace-active .workspace-module-body #character_health_value,
 #main_content.workspace-active .workspace-module-body #character_health_text,
 #main_content.workspace-active .workspace-module-body #character_xp_value,
 #main_content.workspace-active .workspace-module-body #character_mana_value,
+#main_content.workspace-active .workspace-module-body #character_spirituality_value,
 #main_content.workspace-active .workspace-module-body #character_stamina_value { width: 100%; top: 0; }
 #main_content.workspace-active .workspace-module-body #character_healthbar_max { margin-top: 0; }
 #main_content.workspace-active .workspace-module-body #character_effects { position: relative; inset: auto; margin: round(.35rem, 1px) 0; }
@@ -438,9 +440,9 @@
 #main_content.workspace-active .workspace-module-body #character_name_field { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; box-sizing: border-box; height: 22px; text-align: left; padding: 0 round(.4rem, 1px); font-size: var(--ui-type-body); }
 #main_content.workspace-active .workspace-module-body #character_vitals_level { flex: 0 0 auto; font-weight: 700; font-size: var(--ui-type-small); color: var(--workspace-accent, var(--ui-swatch-156)); white-space: nowrap; }
 #main_content.workspace-active .workspace-module-body .character_bar_parent_div { margin-top: 5px; }
-#main_content.workspace-active .workspace-module-body :is(#character_xp_bar_max, #character_stamina_bar_max, #character_mana_bar_max, #character_healthbar_max) { margin: 0; height: 16px; box-sizing: border-box; }
-#main_content.workspace-active .workspace-module-body :is(#character_xp_bar_current, #character_stamina_bar_current, #character_mana_bar_current, #character_healthbar_current) { height: 100%; }
-#main_content.workspace-active .workspace-module-body :is(#character_xp_value, #character_stamina_value, #character_mana_value, #character_health_value) { top: 0; left: 0; height: 16px; line-height: 16px; font-size: var(--ui-type-small); pointer-events: none; white-space: nowrap; overflow: hidden; }
+#main_content.workspace-active .workspace-module-body :is(#character_xp_bar_max, #character_stamina_bar_max, #character_mana_bar_max, #character_spirituality_bar_max, #character_healthbar_max) { margin: 0; height: 16px; box-sizing: border-box; }
+#main_content.workspace-active .workspace-module-body :is(#character_xp_bar_current, #character_stamina_bar_current, #character_mana_bar_current, #character_spirituality_bar_current, #character_healthbar_current) { height: 100%; }
+#main_content.workspace-active .workspace-module-body :is(#character_xp_value, #character_stamina_value, #character_mana_value, #character_spirituality_value, #character_health_value) { top: 0; left: 0; height: 16px; line-height: 16px; font-size: var(--ui-type-small); pointer-events: none; white-space: nowrap; overflow: hidden; }
 #main_content.workspace-active[data-workspace-mode="dock"] #workspace_current_work > strong { display: none; }
 #main_content.workspace-active .workspace-floating { max-height: calc(100dvh - 130px); display: flex; flex-direction: column; }
 #main_content.workspace-active .workspace-floating .workspace-module-header { flex: 0 0 auto; }
@@ -755,8 +757,10 @@ body #bottom_panel_div .sl_button {padding-left:var(--ui-space-3);padding-right:
 :root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_xp_bar_current {background-color: var(--vivid-bar-xp);}
 :root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_stamina_bar_max {background-color: var(--vivid-track-stamina); outline: 1px solid color-mix(in srgb, var(--vivid-bar-stamina) 55%, var(--ui-swatch-182));}
 :root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_stamina_bar_current {background-color: var(--vivid-bar-stamina);}
-:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_mana_bar_max {background-color: var(--vivid-track-mana); outline: 1px solid color-mix(in srgb, var(--vivid-bar-mana) 55%, var(--ui-swatch-182));}
-:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_mana_bar_current {background-color: var(--vivid-bar-mana);}
+:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_mana_bar_max,
+:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_spirituality_bar_max {background-color: var(--vivid-track-mana); outline: 1px solid color-mix(in srgb, var(--vivid-bar-mana) 55%, var(--ui-swatch-182));}
+:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_mana_bar_current,
+:root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_spirituality_bar_current {background-color: var(--vivid-bar-mana);}
 :root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_healthbar_max {background-color: var(--vivid-track-health); outline: 1px solid color-mix(in srgb, var(--vivid-bar-health) 55%, var(--ui-swatch-182));}
 :root[data-color-scheme="vivid"] #main_content.workspace-active #basic_character_info_div:not([data-custom-palette="true"], [data-custom-palette="true"] *) #character_healthbar_current {background-color: var(--vivid-bar-health);}
 /* Dark value text: >=5:1 on every Vivid fill and track (white measured 1.6-2.5:1). */
