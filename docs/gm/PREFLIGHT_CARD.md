@@ -1,6 +1,6 @@
 # Preflight card
 
-One form for every task record, lane brief and task packet (O3, 2026-11-14, [status reconciliation](../audits/RULES_STATUS_RECONCILIATION_2026-11-14.md)). Copy it into the task record before work starts and fill the receipt at the end. It replaces the brief field lists that used to sit in GROUND_RULES (PRF1–PRF8, FND1–FND5), UR76, MR40, SPR and AGENTS.md; those codes stay citable and their rules are unchanged.
+One form for a lane brief that adds a new system; fixes and content work do not need it (relaxed 2026-12-06; O3, 2026-11-14, [status reconciliation](../audits/RULES_STATUS_RECONCILIATION_2026-11-14.md)). Copy it into the task record before work starts and fill the receipt at the end. It replaces the brief field lists that used to sit in GROUND_RULES (PRF1–PRF8, FND1–FND5), UR76, MR40, SPR and AGENTS.md; those codes stay citable and their rules are unchanged.
 
 Status: prompts, accepted as RSR P1 to P5 (Weibao, 2026-11-14: "go ahead for all of them"). A field you cannot fill says `n/a, because …` or `gap: …`, and that stops nothing. Only the gates named in the receipt block.
 
@@ -45,9 +45,9 @@ One line each: command or evidence, result, gaps.
 | FLR3 Shown | Description, visible cost, feedback when it cannot run | floor |
 | FLR4 Used | The existing consumer | floor |
 | FLR5 Kept | Save, reload, Export, Import, when persistence changed | floor |
-| FLR6 Labelled | Highest review state and route kind | floor |
+| FLR6 Labelled | Highest review state and route kind (optional for fixes) | floor |
 | Change surface | Core-owner files touched, new cycle edges (zero), registration lines | FND2 |
-| Checks | `test:changed` or the focused file; `check:arch`, `check:rules`; the ratchets (NMR8, CTR9; PAC5, OPN9, FBK8 when run) | AD36, RSR P2 |
+| Checks | `test:changed` or the focused file; `check:arch`; `check:rules` only when rules, content or text changed; the ratchets (NMR8, CTR9; PAC5, OPN9, FBK8 when run) | AD36, RSR P2 |
 | Not covered | What was not exercised, where its backlog line lives | AD43 |
 
 A runtime slice missing a floor line is "implemented, below floor". Docs-only work skips the floor and lists its link or document checks.

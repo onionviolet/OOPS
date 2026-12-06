@@ -27,9 +27,9 @@ the target viewport, visible outcome and deferred scope in the existing task
 record. Before completion or handoff, check both the result and remaining gates
 against the accepted direction. Rebuilt browser evidence at the target viewport
 is required for UI behavior claims; mobile checks cannot substitute for it.
-When a change adds or rewrites player-facing text, its report lists each new string
+When a change adds a tooltip or a Reports line, its report lists each new one
 and what it says that the fill, number, position or colour on screen does not
-([UR178](../UI_RULES.md)). A string with no answer moves to the hover or is cut.
+([UR178](../UI_RULES.md)). One with no answer moves to the hover or is cut.
 
 When direction changes, update its owner, replace the affected PROJECT.md line
 (never append a dated section; `tests/project_md_shape.test.js` enforces the
@@ -44,13 +44,12 @@ when a touched area's codes are not cited. Open the
 [rules index](../RULES_INDEX.md) router when a task makes or changes a design
 rule, needs a rule code for a lane brief, or touches an aspect with no path rule;
 AD1–AD56 restate the accepted direction for aspects without their own rulebook.
-Cite codes in task records and handoffs. The rulebooks below keep their own detail. Keep the index
-current in the same change: a new or changed rulebook updates its register and
-router rows, and a change to an AD decision updates that line. Lane
-briefs and task packets name the codes they apply. Shared guidance lives here and
-in the repo docs, not in one agent's private memory.
+The rulebooks below keep their own detail. When a rule actually changes, update
+its register and router rows (or its AD line) in that same change; a change that
+touches no rule needs no index edit and no code citations. Shared guidance lives
+here and in the repo docs, not in one agent's private memory.
 
-Player-facing UI: follow [DESIGN.md](../../DESIGN.md) (the look, DSG1–DSG19), `.claude/rules/player-ui.md` and [UI rules](../UI_RULES.md) (UR1–UR75 standing, UR76–UR82 proposed, UR83–UR146 for what the 2026-11-10 rulebooks need on screen, open forms, distinct surfaces and every element). Lane briefs that touch UI link that file.
+Player-facing UI: follow [DESIGN.md](../../DESIGN.md) (the look, DSG1–DSG19), `.claude/rules/player-ui.md` and [UI rules](../UI_RULES.md) (UR1–UR75 standing, UR76–UR82 proposed, UR83–UR146 for what the 2026-11-10 rulebooks need on screen, open forms, distinct surfaces and every element). Load just the rules in force (UR1–UR75 standing, working defaults) for the path you touch; proposed and held ranges are not required reading.
 
 Player-facing words (content strings, confirm text, tooltips, Reports lines, dialogue): follow [prose rules](../PROSE_RULES.md) PRS1–PRS8; `npm run check:rules` lints engine vocabulary out of player text and a lane brief that writes player text quotes one voice sample (PRS7).
 
@@ -137,9 +136,9 @@ is reached.
 
 ## Verification
 
-Runtime completion and pre-commit commands are `npm run build`, `npm test`,
-`npm run check:arch` and `npm run check:rules`, at the stages assigned by AD36
-below. `check:rule-behavior` is an optional focused route into existing tests,
+Runtime completion and pre-commit commands are `npm run build`, `npm test` and
+`npm run check:arch`, at the stages assigned by AD36 below. `npm run check:rules`
+runs only when rules, content or player text changed. `check:rule-behavior` is an optional focused route into existing tests,
 not an additional universal gate. `npm test` already runs through the machine-wide
 limiter (`scripts/slot_run.mjs`, one full suite at a time; files run slowest first, as many at once as the machine has free cores (at least 4, `YAIRPG_TEST_CONCURRENCY=N` sets it; `scripts/test_plan.mjs`); load above 12 delays the start at most 5 minutes, then it runs anyway; `YAIRPG_SLOT_MAX_LOAD=N` makes load a hard gate); never wrap it again
 and use `npm run test:raw` only on a quiet machine. Docs-only changes use relevant document/link
@@ -159,7 +158,7 @@ wins; assertions are unchanged). A timeout-only failure means check machine load
 the file alone.
 
 Follow [AD36: efficient rule verification](../RULES_INDEX.md#efficient-rule-verification-ad36).
-A runtime slice is done only at [the six-line floor](../RULES_INDEX.md#definition-of-done-the-floor-ad43) (AD43, 2026-10-26); otherwise record it as "implemented, below floor".
+A runtime slice is done only at [the six-line floor](../RULES_INDEX.md#definition-of-done-the-floor-ad43) (AD43, 2026-10-26); otherwise record it as "implemented, below floor". Labelling the receipt (FLR6) is optional for a fix.
 Lean tests (2026-10-22, FRC69 2026-11-10): lanes and subagents run `npm run test:changed`
 (the test files that import, name or walk what changed since the merge base, listed with
 why) or their focused test file. A push runs `npm run gate:push` in a clean checkout of the
@@ -171,7 +170,7 @@ no real waits; play-length files labelled slow; new files under the budget, whic
 `npm test` warns on and which only ratchets down (AD36 item 2). Organize tests by
 system, not delivery wave, and delete or merge tests that only pinned a reworked
 shape. Task records get one line per check (command, result, gaps).
-Start each task record or lane brief from the [preflight card](../gm/PREFLIGHT_CARD.md).
+A lane brief that adds a new system starts from the [preflight card](../gm/PREFLIGHT_CARD.md); fixes and content work do not need it.
 Before implementation, choose relevant existing checks and a failure scenario
 from the touched rules and consumers. Add or extend a regression for changed
 behavior or a reproduced defect when it protects a meaningful invariant; avoid
@@ -204,9 +203,7 @@ compatibility decision.
 Use origin for the personal fork (public) and upstream for the original.
 Inspect the working tree before editing and preserve unrelated changes.
 
-Agent work stays in the background (Weibao, 2026-10-30, standing rule). Use the
-built-in background browser for project work, implementation and checks; research
-and user-specific work use the signed-in browser extension (2026-11-25). Never open
+Agent work stays in the background (Weibao, 2026-10-30, standing rule). Never open
 a visible window on his screen: the Tauri app runs hidden, and native computer
 control needs his say-so first.
 
@@ -242,23 +239,10 @@ character knows. Raw book prose stays out of git either way.
 ## Source acquisition tools
 
 Before searching for or acquiring any book, check the [library index](../research/LIBRARY_INDEX.md)
-(prime books, the five TTKS titles, Calibre IDs, what is missing) and the
-[Calibre](../research/CALIBRE_CATALOGUE.md) and
-[Source Library](../research/SOURCE_LIBRARY_CATALOGUE.md) catalogues (regenerate: `python3 -I scripts/library_catalogue.py`). Name TTKS books by title, never "TTKS" alone. Before listing any gap or download wave, run `python3 -I scripts/library_coverage.py --series "<name>"`: a gap is an uncovered chapter range, not a missing volume number ([AR36b](../research/SOURCE_ACQUISITION_TOOLS.md)).
-
-Start at [the shared tool registry](../TOOL_REGISTRY.md) or
-`python3 scripts/toolsets.py list` for current REA/Ghidra, managed/Unity,
-Discord, book, media and verification routes. Use `show` and scoped
-`doctor --probe` before a launch; dated tool-fit reports are history, not
-current installation authority. Launchers do not install, register or sign in.
-
-Before collecting books or fanfiction, read
-[source acquisition tools](../research/SOURCE_ACQUISITION_TOOLS.md). Discover
-the existing `/Users/weiwei/code/lncrawl-polite` fork and project bridges before
-writing another downloader. Reuse its polite transport; an upstream adapter or
-a script with a delay is not automatically polite mode. Keep actual source,
-capture, reading and gameplay verification separate. The shared rules here
-apply to both Codex and Claude through CLAUDE.md's AGENTS.md import.
+and the [Calibre](../research/CALIBRE_CATALOGUE.md) and
+[Source Library](../research/SOURCE_LIBRARY_CATALOGUE.md) catalogues. The tool
+registry, acquisition procedure and polite-transport rules live in
+[`.claude/rules/research-and-agents.md`](../../.claude/rules/research-and-agents.md#source-acquisition-tools).
 
 ## Game MCP
 
@@ -281,11 +265,11 @@ saved checkpoint. Check live files and running workers before resuming writes.
 One writer per file area; hand off ownership explicitly. A context refresh
 continues the authorized task and grants no new scope.
 
-Several Claude and Codex sessions share this checkout and branch. Follow
+When several Claude and Codex sessions share this checkout and branch, follow
 [shared worktree practice](../gm/SHARED_WORKTREE_PRACTICE.md):
 
 - Edit shared docs (USER_VISION, PROJECT, IDEA_INDEX) from disk in focused hunks.
-  Run the zero-loss check before committing.
+  Run the zero-loss check before committing only when two or more sessions share the checkout.
 - Commit your own paths from a fresh HEAD with a guarded branch update.
   Stash, reset and force operations are prohibited in this shared checkout.
   Push waits for Weibao's yes. Omit the `Co-Authored-By` trailer.

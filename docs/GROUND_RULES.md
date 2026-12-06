@@ -43,7 +43,7 @@ A runtime slice missing a line is "implemented, below floor", never "done". Cont
 | FLR3 | **Shown.** A description in UR70-UR75 shape, a visible cost, feedback when it cannot run. | UR70-UR75, PIR9 |
 | FLR4 | **Used.** The result has an existing consumer: an edge, verb, gate or use. A renamed meter is not one. | DWF175 |
 | FLR5 | **Kept.** When persistence changes: save, reload, Export, Import exercised. | AR10, WPR32 |
-| FLR6 | **Labelled.** The receipt names the highest review state reached and the route kind. | WPR21, AD42 |
+| FLR6 | **Labelled.** The receipt names the highest review state reached and the route kind; optional for fixes (2026-12-06). | WPR21, AD42 |
 
 ## Foundation, FND1-FND5 (accepted as prompts 2026-11-14, RSR P1, AD32; [round 4](audits/IMPLEMENTATION_PRACTICE_CORE_AUDIT.md#round-4-2026-10-26-foundation-rules-procedural-modular-and-stack))
 
@@ -68,7 +68,7 @@ Prompts for a brief that builds or tunes a repeating system (ties, fights, makin
 ## Process (accepted)
 
 - Commit only your own paths from a fresh HEAD; push waits for Weibao's yes; no `Co-Authored-By`. (shared worktree practice)
-- Lanes run `npm run test:changed` (tests reached from their changes, slow tier left to the merge) or their focused test file; the merge batch runs the full suite once; `check:arch` and `check:rules` at the stages AD36 names. (AD36, FRC69)
+- Lanes run `npm run test:changed` (tests reached from their changes, slow tier left to the merge) or their focused test file; the merge batch runs the full suite once; `check:arch` at the stages AD36 names, and `check:rules` only when rules, content or text changed. (AD36, FRC69)
 - Save findings in the owning doc under `docs/`, not in memory; link from the owner. (WPR27, AD35)
 - Haiku for bounded reading and lookups, sonnet for synthesis and code, opus or Astra only with a stated reason and a second opinion. (AU5, WPR6)
 - Report route kind, build hash and review state; "agent-verified, not human-reviewed" is a valid final state. (AD42, IPC8, IPC9)

@@ -52,6 +52,9 @@ Serve the checkout with `npm run serve`, then open `http://127.0.0.1:8123/.lane-
 
 Applies to `docs/USER_VISION.md`, the direction log `docs/gm/USER_VISION_LOG_*.md`, `PROJECT.md`, `docs/IDEA_INDEX.md` and any
 other file several sessions append to. Approved by Weibao as O4, 2026-10-14.
+The zero-loss check and the blob recipes below apply only when two or more
+sessions share the checkout; a lone session edits and commits normally. The ban
+on stash, reset and force holds either way.
 
 - Re-read the file from disk (or `git show HEAD:<path>`) immediately before
   writing, and change only your hunk. Never write a whole file from a buffer
