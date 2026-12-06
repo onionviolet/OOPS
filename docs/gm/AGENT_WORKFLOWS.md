@@ -49,7 +49,7 @@ its register and router rows (or its AD line) in that same change; a change that
 touches no rule needs no index edit and no code citations. Shared guidance lives
 here and in the repo docs, not in one agent's private memory.
 
-Player-facing UI: follow [DESIGN.md](../../DESIGN.md) (the look, DSG1–DSG19), `.claude/rules/player-ui.md` and [UI rules](../UI_RULES.md) (UR1–UR75 standing, UR76–UR82 proposed, UR83–UR146 for what the 2026-11-10 rulebooks need on screen, open forms, distinct surfaces and every element). Load just the rules in force (UR1–UR75 standing, working defaults) for the path you touch; proposed and held ranges are not required reading.
+Player-facing UI: follow [DESIGN.md](../../DESIGN.md) (the look, DSG1–DSG19), `.claude/rules/player-ui.md` and the short [UI rules](../UI_RULES.md): Weibao's kept rules (for example UR177, an attached reference is the floor; UR179, keep the existing style and sections) and ten principles UP1–UP10, which are proposals and not enforced. Look up an older code (UR, UIV, SUI, RPT) in the [archive](../archive/UI_RULES_DETAIL_2026-12-06.md) as history.
 
 Player-facing words (content strings, confirm text, tooltips, Reports lines, dialogue): follow [prose rules](../PROSE_RULES.md) PRS1–PRS8; `npm run check:rules` lints engine vocabulary out of player text and a lane brief that writes player text quotes one voice sample (PRS7).
 
