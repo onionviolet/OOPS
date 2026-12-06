@@ -4,21 +4,58 @@
 
 ## Resume block
 
-**State at Dec 5, afternoon.** origin/master is `23ece89a5`. The private cast pack is mounted at `cast-reviewed-kj3bp-0ba8e837243b6c54` (backup `cast.json.2026-12-05-kj3bp-v1.bak`): KJ3BJ to KJ3BP with player text cleaned, place acts named once, Tolle spelled as in the editions. Newest replay start: `kj3bp-mediumship-2026-12-05/run2/completed-checkpoint.json` (private). Klein episodes stop at ch172 P072; P073 on (the zombie) waits for Q1. Clean push-gate worktree: `.worktrees/push-gate`. Kept agent worktrees with uncommitted files from earlier lanes, not this run's merges: `agent-a22c9532961b0932f` and `agent-ae6ad0e2472fc7599` (both at `4b9749b35`). Locked by the harness: `agent-a0d0552ccdce07a0c` (merged find bar) and `agent-a793af82c565b78a3` (merged B-Clown).
+**Handoff checkpoint, Dec 6 (supersedes the Dec 5 state below it).** For a fresh session after the weekly reset.
 
-**Waiting on Weibao.**
-- Q1: should the Maynard zombie be a playable fight now (needs an act-launched encounter seam and the Clown agility row) or a text-told scene? Only the beats from ch172 P073 on wait for this.
-- Q2: the day-order anchor. Two explicit weekdays say the advance was Friday; ch172 P013 and 171.50 put it on Saturday ([day order](../research/LOTM_KJ3B_DAY_ORDER_2026-12-05.md)).
-- The wage step from 3 to 6 pounds between ch9 and ch171, which no episode authors.
-- UR142's dial: one world-voiced label for undiscovered Journal tabs in book lives, instead of two "???????" tabs.
-- Tolle and Inspector Tolle are two person records (`cast-2d6d…`, 29 references; `cast-dbac…`, 1 reference) for one man. Merge the ids (touches the people table in saves) or leave them apart?
-- After KJ3BP, Klein is shut in Maynard's guest room (no route out until the story continues). Add a stand-in carriage route home now, or let P073 onward carry him out?
-- KJ3BP shipped Cogitation as the spirituality recovery path for Seer rituals (a default, not your decision yet).
-- O4 in the [Knows options note](../audits/JOURNAL_KNOWS_LONG_LIST_2026-12-05.md): pins and a since-last-look cursor would add saved state.
+*State.* origin/master is `b6bf36aeb`. The private cast pack is still mounted at `cast-reviewed-kj3bp-0ba8e837243b6c54`. Landed and pushed this weekend, each through the push gate on the exact commit (exit 0):
+- Story episodes KJ3BJ to KJ3BP, their errata and the recovery hint: `23ece89a5`, `075267845`. Rows below give details.
+- Impeccable lane, verified in a browser:
+  - `ec3bae1e6`: a tab's reason sits beside its bar; the Reports digest gets a rule and the log a top fade.
+  - `035436315`: Knows rows at 72 characters, reverted locally since (see below), plus the [decision sheet](../audits/DECISION_SHEET_VISIBLE_ITEMS_2026-12-05.md).
+  - `b6bf36aeb`: the reason fits its bar; the centre Journal keeps its tab row.
 
-**Upstream check, Dec 5 afternoon.** `upstream/master` (last commit Jun 23, `e3356432a`) has nothing beyond master since U2.
+*Local only.* 15 commits on master, `59fe9ba6b` to `016754c99`:
+- The full-width Knows revert `22bc184e9`.
+- Once-per-session deeds `59fe9ba6b` and `82cdb0680`, with bundle `e1a1955a9`.
+- The [guided tour](../guide/GUIDED_TOUR.md), `4e07bbd2f`.
+- The [speed report](../audits/SPEED_MEASUREMENT_2026-12-05.md), `91855995f`.
+- The rules trim `eef3de911` and the [direction audit](../reviews/DIRECTION_AUDIT_2026-12-06.md) `0dfa7f8c8`.
+- The [density options](../audits/GAMEPLAY_DENSITY_OPTIONS_2026-12-06.md), `016754c99`.
+- Run-log and decision-sheet notes.
 
-**Deeds finding (no change).** Deeds are profile-scoped by an accepted AR6 compatibility decision (`src/achievements.js:1-4`). The repeated "Deed done" line after fresh-origin loads or Imports is a side effect, seen mainly in dev replays. The log-only fix (skip the line when the log already has it) needs a browser timing check and has no player consumer, so it is not built.
+The first eleven passed the gate at `440da4c11`; the gate result for the full stack is in the slice row "Handoff gate". The other lane's 10 dirty files under `docs/gm/dispatch/`, `docs/research/` and `away-bank-evidence/` are not this run's and stay out of every commit. Mock-ups and captures are gitignored:
+- `.local/impeccable-compare-2026-12-05/`: like-for-like before and after, Reports colour and seam mock, Known and Guessed marks.
+- `.local/decision-sheet-1205/`
+- `.local/gameplay-density-2026-12-06/`
+- `.local/discord-cultivation-2026-12-06/FINDINGS.md`
+- `.local/speed-1205/`
+
+*Waiting on Weibao, each with a recommendation.*
+1. Push the 15 local commits. Recommended: yes, once the handoff gate passes. Origin keeps the 72-character Knows rows until then.
+2. Gameplay density: recommended Option 1 (verbs in place on the Day view), with Option 2 (Reports lines lead to an action) as its companion. Options 3 and U are the alternatives.
+3. Reports: an "Earlier reports" head row with whole-line settling, one colour per report kind, and Known/Guessed/Open marks in Knows. Recommended: ship all three. Colouring restored history needs a saved line kind, which is a persistence decision; recommended later, only if wanted.
+4. Journal width: restored to full-width rows locally (`22bc184e9`). Recommended: keep. A centred 72ch column is only an option.
+5. Instruction files (not edited from a peer request): the preflight-card and `check:rules` lines in `AGENTS.md`, and the reader caps and model routing in `.claude/rules/research-and-agents.md`. Recommended: apply as listed in the [rules archive](../reviews/AGENT_RESTRICTIONS_REMOVED_2026-12-06.md). The direction audit also lists eight checks and scripts that still enforce agent-set limits.
+6. Story questions, with recommendations in the decision sheet:
+   - Q1: P073 zombie as told text now, a fight later.
+   - Q2: the day-order anchor.
+   - The wage step from 3 to 6 pounds.
+   - The Tolle duplicate records.
+   - UR142: keep the `???????` tabs.
+   - O4: no pins yet.
+   - The carriage home: a stand-in until P073.
+   - Cogitation as the default way to recover spirituality.
+
+*Next three slices.*
+1. **Density Option 1 rows.** Needs Weibao's pick. Build Draw, Eat and Talk from `src/ready_rows.js` first, with no new state. Pace and delegate wait on his reading of them.
+2. **Reports head row and colours.** Needs his yes on item 3. Covered by the CSS in the mock script; contrast was checked at 7.8:1 to 13.2:1.
+3. **Simulation speed.** Needs nothing. Cache simulation facts per state revision and validate once per batch, the 3 to 10x path in the speed report. Start with a benchmark harness under `.local/` and measure before changing anything.
+
+*Checks still owed.*
+- The 23 files in `tests/headless/` never run in `npm test` or the push gate. `feedback_controls` "re-pressing the shown tab names itself" fails on master (it expects "Already showing Actions.").
+- The KJ3BP place acts start lowercase. The fix belongs in the errata builder and the private pack.
+- A full-label Here tab with People and Things rows is still uncaptured for the density options, because the KJ3BN stop has none.
+
+**Dec 5 state, kept for history.** **State at Dec 5, afternoon.** origin/master is `23ece89a5`. The private cast pack is mounted at `cast-reviewed-kj3bp-0ba8e837243b6c54` (backup `cast.json.2026-12-05-kj3bp-v1.bak`): KJ3BJ to KJ3BP with player text cleaned, place acts named once, Tolle spelled as in the editions. Newest replay start: `kj3bp-mediumship-2026-12-05/run2/completed-checkpoint.json` (private). Klein episodes stop at ch172 P072; P073 on (the zombie) waits for Q1. Clean push-gate worktree: `.worktrees/push-gate`. Kept agent worktrees with uncommitted files from earlier lanes, not this run's merges: `agent-a22c9532961b0932f` and `agent-ae6ad0e2472fc7599` (both at `4b9749b35`). Locked by the harness: `agent-a0d0552ccdce07a0c` (merged find bar) and `agent-a793af82c565b78a3` (merged B-Clown).
 
 
 | Slice | Where it is | State | Next step |
