@@ -51,7 +51,7 @@ The first eleven passed the gate at `440da4c11`; the gate result for the full st
 3. **Simulation speed.** Needs nothing. Cache simulation facts per state revision and validate once per batch, the 3 to 10x path in the speed report. Start with a benchmark harness under `.local/` and measure before changing anything.
 
 *Checks still owed.*
-- The 23 files in `tests/headless/` never run in `npm test` or the push gate. `feedback_controls` "re-pressing the shown tab names itself" fails on master (it expects "Already showing Actions.").
+- The 23 files in `tests/headless/` are outside `npm test` and the push gate, because `suiteFiles()` lists only `tests/*.test.js`. `feedback_controls` "re-pressing the shown tab names itself" fails on master (it expects "Already showing Actions.").
 - The KJ3BP place acts start lowercase. The fix belongs in the errata builder and the private pack.
 - A full-label Here tab with People and Things rows is still uncaptured for the density options, because the KJ3BN stop has none.
 
