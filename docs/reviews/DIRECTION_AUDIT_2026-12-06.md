@@ -43,4 +43,4 @@ Actions: demoted = rewritten in place to "Proposed (agent, date), not enforced";
 
 ## Counts
 
-Demoted 9 rule rows or register cells (AU7, PROJECT.md checkpoint stop, UR82, UIV1, UIV2, UIV3, UIV4, UIV6, register row). Removed 0. Left 12. Listed-not-edited 9 (6 script or test files plus 2 AGENT_WORKFLOWS lines and the AGENTS.md/.claude note).
+Demoted 9 rule rows or register cells (AU7, PROJECT.md checkpoint stop, UR82, UIV1, UIV2, UIV3, UIV4, UIV6, register row). Removed 0. Left 12. Listed-not-edited: 8 table rows (6 script or test files and 2 AGENT_WORKFLOWS lines), plus the note that AGENTS.md and .claude/ were not opened.
