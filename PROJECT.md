@@ -20,7 +20,7 @@ The one-realm/one-prestige first milestone is no longer a required gate ([direct
 
 **End goal and milestones.** [END_GOAL](docs/END_GOAL.md) sequences the milestones and Codex lanes. Questions waiting on Weibao: [OPEN_QUESTIONS](docs/OPEN_QUESTIONS.md).
 
-**Checkpoint for this run.** A slice is done when it has a commit and a capture or replay from the normal entry. If two consecutive Goal cycles produce no such commit, stop and report the blocker. [Run record](docs/gm/ABSORB_2026-11-26.md)
+**Checkpoint for this run.** A slice is done when it has a commit and a capture or replay from the normal entry. *Proposed (agent, 2026-11-26), not enforced: stop and report the blocker after two consecutive Goal cycles with no such commit.* [Run record](docs/gm/ABSORB_2026-11-26.md)
 
 **Nov 24 to 26 receipt.** [Landed work and remaining checks](docs/gm/ABSORB_2026-11-26.md).
 

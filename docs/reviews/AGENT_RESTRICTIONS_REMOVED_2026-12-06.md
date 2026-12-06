@@ -218,3 +218,17 @@ Removed or replaced text:
 
 > a seventh reader response or a breached context/allowance limit triggers a checkpoint
 
+
+## Direction audit, 2026-12-06 (demoted, not removed)
+
+Original wording of rules demoted to "Proposed (agent), not enforced" under Weibao's
+standing rule "Direction is mine". The rule text stays in place in each owner; this
+section keeps the pre-demotion status wording. Table: [direction audit](DIRECTION_AUDIT_2026-12-06.md).
+
+> docs/AGENT_USAGE_RULES.md AU7: "With a trustworthy live meter, the default task ceiling is five percentage points of any reported included-usage window from its starting reading unless a larger finite ceiling is explicitly authorized; reserve room for in-flight work and check between waves."
+
+> PROJECT.md, Checkpoint for this run: "If two consecutive Goal cycles produce no such commit, stop and report the blocker."
+
+> docs/UI_RULES.md UR82, UIV1, UIV2, UIV3, UIV4, UIV6 status marker: "*Proposed, in use as the default (CHOICES item 4, 2026-10-30).*"
+
+> docs/RULES_INDEX.md UI rules row: "UR76–UR82 proposed, in use"; "Working default ... UIV1–UIV4, UIV6"; "UR76–UR82 and UIV1–UIV4, UIV6, UIV7 proposed, in use (CHOICES 4, 2026-10-30)".
