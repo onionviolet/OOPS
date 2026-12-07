@@ -1,4 +1,4 @@
-import {showPatrolAftermath} from './ui/patrol_aftermath.js';
+import {showPatrolAftermath, huntReport} from './ui/patrol_aftermath.js';
 import {expandWorkspaceModule} from './workspace_layout.js';
 import {FIGHT_KEY_ROWS, FIGHT_KEY_LABELS, fightRowKeys, keybindRevision} from './keybinds.js';
 import {domainRegistry} from './domain_registry.js';
@@ -439,6 +439,8 @@ function showGains(host, before, after) {
 
 // A crowd draws as one entry, so a crowd fight reserves one row per entry plus the line its fallen join (TF3), not the six-row floor.
 function rosterRows(opponents, crowds) {
+    // A duel only needs its own HP row. The reserve belongs to multi-foe rosters.
+    if (opponents.length === 1) return [1, 1];
     if (!crowds.length) return [opponents.length, 6];
     const inCrowd = new Set(crowds.flatMap(crowd => crowd.order));
     const rows = opponents.filter(row => !inCrowd.has(row.id)).length + crowds.length + 1;
@@ -843,7 +845,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             header: {title: place || view.fight.title || 'Fight'}, options: quoted});
         const heading = card.querySelector('.scene-card-header');
         const sceneSummary = sceneFacts.filter(Boolean).join(' · ');
-        heading.after(notice, fighterRoster);
+        heading.after(fighterRoster, notice);
         const inspect = id => { inspectedOpponent = id; cardKey = ''; render(); };
         renderRoster(fighterRoster, opponents, {targetId, split, trails, inspect});
         fighterRoster.scrollTop = rosterScroll;
@@ -945,12 +947,16 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             renderApproachStrip(playerApproach, {strip: {...t.strip, terms: []}, stakes: t.stakes || {}, disabled: !termsCommand,
                 on: {losing: value => said(() => losingCommand({value}))}});
         }
-        // No aim while a body is down: the choice in the band is the only question (PS21).
-        if (t.aims.length && !(t.yourTurn && t.fateMoves?.length)) {
+        const controls = node('div', 'fight-page-controls');
+        // Keep aim in place while a fate decision is pending, with the reason to wait.
+        if (t.aims.length) {
             const setAim = domainRegistry.command('tempo_fight', 'aim');
-            const reason = !setAim ? 'Aiming is unavailable until the contest can accept an aim.' : !t.yourTurn ? 'Not your turn yet.' : '';
+            const reason = !setAim ? 'Aiming is unavailable until the contest can accept an aim.'
+                : !t.yourTurn ? 'Not your turn yet.' : t.fateMoves?.length ? 'Decide what happens to the downed foe first.' : '';
             const row = document.createElement('p'); row.className = 'fight-situation-aims'; row.dataset.tempoAims = '';
-            row.append('Aim: ');
+            row.setAttribute('role', 'group');
+            row.setAttribute('aria-label', 'Aim');
+            row.append(node('strong', '', 'Aim'));
             for (const a of [{id: null, label: 'Anywhere', text: 'No particular mark: the blow lands where it lands.'}, ...t.aims]) {
                 const button = document.createElement('button'); button.type = 'button'; button.textContent = a.label;
                 button.dataset.fightAim = a.id ?? 'any'; button.disabled = !!reason;
@@ -964,9 +970,9 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
                 row.append(button);
             }
             if (reason) { const why = document.createElement('span'); why.textContent = ` ${reason}`; row.append(why); }
-            (section.querySelector('.fight-situation-stakes') || versus).after(row);
+            controls.append(row);
         }
-        const fold = [section.querySelector('.fight-situation-stakes'), section.querySelector('[data-tempo-aims]')].filter(Boolean);
+        const stakesSummary = section.querySelector('.fight-situation-stakes');
         const {approach, sum} = approachFold(`${sceneSummary}. Open fight details.`);
         approach.classList.add('fight-page-scene');
         sum.className = 'scene-card-header';
@@ -974,7 +980,9 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         sum.append(node('span', '', place || view.fight.title || 'Fight'));
         if (field) sum.append(node('small', 'fight-page-scene-conditions', field));
         const facts = rosterDetails(opponents, fightLogMode() === 'cards');
-        const utilities = node('div', 'fight-situation-foot');
+        const utilities = node('div', 'fight-page-pace');
+        utilities.setAttribute('role', 'group');
+        utilities.setAttribute('aria-label', 'Fight pace');
         for (const u of seenOptions.filter(o => o.id === 'run' || o.id === 'handover')) {
             const button = kitControl(node('button', '', SHORT_LABEL[u.id]), 'fight:' + u.id);
             button.type = 'button'; button.dataset.fightOption = u.id;
@@ -982,9 +990,11 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             button.onclick = u.onChoose;
             utilities.append(button);
         }
-        approach.append(sum, node('p', 'scene-card-stakes', sceneSummary), next, facts, ...fold);
+        approach.append(sum, next, facts);
+        if (stakesSummary) approach.append(stakesSummary);
         if (ask.length) approach.append(node('p', 'fight-situation-ask', ask.join(' ')));
-        if (utilities.childElementCount) approach.append(utilities);
+        if (utilities.childElementCount) controls.append(utilities);
+        if (controls.childElementCount) notice.before(controls);
         heading.replaceWith(approach);
         const cue = approach.querySelector('[data-fight-cue]');
         if (cue) fighterRoster.after(cue);
@@ -1054,7 +1064,8 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             damageTrail?.update(document.getElementById('character_healthbar_max'), healthFraction(roster?.find(row => row.id === 'player')));
             const aftermath = view?.account?.aftermath;
             const patrol = aftermath?.kind === 'ri-patrol' && actions;
-            const finishedHere = !patrol && roster && center.mode === TEMPO_CENTER && section.querySelector('.fight-page-roster');
+            const reportsOnly = aftermath?.kind === 'ri-hunt' && actions;
+            const finishedHere = !patrol && !reportsOnly && roster && center.mode === TEMPO_CENTER && section.querySelector('.fight-page-roster');
             if (!finishedHere) {
                 center.close(TEMPO_CENTER);
                 center.releaseView(TEMPO_CENTER);
@@ -1071,7 +1082,12 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             const lines = closing.length ? closing.filter(event => event.line && !seenPresentation.has(event)).map(event => event.line)
                 : newTempoLines(previousLog, view?.account?.lines ?? []);
             for (const line of lines) reportTempoLine(report, line);
-            if (result) {
+            if (reportsOnly) {
+                outcome.textContent = '';
+                center.showHere();
+                const rival = view.account.items.find(([label]) => label === 'Them')?.[1];
+                report?.(huntReport(aftermath, rival), 'notification', {safeText: true});
+            } else if (result) {
                 outcome.textContent = result;
                 report?.(result, 'hero_missed', {safeText: true});
             }

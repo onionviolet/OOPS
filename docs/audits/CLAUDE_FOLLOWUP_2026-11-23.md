@@ -102,3 +102,26 @@ lost. The following day the wound blocked a patrol. Binding and resting
 reopened it. Native file export/import preserved the receipt, loot count
 and cleared wound. Clips and receipt are under
 `.local/patrol-aftermath/clips/`. Visual review is open.
+
+## Repeat wolf hunt in Reports and compact fight controls
+
+O2 landed as `c2ce8a268`, including the shell damage and save support its
+pause needs. The routine lightning-wolf hunt now returns directly to the
+academy and records one outcome under Events. Combat can stay filtered
+out. The saved account supplies the gains and costs. The patrol encounter
+still uses its own aftermath banner and wound link.
+
+The opponent's HP and timing sit ahead of a compact aim and pace row.
+A single opponent uses one roster row. The roster reserve for larger
+encounters remains. Changing aim keeps the other usable moves available.
+During a pending fate decision, aiming stays visible and says which
+decision needs attention first.
+
+Bundle `603face1c0587d2d00c6e85fd24fbbf655dc2f38ce98e98a2d359d9f5aa2c161`.
+The rebuilt browser showed one Events receipt with Combat off, returned
+to the academy, and offered the hunt again. The patrol row gave its real
+gate: one part of essence remained and the patrol requires fifteen.
+A separate pass confirmed the wolf-at-the-wall patrol still displayed its
+banner. Native file export/import retained the hunt receipt. The 62
+focused tests passed. The clip and receipts are in
+`.local/hunt-reports/clips/`. The prototype and layout changes are local.

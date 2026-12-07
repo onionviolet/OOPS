@@ -52,7 +52,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-1);
+    gap: var(--ui-space-1) max(.45em, var(--ui-space-2));
     min-width: 0;
     min-height: var(--ui-target-min);
     padding-inline: var(--ui-space-2);
@@ -514,3 +514,22 @@
 .patrol-aftermath dl > div { display: grid; grid-template-columns: minmax(5em, auto) 1fr; gap: var(--ui-space-2); }
 .patrol-aftermath dt, .patrol-aftermath strong { color: var(--ui-accent); }
 .patrol-aftermath dd { margin: 0; }
+
+.fight-page-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-1) var(--ui-space-2);
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border-block-start: 1px solid var(--fight-field-rule);
+}
+.fight-page-controls .fight-situation-aims, .fight-page-pace {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-1);
+}
+.fight-page-controls .fight-situation-aims strong { color: var(--ui-muted); padding-inline-end: var(--ui-space-1); }
+.fight-page-pace { margin-inline-start: auto; }
+.fight-page-controls button { min-height: var(--ui-control-sm); }

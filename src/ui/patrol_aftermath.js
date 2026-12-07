@@ -3,6 +3,22 @@ import {formatDuration} from '../number_format.js';
 
 const verdicts = {won: 'You held the wall', lost: 'The wolf brought you down', withdrawn: 'You withdrew from the wall', yielded: 'You yielded at the wall'};
 
+export function aftermathCosts(aftermath) {
+    return [
+        aftermath.health && `${aftermath.health} health lost`,
+        aftermath.stamina && `${aftermath.stamina} stamina lost`,
+        aftermath.essence && `${aftermath.essence} parts of essence spent`,
+        aftermath.petals && `${aftermath.petals} Moon Orchid petals used`,
+    ].filter(Boolean);
+}
+
+const huntVerdicts = {won: 'The wolf fled.', lost: 'The wolf brought you down.', withdrawn: 'You backed away.', yielded: 'You yielded.'};
+export function huntReport(aftermath, opponent) {
+    const verdict = aftermath.killed ? 'You killed a lightning wolf.' : aftermath.result === 'won' && opponent ? opponent : huntVerdicts[aftermath.result];
+    const costs = aftermathCosts(aftermath);
+    return ['Wolf hunt', verdict, aftermath.gains || 'No spoils.', costs.length && `Cost: ${costs.join(', ')}.`].filter(Boolean).join(' · ');
+}
+
 export function showPatrolAftermath(actions, aftermath, {openDay, onDismiss}) {
     const make = (tag, text) => {
         const node = actions.ownerDocument.createElement(tag);
@@ -32,13 +48,7 @@ export function showPatrolAftermath(actions, aftermath, {openDay, onDismiss}) {
         receipt.append(group);
     };
     row('Gained', aftermath.gains || 'No spoils from the fight.');
-    const costs = [
-        aftermath.health && `${aftermath.health} health lost`,
-        aftermath.stamina && `${aftermath.stamina} stamina lost`,
-        aftermath.essence && `${aftermath.essence} parts of essence spent`,
-        aftermath.petals && `${aftermath.petals} Moon Orchid petals used`,
-    ].filter(Boolean);
-    row('Cost', costs.join(' · ') || 'No health, stamina, essence or petals lost.');
+    row('Cost', aftermathCosts(aftermath).join(' · ') || 'No health, stamina, essence or petals lost.');
     const next = make('p', '');
     const nextLabel = make('strong', 'Next watch ');
     const status = make('span', '');

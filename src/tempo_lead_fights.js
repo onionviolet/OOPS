@@ -176,15 +176,16 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
             // A wolf that lived still leaves the captain's word that you held the wall: one watch tally (the board pays it).
             if(!killed && result === 'won') { add(RI_WOLF_AT_WALL.tally, 1); plan.fightCarry.push('The watch captain gives you a tally for holding the wall.'); }
             if(wounded || result === 'lost' || result === 'withdrawn' || result === 'yielded') facts[INJURED] = true;
-            const loss = (before, after) => Math.max(0, Math.round(((before ?? after) - after) * 10) / 10);
-            const petals = me.carries?.petals;
-            plan.fightAftermath = {
-                kind: 'ri-patrol', result, killed: !!killed, injured: facts[INJURED] === true,
-                gains: killed || result === 'won' ? plan.fightCarry.join(' ') : '',
-                health: loss(me.startVitals?.health, me.hp), stamina: loss(me.startVitals?.stamina, me.stamina),
-                essence: spent, petals: petals ? loss(petals.start, me.means?.petals ?? petals.start) : 0,
-            };
         }
+        const patrol = b.id === PATROL_ID;
+        const loss = (before, after) => Math.max(0, Math.round(((before ?? after) - after) * 10) / 10);
+        const petals = me.carries?.petals;
+        plan.fightAftermath = {
+            kind: patrol ? 'ri-patrol' : 'ri-hunt', result, killed: !!killed, injured: patrol && facts[INJURED] === true,
+            gains: killed || (patrol && result === 'won') ? plan.fightCarry.join(' ') : '',
+            health: loss(me.startVitals?.health, me.hp), stamina: loss(me.startVitals?.stamina, me.stamina),
+            essence: spent, petals: petals ? loss(petals.start, me.means?.petals ?? petals.start) : 0,
+        };
         facts['book.ri.lead.day.wolf_fight'] = JSON.stringify({from: b.id === PATROL_ID ? 'patrol' : 'hunt', result, killed, wolf: wolf?.end ?? (wolf?.status === 'left' ? 'withdrew' : 'stood'),
             essenceSpent: spent, healthMissing: Math.max(0, Math.round((me.maxHp - me.hp) * 10) / 10), wounded, at: plan.state.clock});
     },

@@ -25,3 +25,19 @@ test('a wounded patrol victory records the actual spoils and costs and blocks th
     state.clock += 1500;
     assert.equal(riLeadDayFacts(state)[`${day}.hurt`], true);
 });
+
+test('the repeat hunt produces a Reports receipt without taking the patrol wound or tally route', () => {
+    const day = 'book.ri.lead.day', wall = `${day}.wolf_at_wall`;
+    const state = {clock: 124, actors: {player: {worldId: 'book.ri.lead.world', facts: {[wall]: false}}},
+        simulation: {knowledge: {player: {}}, people: {}, energies: {player: {'book.ri.lead.primeval': {reserve: 24}}}}};
+    const plan = {state, gameplay: {player: {inventory: {}}}};
+    const player = {hp: 48, maxHp: 60, stamina: 28, startVitals: {health: 60, stamina: 40}, parts: {eyes: 'shaken'}, means: {essence: 16}};
+    tempoOpeners().find(o => o.id === 'ri.wolf.tide').after(plan, 'won', {
+        id: 'ri-wolf-tide', startEssence: 24, fighters: {player, 'ri.wolf.tide.wolf': {status: 'left'}},
+    });
+    assert.equal(plan.fightAftermath.kind, 'ri-hunt');
+    assert.equal(plan.fightAftermath.injured, false);
+    assert.equal(state.actors.player.facts[`${day}.injured`], undefined);
+    assert.equal(plan.fightAftermath.essence, 8);
+    assert.deepEqual(plan.gameplay.player.inventory, {});
+});
