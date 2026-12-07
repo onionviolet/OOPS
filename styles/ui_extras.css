@@ -123,3 +123,32 @@ button[data-new-count]::after {
 .learning-now .ui-chip[data-guess] {border: 0;}
 
 #known_things_panel {container-type:inline-size;}
+
+#keybind_controls {
+    width: min(39rem, 92vw);
+    max-height: 85dvh;
+    overflow: auto;
+    padding: 1rem 1.25rem;
+    color: var(--ui-text);
+    background: var(--ui-fill);
+    border: var(--ui-frame);
+}
+#keybind_controls::backdrop { background: rgb(0 0 0 / 58%); }
+#keybind_controls header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#keybind_controls h2 { margin: 0; }
+#keybind_controls [role="status"] { min-height: 1.4em; color: var(--ui-accent); }
+#keybind_controls fieldset { margin: 0 0 .8rem; padding: .65rem; border: 1px solid var(--ui-hairline); }
+#keybind_controls :is(button, input) {
+    font: inherit;
+    color: var(--ui-text);
+    background: var(--ui-button-fill);
+    border: 1px solid var(--ui-hairline);
+    border-radius: var(--ui-radius);
+    min-height: var(--ui-control-target);
+}
+#keybind_controls button { padding-inline: var(--ui-space-3); cursor: pointer; }
+#keybind_controls :is(button, input):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.keybind-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr)); gap: .45rem; margin-bottom: .65rem; }
+[data-keybind-scope="navigation"] .keybind-grid { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+.keybind-grid label { display: grid; gap: .25rem; min-width: 0; }
+.keybind-grid input { width: 100%; box-sizing: border-box; text-align: center; cursor: pointer; }

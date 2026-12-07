@@ -1,3 +1,5 @@
+import {keyFor} from './keybinds.js';
+import {openKeybindPanel} from './ui/keybind_panel.js';
 import {definePanel} from './panel_kit.js';
 import {openMixtureCounter} from './mixture_ui.js';
 import {knownWorkspaceModules,expandWorkspaceModule} from './workspace_layout.js';
@@ -27,6 +29,7 @@ import {setLocked,lockReason,sayReason} from './locked_control.js';
 
 // UIL1 (UIM2): the routes come from the layout spec's route table; this module owns how each opens.
 const routes=routeTable();
+const routeShortcut = route => 'Alt+' + keyFor(route.id).toUpperCase();
 // Routes that are center views rather than workspace panels show whether or not a panel is known.
 const views=new Set(routes.filter(r=>r.open&&r.open!=='in-place').map(r=>r.target));
 export function mountWorkspaceNavigation({notice,ports}={}) {
@@ -53,8 +56,8 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
         }
         if(expandWorkspaceModule(id,{title:tab?'Journal':route.label})){if(tab)document.getElementById(tab)?.click();else if(route.select)document.getElementById(route.select)?.click();}
     }
-    for(const route of routes){const {label,key,target:id}=route,b=document.createElement('button');b.type='button';b.textContent=label;
-        b.dataset.panelPath=id;if(route.tab)b.dataset.panelTab=route.tab;b.dataset.routeId=route.id;b.title=`${label} · Alt+${key.toUpperCase()}`;b.setAttribute('aria-keyshortcuts',`Alt+${key}`);b.onclick=()=>{delete b.dataset.newHome;go(route);};nav.append(b);buttons.set(route,b);}
+    for(const route of routes){const {label,target:id}=route,b=document.createElement('button');b.type='button';b.textContent=label;
+        b.dataset.panelPath=id;if(route.tab)b.dataset.panelTab=route.tab;b.dataset.routeId=route.id;b.title=`${label} · ${routeShortcut(route)}`;b.setAttribute('aria-keyshortcuts',routeShortcut(route));b.onclick=()=>{delete b.dataset.newHome;go(route);};nav.append(b);buttons.set(route,b);}
     const more=document.createElement('select');more.setAttribute('aria-label','Other known panels');
     // G7: a row in a life's own holdings opens the panel that holds what the life can do with it.
     document.addEventListener('own-holdings-open',()=>expandWorkspaceModule('beginning'));
@@ -73,8 +76,9 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
     more.onchange=()=>{const id=more.value;if(id){arrivals.delete(id);const route=routeFor(id),button=route&&buttons.get(route);if(button&&!button.hidden&&button.getAttribute('aria-disabled')!=='true'&&!button.disabled)button.click();else expandWorkspaceModule(id);}more.value='';};nav.append(more);
     const help=document.createElement('button');help.type='button';help.textContent='?';help.title='Keyboard shortcuts · ?';nav.append(help);const extras=mountUiExtras({nav,openPanel:expandWorkspaceModule});
     const sheet=document.createElement('dialog');sheet.id='workspace_shortcuts';const title=document.createElement('h2');title.textContent='Panel shortcuts';
-    const list=document.createElement('div'),close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>sheet.close();sheet.append(title,list,close);nav.append(sheet);
-    const showHelp=()=>{list.replaceChildren();for(const [route,b]of buttons)if(!b.hidden){const p=document.createElement('p');p.textContent=b.title;list.append(p);}const p=document.createElement('p');p.textContent='Esc: return to the named previous view. F6 / Shift+F6: cycle visible panels.';list.append(p);for(const {scope,items}of shortcutGroups()){const h=document.createElement('h3');h.textContent=scope;list.append(h);for(const item of items){const line=document.createElement('p');line.textContent=`${item.label} · ${item.keys}`;list.append(line);}}
+    const list=document.createElement('div'),close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>sheet.close();const edit=document.createElement('button');edit.type='button';edit.textContent='Change keybinds';
+    edit.onclick=()=>{sheet.close();openKeybindPanel();};sheet.append(title,edit,list,close);nav.append(sheet);
+    const showHelp=()=>{list.replaceChildren();for(const [route,b]of buttons)if(!b.hidden){const p=document.createElement('p');p.textContent=route.label+' · '+routeShortcut(route);list.append(p);}const p=document.createElement('p');p.textContent='Esc: return to the named previous view. F6 / Shift+F6: cycle visible panels.';list.append(p);for(const {scope,items}of shortcutGroups()){const h=document.createElement('h3');h.textContent=scope;list.append(h);for(const item of items){const line=document.createElement('p');line.textContent=`${item.label} · ${item.keys}`;list.append(line);}}
         // UIC179: a side sheet, not a box over the centre, so a key can be tried while its line is on screen.
         if(sheet.open){sheet.close();return;}sheet.show();sheet.scrollTop=0;};
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.open){sheet.close();e.stopPropagation();e.preventDefault();}},true);help.onclick=showHelp;
@@ -111,10 +115,13 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
             if(b.hidden!==hidden){if(hold)held=true;else b.hidden=hidden;}
             // Compute disabled and title once, then write only a change: writing the module's value and
             // then the crafting or mixing override flip-flopped them every refresh (2026-10-29 freeze).
-            const module=known.find(m=>m.id===id);let disabled=!!module&&!module.eligible,why=disabled?module.reason||`${route.label} is not available here yet.`:'',title=`${route.label} · Alt+${route.key.toUpperCase()}${disabled?' · '+module.reason:''}`;
+            const module=known.find(m=>m.id===id);let disabled=!!module&&!module.eligible,why=disabled?module.reason||`${route.label} is not available here yet.`:'',title=`${route.label} · ${routeShortcut(route)}${disabled?' · '+module.reason:''}`;
             if(arrivals.has(id))b.dataset.newHome='true';
-            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?'No crafting station is available here. Reach one, or finish the conversation first.':'';title=disabled?'Crafting · Alt+C · no available station or finish this conversation.':`Crafting · Alt+C`;}
-            if(route.open==='mixing'){const launch=document.getElementById('village_mixing_open');disabled=!launch||launch.hidden;title=disabled?(document.documentElement.dataset.world||'native')==='native'?'Mixing · Alt+M · return to Village and finish your conversation.':'Mixing · Alt+M · no mixing bench here.':'Mixing · Alt+M';why=disabled?title.replace(/^Mixing · Alt\+M · /,'').replace(/^./,c=>c.toUpperCase()):'';}
+            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?'No crafting station is available here. Reach one, or finish the conversation first.':'';title=`Crafting · ${routeShortcut(route)}${disabled?' · no available station or finish this conversation.':''}`;}
+            if(route.open==='mixing'){const launch=document.getElementById('village_mixing_open');disabled=!launch||launch.hidden;
+                why=disabled?((document.documentElement.dataset.world||'native')==='native'?'Return to Village and finish your conversation.':'No mixing bench here.'):'';
+                title=`Mixing · ${routeShortcut(route)}${why?' · '+why:''}`;}
+            if(b.getAttribute('aria-keyshortcuts')!==routeShortcut(route))b.setAttribute('aria-keyshortcuts',routeShortcut(route));
             setLocked(b,disabled?why:'');if(b.title!==title)b.title=title;
             b.setAttribute('aria-current',centerModes().mode===(route.open==='control'?id:`workspace:${id}`)?'page':'false');
         }
@@ -142,8 +149,9 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
         if(event.defaultPrevented)return;
         const editing=event.target.closest('input,textarea,select,[contenteditable="true"]');
         if(event.key==='?'&&!editing){event.preventDefault();showHelp();return;}
-        if(editing||!event.altKey||event.ctrlKey||event.metaKey)return;
-        const entry=[...buttons].find(([route,b])=>route.key===event.key.toLowerCase()&&!b.hidden&&!lockReason(b));
+        if(editing||!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat)return;
+        const key=/^[a-z]$/i.test(event.key)?event.key.toLowerCase():/^Key[A-Z]$/.test(event.code)?event.code[3].toLowerCase():'';
+        const entry=[...buttons].find(([route,b])=>keyFor(route.id)===key&&!b.hidden&&!lockReason(b));
         if(entry){event.preventDefault();go(entry[0]);}
     });
     // UIL2 (UIX2): route state is a change reader. The spec gives the navigation no `reads` yet, so

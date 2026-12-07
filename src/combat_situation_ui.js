@@ -1,9 +1,11 @@
+import {FIGHT_KEY_ROWS, FIGHT_KEY_LABELS, fightRowKeys, keybindRevision} from './keybinds.js';
 import {domainRegistry} from './domain_registry.js';
 import {foldTempoRoster, fromCombatOpponentsProjection, tempoRoster} from './opponent_board.js';
 import {fightSituation, pickLeaveChoice, tempoSituation} from './ui/combat_situation.js';
 import {config} from './config.js';
 import {RAT_STEP_MOVE} from './tempo_fight_contract.js';
 import {centerModes} from './center_modes.js';
+import {registerShortcut} from './shortcut_registry.js';
 import {nativeAttackProgress} from './combat_focus.js';
 import {figureText, FIGURE_STATES} from './ui/figure.js';
 import {readyWord} from './ui/combat_versus.js';
@@ -69,18 +71,22 @@ export function reportedTempoPrefix(lines, earlier) {
 
 // PS291: short labels for the two hand-over moves; their full words go in the tooltip.
 const SHORT_LABEL = {run: 'Fight on', handover: 'One careful turn'};
-const MOVE_ROWS = {body: 'Body and weapon', powers: 'Powers', items: 'Items', terms: 'Terms'};
-const MOVE_KEYS = {body: 'abcdefg', powers: 'qrst', items: 'zxcv'};
+const MOVE_ROWS = {...FIGHT_KEY_LABELS, terms: 'Terms'};
+const MOVE_READY_MS = 900;
+for (const row of Object.keys(FIGHT_KEY_ROWS)) {
+    registerShortcut({id: 'tempo-' + row, keys: () => fightRowKeys(row).join(' ').toUpperCase(), label: MOVE_ROWS[row], scope: 'Fight card'});
+}
 const FIELD_WORDS = {light: {day: 'Daylight', dark: 'Dark', dim: 'Dim', night: 'Night'}, footing: {firm: 'Firm footing', bad: 'Poor footing'}};
 
 const moveSlot = option => ['escalate', 'plead'].includes(option.id) ? 'stakes' : option.id;
 
-function arrangeMoves(host, options, {order, belt, moreOpen, setMore}) {
+function arrangeMoves(host, options, {order, belt, moreOpen, setMore, readiness}) {
     const moves = node('div', 'fight-page-moves');
     const rows = new Map([...host.querySelectorAll('.scene-card-option')].map(row => [row.firstElementChild.dataset.fightOption, row]));
     host.append(moves);
     for (const [source, label] of Object.entries(MOVE_ROWS)) {
         const slots = order[source];
+        const keys = fightRowKeys(source);
         const members = options.filter(o => o.source === source).sort((a, b) => slots.indexOf(moveSlot(a)) - slots.indexOf(moveSlot(b)));
         if (!members.length && !(source === 'items' && belt)) continue;
         const group = node('section', 'fight-page-group'), strip = node('div', 'fight-page-strip');
@@ -97,15 +103,22 @@ function arrangeMoves(host, options, {order, belt, moreOpen, setMore}) {
                     button.setAttribute('aria-describedby', reason.id);
                 }
             }
-            if (MOVE_KEYS[source]) {
+            if (FIGHT_KEY_ROWS[source]) {
                 button.dataset.fightMoveSource = source;
-                const key = MOVE_KEYS[source][i];
+                const key = keys[i];
                 if (key) {
                     button.dataset.fightKey = key;
                     button.setAttribute('aria-keyshortcuts', key.toUpperCase());
                     const badge = node('kbd', 'fight-page-key', key.toUpperCase());
                     badge.setAttribute('aria-hidden', 'true');
                     button.prepend(badge);
+                    const since = readiness.get(o.id)?.since;
+                    const elapsed = since == null ? Infinity : performance.now() - since;
+                    if (elapsed < MOVE_READY_MS) {
+                        badge.dataset.moveJustReady = fightMotion() ? 'motion' : 'still';
+                        badge.style.setProperty('--move-ready-delay', `-${elapsed}ms`);
+                        setTimeout(() => delete badge.dataset.moveJustReady, MOVE_READY_MS - elapsed);
+                    }
                 }
                 button.title += ' Shift + ← or → to reorder.';
             }
@@ -467,6 +480,24 @@ function bindHarmPreview(button, meter, row, likely) {
     button.addEventListener('blur', () => { if (!button.matches(':hover')) clear(); });
 }
 
+function bindBandPreview(card, meter) {
+    let hovered = null;
+    let focused = null;
+    const paint = () => {
+        const button = hovered ?? focused;
+        const band = button?.dataset.bandPreview;
+        if (band) meter.dataset.facetPreview = band;
+        else delete meter.dataset.facetPreview;
+    };
+    for (const button of card.querySelectorAll('button[data-fight-option]')) {
+        // Hover can also preview a mismatch: hovering another move clears the focused move's band.
+        button.addEventListener('pointerenter', () => { hovered = button; paint(); });
+        button.addEventListener('pointerleave', () => { hovered = null; paint(); });
+        button.addEventListener('focus', () => { focused = button; hovered = null; paint(); });
+        button.addEventListener('blur', () => { focused = null; paint(); });
+    }
+}
+
 function renderPlayer(host, fight, t, party) {
     const me = party.find(row => row.id === 'player');
     const turn = t.yourTurn ? 'acts next' : fight.you.ready == null ? 'Out of turn order' : fight.you.ready >= 1 ? 'Ready' : readyWord(fight.you.ready);
@@ -551,7 +582,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             if (!e.repeat) reorder(e.target, e.key === 'ArrowLeft' ? -1 : 1);
             return;
         }
-        if (!/^[a-gq-tzxcv1-9]$/i.test(e.key)) return;
+        if (!/^[a-z1-9]$/i.test(e.key)) return;
         const b = section.querySelector(`button[data-fight-key="${e.key.toLowerCase()}"]`);
         if (!b || b.disabled || !b.getClientRects().length) return;
         e.preventDefault();
@@ -589,6 +620,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
     const playerPanel = node('section', 'fight-page-player');
     playerPanel.setAttribute('aria-label', 'Your fight');
     let lastRoster = [], fighterRoster = null, targetSlot = null, damageTrail = null, split = new Set(), trails = new Map();
+    let readiness = new Map();
     let moveSlots = new Map(), moveOrder, fateMovesOpen = false, powersMoreOpen = false, previousStock = {};
     let seenPresentation = new WeakSet(), reportFightStarted = false;
     const ordersByLife = new Map();
@@ -684,6 +716,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             damageTrail?.clear();
             damageTrail = heroDamageTrail(healthFraction(view.fight.you));
             moveSlots = new Map();
+            readiness.clear();
             split = new Set();
             for (const trail of trails.values()) trail.clear();
             trails = new Map();
@@ -714,7 +747,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const bystanders = roster.filter(row => row.side === 'a' && row.id !== 'player').map(row => row.name);
         if (bystanders.length) sceneFacts.push(`With you: ${bystanders.join(', ')}`);
         const stock = carried(), belt = Object.values(stock).some(count => count > 0);
-        const key = JSON.stringify([t, roster, view.fight.you, sceneFacts, ask, belt, view.fight.turn]);
+        const key = JSON.stringify([t, roster, view.fight.you, sceneFacts, ask, belt, view.fight.turn, keybindRevision()]);
         if (section.hidden) section.hidden = false;
         if (key === cardKey) return true;
         const previousFocus = captureTempoFocus(section, ['fightOption', 'fightAim', 'fightInspect']);
@@ -751,7 +784,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
                 attrs: {fightOption: `${m.id}:${m.targetId}`, fightFate: m.id === 'bind_fate' ? 'bind' : m.id}, blocked, onChoose: () => move({moveId: m.id, targetId: m.targetId})})),
             ...t.moves.map(m => ({id: m.id, label: m.label, effect: m.effect,
                 source: ['withdraw', 'yield', 'plead', 'escalate'].includes(m.id) ? 'terms' : m.kit ? 'powers' : 'body',
-                time: beats(m.cost), cost: m.quote ?? m.price, harm: m.harm, affects: m.text, detail: m.detail, attack: m.mixText, odds: m.odds, recovery: m.recovery,
+                time: beats(m.cost), cost: m.quote ?? m.price, harm: m.harm, bands: m.bands, affects: m.text, detail: m.detail, attack: m.mixText, odds: m.odds, recovery: m.recovery,
                 aim: (m.id === 'jab' || m.id === 'swing') ? t.aims.find(a => a.id === t.aim)?.label : null,
                 attrs: {fightOption: m.id, ...(m.id === RAT_STEP_MOVE && m.usable && !blocked ? {fightReady: ''} : {})}, blocked: blocked || (m.id === 'single_out' ? singleOutWhy : '') || (m.usable === false ? (m.why || 'Not possible now.').replace(/^Needs (.+); ([\d.]+) left\.$/, `${m.label} needs $1, you have $2.`) : ''), onChoose: () => move({moveId: m.id, ...((m.kit || ['jab', 'swing', 'shoot', 'sweep', 'single_out'].includes(m.id)) && inspectedOpponent === targetId ? {targetId} : {})})})),
             ...t.orders.map(o => ({id: `order:${o.orderId}:${o.allyId}`, label: o.label, source: 'body', effect: 'influence', time: beats(o.cost), affects: `${o.text} Heard ${o.odds}; not certain.`,
@@ -759,6 +792,12 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             {id: 'handover', label: HANDOVER_LABEL, affects: HANDOVER_TEXT, attrs: {fightOption: 'handover'}, blocked, onChoose: () => move({handOver: true})},
             {id: 'run', label: RUN_LABEL, affects: RUN_TEXT, attrs: {fightOption: 'run'}, blocked: blocked || (runCommand ? '' : 'The contest cannot fight on right now.'), onChoose: runOn},
         ] : [{id: 'wait', label: 'Wait', affects: 'The others are acting.', attrs: {fightOption: 'wait'}, blocked: wait}];
+        for (const option of seenOptions.filter(option => FIGHT_KEY_ROWS[option.source])) {
+            const previous = readiness.get(option.id);
+            const unavailable = !!option.blocked;
+            if (previous?.unavailable === unavailable) continue;
+            readiness.set(option.id, {unavailable, since: previous?.unavailable && !unavailable ? performance.now() : null});
+        }
         const current = new Map([...seenOptions, ...termsOptions].filter(option => option.source).map(option => [moveSlot(option), option]));
         for (const [id, option] of current) {
             moveSlots.set(id, option);
@@ -806,8 +845,14 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             button.title = option.blocked || facts.join(' · ');
             if (option.blocked) button.parentElement.title = [option.blocked, ...facts].join(' · ');
             bindHarmPreview(button, targetTrack, target, option.harm?.[targetId]);
+            const band = option.bands?.[targetId];
+            if (!option.blocked && band && targetTrack) {
+                button.dataset.bandPreview = band;
+                button.setAttribute('aria-description', `Can damage the ${band} band on a hit.`);
+            }
         }
-        const moveLayout = {order: moveOrder, belt, moreOpen: powersMoreOpen, setMore: open => { powersMoreOpen = open; }};
+        if (targetTrack?.hasAttribute('data-facets')) bindBandPreview(card, targetTrack);
+        const moveLayout = {order: moveOrder, belt, readiness, moreOpen: powersMoreOpen, setMore: open => { powersMoreOpen = open; }};
         const fateRows = [...card.querySelectorAll('button[data-fight-fate]')].map(b => b.parentElement);
         if (fateRows.length) {
             const band = node('div', 'fight-situation-band'); band.dataset.fightBand = '';

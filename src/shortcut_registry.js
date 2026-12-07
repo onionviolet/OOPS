@@ -15,7 +15,7 @@ export function shortcutGroups() {
     const groups = new Map();
     for (const entry of entries.values()) {
         if (!groups.has(entry.scope)) groups.set(entry.scope, []);
-        groups.get(entry.scope).push(entry);
+        groups.get(entry.scope).push(typeof entry.keys === 'function' ? {...entry, keys: entry.keys()} : entry);
     }
     return [...groups].map(([scope, items]) => ({scope, items}));
 }

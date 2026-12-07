@@ -1,3 +1,4 @@
+import {openKeybindPanel} from './ui/keybind_panel.js';
 import {createSettledTextEffects} from './settled_text_effects.js';
 import {COMPONENT_THEMES} from './component_themes.js';
 import {mountDisplaySettings} from './display_settings.js';
@@ -19,6 +20,11 @@ export function createCustomizationUI({container, effectsContainer, read, save, 
     const appearance = surface(container, 'Appearance', 'Profile, typography, palette and seasonal theme for your panels. Changes remain a draft until applied.');
     const effectSurface = surface(effectsContainer || container, 'Effects & sound', 'Original effects for settled Work Ledger and crafting receipts, plus first skill discoveries. Sound requires a gesture.', {collapse: true});
     const {panel, body, actions} = appearance;
+    const controls = document.createElement('button');
+    controls.type = 'button';
+    controls.textContent = 'Controls';
+    controls.addEventListener('click', openKeybindPanel);
+    panel.querySelector('h3').after(controls);
     const effectContext = document.createElement('p'); effectContext.className = 'customization-target-context'; effectSurface.body.prepend(effectContext);
     let draft = defaultCustomizationState(), target = '', busy = false, disposed = false, savedSignature = null, validSaved = true, renderedSettings = null, lastAllowed = null;
     const fields = document.createElement('fieldset'); body.append(fields);

@@ -841,6 +841,20 @@ const MOVE_EFFECT = {strike: 'harm', shoot: 'harm', guard: 'protect', ward: 'pro
     escalate: 'influence', plead: 'influence', order: 'influence', yield: 'influence', withdraw: 'escape', single_out: 'influence', fall_back: 'escape'};
 const moveEffect = row => row.binds || row.stun || Object.keys(row.takes || {}).length ? 'hinder' : MOVE_EFFECT[row.kind] ?? 'harm';
 const observedHealth = (hp, max) => hp / max > .66 ? 'fresh' : hp / max > .33 ? 'hurt' : 'barely standing';
+const activeFacet = f => f.facets?.find(facet => facet.hp > 0);
+
+function facetRead(b, me, moveId, targetId) {
+    const facet = activeFacet(b.fighters[targetId]);
+    if (!facet) return null;
+    const row = moveRow(me, moveId);
+    if (facet.id === 'power') {
+        return row.kind === 'kit' && (row.power > 0 || row.force > 0) ? facet.id : null;
+    }
+    if (moveId === RAT_STEP_MOVE && targetId !== openingFor(b, me)) return null;
+    if (row.kind === 'shoot') return me.stock?.vs[targetId] ? facet.id : null;
+    return row.kind === 'strike' && reachOf(b, targetId, row.sweep).includes(targetId) ? facet.id : null;
+}
+
 function harmRead(b, me, moveId, targetId) {
     const row = moveRow(me, moveId), foe = b.fighters[targetId];
     if (moveId === RAT_STEP_MOVE && targetId !== openingFor(b, me)) return null;
@@ -913,6 +927,13 @@ export function tempoView(b) {
         return read ? [[targetId, read]] : [];
     }));
     const moveBlocker = id => id === RAT_STEP_MOVE && !opening ? 'Wait for a blow to go wide.' : stockWhy(id);
+    const bands = id => {
+        const reads = active(b, 'b').flatMap(targetId => {
+            const band = facetRead(b, me, id, targetId);
+            return band ? [[targetId, band]] : [];
+        });
+        return reads.length ? {bands: Object.fromEntries(reads)} : {};
+    };
     // How close each standing fighter is to acting (DU10): 1 for whoever acts next; the wait behind them is measured in that fighter's own
     // heavy swing (dial), so a foe who strikes right after you reads nearly full and one a whole swing or more away reads empty.
     const soonest = Math.min(...active(b).map(id => b.fighters[id].ready));
@@ -927,8 +948,8 @@ export function tempoView(b) {
         // Fate and stakes moves the fight offers now, one row per body waiting on a decision.
         fates: fates(b, 'player').map(id => ({id, name: b.fighters[id].name})),
         moves: mine ? [...me.moves.filter(id => id !== 'order'), ...offered(b, 'player').filter(id => TEMPO_MOVES[id].kind !== 'fate')].map(id => kitRow(id) ? {id, label: kitRow(id).label, text: kitRow(id).text, cost: scaled(kitRow(id), me), safe: kitRow(id).safe, kit: true,
-            effect: moveEffect(kitRow(id)), usable: !kitWhy(me, kitRow(id)) && oddsOf(me).allowed, why: kitWhy(me, kitRow(id)) || (!oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you using ${kitRow(id).label}.` : ''), price: kitCostText(me, kitRow(id)), quote: movePrice(me, kitRow(id)), harm: harm(id), detail: kitDetail(me, kitRow(id), b.stakes), odds: null} : ({id, label: TEMPO_MOVES[id].label, ...(TEMPO_MOVES[id].kind === 'strike' && mix ? {mix} : {}), text: id === RAT_STEP_MOVE && opening ? `${TEMPO_MOVES[id].text} Opening: ${b.fighters[opening].name}.` : TEMPO_MOVES[id].text,
-            cost: moveCost(me, id), harm: harm(id), safe: TEMPO_MOVES[id].safe, effect: moveEffect(TEMPO_MOVES[id]),
+            effect: moveEffect(kitRow(id)), usable: !kitWhy(me, kitRow(id)) && oddsOf(me).allowed, why: kitWhy(me, kitRow(id)) || (!oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you using ${kitRow(id).label}.` : ''), price: kitCostText(me, kitRow(id)), quote: movePrice(me, kitRow(id)), harm: harm(id), ...bands(id), detail: kitDetail(me, kitRow(id), b.stakes), odds: null} : ({id, label: TEMPO_MOVES[id].label, ...(TEMPO_MOVES[id].kind === 'strike' && mix ? {mix} : {}), text: id === RAT_STEP_MOVE && opening ? `${TEMPO_MOVES[id].text} Opening: ${b.fighters[opening].name}.` : TEMPO_MOVES[id].text,
+            cost: moveCost(me, id), harm: harm(id), ...bands(id), safe: TEMPO_MOVES[id].safe, effect: moveEffect(TEMPO_MOVES[id]),
             ...(TEMPO_MOVES[id].kind === 'strike' ? {quote: staminaForStrike(me) ? `${shownAmount(staminaForStrike(me))} of ${shownAmount(me.stamina)} stamina` : ''} :
                 id === 'tend' ? {quote: `${TEMPO_MOVES.tend.stamina} of ${shownAmount(me.stamina)} stamina`} :
                 id === 'shoot' ? {quote: `1 of ${st.loaded} loaded rounds`} : {}),
