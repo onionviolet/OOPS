@@ -410,6 +410,32 @@ function resolveEnd(b, publish, mover, moverId) {
 const END_LINE = {downed: 'is down and helpless', killed: 'is dead', knocked_out: 'is out cold', disarmed: 'has lost the wand', bound: 'is bound and cannot fight on'};
 const endLine = (id, f) => `${id === 'player' ? 'You are' : f.name} ${id === 'player' ? (f.end === 'disarmed' ? 'disarmed' : f.end === 'bound' ? 'bound' : 'down') : END_LINE[f.end] ?? 'goes down'}.`;
 // A kit row cast at a foe (tempo_kit.js): spend, roll to land on the shared strike math, then harm, take, hold or bind by what the row says.
+const protectedCore = f => f.shell && f.hp > f.shell.coreHp;
+
+export function tempoShellBreak(before, after) {
+    if (!after || before.id !== after.id) return null;
+    for (const [id, fighter] of Object.entries(before.fighters)) {
+        if (!protectedCore(fighter)) continue;
+        const exposed = after.fighters[id];
+        if (exposed?.shell && exposed.status === 'active' && !protectedCore(exposed)) {
+            return {name: exposed.name, faster: exposed.speed > fighter.speed};
+        }
+    }
+    return null;
+}
+
+function takeTempoHit(b, foe, damage) {
+    const shell = protectedCore(foe);
+    const over = damage - (foe.hp - b.floor);
+    foe.hp = Math.max(shell ? foe.shell.coreHp : b.floor, round1(foe.hp - damage));
+    foe.adrenalineUntil = b.now + 10;
+    if(shell && !protectedCore(foe)) {
+        foe.speed = foe.shell.coreSpeed;
+        say(b, foe.name + ' sheds its stone shell. Its exposed core lashes faster.');
+    }
+    return {over, covered: shell};
+}
+
 function runKit(b, id, f, name, command, move) {
     const why = kitWhy(f, move); check(!why, why);
     const foeId = target(b, id, command.targetId); check(foeId, 'No one is left to aim at.');
@@ -426,7 +452,7 @@ function runKit(b, id, f, name, command, move) {
     let dmg = 0, over = 0;
     if((move.power ?? 0) > 0 || move.force > 0) {
         dmg = mitigateCombatDamageFromStats(strike.values, foe.profile.stats, foe.guard ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0, f.profile.stats.armor_penetration ?? 0, 1);
-        if(dmg) { over = dmg - (foe.hp - b.floor); foe.hp = Math.max(b.floor, round1(foe.hp - dmg)); foe.adrenalineUntil = b.now + 10; bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
+        if(dmg) { ({over} = takeTempoHit(b, foe, dmg)); bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
     }
     mark(b, foeId, foe.guard ? 'guard broken' : 'hit', dmg > 0);
     foe.guard = false; delete foe.ward;
@@ -504,10 +530,10 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         mark(b, foeId, dmg && foe.guard ? 'guard broken' : strike.kind === 'hit' ? 'hit' : strike.kind === 'blocked' ? 'blocked' : 'miss', dmg > 0);
         if(dmg) {
             harmed = true;
-            const over = dmg - (foe.hp - b.floor);
-            foe.hp = Math.max(b.floor, round1(foe.hp - dmg)); foe.guard = false; delete foe.ward; foe.adrenalineUntil = b.now + 10;
+            const {over, covered} = takeTempoHit(b, foe, dmg);
+            foe.guard = false; delete foe.ward;
             if(foe.hp <= b.floor) downed(b, foeId, id, move, over);
-            const part = SLOTS[slot].part, next = part ? injuryFor(foe.parts?.[part], dmg, foe.maxHp, strike.critted) : null;
+            const part = SLOTS[slot].part, next = part && !covered ? injuryFor(foe.parts?.[part], dmg, foe.maxHp, strike.critted) : null;
             if(next) {(foe.parts ||= {})[part] = next; injury = `${partLabel(part)}: ${next}`;}
         }
         // PS237: each attack estimate is personal. Announce the discovery once for this kind in the fight.
@@ -623,8 +649,8 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         if(hit) {
             harmed = true;
             const dmg = round1(foe.maxHp / odds.downIn);
-            const over = dmg - (foe.hp - b.floor);
-            foe.hp = Math.max(b.floor, round1(foe.hp - dmg)); foe.guard = false; delete foe.ward; foe.adrenalineUntil = b.now + 10;
+            const {over} = takeTempoHit(b, foe, dmg);
+            foe.guard = false; delete foe.ward;
             if(foe.hp <= b.floor) downed(b, foeId, id, move, over);
             say(b, `${name} fire${id === 'player' ? '' : 's'} and hit${id === 'player' ? '' : 's'} ${foeName}.${foe.status === 'down' ? ` ${foeId === 'player' ? 'You go' : `${foe.name} goes`} down.` : ''}${odds.notes.length ? ` (${odds.notes.join(', ')})` : ''}`);
         } else say(b, `${name} fire${id === 'player' ? '' : 's'} and miss${id === 'player' ? '' : 'es'}.`);
@@ -738,7 +764,7 @@ export function beginTempoFight(state, registry, context, spec) {
     const fighters = {};
     for(const f of [...spec.fighters].sort((x, y) => (x.id < y.id ? -1 : 1))) {
         fighters[f.id] = {name: f.name, side: f.side, speed: f.speed ?? 100, ready: 0, hp: f.hp, maxHp: f.maxHp ?? f.hp, stamina: f.stamina ?? 10, maxStamina: f.maxStamina ?? f.stamina ?? 10,
-            profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
+            ...(f.shell ? {shell: {...f.shell}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
             tool: f.tool || 'familiar', ...(f.goals ? {goals: {...f.goals}} : {}), ...(f.parts && Object.keys(f.parts).length ? {parts: {...f.parts}} : {}), ...(f.ally ? {ally: {...structuredClone(f.ally), order: null}} : {}), ...(f.stock ? {stock: {...structuredClone(f.stock), holder: f.id}} : {}), ...(f.channels ? {channels: structuredClone(f.channels)} : {}), ...(f.tags?.length ? {tags: [...f.tags]} : {}), ...(Number.isFinite(f.perceive) ? {perceive: f.perceive} : {}), ...(f.kit ? {kit: structuredClone(f.kit)} : {}), ...(f.means ? {means: {...f.means}} : {}), ...(f.meansLabels ? {meansLabels: {...f.meansLabels}} : {}), ...(f.holdBack ? {holdBack: true} : {}), ...(Number.isFinite(f.holdSkill) && f.holdSkill > 0 ? {holdSkill: Math.min(1, f.holdSkill)} : {}), ...(f.stance ? {stance: f.stance} : {}), ...(f.wants ? {wants: f.wants} : {}), ...(f.heard ? {heard: {...f.heard}} : {}), ...(Number.isSafeInteger(f.purse) && f.purse > 0 ? {purse: f.purse} : {}), ...(f.fateText ? {fateText: {...f.fateText}} : {}), guard: false, adrenalineUntil: 0, status: 'active', yielded: false};
         const vitals = f.id === 'player' ? (adopt?.vitals ?? context.vitals).player : base.simulation.people[f.id]?.vitals;
         if(Number.isFinite(vitals?.health) && Number.isFinite(vitals.stamina)) {
@@ -868,9 +894,10 @@ function harmRead(b, me, moveId, targetId) {
     const values = Array(me.profile.stats.attack_count || 1).fill(power);
     const damage = row.kind === 'shoot' ? foe.maxHp / me.stock.vs[targetId].downIn :
         mitigateCombatDamageFromStats(values, {...foe.profile.stats, defense: body}, guard, me.profile.stats.armor_penetration);
+    if (protectedCore(foe)) return null;
     const next = foe.hp - damage;
     // A typical landed blow is a reading, independent of the keyed draw.
-    return next <= b.floor ? 'down' : observedHealth(next, foe.maxHp);
+    return next <= b.floor ? 'down' : observedHealth(next, foe.shell?.coreHp ?? foe.maxHp);
 }
 const POSTURE = {downed: 'Down', knocked_out: 'Unconscious', killed: 'Dead', disarmed: 'Disarmed', bound: 'Bound', stopped: 'Stopped'};
 const settledRosters = new WeakMap(), settledPresentation = new WeakMap();
@@ -904,6 +931,9 @@ function rosterFor(b, readyOf) {
         }
         return {id, name: id === 'player' ? 'You' : f.name, side: f.side,
             ...state, causes, ready: readyOf(id), next: id === next, rank: ranks.get(id),
+            ...(f.shell ? {shell: protectedCore(f)
+                ? {intact: true, fraction: (f.hp - f.shell.coreHp) / (f.maxHp - f.shell.coreHp)}
+                : {intact: false, fraction: f.hp / f.shell.coreHp}} : {}),
             // A crowd draws as one layered bar (TF3, LB1), so its members do not also fold as a pack.
             ...(crowdOf(b, id) ? {crowd: {id: crowdOf(b, id), name: b.crowds[crowdOf(b, id)].name, rank: crowdRanks(b, crowdOf(b, id)).indexOf(id)}} :
                 f.side === 'b' && f.tags?.includes('beast') && !f.tags.some(tag => ['elite', 'named', 'large'].includes(tag)) ? {packKind: f.name} : {}),

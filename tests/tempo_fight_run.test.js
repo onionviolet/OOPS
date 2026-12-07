@@ -192,3 +192,18 @@ test('a hurt person yields; the fight asks, Accept ends it with them on their fe
     k.move({moveId: 'finish', targetId: k.view().fight.fateMoves[0].targetId});
     assert.match(Object.fromEntries(k.view().account.items).Them, /killed/);
 });
+
+test('Fight on stops on the turn that breaks a shell and leaves the exposed core for the player', () => {
+    const h = host({foeHp: 30, foe: {name: 'The stone guardian', shell: {coreHp: 29, coreSpeed: 135}}});
+    const before = h.state().simulation.sessions.player.nativeBattle.fighters.foe1;
+    const said = h.run();
+    assert.match(said, /^1 turn taken\. Fight on paused\. The stone guardian shed its shell\. Its exposed core moves faster\. Choose your next move\.$/);
+    assert.equal(h.commits(), 1);
+    const battle = h.state().simulation.sessions.player.nativeBattle;
+    assert.equal(battle.fighters.foe1.hp, 29, 'Fight on has not hit the exposed core');
+    assert.ok(battle.fighters.foe1.speed > before.speed);
+    assert.equal(h.view().fight.yourTurn, true);
+    h.move({moveId: 'guard'});
+    assert.equal(h.commits(), 2, 'the player chooses the next move');
+    assert.doesNotMatch(h.run(), /shed its shell/, 'an already exposed core does not trigger the pause again');
+});

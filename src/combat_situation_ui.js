@@ -783,7 +783,14 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const move = request => { try { command(request); lastNotice = ''; } catch (error) { lastNotice = error.message; } cardKey = ''; render(); };
         // Fight on (CBD38): the contest's own 'run' command plays a steady policy until something needs the player and says why it stopped.
         const runCommand = domainRegistry.command('tempo_fight', 'run');
-        const runOn = () => { try { lastNotice = runCommand() || ''; } catch (error) { lastNotice = error.message; } cardKey = ''; render(); };
+        const runOn = () => {
+            try { lastNotice = runCommand() || ''; } catch (error) { lastNotice = error.message; }
+            cardKey = '';
+            render();
+            if (section.dataset.fightMode === 'tempo' && notice.isConnected && !section.hidden) {
+                notice.focus({preventScroll: true});
+            }
+        };
         const wait = t.yourTurn ? '' : 'Not your turn yet.';
         const crowds = view.fight.crowds ?? [];
         const targetId = roster.some(row => row.id === inspectedOpponent && !row.done) ? inspectedOpponent : view.fight.targetId;

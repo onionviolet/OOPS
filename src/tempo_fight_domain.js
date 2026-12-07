@@ -14,7 +14,7 @@ import {knownTargetFacts} from './known_target_facts.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {harmState, setHarmState, HARM_RUNGS, restReading} from './harm_state.js';
 import {harmPart} from './harm_engine.js';
-import {beginTempoFight, commitTempoMove, handOverTempoFight, policyMove, tempoView, setTempoHoldBack, TEMPO_SCHEMA, TEMPO_FACT_HELD} from './tempo_fight.js';
+import {beginTempoFight, commitTempoMove, handOverTempoFight, policyMove, tempoView, tempoShellBreak, setTempoHoldBack, TEMPO_SCHEMA, TEMPO_FACT_HELD} from './tempo_fight.js';
 import {projectTempoFight} from './fight_view.js';
 import {fightPauseReasons} from './fight_pause.js';
 import {fightResult} from './fight_text.js';
@@ -336,6 +336,13 @@ function run() {
         }
         const pick = policyMove(b, 'player', 'steady');
         move({moveId: pick.moveId, targetId: pick.targetId, auto: true});
+        // The breaking turn has settled. Stop before the policy picks another player move.
+        const broken = tempoShellBreak(b, open());
+        if (broken) {
+            turns++;
+            why = `Fight on paused. ${broken.name} shed its shell. ${broken.faster ? 'Its exposed core moves faster. ' : ''}Choose your next move.`;
+            break;
+        }
     }
     check(turns > 0, why || 'Nothing to fight on with.');
     const turnsText = `${turns} turn${turns === 1 ? '' : 's'} taken.`;
