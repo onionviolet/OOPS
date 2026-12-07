@@ -1,3 +1,5 @@
+import {showPatrolAftermath} from './ui/patrol_aftermath.js';
+import {expandWorkspaceModule} from './workspace_layout.js';
 import {FIGHT_KEY_ROWS, FIGHT_KEY_LABELS, fightRowKeys, keybindRevision} from './keybinds.js';
 import {domainRegistry} from './domain_registry.js';
 import {foldTempoRoster, fromCombatOpponentsProjection, tempoRoster} from './opponent_board.js';
@@ -686,6 +688,24 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         }
     };
     let previousLog = [], previousNoticeWasError = false, approachOpen = false;
+    let patrolAftermath = null;
+    function clearPatrolAftermath() {
+        patrolAftermath?.banner.remove();
+        patrolAftermath = null;
+    }
+    function openPatrolAction(id) {
+        expandWorkspaceModule('beginning');
+        requestAnimationFrame(() => {
+            const action = document.querySelector(`[data-structured-action="${id}"]`);
+            if (!action) return;
+            for (let parent = action.parentElement; parent; parent = parent.parentElement) {
+                if (parent.tagName === 'DETAILS') parent.open = true;
+            }
+            action.scrollIntoView({block: 'nearest'});
+            action.focus({preventScroll: true});
+        });
+    }
+
     // The approach line folds the fight's setup (stakes, stance, terms, aim) into one summary; both fight forms share it (PS290).
     const approachFold = title => { const approach = document.createElement('details'), sum = document.createElement('summary'); approach.className = 'fight-situation-approach'; approach.dataset.fightApproach = ''; approach.open = approachOpen; sum.title = title; return {approach, sum}; };
     // Tempo mode (COMBAT.md round 3, R3-O1): the same card, versus row and log, with the move area filled by the
@@ -707,6 +727,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const opening = section.dataset.fightMode !== 'tempo';
         const center = centerModes();
         if (opening) {
+            clearPatrolAftermath();
             fighterRoster = node('section', 'fight-situation-versus fight-page-roster');
             fighterRoster.setAttribute('aria-label', 'Opponents');
             // TF3: a crowd fight keeps the chosen member's full row in one fixed place under the roster.
@@ -997,6 +1018,14 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         // The native reader binds after modules load (bindNativeView); until then there is no fight to read.
         let combat = null; try { combat = getCombat(); } catch { combat = null; }
         const actions = document.getElementById('location_actions_div');
+        if (patrolAftermath) {
+            const observer = observerView(readPort('expansion'));
+            if (observer.worldId !== 'book.ri.lead.world' || (combat && !combat.is_ended && combat.attackers?.[0]?.tags?.main_character)) clearPatrolAftermath();
+            else {
+                patrolAftermath.banner.hidden = centerModes().mode !== 'local';
+                patrolAftermath.update(observer.facts()['book.ri.lead.day.injured'] === true);
+            }
+        }
         if (section.dataset.fightSettled !== undefined) {
             if (centerModes().mode === TEMPO_CENTER) return;
             delete section.dataset.fightSettled;
@@ -1016,7 +1045,9 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             const facts = observerView(readPort('expansion')).facts();
             const roster = settledTempoRoster(facts);
             damageTrail?.update(document.getElementById('character_healthbar_max'), healthFraction(roster?.find(row => row.id === 'player')));
-            const finishedHere = roster && center.mode === TEMPO_CENTER && section.querySelector('.fight-page-roster');
+            const aftermath = view?.account?.aftermath;
+            const patrol = aftermath?.kind === 'ri-patrol' && actions;
+            const finishedHere = !patrol && roster && center.mode === TEMPO_CENTER && section.querySelector('.fight-page-roster');
             if (!finishedHere) {
                 center.close(TEMPO_CENTER);
                 center.releaseView(TEMPO_CENTER);
@@ -1038,6 +1069,18 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
                 report?.(result, 'hero_missed', {safeText: true});
             }
             previousLog = []; previousNoticeWasError = false; lastNotice = '';
+            if (patrol) {
+                outcome.textContent = '';
+                center.showHere();
+                patrolAftermath = showPatrolAftermath(actions, aftermath, {openDay: openPatrolAction, onDismiss: () => {
+                    clearPatrolAftermath();
+                    actions.tabIndex = -1;
+                    actions.focus({preventScroll: true});
+                }});
+                patrolAftermath.update(aftermath.injured);
+                patrolAftermath.heading.scrollIntoView({block: 'nearest'});
+                patrolAftermath.heading.focus({preventScroll: true});
+            }
             if (finishedHere) {
                 const byId = new Map(roster.map(row => [row.id, row]));
                 const finished = lastRoster.map(row => {

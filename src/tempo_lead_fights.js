@@ -151,7 +151,7 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
                         detail: 'One wolf eye to hand in at the alliance board.'}})]};
     },
     // Essence spent in the fight leaves the reserve once; a killed wolf leaves an eye the day's alliance board reads (FLR4: hand_in_eye).
-    // From the patrol, it also frees the patrol, pays the kill merit, and leaves him injured when he was hurt or did not win (plain facts the
+    // From the patrol, it clears the wolf at the wall and leaves him injured when he was hurt or did not win (plain facts the
     // pack's rules read), plus a readable record for Reports and later readers.
     after(plan, result, b) {
         const me = b.fighters.player, left = me.means?.essence, pool = plan.state.simulation?.energies?.player?.[ESSENCE];
@@ -175,7 +175,15 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
             facts[RI_WOLF_AT_WALL.fact] = false;
             // A wolf that lived still leaves the captain's word that you held the wall: one watch tally (the board pays it).
             if(!killed && result === 'won') { add(RI_WOLF_AT_WALL.tally, 1); plan.fightCarry.push('The watch captain gives you a tally for holding the wall.'); }
-            if(wounded || result === 'lost' || result === 'withdrawn' || result === 'yielded') facts['book.ri.lead.day.injured'] = true;
+            if(wounded || result === 'lost' || result === 'withdrawn' || result === 'yielded') facts[INJURED] = true;
+            const loss = (before, after) => Math.max(0, Math.round(((before ?? after) - after) * 10) / 10);
+            const petals = me.carries?.petals;
+            plan.fightAftermath = {
+                kind: 'ri-patrol', result, killed: !!killed, injured: facts[INJURED] === true,
+                gains: killed || result === 'won' ? plan.fightCarry.join(' ') : '',
+                health: loss(me.startVitals?.health, me.hp), stamina: loss(me.startVitals?.stamina, me.stamina),
+                essence: spent, petals: petals ? loss(petals.start, me.means?.petals ?? petals.start) : 0,
+            };
         }
         facts['book.ri.lead.day.wolf_fight'] = JSON.stringify({from: b.id === PATROL_ID ? 'patrol' : 'hunt', result, killed, wolf: wolf?.end ?? (wolf?.status === 'left' ? 'withdrew' : 'stood'),
             essenceSpent: spent, healthMissing: Math.max(0, Math.round((me.maxHp - me.hp) * 10) / 10), wounded, at: plan.state.clock});

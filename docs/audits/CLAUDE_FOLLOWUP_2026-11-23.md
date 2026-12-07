@@ -77,3 +77,28 @@ base, with 9 additional findings on the Skills and Graphite candidate and
 40 on the combined combat candidate. After confirming those failures, the
 queued full runs were stopped before executing. The complete runtime push
 gates remain open. Logs are under `work/claude-publish-2026-11-23/`.
+
+## Fang Yuan's patrol aftermath, December 7
+
+Weibao selected the place handoff for Fang Yuan's patrol. After the live
+wolf at the wall is settled, the fight returns to the academy with one
+dismissible banner for the outcome, drops, net vitals lost, and essence
+or petals spent. The banner links to the existing alliance board hand-in
+and wound treatment. The board still awards merit only when a player
+hands in the eye or tally. Other fights keep their current closing flow.
+
+The next-watch line reads the patrol's saved injury flag. It stays active
+across the calendar change, even if the native health meter refills.
+The existing six-hour binding and rest action clears that flag and makes
+the next patrol available if its other requirements are met. The saved
+fight account retains the receipt. The immediate banner is a session view.
+
+Bundle `f98ab5be590a4fd4cf9b87cddbcef48dd9ebe9f6a94c6dd918f620b5aea13576`.
+On a disposable copy of the earned Fang Yuan checkpoint, the report and
+combat seeds selected the live wolf and a wounded victory; player moves
+and settlement used the game controls. The clip shows an eye, hide and
+6 jin of meat gained, with 14.8 health, 3 stamina and 12 parts of essence
+lost. The following day the wound blocked a patrol. Binding and resting
+reopened it. Native file export/import preserved the receipt, loot count
+and cleared wound. Clips and receipt are under
+`.local/patrol-aftermath/clips/`. Visual review is open.

@@ -285,10 +285,18 @@ function closeAccount(plan, w) {
     if(plan.fightCarry?.length) account = {...account, items: [...account.items, ['Carried', plan.fightCarry.join(' ')]]};
     // What the side that downed you took (PS45, their terms).
     if(plan.fightTaken) account = {...account, items: [...account.items, ['Taken', plan.fightTaken]]};
+    if (plan.fightAftermath) {
+        const aftermath = plan.fightAftermath;
+        const items = [...account.items];
+        if (aftermath.essence) items.push(['Essence', `${aftermath.essence} parts spent.`]);
+        if (aftermath.petals) items.push(['Feed', `${aftermath.petals} Moon Orchid petals spent.`]);
+        if (aftermath.injured) items.push(['Next watch', 'The wound keeps you off patrol until you bind it and rest.']);
+        account = {...account, items, aftermath};
+    }
     metMeans.set(w.title, {health: w.health, stamina: w.stamina});
     // Kept with the life as plain text beside tempo.lastResult, so the last result is still there after a reload.
     plan.state.actors.player.facts[MET_FACT] = JSON.stringify([...new Set([...metFoes(plan.state.actors.player.facts), ...w.foes])].slice(-MET_CAP));
-    plan.state.actors.player.facts[ACCOUNT_FACT] = JSON.stringify({head: account.head, items: account.items});
+    plan.state.actors.player.facts[ACCOUNT_FACT] = JSON.stringify({head: account.head, items: account.items, ...(account.aftermath ? {aftermath: account.aftermath} : {})});
     watch = null;
 }
 function move(request) {

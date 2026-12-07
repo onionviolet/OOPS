@@ -496,3 +496,21 @@
 @media (prefers-reduced-motion: reduce) {
     .fight-page-key[data-move-just-ready="motion"] { animation: none; outline: 2px solid #f7d88a; }
 }
+
+.patrol-aftermath {
+    margin-block: var(--ui-space-2);
+    padding: var(--ui-space-3);
+    border: 1px solid var(--ui-hairline);
+    border-inline-start: 3px solid var(--ui-accent);
+    background: var(--ui-fill);
+    color: var(--ui-text);
+}
+.patrol-aftermath[hidden] { display: none; }
+.patrol-aftermath[data-verdict="lost"] { border-inline-start-color: var(--ui-meter-warn); }
+.patrol-aftermath header, .patrol-aftermath footer { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; }
+.patrol-aftermath header { justify-content: space-between; }
+.patrol-aftermath h2 { margin: 0; font-size: 1.1em; }
+.patrol-aftermath :is(dl, p) { margin: var(--ui-space-2) 0; }
+.patrol-aftermath dl > div { display: grid; grid-template-columns: minmax(5em, auto) 1fr; gap: var(--ui-space-2); }
+.patrol-aftermath dt, .patrol-aftermath strong { color: var(--ui-accent); }
+.patrol-aftermath dd { margin: 0; }
