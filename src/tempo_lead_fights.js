@@ -204,8 +204,9 @@ export const WOLF_PACK = Object.freeze({
 const PACK_ID = 'ri-wolf-pack';
 const packSize = state => Math.min(WOLF_PACK.size.value, riWolfTideView(state).rows.find(r => r.id === RI_WOLF_SPECIES.ordinary)?.left ?? 0);
 registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against a wolf pack', meets: {kind: 'beast', preset: 'hunt', lethal: true},
-    text: 'A pack of lightning wolves presses a gap in the wall. They come as one crowd: you can only reach the wolf in front, unless you sweep or drive one forward.',
+    text: 'A pack of lightning wolves presses a gap in the wall. They come as one target. A strike hits the front wolf; a sweep reaches the next one too.',
     owns: id => id === PACK_ID,
+    crowdTargeting: 'pack',
     quote(state, context) {
         if(state.actors?.player?.worldId !== 'book.ri.lead.world') return {visible: false};
         if(!held(context, GU.moonglow)) return {visible: false};
@@ -237,7 +238,9 @@ registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against 
         const killed = Object.keys(b.fighters).filter(id => id.startsWith('ri.wolf.pack.') && b.fighters[id].end === 'killed').length;
         const inv = ((plan.gameplay ||= {}).player ||= {}).inventory ||= {}, add = (id, n) => { inv[key(id)] = (inv[key(id)] || 0) + n; };
         const parts = riWolfParts({large: false});
-        for(const [part, n] of Object.entries(parts)) if(n > 0 && RI_WOLF_PART_ITEMS[part]) add(RI_WOLF_PART_ITEMS[part], n * killed);
+        // No kill, no parts: a zero count is not an inventory row, and writing one refused the commit, so a pack fight lost or left
+        // without a kill could never end (found by the FCD7 browser proof, 2026-11-21).
+        if(killed) for(const [part, n] of Object.entries(parts)) if(n > 0 && RI_WOLF_PART_ITEMS[part]) add(RI_WOLF_PART_ITEMS[part], n * killed);
         if(killed && parts.meat > 0) ((plan.state.simulation.knowledge ||= {}).player ||= {})[RI_MEAT_NOTE] = {stage: 'understood', value: `You carried ${parts.meat * killed} jin of wolf meat back from the gap.`, at: plan.state.clock, cause: `tempo:${b.id}`};
         if(killed) plan.state.actors.player.facts[RI_WOLF_TIDE_FACT] = riRecordWolfKill(plan.state, {n: killed});
         plan.fightCarry = killed ? [`${killed === 1 ? 'A wolf eye' : `${killed} wolf eyes`} for the board${parts.pelt ? ', hides' : ''}${parts.meat ? ` and ${parts.meat * killed} jin of meat` : ''} are in your pack.`] : [];
@@ -245,4 +248,32 @@ registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against 
         if(Object.keys(me.parts || {}).length || result === 'lost') facts['book.ri.lead.day.injured'] = true;
         facts['book.ri.lead.day.wolf_fight'] = JSON.stringify({from: 'pack', result, killed, essenceSpent: spent, healthMissing: Math.max(0, Math.round((me.maxHp - me.hp) * 10) / 10), at: plan.state.clock});
     },
+});
+
+// Original encounter at the wall, alongside the wolf fights.
+function settleWallEncounter(plan, result, battle) {
+    const pool = plan.state.simulation?.energies?.player?.[ESSENCE];
+    const left = battle.fighters.player.means?.essence;
+    if(pool && Number.isFinite(left)) pool.reserve = Math.max(0, pool.reserve - Math.max(0, battle.startEssence - left));
+}
+
+const GUARDIAN_ID = 'ri-stone-guardian';
+registerTempoOpener({
+    id: 'ri.stone.guardian', label: 'Challenge the stone guardian', owns: id => id === GUARDIAN_ID,
+    text: 'Beyond the wall, a stone guardian blocks an old path. Light moves in the cracks between its plates.',
+    quote(state) {
+        if(state.actors?.player?.worldId !== 'book.ri.lead.world') return {visible: false};
+        return {visible: true, eligible: !busy(state), reason: busy(state) ? 'Another encounter is already open.' : 'Its stone shell covers something that moves much faster.'};
+    },
+    spec(state, context, helpers) {
+        const kit = wolfKit(state, context), startEssence = reserve(state);
+        return {id: GUARDIAN_ID, title: 'The stone guardian', startEssence, floor: 0,
+            conditions: {place: 'Old path beyond the wall'}, terms: {beast: 'finish'},
+            stakes: {preset: 'hunt', lethal: true, stakes: 'passage beyond the wall', text: 'The guardian bars the old path.'},
+            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, means: {essence: startEssence}, meansLabels: {essence: 'essence'}}),
+                foe(helpers, {id: 'stone.guardian', name: 'The stone guardian', hp: 30, speed: 60, tags: ['large'],
+                    shell: {coreHp: 18, coreSpeed: 135}, moves: ['jab', 'swing'],
+                    body: {attack: 3, agility: 4, dexterity: 5, intuition: 4, attack_speed: 1, defense: 0, crit_rate: 0, crit_multiplier: 1.5, attack_count: 1}})]};
+    },
+    after: settleWallEncounter,
 });

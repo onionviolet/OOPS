@@ -189,7 +189,31 @@ function postureWords(row) {
     return row ? [row.posture !== 'Standing' || row.protection ? row.posture : '', row.protection].filter(Boolean) : [];
 }
 
-function fighterEntry(row, {selected, canChoose, inspect}, entry, trails) {
+// Keep the outgoing layer's time across card redraws. The displayed HP already belongs to the new layer.
+const departingLayers = new WeakMap();
+const LAYER_EXIT_MS = 680;
+function showDepartingLayer(entry, health, change) {
+    if (!fightMotion()) {
+        departingLayers.delete(entry);
+        return;
+    }
+    const now = performance.now();
+    if (change) departingLayers.set(entry, {...change, at: now});
+    const departure = departingLayers.get(entry);
+    if (!departure || now - departure.at >= LAYER_EXIT_MS) {
+        departingLayers.delete(entry);
+        return;
+    }
+    const surface = node('i', 'fight-page-layer-exit');
+    surface.dataset.layerExit = departure.kind;
+    surface.setAttribute('aria-hidden', 'true');
+    surface.style.setProperty('--fight-layer-exit-width', departure.width);
+    surface.style.setProperty('--fight-layer-exit-duration', LAYER_EXIT_MS + 'ms');
+    surface.style.setProperty('--fight-layer-exit-delay', -(now - departure.at) + 'ms');
+    health.append(surface);
+}
+
+function fighterEntry(row, {selected, canChoose, inspect, showTarget = selected}, entry, trails) {
     entry.dataset.combatSubject = row.id;
     entry.dataset.down = String(row.done);
     entry.dataset.target = String(selected);
@@ -206,7 +230,7 @@ function fighterEntry(row, {selected, canChoose, inspect}, entry, trails) {
         name.replaceChildren(b);
     }
     identity.append(name);
-    if (selected) identity.append(node('span', 'fight-page-target', 'Target'));
+    if (showTarget) identity.append(node('span', 'fight-page-target', 'Target'));
     const learned = row.detail?.types?.filter(type => type.source === 'learned') ?? [];
     if (row.protection) {
         const protection = node('span', 'fight-page-protection', postureWords(row).join(' · '));
@@ -225,13 +249,24 @@ function fighterEntry(row, {selected, canChoose, inspect}, entry, trails) {
     const bars = node('div', 'fight-page-bars');
     const known = row.detail?.numbers;
     const hp = Number.isFinite(known?.hp) && known.maxHp > 0 ? `${Math.ceil(known.hp)}/${Math.ceil(known.maxHp)} hp` : '';
-    const health = track('health', row.name + ' health', row.health, row.fraction, hp);
+    const layer = row.shell && (row.shell.intact ? 'Stone shell' : 'Exposed core');
+    const health = track('health', row.name + ' health', layer || row.health, row.shell?.fraction ?? row.fraction, layer || hp);
+    const peeled = entry.dataset.shellPhase === 'intact' && row.shell && !row.shell.intact;
+    if (layer) {
+        health.dataset.shell = row.shell.intact ? 'intact' : 'exposed';
+        showDepartingLayer(entry, health, peeled ? {kind: 'shell', width: '100%'} : null);
+        entry.dataset.shellPhase = health.dataset.shell;
+    }
     let trail = trails.get(row.id);
+    if (peeled) {
+        trail?.clear();
+        trail = null;
+    }
     if (!trail) {
-        trail = heroDamageTrail(row.fraction);
+        trail = heroDamageTrail(row.shell?.fraction ?? row.fraction);
         trails.set(row.id, trail);
     }
-    trail.update(health, row.fraction);
+    trail.update(health, row.shell?.fraction ?? row.fraction);
     bars.append(health, track('timing', row.name + ' timing', timing, row.ready));
     entry.replaceChildren(identity, observationLine(row), bars);
     return entry;
@@ -289,7 +324,7 @@ function crowdEntry(members, {targetId, inspect}, entry) {
     const identity = node('div', 'fight-page-identity');
     const title = node('h4', '', name);
     const picks = node('span', 'fight-page-crowd-members');
-    for (const member of members) {
+    for (const member of front.crowd.oneTarget ? [] : members) {
         const b = kitControl(node('button', 'fight-page-crowd-member', member.detail?.letter || String(member.crowd.rank + 1)), 'fight:target:' + member.id);
         b.type = 'button';
         b.dataset.fightInspect = member.id;
@@ -300,12 +335,38 @@ function crowdEntry(members, {targetId, inspect}, entry) {
         b.onclick = () => { b.focus({preventScroll: true}); inspect(member.id); };
         picks.append(b);
     }
-    identity.append(title, picks);
-    if (members.some(m => m.id === targetId)) identity.append(node('span', 'fight-page-target', 'Target'));
+    identity.append(title);
+    if (picks.childElementCount) identity.append(picks);
+    const frontConditions = [...postureWords(front), ...(front.conditions || [])].join(' · ');
+    if (frontConditions) {
+        const condition = node('span', 'fight-page-conditions', frontConditions);
+        condition.title = front.name + ': ' + frontConditions;
+        identity.append(condition);
+    }
     const bars = node('div', 'fight-page-bars');
     const health = track('health', name + ' health', 'Front ' + String(front.health).toLowerCase(), front.fraction ?? 1);
     health.dataset.layers = String(members.length);
     if (members.length > 1) health.dataset.behind = '';
+    if (front.crowd.oneTarget) {
+        const oldFront = entry.dataset.front;
+        const replaced = oldFront && oldFront !== front.id;
+        const retreating = members.some(member => member.id === oldFront);
+        showDepartingLayer(entry, health, replaced ? {
+            kind: retreating ? 'retreat' : 'fall',
+            width: entry.dataset.frontFill,
+        } : null);
+        entry.dataset.front = front.id;
+        entry.dataset.frontFill = health.style.getPropertyValue('--fight-fill');
+        health.style.setProperty('--fight-back-fill', Math.round((members[1]?.fraction ?? 0) * 100) + '%');
+        for (const [depth, member] of members.slice(1).entries()) {
+            const edge = node('i', 'fight-page-layer-edge');
+            edge.setAttribute('aria-hidden', 'true');
+            edge.style.setProperty('--fight-depth', depth);
+            edge.style.setProperty('--fight-depth-fill', Math.round((member.fraction ?? 1) * 100) + '%');
+            health.append(edge);
+        }
+        health.dataset.packLayers = '';
+    }
     const chip = node('b', 'fight-page-layer-count', '×' + members.length);
     chip.title = members.length + ' standing, front first: ' + members.map(m => m.name + ' ' + m.health).join(' · ');
     health.prepend(chip);
@@ -349,7 +410,7 @@ function renderRoster(host, opponents, {targetId, inspect, split, trails}) {
             const prior = priorFold.get(row.id);
             entries.push(foldEntry(members, inspect, prior && !entries.includes(prior) ? prior : node('article', 'fight-page-fighter')));
         } else if (row.posture === 'Dead' && opponents.length > 1) dead.push(row);
-        else entries.push(fighterEntry(row, {selected: targetId === row.id, canChoose, inspect},
+        else entries.push(fighterEntry(row, {selected: targetId === row.id, showTarget: targetId === row.id && !row.shell, canChoose, inspect},
             existing.get(row.id) ?? node('article', 'fight-page-fighter'), trails));
     }
     if (dead.length) {
@@ -849,21 +910,25 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const inspect = id => { inspectedOpponent = id; cardKey = ''; render(); };
         renderRoster(fighterRoster, opponents, {targetId, split, trails, inspect});
         fighterRoster.scrollTop = rosterScroll;
-        if (crowds.length) {
+        if (crowds.some(crowd => !crowd.oneTarget)) {
             fighterRoster.after(targetSlot);
-            const chosen = opponents.find(row => row.id === targetId);
-            const entry = chosen ? fighterEntry(chosen, {selected: true, canChoose: false, inspect}, targetSlot.firstElementChild?.dataset.combatSubject === targetId ? targetSlot.firstElementChild : node('article', 'fight-page-fighter'), trails) : null;
-            if (entry && targetCrowd && targetCrowd.order[0] !== targetId) {
+            const behind = !!targetCrowd && !targetCrowd.oneTarget && targetCrowd.order[0] !== targetId;
+            const chosen = behind ? opponents.find(row => row.id === targetId) : null;
+            const entry = chosen ? fighterEntry(chosen, {selected: true, canChoose: false, inspect, showTarget: false}, targetSlot.firstElementChild?.dataset.combatSubject === targetId ? targetSlot.firstElementChild : node('article', 'fight-page-fighter'), trails) : null;
+            if (entry) {
                 const front = opponents.find(row => row.id === targetCrowd.order[0]);
                 const reach = node('span', 'fight-page-reach', 'Behind the front');
                 reach.title = 'Blows land on ' + (front?.name ?? 'the front') + ' until you single this one out.';
                 entry.querySelector('.fight-page-identity').append(reach);
             }
             targetSlot.replaceChildren(...(entry ? [entry] : []));
+            targetSlot.toggleAttribute('data-empty', !entry);
         } else targetSlot?.remove();
         const playerApproach = renderPlayer(playerPanel, view.fight, t, party);
         const target = opponents.find(row => row.id === targetId);
-        const targetTrack = (crowds.length ? targetSlot : fighterRoster).querySelector('[data-target="true"] [data-track="health"]');
+        const selectedTrack = '[data-target="true"] [data-track="health"]';
+        const slotTrack = targetSlot?.isConnected ? targetSlot.querySelector(selectedTrack) : null;
+        const targetTrack = slotTrack ?? fighterRoster.querySelector(selectedTrack);
         const byOption = new Map(options.map(option => [option.id, option]));
         for (const button of card.querySelectorAll('button[data-fight-option]')) {
             const option = byOption.get(button.dataset.fightOption);
@@ -1023,8 +1088,13 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             const openedRoster = fighterRoster;
             requestAnimationFrame(() => {
                 if (openedRoster.isConnected && fighterRoster === openedRoster) sizeRoster(openedRoster, openedRoster.parentElement, ...rosterRows(opponents, crowds));
-                // The slot keeps the height it opened with, so a pick with more conditions never moves the moves (MT1).
-                if (targetSlot.isConnected && !targetSlot.style.height) targetSlot.style.height = targetSlot.offsetHeight + 'px';
+                // Reserve a row at opening so changing the inspected member leaves the move controls in place.
+                if (targetSlot.isConnected && !targetSlot.style.height) {
+                    const sample = !targetSlot.firstElementChild && opponents.find(row => row.id === targetId);
+                    if (sample) targetSlot.append(fighterEntry(sample, {selected: true, canChoose: false, inspect: null}, node('article', 'fight-page-fighter'), new Map()));
+                    targetSlot.style.height = targetSlot.offsetHeight + 'px';
+                    if (sample) targetSlot.lastElementChild.remove();
+                }
             });
             section.parentElement.scrollTop = 0;
             notice.focus({preventScroll: true});

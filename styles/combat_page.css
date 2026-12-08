@@ -515,6 +515,8 @@
 .patrol-aftermath dt, .patrol-aftermath strong { color: var(--ui-accent); }
 .patrol-aftermath dd { margin: 0; }
 
+.fight-page-target-slot[data-empty] { border-color: transparent; }
+.fight-page-target-slot .fight-page-identity { column-gap: var(--ui-space-2); }
 .fight-page-controls {
     display: flex;
     flex-wrap: wrap;
@@ -533,3 +535,94 @@
 .fight-page-controls .fight-situation-aims strong { color: var(--ui-muted); padding-inline-end: var(--ui-space-1); }
 .fight-page-pace { margin-inline-start: auto; }
 .fight-page-controls button { min-height: var(--ui-control-sm); }
+
+/* The active surface covers the layers below it. Their exposed edges read as depth without adding another target. */
+.fight-page-track[data-pack-layers] {
+    margin-block-end: .65em;
+}
+.fight-page-roster .fight-page-track[data-pack-layers][data-behind] {
+    background: linear-gradient(90deg, var(--ui-swatch-055) var(--fight-fill),
+        color-mix(in srgb, var(--ui-swatch-055) 44%, var(--fight-field-slate)) var(--fight-fill),
+        color-mix(in srgb, var(--ui-swatch-055) 44%, var(--fight-field-slate)) max(var(--fight-fill), var(--fight-back-fill)),
+        var(--ui-meter-track-bg) max(var(--fight-fill), var(--fight-back-fill)));
+}
+.fight-page-layer-edge {
+    position: absolute;
+    inset-inline-start: calc(var(--fight-depth) * var(--ui-space-1));
+    inset-block-end: calc((var(--fight-depth) + 1) * -.15em);
+    inline-size: calc(var(--fight-depth-fill) - var(--fight-depth) * var(--ui-space-1));
+    block-size: .13em;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--ui-swatch-055) 48%, var(--fight-field-slate));
+}
+.fight-page-track[data-shell] {
+    --fight-track-ink: var(--theme-warning, var(--ui-meter-warn));
+    color: var(--ui-text);
+}
+.fight-page-track[data-shell] > span {
+    padding-inline: var(--ui-space-1);
+    background: var(--fight-field-slate);
+}
+.fight-page-track[data-shell="intact"] {
+    background: repeating-linear-gradient(115deg, transparent 0 .45em, color-mix(in srgb, var(--fight-field-slate) 42%, transparent) .45em .55em),
+        linear-gradient(90deg, color-mix(in srgb, var(--ui-text) 46%, var(--fight-field-slate)) var(--fight-fill), var(--ui-meter-track-bg) var(--fight-fill));
+    box-shadow: inset 0 -.18em var(--fight-track-ink);
+}
+.fight-page-track[data-shell="exposed"] {
+    background: linear-gradient(110deg, var(--ui-swatch-004), var(--ui-swatch-003) 38%, var(--ui-swatch-001) 65%, var(--ui-swatch-071)),
+        var(--ui-meter-track-bg);
+    background-repeat: no-repeat;
+    background-size: var(--fight-fill) 100%, 100% 100%;
+}
+.fight-page-layer-exit {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: max(12%, var(--fight-layer-exit-width));
+    block-size: 100%;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: left center;
+    animation-duration: var(--fight-layer-exit-duration);
+    animation-delay: var(--fight-layer-exit-delay);
+    animation-timing-function: var(--ui-motion-ease);
+    animation-fill-mode: both;
+}
+.fight-page-layer-exit:is([data-layer-exit="fall"], [data-layer-exit="retreat"]) {
+    background: color-mix(in srgb, var(--ui-swatch-055) 75%, var(--ui-text));
+}
+.fight-page-layer-exit[data-layer-exit="fall"] { animation-name: fight-layer-fall; }
+.fight-page-layer-exit[data-layer-exit="retreat"] { animation-name: fight-layer-retreat; }
+.fight-page-layer-exit[data-layer-exit="shell"]::before,
+.fight-page-layer-exit[data-layer-exit="shell"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--ui-text) 52%, var(--fight-field-slate)) 0 .45em, var(--fight-field-slate) .45em .55em);
+    animation: var(--fight-layer-exit-duration) var(--ui-motion-ease) var(--fight-layer-exit-delay) both;
+}
+.fight-page-layer-exit[data-layer-exit="shell"]::before {
+    clip-path: polygon(0 0, 54% 0, 48% 35%, 52% 58%, 46% 100%, 0 100%);
+    animation-name: fight-shell-left;
+}
+.fight-page-layer-exit[data-layer-exit="shell"]::after {
+    clip-path: polygon(55% 0, 100% 0, 100% 100%, 47% 100%, 53% 58%, 49% 35%);
+    animation-name: fight-shell-right;
+}
+@keyframes fight-layer-fall {
+    0%, 18% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(.8em) scaleX(.22) scaleY(.12); }
+}
+@keyframes fight-layer-retreat {
+    0%, 14% { opacity: 1; transform: none; }
+    72% { opacity: .85; transform: translate(.6em, .95em) scaleY(.17); }
+    100% { opacity: 0; transform: translate(.6em, .95em) scaleY(.17); }
+}
+@keyframes fight-shell-left {
+    0%, 19% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translate(-6%, .45em) rotate(-1deg); }
+}
+@keyframes fight-shell-right {
+    0%, 19% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translate(6%, .45em) rotate(1deg); }
+}

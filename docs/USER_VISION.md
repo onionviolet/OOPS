@@ -133,6 +133,20 @@ How to use and update it:
 - **In the lead's seat the whole interface takes the lead's perspective**; out-of-world controls are hidden there ([2026-10-28](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **Mockups show the current populated shell** and stay current ([2026-10-26](gm/USER_VISION_LOG_2026-10.md#mockup-fidelity-and-freshness-correction-2026-10-26), [2026-10-16](gm/USER_VISION_LOG_2026-10.md#reusable-mockup-system-2026-10-16)).
 
+### Health bars that reveal the fight, 2026-12-07
+
+> For F2 is there a way so no need to signle a specific one? so that it is simply stacked bars and we can see the layer behind it as we take out the first most layer?
+>
+> This would eventially allow for us to Use the HP bar as a ui element to tell a story too,&#x20;
+>
+> like a particular singular enemy having different layers and maybe even types of bars, or some other enemy whith their HP extending way past their bars, breaking past convensions and more and being more narrative? other cool ideas like that and more?
+
+> Yes, build both the one-target wolf pack and the shell-over-core enemy, and show me how the layers peel away in the current build.
+>
+> We can just implement the ideas for now and then consider it long term, save into uservision quoting me exactly?
+
+Scope of the decision: build the wolf pack and one shell-over-core enemy now. Overflowing bars and other narrative uses are ideas for later consideration.
+
 ## Words and prose
 
 - **Interface wording gets its own pass** under the UI priority: buttons, tooltips, refusals, empty states, Reports, logs; YAIR and Proto23 are reference voices ([2026-11-03](gm/USER_VISION_LOG_2026-11.md#ui-copy-pass-inventory-first-2026-11-03)).

@@ -11,12 +11,12 @@ import {beginTempoFight, commitTempoMove, tempoView, offered, policyMove, crowdR
 const stats = {attack_points: 45, agility: 5, intuition: 5, defense: 1, attack_count: 1, crit_rate: 0, crit_multiplier: 1.5, stamina_efficiency: 1};
 const profile = {stats, attackPower: 8, shield: 0, shieldSkill: 0, emptyStaminaMultiplier: .5};
 const reload = state => loadExpansionState(JSON.parse(JSON.stringify(state)), registry);
-function crowdFight({count = 5, seed = 7, crowd = true} = {}) {
+function crowdFight({count = 5, seed = 7, crowd = true, id = 'crowd-fx', shell} = {}) {
     const p = joinField(createFieldFixture()); p.state.simulation.seed = seed;
     const context = fieldContext(p, 'Village', {vitals: {player: {health: 200, max_health: 200, stamina: 60, max_stamina: 60}}});
     const wolves = Array.from({length: count}, (_, i) => ({id: `w${i + 1}`, name: 'Wolf', side: 'b', speed: 40, hp: 30, maxHp: 30, stamina: 30, tags: ['beast'],
-        profile: {...profile, attackPower: .5}, moves: ['jab'], perception: 6, stealth: 6}));
-    const begun = beginTempoFight(p.state, registry, context, {id: 'crowd-fx', title: 'Wolf tide', conditions: {}, stakes: {preset: 'hunt', lethal: true}, terms: {beast: 'finish'},
+        profile: {...profile, attackPower: .5}, moves: ['jab'], perception: 6, stealth: 6, ...(shell ? {shell} : {})}));
+    const begun = beginTempoFight(p.state, registry, context, {id, title: 'Wolf tide', conditions: {}, stakes: {preset: 'hunt', lethal: true}, terms: {beast: 'finish'},
         fighters: [{id: 'player', name: 'You', side: 'a', speed: 200, hp: 200, maxHp: 200, stamina: 60, maxStamina: 60, profile, perception: 6, stealth: 6}, ...wolves],
         ...(crowd ? {crowds: [{id: 'tide', name: 'The wolf pack', members: wolves.map(w => w.id)}]} : {})});
     return {begun, context};
@@ -24,6 +24,28 @@ function crowdFight({count = 5, seed = 7, crowd = true} = {}) {
 const battle = plan => plan.state.simulation.sessions.player.nativeBattle;
 const hurt = b => Object.keys(b.fighters).filter(id => id !== 'player' && b.fighters[id].hp < b.fighters[id].maxHp);
 const move = (plan, context, command) => commitTempoMove(plan.state, registry, {...context, vitals: plan.vitals}, command);
+
+test('an older wolf-pack save becomes one target, with Sweep still offered', async () => {
+    await import('../src/tempo_lead_fights.js');
+    const {begun, context} = crowdFight({id: 'ri-wolf-pack'});
+    begun.state = reload(begun.state);
+    const b = battle(begun);
+    assert.equal(tempoView(b).crowds[0].oneTarget, true);
+    assert.ok(offered(b, 'player').includes('sweep'));
+    assert.ok(!offered(b, 'player').includes('single_out'));
+    assert.throws(() => move(begun, context, {moveId: 'single_out', targetId: 'w4'}));
+});
+
+test('a shell stops the breaking blow, reveals a faster core, and stays gone after reload', () => {
+    const {begun, context} = crowdFight({count: 1, crowd: false, shell: {coreHp: 29, coreSpeed: 135}});
+    assert.deepEqual(tempoView(battle(begun)).roster.find(row => row.id === 'w1').shell, {intact: true, fraction: 1});
+    const after = move(begun, context, {moveId: 'swing'});
+    const restored = reload(after.state).simulation.sessions.player.nativeBattle;
+    assert.equal(restored.fighters.w1.hp, 29);
+    assert.equal(restored.fighters.w1.speed, 135);
+    assert.deepEqual(tempoView(restored).roster.find(row => row.id === 'w1').shell, {intact: false, fraction: 1});
+    assert.equal(restored.log.filter(line => line.includes('sheds its stone shell')).length, 1);
+});
 
 test('a blow aimed at a member behind the front lands on the front', () => {
     const {begun, context} = crowdFight();

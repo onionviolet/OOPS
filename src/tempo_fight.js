@@ -107,6 +107,7 @@ const presentation = new WeakMap();
 const present = (b, event) => presentation.get(b)?.push(event);
 const mark = (b, subject, kind, damaged = false) => present(b, {subject, kind, damaged});
 const staminaForStrike = f => Math.min(f.stamina, 1 / (f.profile.stats.stamina_efficiency || 1));
+const canSingleOut = b => !tempoOpeners().some(opener => opener.crowdTargeting === 'pack' && opener.owns?.(b.id));
 const shownAmount = n => Number(n.toFixed(2));
 const movePrice = (f, row) => Object.entries(row.spends || {}).map(([key, n]) =>
     `${n} of ${shownAmount(f.means?.[key] ?? 0)} ${f.meansLabels?.[key] ?? key.replace(/_/g, ' ')}`).join(', ');
@@ -156,7 +157,7 @@ export function offered(b, actorId) {
     const facing = crowdsStanding(b).filter(cid => sideOf(b, b.crowds[cid].order[0]) !== sideOf(b, actorId));
     if(actorId === 'player' && facing.length) {
         choices.add('sweep');
-        if(facing.some(cid => crowdRanks(b, cid).length > 1)) choices.add('single_out');
+        if(canSingleOut(b) && facing.some(cid => crowdRanks(b, cid).length > 1)) choices.add('single_out');
     }
     if(fallBackDue(b, actorId)) choices.add('fall_back');
     return [...choices];
@@ -580,6 +581,7 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         if(foe.status === 'down') say(b, endLine(foeId, foe));
         }
     } else if(move.kind === 'single_out') {
+        check(canSingleOut(b), 'The pack moves as one.');
         // TF4: pull the one you picked to the front of its crowd, so the next blow can reach it. The rest may press in (keyed draw).
         const pick = command.targetId, cid = pick && crowdOf(b, pick);
         check(cid && b.fighters[pick].status === 'active' && sideOf(b, pick) !== sideOf(b, id), 'Pick one of the crowd to single out.');
@@ -936,7 +938,7 @@ function rosterFor(b, readyOf) {
                 ? {intact: true, fraction: (f.hp - f.shell.coreHp) / (f.maxHp - f.shell.coreHp)}
                 : {intact: false, fraction: f.hp / f.shell.coreHp}} : {}),
             // A crowd draws as one layered bar (TF3, LB1), so its members do not also fold as a pack.
-            ...(crowdOf(b, id) ? {crowd: {id: crowdOf(b, id), name: b.crowds[crowdOf(b, id)].name, rank: crowdRanks(b, crowdOf(b, id)).indexOf(id)}} :
+            ...(crowdOf(b, id) ? {crowd: {id: crowdOf(b, id), name: b.crowds[crowdOf(b, id)].name, rank: crowdRanks(b, crowdOf(b, id)).indexOf(id), oneTarget: !canSingleOut(b)}} :
                 f.side === 'b' && f.tags?.includes('beast') && !f.tags.some(tag => ['elite', 'named', 'large'].includes(tag)) ? {packKind: f.name} : {}),
             ...(f.side === 'a' ? {hp: f.hp, maxHp: f.maxHp} : {})};
     });
@@ -1000,7 +1002,7 @@ export function tempoView(b) {
             weather: b.conditions.weather, visibility: b.conditions.visibility}, holdRisk: holdRisk(b),
         roster: rosterFor(b, readyOf),
         // Standing crowds, front first (TF3, TF4): the card draws one layered bar per crowd and Single out picks from `order`.
-        crowds: crowdsStanding(b).map(cid => ({id: cid, name: b.crowds[cid].name, order: crowdRanks(b, cid)})),
+        crowds: crowdsStanding(b).map(cid => ({id: cid, name: b.crowds[cid].name, order: crowdRanks(b, cid), ...(!canSingleOut(b) ? {oneTarget: true} : {})})),
         aims: mine ? SLOT_IDS.map(id => ({id, label: SLOTS[id].label === 'body' ? 'Body' : SLOTS[id].label[0].toUpperCase() + SLOTS[id].label.slice(1), text: SLOTS[id].why})) : [],
         hurt: Object.entries(me.parts || {}).map(([id, rung]) => ({id, label: partLabel(id), rung, shift: oddsOf({parts: {[id]: rung}}).shift})),
         orders: mine && me.moves.includes('order') ? active(b, 'a').filter(id => b.fighters[id].ally).flatMap(id => ALLY_ORDER_IDS.map(o => ({allyId: id, orderId: o, label: `${b.fighters[id].name}: ${ALLY_ORDERS[o].label}`,
