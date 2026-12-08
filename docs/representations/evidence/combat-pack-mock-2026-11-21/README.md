@@ -1,5 +1,9 @@
 # Combat pack mock: fold versus stack (MW9, 2026-11-21)
 
+The fold branch tip is archived. The stack branch is available for comparison.
+See the [December 7 reconciliation](../../../audits/CLAUDE_FOLLOWUP_2026-11-23.md#december-7-combat-reconciliation)
+for the current disposition and recovery refs.
+
 Weibao: "Yes, mock in game". Question: how does a pack of identical foes fit on the fight card without scrolling? The options are ST2 (fold the untouched) and MS1 (one stacked bar), from the [walkthrough note](../../../gm/dispatch/play-surface-2026-11-14/PROTAGONIST_WALKTHROUGH_UI_ELEMENTS_2026-11-20.md#avoiding-scroll-fold-the-pack-st1-to-st9-2026-11-21-b-decided-send-it-for-ui-stuff). Fidelity: native. These are real builds of the game, not drawn pages.
 
 ## Branches (local, worktree `~/code/yarpg-mock-combat-pack`)

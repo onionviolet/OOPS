@@ -1,5 +1,10 @@
 # Crowds and bringing a target to the front (TF2 to TF5, 2026-11-21)
 
+The authored patches and this receipt reached master. Both original branch
+tips are archived. See the
+[December 7 reconciliation](../../../audits/CLAUDE_FOLLOWUP_2026-11-23.md#december-7-combat-reconciliation)
+for the landed commits and recovery refs.
+
 Weibao: "implement entirely" (TF6 in the [walkthrough note](../../../gm/dispatch/play-surface-2026-11-14/PROTAGONIST_WALKTHROUGH_UI_ELEMENTS_2026-11-20.md)), then "we dont need the fresh descriptors". Branch `feat/crowd-front-2026-11-21-r2` in worktree `~/code/yarpg-crowd-front`. The base commit `b31816241` is a snapshot of the primary checkout's uncommitted work after the combat feel polish (resume-2); don't merge it. Take the commits on top. The first branch, `feat/crowd-front-2026-11-21`, stood on an older snapshot and is superseded.
 
 | Commit | What |
