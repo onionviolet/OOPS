@@ -80,14 +80,36 @@ How to use and update it:
 ## Book worlds and the lead's life
 
 - **"Be the lead" is the main line** for every world implemented from the readings (AD44). Build every capability and panel the protagonist's lived life needs; choose later what other seats get ([2026-10-28](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
-- **Protagonist lives are developer routes**, not the default player start: Klein's full journey first, Harry's from the book's opening as the second lead-life world ([2026-11-01](gm/USER_VISION_LOG_2026-11.md#returning-to-an-old-life-with-new-capabilities-2026-11-01), [2026-11-03](gm/USER_VISION_LOG_2026-11.md#harry-potter-protagonist-playthrough-starts-2026-11-03), [2026-11-03](gm/USER_VISION_LOG_2026-11.md#protagonist-playthroughs-as-the-developer-build-through-2026-11-03)).
+- **Protagonist lives are developer routes** that build what ordinary lives then use freely; a lead slice reports both the chapters and content it covered and what an ordinary local in that world can now do ([why, 2026-12-08](#why-the-protagonist-walkthroughs-exist-2026-12-08)). They are not the default player start: Klein's full journey first, Harry's from the book's opening as the second lead-life world ([2026-11-01](gm/USER_VISION_LOG_2026-11.md#returning-to-an-old-life-with-new-capabilities-2026-11-01), [2026-11-03](gm/USER_VISION_LOG_2026-11.md#harry-potter-protagonist-playthrough-starts-2026-11-03), [2026-11-03](gm/USER_VISION_LOG_2026-11.md#protagonist-playthroughs-as-the-developer-build-through-2026-11-03)).
 - **Mechanisms first**, so the protagonist's life plays as their own life, with book events landing on it ([2026-11-02](gm/USER_VISION_LOG_2026-11.md#clarification-mechanisms-first-so-the-protagonist-lives-their-own-life-2026-11-02), [2026-10-29](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **Design top down from the full known trajectory**; later mechanisms inform early contracts, and unread gaps are qualified, not invented ([2026-10-31](gm/USER_VISION_LOG_2026-10.md#lead-world-engines-designed-top-down-across-the-known-book-trajectory-2026-10-31), [2026-11-01](gm/USER_VISION_LOG_2026-11.md#top-down-book-life-workflow-clarification-2026-11-01)).
-- **The canon run runs the canon way** unless external factors intervene; options the book did not take are shown locked. Holding canon is the default for the lead's seat and the lead as NPC, not for every run ([2026-10-28](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28), [2026-10-29](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
+- **The canon run runs the canon way** unless external factors intervene. Since 2026-12-08 the lead seat is open: canon stays the default course, and off-book options show as open rather than locked, built after ordinary lives get the same freedom ([2026-12-08](#why-the-protagonist-walkthroughs-exist-2026-12-08)). Holding canon is the default for the lead's seat and the lead as NPC, not for every run ([2026-10-28](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28), [2026-10-29](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **Fidelity means every event and feature happens**; exact hours are not required ([2026-10-29](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **People besides the protagonist "don't quite need full lives"** ([2026-10-28](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **No compulsory main quest**, but a world can offer a main goal the player chooses to pursue ([2026-10-15](gm/USER_VISION_LOG_2026-10.md#proto23-shell-variant-over-yair-systems-2026-10-15), [2026-10-29](gm/USER_VISION_LOG_2026-10.md#cast-lives-build-everything-the-leads-life-needs-choose-later-for-other-seats-2026-10-28)).
 - **Every character gets digitized** (stats, abilities, everything), deep by tier (WA50) ([2026-10-30](gm/USER_VISION_LOG_2026-10.md#whole-book-seams-gap-register-and-character-records-2026-10-30)).
+
+### Why the protagonist walkthroughs exist, 2026-12-08
+
+<a id="why-the-protagonist-walkthroughs-exist-2026-12-08"></a>
+
+> For OOP I notice it is very word dense and not gamepaly freedom dense, but it is understandable for a protaginst walkthrough but then maybe we are losing sight of the main reaon we did those?
+
+His earlier words, which the main reason rests on:
+
+> so its as if the main character themselves can reproduce their own actions through the interface of our game? (2026-10-28)
+>
+> since the protag life playthrough is for the sake of implementing all the features and stuff? (2026-10-29)
+>
+> The world playtrhough plans is primarily dev build through to flesh out the world and cover all the gaps, since everythign the protaginsts has to be in contact with will be implmented for the normal and alternative playtrhoughs? (2026-11-03)
+
+Asked to confirm the main reason, he asked "chapter count/content?", then chose to keep both: chapters and content reached show how much of the lead's world the dev pass built, and what an ordinary local can now do shows whether it served its purpose. A lead slice reports both.
+
+On the lead seat he answered "Open? BUt then also decide what woujlc be more optimal?" and accepted the recommended order: the lead seat opens with canon as the default course, off-book options show as open rather than locked, and it is built after ordinary lives get the same freedom, first tested at one Klein beat.
+
+On whether play density should now lead over "Foundations first" and "No, engine first": "Gotta have roadmap and progress on both?" Both tracks get roadmap lines and progress.
+
+Hard baselines for ordinary lives: "None yet". They stay proposals and are measured only. Drift findings, missed vision and the measured baselines: [vision alignment proposal](audits/VISION_ALIGNMENT_2026-12-08.md).
 
 ## Time and progression
 
