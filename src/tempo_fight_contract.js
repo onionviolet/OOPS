@@ -52,6 +52,8 @@ const active = (b, side) => Object.keys(b.fighters).filter(id => b.fighters[id].
 export function validateTempoBattle(b, session, state) {
     check(b?.schema === TEMPO_SCHEMA && session && typeof session.definitionId === 'string' && typeof b.id === 'string' && b.id, 'Invalid tempo fight binding.');
     check(natural(b.seed) && b.seed > 0 && b.seed <= 0xffffffff && natural(b.actions) && natural(b.now) && natural(b.seconds) && natural(b.held) && natural(b.floor), 'Invalid saved tempo fight.');
+    const recovery = b.conditions?.heavySwingRecovery;
+    check(recovery === undefined || natural(recovery), 'Invalid heavy swing recovery.');
     check(b.worst === undefined || (b.worst && typeof b.worst === 'object' && Object.values(b.worst).every(w => typeof w.holder === 'string' && typeof w.subject === 'string' && Number.isSafeInteger(w.severity) && w.severity >= 0 && w.severity <= 4 && Number.isFinite(w.amount) && w.amount >= 0 && typeof w.place === 'string')), 'Invalid tempo witness record.');
     check(b.hits === undefined || (Array.isArray(b.hits) && b.hits.length <= TEMPO_LOG_LINES && b.hits.every(h => typeof h.actor === 'string' && typeof h.target === 'string' && typeof h.slot === 'string' && Number.isFinite(h.dmg) && Number.isFinite(h.stopped) && Number.isFinite(h.multiplier ?? 1) && (h.split === undefined || (h.split && typeof h.split === 'object')) && (h.injury === undefined || typeof h.injury === 'string'))), 'Invalid tempo hit record.');
     check(validateExit(b.exit), 'Invalid tempo exit record.');

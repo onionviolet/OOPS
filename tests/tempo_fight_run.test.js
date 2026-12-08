@@ -4,9 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/native_battle.js';
+import {loadExpansionState} from '../src/expansion_engine.js';
 import {expeditionRegistry as registry} from '../src/expedition_content.js';
 import {createFieldFixture, joinField, fieldContext} from '../scripts/field_fixtures.mjs';
-import {beginTempoFight} from '../src/tempo_fight.js';
+import {beginTempoFight, tempoView} from '../src/tempo_fight.js';
 import {configureTempoFight} from '../src/tempo_fight_domain.js';
 import {domainRegistry} from '../src/domain_registry.js';
 import {RUN_LABEL, RUN_TEXT} from '../src/ui/tempo_interaction.js';
@@ -15,12 +16,12 @@ const stats = {attack_points: 45, agility: 5, intuition: 5, defense: 1, attack_c
 const profile = {stats, attackPower: 8, shield: 0, shieldSkill: 0, emptyStaminaMultiplier: .5};
 
 // A host over a real fixture fight: the ports hold the state the way the game does, and commit swaps it.
-function host({foeHp = 20, seed = 7, player = {}, facts = {}, stakes = null, foe = {}, terms = null} = {}) {
+function host({foeHp = 20, seed = 7, player = {}, facts = {}, stakes = null, foe = {}, terms = null, conditions} = {}) {
     const p = joinField(createFieldFixture());
     Object.assign(p.state.actors.player.facts, facts);
     p.state.simulation.seed = seed;
     const context = fieldContext(p, 'Village', {vitals: {player: {health: 30, max_health: 30, stamina: 30, max_stamina: 30}}});
-    let state = beginTempoFight(p.state, registry, context, {id: 'fx-run', title: 'Yard bout', floor: 1, ...(stakes ? {stakes} : {}), ...(terms ? {terms} : {}), fighters: [
+    let state = beginTempoFight(p.state, registry, context, {id: 'fx-run', title: 'Yard bout', floor: 1, conditions, ...(stakes ? {stakes} : {}), ...(terms ? {terms} : {}), fighters: [
         {id: 'player', name: 'You', side: 'a', speed: 100, hp: 30, maxHp: 30, stamina: 30, maxStamina: 30, profile, perception: 20, stealth: 20, ...player},
         {id: 'foe1', name: 'A yard bully', side: 'b', speed: 60, hp: foeHp, maxHp: foeHp, stamina: 30, maxStamina: 30, profile: {...profile, attackPower: 2}, perception: 20, stealth: 20, ...foe}]}).state;
     let commits = 0, atCommit = null; // the view as a redraw inside the commit would read it
@@ -206,4 +207,24 @@ test('Fight on stops on the turn that breaks a shell and leaves the exposed core
     h.move({moveId: 'guard'});
     assert.equal(h.commits(), 2, 'the player chooses the next move');
     assert.doesNotMatch(h.run(), /shed its shell/, 'an already exposed core does not trigger the pause again');
+});
+
+
+test('poor footing quotes and charges two extra recovery beats for Heavy Swing in the opted-in fight', () => {
+    for (const [conditions, expected] of [[{}, 6], [{footing: 'bad'}, 6],
+        [{footing: 'firm', heavySwingRecovery: 2}, 6], [{footing: 'bad', heavySwingRecovery: 2}, 8]]) {
+        const h = host({foeHp: 100, conditions, foe: {moves: ['jab']}});
+        const battle = state => state.simulation.sessions.player.nativeBattle;
+        const before = battle(h.state());
+        const saved = loadExpansionState(JSON.parse(JSON.stringify(h.state())), registry);
+        const moves = tempoView(battle(saved)).moves;
+        const swing = moves.find(move => move.id === 'swing');
+        assert.equal(swing.cost, expected);
+        assert.equal(swing.footingRecovery, expected === 8 ? 2 : undefined);
+        assert.equal(moves.find(move => move.id === 'jab').cost, 3);
+        assert.equal(moves.find(move => move.id === 'guard').cost, 2);
+        assert.equal(h.commits(), 0, 'reading the quote does not take a move');
+        h.move({moveId: 'swing'});
+        assert.equal(battle(h.state()).fighters.player.ready - before.fighters.player.ready, expected);
+    }
 });

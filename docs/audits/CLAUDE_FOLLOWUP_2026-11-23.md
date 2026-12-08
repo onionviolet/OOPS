@@ -125,3 +125,22 @@ A separate pass confirmed the wolf-at-the-wall patrol still displayed its
 banner. Native file export/import retained the hunt receipt. The 62
 focused tests passed. The clip and receipts are in
 `.local/hunt-reports/clips/`. The prototype and layout changes are local.
+
+## Heavy Swing recovery on poor footing
+
+The Reports-only wolf hunt and compact aim layout landed in `d39a8335b`.
+O3 opts the ordinary wolf hunt into two extra recovery beats for Heavy
+Swing on poor footing. The timing quote comes from the same cost function
+that advances the fighter's ready time. The player sees the total and the
+footing adjustment on the move row before choosing. Quick Strike and
+Brace retain their usual costs. Other encounters and older open-fight
+saves omit the optional condition.
+
+On rebuilt bundle
+`ea974efba03c411d17402dc6319a19dad58326ef2b8f91828c704f3cf5c381c7`,
+the firm stone-guardian route quoted 6 beats. The ordinary wolf hunt
+quoted 8 beats with the +2 footing adjustment before the player pressed
+S. The committed move advanced the player's ready time by 8. Native
+reload and file export/import kept the adjustment and the ready time.
+All 63 focused tests passed. Clip and evidence are under
+`.local/footing-recovery/clips/`. Weibao accepted the clip on December 8.

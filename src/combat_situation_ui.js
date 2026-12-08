@@ -814,7 +814,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
                 attrs: {fightOption: `${m.id}:${m.targetId}`, fightFate: m.id === 'bind_fate' ? 'bind' : m.id}, blocked, onChoose: () => move({moveId: m.id, targetId: m.targetId})})),
             ...t.moves.map(m => ({id: m.id, label: m.label, effect: m.effect,
                 source: ['withdraw', 'yield', 'plead', 'escalate'].includes(m.id) ? 'terms' : m.kit ? 'powers' : 'body',
-                time: beats(m.cost), cost: m.quote ?? m.price, harm: m.harm, bands: m.bands, affects: m.text, detail: m.detail, attack: m.mixText, odds: m.odds, recovery: m.recovery,
+                time: m.footingRecovery ? `${beats(m.cost)} (+${m.footingRecovery} poor footing)` : beats(m.cost), cost: m.quote ?? m.price, harm: m.harm, bands: m.bands, affects: m.text, detail: m.detail, attack: m.mixText, odds: m.odds, recovery: m.recovery,
                 aim: (m.id === 'jab' || m.id === 'swing') ? t.aims.find(a => a.id === t.aim)?.label : null,
                 attrs: {fightOption: m.id, ...(m.id === RAT_STEP_MOVE && m.usable && !blocked ? {fightReady: ''} : {})}, blocked: blocked || (m.id === 'single_out' ? singleOutWhy : '') || (m.usable === false ? (m.why || 'Not possible now.').replace(/^Needs (.+); ([\d.]+) left\.$/, `${m.label} needs $1, you have $2.`) : ''), onChoose: () => move({moveId: m.id, ...((m.kit || ['jab', 'swing', 'shoot', 'sweep', 'single_out'].includes(m.id)) && inspectedOpponent === targetId ? {targetId} : {})})})),
             ...t.orders.map(o => ({id: `order:${o.orderId}:${o.allyId}`, label: o.label, source: 'body', effect: 'influence', time: beats(o.cost), affects: `${o.text} Heard ${o.odds}; not certain.`,

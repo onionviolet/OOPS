@@ -419,7 +419,7 @@ function mount() {
                     body.append(row);
                 }
                 for(const m of f.moves) {
-                    const row = node('div'), description = `${m.text}${m.why ? ' ' + m.why : ''}`;
+                    const row = node('div'), description = [m.text, m.recovery, m.why].filter(Boolean).join(' ');
                     row.append(button(`${m.label} · ${m.cost} time${m.odds ? ' · ' + m.odds : ''}`, m.id, description, !m.usable || !ports.writable(), () => act(move, {moveId: m.id, aim: m.id === 'jab' || m.id === 'swing' ? aim : null})), node('small', ' ' + description));
                     body.append(row);
                 }

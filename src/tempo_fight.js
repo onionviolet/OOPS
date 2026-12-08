@@ -123,7 +123,8 @@ const openingFor = (b, f) => {
     return b.fighters[id]?.status === 'active' ? id : null;
 };
 const scaled = (move, f) => Math.max(1, Math.round(move.cost * 100 / (f.speed * oddsOf(f).speed)));
-const moveCost = (f, id) => Math.max(1, scaled(moveRow(f, id), f) - recoveryBonus(f, id));
+const footingRecovery = (b, id) => id === 'swing' && b.conditions.footing === 'bad' ? b.conditions.heavySwingRecovery ?? 0 : 0;
+const moveCost = (b, f, id) => Math.max(1, scaled(moveRow(f, id), f) - recoveryBonus(f, id)) + footingRecovery(b, id);
 // A fighter's own kit rows (tempo_kit.js) sit beside the shared moves; `kind` is derived from what the row does, never from its label.
 // Moves the fight itself offers: the fate of a body you downed, and changing the stakes (a plea while it can kill, going for the kill while it cannot).
 export const STAKES_MOVE_IDS = ['plead', 'escalate', 'finish', 'spare', 'rob', 'bind_fate'];
@@ -482,7 +483,7 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
     const opening = openingFor(b, f);
     if(command.moveId === RAT_STEP_MOVE) check(opening, 'Wait for a blow to go wide.');
     if(f.ratStep) f.ratStep.opening = null;
-    let cost = moveCost(f, command.moveId);
+    let cost = moveCost(b, f, command.moveId);
     if(command.why) say(b, command.why);
     let harmed = false;
     const mishap = move.kind !== 'order' && draw(b, 'mishap', id) < mishapChance(b, f);
@@ -967,6 +968,7 @@ export function tempoView(b) {
     // How close each standing fighter is to acting (DU10): 1 for whoever acts next; the wait behind them is measured in that fighter's own
     // heavy swing (dial), so a foe who strikes right after you reads nearly full and one a whole swing or more away reads empty.
     const soonest = Math.min(...active(b).map(id => b.fighters[id].ready));
+    const swingRecovery = footingRecovery(b, 'swing');
     const readyOf = id => b.fighters[id].status !== 'active' ? null : Math.max(0, 1 - (b.fighters[id].ready - soonest) / scaled(TEMPO_MOVES.swing, b.fighters[id]));
     return {title: b.title, lines: [...b.log], presentation: presentation.get(b) ?? [], turn: b.actions, next, openedHere: newBattles.has(b), targetId: target(b, 'player'),
         ...(b.stakes ? {stakes: {...b.stakes}} : {}), ...(b.terms ? {terms: {...b.terms}} : {}), holdBack: !!me.holdBack,
@@ -979,12 +981,14 @@ export function tempoView(b) {
         fates: fates(b, 'player').map(id => ({id, name: b.fighters[id].name})),
         moves: mine ? [...me.moves.filter(id => id !== 'order'), ...offered(b, 'player').filter(id => TEMPO_MOVES[id].kind !== 'fate')].map(id => kitRow(id) ? {id, label: kitRow(id).label, text: kitRow(id).text, cost: scaled(kitRow(id), me), safe: kitRow(id).safe, kit: true,
             effect: moveEffect(kitRow(id)), usable: !kitWhy(me, kitRow(id)) && oddsOf(me).allowed, why: kitWhy(me, kitRow(id)) || (!oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you using ${kitRow(id).label}.` : ''), price: kitCostText(me, kitRow(id)), quote: movePrice(me, kitRow(id)), harm: harm(id), ...bands(id), detail: kitDetail(me, kitRow(id), b.stakes), odds: null} : ({id, label: TEMPO_MOVES[id].label, ...(TEMPO_MOVES[id].kind === 'strike' && mix ? {mix} : {}), text: id === RAT_STEP_MOVE && opening ? `${TEMPO_MOVES[id].text} Opening: ${b.fighters[opening].name}.` : TEMPO_MOVES[id].text,
-            cost: moveCost(me, id), harm: harm(id), ...bands(id), safe: TEMPO_MOVES[id].safe, effect: moveEffect(TEMPO_MOVES[id]),
+            cost: moveCost(b, me, id),
+            ...(id === 'swing' && swingRecovery ? {footingRecovery: swingRecovery, recovery: `Poor footing adds ${swingRecovery} recovery beat${swingRecovery === 1 ? '' : 's'}.`} : {}),
+            harm: harm(id), ...bands(id), safe: TEMPO_MOVES[id].safe, effect: moveEffect(TEMPO_MOVES[id]),
             ...(TEMPO_MOVES[id].kind === 'strike' ? {quote: staminaForStrike(me) ? `${shownAmount(staminaForStrike(me))} of ${shownAmount(me.stamina)} stamina` : ''} :
                 id === 'tend' ? {quote: `${TEMPO_MOVES.tend.stamina} of ${shownAmount(me.stamina)} stamina`} :
                 id === 'shoot' ? {quote: `1 of ${st.loaded} loaded rounds`} : {}),
             ...(id === 'tend' ? {price: `${TEMPO_MOVES.tend.stamina} stamina`} : id === 'shoot' ? {price: '1 loaded round'} : {}),
-            ...(recoveryBonus(me, id) && scaled(TEMPO_MOVES[id], me) > moveCost(me, id) ? {recovery: 'Rat-step mastery · 1 beat less to recover'} : {}),
+            ...(recoveryBonus(me, id) && scaled(TEMPO_MOVES[id], me) > moveCost(b, me, id) ? {recovery: 'Rat-step mastery · 1 beat less to recover'} : {}),
             usable: (id !== 'tend' || me.stamina >= TEMPO_MOVES.tend.stamina) && (TEMPO_MOVES[id].kind !== 'strike' || oddsOf(me).allowed) && !moveBlocker(id) && !(id === 'plead' && pleaWhy(b)),
             odds: id === 'withdraw' ? oddsWord(leaveChance(b, me, x => oddsOf(x).speed)) : id === 'yield' ? oddsWord(yieldChance(b, me)) : id === 'shoot' && foe0 ? oddsWord(st.vs[foe0].chance) : null,
             ...(id === 'shoot' || id === 'reload' ? {text: `${TEMPO_MOVES[id].text} ${st.loaded} of ${st.capacity} loaded, ${st.carried} carried (${stockKindLabel(st.kind)}).`} : {}),

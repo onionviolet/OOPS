@@ -88,6 +88,7 @@ registerTempoOpener({id: 'hp.corridor.draco', label: 'Answer Malfoy in the corri
 // --- Reverend Insanity: the wolf tide (Fang Yuan's lead life). WS2: killing is common outside the walls. His Gu are items in his own
 // inventory and his essence is his own reserve; the fight spends both for real and writes them back once, in its own commit.
 export const WOLF_HUNT = Object.freeze({
+    heavySwingRecovery: {value: 2, why: 'Authored: planting your feet again beyond the wall takes about one Brace worth of time after a heavy swing.'},
     bladeForce: {value: 12, why: 'A Moonglow blade cuts by the Gu, not the arm: about two fifths of a wolf, so three clean throws kill one (the contest pack\'s moonglow_blade drops a crippled wolf in one; a healthy one takes more).'},
     boarForce: {value: 6, why: 'Authored: a boar\'s strength behind a fist, half a blade. Enough to kill a hurt wolf.'},
     moonblade: {value: 4, why: 'Four parts a throw (the contest pack\'s moonglow_blade row, ch122-123).'},
@@ -139,7 +140,8 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
         const patrol = wolfWaiting(state), wolf = riWolfFoe(state), large = wolf.large;
         const startEssence = reserve(state);
         return {id: patrol ? PATROL_ID : 'ri-wolf-tide', title: patrol ? 'The wolf at the wall' : 'A lightning wolf beyond the wall', floor: 1, startEssence,
-            conditions: {light: patrol ? 'dark' : 'day', footing: 'bad', place: patrol ? 'The village wall' : 'Beyond the wall'},
+            conditions: {light: patrol ? 'dark' : 'day', footing: 'bad', place: patrol ? 'The village wall' : 'Beyond the wall',
+                ...(!patrol ? {heavySwingRecovery: WOLF_HUNT.heavySwingRecovery.value} : {})},
             stakes: {preset: 'hunt', stakes: 'the wolf\'s life, and wolf parts for the board', text: 'A hunt beyond the wall: the wolf fights for its life. A blow that drops it kills it; if it drops you, you wake badly hurt.',
                 why: 'WS2: killing is common outside the walls; the tide is why you are here.'},
             fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, means: {essence: startEssence}, meansLabels: {essence: 'essence'},
