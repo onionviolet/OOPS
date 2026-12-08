@@ -138,6 +138,20 @@ test('PS55: a Reports line that names what a row uses gets that row as its next 
     assert.deepEqual(nextFor('Found a boar tusk.', rows), [], 'further-off rows are not offered');
 });
 
+test('Option 2: line owners offer an act for the lines they own, and offer nothing once it is no longer true', async () => {
+    const {registerLineOwner, ownedActs} = await import('../src/ui/next_steps.js');
+    let owing = true, ran = 0;
+    const release = registerLineOwner({id: 't-debt', matches: t => /unpaid/i.test(t), acts: () => owing ? [{id: 'pay', label: 'Open Pay', run: () => { ran++; }}] : []});
+    const bad = registerLineOwner({id: 't-bad', matches: () => { throw Error('mid-load'); }, acts: () => []});
+    assert.deepEqual(ownedActs('Rent missed once (12 soli unpaid).').map(a => [a.owner, a.id]), [['t-debt', 'pay']]);
+    assert.deepEqual(ownedActs('You bought bread.'), [], 'a line the owner does not claim gets nothing');
+    ownedActs('x unpaid')[0].run(); assert.equal(ran, 1);
+    owing = false;
+    assert.deepEqual(ownedActs('Rent missed once (12 soli unpaid).'), [], 'the debt is settled: the offer is gone');
+    release(); bad();
+    assert.throws(() => registerLineOwner({id: 'x'}));
+});
+
 test('PS98, PS102: the pinned band folds Ready now to its count and first row, leaving out the open page\'s own rows', async () => {
     const {bandReady, readPins, BAND_PARTS} = await import('../src/ui/pinned_band.js');
     const rows = orderReady([

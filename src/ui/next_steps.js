@@ -12,6 +12,21 @@ import {collectReady} from '../ready_rows.js';
 const NEXT_SHOWN = 2;
 const words = text => String(text || '').toLowerCase();
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const owners = new Map();
+export function registerLineOwner(owner) {
+    if (!owner || typeof owner.id !== 'string' || typeof owner.acts !== 'function' || typeof owner.matches !== 'function') throw Error('A line owner needs an id, matches() and acts().');
+    owners.set(owner.id, owner);
+    return () => { if (owners.get(owner.id) === owner) owners.delete(owner.id); };
+}
+// Pure: the acts the registered owners offer for a line, each tagged with its owner. A throwing owner offers nothing.
+export function ownedActs(text, list = [...owners.values()]) {
+    const out = [], line = String(text || '');
+    if (!line) return out;
+    for (const o of list) { try { if (o.matches(line)) for (const a of o.acts(line) || []) if (a?.id && a.label && typeof a.run === 'function') out.push({...a, owner: o.id}); } catch { /* an owner mid-load offers nothing */ } }
+    return out;
+}
+export const hasLineOwners = () => owners.size > 0;
+
 // Pure: the rows a line's text points at, ready first (the list is already ordered), at most NEXT_SHOWN.
 export function nextFor(text, rows) {
     const line = words(text);
@@ -23,17 +38,28 @@ export function nextFor(text, rows) {
 // The "Next:" part for any result line: a Reports line here, or a panel's own result line ("Done: Buy a bag of Moon Orchid
 // petals") that the panel appends it to. Null when nothing ready or close uses what the line names.
 export function nextLinks(text, rows = collectReady()) {
-    let list = [];
+    let list = [], owned = [];
     try { list = nextFor(text, rows); } catch { list = []; }
-    if (!list.length || typeof document === 'undefined') return null;
+    try { owned = ownedActs(text); } catch { owned = []; }
+    const items = [...list.map(r => ({label: r.state === 'near' && r.gap ? `${r.label} (${r.gap})` : r.label, title: r.open ? `${r.label}. Opens where it is done.` : `${r.label}. Does it now.`, go: () => { if (r.open) r.open(); else r.act?.(); }})),
+        ...owned.map(a => ({label: a.label, title: a.title || a.label, owned: a}))].slice(0, NEXT_SHOWN);
+    if (!items.length || typeof document === 'undefined') return null;
     const span = document.createElement('span'); span.className = 'report-next';
     span.append(document.createTextNode(' Next: '));
-    list.forEach((r, i) => {
+    items.forEach((it, i) => {
         if (i) span.append(document.createTextNode(' · '));
         const b = document.createElement('button'); b.type = 'button'; b.className = 'report-next__go';
-        b.textContent = r.state === 'near' && r.gap ? `${r.label} (${r.gap})` : r.label;
-        b.title = r.open ? `${r.label}. Opens where it is done.` : `${r.label}. Does it now.`;
-        b.onclick = () => { try { if (r.open) r.open(); else r.act?.(); } catch { /* the panel's own result line says what went wrong */ } };
+        b.textContent = it.label; b.title = it.title;
+        b.onclick = () => {
+            try {
+                if (it.owned) {
+                    // Ask the owner again: the offer holds only while the act is still true.
+                    const now = ownedActs(text).find(a => a.owner === it.owned.owner && a.id === it.owned.id);
+                    if (!now) { b.remove(); if (!span.querySelector('button')) span.remove(); return; }
+                    now.run();
+                } else it.go();
+            } catch { /* the panel's own result line says what went wrong */ }
+        };
         span.append(b);
     });
     return span;
@@ -53,7 +79,7 @@ export function mountNextSteps({stream = () => document.getElementById('message_
         if (!fresh.length) return;
         let list = [];
         try { list = rows(); } catch { list = []; }
-        if (!list.some(r => r.state !== 'rest' && r.uses?.length)) return;
+        if (!list.some(r => r.state !== 'rest' && r.uses?.length) && !hasLineOwners()) return;
         for (const node of fresh) { const span = nextLinks(textOf(node), list); if (span) node.append(span); }
     }
     let queued = [], pending = false;
@@ -64,5 +90,10 @@ export function mountNextSteps({stream = () => document.getElementById('message_
         if (!pending) { pending = true; setTimeout(flush, 0); }
     });
     observer.observe(host, {childList: true});
-    return {decorate: node => decorate([node]), dispose() { observer.disconnect(); }};
+    // The "While you were away" digest is its own section, not a line in the stream; its money paragraph (rent missed, fines)
+    // is a debt line too. The digest rewrites that paragraph's text when its numbers change, which drops the links, so they are put back.
+    const digestWatch = new MutationObserver(() => { const p = document.querySelector('#return_digest .return-digest-money'); if (p && !p.hidden && !p.querySelector(':scope > .report-next')) { const span = hasLineOwners() ? nextLinks(p.textContent, []) : null; if (span) p.append(span); } });
+    const digest = document.getElementById('return_digest');
+    if (digest) { digestWatch.observe(digest, {childList: true, subtree: true, characterData: true}); digestWatch.takeRecords(); const p = digest.querySelector('.return-digest-money'); if (p && !p.hidden) { const span = hasLineOwners() ? nextLinks(p.textContent, []) : null; if (span) p.append(span); } }
+    return {decorate: node => decorate([node]), dispose() { observer.disconnect(); digestWatch.disconnect(); }};
 }

@@ -3,12 +3,13 @@ import {readPort, whenPortsReady} from './ui_ports.js';
 import {node, visibleRenderer} from './reference_kit.js';
 import {expandWorkspaceModule} from './workspace_layout.js';
 import {observerView} from './observer_view.js';
+import {registerLineOwner} from './ui/next_steps.js';
 import {figureText} from './ui/figure.js';
 import {mountFormSwitch} from './ui/figure_forms.js';
 const boardForms = new Map(); // form chosen per board, kept across redraws (bk-forms)
 const shelfOpen = new Map(), shelfExpanded = new Map(); // day-shelf open and expanded state, memory only, never saved
 import {castCalendar} from './lotm_cast_calendar.js';
-import {knowledgeView, knowsLine, caseLine, knowsByDay, knowsFilter, knowsListSplit, KNOWS_BASES} from './knowledge_view.js';
+import {certaintyOf, knowledgeView, knowsLine, caseLine, knowsByDay, knowsFilter, knowsListSplit, KNOWS_BASES} from './knowledge_view.js';
 import {whoKnowsFor, whoKnowsLine, askRows} from './who_knows_view.js';
 import {relationshipWebPeople} from './relationship_web_view.js';
 import {registerChangeCounter} from './change_badges.js';
@@ -170,3 +171,13 @@ registerDomain({id: 'knowledge-home', deps: [], initialState: () => null, refres
 // GU8: a count on the Knows route of lines learned since the tab was last on screen.
 registerChangeCounter('records:knows', {read: () => { const state = readPort('expansion'); return state ? Object.keys(observerView(state).knowledge()) : null; },
     showing: () => !!home?.box.checkVisibility?.()});
+
+// Option 2 of the density audit (built on the recommended default): a Reports line that says what a guessed Knows note says
+// offers to show that note in Knows, only while the seat still holds it as a guess (a later reading that settles it ends the offer).
+registerLineOwner({id: 'knows-guessed', matches: () => true, acts: text => {
+    const state = readPort('expansion'), tab = typeof document === 'undefined' ? null : document.getElementById('journal_show_knows');
+    if (!state || !tab || tab.hidden) return [];
+    const line = text.replace(/\s+/g, ' ').trim();
+    const hit = Object.values(observerView(state).knowledge()).some(e => certaintyOf(e) === 'guessed' && typeof e.value === 'string' && e.value.trim().length >= 24 && line.includes(e.value.replace(/\s+/g, ' ').trim()));
+    return hit ? [{id: 'show-guess', label: 'See this guess in Knows', title: 'Opens Knows, where it is marked Guessed.', run: () => tab.click()}] : [];
+}});

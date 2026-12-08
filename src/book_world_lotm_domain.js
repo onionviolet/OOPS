@@ -25,6 +25,8 @@ import {registerWorkTarget} from './ui/status_line.js';
 import {copyFileAttention} from './lotm_copy_routine.js';
 import {expandWorkspaceModule} from './workspace_layout.js';
 import {lotmWorkRows,mountPayLedgerTab,mountLotmBio} from './lotm_work_day.js';
+import {registerLineOwner} from './ui/next_steps.js';
+import {wageView,wageWords} from './book_world_lotm_wage.js';
 import {registerBoxTab} from './ui/box_tabs.js';
 import {lotmFacts} from './book_world_lotm_actions.js';
 import {lotmDivinationFacts} from './book_world_lotm_div_supply.js';
@@ -108,6 +110,16 @@ registerUpcomingSource(()=>host?.upcoming()||[]);
 // D1: Klein's pay under the Find work verb in Ready now; the row draws the pay as the panel's own button does (book_world_lotm_wage.js owns the facts).
 mountPayLedgerTab({registerBoxTab,read:()=>readPort('expansion')});
 mountLotmBio({registerBoxTab,read:()=>readPort('expansion'),duties:()=>domainRegistry.project('duties')});
+// Option 2 of the density audit (built on the recommended default): a debt line (rent missed, an advance owed) offers Pay, but only while
+// the Pay page shows and the same numbers it reads still say something is owed; the link asks again when pressed.
+registerLineOwner({id:'lotm-pay',matches:t=>/\b(unpaid|missed|owed|owe|behind|fined|advance)\b/i.test(t),acts:()=>{
+ const v=wageView(readPort('expansion')),rent=(domainRegistry.project('duties')?.items||[]).find(d=>d.id==='lotm.rent');
+ const tab=typeof document==='undefined'?null:document.querySelector('#journal_control_div [data-box-tab="pay"]');
+ if(!v||!tab||tab.hidden)return [];
+ const why=rent?.missed?`${rent.missed} ${rent.missed===1?'week':'weeks'} of rent behind`:v.advanceLeft?`advance ${wageWords(v.advanceLeft)} left`:'';
+ if(!why)return [];
+ return [{id:'open-pay',label:`Open Pay (${why})`,title:'Opens the Pay page in the Journal, where the weeks and what is owed show.',run:()=>tab.click()}];
+}});
 registerReady({id:'lotm-work',label:'Your work',verb:'work',rows:()=>lotmWorkRows(readPort('expansion'),{
  collect:()=>{host.collectWage();panel?.render();},open:()=>{if(expandWorkspaceModule('lotm'))panel?.openWage();},
  shift:host?.shiftRead(),openShift:id=>{if(expandWorkspaceModule('lotm'))panel?.openShift(id);}
