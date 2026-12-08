@@ -45,6 +45,7 @@ import {guLeadTusitaFlower, guLeadTusitaFlowerClockRequest, registerGuLeadTusita
 import {guLeadThunderCrown, guLeadThunderCrownClockRequest, registerGuLeadThunderCrown} from '../src/world_packs/book_gu_lead_thunder_crown.js';
 import {guLeadLycan, registerGuLeadLycan} from '../src/world_packs/book_gu_lead_lightning_lycan.js';
 import {guLeadInvestigator, registerGuLeadInvestigator} from '../src/world_packs/book_gu_lead_investigator.js';
+import {guLeadLivingSteel, registerGuLeadLivingSteel} from '../src/world_packs/book_gu_lead_living_steel.js';
 import {createContentRegistry, createExpansionState, advanceSimulation, loadExpansionState} from '../src/expansion_engine.js';
 import {compileStructuredPack, mergeStructuredPack, registerStructuredCommandExtension} from '../src/structured_pack_definitions.js';
 import {planStructuredSelection, beginStructuredCampaign, adoptStructuredExtension, structuredActionCosts} from '../src/structured_pack_runtime.js';
@@ -100,6 +101,7 @@ function beginning() {
     const thunderCrown = registerStructuredCommandExtension(guLeadThunderCrown, hash(guLeadThunderCrown), definition, registry);
     const lycan = registerStructuredCommandExtension(guLeadLycan, hash(guLeadLycan), definition, registry);
     const investigator = registerStructuredCommandExtension(guLeadInvestigator, hash(guLeadInvestigator), definition, registry);
+    const livingSteel = registerStructuredCommandExtension(guLeadLivingSteel, hash(guLeadLivingSteel), definition, registry);
     const initial = {
         registry, actorId: 'player', worldId: 'base.frontier', nativeAlive: true, nativeReady: true, busy: false,
         nativeBody: {id: 'native.body', ownerId: 'player', controllerId: 'player', form: 'human', lifeStage: 'adult'},
@@ -183,6 +185,7 @@ function beginning() {
         admitThunderCrown() {this.admit(thunderCrown);},
         admitLycan() {this.admit(lycan);},
         admitInvestigator() {this.admit(investigator);},
+        admitLivingSteel() {this.admit(livingSteel);},
         thunderCrownPace(candidate = record) {return guLeadThunderCrownClockRequest(plan.state, candidate, thunderCrown);},
         tusitaPace(candidate = record) {return guLeadTusitaFlowerClockRequest(plan.state, candidate, tusita);},
         secretRoomPace(candidate = record) {return guLeadSecretRoomClockRequest(plan.state, candidate, secretRoom);},
@@ -2429,7 +2432,47 @@ test('the later search separates sighting, custody, the prior bond, new refineme
         life.roundTrip();
     });
 
+    await t.test('the chapter 177 window buys the Living Steel Gu at a catalogue price, spends that exact Gu and keeps the rest', () => {
+        const names = name => 'living_steel.' + name;
+        const play = name => work(names(name), guLeadLivingSteel.commands.find(c => c.id === id(names(name))).duration);
+        const fact = name => life.player.facts[id(names(name))];
+        const steel = names('living_steel_gu');
+        life.admitLivingSteel();
+        assert.equal(stock(steel), 0);
+        assert.equal(stock(stone), 10746);
+        assert.equal(stock(names('chainsaw_golden_centipede').replace('living_steel', 'thunder_crown')), 1);
+        life.act(names('buy_a_living_steel_gu_from_the_clan_store'));
+        assert.equal(stock(stone), 9546);
+        life.roundTrip();
+        life.cancel();
+        assert.equal(stock(stone), 10746);
+        assert.equal(stock(steel), 0);
+        play('buy_a_living_steel_gu_from_the_clan_store');
+        assert.equal(stock(stone), 9546);
+        assert.equal(stock(steel), 1);
+        assert.equal(fact('store'), 'bought_off_screen_authored_compression_not_canon');
+        const sea = life.energy.reserve;
+        play('feed_the_living_steel_gu_to_the_centipede');
+        assert.equal(stock(steel), 0);
+        assert.equal(life.energy.reserve, sea - 1);
+        assert.equal(stock('thunder_crown.chainsaw_golden_centipede'), 1);
+        assert.equal(stock(stone), 9546);
+        play('feel_the_cicada_crowd_the_aperture');
+        play('settle_on_the_forty_thousand_and_the_lotus');
+        assert.equal(fact('leaving'), 'plan_forty_thousand_stones_then_the_lotus_then_go');
+        assert.equal(stock(stone), 9546);
+        life.roundTrip();
+    });
 
+});
+
+test('the living steel continuation requires the exact installed investigator pin', async () => {
+    const pack = {contentHash: guLeadLivingSteel.base.contentHash,
+        extensions: [{id: guLeadInvestigator.id, revision: 1, contentHash: hash(guLeadInvestigator)}]};
+    const register = {extension: async (raw) => raw};
+    assert.equal(await registerGuLeadLivingSteel(register, {...pack, extensions: []}), null);
+    assert.equal(await registerGuLeadLivingSteel(register, {...pack, extensions: [{...pack.extensions[0], contentHash: 'wrong'}]}), null);
+    assert.equal(await registerGuLeadLivingSteel(register, pack), guLeadLivingSteel);
 });
 
 test('dorm continuation requires the exact installed Moonblade pin', async () => {

@@ -127,6 +127,7 @@ import {registerGuLeadThunderCrown,guLeadThunderCrownClockRequest} from './world
 import {registerGuLeadLycan} from './world_packs/book_gu_lead_lightning_lycan.js';
 import {registerGuLeadTusitaStock} from './world_packs/book_gu_lead_tusita_stock.js';
 import {registerGuLeadInvestigator} from './world_packs/book_gu_lead_investigator.js';
+import {registerGuLeadLivingSteel} from './world_packs/book_gu_lead_living_steel.js';
 import {molSchoolPassageClockRequest} from './mol_zorian_sensing.js';
 import {shadowCompanyLife} from './world_packs/book_shadow_company_life.js';
 import {lotmHistoricalBorrowing} from './world_packs/book_lotm_historical_borrowing.js';
@@ -357,6 +358,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     await registerGuLeadLycan(register, guLead);
     await registerGuLeadTusitaStock(register, guLead);
     await registerGuLeadInvestigator(register, guLead);
+    await registerGuLeadLivingSteel(register, guLead);
     await registerGuLeadDay(register, guLead);
     registerRiDailyPowers(hpPorts);
     await registerGuLeadWildRefinement(register, guLead);
