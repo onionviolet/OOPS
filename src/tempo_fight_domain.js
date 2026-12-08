@@ -40,6 +40,9 @@ function applyHarm(plan) {
 export const restedSpeed = (root, speed) => { const r = restReading({expansion: root, harm: harmState()}); return r ? Math.max(1, Math.round(speed * r.effect.work)) : speed; };
 const carriedParts = () => Object.fromEntries(Object.entries(harmState().parts || {}).filter(([, p]) => HARM_RUNGS.includes(p.rung)).map(([id, p]) => [id, p.rung]));
 export const configureTempoFight = operations => {ports = operations;};
+// An opener reads the campaign context plus the life's adopted extensions (FCD6: the Moonglow meal is offered only where the day extension
+// that owns its fed note is pinned). Merged here only, so command commits and other worlds' contexts are unchanged.
+const openerContext = () => ({...ports.campaignContext(), structuredNative: ports.structured?.() ?? null});
 // Damage types are read once from the live actors and kept on the saved profile; a fight saved without them reads as untyped physical.
 const withTypes = (profile, actor) => ({...profile, types: typeSnapshot(actor)});
 const node = (tag, text = '') => {const n = document.createElement(tag); n.textContent = text; return n;};
@@ -164,7 +167,7 @@ function start(request = {}) {
 }
 // Openers other worlds register (tempo_starters.js): each quotes itself and supplies its fight spec; this host supplies the native actor.
 function openerQuotes() {
-    const state = ports.root(), context = ports.campaignContext();
+    const state = ports.root(), context = openerContext();
     if(!state.simulation || state.simulation.sessions.player) return [];
     return tempoOpeners().flatMap(o => {
         try {const q = o.quote(state, context); return q?.visible ? [{id: o.id, label: o.label, text: o.text || '', eligible: !!q.eligible && ports.writable() && !context.busy, reason: q.reason || (context.busy ? 'Finish your current activity first.' : ''), ...(o.meets ? {meets: {...o.meets}, strip: strip(state.actors?.player?.facts || {}, o.meets, [o.meets.kind], {means: {}})} : {})}] : [];}
@@ -178,7 +181,7 @@ function enemyProfile(body, name, id) {
 function begin(request = {}) {
     const opener = tempoOpener(request.openerId), quote = openerQuotes().find(q => q.id === request.openerId);
     if(!opener || !quote?.eligible) throw Error(quote?.reason || 'That fight is not available.');
-    const state = ports.root(), context = ports.campaignContext();
+    const state = ports.root(), context = openerContext();
     const me = withTypes(readNativeFighter(ports.actor()), ports.actor());
     const spec = opener.spec(state, context, {me, vitals: context.vitals.player, parts: carriedParts(), enemyProfile});
     const facts = state.actors?.player?.facts || {}, stakes = spec.stakes ? {preset: spec.stakes.preset, lethal: spec.stakes.lethal ?? null} : {};
@@ -303,7 +306,7 @@ function move(request) {
     const state = ports.root(), ctx = ports.campaignContext(), before = openFight(), w = watching();
     if(w && !request.auto) w.asked += 1;
     const plan = request.handOver ? handOverTempoFight(state, ports.registry, ctx) : commitTempoMove(state, ports.registry, ctx,
-        {moveId: request.moveId, targetId: request.targetId, allyId: request.allyId, orderId: request.orderId, aim: request.aim !== undefined ? request.aim : ['jab', 'swing'].includes(request.moveId) ? aim : null}, state.sequence);
+        {moveId: request.moveId, targetId: request.targetId, allyId: request.allyId, orderId: request.orderId, ...(request.auto && request.why ? {why: request.why} : {}), aim: request.aim !== undefined ? request.aim : ['jab', 'swing'].includes(request.moveId) ? aim : null}, state.sequence);
     recordFightSight(plan, ports.registry, before);
     // The result is written before the commit: the commit redraws the card, and the card reads it (found by play, 2026-11-14).
     if(w) {
@@ -335,7 +338,7 @@ function run() {
             if(me.hp < (me.maxHp ?? w.health) * RUN_FLOOR) { why = 'Your health is under half.'; break; }
         }
         const pick = policyMove(b, 'player', 'steady');
-        move({moveId: pick.moveId, targetId: pick.targetId, auto: true});
+        move({moveId: pick.moveId, targetId: pick.targetId, why: pick.why, auto: true});
         // The breaking turn has settled. Stop before the policy picks another player move.
         const broken = tempoShellBreak(b, open());
         if (broken) {

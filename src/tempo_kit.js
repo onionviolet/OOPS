@@ -52,7 +52,11 @@ export function validateTempoStakes(s) {
 // removes from the target. stun: time units a landed cast adds before the target acts. binds: a landed cast takes the target out of the
 // fight unharmed. ward: a guard of this strength instead of an attack. lethal: false means a downing blow from it knocks out. roles: the
 // parts that fill the row (a killer move's Gu), shown in its detail. blocked: why it cannot be used now (a hungry Gu), set by the world.
+// use (FCD6, FCD7): the row uses something carried instead of striking (feeding a Gu its meal): no target, no roll; it spends its means,
+// lifts `blocked` from the rows named in `clears`, and if it has `once` it is then blocked with that reason. It shows in the Items row.
 export function validateTempoKitRow(r) {
+    if(r?.use !== undefined && !(r.use === true && (r.clears === undefined || (Array.isArray(r.clears) && r.clears.length <= 6 && r.clears.every(id => /^[a-z][a-z0-9_]{0,31}$/.test(id)))) && (r.once === undefined || text(r.once)))) return false;
+    if(r?.use === undefined && (r?.clears !== undefined || r?.once !== undefined)) return false;
     return !!r && text(r.label, 60) && text(r.text) && Number.isSafeInteger(r.cost) && r.cost > 0 && r.cost <= 60 && count(r.power ?? 0) && (r.power ?? 0) <= 10 && (r.force === undefined || (count(r.force) && r.force <= 500)) &&
         (r.hit === undefined || (Number.isFinite(r.hit) && r.hit > 0 && r.hit <= 3)) && counts(r.spends) && counts(r.needs) && counts(r.takes) &&
         (r.stun === undefined || (Number.isSafeInteger(r.stun) && r.stun >= 0 && r.stun <= 60)) && (r.binds === undefined || typeof r.binds === 'boolean') &&
@@ -100,6 +104,7 @@ export function kitDetail(f, row, stakes) {
     if(row.stun) effects.push(`holds them about ${row.stun} time`);
     if(row.binds) effects.push('binds them out of the fight');
     if(row.ward) effects.push('braces you strongly against the next blow');
+    if(row.use) return parts.filter(Boolean).join(' ');
     if(effects.length) parts.push(`On a hit it ${effects.join(', ')}.`);
     return parts.filter(Boolean).join(' ');
 }

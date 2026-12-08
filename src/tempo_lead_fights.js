@@ -6,7 +6,7 @@
 // Leaf of the world packs: reads each world's own facts, registers through tempo_starters.js, writes back in the fight's own commit.
 import {registerTempoOpener} from './tempo_starters.js';
 import {practiseDuelKit} from './hp_duel_mastery.js';
-import {riLeadDayFacts, RI_DAY_ITEMS, RI_WOLF_AT_WALL, RI_WOLF_PART_ITEMS, RI_MEAT_NOTE} from './ri_lead_day_facts.js';
+import {riLeadDayFacts, RI_LEAD_DAY, RI_DAY_DIETS, RI_DAY_ITEMS, RI_WOLF_AT_WALL, RI_WOLF_PART_ITEMS, RI_MEAT_NOTE} from './ri_lead_day_facts.js';
 import {riWolfFoe, riWolfParts, riRecordWolfKill, riWolfTideView, RI_WOLF_TIDE_FACT, RI_WOLF_TIDE_DIALS, RI_WOLF_SPECIES} from './ri_wolf_tide.js';
 
 const key = id => JSON.stringify({id});
@@ -96,7 +96,30 @@ export const WOLF_HUNT = Object.freeze({
     boar: {value: 1, why: 'Authored: Black Boar Gu\'s strength is cheap to call on, one part a blow.'},
     woundCarried: {value: .7, why: 'Authored: a wound from the same night\'s patrol (the day report\'s injured fact) leaves about seven tenths of your health for the fight.'},
     hidden: {value: 7, why: 'Authored: the killer move pays both Gu at once, the blade\'s four and three for the Stealth Rock Gu to hide the gathering.'},
+    feed: {value: 4, why: 'Authored (FCD6): a meal is handed over at once at home, but in a fight you take your eyes off the wolves to do it, about a Brace and a half.'},
 });
+// Feeding the Moonglow Gu mid-fight (FCD6, FCD7) is the day extension's own meal rule (RI_DAY_DIETS, the row its Feed command is built from):
+// the same food, the same count, and the same fed note, written once at settlement. Offered only while the Gu is hungry, since that is when it
+// blocks the blade; when it is only due, the petals are not fight-relevant and stay behind Open pack.
+const MOONGLOW_DIET = RI_DAY_DIETS.find(d => d.slot === 'moonglow');
+const FEED = 'feed_moonglow', PETALS = 'petals';
+const moonglowHungry = state => !!riLeadDayFacts(state)[`book.ri.lead.day.${MOONGLOW_DIET.slot}.hungry`];
+// The meal rule and its fed note belong to his day extension (its Feed command declares the note), so the fight offers the meal only in a
+// life that adopted it; a save holding the note without the extension's pin is refused on load. Without it nothing changes: no meal row.
+const dayKept = context => !!context?.structuredNative?.extensions?.some(pin => pin.id === RI_LEAD_DAY);
+const offersMeal = (state, context) => held(context, GU.moonglow) > 0 && moonglowHungry(state) && dayKept(context);
+// What the player carries into a wolf fight beside essence: the petals a hungry Moonglow eats, as a means with its inventory key.
+function wolfCarry(state, context, startEssence) {
+    const means = {essence: startEssence}, meansLabels = {essence: 'essence'};
+    if(!offersMeal(state, context)) return {means, meansLabels};
+    const n = held(context, MOONGLOW_DIET.food);
+    return {means: {...means, [PETALS]: n}, meansLabels: {...meansLabels, [PETALS]: MOONGLOW_DIET.foodLabel}, carries: {[PETALS]: {key: key(MOONGLOW_DIET.food), start: n}}};
+}
+// The fed note goes in once, in the fight's own commit, with the clock the day extension's hunger reads (riDayNeed reads its `at`).
+function settleFeed(plan, b) {
+    if(!b.fighters.player.used?.[FEED]) return;
+    ((plan.state.simulation.knowledge ||= {}).player ||= {})[MOONGLOW_DIET.fed] = {stage: 'understood', value: `The ${MOONGLOW_DIET.label} has eaten. ${MOONGLOW_DIET.fedLine}`, at: plan.state.clock, cause: `tempo:${b.id}`};
+}
 const ESSENCE = 'book.ri.lead.primeval';
 const GU = {moonglow: RI_DAY_ITEMS.moonglow, jade: RI_DAY_ITEMS.whiteJade, boar: 'book.ri.lead.river_toad.refined_black_boar_gu', rock: 'book.ri.lead.stone_forest.stealth_rock_gu'};
 const reserve = state => Number(state.simulation?.energies?.player?.[ESSENCE]?.reserve || 0);
@@ -120,6 +143,9 @@ export function wolfKit(state, context) {
         why: `A killer move as roles filled by Gu you hold (GP4; authored, not a book move): a wolf cannot dodge what it does not see coming. ${WOLF_HUNT.hidden.why}`};
     if(held(context, GU.boar)) kit.boar_fist = {label: 'Black Boar fist', text: 'A fist with a boar\'s strength behind it.', cost: 3, force: WOLF_HUNT.boarForce.value, spends: {essence: WOLF_HUNT.boar.value},
         why: `Black Boar Gu lends raw strength. A fist like that can kill. ${WOLF_HUNT.boar.why}`};
+    if(offersMeal(state, context)) kit[FEED] = {label: `Feed the ${MOONGLOW_DIET.label}`, text: `${MOONGLOW_DIET.perMeal} ${MOONGLOW_DIET.foodLabel}, so its blade will cut.`, cost: WOLF_HUNT.feed.value,
+        use: true, spends: {[PETALS]: MOONGLOW_DIET.perMeal}, clears: ['moonblade', 'hidden_blade'].filter(id => kit[id]), once: `The ${MOONGLOW_DIET.label} has eaten. ${MOONGLOW_DIET.fedLine}`,
+        why: `${MOONGLOW_DIET.say} A hungry Moonglow will not cut; fed, it will. ${WOLF_HUNT.feed.why}`};
     if(held(context, GU.jade)) kit.jade_skin = {label: 'White Jade skin', text: 'White Jade Gu hardens your skin against the next bite.', cost: 2, ward: 7, spends: {essence: WOLF_HUNT.jade.value},
         why: `A guarding Gu: the next blow mostly glances off, and a cast at you is harder to land. ${WOLF_HUNT.jade.why}`};
     return kit;
@@ -144,7 +170,7 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
                 ...(!patrol ? {heavySwingRecovery: WOLF_HUNT.heavySwingRecovery.value} : {})},
             stakes: {preset: 'hunt', stakes: 'the wolf\'s life, and wolf parts for the board', text: 'A hunt beyond the wall: the wolf fights for its life. A blow that drops it kills it; if it drops you, you wake badly hurt.',
                 why: 'WS2: killing is common outside the walls; the tide is why you are here.'},
-            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, means: {essence: startEssence}, meansLabels: {essence: 'essence'},
+            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, ...wolfCarry(state, context, startEssence),
                 ...(woundCarried(state) ? {hp: Math.max(1, Math.round(helpers.vitals.health * WOLF_HUNT.woundCarried.value * 10) / 10)} : {})}),
                 foe(helpers, {id: 'ri.wolf.tide.wolf', name: large ? 'A large lightning wolf' : 'A lightning wolf', hp: wolf.hp, tags: large ? ['beast', 'large'] : ['beast'],
                     body: {attack: wolf.attack, agility: 5, dexterity: 6, intuition: 4, attack_speed: 1.1, defense: 1, crit_rate: .1, crit_multiplier: 1.5, attack_count: 1},
@@ -156,6 +182,7 @@ registerTempoOpener({id: 'ri.wolf.tide', label: 'Hunt a lightning wolf on the ti
     // From the patrol, it clears the wolf at the wall and leaves him injured when he was hurt or did not win (plain facts the
     // pack's rules read), plus a readable record for Reports and later readers.
     after(plan, result, b) {
+        settleFeed(plan, b);
         const me = b.fighters.player, left = me.means?.essence, pool = plan.state.simulation?.energies?.player?.[ESSENCE];
         const start = b.startEssence ?? reserve(plan.state);
         const spent = Number.isFinite(left) ? Math.max(0, start - left) : 0;
@@ -227,11 +254,12 @@ registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against 
                 why: 'WS2: killing is common outside the walls; the tide is why you are here.'},
             terms: {beast: 'finish'},
             crowds: [{id: 'pack', name: 'The wolf pack', members: wolves.map(w => w.id)}],
-            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, means: {essence: startEssence}, meansLabels: {essence: 'essence'},
+            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, ...wolfCarry(state, context, startEssence),
                 ...(woundCarried(state) ? {hp: Math.max(1, Math.round(helpers.vitals.health * WOLF_HUNT.woundCarried.value * 10) / 10)} : {})}), ...wolves]};
     },
     // Essence leaves the reserve once; each killed wolf drops its own parts and counts against the tide.
     after(plan, result, b) {
+        settleFeed(plan, b);
         const me = b.fighters.player, left = me.means?.essence, pool = plan.state.simulation?.energies?.player?.[ESSENCE];
         const spent = Number.isFinite(left) ? Math.max(0, (b.startEssence ?? reserve(plan.state)) - left) : 0;
         if(pool && Number.isFinite(left)) pool.reserve = Math.max(0, pool.reserve - spent);
@@ -252,6 +280,7 @@ registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against 
 
 // Original encounter at the wall, alongside the wolf fights.
 function settleWallEncounter(plan, result, battle) {
+    settleFeed(plan, battle);
     const pool = plan.state.simulation?.energies?.player?.[ESSENCE];
     const left = battle.fighters.player.means?.essence;
     if(pool && Number.isFinite(left)) pool.reserve = Math.max(0, pool.reserve - Math.max(0, battle.startEssence - left));
@@ -270,7 +299,7 @@ registerTempoOpener({
         return {id: GUARDIAN_ID, title: 'The stone guardian', startEssence, floor: 0,
             conditions: {place: 'Old path beyond the wall'}, terms: {beast: 'finish'},
             stakes: {preset: 'hunt', lethal: true, stakes: 'passage beyond the wall', text: 'The guardian bars the old path.'},
-            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, means: {essence: startEssence}, meansLabels: {essence: 'essence'}}),
+            fighters: [you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, ...wolfCarry(state, context, startEssence)}),
                 foe(helpers, {id: 'stone.guardian', name: 'The stone guardian', hp: 30, speed: 60, tags: ['large'],
                     shell: {coreHp: 18, coreSpeed: 135}, moves: ['jab', 'swing'],
                     body: {attack: 3, agility: 4, dexterity: 5, intuition: 4, attack_speed: 1, defense: 0, crit_rate: 0, crit_multiplier: 1.5, attack_count: 1}})]};

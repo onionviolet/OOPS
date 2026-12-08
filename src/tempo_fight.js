@@ -43,6 +43,7 @@ export const TEMPO_DIALS = {
     outright: {value: .5, why: 'CBC4: a blow carrying half a body\'s health past the point that downed it leaves no window to decide in.'},
     pleaBase: {value: .25, why: 'A plea to stop short of killing is heard about one time in four from someone set on harm, more as their aim softens (their goals) and as they are hurt.'},
     wardCast: {value: .6, why: 'A held ward (a shield charm, a guarding Gu) makes a cast at its holder about four in ten less likely to land, beside taking the edge off a blow.'},
+    useToUnblock: {value: true, why: 'FCD7: on Fight on, a carried thing that frees a power you hold (feeding a hungry Gu its meal) is used before the next blow, because the power is what you would fight with. Off: Fight on fights with what is ready and leaves the pack to you.'},
     witnessPerStrike: {value: false, why: 'A witness remembers a fight as one event (LSD351); one memory per strike would fill their record. Tests or a world that wants every blow remembered can turn this on.'}
 };
 // Costs are time units (about seconds). Power scales the existing strike math;
@@ -162,7 +163,7 @@ export function offered(b, actorId) {
     if(fallBackDue(b, actorId)) choices.add('fall_back');
     return [...choices];
 }
-export const moveRow = (f, id) => TEMPO_MOVES[id] ?? (f.kit?.[id] ? {...f.kit[id], kind: f.kit[id].ward ? 'ward' : 'kit', safe: !!f.kit[id].ward || !!f.kit[id].safe} : null);
+export const moveRow = (f, id) => TEMPO_MOVES[id] ?? (f.kit?.[id] ? {...f.kit[id], kind: f.kit[id].use ? 'use' : f.kit[id].ward ? 'ward' : 'kit', safe: !!f.kit[id].ward || !!f.kit[id].use || !!f.kit[id].safe} : null);
 const isAttack = row => row && (row.kind === 'strike' || (row.kind === 'kit' && ((row.power ?? 0) > 0 || row.force > 0 || row.binds || row.stun || Object.keys(row.takes || {}).length)));
 // How strongly a policy wants a usable attack row: binding or disarming ends a fight cleanly, then raw harm.
 const kitScore = r => (r.binds ? 30 : 0) + (Object.keys(r.takes || {}).length ? 20 : 0) + (r.force ?? (r.power ?? 0) * 10) + (r.stun ? 5 : 0);
@@ -282,6 +283,11 @@ function policyChoice(b, actorId, policy) {
     if(fates(b, actorId).length) return {moveId: policy !== 'safe' && ['hunt', 'skirmish'].includes(b.stakes?.preset) ? 'finish' : 'spare', targetId: fates(b, actorId)[0]};
     // The other side's terms (PS41, PS48): a person who would rather live than win offers to yield once badly hurt, before running.
     if(f.side === 'b' && b.stakes && foeKind(f) === 'person' && has('yield') && !f.offered && hp < TEMPO_DIALS.yieldAt.value && (f.goals?.survive ?? .5) >= .5) return pick('yield');
+    // A carried thing that frees a power (FCD7, dial useToUnblock): feed the hungry Gu before fighting on with fists.
+    if(policy !== 'safe' && TEMPO_DIALS.useToUnblock.value && f.kit) {
+        const u = Object.entries(f.kit).find(([id, r]) => r.use && f.moves.includes(id) && !kitWhy(f, r) && (r.clears || []).some(c => f.kit[c]?.blocked));
+        if(u) return {moveId: u[0], targetId: null, why: `${u[1].label} first: it frees ${(u[1].clears || []).filter(c => f.kit[c]?.blocked).map(c => f.kit[c].label).join(' and ')}.`};
+    }
     // Kit first when it can be used (a spell, a Gu): a fighter fights with what it carries; the fists are what is left (SF6).
     if(policy !== 'safe' && f.kit) {
         const w = hp < .5 && !f.guard ? kitPick(b, f, actorId, {ward: true}) : null;
@@ -325,6 +331,9 @@ function finishFight(plan, registry, result) {
         const moved = [[st.keys.loaded, st.loaded - st.start.loaded], [st.keys.carried, st.carried - st.start.carried]].filter(([, n]) => n);
         if(moved.length) applySimulationEffects(plan, moved.map(([key, amount]) => ({type: 'resource', actor: 'player', key, amount})), {actorId: 'player'}, registry, `tempo-stock:${state.sequence}`);
     }
+    // Carried things used in the fight (FCD7) leave the player's own inventory once, in the same commit, by the same item rule as any spend.
+    const me = b.fighters.player, used = Object.entries(me.carries || {}).map(([q, c]) => [c.key, (me.means?.[q] ?? c.start) - c.start]).filter(([, n]) => n < 0);
+    if(used.length) applySimulationEffects(plan, used.map(([key, amount]) => ({type: 'item', actor: 'player', key, amount})), {actorId: 'player'}, registry, `tempo-carried:${state.sequence}`);
     // A world's opener may settle what the fight changed in its own world (a counted population, say) inside this same commit.
     for(const o of tempoOpeners()) if(o.after && o.owns?.(b.id)) o.after(plan, result, b);
     const held = Math.min(TEMPO_DIALS.heldCapMinutes.value, (b.held || 0) + takeTempoHold());
@@ -636,6 +645,15 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         say(b, `${name === 'You' ? 'You make' : `${name} makes`} it plain: this is to the death now.`);
     } else if(move.kind === 'kit') {
         harmed = runKit(b, id, f, name, command, move) || harmed;
+    } else if(move.kind === 'use') {
+        // Using something carried (FCD7): its count leaves the fight's means now and the player's own stock once at settlement.
+        const why = kitWhy(f, move); check(!why, why);
+        for(const [q, n] of Object.entries(move.spends || {})) f.means[q] -= n;
+        const row = f.kit[command.moveId], freed = (move.clears || []).filter(c => f.kit[c]?.blocked);
+        for(const c of freed) delete f.kit[c].blocked;
+        if(move.once) row.blocked = move.once;
+        (f.used ||= {})[command.moveId] = (f.used[command.moveId] || 0) + 1;
+        say(b, `${id === 'player' ? `You ${move.label[0].toLowerCase()}${move.label.slice(1)}` : `${name} uses ${move.label}`}${move.spends ? ` (${kitCostText(f, move)})` : ''}.${freed.length ? ` ${freed.map(c => f.kit[c].label).join(' and ')} can be used again.` : ''}`);
     } else if(move.kind === 'ward') {
         const why = kitWhy(f, move); check(!why, why);
         for(const [q, n] of Object.entries(move.spends || {})) f.means[q] -= n;
@@ -768,7 +786,7 @@ export function beginTempoFight(state, registry, context, spec) {
     for(const f of [...spec.fighters].sort((x, y) => (x.id < y.id ? -1 : 1))) {
         fighters[f.id] = {name: f.name, side: f.side, speed: f.speed ?? 100, ready: 0, hp: f.hp, maxHp: f.maxHp ?? f.hp, stamina: f.stamina ?? 10, maxStamina: f.maxStamina ?? f.stamina ?? 10,
             ...(f.shell ? {shell: {...f.shell}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
-            tool: f.tool || 'familiar', ...(f.goals ? {goals: {...f.goals}} : {}), ...(f.parts && Object.keys(f.parts).length ? {parts: {...f.parts}} : {}), ...(f.ally ? {ally: {...structuredClone(f.ally), order: null}} : {}), ...(f.stock ? {stock: {...structuredClone(f.stock), holder: f.id}} : {}), ...(f.channels ? {channels: structuredClone(f.channels)} : {}), ...(f.tags?.length ? {tags: [...f.tags]} : {}), ...(Number.isFinite(f.perceive) ? {perceive: f.perceive} : {}), ...(f.kit ? {kit: structuredClone(f.kit)} : {}), ...(f.means ? {means: {...f.means}} : {}), ...(f.meansLabels ? {meansLabels: {...f.meansLabels}} : {}), ...(f.holdBack ? {holdBack: true} : {}), ...(Number.isFinite(f.holdSkill) && f.holdSkill > 0 ? {holdSkill: Math.min(1, f.holdSkill)} : {}), ...(f.stance ? {stance: f.stance} : {}), ...(f.wants ? {wants: f.wants} : {}), ...(f.heard ? {heard: {...f.heard}} : {}), ...(Number.isSafeInteger(f.purse) && f.purse > 0 ? {purse: f.purse} : {}), ...(f.fateText ? {fateText: {...f.fateText}} : {}), guard: false, adrenalineUntil: 0, status: 'active', yielded: false};
+            tool: f.tool || 'familiar', ...(f.goals ? {goals: {...f.goals}} : {}), ...(f.parts && Object.keys(f.parts).length ? {parts: {...f.parts}} : {}), ...(f.ally ? {ally: {...structuredClone(f.ally), order: null}} : {}), ...(f.stock ? {stock: {...structuredClone(f.stock), holder: f.id}} : {}), ...(f.channels ? {channels: structuredClone(f.channels)} : {}), ...(f.tags?.length ? {tags: [...f.tags]} : {}), ...(Number.isFinite(f.perceive) ? {perceive: f.perceive} : {}), ...(f.kit ? {kit: structuredClone(f.kit)} : {}), ...(f.means ? {means: {...f.means}} : {}), ...(f.id === 'player' && f.carries ? {carries: structuredClone(f.carries)} : {}), ...(f.meansLabels ? {meansLabels: {...f.meansLabels}} : {}), ...(f.holdBack ? {holdBack: true} : {}), ...(Number.isFinite(f.holdSkill) && f.holdSkill > 0 ? {holdSkill: Math.min(1, f.holdSkill)} : {}), ...(f.stance ? {stance: f.stance} : {}), ...(f.wants ? {wants: f.wants} : {}), ...(f.heard ? {heard: {...f.heard}} : {}), ...(Number.isSafeInteger(f.purse) && f.purse > 0 ? {purse: f.purse} : {}), ...(f.fateText ? {fateText: {...f.fateText}} : {}), guard: false, adrenalineUntil: 0, status: 'active', yielded: false};
         const vitals = f.id === 'player' ? (adopt?.vitals ?? context.vitals).player : base.simulation.people[f.id]?.vitals;
         if(Number.isFinite(vitals?.health) && Number.isFinite(vitals.stamina)) {
             fighters[f.id].startVitals = {health: vitals.health, stamina: vitals.stamina};
@@ -866,7 +884,7 @@ function perceivedTraits(b, foe, me) {
 }
 export const senseOf = (b, foe, me) => perceivedTraits(b, foe, me).sense;
 
-const MOVE_EFFECT = {strike: 'harm', shoot: 'harm', guard: 'protect', ward: 'protect', remedy: 'protect', reload: 'protect',
+const MOVE_EFFECT = {use: 'protect', strike: 'harm', shoot: 'harm', guard: 'protect', ward: 'protect', remedy: 'protect', reload: 'protect',
     escalate: 'influence', plead: 'influence', order: 'influence', yield: 'influence', withdraw: 'escape', single_out: 'influence', fall_back: 'escape'};
 const moveEffect = row => row.binds || row.stun || Object.keys(row.takes || {}).length ? 'hinder' : MOVE_EFFECT[row.kind] ?? 'harm';
 const observedHealth = (hp, max) => hp / max > .66 ? 'fresh' : hp / max > .33 ? 'hurt' : 'barely standing';
@@ -981,7 +999,7 @@ export function tempoView(b) {
         ratStepOpening: mine && oddsOf(me).allowed ? opening : null,
         // Fate and stakes moves the fight offers now, one row per body waiting on a decision.
         fates: fates(b, 'player').map(id => ({id, name: b.fighters[id].name})),
-        moves: mine ? [...me.moves.filter(id => id !== 'order'), ...offered(b, 'player').filter(id => TEMPO_MOVES[id].kind !== 'fate')].map(id => kitRow(id) ? {id, label: kitRow(id).label, text: kitRow(id).text, cost: scaled(kitRow(id), me), safe: kitRow(id).safe, kit: true,
+        moves: mine ? [...me.moves.filter(id => id !== 'order'), ...offered(b, 'player').filter(id => TEMPO_MOVES[id].kind !== 'fate')].map(id => kitRow(id) ? {id, label: kitRow(id).label, text: kitRow(id).text, cost: scaled(kitRow(id), me), safe: kitRow(id).safe, kit: true, ...(kitRow(id).use ? {item: true} : {}),
             effect: moveEffect(kitRow(id)), usable: !kitWhy(me, kitRow(id)) && oddsOf(me).allowed, why: kitWhy(me, kitRow(id)) || (!oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you using ${kitRow(id).label}.` : ''), price: kitCostText(me, kitRow(id)), quote: movePrice(me, kitRow(id)), harm: harm(id), ...bands(id), detail: kitDetail(me, kitRow(id), b.stakes), odds: null} : ({id, label: TEMPO_MOVES[id].label, ...(TEMPO_MOVES[id].kind === 'strike' && mix ? {mix} : {}), text: id === RAT_STEP_MOVE && opening ? `${TEMPO_MOVES[id].text} Opening: ${b.fighters[opening].name}.` : TEMPO_MOVES[id].text,
             cost: moveCost(b, me, id),
             ...(id === 'swing' && swingRecovery ? {footingRecovery: swingRecovery, recovery: `Poor footing adds ${swingRecovery} recovery beat${swingRecovery === 1 ? '' : 's'}.`} : {}),
