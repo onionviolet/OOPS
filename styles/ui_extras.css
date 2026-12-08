@@ -152,3 +152,10 @@ button[data-new-count]::after {
 [data-keybind-scope="navigation"] .keybind-grid { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
 .keybind-grid label { display: grid; gap: .25rem; min-width: 0; }
 .keybind-grid input { width: 100%; box-sizing: border-box; text-align: center; cursor: pointer; }
+
+/* Known, Guessed and Open marks in Journal Knows (decision sheet 2026-12-05, built on the recommended default): the rule beside a
+   note says how sure it is, and the words "Known:" and "Guessed:" stay, so colour only repeats them. Solid, dashed, dotted. */
+#knows_box_div li[data-certainty] {border-left:3px solid transparent;padding-left:.6em;margin-block:.15em;}
+#knows_box_div li[data-certainty="known"] {border-left-color:var(--log-kind-event, #9fb3d1);}
+#knows_box_div li[data-certainty="guessed"] {border-left-style:dashed;border-left-color:var(--log-kind-crafting, #ffc58f);}
+#knows_box_div li[data-certainty="open"] {border-left-style:dotted;border-left-color:var(--log-taken, #ffa3b2);}

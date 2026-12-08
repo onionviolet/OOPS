@@ -81,6 +81,11 @@ function mount() {
     empty.id = 'reports_empty'; empty.className = 'ui-empty-note';
     empty.textContent = 'Nothing has happened yet this sitting. What you do, find, win, lose and hear is written here as it happens, newest at the bottom.';
     log.insertBefore(empty, stream);
+    // The log is its own section under the digest: a head row names it, so the first line is never cut against the digest's buttons
+    // (density audit 2026-12-06 / decision sheet 2026-12-05, built on the recommended default). It shows once the log holds a line.
+    const logHead = document.createElement('div');
+    logHead.id = 'reports_log_head'; logHead.className = 'reports-log-head'; logHead.textContent = 'Earlier reports'; logHead.hidden = true;
+    log.insertBefore(logHead, stream);
     showEarlier = () => {
         for (const old of stream.querySelectorAll('.report-earlier')) old.remove();
         const lines = tailFor(restored, worldNow());
@@ -101,6 +106,8 @@ function mount() {
         let today = null; try { today = todayDigest(); } catch { today = null; }
         const fresh = stream.querySelectorAll(':scope > :not(.report-earlier)').length;
         empty.hidden = stream.children.length > EMPTY_NOTE_UNTIL;
+        if (logHead.nextElementSibling !== stream) stream.before(logHead); // the digest section may be placed after the head: the head stays against the log
+        logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
         const fight = document.getElementById('main_content')?.dataset.fightReport;
         const rows = dockRows({logLines: fresh, fight, next, today, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.

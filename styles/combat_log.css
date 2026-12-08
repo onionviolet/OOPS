@@ -74,3 +74,37 @@
 /* Keep fight, world and loot receipts in the stream while navigation chatter
    folds away during combat. The Reports control can reveal it in place. */
 #message_log_div[data-fight-navigation="quiet"] [data-report-session-only] { display: none !important; }
+
+/* Reports colours: one per kind (decision sheet 2026-12-05, built on the recommended default; live lines only, restored history keeps no kind).
+   Each filter chip and the left rule of its lines share one hue, all from the log palette; text on the region stays above 7:1 (Events lowest, 7.8). */
+:root {
+ --report-kind-growth: var(--log-kind-discovery); --report-kind-events: var(--log-kind-event); --report-kind-crafting: var(--log-kind-crafting);
+ --report-kind-combat: var(--log-taken); --report-kind-loot: var(--log-kind-loot); --report-kind-ready: var(--log-defeat);
+ --report-kind-story: var(--log-ally); --report-kind-world: #a9b7cc;
+}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_unlocks {border-left-color:var(--report-kind-growth)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_events {border-left-color:var(--report-kind-events)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_crafting {border-left-color:var(--report-kind-crafting)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_combat {border-left-color:var(--report-kind-combat)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_loot {border-left-color:var(--report-kind-loot)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_background {border-left-color:var(--report-kind-world)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_common.report-story {border-left-color:var(--report-kind-story)!important;}
+#main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_common:has(> .report-next) {border-left-color:var(--report-kind-ready)!important;}
+/* The customization theme paints a pressed control with its selected fill and text (!important), so the chips restate theirs. */
+#main_content.workspace-active .report-kinds > .kit-chip[data-report-kind] {color:var(--chip-hue)!important;border-color:var(--chip-hue)!important;background:transparent!important;box-shadow:none;}
+#main_content.workspace-active .report-kinds > .kit-chip[data-report-kind][aria-pressed="true"] {background:color-mix(in srgb, var(--chip-hue) 16%, transparent)!important;font-weight:inherit;}
+#main_content.workspace-active .report-kinds > .kit-chip[data-report-kind][aria-pressed="false"] {opacity:.7;}
+.report-kinds > [data-report-kind="message_show_unlocks"] {--chip-hue:var(--report-kind-growth);}
+.report-kinds > [data-report-kind="message_show_events"] {--chip-hue:var(--report-kind-events);}
+.report-kinds > [data-report-kind="message_show_crafting"] {--chip-hue:var(--report-kind-crafting);}
+.report-kinds > [data-report-kind="message_show_combat"] {--chip-hue:var(--report-kind-combat);}
+.report-kinds > [data-report-kind="message_show_loot"] {--chip-hue:var(--report-kind-loot);}
+.report-kinds > [data-report-kind="ready"] {--chip-hue:var(--report-kind-ready);}
+.report-kinds > [data-report-kind="story"] {--chip-hue:var(--report-kind-story);}
+.report-kinds > [data-report-kind="message_show_background"] {--chip-hue:var(--report-kind-world);}
+
+/* Reports seam: a head row starts the log as its own section, and at rest the log settles on whole lines. */
+.reports-log-head {flex:none;padding:var(--ui-space-1) var(--ui-space-4, 12px);border-bottom:var(--ui-space-hairline, 1px) solid var(--ui-muted);color:var(--ui-muted);font-size:var(--ui-type-small, 12px);letter-spacing:.04em;}
+.reports-log-head[hidden] {display:none;}
+#main_content.workspace-active #message_log_div #message_box_div {scroll-snap-type:y proximity;}
+#main_content.workspace-active #message_log_div #message_box_div > :is(.message_common, .report-earlier) {scroll-snap-align:start;}
