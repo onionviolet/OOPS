@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {reserveWords, statusReserveWords} from '../src/ui/status_line.js';
 import {TEMPO_SCHEMA} from '../src/tempo_fight_contract.js';
 import {orderReady, readyUsing, registerReady, collectReady} from '../src/ready_rows.js';
-import {hubModel} from '../src/ui/ready_hub.js';
+import {hubModel, gapAfterLabel} from '../src/ui/ready_hub.js';
 import {guCareRows, heldIn, craftingRowsFrom} from '../src/ready_sources.js';
 import {RI_DAY_DIETS} from '../src/ri_lead_day_facts.js';
 
@@ -71,6 +71,18 @@ test('the hub caps ready and near rows and names how many more there are', () =>
     const m = hubModel(rows);
     assert.equal(m.shown.length, 8); assert.equal(m.hidden, 5);
     assert.equal(hubModel(rows, {expanded: true}).shown.length, 13);
+});
+
+test('the Day view caps the panel at its limit, ready rows first, and a near row\'s gap drops the words its label already says', () => {
+    const rows = orderReady([['s', [
+        ...Array.from({length: 3}, (_, i) => ({id: `n${i}`, label: `Near ${i}`, state: 'near', gap: `needs ${i}`})),
+        ...Array.from({length: 4}, (_, i) => ({id: `r${i}`, label: `Ready ${i}`, state: 'ready'}))], 'S']]);
+    const m = hubModel(rows, {limit: 5});
+    assert.deepEqual(m.shown.map(r => r.id), ['r0', 'r1', 'r2', 'r3', 'n0']);
+    assert.equal(m.hidden, 2);
+    assert.equal(hubModel(rows, {limit: 5, expanded: true}).shown.length, 7);
+    assert.equal(gapAfterLabel({label: 'Keep the desk \u00b7 4 h', gap: 'Keep the desk starts between 9:00 and 13:00.'}), 'starts between 9:00 and 13:00.');
+    assert.equal(gapAfterLabel({label: 'Make string', gap: 'needs 2 sinew'}), 'needs 2 sinew');
 });
 
 test('PS55: rows that use what was just gained are found by name', () => {

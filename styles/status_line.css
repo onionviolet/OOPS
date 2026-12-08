@@ -93,6 +93,9 @@
 #main_content.workspace-active[data-parity="r3"] #ready_hub .ready-hub__rows {flex:0 1 auto;min-height:0;overflow-y:auto;grid-auto-rows:max-content;align-content:start;padding:var(--ui-space-1) var(--ui-space-2);scrollbar-gutter:stable;}
 #main_content.workspace-active[data-parity="r3"] #ready_hub .ready-hub__more, #main_content.workspace-active[data-parity="r3"] #ready_hub .ready-hub__note {flex:0 0 auto;margin:0 var(--ui-space-2) var(--ui-space-1);}
 #main_content.workspace-active:is([data-center-task],[data-parity-combat="true"]) #ready_hub {display:none;}
+/* The Day view (density audit 2026-12-06, Option 1 step one; built on the recommended default): with the Here box in column 3 the focus
+   region is hidden and the panel sits in the Actions column after the Nearby door (order 2 and later in the DOM), above the pane tabs. */
+#main_content.workspace-active[data-parity="r3"] [data-region="actions"] > #ready_hub {order:2;flex:0 0 auto;border:0;border-top:var(--ui-space-hairline) solid var(--p23-line);}
 /* Doing now (PS97): the running activity's own nodes (display.js writes them into the action list and updates them by id)
    read as one headed panel above the rest of the list: a header band on the first, side borders on all, the Stop control
    closing it. The Current work panel's "Open local controls" says nothing new while this block shows. */
