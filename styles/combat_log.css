@@ -80,7 +80,7 @@
 :root {
  --report-kind-growth: var(--log-kind-discovery); --report-kind-events: var(--log-kind-event); --report-kind-crafting: var(--log-kind-crafting);
  --report-kind-combat: var(--log-taken); --report-kind-loot: var(--log-kind-loot); --report-kind-ready: var(--log-defeat);
- --report-kind-story: var(--log-ally); --report-kind-world: #a9b7cc;
+ --report-kind-story: var(--log-ally); --report-kind-world: var(--log-quiet);
 }
 #main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_unlocks {border-left-color:var(--report-kind-growth)!important;}
 #main_content.workspace-active[data-parity="r3"] #message_log_div #message_box_div .message_events {border-left-color:var(--report-kind-events)!important;}
