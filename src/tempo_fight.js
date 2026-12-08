@@ -55,6 +55,9 @@ export const TEMPO_MOVES = {
     swing: {label: 'Heavy swing', kind: 'strike', cost: 6, power: 1.4, safe: false, text: 'A slow, hard blow. Leaves you open longer.'},
     guard: {label: 'Brace', kind: 'guard', cost: 2, safe: true, text: 'Take the next blow better. Costs a little time.'},
     tend: {label: 'Tend a wound', kind: 'remedy', cost: 5, heal: .15, stamina: 2, safe: true, text: 'Stop the worst of the bleeding. Needs two stamina.'},
+    bind_wound: {label: 'Bind the tear', kind: 'bind_wound', cost: 3, stamina: 2, safe: true, text: 'Restore the missing health capacity. Then tend the wound to fill it.'},
+    read_stance: {label: 'Read stance', kind: 'read_stance', cost: 2, safe: true, text: 'Watch the opponent’s stance and find an opening.'},
+    strike_opening: {label: 'Strike the opening', kind: 'strike', cost: 3, power: 1.8, safe: false, text: 'Use the opening you read. This hit bypasses a brace.'},
     withdraw: {label: 'Back away', kind: 'withdraw', cost: 4, safe: true, text: 'Try to leave. A miss costs a free blow; a clean exit can still leave a friend behind or a grudge following.'},
     yield: {label: 'Yield', kind: 'yield', cost: 2, safe: true, text: 'Offer to give up while you can still stand. The other side may refuse.'},
     // Stakes and fate moves (Weibao, 2026-11-14: "it all depends, maybe its a choice? like result of fight? more? Can change mid way through"):
@@ -86,6 +89,7 @@ export const CROWD_DIALS = {
     fallBackGap: {value: .25, why: 'Only for one at least a quarter of its health fresher, so a crowd does not shuffle between equals.'},
 };
 const KEEP = TEMPO_MOVE_IDS.filter(m => m !== 'order');
+const DEFAULT_MOVES = KEEP.filter(m => !['bind_wound', 'read_stance', 'strike_opening'].includes(m));
 const natural = n => Number.isSafeInteger(n) && n >= 0;
 const sideOf = (b, id) => b.fighters[id].side;
 const active = (b, side) => Object.keys(b.fighters).filter(id => b.fighters[id].status === 'active' && (!side || b.fighters[id].side === side)).sort();
@@ -96,6 +100,7 @@ const crowdFront = (b, cid) => crowdRanks(b, cid)[0] ?? null;
 // Who a blow at `id` can reach: the front, or the first `sweep` ranks for a sweeping blow. Outside a crowd, the one aimed at.
 const reachOf = (b, id, sweep = 0) => { const cid = crowdOf(b, id); return cid ? crowdRanks(b, cid).slice(0, Math.max(1, sweep)) : [id]; };
 const crowdsStanding = b => Object.keys(b.crowds || {}).filter(cid => crowdRanks(b, cid).length);
+const canSingleOut = b => !tempoOpeners().some(opener => opener.crowdTargeting === 'pack' && opener.owns?.(b.id));
 function fallBackDue(b, id) {
     const cid = crowdOf(b, id), f = b.fighters[id];
     if(!cid || crowdFront(b, cid) !== id || f.hp / f.maxHp >= CROWD_DIALS.fallBackAt.value) return false;
@@ -108,7 +113,6 @@ const presentation = new WeakMap();
 const present = (b, event) => presentation.get(b)?.push(event);
 const mark = (b, subject, kind, damaged = false) => present(b, {subject, kind, damaged});
 const staminaForStrike = f => Math.min(f.stamina, 1 / (f.profile.stats.stamina_efficiency || 1));
-const canSingleOut = b => !tempoOpeners().some(opener => opener.crowdTargeting === 'pack' && opener.owns?.(b.id));
 const shownAmount = n => Number(n.toFixed(2));
 const movePrice = (f, row) => Object.entries(row.spends || {}).map(([key, n]) =>
     `${n} of ${shownAmount(f.means?.[key] ?? 0)} ${f.meansLabels?.[key] ?? key.replace(/_/g, ' ')}`).join(', ');
@@ -428,6 +432,7 @@ function resolveEnd(b, publish, mover, moverId) {
 const END_LINE = {downed: 'is down and helpless', killed: 'is dead', knocked_out: 'is out cold', disarmed: 'has lost the wand', bound: 'is bound and cannot fight on'};
 const endLine = (id, f) => `${id === 'player' ? 'You are' : f.name} ${id === 'player' ? (f.end === 'disarmed' ? 'disarmed' : f.end === 'bound' ? 'bound' : 'down') : END_LINE[f.end] ?? 'goes down'}.`;
 // A kit row cast at a foe (tempo_kit.js): spend, roll to land on the shared strike math, then harm, take, hold or bind by what the row says.
+const healthCeiling = f => f.maxHp - (f.torn ?? 0);
 const protectedCore = f => f.shell && f.hp > f.shell.coreHp;
 
 export function tempoShellBreak(before, after) {
@@ -443,7 +448,18 @@ export function tempoShellBreak(before, after) {
 }
 
 const activeAnchor = (b, f) => f.healthAnchor?.pool > 0 && b.fighters[f.healthAnchor.id]?.status === 'active' ? f.healthAnchor : null;
-function takeTempoHit(b, foe, damage) {
+function takeTempoHit(b, foe, damage, channel = 'impact') {
+    const facet = activeFacet(foe);
+    if (facet) {
+        const opensWith = facet.id === 'impact' ? 'a physical strike' : 'a power';
+        if (facet.id !== channel) {
+            say(b, 'The prism turns the blow aside. Try ' + opensWith + '.');
+            return {over: 0, covered: true};
+        }
+        facet.hp = Math.max(0, round1(facet.hp - damage));
+        if (!facet.hp) say(b, facet.id === 'impact' ? 'The impact band breaks. The next band opens to a power.' : 'The power band breaks. The prism’s body is exposed.');
+        return {over: 0, covered: true};
+    }
     const anchor = activeAnchor(b, foe);
     if (anchor) {
         anchor.pool = Math.max(0, round1(anchor.pool - damage));
@@ -477,7 +493,7 @@ function runKit(b, id, f, name, command, move) {
     let dmg = 0, over = 0;
     if((move.power ?? 0) > 0 || move.force > 0) {
         dmg = mitigateCombatDamageFromStats(strike.values, foe.profile.stats, foe.guard ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0, f.profile.stats.armor_penetration ?? 0, 1);
-        if(dmg) { ({over} = takeTempoHit(b, foe, dmg)); bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
+        if(dmg) { ({over} = takeTempoHit(b, foe, dmg, 'power')); bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
     }
     mark(b, foeId, foe.guard ? 'guard broken' : 'hit', dmg > 0);
     foe.guard = false; delete foe.ward;
@@ -506,6 +522,7 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
     b.now = f.ready; b.actions++;
     const opening = openingFor(b, f);
     if(command.moveId === RAT_STEP_MOVE) check(opening, 'Wait for a blow to go wide.');
+    if(command.moveId === 'strike_opening') check(b.fighters[target(b, id, command.targetId)]?.ink === 'read', 'Read the stance first.');
     if(f.ratStep) f.ratStep.opening = null;
     let cost = moveCost(b, f, command.moveId);
     if(command.why) say(b, command.why);
@@ -546,7 +563,7 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
             // Damage types (COMBAT.md round 3): the attack mix against the defender's per-type map, both read from the live actors at the start.
             // A fight saved before types has neither and reads as untyped physical (x1).
             typed = f.profile.types || foe.profile.types ? typedHit(f.profile.types?.attack, foe.profile.types?.defense) : null;
-            const def = defenceAt(foe.profile, slot, typed), guardMod = foe.guard ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0, pen = f.profile.stats.armor_penetration ?? 0, scale = SLOTS[slot].scale * (typed?.multiplier ?? 1);
+            const def = defenceAt(foe.profile, slot, typed), guardMod = foe.guard && command.moveId !== 'strike_opening' ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0, pen = f.profile.stats.armor_penetration ?? 0, scale = SLOTS[slot].scale * (typed?.multiplier ?? 1);
             dmg = mitigateCombatDamageFromStats(strike.values, {...foe.profile.stats, defense: def.total}, guardMod, pen, scale);
             // What the blow would have done without your brace: how hard it hits is learned from that, not from a softened blow (PS237, PS238).
             unguarded = guardMod ? mitigateCombatDamageFromStats(strike.values, {...foe.profile.stats, defense: def.total}, 0, pen, scale) : dmg;
@@ -604,8 +621,8 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         if(foe.status === 'down') say(b, endLine(foeId, foe));
         }
     } else if(move.kind === 'single_out') {
-        check(canSingleOut(b), 'The pack moves as one.');
         // TF4: pull the one you picked to the front of its crowd, so the next blow can reach it. The rest may press in (keyed draw).
+        check(canSingleOut(b), 'The pack moves as one.');
         const pick = command.targetId, cid = pick && crowdOf(b, pick);
         check(cid && b.fighters[pick].status === 'active' && sideOf(b, pick) !== sideOf(b, id), 'Pick one of the crowd to single out.');
         check(crowdFront(b, cid) !== pick, 'That one is already at the front.');
@@ -705,9 +722,20 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         } else say(b, `You tell ${ally.name}: "${ALLY_ORDERS[command.orderId].label}." ${ally.name} ${heard.reason}.`);
     } else if(move.kind === 'guard') {
         f.guard = true; say(b, `${name} brace${id === 'player' ? '' : 's'}.`);
+    } else if(move.kind === 'read_stance') {
+        const foe = b.fighters[target(b, id, command.targetId)];
+        check(foe?.ink === 'unread', 'You have already read this stance.');
+        foe.ink = 'read';
+        say(b, 'You see the duelist lean onto the back foot. Strike the opening before they can brace.');
+    } else if(move.kind === 'bind_wound') {
+        check(f.torn > 0 && f.stamina >= move.stamina, 'Binding the tear needs an open tear and two stamina.');
+        f.stamina -= move.stamina;
+        f.torn = 0;
+        say(b, 'You bind the tear. You can heal past the old limit.');
     } else if(move.kind === 'remedy') {
         check(f.stamina >= move.stamina, 'Tending a wound needs two stamina.');
-        f.stamina -= move.stamina; f.hp = Math.min(f.maxHp, round1(f.hp + f.maxHp * move.heal));
+        check(!f.torn || f.hp < healthCeiling(f), 'Bind the tear to heal any more.');
+        f.stamina -= move.stamina; f.hp = Math.min(healthCeiling(f), round1(f.hp + f.maxHp * move.heal));
         say(b, `${name} tend${id === 'player' ? '' : 's'} a wound.`);
     } else if(move.kind === 'withdraw') {
         // Backing out is an attempt (LSD368): a keyed draw on speed, tiredness, light, footing and the rivals' resolve.
@@ -799,7 +827,8 @@ export function beginTempoFight(state, registry, context, spec) {
     const fighters = {};
     for(const f of [...spec.fighters].sort((x, y) => (x.id < y.id ? -1 : 1))) {
         fighters[f.id] = {name: f.name, side: f.side, speed: f.speed ?? 100, ready: 0, hp: f.hp, maxHp: f.maxHp ?? f.hp, stamina: f.stamina ?? 10, maxStamina: f.maxStamina ?? f.stamina ?? 10,
-            ...(f.shell ? {shell: {...f.shell}} : {}), ...(f.healthAnchor ? {healthAnchor: {...f.healthAnchor}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
+            ...(f.facets ? {facets: structuredClone(f.facets)} : {}), ...(f.ink ? {ink: f.ink} : {}), ...(f.torn ? {torn: f.torn} : {}),
+            ...(f.shell ? {shell: {...f.shell}} : {}), ...(f.healthAnchor ? {healthAnchor: {...f.healthAnchor}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...DEFAULT_MOVES, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
             tool: f.tool || 'familiar', ...(f.goals ? {goals: {...f.goals}} : {}), ...(f.parts && Object.keys(f.parts).length ? {parts: {...f.parts}} : {}), ...(f.ally ? {ally: {...structuredClone(f.ally), order: null}} : {}), ...(f.stock ? {stock: {...structuredClone(f.stock), holder: f.id}} : {}), ...(f.channels ? {channels: structuredClone(f.channels)} : {}), ...(f.tags?.length ? {tags: [...f.tags]} : {}), ...(Number.isFinite(f.perceive) ? {perceive: f.perceive} : {}), ...(f.kit ? {kit: structuredClone(f.kit)} : {}), ...(f.means ? {means: {...f.means}} : {}), ...(f.id === 'player' && f.carries ? {carries: structuredClone(f.carries)} : {}), ...(f.meansLabels ? {meansLabels: {...f.meansLabels}} : {}), ...(f.holdBack ? {holdBack: true} : {}), ...(Number.isFinite(f.holdSkill) && f.holdSkill > 0 ? {holdSkill: Math.min(1, f.holdSkill)} : {}), ...(f.stance ? {stance: f.stance} : {}), ...(f.wants ? {wants: f.wants} : {}), ...(f.heard ? {heard: {...f.heard}} : {}), ...(Number.isSafeInteger(f.purse) && f.purse > 0 ? {purse: f.purse} : {}), ...(f.fateText ? {fateText: {...f.fateText}} : {}), guard: false, adrenalineUntil: 0, status: 'active', yielded: false};
         const vitals = f.id === 'player' ? (adopt?.vitals ?? context.vitals).player : base.simulation.people[f.id]?.vitals;
         if(Number.isFinite(vitals?.health) && Number.isFinite(vitals.stamina)) {
@@ -837,7 +866,13 @@ export function beginTempoFight(state, registry, context, spec) {
     else base.simulation.sessions.player = {id: cause, definitionId: 'tempo.fight', revision: 1, targetId: null, commandId: 'tempo.fight', claim: null, turns: [{responses: []}], turn: 0, lethal: false, settlement: [], answers: [], partyIds: [], participants: Object.keys(fighters).filter(id => id === 'player' || base.simulation.people[id]), nativeBattle: b};
     const plan = adopt || {state: base, external: structuredClone(context.external), gameplay: structuredClone(context.gameplay), vitals: structuredClone(context.vitals), acquisitions: [], unlocks: []};
     validateTempoBattle(b, plan.state.simulation.sessions.player);
-    const begun = withHold(settleAuto(plan, registry, adopt ? {...context, external: adopt.external, gameplay: adopt.gameplay, vitals: adopt.vitals} : context));
+    if (fighters.player.torn) {
+        writeBackVitals(plan.vitals.player, fighters.player);
+        fighters.player.startVitals.health = plan.vitals.player.health;
+        stagePlayerVitals(plan);
+    }
+    const begun = withHold(settleAuto(plan, registry, adopt || fighters.player.torn ?
+        {...context, external: plan.external, gameplay: plan.gameplay, vitals: plan.vitals} : context));
     const waiting = begun.state.simulation.sessions.player?.nativeBattle;
     if(waiting) newBattles.add(waiting);
     return begun;
@@ -898,7 +933,7 @@ function perceivedTraits(b, foe, me) {
 }
 export const senseOf = (b, foe, me) => perceivedTraits(b, foe, me).sense;
 
-const MOVE_EFFECT = {use: 'protect', strike: 'harm', shoot: 'harm', guard: 'protect', ward: 'protect', remedy: 'protect', reload: 'protect',
+const MOVE_EFFECT = {use: 'protect', bind_wound: 'protect', read_stance: 'influence', strike: 'harm', shoot: 'harm', guard: 'protect', ward: 'protect', remedy: 'protect', reload: 'protect',
     escalate: 'influence', plead: 'influence', order: 'influence', yield: 'influence', withdraw: 'escape', single_out: 'influence', fall_back: 'escape'};
 const moveEffect = row => row.binds || row.stun || Object.keys(row.takes || {}).length ? 'hinder' : MOVE_EFFECT[row.kind] ?? 'harm';
 const observedHealth = (hp, max) => hp / max > .66 ? 'fresh' : hp / max > .33 ? 'hurt' : 'barely standing';
@@ -924,12 +959,12 @@ function harmRead(b, me, moveId, targetId) {
     if (!reachOf(b, targetId, row.sweep).includes(targetId)) return null;
     const power = row.force ?? (row.power ?? 0) * me.profile.attackPower;
     if (!power && row.kind !== 'shoot') return null;
-    const guard = foe.guard ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0;
+    const guard = foe.guard && moveId !== 'strike_opening' ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0;
     const body = row.kind === 'strike' ? defenceAt(foe.profile, 'torso', null).total : foe.profile.stats.defense;
     const values = Array(me.profile.stats.attack_count || 1).fill(power);
     const damage = row.kind === 'shoot' ? foe.maxHp / me.stock.vs[targetId].downIn :
         mitigateCombatDamageFromStats(values, {...foe.profile.stats, defense: body}, guard, me.profile.stats.armor_penetration);
-    if (protectedCore(foe) || activeAnchor(b, foe)) return null;
+    if (protectedCore(foe) || activeAnchor(b, foe) || activeFacet(foe) || foe.ink === 'unread') return null;
     const next = foe.hp - damage;
     // A typical landed blow is a reading, independent of the keyed draw.
     return next <= b.floor ? 'down' : observedHealth(next, foe.shell?.coreHp ?? foe.maxHp);
@@ -968,6 +1003,8 @@ function rosterFor(b, readyOf) {
         return {id, name: id === 'player' ? 'You' : f.name, side: f.side,
             ...state, causes, ready: readyOf(id), next: id === next, rank: ranks.get(id),
             ...(f.healthAnchor ? {wardBearing: true} : {}),
+            ...(f.facets ? {facets: f.facets.map(facet => ({id: facet.id, fraction: facet.hp / facet.max})), activeFacet: activeFacet(f)?.id} : {}),
+            ...(f.ink ? {ink: f.ink} : {}),
             ...(anchor ? {overflow: {name: b.fighters[anchor.id].name, fraction: anchor.pool / anchor.max}} : {}),
             ...(f.shell ? {shell: protectedCore(f)
                 ? {intact: true, fraction: (f.hp - f.shell.coreHp) / (f.maxHp - f.shell.coreHp)}
@@ -994,7 +1031,6 @@ export function tempoView(b) {
         const read = harmRead(b, me, id, targetId);
         return read ? [[targetId, read]] : [];
     }));
-    const moveBlocker = id => id === RAT_STEP_MOVE && !opening ? 'Wait for a blow to go wide.' : stockWhy(id);
     const bands = id => {
         const reads = active(b, 'b').flatMap(targetId => {
             const band = facetRead(b, me, id, targetId);
@@ -1002,6 +1038,16 @@ export function tempoView(b) {
         });
         return reads.length ? {bands: Object.fromEntries(reads)} : {};
     };
+    const targetFoe = b.fighters[target(b, 'player')];
+    function moveBlocker(id) {
+        if(id === RAT_STEP_MOVE && !opening) return 'Wait for a blow to go wide.';
+        if(id === 'strike_opening' && targetFoe?.ink !== 'read') return 'Read the stance first.';
+        if(id === 'read_stance' && targetFoe?.ink !== 'unread') return 'You have already read this stance.';
+        if(id === 'bind_wound' && !me.torn) return 'The tear is bound.';
+        if(id === 'bind_wound' && me.stamina < 2) return 'Needs two stamina.';
+        if(id === 'tend' && me.torn && me.hp >= healthCeiling(me)) return 'Bind the tear to heal any more.';
+        return stockWhy(id);
+    }
     // How close each standing fighter is to acting (DU10): 1 for whoever acts next; the wait behind them is measured in that fighter's own
     // heavy swing (dial), so a foe who strikes right after you reads nearly full and one a whole swing or more away reads empty.
     const soonest = Math.min(...active(b).map(id => b.fighters[id].ready));
@@ -1009,7 +1055,7 @@ export function tempoView(b) {
     const readyOf = id => b.fighters[id].status !== 'active' ? null : Math.max(0, 1 - (b.fighters[id].ready - soonest) / scaled(TEMPO_MOVES.swing, b.fighters[id]));
     return {title: b.title, lines: [...b.log], presentation: presentation.get(b) ?? [], turn: b.actions, next, openedHere: newBattles.has(b), targetId: target(b, 'player'),
         ...(b.stakes ? {stakes: {...b.stakes}} : {}), ...(b.terms ? {terms: {...b.terms}} : {}), holdBack: !!me.holdBack,
-        you: {hp: me.hp, maxHp: me.maxHp, stamina: me.stamina, maxStamina: me.maxStamina, ready: readyOf('player'), mix,
+        you: {hp: me.hp, maxHp: me.maxHp, ...(me.torn === undefined ? {} : {torn: me.torn}), stamina: me.stamina, maxStamina: me.maxStamina, ready: readyOf('player'), mix,
             // wolfKit snapshots hunger on the owned blade. An empty reserve can block a fed Gu separately.
             ...(me.kit?.moonblade ? {moonglow: me.kit.moonblade.blocked ? 'Hungry' : 'Fed'} : {}),
             ...(me.means ? {means: Object.entries(me.means).map(([id, n]) => ({id, n, label: me.meansLabels?.[id] ?? id.replace(/_/g, ' ')}))} : {}), ...(st ? {stock: {loaded: st.loaded, carried: st.carried, capacity: st.capacity, kind: st.kind, kindLabel: stockKindLabel(st.kind)}} : {})}, hits: [...(b.hits || [])], yourTurn: mine && !b.result, result: b.result,
@@ -1046,8 +1092,8 @@ export function tempoView(b) {
             order: activeOrder(b, b.fighters[id])?.id ? ALLY_ORDERS[activeOrder(b, b.fighters[id]).id].label : null})),
         // A body waiting on your decision stays on the card, down, so the choice has a place to be made (CBC4).
         // Every foe keeps its row in the same place; one that fell or left stays, dimmed (DU11, PS147): the list does not jump while you read.
-        foes: Object.keys(b.fighters).filter(id => b.fighters[id].side === 'b').map(id => ({id, name: b.fighters[id].name, wants: wantsText(b.fighters[id], b.stakes || {}), ...(b.fighters[id].status !== 'active' ? {down: true} : {}), hp: b.fighters[id].hp, maxHp: b.fighters[id].maxHp, stamina: b.fighters[id].stamina, maxStamina: b.fighters[id].maxStamina, ready: readyOf(id), ...perceivedTraits(b, b.fighters[id], me), ...(b.fighters[id].seen ? {seenAtk: round1(b.fighters[id].seen.total / b.fighters[id].seen.blows)} : {}), ...(b.fighters[id].heard ? {heard: {...b.fighters[id].heard}} : {}),
-            ...(b.fighters[id].means && Object.keys(b.fighters[id].means).length ? {means: Object.entries(b.fighters[id].means).map(([q, n]) => ({id: q, n, label: b.fighters[id].meansLabels?.[q] ?? q.replace(/_/g, ' ')}))} : {}), learned: {...b.fighters[id].learned}, injuries: Object.entries(b.fighters[id].parts || {}).map(([p, rung]) => ({label: partLabel(p), rung})), hurt: b.fighters[id].status === 'down' ? 'down and helpless' : observedHealth(b.fighters[id].hp, b.fighters[id].maxHp)}))};
+        foes: Object.keys(b.fighters).filter(id => b.fighters[id].side === 'b').map(id => ({id, name: b.fighters[id].name, wants: wantsText(b.fighters[id], b.stakes || {}), ...(b.fighters[id].status !== 'active' ? {down: true} : {}), ...(b.fighters[id].ink !== 'unread' || b.fighters[id].status !== 'active' ? {hp: b.fighters[id].hp, maxHp: b.fighters[id].maxHp} : {}), stamina: b.fighters[id].stamina, maxStamina: b.fighters[id].maxStamina, ready: readyOf(id), ...perceivedTraits(b, b.fighters[id], me), ...(b.fighters[id].seen ? {seenAtk: round1(b.fighters[id].seen.total / b.fighters[id].seen.blows)} : {}), ...(b.fighters[id].heard ? {heard: {...b.fighters[id].heard}} : {}),
+            ...(b.fighters[id].means && Object.keys(b.fighters[id].means).length ? {means: Object.entries(b.fighters[id].means).map(([q, n]) => ({id: q, n, label: b.fighters[id].meansLabels?.[q] ?? q.replace(/_/g, ' ')}))} : {}), learned: {...b.fighters[id].learned}, injuries: Object.entries(b.fighters[id].parts || {}).map(([p, rung]) => ({label: partLabel(p), rung})), hurt: b.fighters[id].status === 'down' ? 'down and helpless' : b.fighters[id].ink === 'unread' ? 'unread' : observedHealth(b.fighters[id].hp, b.fighters[id].maxHp)}))};
 }
 
 export const tempoKey = address;

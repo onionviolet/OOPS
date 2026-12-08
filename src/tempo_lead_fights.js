@@ -333,3 +333,50 @@ registerTempoOpener({
     },
     after: settleWallEncounter,
 });
+
+// Three bar trials in Fang Yuan's Notebook, each with one decision to learn.
+const BAR_TRIALS = [
+    {id: 'prism', title: 'The prism sentry', place: 'Prism alcove', option: 'Try the prism sentry',
+        hint: 'One band gives way to a physical strike. The one beneath it responds to powers.',
+        hp: 15, foe: {facets: [{id: 'impact', hp: 2, max: 2}, {id: 'power', hp: 4, max: 4}]}},
+    {id: 'tear', title: 'The gully stalker', place: 'Thorn gully', option: 'Enter the thorn gully',
+        hint: 'A thorn tears your side at the entrance. You can fight, tend the wound, or bind the tear first.',
+        hp: 18, playerMoves: ['bind_wound'], torn: true},
+    {id: 'ink', title: 'The veiled duelist', place: 'Mist bridge', option: 'Face the veiled duelist',
+        hint: 'Mist hides the duelist’s condition. Read their stance to find an opening.',
+        hp: 18, playerMoves: ['read_stance', 'strike_opening'], foe: {ink: 'unread'}},
+];
+
+for (const trial of BAR_TRIALS) {
+    const battleId = 'ri-bar-' + trial.id;
+    registerTempoOpener({
+        id: 'ri.bar.' + trial.id, label: trial.option, owns: id => id === battleId,
+        text: trial.hint,
+        quote(state, context) {
+            if(state.actors?.player?.worldId !== 'book.ri.lead.world') return {visible: false};
+            if(trial.id === 'prism') {
+                if(!held(context, GU.moonglow)) return {visible: false};
+                if(reserve(state) < WOLF_HUNT.moonblade.value) return {visible: true, eligible: false, reason: 'Bring enough essence for Moonblade.'};
+                if(moonglowHungry(state) && (!offersMeal(state, context) || held(context, MOONGLOW_DIET.food) < MOONGLOW_DIET.perMeal)) {
+                    return {visible: true, eligible: false, reason: 'Feed the Moonglow Gu first, or bring two petals with Fang Yuan’s day open.'};
+                }
+            }
+            return {visible: true, eligible: !busy(state), reason: busy(state) ? 'Another encounter is already open.' : trial.hint};
+        },
+        spec(state, context, helpers) {
+            const kit = wolfKit(state, context), startEssence = reserve(state);
+            const player = you(helpers, {moves: [...PLAIN, ...(trial.playerMoves ?? []), ...Object.keys(kit)],
+                kit, ...wolfCarry(state, context, startEssence)});
+            if(trial.torn) {
+                player.torn = Math.floor(player.maxHp * .3);
+                player.hp = Math.min(player.hp, player.maxHp - player.torn);
+            }
+            return {id: battleId, title: trial.title, startEssence,
+                conditions: {place: trial.place}, terms: {beast: 'finish'},
+                stakes: {preset: 'brawl', lethal: false, stakes: 'the passage', text: trial.hint},
+                fighters: [player, foe(helpers, {id: 'trial.' + trial.id, name: trial.title, hp: trial.hp,
+                    speed: 52, tags: ['large'], moves: ['jab'], body: {...wardBody, attack: 1}, ...trial.foe})]};
+        },
+        after: settleWallEncounter,
+    });
+}

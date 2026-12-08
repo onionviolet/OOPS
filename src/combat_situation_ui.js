@@ -250,7 +250,23 @@ function fighterEntry(row, {selected, canChoose, inspect, showTarget = selected}
     const known = row.detail?.numbers;
     const hp = Number.isFinite(known?.hp) && known.maxHp > 0 ? `${Math.ceil(known.hp)}/${Math.ceil(known.maxHp)} hp` : '';
     const layer = row.shell && (row.shell.intact ? 'Stone shell' : 'Exposed core');
-    const health = track('health', row.name + ' health', layer || row.health, row.shell?.fraction ?? row.fraction, layer || hp);
+    const hiddenHealth = row.ink === 'unread' && !row.done;
+    const health = track('health', row.name + ' health', hiddenHealth ? 'Unread' : layer || row.health,
+        hiddenHealth ? 0 : row.shell?.fraction ?? row.fraction, hiddenHealth ? 'Unread' : layer || hp);
+    if (row.ink) health.dataset.ink = hiddenHealth ? 'unread' : 'read';
+    if (row.activeFacet) {
+        health.dataset.facets = '';
+        health.setAttribute('aria-label', 'Prism defense. ' + (row.activeFacet === 'impact' ? 'Impact band, use a strike.' : 'Power band, use a power.'));
+        for (const facet of row.facets) {
+            const label = facet.id === 'impact' ? 'Impact' : 'Power';
+            const band = node('span', 'fight-page-facet', label);
+            band.dataset.facet = facet.id;
+            band.toggleAttribute('data-active', row.activeFacet === facet.id);
+            band.style.setProperty('--fight-facet-fill', Math.round(facet.fraction * 100) + '%');
+            band.title = !facet.fraction ? label + ' band broken' : facet.id === 'impact' ? 'Break with a physical strike' : 'Break with a power';
+            health.append(band);
+        }
+    }
     const peeled = entry.dataset.shellPhase === 'intact' && row.shell && !row.shell.intact;
     if (layer) {
         health.dataset.shell = row.shell.intact ? 'intact' : 'exposed';
@@ -275,7 +291,7 @@ function fighterEntry(row, {selected, canChoose, inspect, showTarget = selected}
         trail = heroDamageTrail(row.shell?.fraction ?? row.fraction);
         trails.set(row.id, trail);
     }
-    trail.update(health, row.shell?.fraction ?? row.fraction);
+    if (!hiddenHealth && !row.activeFacet) trail.update(health, row.shell?.fraction ?? row.fraction);
     bars.append(health, track('timing', row.name + ' timing', timing, row.ready));
     entry.replaceChildren(identity, observationLine(row), bars);
     return entry;
@@ -588,6 +604,7 @@ function renderPlayer(host, fight, t, party) {
     for (const m of fight.you.means || []) fact(m.label, m.id === 'wand' ? (m.n ? 'In hand' : 'Missing') : String(m.n));
     if (fight.you.stock) fact(fight.you.stock.kindLabel || 'Ammunition', `${fight.you.stock.loaded} loaded · ${fight.you.stock.carried} carried`);
     fact('Moonglow Gu', fight.you.moonglow);
+    if (fight.you.torn) fact('Healing limit', `${fight.you.maxHp - fight.you.torn} HP until you bind the tear`);
     const condition = [...postureWords(me), ...(me?.conditions || [])];
     fact('Condition', condition.join(' · '));
     for (const ally of party.filter(row => row.id !== 'player')) fact(ally.name, [ally.posture, ally.protection, ...ally.conditions].filter(Boolean).join(' · '));
@@ -830,7 +847,11 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
             center.open(TEMPO_CENTER);
         }
         resume.hidden = center.mode !== 'local';
-        damageTrail?.update(document.getElementById('character_healthbar_max'), healthFraction(view.fight.you));
+        const heroHealth = document.getElementById('character_healthbar_max');
+        const {torn, maxHp} = view.fight.you;
+        heroHealth?.toggleAttribute('data-fight-torn', torn > 0);
+        if (torn) heroHealth?.style.setProperty('--fight-torn-width', Math.round(torn / maxHp * 100) + '%');
+        damageTrail?.update(heroHealth, healthFraction(view.fight.you));
         const ask = view.fight.ask || [];
         const roster = tempoRoster(view.fight, t.versus);
         const opponents = roster.filter(row => row.side === 'b'), party = roster.filter(row => row.side === 'a');
@@ -1136,6 +1157,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         if (section.dataset.fightMode === 'tempo') {
             const center = centerModes();
             playerPanel.remove();
+            document.getElementById('character_healthbar_max')?.removeAttribute('data-fight-torn');
             playerPanel.replaceChildren();
             resume.remove();
             let view = null; try { view = domainRegistry.project('tempo_fight'); } catch { /* status below remains honest */ }
@@ -1274,5 +1296,5 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         // are not in the engine yet (bridge gaps G4, G5), so they stay unread and the card keeps today's words.
     }
     const timer = setInterval(render, every);
-    return {render, stop() { clearInterval(timer); damageTrail?.clear(); for (const trail of trails.values()) trail.clear(); playerPanel.remove(); }, node: section};
+    return {render, stop() { clearInterval(timer); damageTrail?.clear(); for (const trail of trails.values()) trail.clear(); playerPanel.remove(); document.getElementById('character_healthbar_max')?.removeAttribute('data-fight-torn'); }, node: section};
 }

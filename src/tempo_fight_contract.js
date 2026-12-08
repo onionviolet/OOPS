@@ -9,7 +9,7 @@ import {validateTempoKit, validateTempoStakes} from './tempo_kit.js';
 // optional fields, like stock and channels before them: a fight saved without them reads as before, so the schema stays 7. light so native_battle_contracts can import it without cycles.
 export const TEMPO_SCHEMA = 7;
 export const TEMPO_LOG_LINES = 12;
-export const TEMPO_MOVE_IDS = ['jab', 'swing', 'guard', 'tend', 'withdraw', 'yield', 'order'];
+export const TEMPO_MOVE_IDS = ['jab', 'swing', 'guard', 'tend', 'withdraw', 'yield', 'order', 'bind_wound', 'read_stance', 'strike_opening'];
 // Stock moves (FD3/FD17, AT15): granted per fighter, never in the default list, so fights that do not name them are unchanged.
 export const RAT_STEP_MOVE = 'rat_step';
 export const TEMPO_STOCK_MOVE_IDS = ['shoot', 'reload'];
@@ -78,6 +78,11 @@ export function validateTempoBattle(b, session, state) {
             ['active', 'down', 'left'].includes(f.status) && Array.isArray(f.moves) && f.moves.every(m => TEMPO_ALLOWED_MOVE_IDS.includes(m) || !!f.kit?.[m]) && validateTempoKit(f, TEMPO_ALLOWED_MOVE_IDS) && validateTempoStock(f.stock, ids, id) && (f.tags === undefined || (Array.isArray(f.tags) && f.tags.length <= 8 && f.tags.every(t => typeof t === 'string' && t.length > 0 && t.length <= 32))) && validateTempoChannels(f) && f.profile?.stats && (f.ally === undefined || (f.side === 'a' && validateAlly(f.ally))) && validateParts(f.parts) && validateGoals(f.goals) && (f.learned === undefined || (f.learned && typeof f.learned === 'object' && Object.values(f.learned).every(v => typeof v === 'string'))) && (f.tries === undefined || natural(f.tries)) && (f.purse === undefined || natural(f.purse)) && (f.robbed === undefined || natural(f.robbed)) && (f.heard === undefined || (Number.isFinite(f.heard.atk) && f.heard.atk >= 0 && typeof f.heard.from === 'string' && f.heard.from.length > 0 && f.heard.from.length <= 200)) && (f.seen === undefined || (natural(f.seen.blows) && f.seen.blows > 0 && Number.isFinite(f.seen.total) && f.seen.total >= 0)), 'Invalid saved tempo fighter.');
         check(f.shell === undefined || (f.side === 'b' && f.shell && natural(f.shell.coreHp) && f.shell.coreHp > b.floor &&
             f.shell.coreHp < f.maxHp && natural(f.shell.coreSpeed) && f.shell.coreSpeed > 0), 'Invalid tempo shell.');
+        check(f.ink === undefined || (f.side === 'b' && ['unread', 'read'].includes(f.ink)), 'Invalid stance reading.');
+        check(f.torn === undefined || (id === 'player' && natural(f.torn) && f.torn < f.maxHp && f.hp <= f.maxHp - f.torn), 'Invalid torn health.');
+        check(f.facets === undefined || (f.side === 'b' && Array.isArray(f.facets) && f.facets.length === 2 &&
+            f.facets.every((facet, index) => facet && facet.id === ['impact', 'power'][index] &&
+                natural(facet.max) && facet.max > 0 && nonnegative(facet.hp) && facet.hp <= facet.max)), 'Invalid prism defenses.');
         const anchor = f.healthAnchor;
         check(anchor === undefined || (anchor && typeof anchor.id === 'string' && anchor.id !== id &&
             b.fighters[anchor.id]?.side === f.side && f.side === 'b' &&
