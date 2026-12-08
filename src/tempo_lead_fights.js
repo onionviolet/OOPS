@@ -278,6 +278,7 @@ registerTempoOpener({id: 'ri.wolf.pack', label: 'Hold a gap in the wall against 
     },
 });
 
+
 // Original encounter at the wall, alongside the wolf fights.
 function settleWallEncounter(plan, result, battle) {
     settleFeed(plan, battle);
@@ -303,6 +304,32 @@ registerTempoOpener({
                 foe(helpers, {id: 'stone.guardian', name: 'The stone guardian', hp: 30, speed: 60, tags: ['large'],
                     shell: {coreHp: 18, coreSpeed: 135}, moves: ['jab', 'swing'],
                     body: {attack: 3, agility: 4, dexterity: 5, intuition: 4, attack_speed: 1, defense: 0, crit_rate: 0, crit_multiplier: 1.5, attack_count: 1}})]};
+    },
+    after: settleWallEncounter,
+});
+
+const SENTINEL_ID = 'ri-wardbound-sentinel';
+const wardBody = {attack: 2, agility: 4, dexterity: 5, intuition: 4, attack_speed: 1, defense: 0,
+    crit_rate: 0, crit_multiplier: 1.5, attack_count: 1};
+registerTempoOpener({
+    id: 'ri.ward.sentinel', label: 'Challenge the wardbound sentinel', owns: id => id === SENTINEL_ID,
+    text: 'At the abandoned watchpost, light runs from a standing stone into a sentinel. The light bends around each blow.',
+    quote(state) {
+        if(state.actors?.player?.worldId !== 'book.ri.lead.world') return {visible: false};
+        return {visible: true, eligible: !busy(state), reason: busy(state) ? 'Another encounter is already open.' : 'A wardstone is feeding the sentinel’s protection.'};
+    },
+    spec(state, context, helpers) {
+        const kit = wolfKit(state, context), startEssence = reserve(state);
+        return {id: SENTINEL_ID, title: 'The wardbound sentinel', startEssence,
+            conditions: {place: 'Abandoned watchpost'}, terms: {beast: 'finish'},
+            stakes: {preset: 'hunt', lethal: true, stakes: 'the old watchpost', text: 'The sentinel will keep the watchpost as long as the ward holds.'},
+            fighters: [
+                you(helpers, {moves: [...PLAIN, ...Object.keys(kit)], kit, ...wolfCarry(state, context, startEssence)}),
+                foe(helpers, {id: 'ward.sentinel', name: 'The wardbound sentinel', hp: 20, speed: 70, tags: ['large'], moves: ['jab'],
+                    healthAnchor: {id: 'ward.stone', pool: 34, max: 34}, body: wardBody}),
+                foe(helpers, {id: 'ward.stone', name: 'The wardstone', hp: 9, speed: 45, tags: ['large'], moves: ['jab'],
+                    wants: 'Light leaves the stone in pulses. Breaking it would cut off the sentinel’s ward.', body: {...wardBody, attack: 1}}),
+            ]};
     },
     after: settleWallEncounter,
 });

@@ -574,6 +574,20 @@
     background-repeat: no-repeat;
     background-size: var(--fight-fill) 100%, 100% 100%;
 }
+.fight-page-bars[data-ward-overflow] { padding-inline-end: 4em; }
+.fight-page-track[data-track="health"] > .fight-page-ward-overflow {
+    position: absolute;
+    inset-inline-start: 100%;
+    inset-block: 0;
+    inline-size: 4em;
+    display: grid;
+    place-items: center;
+    color: var(--ui-text);
+    background: repeating-linear-gradient(125deg, transparent 0 .38em, var(--fight-field-slate) .38em .46em),
+        linear-gradient(90deg, var(--ui-swatch-071) var(--fight-ward-fill), var(--fight-field-slate) var(--fight-ward-fill));
+    box-shadow: inset 2px 0 var(--ui-text);
+    text-shadow: 0 1px var(--fight-field-slate), 1px 0 var(--fight-field-slate);
+}
 .fight-page-layer-exit {
     position: absolute;
     inset-block-start: 0;

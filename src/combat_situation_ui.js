@@ -257,6 +257,15 @@ function fighterEntry(row, {selected, canChoose, inspect, showTarget = selected}
         showDepartingLayer(entry, health, peeled ? {kind: 'shell', width: '100%'} : null);
         entry.dataset.shellPhase = health.dataset.shell;
     }
+    if (row.wardBearing) bars.dataset.wardOverflow = '';
+    if (row.overflow) {
+        const overflow = node('span', 'fight-page-ward-overflow', 'Ward');
+        overflow.title = 'Protected by ' + row.overflow.name.toLowerCase() + '.';
+        overflow.style.setProperty('--fight-ward-fill', Math.round(row.overflow.fraction * 100) + '%');
+        health.title += ' · ' + overflow.title;
+        health.setAttribute('aria-label', health.title);
+        health.append(overflow);
+    }
     let trail = trails.get(row.id);
     if (peeled) {
         trail?.clear();
@@ -502,6 +511,7 @@ function showGains(host, before, after) {
 function rosterRows(opponents, crowds) {
     // A duel only needs its own HP row. The reserve belongs to multi-foe rosters.
     if (opponents.length === 1) return [1, 1];
+    if (opponents.some(row => row.wardBearing)) return [opponents.length, opponents.length];
     if (!crowds.length) return [opponents.length, 6];
     const inCrowd = new Set(crowds.flatMap(crowd => crowd.order));
     const rows = opponents.filter(row => !inCrowd.has(row.id)).length + crowds.length + 1;

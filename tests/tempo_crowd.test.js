@@ -11,11 +11,12 @@ import {beginTempoFight, commitTempoMove, tempoView, offered, policyMove, crowdR
 const stats = {attack_points: 45, agility: 5, intuition: 5, defense: 1, attack_count: 1, crit_rate: 0, crit_multiplier: 1.5, stamina_efficiency: 1};
 const profile = {stats, attackPower: 8, shield: 0, shieldSkill: 0, emptyStaminaMultiplier: .5};
 const reload = state => loadExpansionState(JSON.parse(JSON.stringify(state)), registry);
-function crowdFight({count = 5, seed = 7, crowd = true, id = 'crowd-fx', shell} = {}) {
+function crowdFight({count = 5, seed = 7, crowd = true, id = 'crowd-fx', shell, anchor} = {}) {
     const p = joinField(createFieldFixture()); p.state.simulation.seed = seed;
     const context = fieldContext(p, 'Village', {vitals: {player: {health: 200, max_health: 200, stamina: 60, max_stamina: 60}}});
     const wolves = Array.from({length: count}, (_, i) => ({id: `w${i + 1}`, name: 'Wolf', side: 'b', speed: 40, hp: 30, maxHp: 30, stamina: 30, tags: ['beast'],
-        profile: {...profile, attackPower: .5}, moves: ['jab'], perception: 6, stealth: 6, ...(shell ? {shell} : {})}));
+        profile: {...profile, attackPower: .5}, moves: ['jab'], perception: 6, stealth: 6, ...(shell ? {shell} : {}),
+        ...(i === 0 && anchor ? {healthAnchor: anchor} : {})}));
     const begun = beginTempoFight(p.state, registry, context, {id, title: 'Wolf tide', conditions: {}, stakes: {preset: 'hunt', lethal: true}, terms: {beast: 'finish'},
         fighters: [{id: 'player', name: 'You', side: 'a', speed: 200, hp: 200, maxHp: 200, stamina: 60, maxStamina: 60, profile, perception: 6, stealth: 6}, ...wolves],
         ...(crowd ? {crowds: [{id: 'tide', name: 'The wolf pack', members: wolves.map(w => w.id)}]} : {})});
@@ -45,6 +46,25 @@ test('a shell stops the breaking blow, reveals a faster core, and stays gone aft
     assert.equal(restored.fighters.w1.speed, 135);
     assert.deepEqual(tempoView(restored).roster.find(row => row.id === 'w1').shell, {intact: false, fraction: 1});
     assert.equal(restored.log.filter(line => line.includes('sheds its stone shell')).length, 1);
+});
+
+test('overflow absorbs a hit until its anchor breaks, then body health is reachable', () => {
+    const {begun, context} = crowdFight({count: 2, crowd: false, anchor: {id: 'w2', pool: 40, max: 40}});
+    const first = move(begun, context, {moveId: 'swing', targetId: 'w1'});
+    const restored = reload(first.state);
+    const b = restored.simulation.sessions.player.nativeBattle;
+    assert.equal(b.fighters.w1.hp, 30);
+    assert.ok(b.fighters.w1.healthAnchor.pool < 40);
+    assert.ok(tempoView(b).roster.find(row => row.id === 'w1').overflow);
+    b.fighters.w2.hp = 1;
+    let plan = {...first, state: restored};
+    for (let attempt = 0; attempt < 6 && battle(plan).fighters.w2.status === 'active'; attempt++) {
+        plan = move(plan, context, {moveId: 'swing', targetId: 'w2'});
+    }
+    assert.equal(battle(plan).fighters.w2.status, 'down');
+    assert.equal(battle(plan).fighters.w1.healthAnchor.pool, 0);
+    assert.equal(tempoView(battle(plan)).roster.find(row => row.id === 'w1').overflow, undefined);
+    assert.equal(tempoView(battle(plan)).roster.find(row => row.id === 'w1').wardBearing, true);
 });
 
 test('a blow aimed at a member behind the front lands on the front', () => {

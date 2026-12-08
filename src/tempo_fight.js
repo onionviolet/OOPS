@@ -179,6 +179,13 @@ function kitPick(b, f, actorId, {ward = false} = {}) {
 function downed(b, foeId, strikerId, row, over = 0) {
     const foe = b.fighters[foeId];
     foe.status = 'down';
+    for (const protectedFighter of Object.values(b.fighters)) {
+        const anchor = protectedFighter.healthAnchor;
+        if (anchor?.id === foeId && anchor.pool > 0 && protectedFighter.status === 'active') {
+            anchor.pool = 0;
+            say(b, foe.name + ' breaks. The light around ' + protectedFighter.name.toLowerCase() + ' goes out.');
+        }
+    }
     if(!b.stakes) return;
     const striker = b.fighters[strikerId];
     if(!b.stakes.lethal || foeId === 'player' || row?.lethal === false) { foe.end = 'knocked_out'; return; }
@@ -435,7 +442,14 @@ export function tempoShellBreak(before, after) {
     return null;
 }
 
+const activeAnchor = (b, f) => f.healthAnchor?.pool > 0 && b.fighters[f.healthAnchor.id]?.status === 'active' ? f.healthAnchor : null;
 function takeTempoHit(b, foe, damage) {
+    const anchor = activeAnchor(b, foe);
+    if (anchor) {
+        anchor.pool = Math.max(0, round1(anchor.pool - damage));
+        if (!anchor.pool) say(b, 'The ward thins to nothing. The next blow can reach ' + foe.name.toLowerCase() + '.');
+        return {over: 0, covered: true};
+    }
     const shell = protectedCore(foe);
     const over = damage - (foe.hp - b.floor);
     foe.hp = Math.max(shell ? foe.shell.coreHp : b.floor, round1(foe.hp - damage));
@@ -785,7 +799,7 @@ export function beginTempoFight(state, registry, context, spec) {
     const fighters = {};
     for(const f of [...spec.fighters].sort((x, y) => (x.id < y.id ? -1 : 1))) {
         fighters[f.id] = {name: f.name, side: f.side, speed: f.speed ?? 100, ready: 0, hp: f.hp, maxHp: f.maxHp ?? f.hp, stamina: f.stamina ?? 10, maxStamina: f.maxStamina ?? f.stamina ?? 10,
-            ...(f.shell ? {shell: {...f.shell}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
+            ...(f.shell ? {shell: {...f.shell}} : {}), ...(f.healthAnchor ? {healthAnchor: {...f.healthAnchor}} : {}), profile: structuredClone(f.profile), moves: (f.moves || [...KEEP, ...Object.keys(f.kit || {})]).filter(m => KEEP.includes(m) || (f.stock && TEMPO_STOCK_MOVE_IDS.includes(m)) || !!f.kit?.[m]), perception: f.perception ?? 5, stealth: f.stealth ?? 5,
             tool: f.tool || 'familiar', ...(f.goals ? {goals: {...f.goals}} : {}), ...(f.parts && Object.keys(f.parts).length ? {parts: {...f.parts}} : {}), ...(f.ally ? {ally: {...structuredClone(f.ally), order: null}} : {}), ...(f.stock ? {stock: {...structuredClone(f.stock), holder: f.id}} : {}), ...(f.channels ? {channels: structuredClone(f.channels)} : {}), ...(f.tags?.length ? {tags: [...f.tags]} : {}), ...(Number.isFinite(f.perceive) ? {perceive: f.perceive} : {}), ...(f.kit ? {kit: structuredClone(f.kit)} : {}), ...(f.means ? {means: {...f.means}} : {}), ...(f.id === 'player' && f.carries ? {carries: structuredClone(f.carries)} : {}), ...(f.meansLabels ? {meansLabels: {...f.meansLabels}} : {}), ...(f.holdBack ? {holdBack: true} : {}), ...(Number.isFinite(f.holdSkill) && f.holdSkill > 0 ? {holdSkill: Math.min(1, f.holdSkill)} : {}), ...(f.stance ? {stance: f.stance} : {}), ...(f.wants ? {wants: f.wants} : {}), ...(f.heard ? {heard: {...f.heard}} : {}), ...(Number.isSafeInteger(f.purse) && f.purse > 0 ? {purse: f.purse} : {}), ...(f.fateText ? {fateText: {...f.fateText}} : {}), guard: false, adrenalineUntil: 0, status: 'active', yielded: false};
         const vitals = f.id === 'player' ? (adopt?.vitals ?? context.vitals).player : base.simulation.people[f.id]?.vitals;
         if(Number.isFinite(vitals?.health) && Number.isFinite(vitals.stamina)) {
@@ -915,7 +929,7 @@ function harmRead(b, me, moveId, targetId) {
     const values = Array(me.profile.stats.attack_count || 1).fill(power);
     const damage = row.kind === 'shoot' ? foe.maxHp / me.stock.vs[targetId].downIn :
         mitigateCombatDamageFromStats(values, {...foe.profile.stats, defense: body}, guard, me.profile.stats.armor_penetration);
-    if (protectedCore(foe)) return null;
+    if (protectedCore(foe) || activeAnchor(b, foe)) return null;
     const next = foe.hp - damage;
     // A typical landed blow is a reading, independent of the keyed draw.
     return next <= b.floor ? 'down' : observedHealth(next, foe.shell?.coreHp ?? foe.maxHp);
@@ -950,8 +964,11 @@ function rosterFor(b, readyOf) {
                 : b.log.findLast(line => line === who + (id === 'player' ? ' brace.' : ' braces.'));
             if (observed) causes[state.protection] = observed;
         }
+        const anchor = activeAnchor(b, f);
         return {id, name: id === 'player' ? 'You' : f.name, side: f.side,
             ...state, causes, ready: readyOf(id), next: id === next, rank: ranks.get(id),
+            ...(f.healthAnchor ? {wardBearing: true} : {}),
+            ...(anchor ? {overflow: {name: b.fighters[anchor.id].name, fraction: anchor.pool / anchor.max}} : {}),
             ...(f.shell ? {shell: protectedCore(f)
                 ? {intact: true, fraction: (f.hp - f.shell.coreHp) / (f.maxHp - f.shell.coreHp)}
                 : {intact: false, fraction: f.hp / f.shell.coreHp}} : {}),
