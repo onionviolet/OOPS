@@ -1,5 +1,7 @@
 # Writeup register and follow-up workflow (2026-10-27)
 
+[Vision alignment, 2026-12-08](../audits/VISION_ALIGNMENT_2026-12-08.md): why the protagonist walkthroughs exist (accepted, coverage plus transfer), drift F1-F6, missed vision MV1-MV11, baselines B1-B3 measured only ("None yet"), and a two-track Now/Next/Later proposal. Next: N1, a Tingen local walking to the North quarter.
+
 [Power catalogues across worlds](../research/power-catalogues-2026-11-16/README.md) (2026-11-16, proposals): one power sheet for every world, PWC1-PWC10; Worm, Re:Zero and The Perfect Run ledgers first, then a census of the 13 local wiki dumps and a cross-world blocking-rule histogram as the build order.
 
 [Planned-idea audit continuation, 2026-11-06](../audits/IDEA_AUDIT_2026-11-06.md): eight lane reports, scoped evidence, current input census and explicit unread residue. This audits recorded plans without selecting new mechanics or changing build order.
