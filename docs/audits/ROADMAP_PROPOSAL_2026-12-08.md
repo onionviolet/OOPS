@@ -111,7 +111,17 @@ Proposals. The bet: if agents keep getting better at reading sources and buildin
 
 Proposal by Claude, 2026-12-09. His asks that day: "OOP 10 year goal of maybe being more than text based? more to consider?", then "for visual styles, we can map out possibilities, like the future forge ones can potentially be transferable to the OOP in the far future", and "maybe styles like ZZZ or genshin or wuthering waves would also be implementable".
 
-**A correction first.** My first answer in chat on 12-09 put a walkable 2D map at the centre and missed his 11-01 verdict on the pictured home: "Meh, I feel like the 2d representation doesnt help, but instead if we had a better version of what proto23 had that would be better, consider if this would be different for the other oens" ([11-01](../gm/USER_VISION_LOG_2026-11.md#functional-proto23-style-ui-over-the-pictured-home-2026-11-01)). That line is the test for this band. A visual layer earns its place by helping a decision the player makes there, so housing stays functional, and every lane below names the decision it serves.
+**Reconciled 2026-12-09 with his answer.** After the first draft of this band he said:
+
+> For OOPS, willy nilly implementing 2d takes away from fleshing out all the little problems that is there right now? more to consider? So representations has to be done and improved in other ways rather than slapping 2d representations, but there are always ways I am not sure myself what is most optimal
+
+> OOPS shoudnt be constrained and be bland, there is plenty we can do with effects and more even in such a canvas,
+
+It agrees with his 11-01 verdict on the pictured home ("Meh, I feel like the 2d representation doesnt help, but instead if we had a better version of what proto23 had that would be better, consider if this would be different for the other oens", [11-01](../gm/USER_VISION_LOG_2026-11.md#functional-proto23-style-ui-over-the-pictured-home-2026-11-01)) and with his 11-20 clarification that responsive, animated and expressive UI need not add a mechanic or decision ([USER_VISION, UI and look](../USER_VISION.md#ui-and-look)). So this band now reads:
+
+- **In OOPS web, representation improves inside the current canvas:** effects, motion, world looks, narrative interface elements, sound and earned views. 2D art and maps are not the route there, and the little problems in play come first.
+- **2D and 3D art lanes belong to OOPS full,** where he is not yet sure what is best, so they stay experiments, not defaults.
+- **Two corrections to the first draft.** It put a walkable 2D map at the centre and missed the 11-01 verdict. It also said every visual layer must serve a decision, which his 11-20 clarification already rules out for effects and feedback. That test now applies to replacing a working panel with a picture, and no longer to effects.
 
 **What already exists, so this band builds on it rather than restarting.**
 
@@ -123,30 +133,31 @@ So "beyond text" means adding presentation tables and skins over one model. It n
 
 ### Moments ten years out (proposal)
 
-| # | Moment he can watch | Stage | Decision it serves |
+| # | Moment he can watch | Version | Stage |
 | --- | --- | --- | --- |
-| T1 | Each world looks like itself: Tingen as Victorian print, the Gu world as ink and scroll, the cheat as manhua panels. Powers crack, burn or rewrite the interface itself, his 10-10 "shattering ui pannels". | DSG12 grown, V0 to V1 | Where am I, and what is acting on me |
-| T2 | Scene panels at the beats that matter: a portrait and a background when a lead meets someone or a power lands, with text carrying the rest. | V3, selective | Who is this, and how serious is the moment |
-| T3 | Animated portraits that react to mood and adjectives (tired, proud, cursed), in the visual-novel register he raised in late October. | V3 | Reading a person before choosing |
-| T4 | A map or field view only where position drives the choice: travel, a fight's positions, a district. Never as a stand-in for menus that work. | V2 to V3 | Routing and positioning |
-| T5 | A 3D scene for the few superlative moments: a sealed artifact opening, a god looking at the screen (his 10-10 "a god looking at the screen and shattering the entire run"). | V4, rare | Spectacle that marks a real change |
-| T6 | Every surface still plays in text, idle included. | V0 floor | Reading at a glance, accessibility, low-power play |
+| T1 | Each world looks like itself: Tingen as Victorian print, the Gu world as ink and scroll, the cheat as manhua panels. Powers crack, burn or rewrite the interface itself, his 10-10 "shattering ui pannels". | Web | DSG12 and DSG17 grown |
+| T2 | Interface elements that tell the story: stacked health bars that peel layer by layer, an enemy whose bar runs past its frame (his 12-07 entry), progress and message condensing absorbed from references. | Web | V0 |
+| T3 | One effects layer keyed by adjective and event: a haunted inventory with a ghost duplicate, a domain tinting the screen, a cursed tooltip that resists opening (E8F, 10-10), plus tactile clicks, animated actions and subject reactions (11-20). | Web | V0 to V1 |
+| T4 | Views earned through feats, skills and knowledge (11-10), and sound layered by place (E8F V5). | Web | V0, V5 |
+| T5 | Scene panels, animated portraits and a map where position drives the choice. In web only if one beats a better panel, judged against the 11-01 verdict. | Full | V2 to V3 |
+| T6 | A 3D scene for the few superlative moments: a sealed artifact opening, a god looking at the screen (his 10-10 "a god looking at the screen and shattering the entire run"). | Full | V4 |
+| T7 | Every surface of OOPS web still plays in text, idle included. | Web floor | V0 |
 
 ### Style lanes, each with its own roadmap (proposal)
 
-A style here is one presentation table plus one skin. Lanes are options to try, not commitments, and several can coexist because DSG16 lets the player pick.
+A style here is one presentation table plus one skin. Lanes are options to try, not commitments, and several can coexist because DSG16 lets the player pick. Since 12-09, ST4 goes first, and the art parts of ST1 to ST3 belong to OOPS full.
 
 **ST1. Carry over Forge's style.** Forge is still choosing its look: his 12-08 yes put style and tile density on one look at the Mara capture (Forge Y3, with a Sakami-style pixel baseline). Whatever Forge picks can travel, but as specs and assets, not code, because Forge draws in Java with libGDX and OOPS is plain web.
 
 | Now | 3 months | 1 year | 10 years |
 | --- | --- | --- | --- |
-| Nothing in OOPS. Forge settles its look. | Write Forge's choice as a portable kit: palette file, frame (9-slice) rules, portrait grid and pipeline, light banding. Forge's `tools/art-pipeline/palettes/` is the start. | One OOPS world family gets a V2 table and pixel portraits from the kit, behind an Appearance option. | A shared style registry both games read, so a portrait drawn once appears in both. |
+| Nothing in OOPS. Forge settles its look. | Write Forge's choice as a portable kit: palette file, frame (9-slice) rules, portrait grid and pipeline, light banding. Forge's `tools/art-pipeline/palettes/` is the start. In OOPS web, the frame, type and palette rules apply; portraits wait for OOPS full. | In OOPS full, one world family gets a V2 table and pixel portraits from the kit. | A shared style registry both games read, so a portrait drawn once appears in both. |
 
 **ST2. Anime illustration in the ZZZ, Genshin and Wuthering Waves direction.** The part that fits OOPS is 2D: cel-shaded portraits, splash art at scene beats, and the comic-panel, screen-glitch interface ZZZ leans on, all of which HTML and CSS can do today. The target is the genre (anime cel-shading, bold panel UI) with original characters, frames and icons, never those games' assets or a copy of their screens.
 
 | Now | 3 months | 1 year | 10 years |
 | --- | --- | --- | --- |
-| Write the style in words and a board of original references, not a game title as the brief. | One Appearance skin in this direction (panel frames, type, motion) over today's text, with no art yet. | Cel-shaded portraits for one public or original world at T2 beats. | Animated portraits (T3) and splash scenes across worlds, in one locked style. |
+| Write the style in words and a board of original references, not a game title as the brief. | One Appearance skin in this direction (panel frames, type, motion) over today's text, with no art yet. | In OOPS full, cel-shaded portraits for one public or original world. | In OOPS full, animated portraits and splash scenes across worlds (T5), in one locked style. The skin stays in web. |
 
 **ST3. Anime 3D.** This is the stage where full Genshin-like scenes would live. The open web route exists: `pixiv/three-vrm` (MIT, active, checked 12-09) renders anime-style VRM models in three.js, and MythCorp already ships three.js. An open world at those games' scale needs a large studio, so the realistic target is staged scenes (T5), not exploration.
 
@@ -154,17 +165,17 @@ A style here is one presentation table plus one skin. Lanes are options to try, 
 | --- | --- | --- | --- |
 | Nothing. | Nothing in OOPS; any three.js learning happens in MythCorp's rooms first. | A one-scene spike: one original VRM character in one lit room, loaded only on request. | T5 moments in 3D for the few beats that earn them. |
 
-**ST4. Worlds that restyle the interface.** This grows DSG12, which already exists. It is the cheapest lane and the one that makes OOPS look like nothing else.
+**ST4. Effects and world looks (first).** This grows DSG12, which already exists, and his 11-20 and 12-07 direction. It needs no art budget, works in OOPS web today, and is the lane that makes OOPS look like nothing else.
 
 | Now | 3 months | 1 year | 10 years |
 | --- | --- | --- | --- |
-| LOTM flourish is live (DSG12). | Flourish for the Gu world and the cheat. One power with an interface effect, readable and off in reduced-motion mode (E8F rules). | Every built world has a flourish row; the Appearance switch in DSG16 lets a world repaint more. | T1 across all worlds. |
+| LOTM flourish is live (DSG12). Attach feedback to the little problems being fixed: what advanced while away, what is pending, a wage landing, rather than a separate effects push. | One effects layer keyed by adjective and event (T3), off in reduced-motion mode and leaving every button visible (E8F rules). Flourish for the Gu world and the cheat. One power with an interface effect. | Every built world has a flourish and a motion signature (DSG17); narrative bars (T2) in fights. | T1 to T4 across all worlds. |
 
 **ST5. Glyph field.** E8F's V1, endorsed on 10-02, with radicals as adjectives. It stays the bridge between text and art.
 
 | Now | 3 months | 1 year | 10 years |
 | --- | --- | --- | --- |
-| The Hanzi field direction and the NetHack-style preview exist. | Nothing new. | A V1 table for one world's travel or fieldcraft. | V1 as the fallback under every sprite world. |
+| The Hanzi field direction and the NetHack-style preview exist. | Nothing new while the little problems come first. | A V1 table for one world's travel or fieldcraft. | V1 as the fallback under every sprite world. |
 
 **ST6. Generated art.** E8F's V6 keeps image generation private and out of the public build. That stays until he changes it. The lane makes art for many worlds affordable in his own builds.
 
@@ -172,13 +183,15 @@ A style here is one presentation table plus one skin. Lanes are options to try, 
 | --- | --- | --- | --- |
 | Rule stands: private only. | A per-world style spec (palette, line, light, reference board) that prompts read. | Generated portraits for his private book worlds, reviewed and cut when weak. | If he lifts the V6 limit, generated art for original worlds in public builds, labelled. |
 
-### Three things to account for now (proposal)
+### Things to account for now (proposal, reconciled 2026-12-09)
 
-1. **Copyright decides where art lands first.** Book worlds already need private packs, and RD4 keeps them out of public builds. Portraits of their characters are fan art: fine for him, not for the web demo. So ST2 and ST3 should first ship on a public or original world (the Frontier or Mistglass test beds), with book worlds getting art privately. The same holds for anime styles: aim at the genre, and keep public pieces free of those games' characters and screens.
-2. **No progress may require a visual layer (T6).** An idle game is glanced at, a scene is watched. E8F's fallback rule already covers presentation; extend it to play, so a map or scene never becomes a chore D2 just trimmed.
-3. **Cheap hooks now.** Keep adjectives in content as tokens (E8F), give characters and places stable IDs that art can attach to, and load visual layers only on request, because the web bundle is already about 12 MB and D4 sets a memory budget.
+1. **Effects ride on fixes.** His concern is that 2D takes time from the little problems. The same risk applies to an effects push. Tie each effect to a problem being fixed, so the feedback that makes a fix legible is the first effect that ships.
+2. **One effects layer, not one-offs.** Effects scattered per feature drift apart, the mismatch he objected to in October when the rounded style felt off from Proto23. Key them by adjective and event in one presentation table (E8F), with the rules already set: readable, reversible, off in reduced-motion mode, and leaving every button visible.
+3. **An idle game runs in the background.** Effects fire on events, not in constant animation loops, so a background tab stays light and the D4 memory budget holds.
+4. **Copyright decides where art lands first** (OOPS full). Book-world characters are fan art, fine privately, not in a public build. Aim anime styles at the genre with original characters.
+5. **Cheap hooks now.** Adjectives as tokens in content (E8F), stable IDs for characters and places, and art loaded on request.
 
-Open for later, not a decision now: which lane goes first after ST4. My pick is ST4 then ST2's skin, because both work over today's text with no art budget.
+Open for him: Graphite, his default since 11-21 ([DSG2](../../DESIGN.md)), has flat greys and no glow. Should event effects stay inside that restraint, or may they glow and flash briefly over it?
 
 ## Two versions: OOPS web and OOPS full (added 2026-12-09)
 
@@ -196,7 +209,7 @@ Proposal by Claude, 2026-12-09. His words that day: "Right now OOP can be text b
 
 **Order (proposal).** OOPS full starts only after `v0.1.0` and the web release (R2). Forge's world is where the chosen style and cameras get proven first.
 
-**Open for him.** Does his 11-01 verdict, "the 2d representation doesnt help", bind OOPS full, or only today's game?
+**His answer, 12-09.** In OOPS web, representation improves through effects and other means rather than 2D, and the little problems come first (Band 4, reconciled). For OOPS full he is not sure what is optimal, so 2D there is an experiment to test, not a default.
 
 ## What the ambition rules out
 
@@ -292,6 +305,7 @@ Solid edges are required dependencies. Dotted edges are helpful, not required.
 
 ## History
 
+- 2026-12-09: reconciled Band 4 with his answer that day: OOPS web improves representation through effects and other means, not 2D; art lanes moved to OOPS full; the decision test now covers replacing a working panel and no longer effects; ST4 goes first.
 - 2026-12-09: added the OOPS web and OOPS full split, scoping Band 4's text and budget rules to the web version.
 - 2026-12-09: added Band 4 (ten years, beyond text) and style lanes ST1 to ST6 at his request, built on E8F's V0 to V6 ladder and DSG12 and DSG16, with a correction for his 11-01 verdict on 2D.
 

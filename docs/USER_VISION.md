@@ -189,6 +189,16 @@ The six gates an agent had queued (G2, G7, G8, G9, G10, G11) are dropped, and ag
 
 Scope of the decision: build the wolf pack and one shell-over-core enemy now. Overflowing bars and other narrative uses are ideas for later consideration.
 
+### Representation without slapping on 2D, 2026-12-09
+
+> For OOPS, willy nilly implementing 2d takes away from fleshing out all the little problems that is there right now? more to consider? So representations has to be done and improved in other ways rather than slapping 2d representations, but there are always ways I am not sure myself what is most optimal
+
+> OOPS shoudnt be constrained and be bland, there is plenty we can do with effects and more even in such a canvas,
+
+> reconcile eveyrthing according;y
+
+Scope of the direction: in today's game, representation improves through effects, motion, world looks, narrative interface elements and other means inside the current canvas, and fixing the little problems in play comes ahead of 2D representations. It extends the [11-01 housing verdict](gm/USER_VISION_LOG_2026-11.md#functional-proto23-style-ui-over-the-pictured-home-2026-11-01) and the 11-20 expressive-UI clarification above. It does not ban spatial views: he is not sure what is optimal, so 2D stays something to test where it might help, mainly in a later full version. The web and full split and the ten-year lanes are proposals in the [roadmap proposal](audits/ROADMAP_PROPOSAL_2026-12-08.md#band-4-ten-years-beyond-text-added-2026-12-09), not accepted decisions.
+
 ## Words and prose
 
 - **Interface wording gets its own pass** under the UI priority: buttons, tooltips, refusals, empty states, Reports, logs; YAIR and Proto23 are reference voices ([2026-11-03](gm/USER_VISION_LOG_2026-11.md#ui-copy-pass-inventory-first-2026-11-03)).
