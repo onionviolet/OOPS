@@ -107,6 +107,79 @@ Proposals. The bet: if agents keep getting better at reading sources and buildin
 | Y5 | A map view of the same world: walk the places the idle game already knows, as a second view over one model. | END_GOAL R1 to R4 |
 | R3 | A release a stranger could play for hours: settings, a guided first life, saves that carry across versions where it is cheap. | R2. On 11-07 he called migrate-on-load a long-term idea, not a gate (D6). |
 
+## Band 4: ten years, beyond text (added 2026-12-09)
+
+Proposal by Claude, 2026-12-09. His asks that day: "OOP 10 year goal of maybe being more than text based? more to consider?", then "for visual styles, we can map out possibilities, like the future forge ones can potentially be transferable to the OOP in the far future", and "maybe styles like ZZZ or genshin or wuthering waves would also be implementable".
+
+**A correction first.** My first answer in chat on 12-09 put a walkable 2D map at the centre and missed his 11-01 verdict on the pictured home: "Meh, I feel like the 2d representation doesnt help, but instead if we had a better version of what proto23 had that would be better, consider if this would be different for the other oens" ([11-01](../gm/USER_VISION_LOG_2026-11.md#functional-proto23-style-ui-over-the-pictured-home-2026-11-01)). That line is the test for this band. A visual layer earns its place by helping a decision the player makes there, so housing stays functional, and every lane below names the decision it serves.
+
+**What already exists, so this band builds on it rather than restarting.**
+
+- **The ladder.** [E8F's beyond-text section](../emergent/E8F_ADJECTIVES.md#when-the-game-moves-beyond-text) (10-10) set the stages V0 text, V1 glyph field, V2 tiles and sprites, V3 2D animated scenes, V4 3D, V5 audio and V6 generated art. Each medium gets a presentation table keyed by adjective, and anything without a row falls back to the next simpler medium, ending in text. It also lets each world change the table.
+- **The world hook.** [DSG12](../../DESIGN.md) already lets a world family carry its own look (LOTM first), and [DSG16](../../DESIGN.md) says the player's Appearance beats any world's look. Graphite is the default skin (DSG2), with Luminous Gothic selectable.
+- **The model.** END_GOAL R3 and R4 keep places positioned and let any later view read the same facts.
+
+So "beyond text" means adding presentation tables and skins over one model. It never means a second game.
+
+### Moments ten years out (proposal)
+
+| # | Moment he can watch | Stage | Decision it serves |
+| --- | --- | --- | --- |
+| T1 | Each world looks like itself: Tingen as Victorian print, the Gu world as ink and scroll, the cheat as manhua panels. Powers crack, burn or rewrite the interface itself, his 10-10 "shattering ui pannels". | DSG12 grown, V0 to V1 | Where am I, and what is acting on me |
+| T2 | Scene panels at the beats that matter: a portrait and a background when a lead meets someone or a power lands, with text carrying the rest. | V3, selective | Who is this, and how serious is the moment |
+| T3 | Animated portraits that react to mood and adjectives (tired, proud, cursed), in the visual-novel register he raised in late October. | V3 | Reading a person before choosing |
+| T4 | A map or field view only where position drives the choice: travel, a fight's positions, a district. Never as a stand-in for menus that work. | V2 to V3 | Routing and positioning |
+| T5 | A 3D scene for the few superlative moments: a sealed artifact opening, a god looking at the screen (his 10-10 "a god looking at the screen and shattering the entire run"). | V4, rare | Spectacle that marks a real change |
+| T6 | Every surface still plays in text, idle included. | V0 floor | Reading at a glance, accessibility, low-power play |
+
+### Style lanes, each with its own roadmap (proposal)
+
+A style here is one presentation table plus one skin. Lanes are options to try, not commitments, and several can coexist because DSG16 lets the player pick.
+
+**ST1. Carry over Forge's style.** Forge is still choosing its look: his 12-08 yes put style and tile density on one look at the Mara capture (Forge Y3, with a Sakami-style pixel baseline). Whatever Forge picks can travel, but as specs and assets, not code, because Forge draws in Java with libGDX and OOPS is plain web.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| Nothing in OOPS. Forge settles its look. | Write Forge's choice as a portable kit: palette file, frame (9-slice) rules, portrait grid and pipeline, light banding. Forge's `tools/art-pipeline/palettes/` is the start. | One OOPS world family gets a V2 table and pixel portraits from the kit, behind an Appearance option. | A shared style registry both games read, so a portrait drawn once appears in both. |
+
+**ST2. Anime illustration in the ZZZ, Genshin and Wuthering Waves direction.** The part that fits OOPS is 2D: cel-shaded portraits, splash art at scene beats, and the comic-panel, screen-glitch interface ZZZ leans on, all of which HTML and CSS can do today. The target is the genre (anime cel-shading, bold panel UI) with original characters, frames and icons, never those games' assets or a copy of their screens.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| Write the style in words and a board of original references, not a game title as the brief. | One Appearance skin in this direction (panel frames, type, motion) over today's text, with no art yet. | Cel-shaded portraits for one public or original world at T2 beats. | Animated portraits (T3) and splash scenes across worlds, in one locked style. |
+
+**ST3. Anime 3D.** This is the stage where full Genshin-like scenes would live. The open web route exists: `pixiv/three-vrm` (MIT, active, checked 12-09) renders anime-style VRM models in three.js, and MythCorp already ships three.js. An open world at those games' scale needs a large studio, so the realistic target is staged scenes (T5), not exploration.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| Nothing. | Nothing in OOPS; any three.js learning happens in MythCorp's rooms first. | A one-scene spike: one original VRM character in one lit room, loaded only on request. | T5 moments in 3D for the few beats that earn them. |
+
+**ST4. Worlds that restyle the interface.** This grows DSG12, which already exists. It is the cheapest lane and the one that makes OOPS look like nothing else.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| LOTM flourish is live (DSG12). | Flourish for the Gu world and the cheat. One power with an interface effect, readable and off in reduced-motion mode (E8F rules). | Every built world has a flourish row; the Appearance switch in DSG16 lets a world repaint more. | T1 across all worlds. |
+
+**ST5. Glyph field.** E8F's V1, endorsed on 10-02, with radicals as adjectives. It stays the bridge between text and art.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| The Hanzi field direction and the NetHack-style preview exist. | Nothing new. | A V1 table for one world's travel or fieldcraft. | V1 as the fallback under every sprite world. |
+
+**ST6. Generated art.** E8F's V6 keeps image generation private and out of the public build. That stays until he changes it. The lane makes art for many worlds affordable in his own builds.
+
+| Now | 3 months | 1 year | 10 years |
+| --- | --- | --- | --- |
+| Rule stands: private only. | A per-world style spec (palette, line, light, reference board) that prompts read. | Generated portraits for his private book worlds, reviewed and cut when weak. | If he lifts the V6 limit, generated art for original worlds in public builds, labelled. |
+
+### Three things to account for now (proposal)
+
+1. **Copyright decides where art lands first.** Book worlds already need private packs, and RD4 keeps them out of public builds. Portraits of their characters are fan art: fine for him, not for the web demo. So ST2 and ST3 should first ship on a public or original world (the Frontier or Mistglass test beds), with book worlds getting art privately. The same holds for anime styles: aim at the genre, and keep public pieces free of those games' characters and screens.
+2. **No progress may require a visual layer (T6).** An idle game is glanced at, a scene is watched. E8F's fallback rule already covers presentation; extend it to play, so a map or scene never becomes a chore D2 just trimmed.
+3. **Cheap hooks now.** Keep adjectives in content as tokens (E8F), give characters and places stable IDs that art can attach to, and load visual layers only on request, because the web bundle is already about 12 MB and D4 sets a memory budget.
+
+Open for later, not a decision now: which lane goes first after ST4. My pick is ST4 then ST2's skin, because both work over today's text with no art budget.
+
 ## What the ambition rules out
 
 Proposals, each with the reason.
@@ -201,6 +274,8 @@ Solid edges are required dependencies. Dotted edges are helpful, not required.
 
 ## History
 
+- 2026-12-09: added Band 4 (ten years, beyond text) and style lanes ST1 to ST6 at his request, built on E8F's V0 to V6 ladder and DSG12 and DSG16, with a correction for his 11-01 verdict on 2D.
+
 <details>
 <summary>The earlier short-term table and gates G1 to G11 (superseded 12-08)</summary>
 
@@ -210,4 +285,4 @@ The first version of this doc, earlier on 12-08, listed S1 to S7 with S5 split i
 
 ## Sources
 
-[END_GOAL](../END_GOAL.md) · [PROJECT current focus](../../PROJECT.md#current-focus) · [USER_VISION 12-08 entries](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08) · [D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08) · [provenance review](PROVENANCE_REVIEW_2026-12-08.md) · [Dec 8 alignment](VISION_ALIGNMENT_2026-12-08.md) · [Codex playable lives handoff](PLAYABLE_LIVES_ROADMAP_2026-12-08.md) · [YAIR release scale](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md) · [cross-world rules](../CROSS_WORLD_RULES.md) · [Procedural foundation plan](../PROCEDURAL_FOUNDATION_PLAN.md#order)
+[END_GOAL](../END_GOAL.md) · [PROJECT current focus](../../PROJECT.md#current-focus) · [USER_VISION 12-08 entries](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08) · [D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08) · [provenance review](PROVENANCE_REVIEW_2026-12-08.md) · [Dec 8 alignment](VISION_ALIGNMENT_2026-12-08.md) · [Codex playable lives handoff](PLAYABLE_LIVES_ROADMAP_2026-12-08.md) · [YAIR release scale](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md) · [cross-world rules](../CROSS_WORLD_RULES.md) · [Procedural foundation plan](../PROCEDURAL_FOUNDATION_PLAN.md#order) · [E8F beyond text](../emergent/E8F_ADJECTIVES.md#expansions-and-beyond-text-2026-10-10) · [DESIGN look rules](../../DESIGN.md)
