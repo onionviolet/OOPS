@@ -1,6 +1,6 @@
 # OOPS provenance review, 2026-12-08
 
-Status: a proposal by Claude, dated 2026-12-08. A keep, rewrite or drop here is a recommendation; nothing changes until he says yes. END_GOAL, DESIGN, AGENTS and the rules are not edited by this review.
+Status: a proposal by Claude, dated 2026-12-08. **Answered the same day:** "accept all the defaults", his yes to the recommended defaults of D1 to D7, recorded in [USER_VISION](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08) and landed in their owners. The top-15 rows outside D1 to D7 stay recommendations, and ST1 to ST8 stay open.
 
 His request:
 

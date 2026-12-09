@@ -111,6 +111,26 @@ On whether play density should now lead over "Foundations first" and "No, engine
 
 Hard baselines for ordinary lives: "None yet". They stay proposals and are measured only. Drift findings, missed vision and the measured baselines: [vision alignment proposal](audits/VISION_ALIGNMENT_2026-12-08.md).
 
+### Provenance decisions D1 to D7, 2026-12-08
+
+<a id="provenance-decisions-d1-to-d7-2026-12-08"></a>
+
+Asked how to stop being held back by conventions he never wrote, he got a [provenance review](audits/PROVENANCE_REVIEW_2026-12-08.md) with seven decisions, each with a recommended default. His answer:
+
+> accept all the defaults
+
+His yes covers these defaults:
+
+- **D1 · Rulebooks are reference.** Rulebook lines are prior thinking to consult, not binding, except lines that restate his words or his answers in the limiting-line rounds. Path rules say "consult".
+- **D2 · Idle play, gameplay density.** OOPS stays "a progression RPG with idle play". Density means in-world choices on the Day view. The shipped pay, rent and eat rows count as chores to trim.
+- **D3 · A clip per play slice.** AD42 stays for correctness. Each play-track slice (S1, S4) ends with a clip he can watch or take over, and it waits for no review.
+- **D4 · `v0.1.0`.** Release on the YAIR release scale plus a measured memory budget. The physical 8 GB check runs when hardware is at hand and no longer gates M4. S1 ships inside `v0.1.0`. The push waits for his yes.
+- **D5 · No new wage mechanics.** A local's second pursuit comes through existing verbs.
+- **D6 · Old saves are dev fixtures.** They no longer gate a push; the four earned saves stay as fixtures when cheap.
+- **D7 · Next world depth.** None until a Tingen local passes S1, then Hogwarts.
+
+The six gates an agent had queued (G2, G7, G8, G9, G10, G11) are dropped, and agents go ahead on their defaults. The review's "Still true?" items ST1 to ST8 stay open.
+
 ## Time and progression
 
 - **It is an idle RPG, so it levels up passively.** "The game is meant to be an idle rpg so it should be able to level up passibely lmao" ([2026-10-13](gm/USER_VISION_LOG_2026-10.md#food-benefits-and-famine-consideration-2026-10-13)).
@@ -183,7 +203,7 @@ Scope of the decision: build the wolf pack and one shell-over-core enemy now. Ov
 - **Tauri is the desktop host** over one web codebase; Electron is removed and his old profile stays on disk ([2026-11-06](gm/USER_VISION_LOG_2026-11.md#tauri-as-the-main-desktop-target-2026-11-06)).
 - **Comfortable play on older 8 GB computers** is the performance target; reduce measured CPU, memory and UI costs ([2026-11-06](gm/USER_VISION_LOG_2026-11.md#comfortable-play-on-older-8-gb-computers-2026-11-06)).
 - **No whole-game rewrite**: restructure around replaceable domain boundaries, one connected slice at a time ([2026-10-16](gm/USER_VISION_LOG_2026-10.md#architecture-rules-and-modular-seams-run-2026-10-16)).
-- **Keep four earned old saves resumable.** The Nov 26 push gate covers Fang Yuan's first night, Klein's chapter 129, Ryan's chapter one and Alden in the hospital. Each must advance one idle minute and survive Save, reload, Export and Import. For other old saves, the October compatibility decision applies; disclose any reset ([October request](gm/USER_VISION_LOG_2026-10.md#extensible-panels-and-layout-seams-2026-10-16), [Nov 26 run](gm/ABSORB_2026-11-26.md)).
+- **Keep four earned old saves resumable when cheap.** Since 2026-12-08 they are dev fixtures, not a push gate ("accept all the defaults", [D6](#provenance-decisions-d1-to-d7-2026-12-08)); `npm run gate:push -- --saves` still replays them. The Nov 26 set covers Fang Yuan's first night, Klein's chapter 129, Ryan's chapter one and Alden in the hospital. Each must advance one idle minute and survive Save, reload, Export and Import. For other old saves, the October compatibility decision applies; disclose any reset ([October request](gm/USER_VISION_LOG_2026-10.md#extensible-panels-and-layout-seams-2026-10-16), [Nov 26 run](gm/ABSORB_2026-11-26.md)).
 
 ## Scope and sequencing
 

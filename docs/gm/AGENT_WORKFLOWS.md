@@ -43,7 +43,7 @@ before committing runtime code, `npm run check:rule-routes -- --message <file>` 
 when a touched area's codes are not cited. Open the
 [rules index](../RULES_INDEX.md) router when a task makes or changes a design
 rule, needs a rule code for a lane brief, or touches an aspect with no path rule;
-AD1–AD56 restate the accepted direction for aspects without their own rulebook.
+AD1–AD57 restate the accepted direction for aspects without their own rulebook.
 The rulebooks below keep their own detail. When a rule actually changes, update
 its register and router rows (or its AD line) in that same change; a change that
 touches no rule needs no index edit and no code citations. Shared guidance lives

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // npm run gate:push: the gate before a push, sized to the push (Weibao 2026-11-16, approving tiered gates; AD36).
 // Run it in a clean checkout of the commit you will push. Usage:
-//   node scripts/push_gate.mjs [--base origin/master] [--full] [--list]
-// Always: gate:save, check:arch, the precommit scan over the push range, check:rules, check:docs, and the bundle rebuilt from HEAD matching dist/.
+//   node scripts/push_gate.mjs [--base origin/master] [--full] [--list] [--saves]
+// Old saves are dev fixtures, not a push gate (Weibao 2026-12-08, D6 in docs/audits/PROVENANCE_REVIEW_2026-12-08.md):
+// --saves adds gate:save when the four earned saves are cheap to replay.
+// Always: check:arch, the precommit scan over the push range, check:rules, check:docs, and the bundle rebuilt from HEAD matching dist/.
 // check:flow: when the push changes what a player sees (src/, styles/, index.html, dist/, resources/).
 // Idle ceiling: on the same visible changes, the crowded fixture's idle main-thread busy share from the save probe
 // must stay under scripts/perf/budgets.json (crowded.taskBusyPct). It fails only when two runs both exceed it, so one
@@ -98,6 +100,7 @@ async function main(argv) {
         else if (argv[i] === '--full') opt.full = true;
         else if (argv[i] === '--list') opt.list = true;
         else if (argv[i] === '--no-idle') opt.noIdle = true;
+        else if (argv[i] === '--saves') opt.saves = true;
         else { console.error(`push_gate: unknown argument ${argv[i]}`); return 2; }
     }
     const dirty = git(['status', '--porcelain', '--untracked-files=no']);
@@ -111,10 +114,11 @@ async function main(argv) {
         if (sel.mode === 'full' || Object.keys(sel.selected).length * 2 >= total) { tests = 'full'; plan.why = 'the push reaches half the suite or more'; }
         else plan.why += ` (${Object.keys(sel.selected).length} of ${total} test files)`;
     }
-    console.log(`push gate: ${changed.length} file(s) since ${opt.base}; gate:save: yes; tests: ${tests} (${plan.why}); check:flow: ${plan.flow ? 'yes' : 'skipped, nothing a player sees changed'}`);
+    console.log(`push gate: ${changed.length} file(s) since ${opt.base}; gate:save: ${opt.saves ? 'yes' : 'skipped, dev fixtures (--saves)'}; tests: ${tests} (${plan.why}); check:flow: ${plan.flow ? 'yes' : 'skipped, nothing a player sees changed'}`);
     if (opt.list) return 0;
-    const steps = [['gate:save', () => npm('gate:save')], ['check:arch', () => npm('check:arch')], ['precommit scan (push range)', () => scanPush(opt.base)], ['check:rules', () => npm('check:rules')], ['check:docs', () => npm('check:docs')],
+    const steps = [['check:arch', () => npm('check:arch')], ['precommit scan (push range)', () => scanPush(opt.base)], ['check:rules', () => npm('check:rules')], ['check:docs', () => npm('check:docs')],
         ['bundle matches HEAD', bundleMatches]];
+    if (opt.saves) steps.unshift(['gate:save', () => npm('gate:save')]);
     if (plan.flow) steps.push(['check:flow', () => npm('check:flow')]);
     if (plan.flow && !opt.noIdle) steps.push(['crowded idle ceiling', idleCeiling]);
     else if (plan.flow) console.log('push gate: crowded idle ceiling skipped (--no-idle)');
