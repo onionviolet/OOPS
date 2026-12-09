@@ -9,7 +9,7 @@ Weibao is the creative director. His latest direction and the relevant
 [accepted decisions](docs/RULES_INDEX.md) govern changes. Open the
 [vision digest](docs/VISION_DIGEST.md) for design or scope decisions. Use the
 [consistency gates](docs/gm/AGENT_WORKFLOWS.md#standing-direction-and-consistency-gates)
-for substantive system or UI work. UI targets desktop/laptop first. An attached reference picture is the visual floor: match its look, then improve on it deliberately ([UR177](docs/UI_RULES.md)).
+for substantive system or UI work. UI targets desktop/laptop first. An attached reference picture is the visual target: match its look, then beat it deliberately ([UR177](docs/UI_RULES.md)).
 
 For each touched code area, find the relevant rule with
 `node scripts/rule_routes.mjs --for <path>`. Claude also loads matching path

@@ -14,7 +14,7 @@ Current direction for the next one to two weeks:
 
 Pace: "As much as needed as we get a good quality." [Nov 26 direction](USER_VISION.md#nov-26-coordination-direction)
 
-**Dec 8 decisions.** He answered the [provenance review](audits/PROVENANCE_REVIEW_2026-12-08.md) with "accept all the defaults" ([D1 to D7](USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). Gameplay density means in-world choices on the Day view; the shipped pay, rent and eat rows are queued as chores to trim (D2). No new wage mechanics; a local's second pursuit comes through existing verbs (D5). No new world depth until a Tingen local passes S1 of the [roadmap proposal](audits/ROADMAP_PROPOSAL_2026-12-08.md), then Hogwarts (D7).
+**Dec 8 decisions.** He answered the [provenance review](audits/PROVENANCE_REVIEW_2026-12-08.md) with "accept all the defaults" ([D1 to D7](USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). Gameplay density means in-world choices on the Day view; the shipped pay, rent and eat rows are queued as chores to trim (D2). By default a local's second pursuit comes through existing verbs before any new wage mechanic (D5), and the next world depth goes to a Tingen local through S1 of the [roadmap proposal](audits/ROADMAP_PROPOSAL_2026-12-08.md), then Hogwarts (D7). Both are next-slice orders, not bans ([reworded 12-09, O1](USER_VISION.md#over-read-rules-reworded-2026-12-09)).
 
 ## Milestones
 
@@ -62,8 +62,8 @@ SM7. The Village elder offers backing under Growth after the first promotion. Th
 
 Weibao, 2026-11-26: "for all implementations to also be able to serve a rpg view with a map in the future". A design consideration for every slice, not a gate on current milestones. [His words](gm/USER_VISION_LOG_2026-11.md#keep-a-future-rpg-view-with-a-map-possible-2026-11-26)
 
-- **R1 · Loop-neutral rules.** Mechanics settle through the kernel's quote, settle and receipt, with the same result whether time passes in one jump or step by step. A mechanic never assumes it is driven by an idle timer.
-- **R2 · One active proof.** A new mechanic shows its effect once through an interaction the player drives, such as a choice, a scene or a fight turn, as well as through idle routine.
+- **R1 · Loop-neutral rules.** Mechanics settle through the kernel's quote, settle and receipt, with the same result whether time passes in one jump or step by step. Where cheap, a mechanic also works when something other than the idle timer drives it, such as a later map view; idle stays the default driver (agent default; [reworded 12-09, O5](USER_VISION.md#over-read-rules-reworded-2026-12-09)).
+- **R2 · One active proof.** Where cheap, a new mechanic shows its effect once through an interaction the player drives, such as a choice, a scene or a fight turn, as well as through idle routine.
 - **R3 · Places carry position.** A new place, route or encounter records where it is and what it connects to (the existing place and travel data), so a map view can draw it later without new rules.
 - **R4 · Views read one model.** Screens read the same observer-safe read model (DSG11), so a later RPG or map view is another view over it, not a second copy of the facts.
 

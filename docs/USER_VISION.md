@@ -54,7 +54,7 @@ How to use and update it:
 - **Klein, Harry and Fang Yuan lead the other lives** (asked as a question, 2026-11-13): "What matters is that tthe core gameplay flow is there, endless possibility is developed, improvable aspects and more? The ui is intuitive and makes sense?" What other leads get meanwhile is undecided. [Direction](gm/USER_VISION_LOG_2026-11.md#three-leads-first-and-the-core-flow-checks-2026-11-13) · [First audit](audits/LEAD_CORE_FLOW_AUDIT_2026-11-13.md)
 - **Protagonist capability runs** build recurring actions across situations. Fang Yuan starts with acquiring, feeding and using a Gu, including combat. [Direction](gm/USER_VISION_LOG_2026-11.md#protagonist-capability-runs-2026-11-12) · [Workflow](LEAD_LIFE_GUIDE.md#capability-runs-2026-11-12)
 - **Many worlds with their own systems** are the plan: "everything equally scoped, different worlds with different systems/powersystems?" and "there can be days and days of gameplay in one world alone" ([2026-10-02](gm/USER_VISION_LOG_2026-10.md#power-scale-combinations-and-distinct-world-systems-2026-10-02), [2026-10-03](gm/USER_VISION_LOG_2026-10.md#long-world-campaigns-and-parallel-systems-2026-10-03)).
-- **Depth goes to the book worlds and the menus/UI** (LOTM, Harry Potter and the queued source worlds). Frontier and Mistglass stay playable test beds with no new depth, nothing deleted ([2026-10-26](gm/USER_VISION_LOG_2026-10.md#book-worlds-and-menus-first-frontier-and-mistglass-as-test-beds-2026-10-26)). The Village loop is the first gameplay loop to establish, with a YAIR Village and a Proto23 Village ([2026-10-27](gm/USER_VISION_LOG_2026-10.md#village-loop-first-coordinators-and-gm-plan-2026-10-27)).
+- **Depth goes to the book worlds and the menus/UI** (LOTM, Harry Potter and the queued source worlds). Frontier and Mistglass stay playable test beds at lower priority, nothing deleted; he asked whether they are "just placeholders", which set an order, not a freeze ([reworded 12-09, O3](#over-read-rules-reworded-2026-12-09)) ([2026-10-26](gm/USER_VISION_LOG_2026-10.md#book-worlds-and-menus-first-frontier-and-mistglass-as-test-beds-2026-10-26)). The Village loop is the first gameplay loop to establish, with a YAIR Village and a Proto23 Village ([2026-10-27](gm/USER_VISION_LOG_2026-10.md#village-loop-first-coordinators-and-gm-plan-2026-10-27)).
 - **Canon-first order:** Harry Potter, D&D and the book worlds; anime/manga with deep systems (JJK, Bleach, Fate) join the high tier; Reincarnation Paradise joins; Fallout, Skyrim and Elden Ring move back. This sets order, not scope ([2026-10-13](gm/USER_VISION_LOG_2026-10.md#world-depth-and-canon-first-world-priority-2026-10-13)).
 - **World complexity is not underestimated:** features, depth, power level and implementation difficulty all count when sequencing ([2026-11-04](gm/USER_VISION_LOG_2026-11.md#long-term-horizon-world-enablement-and-complexity-2026-11-04)).
 - **The home world is fully expanded** as a branch dimension beside upstream's original, while the "vanilla" experience stays reachable through an explicit optional choice ([2026-10-03](gm/USER_VISION_LOG_2026-10.md#full-original-world-expansion-and-possible-parallel-continuity-2026-10-03), [2026-10-03](gm/USER_VISION_LOG_2026-10.md#proceeding-while-preserving-vanilla-2026-10-03), [2026-10-03](gm/USER_VISION_LOG_2026-10.md#expanded-yairpg-as-a-branch-dimension-2026-10-03)).
@@ -125,9 +125,9 @@ Relayed verbatim on 2026-12-08 by the coordinating session ("Adversarial review 
 - **D2 · Idle play, gameplay density.** OOPS stays "a progression RPG with idle play". Density means in-world choices on the Day view. The shipped pay, rent and eat rows count as chores to trim.
 - **D3 · A clip per play slice.** AD42 stays for correctness. Each play-track slice (S1, S4) ends with a clip he can watch or take over, and it waits for no review.
 - **D4 · `v0.1.0`.** Release on the YAIR release scale plus a measured memory budget. The physical 8 GB check runs when hardware is at hand and no longer gates M4. S1 ships inside `v0.1.0`. The push waits for his yes.
-- **D5 · No new wage mechanics.** A local's second pursuit comes through existing verbs.
+- **D5 · Existing verbs first.** By default a local's second pursuit comes through existing verbs before any new wage mechanic. A next-slice order, not a ban (agent default; [reworded 12-09, O1](#over-read-rules-reworded-2026-12-09)).
 - **D6 · Old saves are dev fixtures.** They no longer gate a push; the four earned saves stay as fixtures when cheap.
-- **D7 · Next world depth.** None until a Tingen local passes S1, then Hogwarts.
+- **D7 · Next world depth, in order.** By default the next depth goes to a Tingen local through S1, then Hogwarts. A next-slice order, not a ban on other depth (agent default; [reworded 12-09, O1](#over-read-rules-reworded-2026-12-09)).
 
 The six gates an agent had queued (G2, G7, G8, G9, G10, G11) are dropped, and agents go ahead on their defaults. The review's "Still true?" items ST1 to ST8 stay open.
 
@@ -204,6 +204,23 @@ Scope of the direction: in today's game, representation improves through effects
 > Allow glows and more, Im not even sure where the constraints for restraint even came from, I just wanted a darker mode canvas to match a OOPS varient, but I didnt even want to limit in any way
 
 Scope: Graphite stays the default skin as a darker canvas. Glow, effects, motion and colour are allowed on it. Where the limit came from: his 11-21 request was "can we use the dark palate of arkivia?"; the build copied Arkivia's flat greys "with no glow", and that build detail was then written into DSG2 under his acceptance. The 12-09 roadmap draft repeated it as "restraint". DSG2 is corrected.
+
+### Over-read rules reworded, 2026-12-09
+
+> apply all the rewordings accordingly
+
+Relayed verbatim on 2026-12-09 by the coordinating session, answering the vault's over-reading audit (`99_Meta_Workflow/Over_Reading_Audit_2026-12-09.md`, findings O1 to O10). Agents had turned narrow requests into limits he never set. Each limit is now an agent default or a priority, and his quoted words stand:
+
+- **O1** D5 and D7 are next-slice orders, not bans.
+- **O2** A world's basic UI comes first by priority; diegetic surfaces (DSG18) stay open.
+- **O3** Book worlds and menus come first; Frontier and Mistglass are lower-priority test beds.
+- **O4** UR179 keeps what the player uses by default; a redesign may change panels.
+- **O5** END_GOAL R1 and R2: keep mechanics usable from a later map view where cheap; idle stays the default driver.
+- **O6** Square frames, the no-synthetic-bold face and "one square-framed panel" are build details. Graphite stays the default skin by his 11-21 words.
+- **O7** Proto23 is the starting reference; its layout may change.
+- **O8** Prose can stand alone; effects and visuals are open anywhere.
+- **O9** A supplied reference picture is the visual target, to match and then beat.
+- **O10** CX1, CX4 and CX7 checks are pacing prompts, not tests; background simulation is allowed.
 
 ## Words and prose
 

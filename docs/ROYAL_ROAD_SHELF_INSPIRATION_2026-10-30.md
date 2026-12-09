@@ -55,7 +55,7 @@ is a default, a dial and a reason.
 | RUI8 | **Household flow** | Farm output into kitchen, kitchen into market, as one small flow linking the larder, recipes and prices that already exist; no new copy of any number (DSG11) | Hidden until two links exist | Production chains (modular chains palette) become visible without a spreadsheet |
 | RUI9 | **Lab notebook for RRF3** | Hypothesis, test, result, rule: a player-written or auto-noted page beside the workshop, where a confirmed rule becomes a known fact | The world decides how much it reveals; sealed truths read "not yet" (DSG10) | AD38: things work by their mechanisms, and testing them is play |
 | RUI10 | **Loop ledger for RRF4** | After a death or reset: what carried over, what reset, what this run learned, as one ledger page; the existing "owed ledger" gallery draft is the shape to reuse | Per world, by its reset rules | Loop stories are about planning the next run |
-| RUI11 | **Status window for RRF8** (DSG18, later) | A System world gets a diegetic status window only after its basic kit works (DSG19), and keeps a plain text form | One world at a time | Weibao: the most basic UI working for each world first |
+| RUI11 | **Status window for RRF8** (DSG18, later) | A System world can get a diegetic status window, with its basic kit (DSG19) first by priority, and keeps a plain text form | One world at a time | Weibao: the most basic UI working for each world first |
 | RUI12 | **Body-shaped You panel for RRF7** | A tree shows roots, reach and seasons in place of limbs; a dungeon shows rooms and visitors; the twin-panel layout stays (DSG1) | Per body | The you-panel already varies by world; a body is the bigger case |
 
 ## More to consider
