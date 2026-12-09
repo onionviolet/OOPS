@@ -199,6 +199,12 @@ Scope of the decision: build the wolf pack and one shell-over-core enemy now. Ov
 
 Scope of the direction: in today's game, representation improves through effects, motion, world looks, narrative interface elements and other means inside the current canvas, and fixing the little problems in play comes ahead of 2D representations. It extends the [11-01 housing verdict](gm/USER_VISION_LOG_2026-11.md#functional-proto23-style-ui-over-the-pictured-home-2026-11-01) and the 11-20 expressive-UI clarification above. It does not ban spatial views: he is not sure what is optimal, so 2D stays something to test where it might help, mainly in a later full version. The web and full split and the ten-year lanes are proposals in the [roadmap proposal](audits/ROADMAP_PROPOSAL_2026-12-08.md#band-4-ten-years-beyond-text-added-2026-12-09), not accepted decisions.
 
+### Graphite is a darker canvas, not a restraint, 2026-12-09
+
+> Allow glows and more, Im not even sure where the constraints for restraint even came from, I just wanted a darker mode canvas to match a OOPS varient, but I didnt even want to limit in any way
+
+Scope: Graphite stays the default skin as a darker canvas. Glow, effects, motion and colour are allowed on it. Where the limit came from: his 11-21 request was "can we use the dark palate of arkivia?"; the build copied Arkivia's flat greys "with no glow", and that build detail was then written into DSG2 under his acceptance. The 12-09 roadmap draft repeated it as "restraint". DSG2 is corrected.
+
 ## Words and prose
 
 - **Interface wording gets its own pass** under the UI priority: buttons, tooltips, refusals, empty states, Reports, logs; YAIR and Proto23 are reference voices ([2026-11-03](gm/USER_VISION_LOG_2026-11.md#ui-copy-pass-inventory-first-2026-11-03)).

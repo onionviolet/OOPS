@@ -191,7 +191,7 @@ A style here is one presentation table plus one skin. Lanes are options to try, 
 4. **Copyright decides where art lands first** (OOPS full). Book-world characters are fan art, fine privately, not in a public build. Aim anime styles at the genre with original characters.
 5. **Cheap hooks now.** Adjectives as tokens in content (E8F), stable IDs for characters and places, and art loaded on request.
 
-Open for him: Graphite, his default since 11-21 ([DSG2](../../DESIGN.md)), has flat greys and no glow. Should event effects stay inside that restraint, or may they glow and flash briefly over it?
+**Answered 12-09:** glow and more are allowed. Graphite was meant as a darker canvas, not a restraint ([his words](../USER_VISION.md#graphite-is-a-darker-canvas-not-a-restraint-2026-12-09)); DSG2 is corrected.
 
 ## Two versions: OOPS web and OOPS full (added 2026-12-09)
 
