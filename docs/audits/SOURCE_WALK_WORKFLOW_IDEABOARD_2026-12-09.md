@@ -17,18 +17,18 @@ So the scope is the whole chain: reading the book (the harvest), then turning it
 ## Summary
 
 - **F1 · The order flipped.** On 11-02 he accepted mechanisms leading with book windows following. In practice the chapter window leads, and when a beat needs a missing mechanism it ships as told text. The Maynard zombie fight (ch172 P073) is the clearest case.
-- **F2 · Slices retell the book.** The last four full Klein slices have no costs and use only fact, knowledge and relocate effects. Their authored words roughly equal the source words.
-- **F3 · The harvest is an index nobody builds from.** LOTM volume 1 was fully read by batch, but builders read only the official text, each slice writes its own new summary of the same paragraphs, and 456 of 55,131 census rows in the first 14 worlds are classified.
+- **F2 · Slices retell the book.** Of the last eight Klein episodes (KJ3BJ to KJ3BQ, 90 acts), only KJ3BP charges a cost; the rest use fact, knowledge and relocate effects, with one item effect. Where measured, authored words roughly equal source words. Even the Clown advancement (KJ3BL) has no cost.
+- **F3 · The harvest is an index nobody builds from.** LOTM volume 1 was fully read by batch, but builders read only the official text, each slice writes its own new summary of the same paragraphs, and the harvested options and not-taken rows reach no episode.
 - **F4 · State is fragile.** Gates match exact prose strings, a gitignored pack was overwritten once, and two errata rounds fixed hundreds of text defects.
-- **F5 · Nobody measures what a local gains.** He asked on 12-08 that each lead slice report it. No slice receipt read so far has that line, and two recent checkpoints ended with no normal way out.
+- **F5 · Nobody measures what a local gains.** He asked on 12-08 that each lead slice report it. No slice receipt read so far has that line. Two recent checkpoints ended with ordinary life half-stuck: KJ3BP had no usable exit, and after KJ3BQ Klein can travel but cannot reach a bed.
 
-**Recommendation (Claude):** O2, the verb ledger walk. Trial it on the Maynard case (ch172 P073 to ch174 P059), which already shipped as told text, so the comparison is direct.
+**Recommendation (Claude):** O2, run Klein's walk as capability runs with a verb ledger. This is not new: he started capability runs for Fang Yuan on 11-12, and the procedural core already proposes scenes as situation rows (PC77). The Klein walk never switched over. Trial it on the Maynard case (ch172 P073 to ch174 P059), which already shipped as told text, so the comparison is direct.
 
-**His one decision:** should the next Klein slice be the O2 trial rather than another chapter window?
+**His one decision:** should the next Klein slice be the O2 capability-run trial rather than another chapter window?
 
 ## 1. How it works today
 
-Evidence comes from a Sonnet read of the plans, slice notes and private packs for KJ3BJ to KJ3BQ, spot-checked by Claude where marked ✓. Inferences are labeled.
+Evidence comes from a Sonnet read of the plans, slice notes and private packs for KJ3BJ to KJ3BQ, spot-checked by Claude where marked ✓ (Claude counted effects for KJ3BK, BL, BM and BQ directly). Inferences are labeled.
 
 | Stage | What happens | Owner |
 |---|---|---|
@@ -41,7 +41,7 @@ Evidence comes from a Sonnet read of the plans, slice notes and private packs fo
 
 **Pace.** 69 lettered KJ3 slices from 11-01 to 12-08 reach ch174 P059 of volume 1's 213 chapters. Seven slices landed on 12-05 alone. Speed of chapter count is not the problem.
 
-**The last five full episodes** (Sonnet count from `reviewed-episode.json`; KJ3BQ ✓):
+**The last eight episodes** (from `reviewed-episode.json`; words by Sonnet, effects for BK, BL, BM and BQ counted by Claude ✓):
 
 | Slice | Acts | Authored words | Source words | Costs | Effect types |
 |---|---|---|---|---|---|
@@ -49,6 +49,9 @@ Evidence comes from a Sonnet read of the plans, slice notes and private packs fo
 | KJ3BP | 3 | 438 | 369 | spirituality on 2 acts | fact, knowledge |
 | KJ3BO | 11 | 1,593 | 1,466 | none | fact, knowledge, relocate |
 | KJ3BN | 13 | 2,069 | 2,021 | none | fact, knowledge, relocate |
+| KJ3BM | 15 | not measured | not measured | none | fact, knowledge, relocate, one item |
+| KJ3BL | 13 | not measured | not measured | none | fact, knowledge, one source |
+| KJ3BK | 8 | not measured | not measured | none | fact, knowledge, relocate |
 | KJ3BJ | 16 | 1,623 | not measured | none | fact, knowledge, relocate |
 
 ### Where quality is lost
@@ -61,7 +64,7 @@ Then, correcting the framing:
 
 > NOt extactly proto23 style display, but just like, mechanisms fist, creating the protaginist's life so its as if they are playing their own life?
 
-The KJ3BO audit found three missing mechanisms in the Maynard case. The 12-05 decision sheet recommended told text now, a fight once an encounter seam exists. The weekend log listed it as waiting on him. KJ3BQ shipped on 12-08 as 11 told acts, with only facts, knowledge and relocation (`docs/representations/evidence/klein-p073-told-2026-12-08.md`). The fight was never built. In practice, the window led and the mechanism was deferred, which is the reverse of what he accepted.
+The KJ3BO audit found three missing mechanisms in the Maynard case. The 12-05 decision sheet recommended told text now, a fight once an encounter seam exists. The weekend log listed it as waiting on him. No typed answer from him was found in Claude transcripts from 12-05 to 12-08 (Codex sessions not fully searched); the 12-08 note that agents go ahead on their defaults may be what the slice relied on. KJ3BQ shipped on 12-08 as 11 told acts, with only facts, knowledge and relocation (`docs/representations/evidence/klein-p073-told-2026-12-08.md`). The fight was never built. Whatever the authority, the effect is that the window led and the mechanism was deferred, the reverse of the order he accepted.
 
 **F2 · Slices retell the book (✓ for KJ3BQ, Sonnet count for the rest).** The table above shows authored text about the size of the source passage. The pack mostly turns paragraphs into buttons. This is the "very word dense and not gamepaly freedom dense" he saw on 12-08. The vision alignment audit measured 553 to 3,174 words on first screens with at most about 19 in-world acts (`docs/audits/VISION_ALIGNMENT_2026-12-08.md` F5 ✓).
 
@@ -69,7 +72,6 @@ The KJ3BO audit found three missing mechanisms in the Maynard case. The 12-05 de
 
 - Builders for KJ3BJ to KJ3BQ reference only the official text (Sonnet grep).
 - Each slice writes a new prose summary of the same paragraphs instead of extending shared records.
-- Of 55,131 raw census rows across the first 14 worlds, 456 are classified (`CENSUS_RECEIPT_2026-11-29.md` ✓).
 - The harvested options and not-taken rows are the raw material for play freedom. No recent episode offers an alternative to the canon act.
 
 **F4 · Fragile state (Sonnet, two ✓).**
@@ -78,11 +80,11 @@ The KJ3BO audit found three missing mechanisms in the Maynard case. The 12-05 de
 - On 11-16 a rebuild of the gitignored pack dropped every episode install (551 acts instead of 1,532). It was restored on 11-24 by replaying 13 installs (`private_packs/lotm-cast/RESTORE_2026-11-24.md` ✓).
 - Errata rounds fixed 35 authoring asides in player text, 452 doubled place-act descriptions and a misspelled name.
 
-**F5 · Dead ends and no local line (✓).** A probe found the KJ3BP checkpoint had no usable normal exit. After KJ3BQ the duty room has no bed and no route home. On 12-08 he chose to have each lead slice report both chapters reached and what an ordinary local can now do. None of the slice receipts read here has the second line (Sonnet; inference that none exists elsewhere).
+**F5 · Half-stuck ends and no local line (✓).** A probe found the KJ3BP checkpoint had no usable normal exit. After KJ3BQ the duty room offers journeys, but it has no bed and no journey reaches the Moretti flat, so sleep is reachable only through episode acts (`klein-p073-told-2026-12-08.md`, Open). On 12-08 he chose to have each lead slice report both chapters reached and what an ordinary local can now do. None of the slice receipts read here has the second line (Sonnet; inference that none exists elsewhere).
 
 ## 2. Blank slate: an ideal workflow from his words
 
-Written before diffing against today's process. The left column is his words. The right column is Claude's reading of what they ask of a workflow. Most of his lines are questions, so the readings are proposals, not rules.
+Drafted before diffing against today's process and revised once after the evidence came in. The left column is his words. The right column is Claude's reading of what they ask of a workflow. Most of his lines are questions, so the readings are proposals, not rules.
 
 | His words | Claude's reading |
 |---|---|
@@ -123,7 +125,7 @@ Patterns P1 to P7 come from the vault's `99_Meta_Workflow/Over_Reading_Audit_202
 | Code | Where | What it became | His words | Pattern |
 |---|---|---|---|---|
 | W1 | `LEAD_LIFE_RULES.md:39`, slice coverage checks | The fidelity rule, that every event and feature happens, became one act per paragraph run, with paragraph coverage asserted in each build | His 10-29 fidelity direction, recorded with exact hours not required | P2, one reading made the only form |
-| W2 | Q1 in `DECISION_SHEET_VISIBLE_ITEMS_2026-12-05.md`, shipped in KJ3BQ | An agent recommendation listed as waiting on him shipped as the default | No answer to Q1 found in the logs | P3, a question became a decision |
+| W2 | Q1 in `DECISION_SHEET_VISIBLE_ITEMS_2026-12-05.md`, shipped in KJ3BQ | An agent recommendation listed as waiting on him shipped as the default | No typed answer found; the 12-08 note that agents go ahead on their defaults may cover it | Possible P3, a question became a decision. Uncertain. |
 | W3 | Campaign plan, PROJECT build order | Klein's full journey first plus contiguous arcs pushes each slice to continue from the last checkpoint, so a gap gets told text rather than a pause to build | Klein first and LOTM first are his. "Contiguous" is the agent plan's wording (`USER_VISION_LOG_2026-11.md:71`). | P6, a priority became a gate (provenance uncertain) |
 | W4 | CLR lines in `LEAD_LIFE_RULES.md`, `RULES_INDEX.md:130` | A batched list of agent procedures (data probe, stop under half, brief classes) accepted with one word | "Sure" | P5, bulk yes. CLR1 restates his 10-28 line and stands. |
 | W5 | Reader caps (12,000 words, six responses) in `.claude/rules/research-and-agents.md` | Hard reader limits | Agent-set. Already listed for removal in `docs/reviews/AGENT_RESTRICTIONS_REMOVED_2026-12-06.md`, which waits on him. | P5 |
@@ -140,17 +142,19 @@ All five options are proposals by Claude. Each trial uses the Maynard case (ch17
 - **Cost.** Chapter count slows at every gap. The chapter is still the unit, so recurring needs are still found one at a time.
 - **Smallest trial.** Rebuild the P073 zombie as a fight: an act-launched encounter plus the Clown agility row. Compare it with KJ3BQ's two told acts on choices offered and on whether anyone else can use the encounter seam.
 
-### O2 · Verb ledger walk (capability is the unit)
+### O2 · Capability runs with a verb ledger (capability is the unit)
+
+What it reuses: the capability run he started on 11-12 ("Yeah lets do a capability run for Fang Yuan first, like actually acquiring, feeding and using a Gu. What do we already have for that and what do we still need to build?", as recorded in `docs/gm/USER_VISION_LOG_2026-11.md:1334`), described in `LEAD_LIFE_GUIDE.md` under Capability runs, and the procedural core's proposed situation rows for lead-life scenes (`PROCEDURAL_CORE.md` AV1, PC77: place, actors, pressure, workings on offer, canon result as a fixed point). O2 applies these to Klein rather than inventing a new pipeline.
 
 - **Change.** Before building, a ledger lists what the lead does across a stretch of chapters as verbs, each with inputs, costs, results, the chapters that use it, its game status (built, fact only, missing) and which seats could use it. Slices build verbs ranked by beats unlocked and use by ordinary lives. The chapter walk follows as the consumer check and reports both counts.
 - **Quality gain.** Mechanisms lead as he accepted. Recurring needs like charms, divination, Spirit Vision and fights from an act get built once and reach locals by design. Freedom density rises without a separate push.
-- **Cost.** A ledger pass. A first version can come from existing scene and step rows by script at $0; a cleaner one may want a small batch pass that needs his go. Chapter count stalls for a slice or two while the first verbs land. The ledger can misclassify told-by-nature beats.
+- **Cost.** A ledger pass. A first version can likely come from existing scene and step rows by script at $0 (assumption: the private rows for ch165 to ch175 are intact; check first); a cleaner one may want a small batch pass that needs his go. Chapter count stalls for a slice or two while the first verbs land. The ledger can misclassify told-by-nature beats.
 - **Smallest trial.** Build the ledger for ch165 to ch175 only, from existing rows, no spend. Mark how many of the 54 acts in the five episodes above are facts for a verb that recurs later. Build the top verb and replay the Maynard beats as Klein and as a Tingen local.
 
 ### O3 · Harvest as a world kit (harvest-side change)
 
 - **Change.** Turn harvest rows into a classified, joined kit per book: people, places and links, items with prices, lore numbers as fixed points, routines, and options not taken. The Atlas and the game pack read the same private kit, and episodes cite kit IDs instead of prose facts.
-- **Quality gain.** Gets far more from reading already paid for (456 classified of 55,131 rows today). An ordinary local gains Tingen's people, places and prices beyond Klein's path. Prose state tokens give way to kit IDs (F4).
+- **Quality gain.** Gets far more from reading already paid for. (The Atlas system census maps only 456 of 55,131 rules rows in its first 14 worlds to system codes, a narrow measure of rules rows only.) An ordinary local gains Tingen's people, places and prices beyond Klein's path. Prose state tokens give way to kit IDs (F4).
 - **Cost.** Schema and classification work: local scripts first, then a Haiku batch for ambiguous rows (estimate in the tens of cents per volume from past batch costs; each batch needs his go). The kit stays private and paraphrased because the repo is public. On its own it adds no play.
 - **Smallest trial.** Classify the ch172 to ch174 census rows into kit entries: Maynard's house, Madam Sharon, the Requiem and Slumber charms, Holy Night Powder and its price, and the cemetery. Count how many KJ3BQ facts could have been kit references, and whether a local could then visit the cemetery or buy the powder.
 
@@ -178,7 +182,7 @@ All five options are proposals by Claude. Each trial uses the Maynard case (ch17
 
 ## 7. Recommendation and trial
 
-**Recommend O2, the verb ledger walk** (proposal by Claude). It fixes the root cause, which is the unit of work, instead of patching each gap. It restores the order he accepted on 11-02, uses the harvest he paid for, and puts the 12-08 local line into the design. O4's second seat serves as its acceptance check.
+**Recommend O2, capability runs with a verb ledger** (proposal by Claude). It fixes the root cause, which is the unit of work, instead of patching each gap. It reuses the capability-run method he already started for Fang Yuan, restores the order he accepted on 11-02, uses the harvest he paid for, and puts the 12-08 local line into the design. O4's second seat serves as its acceptance check.
 
 **Trial, one stretch, no paid spend:**
 
@@ -200,4 +204,4 @@ All five options are proposals by Claude. Each trial uses the Maynard case (ch17
 
 ## Quote check
 
-`provenance_sweep.py verify --refresh` on 2026-12-09 verified 12 of 14 quotes. The two misses are his opening request, lines 7 and 9. Both match his message in the vault coordinating session's transcript word for word, checked by grep. The sweep's corpus filter misses that turn, likely because the message runs on into further paragraphs.
+`provenance_sweep.py verify --refresh` on 2026-12-09 checked the quotes attributed to him; all but the two below verified. The two misses are his opening request, lines 7 and 9. Both match his message in the vault coordinating session's transcript word for word, checked by grep. The sweep's corpus filter misses that turn, likely because the message runs on into further paragraphs. His 11-12 capability-run line is quoted from the direction log; no transcript copy was found, so it rests on that log entry.
