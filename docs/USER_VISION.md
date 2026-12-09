@@ -119,9 +119,9 @@ Asked how to stop being held back by conventions he never wrote, he got a [prove
 
 > accept all the defaults
 
-His yes covers these defaults:
+Relayed verbatim on 2026-12-08 by the coordinating session ("Adversarial review of prompting habits"), which put the review to him. His yes covers these defaults:
 
-- **D1 · Rulebooks are reference.** Rulebook lines are prior thinking to consult, not binding, except lines that restate his words or his answers in the limiting-line rounds. Path rules say "consult".
+- **D1 · Design rulebooks are reference.** Direction and taste rulebook lines (the review's top item 1; engineering lessons backed by evidence were out of its scope) are prior thinking to consult, not binding, except lines that restate his words or his answers in the limiting-line rounds. Path rules say "consult".
 - **D2 · Idle play, gameplay density.** OOPS stays "a progression RPG with idle play". Density means in-world choices on the Day view. The shipped pay, rent and eat rows count as chores to trim.
 - **D3 · A clip per play slice.** AD42 stays for correctness. Each play-track slice (S1, S4) ends with a clip he can watch or take over, and it waits for no review.
 - **D4 · `v0.1.0`.** Release on the YAIR release scale plus a measured memory budget. The physical 8 GB check runs when hardware is at hand and no longer gates M4. S1 ships inside `v0.1.0`. The push waits for his yes.

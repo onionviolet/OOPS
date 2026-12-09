@@ -6,6 +6,8 @@ injected into the live page for the picture only; nothing in the game changed. T
 are in `.local/decision-sheet-1205/` (gitignored), and the capture script sits beside them.
 Nothing here is decided until Weibao picks.
 
+**2026-12-08:** he accepted the [provenance review](PROVENANCE_REVIEW_2026-12-08.md)'s defaults ("accept all the defaults", [USER_VISION](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)), which drop G9 and G11. Each item below runs on its recommendation and no longer waits for his pick; his later answer still overrides.
+
 ## UR142: names for undiscovered Journal tabs
 
 - A, now: `???????` (`UR142-A-now-question-marks.png`, tab-row crop `-tabs.png`)
