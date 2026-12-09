@@ -1,157 +1,213 @@
-# OOPS roadmap proposal, short and long term, 2026-12-08
+# OOPS roadmap proposal: now, three months, a year and beyond, 2026-12-08
 
-Status: proposal by Claude, 2026-12-08. Nothing here is accepted unless the row says **Accepted** and links his words in USER_VISION.md. Later the same day he answered the provenance review with "accept all the defaults" ([D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)); the rows below carry those answers, and the sequence itself stays a proposal. [END_GOAL](../END_GOAL.md) stays the milestone owner and is not edited by this doc; the edits it would need are listed at the end. No calendar dates: his weekly budget is blank, so the order follows dependencies.
+Status: a proposal by Claude, 2026-12-08. Each item is a proposal unless its row says **Accepted** and links his words. The goal and horizon come from his answers to the scoping questions on 2026-12-08. The near term carries his "accept all the defaults" answer to the provenance review that day ([D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). [END_GOAL](../END_GOAL.md) stays the milestone owner, and this doc does not edit it or USER_VISION; the edits it would need are listed at the end. Bands are sizes, not promises: his weekly budget is blank, so the order follows dependencies.
 
-His request: "what about creating a comprehensive roadmap of short term and long term for each?"
+His requests: "what about creating a comprehensive roadmap of short term and long term for each?", then "be ambitious".
 
-## The main reason
+## The goal, in his words
 
-From [USER_VISION](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08), his words:
+His answer on 2026-12-08, asked for OOPS's end state:
+
+> Multiverse RPG, mainly for me but release(able)
+
+On the horizon:
+
+> 3 months to 1 yr, but we dont need to be limited by time espectially with increasing ai capability
+
+It sits on his standing 11-26 line, "Keep OOPS a progression RPG with idle play" ([his words in the November log](../gm/USER_VISION_LOG_2026-11.md#coordination-direction-2026-11-26), quoted on [END_GOAL](../END_GOAL.md#the-goal-in-his-words)), and on why the protagonist walkthroughs exist ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)):
 
 > The world playtrhough plans is primarily dev build through to flesh out the world and cover all the gaps, since everythign the protaginsts has to be in contact with will be implmented for the normal and alternative playtrhoughs? (2026-11-03)
 
-On 12-08 he kept both measures for a lead slice: coverage (chapters and content) and transfer (what an ordinary local in that world can now do). The roadmap below is built on that reading.
+Everything below those quotes is my reading of them, labelled as a proposal.
+
+**What the goal means for the plan (proposal).** *Multiverse* points the milestones that matter most at what only this game can show: carrying power from one world into another, and a journey that survives a death. *Mainly for me* points each milestone at something he can watch or take over, ahead of a stranger's onboarding. *Release(able)* sets two separate bars: `v0.1.0` on his [YAIR release scale](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md) first, then a build a stranger could download and run without help.
 
 ## Where it stands
 
-- **M1, M2, M3 met** on END_GOAL. The Gu foundation slice, Atlas labels and the shared UI standard all landed. **Correction:** the [Dec 8 alignment doc](VISION_ALIGNMENT_2026-12-08.md#roadmap-proposal-now--next--later-two-tracks) lists N3 as "close M1". M1 was already met, so N3 is void and is dropped here.
-- **M4 partly met.** The installed app passed nine routes, the full suite passed, and the source comparison found no 20-token matches. The physical 8 GB check is still open and, since D4 (12-08), no longer gates M4. A measured memory budget is now owed for `v0.1.0`.
-- **M5 waits** on M4 and on his yes to push.
-- **Play freedom is thin outside the Village.** Headless numbers from 12-08: the Tingen local has 2 self-directed acts before one Report-in press and 3 walks after it. The seat beside Klein can walk to 12 places. The Hogwarts student has 0 free acts out of 6. Evidence is in the alignment doc.
+- **M1 to M3 met** on END_GOAL.
+- **M4** has receipts from the Dec 3 candidates. The physical 8 GB run no longer gates it (D4). It still owes the installed rerun and full suite on the current candidate.
+- **M5, `v0.1.0`,** waits on M4, a measured memory budget (none is set yet), S1 and his yes to push.
+- **Play freedom is thin outside the Village.** Headless counts from 12-08: the Tingen local has 2 self-directed acts before one Report-in press, the Hogwarts student 0 of 6 ([alignment](VISION_ALIGNMENT_2026-12-08.md)).
+- **Combat is further along than this roadmap first assumed.** The fight pauses when a guardian's shell breaks (`c2ce8a268`, 12-07), and the layered wolf pack and a playable stone guardian landed on 12-08 (`9facb40ef`).
+- **Continuation exists as a quiet slice.** Life ends close their posts, and a new life can carry learning echoes (`continuation_*.js`). No moment shows it from the normal entry yet.
+- **Crossing has rules, not play.** The [cross-world rules](../CROSS_WORLD_RULES.md) XWR1 to XWR28 cover carriers, edges and what keeps its worth across a crossing. No playable crossing exists.
 
-## Short term, in dependency order
+## Near term: his D1 to D7 yes
 
-Each item is judged by the [checkpoint rule](../../PROJECT.md#current-focus): a commit plus a capture or replay from the normal entry. Persistence changes also need save, reload, export and import (AD43). B1 to B3 counts are reported alongside but do not gate, because his answer on baselines was "None yet".
+His yes on 2026-12-08, recorded in [USER_VISION](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08). The bands below keep this order.
 
-| # | Track | Observable moment | Judged by | Depends on | Status |
-| --- | --- | --- | --- | --- | --- |
-| S1 | Play | As a fresh Tingen local, walk to the street market or the fortune-telling tent the Klein side built, and do something there that isn't your job. | Normal-entry capture at 1920×1080, with 1280×800 as the stress check, from the new-game screen, naming the start used, then the act surviving save, reload and export/import. It ends with a short clip he can watch or take over, waiting for no review (D3). | (a) A lookup: Codex's handoff mentions a "public tent route" for some Tingen local, but I measured just the civil-staff start, so check which start reaches it first. (b) Whether [WER ST2](../WORLD_ENTRY_RULES.md#developer-route-and-low-spoiler-player-starts-2026-11-01) withholds the North quarter from a low-spoiler local. If it does, the fallback is the docks. | Proposal (N1). Its order (locals first) is **Accepted** 12-08. It ships inside `v0.1.0` (**Accepted**, [D4](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). |
-| S2 | Foundations | The next Klein slice, past KJ3BQ, ends with two lines: the chapters it reached, and one act a Tingen local can now take. | Slice receipt with both lines, plus a normal-entry replay of the local act. | The exit itself is built: `f029f4756` records KJ3BQ (P073 told, out of Maynard's house), on the [decision sheet](DECISION_SHEET_VISIBLE_ITEMS_2026-12-05.md)'s recommended default. Its story questions run on the sheet's defaults (G9 dropped, [12-08](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). Runs alongside S1. | The two-line report is **Accepted** ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). The slice itself is the existing plan. |
-| S3 | Play | Ten timed minutes as the S1 local with Reports closed, counting the choices made. | A count of real choices and of new words between them. This is B2 on the real build, reported and not gated. | S1 | Proposal (N2) |
-| S4 | Lead seat | At one canon beat, Klein sees an off-book option shown as open, takes it, and the day goes on. | Normal-entry capture of the option, the choice and the next ordinary action. Save, reload and export/import. It ends with a clip he can watch or take over (D3). | He accepted the order, locals first ("Yes, that order (Recommended)", [12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). Using an S1 capture as the trigger is my proposal. The agent picks the beat (G2 dropped, [12-08](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). | Opening the seat and its order are **Accepted**. The slice is a proposal (X1). |
-| S5a | Foundations | The installed app reruns the existing M1 to M3 routes on the current candidate. The physical 8 GB run happens when hardware is at hand and gates nothing (D4). | The installed replay receipt. | Nothing else on this list. | Closes M4 as END_GOAL now defines it ([D4](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). |
-| S5b | Foundations | The installed app also runs the S1 and S4 routes. | The same installed replay, with two more routes. | S1, S4 | The S1 route joins before `v0.1.0`, since S1 ships inside it (D4). The S4 route stays a proposal (X4). |
-| S6 | Play | A Hogwarts student skips a class to go to the lake, and the timetable reacts the next day. | Normal-entry capture of the skip and of the consequence. | S1, so the pattern is proven once in Tingen first | Hogwarts is next after S1 (**Accepted**, [D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). This moment is a proposal (X2). |
-| S7 | Play | Pause a fight when the guardian's shell breaks, choose the next move, and see it land. | Normal-entry capture of the pause, the choice and its result, plus a clip (D3). | The existing fight screen and stacked bars | Proposal. Combat is his heaviest recent thread (11-21, 12-07), and no earlier row covered it. |
+- **D1:** design rulebooks are reference; path rules say "consult".
+- **D2:** a progression RPG with idle play. Density means in-world choices on the Day view, and the pay, rent and eat rows are chores to trim.
+- **D3:** each play slice ends with a clip he can watch or take over, and it waits for no review.
+- **D4:** `v0.1.0` on the YAIR scale plus a measured memory budget, with S1 inside it. The push waits for his yes.
+- **D5:** no new wage mechanics. A local's second pursuit comes through existing verbs.
+- **D6:** old saves are dev fixtures, not a push gate.
+- **D7:** no new world depth until a Tingen local passes S1, then Hogwarts.
 
-Codex's two-pursuit Tingen life (X3: a wage or contact opens a second act) is **not sequenced**. It adds wage and contact mechanics, which runs against his 11-03 decision: "Wage and rent and stuff can be worked on accordingly in the future? We just need to absrtact a few levels?" His 12-08 answer settles it: no new wage mechanics, and a local's second pursuit comes through existing verbs ([D5](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). X3 as written is dropped.
+## Web play, checked on 2026-12-08
 
-The foundations track beyond S2 follows the [procedural foundation plan order](../PROCEDURAL_FOUNDATION_PLAN.md#order): stabilize, kernels, embed, then emergence and proof. This track is **unsequenced past S2**: this pass did not establish which step is current. The candidates sit with their owners: the [carry-out phase 4 order](../PROCEDURAL_CARRY_OUT.md#phases-3-and-4-in-detail-pc54-pc55) (a proposal), Harry's [Book 2 opening window](../research/HP_BOOK2_OPENING_SOURCE_WINDOW_2026-12-05.md) (source-qualified, not built), and Fang Yuan's ch177 window (`4f18d5dc1`, with OQ8 pending).
+After reading the first version of this doc he added, on 2026-12-08 (from his scoping answers that evening, not yet in the repo vision log):
 
-## Long term
+> OOPS should also be web playable too perhaps, dconsider cookieclicker. style?
 
-### The path to END_GOAL's end state
+**Verdict: web play is close, because OOPS already is a web game.** [AD39](../RULES_INDEX.md#mechanisms) keeps one web codebase that runs in the browser and in the Tauri host, and every gameplay proof already runs on a rebuilt browser build at a fresh origin. What a public web link still needs:
 
-1. **Close M4** with S5a, which waits on none of the proposals. The physical 8 GB run no longer gates M4 (D4).
-2. **M5 `v0.1.0`** needs the [YAIR release scale](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md) met, a measured memory budget and his yes to push (D4). The tracked-only release replay has already passed on `3c671239c`.
-3. S1 ships inside `v0.1.0`, so the first release contains one ordinary life that plays freely, beside the lead routes (**Accepted**, [D4](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)).
-
-### Beyond v0.1.0
-
-The longer horizon already has owners. This doc points to them rather than copying them.
-
-- **Deepen the current worlds past their openings.** This is [master playability plan](../MASTER_PLAYABILITY_PLAN_2026-10-25.md) M3, followed by its M4 (mechanics through their useful lives) and M5 (connected horizons, then further worlds). Its milestone numbers are its own and are separate from END_GOAL's M1 to M5. For Tingen locals, Codex's [later rows](PLAYABLE_LIVES_ROADMAP_2026-12-08.md#proposed-roadmap) apply: recurring pursuits with changing terms, then durable access and role change. Their wage part is out: no new wage mechanics (D5).
-- **Emergence.** The procedural foundations ([PFP order](../PROCEDURAL_FOUNDATION_PLAN.md#order) step 4) end with the three chains, a combined browser proof and playable slices by domain.
-- **Crossing between worlds while carrying power, and death and continuation.** No moment covers either yet. Both wait on ST2 in the [provenance review](PROVENANCE_REVIEW_2026-12-08.md#still-true).
-- **A future RPG view with a map** stays a design consideration for every slice (R1 to R4 on [END_GOAL](../END_GOAL.md#future-rpg-view-with-a-map)), not a milestone.
-
-### World order (his accepted lines, from USER_VISION.md)
-
-- **LOTM first, through Klein's full journey.** Harry's life runs alongside it as the second lead world ([11-03](../gm/USER_VISION_LOG_2026-11.md#harry-potter-protagonist-playthrough-starts-2026-11-03)).
-- **Klein, Harry and Fang Yuan lead the other lives.** He asked this as a question on 11-13, and what the other leads get meanwhile is undecided ([USER_VISION](../USER_VISION.md)).
-- **Canon-first order** is Harry Potter, D&D and the book worlds, then anime and manga with deep systems. USER_VISION records it as order, not scope ([10-13](../gm/USER_VISION_LOG_2026-10.md#world-depth-and-canon-first-world-priority-2026-10-13)).
-- **Frontier and Mistglass** stay test beds with no new depth ([10-26](../gm/USER_VISION_LOG_2026-10.md#book-worlds-and-menus-first-frontier-and-mistglass-as-test-beds-2026-10-26)).
-- **The Village** is the first gameplay loop to establish ([10-27](../gm/USER_VISION_LOG_2026-10.md#village-loop-first-coordinators-and-gm-plan-2026-10-27)). Keeping it as the variant beside Proto23 and YAIR is still a proposal ([PROJECT build order](../../PROJECT.md#current-focus) item 4).
-
-Agent-recorded, not one of his lines: the [cross-world task record](../gm/dispatch/cross-world-systems-2026-11-07/CHECKPOINT.md#direction-this-task-carries) carries a working order of Klein, Harry, then MoL, Reverend Insanity (Gu), Shadow Slave, D&D Phandalin, Reincarnation Paradise and Primordial Saint Sect. The record itself notes that order is not in USER_VISION.
-
-**Accepted** 12-08: no new world gets depth until a Tingen local passes S1, then Hogwarts ([D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). Whether "first world" in his 10-23 question meant the Village stays open as ST3.
-
-### When lead seats open
-
-| Seat | Trigger | Status |
+| Part | What exists | What a public web build still needs |
 | --- | --- | --- |
-| Klein | S1 captured, then one beat (S4) | **Accepted** order, [12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08) |
-| Harry | A Hogwarts ordinary start passes its own S1 equivalent (S6) | Proposal |
-| Fang Yuan | A Gu-world ordinary start (the Gu keeper) passes its own S1 equivalent | Proposal |
+| Running in a tab | `npm run build` writes `index.html` and `dist/bundle.js`; `npm run serve` plays it locally. | Static hosting, for example GitHub Pages from this public repo. Publishing needs his yes. |
+| Saves | `localStorage`, with saves over 256K characters compressed (`src/save_storage_codec.js`); Save, Export and Import files; a flush on tab close (`src/main.js`). | A check of the largest earned save against browser storage limits (around 5 MB per site in common browsers). If saves outgrow it, IndexedDB is the fallback. |
+| Offline gains | The away bank banks time and settles it on return; M2's return replays ran in the browser. | Settling by wall clock when a tab reopens after hours, with the return recap pausing for choices, as he asked on 10-15. |
+| Private packs | The Dec 3 tracked-only candidate loaded public content with no private packs. `build.js` links `private_packs/` into a build when the folder exists. | Build the web release from a tracked-only checkout, and check that no private pack path or book text is served. |
+| Memory and load | The bundle is about 12 MB, with a 34 MB source map. D4 asks for a measured memory budget. | Leave the source map out, compress the bundle, and hold the same memory budget D4 sets for desktop. |
 
-In every seat, canon stays the default course and off-book options show as open (accepted [12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)).
+**Browser idle conventions (proposal).** Read "cookieclicker. style" as the conventions of browser idle games, not Cookie Clicker's content or look:
+- *Fits:* an instant start in a tab, autosave, offline gains on return with a short recap, and numbers you can watch climb (skills, banked time, essence). These match "a progression RPG with idle play" and his "it should be able to level up passibely" ([10-13](../gm/USER_VISION_LOG_2026-10.md#food-benefits-and-famine-consideration-2026-10-13)).
+- *Fights D2:* a big button to click for currency, buying the same upgrade in bulk, and pop-ups that reward clicking fast. Those are chores, and D2 counts density as in-world choices on the Day view. Clicking stays a way to make a choice, not the loop.
 
-### Decision gates that are his
+## Band 1: now, the next two to four weeks
 
-*Superseded 2026-12-08 by D1 to D7 in the [provenance review](PROVENANCE_REVIEW_2026-12-08.md#decisions-only-he-can-make-ranked-at-most-7), which drops the gates agents queued. Kept below for the record.*
+Each moment is judged by the [checkpoint rule](../../PROJECT.md#current-focus): a commit plus a capture or replay from the normal entry at 1920×1080, with 1280×800 as the stress check. Persistence changes also need save, reload, export and import (AD43). Each play moment ends with a clip (D3).
 
-| Gate | Question | Blocks |
+| # | Moment he can watch | Depends on | Status |
+| --- | --- | --- | --- |
+| S1 | As a fresh Tingen local, walk to the street market or the fortune-telling tent the Klein side built, and do something there that isn't your job. | Which Tingen start reaches the tent first, and whether a low-spoiler local may enter the North quarter (fallback: the docks). | The order, locals first, is **Accepted** ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). S1 ships inside `v0.1.0` (**Accepted**, [D4](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). The moment is a proposal. |
+| S7 | Meet the stone guardian in a real life, watch the shell layer peel away, and have the fight pause when it breaks so the next move is a choice. | The pause and the guardian are built. This is the normal-entry capture and the clip. | Proposal. His 12-07 ask: "show me how the layers peel away in the current build" ([12-07](../USER_VISION.md#health-bars-that-reveal-the-fight-2026-12-07)). |
+| S2 | The next Klein slice, past KJ3BQ, ends with two lines: the chapters it reached, and one act a Tingen local can now take. | Runs beside S1, on the decision sheet's defaults. | The two-line report is **Accepted** ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). |
+| S3 | Ten timed minutes as the S1 local with Reports closed, counting the choices made. | S1 | Proposal, reported and not gated: his answer on baselines was "None yet". |
+| S4 | At one canon beat, Klein sees an off-book option shown as open, takes it, and the day goes on. | S1, by the accepted order. The agent picks the beat. | Opening the seat and its order are **Accepted** ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). The slice is a proposal. |
+| S5 | The installed app reruns the M1 to M3 routes and the S1 route on the current candidate, inside a measured memory budget. | S1 | Closes M4 and sets the budget D4 asks for. |
+| R1 | **`v0.1.0` is tagged.** Its headline is Fang Yuan's academy opening, with the S1 Tingen local beside it. | S1, S5, the YAIR scale, his push yes | Proposal for the headline. The Dec 3 [distributable candidate](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md#distributable-candidate-december-3) already supports Fang's opening. |
+
+Codex's wage-or-contact second pursuit for Tingen locals stays dropped under D5. The trim of the pay, rent and eat rows (D2) can ride along with S1.
+
+## Band 2: about three months
+
+The multiverse starts to show. Every moment here is a proposal.
+
+| # | Moment he can watch | Depends on |
 | --- | --- | --- |
-| G1 | Gameplay density: Option 1 (verbs in place on the Day view) with Option 2 (Reports lines lead to an action). Both shipped on the recommended default and he has not reviewed them (F4) | How S1 to S3 are built |
-| G2 | Which Klein beat gets the first off-book option | S4 |
-| G3 | Wages and contacts for locals, against his 11-03 "We just need to absrtact a few levels?" | X3 and Codex's later rows |
-| G4 | Push and `v0.1.0`, and whether S1 ships inside it | M5 |
-| G5 | Which world gets depth next, and whether it waits on Tingen locals | New world depth |
-| G6 | Active versus idle (open since 10-07; MV4 "more active rather than idle", 10-18) | How S3 is weighed |
-| G7 | Whether B1 to B3 ever become gates | Nothing now: "None yet" |
-| G8 | Adopting this roadmap into END_GOAL | The edits below |
-| G9 | The Dec 6 story questions on the decision sheet: P073 told now with a fight later, the day-order anchor, the wage step from 3 to 6 pounds, the Tolle duplicates, the carriage stand-in, Cogitation as the default recovery | Later Klein slices (S2 onward) |
-| G10 | OQ8, where Fang Yuan's Living Steel Gu comes from. The default is applied locally and his answer is pending | Fang's ch177 window |
-| G11 | The Dec 6 UI items: Reports history and colour, the Knows marks, Journal width, and the instruction-file edits | The UI standard work |
+| Q1 | A Hogwarts student skips a class to go to the lake, and the timetable reacts the next day. Harry's seat opens on the same terms as Klein's. | S1, then Hogwarts as D7 orders |
+| Q2 | **The first crossing.** A character who earned something in one world crosses to another, keeps one power, sees another converted or left behind, and reads one Reports line naming the terms. | One edge built under XWR: a carrier, its authority and its carry terms. Pair and carrier are decision RD2. |
+| Q3 | **Death and continuation.** A life ends in a fight it could have fled. The next life starts, carries a learning echo, and the Journal shows the old life paused. | The continuation slice, surfaced from the normal entry. Heirs stay deferred (10-30). |
+| Q4 | A Gu-world ordinary start (the Gu keeper) passes its own S1: somewhere public, something that isn't the job. Fang Yuan's seat opens after it. | S1's pattern |
+| Q5 | A fight bar tells a story: one enemy whose health runs past its bar, from his 12-07 idea list. | S7 |
+| R2 | **A link a stranger can open.** A web build of the public S1 life starts in a browser tab with no install, autosaves, and on return after hours shows what the away time produced. The same content ships as a desktop download. Thirty minutes of play need no developer step and no private pack. | R1, then the web checks above. Public content by default, unless RD4 says otherwise: Klein's lead and cast-dependent beginning need private packs. |
+| SH1 | **A one-minute showcase.** A public page links the web build and a clip of under a minute: the S1 local's free act and the S7 shell break. | R2 and the S7 clip. Publishing needs his yes. |
 
-### Parked (his decisions, with links in USER_VISION)
+## Band 3: a year and beyond, assuming rising AI capability
 
-- Heirs, deferred 10-30.
-- The paper skin, parked. Graphite is the default look: his 11-21 "can we use the dark palate of arkivia?" over the Luminous Gothic frame ([log](../gm/USER_VISION_LOG_2026-11.md#graphite-default-look-2026-11-21)).
-- Hero creation, parked, and a separate start menu waits.
-- Mobile, deferred unless he asks.
-- Anime sources, deferred 10-18. Fallout, Skyrim and Elden Ring moved back on 10-13.
-- Bulk local-AI prose drafting, later.
-- New depth for Frontier and Mistglass.
-- Daily-life mechanism work: wage and rent detail, per his 11-03 decision and D5. The shipped pay, rent and eat rows are queued as chores to trim (D2).
+Proposals. The bet: if agents keep getting better at reading sources and building packs, the cost of a new world falls from weeks to days, and the limit becomes verification and taste, not authoring.
+
+| # | Moment he can watch | What it assumes |
+| --- | --- | --- |
+| Y1 | **One journey across three worlds.** A single self lives in one world, dies or crosses, and arrives in a third with power that was earned twice, with idle routines running in each world it left. | Q2 and Q3, plus loop-neutral rules (END_GOAL R1) so routines settle across worlds. |
+| Y2 | A home between worlds: a hub he can return to, where carried things are stored, compared and spent. | XWR's hub rules and Q2's edge |
+| Y3 | Every lead seat that has a built world opens, with canon as the default course and off-book options open. | S4's pattern per world |
+| Y4 | A new book world goes from source to a first playable ordinary day in about a week, with held-out canon checks. | Agent reading and pack building at higher capability; the [procedural core](../PROCEDURAL_CORE.md) carries the checks. |
+| Y5 | A map view of the same world: walk the places the idle game already knows, as a second view over one model. | END_GOAL R1 to R4 |
+| R3 | A release a stranger could play for hours: settings, a guided first life, saves that carry across versions where it is cheap. | R2. On 11-07 he called migrate-on-load a long-term idea, not a gate (D6). |
+
+## What the ambition rules out
+
+Proposals, each with the reason.
+
+- **Wage and household simulation** as a pillar. D5 rules out new wage mechanics, and his 11-03 line puts daily life behind play: "We just need to absrtact a few levels?"
+- **New world depth before S1.** D7 holds Band 2's Hogwarts and Gu work until a Tingen local passes S1.
+- **A bespoke engine per world.** Each world chooses its version of each system (AD46), but crossings in Q2 and Y1 need shared seams, so new worlds go through the shared foundations (AD51).
+- **Shipping book text.** A build a stranger runs carries no long verbatim text and no private packs. The developer lead lives stay developer routes unless a public version exists.
+- **Multiplayer and mobile.** Mobile is deferred unless he asks, and nothing in "mainly for me" calls for online play. A web build targets desktop browsers by default.
+- **Click-for-currency loops.** The browser idle conventions above that fight D2 stay out.
+- **Heirs as a main line.** Deferred since 10-30; Q3 uses fresh-life continuation instead.
+- **Calendar promises.** The bands size the work; dependencies order it.
+
+## Lead seats and world order
+
+His accepted lines, unchanged: LOTM first through Klein's journey with Harry alongside ([11-03](../gm/USER_VISION_LOG_2026-11.md#harry-potter-protagonist-playthrough-starts-2026-11-03)); canon-first order of Harry Potter, D&D and the book worlds, then anime and manga ([10-13](../gm/USER_VISION_LOG_2026-10.md#world-depth-and-canon-first-world-priority-2026-10-13)); Frontier and Mistglass as test beds ([10-26](../gm/USER_VISION_LOG_2026-10.md#book-worlds-and-menus-first-frontier-and-mistglass-as-test-beds-2026-10-26)). In every seat, canon stays the default course and off-book options show as open ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)).
+
+| Seat | Opens when | Band |
+| --- | --- | --- |
+| Klein | S1, then one beat (S4) | Now. The order is **Accepted** ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)). |
+| Harry | A Hogwarts ordinary start passes its S1 (Q1) | Three months, proposal |
+| Fang Yuan | The Gu keeper passes its S1 (Q4) | Three months, proposal |
+| Later leads | Their world is built past an ordinary day (Y3) | A year and beyond, proposal |
 
 ## Shape
 
 ```mermaid
 flowchart LR
-  subgraph Play
-    S1[S1 Tingen local reaches market or tent] --> S3[S3 ten timed minutes]
-    S1 -->|D7, Hogwarts next| S6[S6 Hogwarts student skips class]
-    S7[S7 pause a fight at the shell break]
-  end
-  subgraph Foundations
-    S2[S2 Klein slice past KJ3BQ with coverage and transfer lines]
-    S5a[S5a installed rerun closes M4]
-    S5b[S5b S1 and S4 added to installed routes]
-    PFP[Procedural foundations, unsequenced past S2]
-  end
-  subgraph LeadSeat[Lead seat]
+  subgraph Now[Now, 2 to 4 weeks]
+    S1[S1 Tingen local at the market or tent]
+    S7[S7 guardian shell breaks, fight pauses]
+    S2[S2 Klein slice with coverage and transfer]
     S4[S4 one Klein off-book beat]
-    HS[Harry seat]
-    FS[Fang Yuan seat]
+    S5[S5 installed rerun and memory budget]
+    R1[R1 v0.1.0]
   end
-  S1 -->|accepted order, locals first| S4
-  S5a --> M5[M5 v0.1.0]
-  S1 -->|D4, ships inside| M5
-  S4 -.->|proposal| S5b
-  S5b -.->|proposal| M5
-  PY{{push yes}} -->|his yes| M5
-  S6 -.->|proposal| HS
-  S1 -.->|proposal| FS
-  M5 --> Later[Master plan M3 to M5: deeper worlds, mechanics, further worlds]
-  PFP --> Later
+  subgraph Q[About 3 months]
+    Q1[Q1 Hogwarts student skips class]
+    Q2[Q2 first crossing with carried power]
+    Q3[Q3 death and continuation]
+    Q4[Q4 Gu keeper ordinary day]
+    R2[R2 web link a stranger can open]
+    SH1[SH1 one-minute showcase]
+  end
+  subgraph Y[A year and beyond]
+    Y1[Y1 one journey across three worlds]
+    Y2[Y2 home between worlds]
+    Y4[Y4 new world in about a week]
+    R3[R3 hours-long public release]
+  end
+  S1 -->|accepted order| S4
+  S1 --> S5 --> R1
+  S1 -->|D7| Q1
+  S1 -.-> Q4
+  S7 -.-> Q3
+  R1 --> R2 --> R3
+  R2 --> SH1
+  S7 -.-> SH1
+  Q2 --> Y1
+  Q3 --> Y1
+  Q2 -.-> Y2
+  Y4 -.-> Y1
 ```
 
-Solid edges are required dependencies. Dotted edges are proposals or blocked items.
+Solid edges are required dependencies. Dotted edges are helpful, not required.
 
-## END_GOAL edits if he approves (not made)
+## Decisions only he can make (at most seven)
 
-The four edits the provenance review listed were made on 12-08 under D4 and D2. The seven below are separate and stay unmade; item 6 is settled by D4.
+| # | Decision | Default if he says nothing | If he skips it |
+| --- | --- | --- | --- |
+| RD1 | `v0.1.0`'s headline | Fang Yuan's academy opening, with the S1 Tingen local beside it | R1 waits on a headline pick, or agents ship this default and he reacts to the clip. |
+| RD2 | The first crossing: which two worlds and which carrier | Village to Tingen, with the base cheat as the carrier, because both have ordinary lives built | Q2 starts on the default; a different pair later costs one more edge. |
+| RD3 | What a death does by default | A guided new life with a learning echo, the old life paused, heirs still deferred | Q3 builds the default; harsher modes stay optional. |
+| RD4 | How the public build ships, and what it carries | A web build alongside the desktop app, from one codebase, with public packs only; the developer lead lives stay developer routes. Web-first is the alternative. | R2 ships both on the default content set, and the desktop app stays the main route he plays. |
+| RD5 | Whether the year aims at one continuous journey across worlds (Y1) | Yes. It is the shortest reading of "Multiverse RPG" and answers ST2 in the [provenance review](PROVENANCE_REVIEW_2026-12-08.md#still-true) | Band 3 stays a list of separate worlds, and crossing stays a feature rather than the spine. |
+| RD6 | How far agents may draft new worlds (Y4) | Agents draft packs from sources with held-out canon checks and the prose lint; he reviews by clip | New worlds keep their current pace. |
+| RD7 | Adopting the bands into END_GOAL | Add the edits below | END_GOAL keeps its five milestones and this doc stays the one home for Bands 2 and 3. |
 
-1. Add a milestone after M3 for S1: "A fresh ordinary local goes somewhere the lead built and does something that isn't their job", with the S1 judging line.
-2. Add a lead-seat milestone for S4, triggered by S1.
-3. In the milestone intro, add the accepted rule that every lead slice reports coverage and transfer ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)).
-4. Under "Current direction", add his 12-08 "Gotta have roadmap and progress on both?" beside the Nov 26 line.
-5. Add a Play lane to the Codex lanes table that owns S1, S3 and S6, one writer at a time.
-6. Record G4's scope question on M5: whether S1 and S4 join the installed routes (S5b) before `v0.1.0`. M4's own close (S5a) stays as written.
-7. Add a short "After v0.1.0" pointer to master playability M3 to M5, keeping its numbering distinct.
+## Edits this would need (not made)
+
+**END_GOAL:**
+1. Under *The goal, in his words*, add his 12-08 "Multiverse RPG, mainly for me but release(able)" and the horizon line, beside the 11-26 line.
+2. Add S1 as a milestone after M3: a fresh ordinary local goes somewhere the lead built and does something that isn't their job.
+3. Name M5's headline (RD1) and add R2, a web link and desktop build a stranger can run, as a milestone after M5.
+4. Add three later milestones: the first crossing (Q2), death and continuation (Q3) and one journey across three worlds (Y1).
+5. In the milestone intro, add the accepted rule that every lead slice reports coverage and transfer ([12-08](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08)).
+6. Add a Play lane to the Codex lanes table that owns S1, S3 and Q1, one writer at a time.
+
+**USER_VISION:**
+1. Record his 12-08 end-state and horizon answers, and his web-play line, verbatim under a dated heading.
+2. Point the *Starts, lives and continuation* section at Q3 once RD3 is answered.
+
+## History
+
+<details>
+<summary>The earlier short-term table and gates G1 to G11 (superseded 12-08)</summary>
+
+The first version of this doc, earlier on 12-08, listed S1 to S7 with S5 split into an installed rerun (S5a) and the S1 and S4 routes (S5b), and S6 as the Hogwarts skip now numbered Q1. Its decision gates G1 to G11 were superseded the same day by D1 to D7 in the [provenance review](PROVENANCE_REVIEW_2026-12-08.md#decisions-only-he-can-make-ranked-at-most-7), which dropped G2 and G7 to G11 as gates an agent had queued and folded G1 into D2. The full earlier text is in git history for this file.
+
+</details>
 
 ## Sources
 
-[END_GOAL](../END_GOAL.md) · [PROJECT current focus](../../PROJECT.md#current-focus) · [USER_VISION 12-08 entry](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08) · [Dec 8 alignment](VISION_ALIGNMENT_2026-12-08.md) · [Codex playable lives handoff](PLAYABLE_LIVES_ROADMAP_2026-12-08.md) · [Dec 3 milestone record](../gm/MAJOR_GOALS_2026-12-03.md) · [Dec 6 reconciled state](../gm/WEEKEND_RUN_2026-12-04.md#reconciled-state-dec-6) · [Open questions](../OPEN_QUESTIONS.md) · [Procedural foundation plan](../PROCEDURAL_FOUNDATION_PLAN.md#order)
+[END_GOAL](../END_GOAL.md) · [PROJECT current focus](../../PROJECT.md#current-focus) · [USER_VISION 12-08 entries](../USER_VISION.md#why-the-protagonist-walkthroughs-exist-2026-12-08) · [D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08) · [provenance review](PROVENANCE_REVIEW_2026-12-08.md) · [Dec 8 alignment](VISION_ALIGNMENT_2026-12-08.md) · [Codex playable lives handoff](PLAYABLE_LIVES_ROADMAP_2026-12-08.md) · [YAIR release scale](../reviews/YAIR_RELEASE_SCALE_2026-11-08.md) · [cross-world rules](../CROSS_WORLD_RULES.md) · [Procedural foundation plan](../PROCEDURAL_FOUNDATION_PLAN.md#order)
