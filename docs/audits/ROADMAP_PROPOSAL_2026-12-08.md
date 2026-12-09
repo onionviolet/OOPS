@@ -180,6 +180,24 @@ A style here is one presentation table plus one skin. Lanes are options to try, 
 
 Open for later, not a decision now: which lane goes first after ST4. My pick is ST4 then ST2's skin, because both work over today's text with no art budget.
 
+## Two versions: OOPS web and OOPS full (added 2026-12-09)
+
+Proposal by Claude, 2026-12-09. His words that day: "Right now OOP can be text based but future it can be full fledged game?", "Perhaps eventually we will need to seperate OOP web from the full ambition version?" and "maybe even in the engine version the original gameplay/style will have a place, with just more possibiltiies?". The cross-project picture, with Forge and Province War as the other two layers, lives in the vault's Game Idea Bank, *Three layers of one idea* (2026-12-09).
+
+| | OOPS web | OOPS full |
+| --- | --- | --- |
+| What it is | The text and idle game, releasable, with the web build beside the desktop app. Bands 1 to 3 unchanged. | An engine-based RPG across worlds: explore, scenes, direct control, built later as a separate client. |
+| Where today's game goes | It is the product. | It stays inside as the zoomed-out rung: the idle text loop is how the lives you are not watching keep moving. |
+| Engine | Plain web, Tauri on desktop. | Default Godot (MIT, checked 12-09), decided at the first full slice. |
+
+**What the split changes in Band 4.** T6 (every surface still plays in text), the 12 MB bundle, the D4 memory budget and ST3's limit to staged scenes now bind OOPS web only. OOPS full may explore. Copyright (book worlds private), stable IDs and END_GOAL R1 bind both.
+
+**Foundations to settle now (proposal).** Keep the rules headless, deterministic and data-driven so a full client can drive them; give characters, places and items stable IDs; keep world packs engine-neutral with rights labels; test against the shared seam spec once it exists. Whether OOPS full embeds today's JavaScript rules or ports them is decided at its first slice. Checked 12-09: embedding is plausible, because `godotjs/GodotJS` (MIT) runs JavaScript inside Godot on V8 or QuickJS, and OpenFrontIO shows a dependency-free TypeScript core shared by every client. Its web-export support is not verified.
+
+**Order (proposal).** OOPS full starts only after `v0.1.0` and the web release (R2). Forge's world is where the chosen style and cameras get proven first.
+
+**Open for him.** Does his 11-01 verdict, "the 2d representation doesnt help", bind OOPS full, or only today's game?
+
 ## What the ambition rules out
 
 Proposals, each with the reason.
@@ -274,6 +292,7 @@ Solid edges are required dependencies. Dotted edges are helpful, not required.
 
 ## History
 
+- 2026-12-09: added the OOPS web and OOPS full split, scoping Band 4's text and budget rules to the web version.
 - 2026-12-09: added Band 4 (ten years, beyond text) and style lanes ST1 to ST6 at his request, built on E8F's V0 to V6 ladder and DSG12 and DSG16, with a correction for his 11-01 verdict on 2D.
 
 <details>
