@@ -195,6 +195,8 @@ A style here is one presentation table plus one skin. Lanes are options to try, 
 
 ## Two versions: OOPS web and OOPS full (added 2026-12-09)
 
+**His answer, 2026-12-09:** "two games for now and maybe combinable into same game in the fuutre?" The full versions of this project and Province War are separate games for now; combining them later is a possibility he raised, not a plan. Recorded in the vault's Game Idea Bank, *Blank-slate pass on the three open decisions* (2026-12-09).
+
 Proposal by Claude, 2026-12-09. His words that day: "Right now OOP can be text based but future it can be full fledged game?", "Perhaps eventually we will need to seperate OOP web from the full ambition version?" and "maybe even in the engine version the original gameplay/style will have a place, with just more possibiltiies?". The cross-project picture, with Forge and Province War as the other two layers, lives in the vault's Game Idea Bank, *Three layers of one idea* (2026-12-09).
 
 | | OOPS web | OOPS full |
