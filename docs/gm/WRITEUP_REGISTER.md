@@ -377,3 +377,5 @@ Same-person loops, 2026-11-22: [SPL1-SPL11](../research/DEATH_AND_RESET_CONSIDER
 External forces and attachment, 2026-11-22: [EXF1-EXF22](../research/GAMEPLAY_LOOPS_AND_WORLD_IDEAS_2026-10-26.md#when-the-world-happens-to-you-external-forces-and-attachment-to-identity-2026-11-22). Q1/Q2 answered (carrier decides). Open Q3: world-pressure default.
 
 Identity generation, 2026-11-22: [IDG1-IDG8](../research/GAMEPLAY_LOOPS_AND_WORLD_IDEAS_2026-10-26.md#new-identities-in-the-same-world-and-timeline-without-endless-authoring-2026-11-22): author the world, promote people, grow by verbs.
+
+Three foundations, 2026-12-09: [reach audit and blank-slate pass](../audits/FOUNDATIONS_BLANK_SLATE_2026-12-09.md) on stable IDs, rights-labelled packs and the headless seam. F2 rights reader landed; open Q1 (rename table or rekey) and Q2 (canon-reference in a public build).
