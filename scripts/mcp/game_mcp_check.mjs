@@ -402,16 +402,52 @@ async function loopReload(c) {
     console.log(JSON.stringify({slice: 'loop-reload', result: 'PASS', cycles: 1}));
 }
 
+// F3 seam: game_moves lists registry quotes the player's view offers, reads nothing into
+// the save, follows a move done through the player's own control, and survives reload and export.
+async function movesJourney(c) {
+    await c.tool('game_new', {seed:17});
+    await c.tool('game_save');
+    const lampMoves = async () => (await c.tool('game_moves')).moves.filter(m => m.id === 'lamplight.toggle');
+    assert.deepEqual(await lampMoves(), [], 'no lamp in the pack, no lamp move');
+    const fixture = await c.tool('game_export');
+    const save = JSON.parse(Buffer.from(readFileSync(fixture.path,'utf8').replace(/^YAIR-UTF8-1:/,''),'base64').toString('utf8'));
+    for(const id of ['Oil lamp','Lamp oil']) save.inventories.person.main_character[JSON.stringify({id})] = {count:1};
+    save.lamplight = {schema:1,lit:false,oil:0,noticed:{}};
+    writeFileSync(fixture.path, Buffer.from(JSON.stringify(save),'utf8').toString('base64'));
+    await c.tool('game_load', {path:fixture.path});
+    const before = (await c.tool('game_status')).stateHash;
+    assert.deepEqual(await lampMoves(), [{id:'lamplight.toggle',label:'Fill and light your oil lamp',eligible:true,reason:''}]);
+    await lampMoves();
+    assert.equal((await c.tool('game_status')).stateHash, before, 'listing moves spends no oil, time or items');
+    const row = (await c.tool('game_look', {view:'full'})).actions.find(a => a.key?.includes('{\"id\":\"Oil lamp\"}') || a.key?.includes('{"id":"Oil lamp"}'));
+    assert.ok(row, 'the oil lamp row is in the pack');
+    const opened = await c.tool('game_click', {index:row.index});
+    const use = (opened.actions ?? (await c.tool('game_look', {view:'full'})).actions).find(a => /\blight\b|\buse\b/i.test(a.text ?? '') && !/Lamp oil/.test(a.text ?? ''));
+    assert.ok(use, `a player control lights the lamp: ${JSON.stringify((opened.actions ?? []).slice(0,12).map(a => a.text))}`);
+    await c.tool('game_click', {index:use.index});
+    assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'the list follows the move done through the player control');
+    await c.tool('game_save');
+    await c.tool('game_reload');
+    assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'reload keeps the lit lamp and its move');
+    const lit = await c.tool('game_export');
+    await c.tool('game_new', {seed:17});
+    await c.tool('game_load', {path:lit.path});
+    assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'export and import keep it');
+    console.log(JSON.stringify({slice:'moves', result:'PASS'}));
+}
+
 const c = client();
 try {
     const init = await c.rpc('initialize', {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'check', version: '1'}});
     assert.equal(init.result.serverInfo.name, 'yairpg-game');
     c.notify('notifications/initialized');
     const list = (await c.rpc('tools/list')).result.tools.map(t => t.name);
-    assert.deepEqual(list.sort(), ['game_capabilities', 'game_screenshot', 'game_close', 'game_freeze', 'game_quote', 'game_reload', 'game_click', 'game_export', 'game_load', 'game_look', 'game_new', 'game_report_limit', 'game_save', 'game_status', 'game_step'].sort());
+    assert.deepEqual(list.sort(), ['game_capabilities', 'game_screenshot', 'game_close', 'game_freeze', 'game_moves', 'game_quote', 'game_reload', 'game_click', 'game_export', 'game_load', 'game_look', 'game_new', 'game_report_limit', 'game_save', 'game_status', 'game_step'].sort());
     assert.equal((await c.rpc('nope')).error.code, -32601);
 
-    if(process.argv.includes('--loop-only')) {
+    if(process.argv.includes('--moves-only')) {
+        await movesJourney(c);
+    } else if(process.argv.includes('--loop-only')) {
         await loopReload(c);
     } else if(process.argv.includes('--here-only')) {
         await hereGoRoundtrip(c);
@@ -523,6 +559,7 @@ try {
     assert.equal((await c.rpc('tools/call',{name:'game_new',arguments:{sessionId:''}})).result.isError,true,'invalid ids rejected');
     assert.equal((await c.tool('game_status')).sessionId,'default','omitted id preserves default session');
     console.log(JSON.stringify({slice:'quote/sessions',result:'PASS'}));
+    await movesJourney(c);
     await frozenAndNative(c);
     await blockedRoutes(c);
     await hereGoRoundtrip(c);

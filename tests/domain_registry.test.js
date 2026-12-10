@@ -55,3 +55,13 @@ test('exact command guards snapshot registration, reject malformed registration 
  assert.throws(()=>r.registerDomain({id:'bad',commandGuards:{leak:()=>['leaked'],invalid:1}}),/Invalid command guard/);assert.deepEqual(r.commandGuardReasons({}, {id:'leak'},{}),[]);
  r.registerDomain({id:'wrong-result',commandGuards:{wrong:()=>[1]}});assert.throws(()=>r.commandGuardReasons({}, {id:'wrong'},{}),/Invalid command guard result/);
 });
+
+test('quoteMoves collects opt-in move rows under domain ids and rejects malformed rows', () => {
+ const registry=createDomainRegistry();
+ registry.registerDomain({id:'quiet'});
+ registry.registerDomain({id:'door',moves:()=>[{name:'open',label:'Open the door',eligible:false,reason:'It is locked.'}]});
+ assert.deepEqual(registry.quoteMoves(),[{id:'door.open',domain:'door',name:'open',label:'Open the door',eligible:false,reason:'It is locked.'}]);
+ registry.registerDomain({id:'broken',moves:()=>[{name:'x',label:'X',eligible:'yes',reason:''}]});
+ assert.throws(()=>registry.quoteMoves(),/Invalid move from broken/);
+ assert.throws(()=>registry.registerDomain({id:'bad',moves:[]}),/Invalid domain hook: moves/);
+});

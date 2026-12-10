@@ -202,7 +202,16 @@ function readNote({key, actor = 'player'} = {}) {
     return {inquiry: def.id, wroteNow};
 }
 
-registerDomain({id: 'inquiry', deps: [], initialState: freshInquiries,
+/** F3 move list: a study session where the player could sit now, or one already opened. Unopened elsewhere stays unlisted. */
+function moves() {
+    if(!ports?.plan) return [];
+    return [...defs.values()].filter(d => d.session).flatMap(d => {
+        const q = quote({id: d.id});
+        return q.eligible || slice.records[d.id] ? [{name: `work:${d.id}`, label: `Study ${q.minutes} min: ${d.question}`, eligible: q.eligible, reason: q.reason}] : [];
+    });
+}
+
+registerDomain({id: 'inquiry', deps: [], initialState: freshInquiries, moves,
     save: () => isEmpty(slice) ? undefined : structuredClone(slice), // an untouched life writes no key
     validate: validateInquiries, migrate: migrateInquiries, load: s => { slice = migrateInquiries(s); },
     projection: () => ({inquiries: [...defs.values()].map(d => inquiryView(slice, d))}),

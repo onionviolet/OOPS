@@ -165,6 +165,8 @@ const ops = {
         // Explicit observer-safe fields, not a generic registry or truth dump.
         return {command, quote:{eligible:q.eligible,reason:q.reason,action:q.action,spend:q.spend,oil:q.oil}};
     },
+    // F3 seam: what the player's own view offers now, as registry quotes. Apply stays game_click.
+    moves() {return {moves:need().module.scenarioLampOperations.moves().map(m => ({id:m.id,label:m.label,eligible:m.eligible,reason:m.reason}))};},
     async reload() {await need().reload(); return fresh();},
     async new({seed = 1, heroName = 'Agent', path, panel, scenario, url = 'http://localhost/?test_hooks=1'} = {}) {
         const target = new URL(url);

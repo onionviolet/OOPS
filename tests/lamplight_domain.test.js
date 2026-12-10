@@ -188,3 +188,16 @@ test('projection and quote are read-only; stale expiry command cannot spend twic
     tick(2);
     assert.equal(s.log.filter(m => /gutters out/.test(m)).length, 1);
 });
+
+test('F3 move list: the lamp lists one toggle only while held, from its own quote, and reads nothing into state', () => {
+    const s = setup({lamp: 1, oil: 1}), lampMoves = () => domainRegistry.quoteMoves('player').filter(m => m.domain === 'lamplight');
+    const before = JSON.stringify([lamplightState(), s.inv, domainRegistry.save({})]);
+    assert.deepEqual(lampMoves(), [{id: 'lamplight.toggle', domain: 'lamplight', name: 'toggle', label: 'Fill and light your oil lamp', eligible: true, reason: ''}]);
+    lampMoves();
+    assert.equal(JSON.stringify([lamplightState(), s.inv, domainRegistry.save({})]), before, 'listing twice writes nothing');
+    use();
+    assert.equal(lampMoves()[0].label, 'Put out your oil lamp');
+    s.inv.counts[LAMP] = 0;
+    assert.deepEqual(lampMoves(), [], 'no lamp in the pack, no lamp move');
+    assert.throws(() => domainRegistry.quoteMoves('npc'), /Only the player observer/);
+});

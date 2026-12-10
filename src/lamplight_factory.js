@@ -146,13 +146,19 @@ export function createLamplightDomain(operations) {
     // Read-only panel seam. Reuses the domain projection and exposes no new state or commands.
     function lamplightPresentation() { return project(); }
 
+    // F3 move list: only while the lamp is in the pack, as the lamp's own item row offers it.
+    function moves() {
+        if (disposed || !ports || !held()) return [];
+        const q = quoteLamp();
+        return [{name: 'toggle', label: q.action === 'out' ? 'Put out your oil lamp' : q.spend ? 'Fill and light your oil lamp' : 'Light your oil lamp', eligible: q.eligible, reason: q.reason}];
+    }
     const useItem = {accepts: key => { try { return JSON.parse(key).id === LAMP; } catch { return false; } }, quote: () => quoteLamp(), execute: executeLamp};
     const domain = Object.freeze({id: 'lamplight', deps: [], initialState: () => null,
         save: () => state && (state.lit || state.oil > 0 || Object.keys(state.noticed).length) ? structuredClone(state) : undefined,
         validate: slice => validateLamplight(slice),
         // Old saves have no slice: an unlit, empty lamp and nothing noticed. No invented history.
         migrate: slice => slice == null ? fresh() : structuredClone(slice),
-        load: setLamplightState, tick,
+        load: setLamplightState, tick, moves,
         commands: {quote: quoteLamp, execute: executeLamp, useItem},
         projection: project,
         configure, dispose, getState: lamplightState, setState: setLamplightState,

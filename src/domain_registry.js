@@ -21,7 +21,7 @@ export function createDomainRegistry() {
     function registerDomain(domain) {
         if(!domain||typeof domain.id!=='string'||!domain.id||domains.has(domain.id))throw Error('Domain needs a unique id.');
         if(domain.deps!=null&&(!Array.isArray(domain.deps)||domain.deps.some(id=>typeof id!=='string')))throw Error('Invalid domain dependencies.');
-        for(const hook of ['initialState','save','validate','migrate','load','stage','tick','refresh','projection','ownsItemKey'])if(domain[hook]!=null&&typeof domain[hook]!=='function')throw Error(`Invalid domain hook: ${hook}`);
+        for(const hook of ['initialState','save','validate','migrate','load','stage','tick','refresh','projection','ownsItemKey','moves'])if(domain[hook]!=null&&typeof domain[hook]!=='function')throw Error(`Invalid domain hook: ${hook}`);
         // Snapshot registration metadata so later caller edits cannot change the
         // lifecycle graph or command routing. Domain closure state stays owned.
         const commands=domain.commands && Object.freeze(Object.fromEntries(Object.entries(domain.commands).map(([name,command])=>
@@ -62,6 +62,13 @@ export function createDomainRegistry() {
             if(!Array.isArray(reasons)||reasons.some(reason=>typeof reason!=='string'))throw Error('Invalid command guard result.');
             return reasons;
         }),
+        // F3 seam (agent default 2026-12-09): the moves an observer's own view offers now, as quotes.
+        // Opt-in: a domain lists rows {name,label,eligible,reason} from its own quote; a read, never a write.
+        // Apply stays with the domain's command (AR7 re-quotes), reached through the player's own controls.
+        quoteMoves:(observer='player')=>{if(observer!=='player')throw Error('Only the player observer lists moves.');
+            return ordered().flatMap(d=>(d.moves?.(observer)??[]).map(row=>{
+                if(!row||typeof row.name!=='string'||!row.name||typeof row.label!=='string'||typeof row.eligible!=='boolean'||typeof row.reason!=='string')throw Error(`Invalid move from ${d.id}.`);
+                return Object.freeze({id:`${d.id}.${row.name}`,domain:d.id,name:row.name,label:row.label,eligible:row.eligible,reason:row.reason});}));},
         command:(id,name)=>domains.get(id)?.commands?.[name],
         project:(id,...args)=>domains.get(id)?.projection?.(...args)
     });

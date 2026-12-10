@@ -12,6 +12,8 @@ export const LAMP_SCENARIO_BRIDGE = `
 const scenarioLampOperations = Object.freeze({
     quote: () => domainRegistry.command('lamplight', 'quote')(),
     execute: quote => domainRegistry.command('lamplight', 'execute')(quote),
+    // F3 seam: the player's listed moves as quotes (domain registry quoteMoves). Read only.
+    moves: () => domainRegistry.quoteMoves('player'),
 });
 `;
 export const BROWSER_SCENARIO_BRIDGE = LAMP_SCENARIO_BRIDGE + `

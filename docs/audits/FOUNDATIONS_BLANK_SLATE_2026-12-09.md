@@ -43,10 +43,12 @@ Each candidate starts from the goal alone: a later layer or a later game can poi
 | Option | What changes | Cost |
 |---|---|---|
 | A. Leave labels as keys | Nothing | Each rename keeps needing a hand migration |
-| B. A rename table read on load (recommended next slice) | The three hand migrations become rows in one table, and later renames add a row | Additive. Existing saves load exactly as now |
+| B. A rename table read on load (chosen 12-09) | Pure renames become rows in one table, and later renames add a row | Additive. Existing saves load exactly as now |
 | C. Rekey base places and items to opaque IDs | Every save's base keys | A one-time migration of saves players hold. Upstream YAIR keys by name too, so every upstream absorb would need translating |
 
-**No F1 slice landed.** Option C changes saves players hold, so it waits for his decision. Option B is a structural move under AR9: it needs a same-scenario proof on a rebuilt bundle with save, reload, Export and Import. It is the next F1 slice if he doesn't choose C.
+**Decision (agent default under his 12-09 "do whats best").** B. His saves answer ("I dont care about prior saves for now") makes C's save migration cheap, but C's other cost stays: upstream YAIR keys base content by English label, and absorbs are frequent and carry renames. U1 (11-27, 62 commits) brought the guild spelling change and U2 (12-04, 11 commits) renamed Master of fate to Twisted fate. Under C each absorb would translate every touched row. Whether another absorb is planned is unknown: the `upstream` remote points at the release repository (still v0.5.5.30), and the development repository is fetched by the absorb runs. Newer content already has opaque IDs, so B covers the remaining base content at the lowest cost.
+
+**Landed F1 slice.** `src/label_renames.js` holds one table of pure renames, `renameSavedKeys(kind, map)` and `renamedLabel(kind, label)`. The two pure renames now read it: the guild spelling in `save_files.js` and the achievement rename in `src/data/achievements.js`. Both kept their existing conditions, so saves load as before. The three hand migrations the first draft named stay where they are, because none is a pure rename. Lake camp to Lake beach also unlocks housing and crafting by version. Town square to Village undoes an accidental unlock. Jade Hollow to Village retires content into `retired_content`. A future pure rename adds a row.
 
 ### F2 · Versioned saves and content packs with rights labels
 
@@ -65,7 +67,7 @@ Each candidate starts from the goal alone: a later layer or a later game can poi
 
 - **The reader.** `src/pack_rights.js` reads an optional `rights` map (`{"<pack folder>": "<tier>"}`) beside `packs` and `supplements`. Existing readers ignore the extra key.
 - **Unlabelled means private.** A folder with no label counts as private, so nothing ships by accident.
-- **Public tiers.** Only `original`, `srd-cc-by` and `orc` count as public. `canon-reference` and `fanwork-private` stay local unless he says otherwise.
+- **Public tiers.** `original`, `canon-reference`, `srd-cc-by` and `orc` count as public. `canon-reference` joined on 12-09 by his answer ("there is a layer of adaptation"). `fanwork-private` stays local, and `private-research` stays refused (MC5-6).
 - **The check.** `node scripts/pack_rights.mjs` lists each folder as public or private without reading pack contents. Today every local folder is unlabelled, so a public build would carry none of them.
 
 **Next F2 slice.** The R2 web build reads `packRights` and copies only its `publicFolders`. It lands with R2, since no public build route exists yet.
@@ -89,14 +91,21 @@ The gap is listing the legal moves. Nothing lists them outside the DOM: the Game
 
 **Verdict.** The incumbent's shape wins; a new core would be the whole-game rewrite his 10-16 yes ruled out. The missing piece is a registry-level list of legal moves.
 
-**No F3 slice landed.** The proposed first slice is a domain-registry read, `quoteMoves(observer)`, that returns each registered command's quote. A `game_moves` tool would read it, and two commands (the lamp and one more) would cross a player journey under AR10. It changes the Game MCP surface and needs rebuilt browser proof, so it is the next F3 lane, not part of this pass. Checking which gameplay rolls still reach `Math.random` is part of that lane.
+**Landed F3 slice (agent default, 12-09).**
+
+- **Registry read.** `domainRegistry.quoteMoves('player')` collects rows `{id, domain, name, label, eligible, reason}` from domains that declare a `moves()` hook. Registry commands share no one contract (`{quote, execute}`, `{run, preview}`, bare functions), so the hook is opt-in rather than a sweep. A malformed row throws, and other observers are refused for now.
+- **Two domains list moves from their own quotes.** The lamp lists its toggle while it is in the pack. A study session (`inquiry`) is listed where it can run now or once opened, and stays unlisted elsewhere, so the list does not reveal places the player has not reached.
+- **A read.** Apply stays with each domain's command (AR7 re-quotes), reached through the player's own control. Tests show that listing twice leaves the save envelope unchanged.
+- **Game MCP.** `game_moves` reads the list through the headless bridge. `node scripts/mcp/game_mcp_check.mjs --moves-only` walks a game where the lamp is absent, listed after an import, lit through its inventory control, and listed again after save, reload, Export and Import.
+
+**Random census.** Gameplay rolls are seeded; crafting quality goes through `seededRecipe` at `main.js:5669`. What still reaches `Math.random` in `src/` is flavour: click effects, failure and ambient message lines in `main.js`, `particles.js`, `display.js`, and the `random_range` default in `misc.js`. The message picks write log lines, so a replay could differ in wording, not in outcome.
 
 ## 3. What needs his decision
 
-- **Q1 (F1).** Rekey base places and items to opaque IDs with a save migration (C), or keep labels with a rename table (B)? Recommended: B. It keeps saves and upstream absorbs as they are, and new content already uses stable IDs.
-- **Q2 (F2).** May a public build carry `canon-reference` material? Recommended: no, by default, until he names a pack.
+- **Q1 (F1), answered 12-09:** "do whats best". B landed; see F1.
+- **Q2 (F2), answered 12-09:** "I believe they should be able to after all there is a layer of adaptation". `canon-reference` is a public tier. Both answers are recorded in [USER_VISION](../USER_VISION.md#foundations-answers-defaults-adapted-canon-in-public-builds-saves-for-now-2026-12-09).
 
 ## 4. Still owed
 
-- **His actual route.** The landed F2 slice changes nothing the game or the Tauri app loads, so no in-app check applies. The first slice that does (B, or the R2 build filter) needs `npm run check:tauri` on a rebuilt candidate, and putting it into his installed app (`adopt swap`) needs his yes.
+- **His actual route.** The F1 slice and the F3 `moves` hooks are in the game bundle the Tauri app loads. They were checked headless (focused tests and the Game MCP moves journey), not in the app. Still owed: `npm run check:tauri` on a rebuilt candidate. Putting it into his installed app (`adopt swap`) needs his yes. The F2 reader still changes nothing the app loads.
 - **Labels for the existing local packs.** Folder rights are his to set. Until then they stay private by default.

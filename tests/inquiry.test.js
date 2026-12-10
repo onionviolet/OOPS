@@ -101,3 +101,19 @@ test('PS150: a lead shows once the work reaches its share, the furthest one wins
     const {HP_STUDY_TOPICS} = await import('../src/book_world_hp_inquiry.js');
     assert.equal(HP_STUDY_TOPICS.length, 2, 'Harry\'s two library topics register with their leads');
 });
+
+test('F3 move list: a session inquiry is listed where it can run or once opened, and hidden elsewhere', async () => {
+    const {registerInquiry} = await import('../src/inquiry.js');
+    domainRegistry.initialize(); reset();
+    let here = false;
+    registerInquiry({id: 'study.test.moves', question: 'What does the test board say?', method: 'read',
+        sources: [{kind: 'place', id: 'test.board', coverage: 'a test board'}], need: {minutes: 60, evidence: 2}, session: {minutes: 30},
+        risk: 'A wrong guess.', outputs: [{key: 'study.test.moves.writeup', stage: 'understood', value: 'The board says hello.'}],
+        gate: () => here ? '' : 'The board is elsewhere.'});
+    const listed = () => domainRegistry.quoteMoves('player').filter(m => m.name === 'work:study.test.moves');
+    assert.deepEqual(listed(), [], 'unopened and elsewhere: not offered');
+    here = true;
+    const before = JSON.stringify(domainRegistry.save({}));
+    assert.deepEqual(listed().map(m => [m.id, m.eligible, m.label]), [['inquiry.work:study.test.moves', true, 'Study 30 min: What does the test board say?']]);
+    assert.equal(JSON.stringify(domainRegistry.save({})), before, 'listing writes nothing');
+});

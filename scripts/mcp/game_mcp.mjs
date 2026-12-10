@@ -82,7 +82,7 @@ const view = r => ({text: JSON.stringify(r, null, 1), data: r});
 const obj = (properties, required = []) => ({type: 'object', properties, required});
 
 const tools = [
-    {name:'game_capabilities',description:'Preflight native screenshot dependencies; available means installed, not a verified launch. Headless look remains text only.',readOnly:true,handler:() => view({quoteCommands:['lamp.toggle'],sessions:true,frozenBuild:true,screenshot:screenshotPreflight()})},
+    {name:'game_capabilities',description:'Preflight native screenshot dependencies; available means installed, not a verified launch. Headless look remains text only.',readOnly:true,handler:() => view({quoteCommands:['lamp.toggle'],moves:true,sessions:true,frozenBuild:true,screenshot:screenshotPreflight()})},
     {name:'game_screenshot',description:'Real headless Chromium PNG of a native saved-state mirror in a fresh isolated profile. Requires backend chromium. Does not mirror transient headless panel selections or exact paused timing; returns image path and hash, never DOM layout claims.',readOnly:true,inputSchema:obj({backend:{type:'string',enum:['chromium']}},['backend']),handler:async a => {
         if(a.backend !== 'chromium') throw Error('Only the explicit chromium screenshot backend is supported (Electron was removed 2026-11-06). Headless DOM is text only.');
         const cap=screenshotPreflight();if(!cap.available) throw Error(`Screenshot unavailable: ${cap.reason}`);
@@ -92,6 +92,7 @@ const tools = [
     }},
     {name:"game_freeze",description:"Freeze an instrumented build plus HTML/CSS/assets and runner inputs. Returns bundlePath, snapshotManifest and SHA-256 identities. Does not boot a game. checkout freezes a git worktree of this repository instead of the primary checkout.",inputSchema:obj({checkout:{type:'string',description:'Absolute path of a git worktree of this repository to freeze (private inputs are linked from the primary, as for game_new).'}}),handler:async (a={}) => view(await freezeBuild(a.checkout ? {root:resolveCheckout(a.checkout).root} : {}))},
     {name:'game_quote', description:'Read the existing AR7 lamp toggle quote. Finite command surface: lamp.toggle only. No click, clock advance or consumption.', readOnly:true, inputSchema:obj({command:{type:'string',enum:['lamp.toggle']}},['command']), handler:a => call('quote',a).then(view)},
+    {name:'game_moves', description:'List the moves the player\'s own view offers now, read from the domain registry quotes (F3 seam): id, label, eligible and the refusal reason. Opt-in domains only (lamp, study sessions so far), so game_look stays the full action list. Read only; do a move with game_click.', readOnly:true, handler:a => call('moves',a).then(view)},
     {name:'game_reload',description:'Reload this session using its own storage and build inputs.',handler:a => call('reload',a).then(view)},
     {name:'game_close',description:'Stop only the selected session.',handler:a => {const id=sessionKey(a);stopSession(id);return view({closed:true,sessionId:id});}},
     {name: 'game_new', description: 'Start a fresh game (new hero) or resume from an exported file. Replaces only the selected session game. Automatically clicks PLAY through the headless driver. Returns started and what the player sees.',
