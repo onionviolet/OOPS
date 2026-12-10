@@ -94,11 +94,11 @@ The gap is listing the legal moves. Nothing lists them outside the DOM: the Game
 **Landed F3 slice (agent default, 12-09).**
 
 - **Registry read.** `domainRegistry.quoteMoves('player')` collects rows `{id, domain, name, label, eligible, reason}` from domains that declare a `moves()` hook. Registry commands share no one contract (`{quote, execute}`, `{run, preview}`, bare functions), so the hook is opt-in rather than a sweep. A malformed row throws, and other observers are refused for now.
-- **Two domains list moves from their own quotes.** The lamp lists its toggle while it is in the pack. A study session (`inquiry`) is listed where it can run now or once opened, and stays unlisted elsewhere, so the list does not reveal places the player has not reached.
+- **Two domains list moves from their own quotes; the lamp crossed a journey, and the study row has unit tests alone.** The lamp lists its toggle while it is in the pack. A study session (`inquiry`) is listed where it can run now or once opened, and stays unlisted elsewhere, so the list does not reveal places the player has not reached.
 - **A read.** Apply stays with each domain's command (AR7 re-quotes), reached through the player's own control. Tests show that listing twice leaves the save envelope unchanged.
 - **Game MCP.** `game_moves` reads the list through the headless bridge. `node scripts/mcp/game_mcp_check.mjs --moves-only` walks a game where the lamp is absent, listed after an import, lit through its inventory control, and listed again after save, reload, Export and Import.
 
-**Random census.** Gameplay rolls are seeded; crafting quality goes through `seededRecipe` at `main.js:5669`. What still reaches `Math.random` in `src/` is flavour: click effects, failure and ambient message lines in `main.js`, `particles.js`, `display.js`, and the `random_range` default in `misc.js`. The message picks write log lines, so a replay could differ in wording, not in outcome.
+**Random census (grep of `src/`, 12-09).** Committed crafting quality goes through `seededRecipe` at `main.js:5669`, which replaces `roll_quality`, the one caller of `random_range` (`crafting_recipes.js`). Craft previews use the unseeded original and commit nothing. Other gameplay draws were not traced one by one. What still reaches `Math.random` in `src/` is flavour: click effects, failure and ambient message lines in `main.js`, `particles.js`, `display.js`, and the `random_range` default in `misc.js`. The message picks write log lines, so a replay could differ in wording, not in outcome.
 
 ## 3. What needs his decision
 

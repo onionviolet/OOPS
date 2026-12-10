@@ -405,34 +405,36 @@ async function loopReload(c) {
 // F3 seam: game_moves lists registry quotes the player's view offers, reads nothing into
 // the save, follows a move done through the player's own control, and survives reload and export.
 async function movesJourney(c) {
-    await c.tool('game_new', {seed:17});
-    await c.tool('game_save');
-    const lampMoves = async () => (await c.tool('game_moves')).moves.filter(m => m.id === 'lamplight.toggle');
-    assert.deepEqual(await lampMoves(), [], 'no lamp in the pack, no lamp move');
-    const fixture = await c.tool('game_export');
+    const t = (name, args = {}) => c.tool(name, {sessionId:'moves', ...args});
+    await t('game_new', {seed:17});
+    await t('game_save');
+    const lampMoves = async () => (await t('game_moves')).moves.filter(m => m.id === 'lamplight.toggle');
+    assert.deepEqual((await t('game_moves')).moves, [], 'a fresh Village game offers no listed move: no lamp, and no study place reached');
+    const fixture = await t('game_export');
     const save = JSON.parse(Buffer.from(readFileSync(fixture.path,'utf8').replace(/^YAIR-UTF8-1:/,''),'base64').toString('utf8'));
     for(const id of ['Oil lamp','Lamp oil']) save.inventories.person.main_character[JSON.stringify({id})] = {count:1};
     save.lamplight = {schema:1,lit:false,oil:0,noticed:{}};
     writeFileSync(fixture.path, Buffer.from(JSON.stringify(save),'utf8').toString('base64'));
-    await c.tool('game_load', {path:fixture.path});
-    const before = (await c.tool('game_status')).stateHash;
+    await t('game_load', {path:fixture.path});
+    const before = (await t('game_status')).stateHash;
     assert.deepEqual(await lampMoves(), [{id:'lamplight.toggle',label:'Fill and light your oil lamp',eligible:true,reason:''}]);
     await lampMoves();
-    assert.equal((await c.tool('game_status')).stateHash, before, 'listing moves spends no oil, time or items');
-    const row = (await c.tool('game_look', {view:'full'})).actions.find(a => a.key?.includes('{\"id\":\"Oil lamp\"}') || a.key?.includes('{"id":"Oil lamp"}'));
+    assert.equal((await t('game_status')).stateHash, before, 'listing moves spends no oil, time or items');
+    const row = (await t('game_look', {view:'full'})).actions.find(a => a.key?.includes('{\"id\":\"Oil lamp\"}') || a.key?.includes('{"id":"Oil lamp"}'));
     assert.ok(row, 'the oil lamp row is in the pack');
-    const opened = await c.tool('game_click', {index:row.index});
-    const use = (opened.actions ?? (await c.tool('game_look', {view:'full'})).actions).find(a => /\blight\b|\buse\b/i.test(a.text ?? '') && !/Lamp oil/.test(a.text ?? ''));
+    const opened = await t('game_click', {index:row.index});
+    const use = (opened.actions ?? (await t('game_look', {view:'full'})).actions).find(a => /\blight\b|\buse\b/i.test(a.text ?? '') && !/Lamp oil/.test(a.text ?? ''));
     assert.ok(use, `a player control lights the lamp: ${JSON.stringify((opened.actions ?? []).slice(0,12).map(a => a.text))}`);
-    await c.tool('game_click', {index:use.index});
+    await t('game_click', {index:use.index});
     assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'the list follows the move done through the player control');
-    await c.tool('game_save');
-    await c.tool('game_reload');
+    await t('game_save');
+    await t('game_reload');
     assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'reload keeps the lit lamp and its move');
-    const lit = await c.tool('game_export');
-    await c.tool('game_new', {seed:17});
-    await c.tool('game_load', {path:lit.path});
+    const lit = await t('game_export');
+    await t('game_new', {seed:17});
+    await t('game_load', {path:lit.path});
     assert.equal((await lampMoves())[0].label, 'Put out your oil lamp', 'export and import keep it');
+    await t('game_close');
     console.log(JSON.stringify({slice:'moves', result:'PASS'}));
 }
 
