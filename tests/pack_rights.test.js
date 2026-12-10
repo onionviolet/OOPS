@@ -12,9 +12,10 @@ test('unlabelled folders count as private', () => {
 
 test('only public tiers ship', () => {
     const r = packRights(manifest({rights: {alpha: 'original', beta: 'fanwork-private', gamma: 'canon-reference'}}));
-    assert.deepEqual(r.publicFolders, ['alpha']);
+    assert.deepEqual(r.publicFolders, ['alpha', 'gamma']);
     assert.deepEqual(r.unlabelled, []);
-    assert.ok(!PUBLIC_TIERS.includes('canon-reference'));
+    assert.ok(PUBLIC_TIERS.includes('canon-reference'));
+    assert.ok(!PUBLIC_TIERS.includes('fanwork-private'));
 });
 
 test('private research is a known label that never ships', () => {

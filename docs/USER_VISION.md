@@ -222,6 +222,26 @@ Relayed verbatim on 2026-12-09 by the coordinating session, answering the vault'
 - **O9** A supplied reference picture is the visual target, to match and then beat.
 - **O10** CX1, CX4 and CX7 checks are pacing prompts, not tests; background simulation is allowed.
 
+### Foundations answers: defaults, adapted canon in public builds, saves for now, 2026-12-09
+
+> continue with defaults
+
+On whether a public build may carry canon-reference material ([audit Q2](audits/FOUNDATIONS_BLANK_SLATE_2026-12-09.md#3-what-needs-his-decision)):
+
+> I believe they should be able to after all there is a layer of adaptation
+
+On a rename table read on load (B) versus rekeying base places and items to opaque IDs (C):
+
+> do whats best
+
+> I dont care about prior saves for now since I havent actually had a change to play any fully yet
+
+Relayed verbatim on 2026-12-09 by the coordinating session. Scope of each:
+
+- **Public builds may carry adapted canon-reference material.** His reason is the layer of adaptation. Private research is a separate tier under MC5-6 and the world pack refusal list; this answer does not change it.
+- **Saves, for now.** Breaking prior saves costs little today because he has not yet played one fully. It lowers the cost of a save-changing choice now. It is scoped "for now" with his reason, not a standing rule on saves, and is worth revisiting once he plays a full run.
+- **Q1 and the rest go to agent defaults.** The pick and its reason live in the [audit](audits/FOUNDATIONS_BLANK_SLATE_2026-12-09.md#f1--stable-ids).
+
 ## Words and prose
 
 - **Interface wording gets its own pass** under the UI priority: buttons, tooltips, refusals, empty states, Reports, logs; YAIR and Proto23 are reference voices ([2026-11-03](gm/USER_VISION_LOG_2026-11.md#ui-copy-pass-inventory-first-2026-11-03)).

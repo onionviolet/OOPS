@@ -7,9 +7,10 @@
 // Pure: reads a parsed manifest, loads and saves nothing.
 import {LICENCE_TIERS, REFUSED_LICENCES} from './world_pack_manifest.js';
 
-// Tiers a public build may carry. canon-reference and fanwork-private stay
-// local by default; a tier moves here only on Weibao's say-so.
-export const PUBLIC_TIERS = Object.freeze(['original', 'srd-cc-by', 'orc']);
+// Tiers a public build may carry. canon-reference ships because the game
+// adapts it (Weibao 12-09: "after all there is a layer of adaptation").
+// fanwork-private and private-research stay local; unlabelled stays private.
+export const PUBLIC_TIERS = Object.freeze(['original', 'canon-reference', 'srd-cc-by', 'orc']);
 
 const folder = path => typeof path === 'string' && /^[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(path) ? path.split('/')[0] : null;
 
