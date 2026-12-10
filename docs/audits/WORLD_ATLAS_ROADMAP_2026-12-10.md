@@ -105,14 +105,14 @@ His "follow how wikis work" reaches wider than Wikidata. What each wiki feature 
 
 **Where the Atlas ideas came from (his records).** The 11-20 translation-layer question (books to game and back), the 11-22 ideaboard ("more flavorful, while being more useful"), the 11-24 people request (click someone and see who they are, what they do, where and when, who they know, their scenes), the 11-25 search flow, and the 11-27 encyclopedia. Earlier: the 10-30 per-character digitizing (WA50), the 10-30 pathway card, ladder and map, and the [comics wiki pilot](../research/comics/REPORT.md), which drew a stat ladder from Marvel's Power Grid ratings and drafted an original world card. The Atlas canvas (`canvas.mjs`, pan, zoom and focus) and the shared creature record with nested disclosures exist already.
 
-**Outside formats these resemble.** The coordinating session named Genshin, ZZZ and Wuthering Waves character screens. A search of the OOPS vision logs and USER_VISION found no mention of them, so they are candidates until he confirms them; if he supplies a picture, it becomes the visual target (UR177).
+**Outside formats these resemble.** On 2026-12-09 he named these games as possible visual styles for OOPS: "maybe styles like ZZZ or genshin or wuthering waves would also be implementable" (quoted in the [roadmap proposal, Band 4](ROADMAP_PROPOSAL_2026-12-08.md#band-4-ten-years-beyond-text-added-2026-12-09)). That names a possible style for the game, not the card look, so their character screens are a candidate reference for cards. If he supplies a picture, it becomes the visual target (UR177).
 
 | Format | What to take | What stays OOPS's own |
 | --- | --- | --- |
 | Fandom wiki character page and infobox | A scannable summary block beside long sourced text, and a gallery of appearances | Confidence and source on every field; no unsourced trivia |
 | Tabletop character sheet | Stats, skills, gear and notes on one page, readable at a glance | Numbers only where a source or OOPS tuning sets them, labelled which |
 | Trading card layout (the comics pilot's world card, card-world trial) | One subject per card with a fixed frame, so a stack is easy to compare | Cards are derived from the dossier and edited there, so a card cannot drift from its source |
-| Gacha character screens (if he confirms the games) | A large figure area, ascension or level steps, a tidy stat column and a short lore tab | Steps follow the world's own ladder (a LOTM sequence, a cultivation rank), not a gacha level curve |
+| Gacha character screens (ZZZ, Genshin, Wuthering Waves, his 12-09 "maybe" styles) | A large figure area, ascension or level steps, a tidy stat column and a short lore tab | Steps follow the world's own ladder (a LOTM sequence, a cultivation rank), not a gacha level curve |
 | Obsidian-style canvas | Free placement of cards and notes with drawn links, saved as a board | Boards reference subjects by key, so a rename keeps the board intact |
 | Slide decks | A guided order with one idea per frame | A tour is a saved list of subject keys with a sentence each, so it updates as the subjects do |
 
@@ -179,7 +179,7 @@ The rest of the near band runs from the existing problem list, ranked by how man
 
 ATQ1 to ATQ5 are answered (see [his answers](#his-answers-2026-12-10)). New ones:
 
-1. **ATQ6 · Which games set the card look.** No record of Genshin, ZZZ or Wuthering Waves was found in the vision logs. Name the games or attach a picture, which then becomes the target. Recommended: attach one screen you like.
+1. **ATQ6 · Which screen sets the card look.** On 12-09 he said "maybe styles like ZZZ or genshin or wuthering waves would also be implementable" as visual styles for OOPS, not for cards in particular. Which screen or game should the card look follow? Recommended: attach one screen you like, which then becomes the target (UR177).
 2. **ATQ7 · Numbers the book does not state.** Show "not stated", or show OOPS tuning values labelled as tuning? Recommended: show tuning where the game has a value, labelled, and "not stated" elsewhere.
 3. **ATQ8 · First subject for cards.** Recommended: LOTM people around Klein's opening, where the 1.6 descriptions and native evidence already exist.
 4. **ATQ9 · Default story-time fence for the player view.** Recommended: the player's current point in that life; the developer view defaults to everything.
