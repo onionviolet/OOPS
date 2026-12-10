@@ -85,6 +85,8 @@ Preflight under WPR27 and AD6–AD8. In the 1920×1080 atlas, selecting a place 
 
 ## Standing World Atlas goal
 
+The [roadmap proposal of 2026-12-10](../audits/WORLD_ATLAS_ROADMAP_2026-12-10.md) orders these slices across four roles and adds ATR1 to ATR7.
+
 The development Atlas also covers world rules and individual cheats. In **Library → World rules**, select a world or edition, then open a rule to see its source locator and recorded interpretation or implementation evidence. In **Library → Cheat catalogue**, select a family or enter a stable ID such as CTC1. Expand the type to compare the ordinary decision, the advantage and its evidence. The browser reads the ten sections of the catalogue directly. These are design tools; knowledge visible to a character follows that life. [Rule coverage](ATLAS_WORLD_RULES_2026-11-25.md) · [Cheat catalogue](../CHEAT_CATALOGUE.md) · [Catalogue desktop proof](../representations/evidence/atlas-cheat-catalogue-2026-11-25/proof.json)
 
 Weibao made this a continuing development goal on [2026-11-24](../gm/USER_VISION_LOG_2026-11.md#standing-world-atlas-goal-2026-11-24). Clicking a subject opens what it is, what it does, and the connected source records. Keep the In OOPS line short and specific to the runtime evidence. Prefer the collected reader files and their stable IDs. Each atlas slice should have one browsable journey that can be checked at desktop size.

@@ -279,6 +279,10 @@ flowchart LR
 
 Solid edges are required dependencies. Dotted edges are helpful, not required.
 
+## World Atlas (added 2026-12-10)
+
+This proposal did not cover the Atlas. The [World Atlas roadmap](WORLD_ATLAS_ROADMAP_2026-12-10.md) sets near, three-month, one-year and long bands for its four roles (dev tool, exploring, digitizing hard material, adding content), with the foundation wiring as its first slice. It is a proposal with five decisions of its own.
+
 ## Decisions only he can make (at most seven)
 
 | # | Decision | Default if he says nothing | If he skips it |
