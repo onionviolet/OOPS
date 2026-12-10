@@ -32,9 +32,9 @@ Reused from the [Nov 26 coverage audit](ATLAS_VISION_COVERAGE_2026-11-26.md) and
 | Role | Works | Partial | Missing |
 | --- | --- | --- | --- |
 | Dev tool | Find across sections, Progress (where things stand, vision coverage, mechanics), Workbench handoffs and route cards, a label check that requires a scoped play receipt for Playable (`scripts/check_atlas_play_labels.mjs`, zero mismatches on 11-26). Dated receipts. | Freshness. A snapshot records HEAD but not which dirty edits fed it (ideaboard F1, 11-24). Rerun today, `check_atlas_play_labels.mjs` checked 206,165 labels with zero mismatches and 13 Partial rows in all. The 11-26 audit named Fang's combined card and Taylor's backpack route among the Partial rows; which of today's 13 they are was not re-inspected. | Gap cards that end in a next step (WA8), a dated diff between snapshots (WA16), and any reader of the 12-09 foundations. Inspected today: no Atlas file imports `label_renames`, `pack_rights` or `quoteMoves`. |
-| Explore the world | WA12 dossier for one LOTM subject kind (things), built as a query. Moment: click "silver sheet" and see its reader rows, making tree, game rows and receipts on one page. | ATR6 "As a character" lens on one LOTM life: the world as that life knows it, fed by `game_look` and `game_moves`. WA5 map ground for Tingen places. ATR9 character cards for one LOTM life's people. | Every lead world has dossiers, cards and an observer lens. Ordinary local lives get the lens too. ATR10 canvas and ATR11 tours. | Players explore too (his ATQ1 "both"): adapted canon-reference and original content, filtered by rights tier, sealing and the observer lens. "Something more" stays open until he names it. |
+| Explore the world | People, Places, Creatures, Items, Powers, Groups, Scenes, Systems and World rules have records with source locators. Character descriptions show S (shown) and I (inference) labels (11-30). Native evidence links particular lives. Dated receipts. | The ideaboard's 11-24 check found zero collected output in a clean checkout, so a full Atlas needs the private reader folders; the 12-03 adopted rebuild verified 53 world digests where those folders live. Not re-inspected today. The `other` rows of the 1.6 people pass were not folded in as of 11-30. | One dossier across layers for a subject (WA12), real map ground for places (WA5), and a view as a character inside a life. Knowledge visible to a character follows that life (ideaboard), but nothing lets you browse as that observer. |
 | Digitize hard things | The pipeline exists: readers write ledger rows, cases set the states (`catalogued`, `blocked:*`, `expressed`, `runs-*`), and the Atlas shows mechanics readiness and the cheat catalogue. The platform audit counted 72,415 ledger rows across 224 ledgers (11-24). | `runs-*` rows can lack a player receipt (platform audit, Path: runs). 81 bare IDs repeat across ledgers, so a bare row ID is not a global key. Aliases are unjoined: on 11-24 three charm rows linked to `lotm.craft.charm-making` and none to `lotm.rule.charm-crafting` (ideaboard worked example, not re-inspected). | A claim with more than one source has no shape: no per-claim confidence beyond S and I, no visible contradiction between sources, and no rank for which reading the game uses. |
-| Add content | ATR7 makes the existing write paths visible in one Workbench list (drafts, picks, handoffs and transfers) with their base and status. ATR8 wiki-style edit on one subject kind: edit an infobox field with a citation, saved as a candidate with history. Moment: change a charm's cost with a locator, see the diff and the history entry, and see the game unchanged. | The edit form covers the statement kinds of ATR5. A talk thread per subject (existing handoffs and idea notes, joined). A stale-base check before any adoption. One second content kind gets the candidate path through its owner compiler, for example authored sites through `validatePack`. | Adoption, the "eventually" of his ATQ2: a reviewed candidate goes into the live pack through the owner compiler and the AD43 floor, with his yes per adoption. Rights tier set at authoring time. | Routine adoption with history and revert, if his yes per adoption relaxes into a standing rule. |
+| Add content | Write paths exist and stay off the game. Inspected today in `serve.mjs`: reading requests, handoffs and their qualification, playtest and implementation attachments write under `work/` (`work/atlas-reading-requests.json`, `work/atlas-reading-handoffs`). LOTM place picks write `work/atlas-picks.json`, and a transfer runs `scripts/atlas/transfer_candidate.mjs` into `work/atlas-transfer/`. Row drafts write tracked files under `docs/gm/dispatch/atlas-drafts`. `/export` compiles an authored-site draft through `authored_site.js` and returns the file without writing. `/refresh` rebuilds the snapshot. None of these writes `src/`, the live pack or a save. | The transfer candidate covers LOTM alone. Adopting it into `private_packs/lotm-cast/cast.json` needs his yes and browser proof (translation layer). `build_cast_pack` alone would drop the keys it does not produce. | Authoring for other content kinds, adoption with a check against a stale base, and rights labels. Inspected today: `private_packs/manifest.json` has no `rights` key, so every pack counts as private under F2. |
 
 **Pattern.** The Atlas is strongest as a reader of evidence and weakest where two records ought to be one: an alias and its row, a claim and its competing source, a listed move and its play receipt, a pick and its adoption. The four roles share one missing piece, a join that says "these are the same thing, here is the evidence, here is who owns it". F1 kernel IDs and the rename table, F2 rights labels and F3 moves each supply part of that join, which is why the foundation wiring comes first.
 
@@ -84,6 +84,19 @@ Relayed by the coordinating session, not harvested yet:
 | ATQ4 · Statements as the unit | "makes sense, we can follow how wikis work" | Statements stay the unit, and the wider wiki model below shapes pages, edits and conflicts. |
 | ATQ5 · Authoring scope | "update accordingly" | The add-content band now runs to wiki-style edits (ATR8) and later adoption, instead of stopping at visible write paths. |
 
+Later the same day he answered ATQ6 to ATQ9, relayed and not harvested yet:
+
+> "go with the recommended defaults for ATQ7 to ATQ9
+>
+> ATQ 6 we can ideaboard in the future, consider standard cards, maybe layers? consider how zzz and genshin and more does it, or marvel snap cards with their effects adn more? but tjat can be way long term, consider the various interesting ways to visualize stats and more? from the radar thingy to other possibilities and more? also prose descriptiosn adn more?"
+
+| Decision | His answer | Reach and what changed |
+| --- | --- | --- |
+| ATQ6 · Card look | Deferred to a future ideaboard, "way long term" | Not decided. His ideas start the [ideaboard seed](#card-look-ideaboard-seed-his-open-questions) in the long band. The first cards use a plain readable layout with no committed style. |
+| ATQ7 · Numbers the book does not state | The recommended default, decided 2026-12-10 | Show the game's tuning value labelled as tuning where the game has one, and "not stated" elsewhere. |
+| ATQ8 · First subject for cards | The recommended default, decided 2026-12-10 | LOTM people around Klein's opening come first. |
+| ATQ9 · Story-time fence | The recommended default, decided 2026-12-10 | The player view shows a life up to the player's current point in it. The developer view shows everything. |
+
 ### Following how wikis work (proposal)
 
 His "follow how wikis work" reaches wider than Wikidata. What each wiki feature becomes here, kept where it fits:
@@ -124,9 +137,22 @@ His "follow how wikis work" reaches wider than Wikidata. What each wiki feature 
 
 **Recommendation.** Build C1 first as the shared face, add C2's time axis in the 3-month band, and keep C3 as the candidate for his open "something more" without committing to it. The canvas is an explore view: a board where cards and notes are placed and linked, on the existing `canvas.mjs`. Slides are tours: an ordered list of subject keys, shown one card at a time. All three read the same subject dossier, so there is one source of truth with views derived from it. His 12-09 line on representation through effects and other means applies here as well: card frames can carry each world's look (WA1), motion on a reveal, and effects on a promotion step, within the existing canvas.
 
-- **ATR9 · Character cards (3 months).** Moment: open a LOTM person and flip between the card face and the stat sheet, with every field showing S or I and its locator, and "not stated" where the book is silent.
+- **ATR9 · Character cards (near: first card; 3 months: the rest).** The first slice is one LOTM person from Klein's opening (ATQ8) on a plain readable card: an explanation of who they are, a stat sheet under the ATQ7 rule, and a prose description, every field showing S or I and its locator. Moment: open that person in the Atlas and read the card at 1366×768 and 1920×1080. In the 3-month band the rest of Klein's opening cast follows, with the player view fenced at the player's point (ATQ9). Not built in this pass: it needs the private reader folders for the 1.6 descriptions and desktop proof in the Atlas.
 - **ATR10 · Canvas boards (1 year).** Moment: drag Klein, the Seer pathway and Tingen onto a board, link them, reopen it after a rename and see it intact.
 - **ATR11 · Tours as slides (1 year).** Moment: play a ten-card tour of a pathway and see a card change after its subject gained a statement.
+
+#### Card look: ideaboard seed (his open questions)
+
+Long band, "way long term" in his words. No research or design on this until the ideaboard opens. His open questions, from 2026-12-10:
+
+- Standard cards.
+- Maybe layers.
+- How ZZZ, Genshin "and more" do it.
+- Marvel Snap cards with their effects.
+- Varied ways to visualize stats, "from the radar thingy to other possibilities".
+- Prose descriptions.
+
+Agent suggestions for that ideaboard, not his: a radar chart; bars measured against a world baseline; rank ladders or tier tracks (a LOTM sequence, a cultivation rank); a comparison against another character; change over a life; and prose that says what a number means in the story.
 
 ## Roadmap per role
 
@@ -149,9 +175,9 @@ The rest of the near band runs from the existing problem list, ranked by how man
 | Role | Near (2 to 4 weeks) | 3 months | 1 year | Long |
 | --- | --- | --- | --- | --- |
 | Dev tool | ATR1 to ATR4. WA8 gap cards from the four gap sources the snapshot already has: each card says what is missing, why, and the command or owner that closes it. | WA16 "since last time" diff between dated snapshots. Gap cards for statements with no source, no binding or no receipt. Game MCP move counts per world in Progress. | The Atlas is where agents pick work: a gap card becomes a lane brief with the owner seam and check named, through the existing handoffs. | The Atlas checks itself: every statement either has a receipt or a named missing check, and drift between snapshots opens cards without a person asking. |
-| Explore the world | WA12 dossier for one LOTM subject kind (things), built as a query. Moment: click "silver sheet" and see its reader rows, making tree, game rows and receipts on one page. | ATR6 "As a character" lens on one LOTM life: the world as that life knows it, fed by `game_look` and `game_moves`. WA5 map ground for Tingen places. | Every lead world has dossiers and an observer lens. Ordinary local lives get the lens too. | A public explorer, if ATQ1 says so: adapted canon-reference and original content, filtered by rights tier and sealing. |
+| Explore the world | ATR9's first card for one person from Klein's opening. WA12 dossier for one LOTM subject kind (things), built as a query. Moment: click "silver sheet" and see its reader rows, making tree, game rows and receipts on one page. | ATR6 "As a character" lens on one LOTM life: the world as that life knows it, fed by `game_look` and `game_moves`. WA5 map ground for Tingen places. The rest of ATR9's cards for Klein's opening cast. | Every lead world has dossiers, cards and an observer lens. Ordinary local lives get the lens too. ATR10 canvas and ATR11 tours. | Players explore too (his ATQ1 "both"): adapted canon-reference and original content, filtered by rights tier, sealing and the observer lens. "Something more" stays open until he names it. |
 | Digitize hard things | ATR5 statements for one LOTM slice (charm making and its aliases): subject, property, value, source and locator, confidence, binding, receipt. Moment: the charm alias shows as one unresolved same-as link, and confirming it moves three rows. | Statements for one ability family per lead world ([WA50](../WORLD_ABSORPTION_RULES.md) character records deep by tier). Competing sources visible side by side, with the one the game uses marked preferred. | A hard rule goes from book to running rule through statements: an ability with a cost, trigger and failure reads as statements, compiles to a case, and runs with a receipt. | Most of what the readers find arrives as statements, and the remaining hard cases are named per world. |
-| Add content | ATR7 makes the existing write paths visible in one Workbench list (drafts, picks, handoffs and transfers) with their base and status. No new write paths. | One second content kind gets the candidate and diff path through its owner compiler, for example authored sites through `validatePack`. A stale-base check before adoption. | Statement-set candidates: propose a set of statements for a subject, see the diff against the live pack, and hand it to adoption. Rights tier set at authoring time. | If ATQ2 allows it, adoption with his yes in the Atlas itself, with the owner's compiler and the AD43 proof run on that adoption. |
+| Add content | ATR7 makes the existing write paths visible in one Workbench list (drafts, picks, handoffs and transfers) with their base and status. ATR8 wiki-style edit on one subject kind: edit an infobox field with a citation, saved as a candidate with history. Moment: change a charm's cost with a locator, see the diff and the history entry, and see the game unchanged. | The edit form covers the statement kinds of ATR5. A talk thread per subject (existing handoffs and idea notes, joined). A stale-base check before any adoption. One second content kind gets the candidate path through its owner compiler, for example authored sites through `validatePack`. | Adoption, the "eventually" of his ATQ2: a reviewed candidate goes into the live pack through the owner compiler and the AD43 floor, with his yes per adoption. Rights tier set at authoring time. | Routine adoption with history and revert, if his yes per adoption relaxes into a standing rule. |
 
 ## References for named gaps (reference-scout)
 
@@ -177,12 +203,7 @@ The rest of the near band runs from the existing problem list, ranked by how man
 
 ## Decisions for him (ranked)
 
-ATQ1 to ATQ5 are answered (see [his answers](#his-answers-2026-12-10)). New ones:
-
-1. **ATQ6 · Which screen sets the card look.** On 12-09 he said "maybe styles like ZZZ or genshin or wuthering waves would also be implementable" as visual styles for OOPS, not for cards in particular. Which screen or game should the card look follow? Recommended: attach one screen you like, which then becomes the target (UR177).
-2. **ATQ7 · Numbers the book does not state.** Show "not stated", or show OOPS tuning values labelled as tuning? Recommended: show tuning where the game has a value, labelled, and "not stated" elsewhere.
-3. **ATQ8 · First subject for cards.** Recommended: LOTM people around Klein's opening, where the 1.6 descriptions and native evidence already exist.
-4. **ATQ9 · Default story-time fence for the player view.** Recommended: the player's current point in that life; the developer view defaults to everything.
+ATQ1 to ATQ9 are answered (see [his answers](#his-answers-2026-12-10)); ATQ6 is deferred to a future ideaboard. No new decision is open from this roadmap.
 
 ## Sources
 
