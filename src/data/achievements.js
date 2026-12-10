@@ -2,6 +2,7 @@
 
 import Achievement from "../models/achievement.js";
 import { availabilities } from "./component_references.js";
+import { renameSavedKeys } from "../label_renames.js";
 
 availabilities["achievement"] = {};
 availabilities["achievement_notification"] = {};
@@ -51,17 +52,11 @@ Object.keys(achievements).forEach(id => {
     availabilities["achievement_notification"][id] = achievements[id].getNotificationComponent().getAvailabilityComponent();
 });
 
-// Achievement ids upstream renamed. A save keeps the earned status under the new id (YAIR dev, 2026-12).
-const RENAMED_ACHIEVEMENTS = Object.freeze({"Master of fate": "Twisted fate"});
+// Achievement ids upstream renamed live in the label rename table (F1).
+// A save keeps the earned status under the new id.
 function migrateSavedAchievementIds(savedAvailabilities) {
     for(const category of ["achievement", "achievement_notification"]) {
-        const saved = savedAvailabilities?.[category];
-        if(!saved) continue;
-        for(const [old_id, new_id] of Object.entries(RENAMED_ACHIEVEMENTS)) {
-            if(!(old_id in saved)) continue;
-            saved[new_id] ??= saved[old_id];
-            delete saved[old_id];
-        }
+        renameSavedKeys("achievement", savedAvailabilities?.[category]);
     }
     return savedAvailabilities;
 }

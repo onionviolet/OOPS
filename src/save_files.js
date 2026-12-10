@@ -53,6 +53,7 @@ import {validateSystemsWorkshopEnvelope} from './systems_workshop_validation.js'
 import {validateGeneratedPeople} from './generated_people.js';
 import {calendarMinutes} from './world_rhythm.js';
 import {validateSkillEvolutionEnvelope} from './data/skill_evolutions.js';
+import {renamedLabel, renameSavedKeys} from './label_renames.js';
 
 const object = (value, label) => {
     if(!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be an object.`);
@@ -116,13 +117,8 @@ export function validateSaveEnvelope(original, currentVersion) {
     if(original.fork_schema===undefined && original["game version"]==="v0.6") {
         // YAIR dev emits an unassigned recipe with no earned flags.
         if(save.availabilities?.recipe?.undefined===0)delete save.availabilities.recipe.undefined;
-        const upstream="Adventurers' guild", local="Adventurer's guild";
-        for(const places of [save.availabilities?.location,save.locations]) {
-            if(!places || !Object.hasOwn(places,upstream))continue;
-            places[local]??=places[upstream];
-            delete places[upstream];
-        }
-        if(save["current location"]===upstream)save["current location"]=local;
+        for(const places of [save.availabilities?.location,save.locations])renameSavedKeys("location",places);
+        if(typeof save["current location"]==="string")save["current location"]=renamedLabel("location",save["current location"]);
     }
     if(save.expansion != null) {validateExpansionState(save.expansion);validateStoryletState(save.expansion);}
     if(save.expansion?.streams != null) validateStreams(save.expansion.streams);
