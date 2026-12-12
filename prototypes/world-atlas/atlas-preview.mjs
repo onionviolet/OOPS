@@ -203,7 +203,7 @@ function desk(main,sources,data) {
         if (!pins.length) shelf.append(el('p','Collect two scenes to compare their choices and costs.'));
         for (const entry of pins) {
             const a=link(entry.place || action(entry),sceneReference(entry.world,entry.generation,entry.id).slice(1));
-            a.append(el('small',entry.title+' · '+entry.locator));
+            a.append(el('small',entry.title+' · '+(entry.locator || 'Locator missing')+(entry.generation===generationOf(data)?'':' · Earlier snapshot')));
             shelf.append(a);
         }
         shelf.append(link(pins.length>=2?'Compare scenes →':'Open collection →',collectionRoute.slice(1),pins.length>=2?'desk-open':''));

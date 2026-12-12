@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sceneChoices} from '../prototypes/world-atlas/scene-choices.mjs';
-import {assumptions, parseSceneReference, pinId, pinScene, readCollection, saveVariant, sceneReference, writePin}
+import {assumptions, currentCandidate, readingChanges, parseSceneReference, pinId, pinScene, readCollection, saveVariant, sceneReference, writePin}
     from '../prototypes/world-atlas/scene-collection.mjs';
 
 test('archived choices stay separate from manual and later readings, including on search', () => {
@@ -75,4 +75,30 @@ test('private variant evidence survives pin removal and stale edits cannot overw
     assert.equal(saveVariant(storage, 'id', {...value, proposed: 'Monthly payment'}, reopened), true);
     assert.equal(saveVariant(storage, 'id', {...value, proposed: 'Lost edit'}, value), false);
     assert.equal(readCollection(storage, {}).variants[0].proposed, 'Monthly payment');
+});
+
+test('a refreshed reading must match uniquely and keeps its own evidence levels', () => {
+    const entry = pinScene({world:'lotm', generation:older, scene:{id:'rent'}});
+    const scene = {id:'rent', detail:{options:[{label:'I', text:'Negotiate', needs:['Credit']}]}, place:'home'};
+    const digest = {scenes:[scene], entities:[{id:'home', label:'Flat'}]};
+    assert.equal(currentCandidate(entry, older, digest), null);
+    assert.equal(currentCandidate(entry, newer, {...digest, scenes:[]}), null);
+    assert.equal(currentCandidate(entry, newer, {...digest, scenes:[scene,scene]}), null);
+    const next = currentCandidate(entry, newer, digest);
+    assert.equal(next.place, 'Flat');
+    assert.equal(next.generation, newer);
+    assert.deepEqual(assumptions(next).map(row => row.label), ['I','I']);
+    assert.equal(entry.options.length, 0);
+});
+
+test('reading changes keep duplicate claims and citation-only changes visible', () => {
+    const amount = {fact:'Rent', text:'12 soli', locator:'p38'};
+    const option = {text:'Ask', label:'I'};
+    const before = {amounts:[amount, amount], options:[option]};
+    const after = {amounts:[amount, {...amount, locator:null}], options:[{...option, label:'S'}]};
+    const changes = readingChanges(before, after);
+    assert.deepEqual(changes.removed, [['choice', option], ['amount', amount]]);
+    assert.equal(changes.added[0][1].label, 'S');
+    assert.equal(changes.added[1][1].locator, null);
+    assert.equal(after.amounts.length, 2);
 });

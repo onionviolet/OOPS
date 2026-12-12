@@ -1,7 +1,7 @@
 import {element as el} from '/canvas.mjs';
 import {worldTitle} from './library-views.mjs';
 import {readerDigest} from './things-views.mjs';
-import {assumptions, collectionRoute, generationOf, pinId, pinScene, readCollection,
+import {assumptions, currentCandidate, readingChanges, collectionRoute, generationOf, pinId, pinScene, readCollection,
     saveVariant, sceneReference, validReaderGeneration, writePin} from './scene-collection.mjs';
 
 const BASIS = {S: 'Shown', T: 'Stated', I: 'Inferred', U: 'Unresolved'};
@@ -40,6 +40,45 @@ function evidenceList(title, rows, empty) {
     return section;
 }
 
+function reviewSnapshot(entry, current) {
+    const review = el('details'), result = el('div');
+    review.append(el('summary', 'Compare current reading'), result);
+    review.ontoggle = async () => {
+        if (!review.open || result.children.length) return;
+        result.textContent = 'Looking up the same scene ID…';
+        const digest = await readerDigest(entry.world, current);
+        const candidate = currentCandidate(entry, current, digest);
+        if (!candidate) {
+            result.textContent = digest ? 'No unique match for this ID. Your saved reading is unchanged.' :
+                'Current reading unavailable. Reopen to retry.';
+            return;
+        }
+        const pin = el('button', 'Collect current reading'), status = statusLine();
+        pin.type = 'button';
+        pin.onclick = () => {
+            try {
+                writePin(localStorage, candidate, true);
+                status.textContent = 'Current reading collected separately. Reopen the collection to select it.';
+                pin.disabled = true;
+            } catch { status.textContent = 'Could not store this pin. Your earlier evidence is unchanged.'; }
+        };
+        const delta = readingChanges(entry, candidate);
+        const changes = el('div', null, 'variant-diff');
+        const describe = ([kind, row]) => kind === 'amount'
+            ? [row.fact + ' · ' + row.text, row.scope, row.locator || 'Amount locator missing']
+            : [row.text, BASIS[row.label] || 'Unknown', row.taken == null ? 'Decision unknown' : row.taken ? 'Taken' : 'Untaken',
+                row.needs.join(', '), row.locator || 'Option locator missing'];
+        for (const [name, rows] of [['Earlier only', delta.removed], ['Current only', delta.added]]) {
+            changes.append(evidenceList(name, rows.map(describe), 'No different choices or amounts.'));
+        }
+        result.replaceChildren(el('p', 'Same scene ID. Check the place and references before using it.'),
+            changes, pin, status, evidenceCard(candidate, current));
+    };
+    return review;
+}
+
+const basisName = row => row.label ? row.name + ' · ' + (BASIS[row.label] || 'Unknown') : row.name;
+
 function evidenceCard(entry, current) {
     const card = el('article', null, 'variant-source');
     card.append(el('h3', entry.title), el('p', [entry.place, entry.locator || 'Scene locator missing'].filter(Boolean).join(' · '), 'variant-location'));
@@ -56,6 +95,7 @@ function evidenceCard(entry, current) {
     trace.append(el('summary', 'Source references'), el('p', entry.id),
         el('p', entry.shards.join(', ') || 'Reading range unknown'), el('p', entry.generation));
     card.append(link('Open exact reader record', sceneReference(entry.world, entry.generation, entry.id)), trace);
+    if (entry.generation !== current) card.append(reviewSnapshot(entry, current));
     return card;
 }
 
@@ -85,7 +125,7 @@ function passageTrail(entries, adapt) {
             for (const {detail,index} of groups.get(locator)) {
                 const item = el('button');
                 item.type='button';
-                item.append(el('span',detail.name), el('strong',detail.text));
+                item.append(el('span',basisName(detail)), el('strong',detail.text));
                 item.onclick=()=>adapt(index);
                 group.append(item);
             }
@@ -151,7 +191,7 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
         const group = el('optgroup');
         group.label = sourceName(entry);
         choices.forEach((choice, i) => {
-            if (choice.entry === index) group.append(new Option(choice.name + ' · ' + choice.text, String(i)));
+            if (choice.entry === index) group.append(new Option(basisName(choice) + ' · ' + choice.text, String(i)));
         });
         if (group.children.length) basis.append(group);
     }
@@ -174,7 +214,7 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     diff.append(beforeBox, afterBox);
     function updateDiff() {
         const original = basis.value === '' ? null : choices[Number(basis.value)];
-        before.textContent = original ? original.name + ' · ' + original.text : 'Choose a source assumption.';
+        before.textContent = original ? basisName(original) + ' · ' + original.text : 'Choose a source assumption.';
         source.textContent = original ? sourceName(entries[original.entry]) + ' · ' + (original.locator || 'No locator for this detail') : '';
         after.textContent = proposed.value.trim() || 'Enter your change.';
         proposed.setCustomValidity(original?.text === proposed.value.trim() ? 'Enter a different assumption to create a variant.' : '');
@@ -185,6 +225,9 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     const save = el('button', 'Save private variant');
     const cancel = onCancel ? button('Cancel', onCancel) : null;
     save.type = 'submit';
+    const copy = el('button', 'Save my edits as a copy');
+    copy.type = 'submit';
+    copy.hidden = true;
     let expected = saved;
     form.onsubmit = event => {
         event.preventDefault();
@@ -195,10 +238,17 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
             return;
         }
         try {
-            if (!saveVariant(localStorage, id, value, expected)) {
-                status.textContent = 'This variant changed in another tab. Copy your edits before reloading.';
+            const fork = event.submitter === copy;
+            const target = fork ? crypto.randomUUID() : id;
+            if (fork) value.title = value.title.slice(0, 113) + ' (copy)';
+            if (!saveVariant(localStorage, target, value, fork ? null : expected)) {
+                copy.hidden = false;
+                status.textContent = 'Another tab changed or removed this variant. Save both versions by making a copy.';
                 return;
             }
+            id = target;
+            copy.hidden = true;
+            title.value = value.title;
         } catch {
             status.textContent = 'Could not save this variant. Your edits are still here.';
             return;
@@ -206,13 +256,17 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
         expected = value;
         heading.textContent = value.title;
         cancel?.remove();
-        if (location.hash === collectionRoute) history.replaceState(null, '', collectionRoute + '/' + id);
+        history.replaceState(null, '', collectionRoute + '/' + id);
         status.textContent = 'Private variant saved in this browser.';
     };
-    root.append(link('Back to collection', collectionRoute), heading,
+    const back = link('Back to collection', collectionRoute);
+    if (onCancel) back.onclick = event => {
+        if (!expected) { event.preventDefault(); onCancel(); }
+    };
+    root.append(back, heading,
         el('p', 'Author workspace · Drafts stay in this browser, outside the game.', 'variant-meta'));
     const tools = el('div', null, 'variant-form-actions');
-    tools.append(save, status);
+    tools.append(save, copy, status);
     if (cancel) tools.append(cancel);
     form.append(labeled('Variant name', title), labeled('Assumption to adapt', basis), labeled('Change one assumption', proposed),
         diff, labeled('How the sources relate', relation), labeled('Comparison note', reason), tools);
@@ -331,7 +385,7 @@ export function sceneVariantsView({main, data, button, variantId}) {
             refreshComparison();
         } else {
             root.append(el('p', 'Collect a scene from a reader choices page to begin.'),
-                link('Browse Lord of Mysteries choices', '#world/lotm/reader-scenes/volume1-choices'));
+                link('Find scenes on the desk', '/studio#start'));
         }
         if (variants.length) {
             const list = el('ul', null, 'variant-saved');

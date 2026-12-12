@@ -36,10 +36,33 @@ export function assumptions(entry) {
     return [
         ...entry.amounts.map(row => ({name: row.fact, text: row.text, locator: row.locator})),
         ...entry.options.flatMap(row => [
-            {name: 'Action', text: row.text, locator: row.locator},
-            ...row.needs.map(text => ({name: 'Requirement', text, locator: row.locator})),
+            {name: 'Action', label: row.label, text: row.text, locator: row.locator},
+            ...row.needs.map(text => ({name: 'Requirement', label: row.label, text, locator: row.locator})),
         ]),
     ].filter(row => row.text);
+}
+
+// A matching id is a candidate only. Never update saved evidence in place.
+export function currentCandidate(entry, generation, digest) {
+    if (!digest || generation === entry.generation) return null;
+    const matches = digest.scenes.filter(scene => scene.id === entry.id);
+    if (matches.length !== 1) return null;
+    const scene = matches[0];
+    const place = digest.entities.find(entity => entity.id === scene.place)?.label || scene.place;
+    return pinScene({world: entry.world, title: entry.title, generation, scene, place});
+}
+
+// Compare full observations, including multiplicity. A changed locator or
+// evidence level matters even if the wording stayed the same.
+export function readingChanges(before, after) {
+    const rows = entry => [...entry.options.map(o => ['choice', o]), ...entry.amounts.map(a => ['amount', a])];
+    const added = rows(after), removed = [];
+    for (const row of rows(before)) {
+        const i = added.findIndex(r => JSON.stringify(r) === JSON.stringify(row));
+        if (i < 0) removed.push(row);
+        else added.splice(i, 1);
+    }
+    return {removed, added};
 }
 
 function stored(storage, prefix) {

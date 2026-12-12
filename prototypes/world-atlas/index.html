@@ -521,6 +521,11 @@ function editor(){
    label.append(input);side.append(label)}
  });
 }
+if(location.pathname !== '/studio'){
+ const desk=el('a','Collection desk');
+ desk.href='/studio';
+ document.querySelector('.atlas-heading').append(desk);
+}
 const preview = location.pathname === '/studio'
  ? await (await import('/atlas-preview.mjs')).mountPreview(nav) : null;
 const deskIndex = preview ? await preview.index() : null;
