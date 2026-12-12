@@ -625,3 +625,33 @@ body > header > nav { grid-column:1 / -1; grid-row:2; }
 .choice-columns p { margin: .35rem 0; }
 .choice-columns small { display: block; color: #b6c7cb; }
 .choice-list summary { cursor: pointer; color: #c4e4bf; margin-top: .7rem; }
+
+.scene-variants { max-width: 86rem; overflow-wrap: anywhere; }
+.scene-variants a, .scene-variants summary, .reader-scenes-controls a { color: #c4e4bf; }
+.scene-variants summary { cursor: pointer; }
+.scene-variants h2 { margin-block: .65rem .4rem; }
+.variant-picks { display: grid; gap: .35rem; margin: 1rem 0 .75rem; padding: .55rem .75rem; }
+.variant-picks > div, .variant-form-actions { display: flex; align-items: center; justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.variant-picks label { display: flex; gap: .5rem; align-items: baseline; cursor: pointer; }
+.variant-compare, .variant-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(23rem, 100%), 1fr)); gap: .8rem; }
+.variant-compare { margin: 1rem 0; }
+.variant-source, .variant-diff > div { background: #223439; border: 1px solid #556f70; padding: .9rem 1rem; }
+.variant-source h3, .variant-source h4, .variant-diff h4 { margin: 0 0 .3rem; }
+.variant-source ul { margin: .3rem 0 .8rem; padding-inline-start: 1.3rem; }
+.variant-source li + li { margin-top: .45rem; }
+.variant-source .variant-location { margin-top: 0; color: #d5e2d4; }
+.variant-meta { display: block; color: #b9cdca; }
+.variant-trace { margin-top: .5rem; font-size: .88em; }
+.variant-editor { display: grid; gap: .65rem; max-width: 74rem; }
+.variant-editor label { display: grid; gap: .2rem; font-weight: 600; }
+.variant-editor :is(input, select, textarea) { width: 100%; max-width: 100%; box-sizing: border-box; color: #edf3e9; background: #203135; border: 1px solid #597476; border-radius: 2px; padding: .45rem .6rem; font: inherit; font-weight: normal; }
+.variant-editor textarea { resize: vertical; }
+.variant-diff > div:nth-child(2) { border-inline-start: .22rem solid #b6d591; }
+.variant-diff p { margin: .25rem 0; white-space: pre-wrap; }
+.variant-form-actions { justify-content: start; }
+.variant-status { color: #e7cf9c; margin: .3rem 0; }
+.variant-status:empty, .reader-scenes > .note:empty { display: none; }
+@media (min-width: 750px) {
+    .variant-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .variant-editor > label:nth-child(3), .variant-editor > :is(.variant-diff, .variant-form-actions) { grid-column: 1 / -1; }
+}

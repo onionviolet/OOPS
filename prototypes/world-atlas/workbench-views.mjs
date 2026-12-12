@@ -1,6 +1,8 @@
 // Workbench drafts page (G4) and the "Draft work" block for a codex row. Reads /drafts and /codex/<ledger>/draft; the only write
 // is POST /drafts, which saves a server-built brief and never overwrites. Nothing here runs a lane, edits code or marks proof.
 import {element as el} from '/canvas.mjs';
+import {collectionRoute} from './scene-collection.mjs';
+import {sceneVariantsView} from './scene-variants-view.mjs';
 
 const get = async url => {const r = await fetch(url); if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || r.statusText); return r.json();};
 const STATUS = {open: 'open: row unchanged since the draft', 'row-changed': 'row changed since the draft: check its proof', 'row-gone': 'row no longer in the ledger'};
@@ -35,11 +37,16 @@ export function draftBlock(ledger, id, go) {
 }
 
 /** Workbench › Drafts: saved drafts and whether their row moved since. */
-export async function draftsView({main, go}) {
+export async function draftsView({main, go, data, button}) {
+    const route = /^#workbench\/drafts\/variants(?:\/([a-f0-9-]{36}))?$/.exec(location.hash);
+    if (route) return sceneVariantsView({main, data, button, variantId: route[1]});
     main.replaceChildren();
     const root = el('section', null, 'codex'); root.setAttribute('aria-label', 'Drafts');
     main.append(root);
     root.append(el('h2', 'Drafts'), el('p', 'Briefs saved from codex rows. "Row changed" means the ledger row moved after the draft: open the row and read its ladder before calling anything done.', 'codex-missing'));
+    const collection = el('a', 'Scene collection and private variants');
+    collection.href = collectionRoute;
+    root.append(collection);
     let list;
     try {list = (await get('/drafts')).drafts;} catch (e) {root.append(el('p', 'Drafts could not be read: ' + e.message)); return;}
     if (!list.length) {root.append(el('p', 'No drafts yet. Open a row in Codex and use Save draft.', 'codex-missing')); return;}

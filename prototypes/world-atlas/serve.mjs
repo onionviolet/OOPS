@@ -227,6 +227,8 @@ const assets = {
     '/field-record.js':['../../src/ui/field_record.js','text/javascript'],
     '/field-record.css':['../../styles/field_record.css','text/css'],
     '/canvas.css':['./canvas.css','text/css'],
+    '/atlas-preview.css':['./atlas-preview.css','text/css'],
+    '/atlas-preview.mjs':['./atlas-preview.mjs','text/javascript'],
     '/atlas-type.css':['./atlas-type.css','text/css'],
     '/systems-view.mjs':['./systems-view.mjs','text/javascript'],
     '/world-titles.mjs':['./world-titles.mjs','text/javascript'],
@@ -285,6 +287,8 @@ const assets = {
     '/implementation-view.mjs':['./implementation-view.mjs','text/javascript'],
     '/transfer-view.mjs':['./transfer-view.mjs','text/javascript'],
     '/scene-choices.mjs':['./scene-choices.mjs','text/javascript'],
+    '/scene-collection.mjs':['./scene-collection.mjs','text/javascript'],
+    '/scene-variants-view.mjs':['./scene-variants-view.mjs','text/javascript'],
     '/things-views.mjs':['./things-views.mjs','text/javascript'],
     '/unlock-chain-view.mjs':['./unlock-chain-view.mjs','text/javascript'],
     '/people-detail-views.mjs':['./people-detail-views.mjs','text/javascript'],
@@ -307,6 +311,16 @@ const server=createServer(async(req,res)=>{
             const [file,type]=assets[req.url];
             const body=await readFile(new URL(file,import.meta.url));
             return res.writeHead(200,{'Content-Type':type}).end(body);
+        }
+        // The studio desk only needs the published scene index and its reader generation.
+        if(req.method === 'GET' && req.url === '/studio-index'){
+            syncSnapshot();
+            const {builtAt, commit, dirty, failures, readerGeneration, findings, latestCollectedAt, progress} = snap;
+            const worlds = (findings?.worlds || []).filter(w=>w.read && w.sceneIndex).map(w=>w.world);
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({
+                worlds, snapshot:{builtAt,commit,dirty,failures,readerGeneration:readerGeneration ?? 'legacy'},
+                latestCollectedAt, progress:{snapshot:progress?.snapshot}, refreshing:!!refresh, refreshError
+            }));
         }
         if(req.method === 'GET' && req.url === '/data') {
             const data = await atlasData();
@@ -628,8 +642,8 @@ const server=createServer(async(req,res)=>{
             if(result===undefined)result=outputByBook.set(book.key,JSON.stringify(readBatchOutputs(book,{registry:registered})));
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(result);
         }
-        if(req.method === 'GET' && (req.url === '/creatures' || req.url === '/')){
-            const body=await readFile(new URL(req.url === '/' ? './index.html' : '../creature-desk/index.html',import.meta.url));
+        if(req.method === 'GET' && (req.url === '/creatures' || req.url === '/studio' || req.url === '/')){
+            const body=await readFile(new URL(req.url !== '/creatures' ? './index.html' : '../creature-desk/index.html',import.meta.url));
             return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(body);
         }
         if(req.method === 'POST' && req.url === '/reading-request'){

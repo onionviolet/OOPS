@@ -2,6 +2,7 @@
 // family), a world's Things (census entities, abilities, laws, services), and its Making tree (inputs → working →
 // products, from reader rules or the game's recipe book). Read-only; digests come from /readers/<world>.
 import {sceneChoices} from './scene-choices.mjs';
+import {collectionRoute, generationOf, parseSceneReference, pinScene, readCollection, writePin} from './scene-collection.mjs';
 import {boxCanvas, element as el} from '/canvas.mjs';
 import {personReaderDetailSections, personDescriptionSections, personTieSection, peakProminence, limitedList, peopleEvidenceLabel, PROMINENCE_LABEL} from '/people-detail-views.mjs';
 import {worldTitle} from '/library-views.mjs';
@@ -129,14 +130,11 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
     search.setAttribute('aria-label', 'Search choices');
     filter.setAttribute('aria-label', 'Choices to show');
     filter.append(el('option', 'With untaken options'), el('option', 'All recorded choices'));
-    const storageKey = 'atlas:choices:' + worldId;
-    const generation = data.snapshot?.readerGeneration || data.snapshot?.builtAt;
-    let pins = new Set(), saved, storageAvailable = true;
+    const generation = generationOf(data);
+    let pins = new Set(), storageAvailable = true;
     try {
-        saved = JSON.parse(localStorage.getItem(storageKey));
-        if (saved && saved.generation === generation && Array.isArray(saved.ids)) {
-            pins = new Set(saved.ids);
-        }
+        const collection = readCollection(localStorage, data);
+        pins = new Set(collection.pins.filter(p => p.world === worldId && p.generation === generation).map(p => p.id));
     } catch { storageAvailable = false; }
     const collected = button('Collected', () => {
         showingPins = !showingPins;
@@ -146,7 +144,10 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
     });
     const note = el('p', null, 'note');
     let showingPins = false;
-    bar.append(search, filter, collected);
+    const workbench = el('a', 'Compare in Workbench');
+    workbench.href = collectionRoute;
+    note.setAttribute('role', 'status');
+    bar.append(search, filter, collected, workbench);
     sheet.append(note);
     const list = el('div', null, 'choice-list'), count = el('output'), nav = el('nav', null, 'reader-scenes-pager');
     const available = sceneChoices(digest.scenes, {archive});
@@ -162,9 +163,7 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
             : sceneChoices(digest.scenes, {archive, places, query: search.value, untaken: filter.selectedIndex === 0});
         const pinCount = () => available.filter(s => pins.has(s.id)).length;
         collected.textContent = showingPins ? 'Back to search' : 'Collected (' + pinCount() + ')';
-        note.textContent = !storageAvailable ? 'Storage unavailable. Your collection lasts until you leave this view.'
-            : saved && saved.generation !== generation ? 'Your previous collection belongs to an older snapshot. Collecting again starts a new set.'
-            : 'Collected scenes stay in this browser for this Atlas snapshot.';
+        note.textContent = storageAvailable ? '' : 'Could not read or write your local collection. Check browser storage and try again.';
         prev.disabled = offset === 0;
         next.disabled = offset + size >= rows.length;
         count.textContent = rows.length ? (offset + 1) + '–' + Math.min(offset + size, rows.length) + ' of ' + rows.length + ' scenes' : 'No matching choices';
@@ -175,20 +174,26 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
             const card = el('article'), columns = el('div', null, 'choice-columns');
             const heading = el('div', null, 'reader-scenes-heading');
             const pin = button(pins.has(scene.id) ? 'Remove' : 'Collect', () => {
-                if (pins.has(scene.id)) pins.delete(scene.id);
-                else pins.add(scene.id);
-                saved = {generation, ids: [...pins]};
-                try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
-                catch { storageAvailable = false; }
+                const keep = !pins.has(scene.id);
+                const entry = pinScene({world: worldId, generation, scene, title, place: places.get(scene.place) || scene.place});
+                try {
+                    writePin(localStorage, entry, keep);
+                    storageAvailable = true;
+                } catch {
+                    storageAvailable = false;
+                    note.textContent = 'Could not save your collection. Check browser storage and try again.';
+                    return;
+                }
+                if (keep) pins.add(scene.id);
+                else pins.delete(scene.id);
                 if (showingPins && rows.length === offset + 1) offset = Math.max(0, offset - size);
                 if (showingPins) {
                     render();
                     collected.focus();
                 } else {
-                    pin.textContent = pins.has(scene.id) ? 'Remove' : 'Collect';
+                    pin.textContent = keep ? 'Remove' : 'Collect';
                     collected.textContent = 'Collected (' + pinCount() + ')';
-                    note.textContent = storageAvailable ? 'Collected scenes stay in this browser for this Atlas snapshot.'
-                        : 'Storage unavailable. Your collection lasts until you leave this view.';
+                    note.textContent = keep ? 'Scene collected.' : 'Scene removed from collection.';
                 }
             });
             heading.append(el('h3', [places.get(scene.place) || scene.place, scene.locator || scene.id].filter(Boolean).join(' · ')), pin);
@@ -220,8 +225,25 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
 
 export async function readerScenesView({main, data, controls, worldId, button, focus}) {
     main.replaceChildren();
-    const bar = controls(), digest = await readerDigest(worldId,data.snapshot?.readerGeneration);
+    const bar = controls(), exact = focus?.startsWith('evidence:');
+    const ref = exact ? parseSceneReference(focus) : null;
+    const digest = !exact || ref ? await readerDigest(worldId, ref?.generation || data.snapshot?.readerGeneration) : null;
     if (!bar.isConnected) return;
+    if (exact) {
+        const sheet = el('section', null, 'sheet reader-scenes');
+        const back = el('a', 'Open Workbench collection');
+        back.href = collectionRoute;
+        const scene = digest?.scenes.find(row => row.id === ref?.id);
+        sheet.append(back);
+        if (scene) {
+            sheet.append(el('p', 'Reader snapshot ' + ref.generation), sceneRecord(scene, digest, data, worldId));
+        } else {
+            sheet.append(el('h2', 'Saved source unavailable'),
+                el('p', 'This exact reader record could not be loaded. The Workbench still has the evidence saved with your pin or variant.'));
+        }
+        main.append(sheet);
+        return;
+    }
     if (!digest?.scenes) {
         bar.append(el('p', 'Rebuild the atlas where this world’s reader files are collected.'));
         return;

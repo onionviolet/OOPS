@@ -1,0 +1,350 @@
+import {element as el} from '/canvas.mjs';
+import {worldTitle} from './library-views.mjs';
+import {readerDigest} from './things-views.mjs';
+import {assumptions, collectionRoute, generationOf, pinId, pinScene, readCollection,
+    saveVariant, sceneReference, validReaderGeneration, writePin} from './scene-collection.mjs';
+
+const BASIS = {S: 'Shown', T: 'Stated', I: 'Inferred', U: 'Unresolved'};
+const RELATIONS = ['Different contexts', 'Potential conflict', 'Missing evidence', 'Sources agree'];
+const sourceName = entry => [entry.title, entry.locator || entry.id].join(' · ');
+
+function link(text, href) {
+    const a = el('a', text);
+    a.href = href;
+    return a;
+}
+
+function statusLine() {
+    const status = el('p', null, 'variant-status');
+    status.setAttribute('role', 'status');
+    return status;
+}
+
+function labeled(text, input) {
+    const label = el('label');
+    label.append(el('span', text), input);
+    return label;
+}
+
+function evidenceList(title, rows, empty) {
+    const section = el('section');
+    section.append(el('h4', title));
+    if (!rows.length) section.append(el('p', empty, 'variant-meta'));
+    const list = el('ul');
+    for (const [text, ...notes] of rows) {
+        const li = el('li', text);
+        for (const note of notes.filter(Boolean)) li.append(el('small', note, 'variant-meta'));
+        list.append(li);
+    }
+    if (rows.length) section.append(list);
+    return section;
+}
+
+function evidenceCard(entry, current) {
+    const card = el('article', null, 'variant-source');
+    card.append(el('h3', entry.title), el('p', [entry.place, entry.locator || 'Scene locator missing'].filter(Boolean).join(' · '), 'variant-location'));
+    if (entry.generation !== current) card.append(el('p', 'Earlier reader snapshot', 'variant-meta'));
+    card.append(evidenceList('Options', entry.options.map(option => [
+        option.text,
+        [option.taken === true ? 'Taken' : option.taken === false ? 'Untaken' : 'Decision unknown',
+            BASIS[option.label] || 'Evidence level unknown', option.locator || 'Option locator missing'].join(' · '),
+        option.needs.length ? 'Needs: ' + option.needs.join(', ') : 'Requirements unrecorded',
+    ]), 'No options recorded.'), evidenceList('Recorded amounts', entry.amounts.map(amount => [
+        amount.fact + ' · ' + amount.text, [amount.scope, amount.locator || 'Amount locator missing'].filter(Boolean).join(' · '),
+    ]), 'No amounts recorded.'));
+    const trace = el('details', null, 'variant-trace');
+    trace.append(el('summary', 'Source references'), el('p', entry.id),
+        el('p', entry.shards.join(', ') || 'Reading range unknown'), el('p', entry.generation));
+    card.append(link('Open exact reader record', sceneReference(entry.world, entry.generation, entry.id)), trace);
+    return card;
+}
+
+// Sort only comparable paragraph references. Preserve the editor's original
+// assumption index even when grouping the same observation with its neighbours.
+function passageTrail(entries, adapt) {
+    const lanes = el('div', null, 'passage-lanes');
+    let index = 0;
+    for (const entry of entries) {
+        const lane = el('article', null, 'passage-lane');
+        lane.append(el('h3', entry.place || entry.title), el('small', entry.title));
+        const groups = new Map();
+        for (const detail of assumptions(entry)) {
+            const locator = detail.locator || 'Location unknown';
+            if (!groups.has(locator)) groups.set(locator, []);
+            groups.get(locator).push({detail, index:index++});
+        }
+        const located = [...groups.keys()].filter(k => k !== 'Location unknown');
+        const comparable = located.every(k => / p[0-9]+$/.test(k)) &&
+            new Set(located.map(k => k.replace(/ p[0-9]+$/, ''))).size === 1;
+        if (comparable) located.sort((a,b) => a.localeCompare(b, 'en', {numeric:true}));
+        if (groups.has('Location unknown')) located.push('Location unknown');
+        lane.append(el('p', comparable ? 'Paragraph order' : 'Grouped by reference', 'variant-meta'));
+        for (const locator of located) {
+            const group = el('section');
+            group.append(el('h4',locator));
+            for (const {detail,index} of groups.get(locator)) {
+                const item = el('button');
+                item.type='button';
+                item.append(el('span',detail.name), el('strong',detail.text));
+                item.onclick=()=>adapt(index);
+                group.append(item);
+            }
+            lane.append(group);
+        }
+        lane.append(link('Open exact reader record',sceneReference(entry.world,entry.generation,entry.id)));
+        lanes.append(lane);
+    }
+    return lanes;
+}
+
+function comparison(entries, current, adapt) {
+    const grid = el('div', null, 'variant-compare');
+    grid.append(...entries.map(entry => evidenceCard(entry, current)));
+    if (!document.body.classList.contains('studio-bench')) return grid;
+    const panel=el('div',null,'bench-evidence'), tabs=el('div',null,'bench-tabs');
+    const amounts=Array.from(grid.children,card=>card.querySelectorAll('section')[1]);
+    const options=Array.from(grid.children,card=>card.querySelector('section'));
+    const find=el('input');
+    find.type='search';
+    find.placeholder='Filter amounts';
+    find.setAttribute('aria-label','Filter amounts');
+    find.oninput=()=>{
+        for(const section of amounts){
+            const query=find.value.trim().toLowerCase();
+            const rows=Array.from(section.querySelectorAll('li'));
+            for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(query);
+            section.querySelector('.no-amount')?.remove();
+            if(rows.length && rows.every(row=>row.hidden))
+                section.append(el('p','No matching amounts','no-amount'));
+        }
+    };
+    const trail = adapt && entries.length >= 2 ? passageTrail(entries, adapt) : null;
+    const hint = el('p','Select a detail to start a variant from that passage. Each column follows its own source.', 'variant-meta');
+    const show = mode => {
+        for (const section of amounts) section.hidden = mode !== 'Amounts';
+        for (const section of options) section.hidden = mode !== 'Choices & requirements';
+        find.hidden = mode !== 'Amounts';
+        grid.hidden = mode === 'Passages';
+        if (trail) trail.hidden = hint.hidden = !grid.hidden;
+        for (const tab of tabs.querySelectorAll('button')) tab.setAttribute('aria-pressed', String(tab.textContent === mode));
+    };
+    for (const mode of ['Amounts','Choices & requirements',...(trail ? ['Passages'] : [])]) {
+        const tab = el('button',mode);
+        tab.type = 'button';
+        tab.onclick = () => show(mode);
+        tabs.append(tab);
+    }
+    tabs.append(find);
+    panel.append(tabs,grid);
+    if (trail) panel.append(hint,trail);
+    show(entries.some(entry=>entry.amounts.length) ? 'Amounts' : 'Choices & requirements');
+    return panel;
+}
+
+function editor({root, button, entries, current, id, saved, onCancel, initialBasis}) {
+    root.replaceChildren();
+    const form = el('form', null, 'variant-editor'), title = el('input'), basis = el('select'),
+        proposed = el('textarea'), reason = el('textarea'), relation = el('select'), status = statusLine();
+    const choices = entries.flatMap((entry, index) => assumptions(entry).map(row => ({...row, entry: index})));
+    basis.append(new Option('Choose a recorded action, amount or requirement', ''));
+    for (const [index, entry] of entries.entries()) {
+        const group = el('optgroup');
+        group.label = sourceName(entry);
+        choices.forEach((choice, i) => {
+            if (choice.entry === index) group.append(new Option(choice.name + ' · ' + choice.text, String(i)));
+        });
+        if (group.children.length) basis.append(group);
+    }
+    relation.append(new Option('Choose how the sources relate', ''), ...RELATIONS.map(value => new Option(value)));
+    for (const input of [title, basis, proposed, relation, reason]) input.required = true;
+    title.maxLength = 120;
+    proposed.maxLength = 1000;
+    reason.maxLength = 2000;
+    proposed.rows = reason.rows = 2;
+    title.value = saved?.title || '';
+    basis.value = String(saved?.basis ?? initialBasis ?? '');
+    proposed.value = saved?.proposed || '';
+    reason.value = saved?.reason || '';
+    relation.value = saved?.relation || '';
+    const before = el('p'), after = el('p'), source = el('small', null, 'variant-meta');
+    const diff = el('div', null, 'variant-diff');
+    const beforeBox = el('div'), afterBox = el('div');
+    beforeBox.append(el('h4', 'Source assumption'), before, source);
+    afterBox.append(el('h4', 'Private variant'), after);
+    diff.append(beforeBox, afterBox);
+    function updateDiff() {
+        const original = basis.value === '' ? null : choices[Number(basis.value)];
+        before.textContent = original ? original.name + ' · ' + original.text : 'Choose a source assumption.';
+        source.textContent = original ? sourceName(entries[original.entry]) + ' · ' + (original.locator || 'No locator for this detail') : '';
+        after.textContent = proposed.value.trim() || 'Enter your change.';
+        proposed.setCustomValidity(original?.text === proposed.value.trim() ? 'Enter a different assumption to create a variant.' : '');
+    }
+    updateDiff();
+    basis.onchange = proposed.oninput = updateDiff;
+    const heading = el('h2', saved?.title || 'New private variant');
+    const save = el('button', 'Save private variant');
+    const cancel = onCancel ? button('Cancel', onCancel) : null;
+    save.type = 'submit';
+    let expected = saved;
+    form.onsubmit = event => {
+        event.preventDefault();
+        const value = {entries, title: title.value.trim(), basis: Number(basis.value), proposed: proposed.value.trim(),
+            relation: relation.value, reason: reason.value.trim()};
+        if (!value.title || !value.proposed || !value.reason) {
+            status.textContent = 'Enter a name, a change and a comparison note.';
+            return;
+        }
+        try {
+            if (!saveVariant(localStorage, id, value, expected)) {
+                status.textContent = 'This variant changed in another tab. Copy your edits before reloading.';
+                return;
+            }
+        } catch {
+            status.textContent = 'Could not save this variant. Your edits are still here.';
+            return;
+        }
+        expected = value;
+        heading.textContent = value.title;
+        cancel?.remove();
+        if (location.hash === collectionRoute) history.replaceState(null, '', collectionRoute + '/' + id);
+        status.textContent = 'Private variant saved in this browser.';
+    };
+    root.append(link('Back to collection', collectionRoute), heading,
+        el('p', 'Author workspace · Drafts stay in this browser, outside the game.', 'variant-meta'));
+    const tools = el('div', null, 'variant-form-actions');
+    tools.append(save, status);
+    if (cancel) tools.append(cancel);
+    form.append(labeled('Variant name', title), labeled('Assumption to adapt', basis), labeled('Change one assumption', proposed),
+        diff, labeled('How the sources relate', relation), labeled('Comparison note', reason), tools);
+    root.append(form, el('h3', 'Collected evidence'), comparison(entries, current));
+    if (!saved) title.focus();
+}
+
+function legacyCollection({legacy, pins, data, button, reload}) {
+    const unresolved = legacy.filter(entry => !pins.some(pin => pinId(pin) === pinId(entry)));
+    if (!unresolved.length) return null;
+    const previous = el('details');
+    const list = el('ul');
+    previous.append(el('summary', 'Earlier collections (' + unresolved.length + ')'),
+        el('p', 'Earlier collections saved scene IDs. Recover a pin if its exact reader snapshot is still available.'), list);
+    for (const entry of unresolved) {
+        const {world, generation, id} = entry;
+        const row = el('li', worldTitle(world) + ' · ' + id + ' · ' + (generation || 'Snapshot unknown'));
+        if (!validReaderGeneration(generation)) {
+            row.append(el('small', 'Exact snapshot unavailable. The scene ID is retained.', 'variant-meta'));
+        } else {
+            const status = statusLine();
+            const recover = button('Recover pin', async () => {
+                recover.disabled = true;
+                const digest = await readerDigest(world, generation);
+                const scene = digest?.scenes.find(row => row.id === id);
+                if (!scene) {
+                    status.textContent = 'Saved source unavailable. The scene ID is retained.';
+                    recover.disabled = false;
+                    return;
+                }
+                try {
+                    const place = digest.entities.find(entity => entity.id === scene.place)?.label || scene.place;
+                    writePin(localStorage, pinScene({world, generation, scene, title: worldTitle(world), place}), true);
+                } catch {
+                    status.textContent = 'Could not recover this pin in browser storage.';
+                    recover.disabled = false;
+                    return;
+                }
+                reload();
+            });
+            row.append(recover, status);
+        }
+        list.append(row);
+    }
+    return previous;
+}
+
+export function sceneVariantsView({main, data, button, variantId}) {
+    const root = el('section', null, 'sheet scene-variants');
+    main.replaceChildren(root);
+    const studio = document.body.classList.contains('studio-bench');
+    const current = generationOf(data);
+    function render() {
+        let collection;
+        try {
+            collection = readCollection(localStorage, data);
+        } catch {
+            root.replaceChildren(el('h2', 'Scene collection'), el('p', 'Could not read local Atlas records. Check browser storage and reload.'));
+            return;
+        }
+        const {pins, variants, legacy} = collection;
+        const variant = variants.find(row => row.id === variantId);
+        if (variant) {
+            const {id, ...saved} = variant;
+            editor({root, button, entries: saved.entries, current, id, saved});
+            return;
+        }
+        const picked = new Set(), compare = el('div'), status = statusLine();
+        const adapt = initialBasis => editor({root, button, entries: selection(), current,
+            id:crypto.randomUUID(), onCancel:render, initialBasis});
+        const create = button('Create from selection', () => adapt());
+        if(studio && pins.length===2) for(const entry of pins) picked.add(pinId(entry));
+        const selection = () => pins.filter(entry => picked.has(pinId(entry)));
+        function refreshComparison() {
+            const entries = selection();
+            create.disabled = entries.length < 2;
+            compare.replaceChildren();
+            if (entries.length) compare.append(comparison(entries, current, adapt));
+            else if (studio) compare.append(el('p','Choose scenes on the left to see the original records here.'));
+        }
+        root.replaceChildren(link('Workbench drafts', '#workbench/drafts'), el('h2', 'Scene collection'),
+            el('p', 'Select two or more scenes to compare their options, requirements and recorded amounts.'));
+        if (variantId) root.append(el('p', 'This private variant is unavailable in this browser.', 'variant-status'));
+        if (pins.length) {
+            const picker = el('fieldset', null, 'variant-picks');
+            picker.append(el('legend', 'Collected scenes'));
+            for (const entry of pins) {
+                const check = el('input');
+                check.type = 'checkbox';
+                check.checked = picked.has(pinId(entry));
+                check.onchange = () => {
+                    if (check.checked) picked.add(pinId(entry));
+                    else picked.delete(pinId(entry));
+                    refreshComparison();
+                };
+                const label = el('label');
+                label.append(check, el('span', sourceName(entry) + (entry.generation === current ? '' : ' · Earlier snapshot')));
+                if (studio) label.lastChild.prepend(el('strong',entry.place || entry.title));
+                const remove = button('Remove pin', () => {
+                    try { writePin(localStorage, entry, false); }
+                    catch { status.textContent = 'Could not remove this pin.'; return; }
+                    render();
+                    root.querySelector('h2').focus();
+                });
+                remove.setAttribute('aria-label', 'Remove pin ' + sourceName(entry));
+                const row = el('div');
+                row.append(label, remove);
+                picker.append(row);
+            }
+            if (studio) {
+                compare.className = 'bench-results';
+                const rail=el('section',null,'bench-picker');
+                rail.append(picker,create,status,link('Find more scenes','#start'));
+                root.append(rail,compare);
+            } else root.append(picker, create, status, compare);
+            refreshComparison();
+        } else {
+            root.append(el('p', 'Collect a scene from a reader choices page to begin.'),
+                link('Browse Lord of Mysteries choices', '#world/lotm/reader-scenes/volume1-choices'));
+        }
+        if (variants.length) {
+            const list = el('ul', null, 'variant-saved');
+            for (const row of variants) {
+                const item = el('li');
+                item.append(link(row.title, collectionRoute + '/' + row.id));
+                list.append(item);
+            }
+            root.append(el('h3', 'Private variants'), list);
+        }
+        const previous = legacyCollection({legacy, pins, data, button, reload: render});
+        if (previous) root.append(previous);
+        root.querySelector('h2').tabIndex = -1;
+    }
+    render();
+}
