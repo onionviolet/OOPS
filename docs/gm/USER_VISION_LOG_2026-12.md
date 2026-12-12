@@ -14,6 +14,24 @@ Codex interpretation, December 12
 - **Planning effect:** [Atlas implementation roadmap](../audits/ATLAS_TO_PLAY_2026-12-12.md). No new batch spend or publication.
 - **Relationship to earlier entries:** Extends [ATQ1–9](../audits/WORLD_ATLAS_ROADMAP_2026-12-10.md). ATQ6 remains open.
 
+<a id="atlas-equal-goals"></a>
+
+## 2026-12-12 · Batched readings, the Atlas and playable lives
+
+> the goal is too specific on a certain thing without focusing on the core issue of the batched readings, conenctions between world atlas and the real game and more? redicuscover the true goal based on transcripts and what we talked about before?
+
+Asked how to weigh tracing readings into gameplay and back across worlds, getting more depth and connections out of every book, and making the Atlas an exceptional tool for exploring and creating, Weibao chose
+
+> Pursue all three together with equal weight
+
+Codex interpretation, December 12
+
+- **Status:** active direction. Equal priority is explicit.
+- **Current interpretation:** Preserve what is interesting and particular to each book, give people and agents ways to explore and create, and connect both to the choices a player can make and the questions a playthrough raises.
+- **Open questions:** Which visualizations make unfamiliar material easier to understand? Which losses need a new reading, a better index or new gameplay?
+- **Planning effect:** [Three outcomes and tested examples](../audits/ATLAS_CREATOR_DECISION_2026-12-12.md). A demonstration tests the goal. It does not set its scope.
+- **Relationship to earlier entries:** Extends the standing Atlas direction and protagonist walkthroughs. The Canvas and individual examples are implementation choices.
+
 ## 2026-12-12 · Finding a way into the Atlas
 
 > for the atlas we might have the visually reimagine from the scratch from the grounds up towards a certain end goal since now it partially loses visual identity,

@@ -18,7 +18,7 @@ OOPS (Optimistic Progression Simulator) is Weibao's fork of Miktaew's Yet Anothe
 
 - **Player-directed lives, foundation first.** A protagonist, side character or local may go somewhere simply because the player wants to. Time, access, relationships and ability determine what happens there. Extend existing activities, entrust familiar work to the character and draw on the Atlas and cheat catalogue to change what those lives can do. [Direction](USER_VISION.md#player-directed-lives)
 
-The development World Atlas lets us search across people, places, world rules and cheats. A legible desktop record gives the source and a short In OOPS status. Native play evidence identifies the actual action and life that exercised it. Each cheat family should show a decision its advantage changes. [Direction](USER_VISION.md#research-and-sources) · [Atlas owner](research/WORLD_ATLAS_IDEABOARD_2026-11-22.md#standing-world-atlas-goal)
+[Weibao gives equal weight](gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals) to richer readings across genres, an Atlas for exploration and creation, and connecting those discoveries to real play and back. The development World Atlas lets us search across people, places, world rules and cheats. A legible desktop record gives the source and a short In OOPS status. Native play evidence identifies the actual action and life that exercised it. Each cheat family should show a decision its advantage changes. [Direction](USER_VISION.md#research-and-sources) · [Atlas owner](research/WORLD_ATLAS_IDEABOARD_2026-11-22.md#standing-world-atlas-goal)
 
 Protagonist capability runs build repeatable actions for lead lives. Fang Yuan's
 first run covers acquiring, feeding and using a Gu, including combat. See the

@@ -96,3 +96,31 @@ test('receipt-only, summary and locally unconfirmed plans stay separate from sea
     assert.deepEqual(localBatchStages({plans:9,submitted:5,collected:3}),{planned:4,receipt:2,summary:3});
     assert.deepEqual(localBatchStages({plans:2,submitted:0,collected:0}),{planned:2,receipt:0,summary:0});
 });
+
+test('an exported play question recovers a second pass, preserves scope and flags changed evidence',async t=>{
+    const {reviewQuestion}=await import('../scripts/atlas/review_canvas_feedback.mjs');
+    const dir=await mkdtemp(join(tmpdir(),'atlas-questions-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const books=[{key:'novel',world:'example',dir}];
+    const file='novelc011_people.jsonl', make=response=>JSON.stringify({id:'person',reacts:[{response,locator:'p21'}]});
+    await writeFile(join(dir,file),make('wait'));
+    await writeFile(join(dir,'novelc011_texture_other.jsonl'),JSON.stringify({what:'waiting',locator:'p21'}));
+    const {rows:[r]}=await canvasReadings(books,new URLSearchParams('book=novel&pass=people'));
+    const packet={schema:'atlas-canvas-question/1',key:r.key,pass:r.pass,prefix:r.prefix,locator:r.locator,
+        body:'What changes if the messenger leaves?',context:{life:'messenger',evidence:r}};
+    const check=()=>reviewQuestion(packet,books,async()=>({entries:[{id:'messenger',playStatus:'Partial'}]}));
+    const answer=await check();
+    assert.equal(answer.status,'matched');
+    assert.equal(answer.comparison.playStatus,'Partial');
+    assert.deepEqual(answer.related.map(x=>x.pass),['texture']);
+    await writeFile(join(dir,file),make('depart'));
+    const revised=await check();
+    assert.equal(revised.status,'review revision');
+    assert.equal(revised.observation,null);
+    packet.context={search:'wait',filter:{locator:'p21'}};
+    assert.equal((await check()).total,0);
+    packet.pass=null;
+    assert.equal((await check()).total,1);
+    packet.key='other';
+    await assert.rejects(check(),/registered/);
+});

@@ -384,22 +384,29 @@ export function openCanvas(host) {
         const kind=select('Feedback kind',[['question','Question'],['correction','Correction'],['missing','Missing observation'],['reread','Propose a reread']],'question',()=>{});
         const submit=el('button','Save to local inbox'),reply=el('p');
         reply.setAttribute('role','status');
-        const anchor=r.file?r.file+' #'+r.line+' ['+r.revision+'] ':'Search '+JSON.stringify(r.query.slice(0,150))+' · ';
-        const packet=()=>({key:r.key,pass:r.pass||null,prefix:r.prefix||null,item:(r.subject || r.field).slice(0,200),
+        const anchor=r.file?r.file+' #'+r.line+' ['+r.revision+'] ':'Search '+JSON.stringify([r.query,...Object.values(r.filter||{})].join(' ').slice(0,120))+' · ';
+        const packet=()=>({schema:'atlas-canvas-question/1',
+            context:{life:r.life||null,search:r.query||null,filter:r.filter||null,evidence:r.file?{
+                subject:r.subject,
+                file:r.file,revision:r.revision,line:r.line,index:r.index,field:r.field}:null},
+            key:r.key,pass:r.pass||null,prefix:r.prefix||null,item:(r.subject || r.field).slice(0,200),
             locator:r.locator?.length<=80?r.locator:null,body:(r.life?'Play comparison '+r.life+' · ':'')+anchor+text.value.trim(),kind:kind.value,author:{type:'human',name:who.value.trim()}});
-        form.append(el('small',[r.life,r.key,r.prefix,r.pass||'All passes','No API call'].filter(Boolean).join(' · ')),kind,who,text,submit,reply);
+        form.append(el('small',[r.life,r.key,r.prefix,r.pass||'All passes','No API call'].filter(Boolean).join(' · ')),kind,who,text,submit,
+            button('Export question',()=>{
+                if(form.reportValidity() && who.value.trim() && text.value.trim()) download('reader-feedback.json',packet());
+            }),reply);
         form.onsubmit=async e=>{
             e.preventDefault();
             if(!text.value.trim()||!who.value.trim()) return;
             submit.disabled=true;
-            const item=packet();
+            const {context,schema,...item}=packet();
             try {
                 const resp=await fetch('/reader-feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
                 if(!resp.ok) throw Error();
                 const {id}=await resp.json();
                 reply.textContent='Saved · '+id;
             } catch {
-                reply.replaceChildren('Inbox unavailable. Your note is still here. ',button('Export feedback',()=>download('reader-feedback.json',item)));
+                reply.textContent='Inbox unavailable. Use Export question to keep a local copy.';
             } finally {submit.disabled=false;}
         };
         container.append(form);
@@ -462,7 +469,7 @@ export function openCanvas(host) {
         const output=el('a','Inspect indexed batch outputs ↗');
         output.href='#library/outputs/'+encodeURIComponent(key);
         details.append(output,button('Ask about missing evidence',()=>{
-            feedback({key,pass:filter,query:term,field:'Canvas search',life:fromLife},details);
+            feedback({key,pass:filter,query:term,filter:related,field:'Canvas search',life:fromLife},details);
         }));
         details.ontoggle=async()=>{
             if(!details.open)return;
@@ -499,7 +506,7 @@ export function openCanvas(host) {
                 const data=await read({book,pass,q:query,start,...related,...(refresh?{refresh:1}:{})});
                 if(seq!==searchId||!results.isConnected)return;
                 results.replaceChildren(el('p',data.total+' matches · '+data.files+' files'+(data.skipped?' · '+data.skipped+' skipped':''),'cb-help'));
-                results.append(coverage(data,book,pass,[query,...Object.values(related||{})].join(' ').trim()));
+                results.append(coverage(data,book,pass,query));
                 const nav=el('div',null,'cb-actions');
                 if(start) nav.append(button('Previous',()=>search(start-30)));
                 if(start+30<data.total) nav.append(button('Next 30',()=>search(start+30)));

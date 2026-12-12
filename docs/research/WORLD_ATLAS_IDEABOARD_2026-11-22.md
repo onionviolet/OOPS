@@ -85,6 +85,8 @@ Preflight under WPR27 and AD6–AD8. In the 1920×1080 atlas, selecting a place 
 
 ## Standing World Atlas goal
 
+**Give equal weight to three outcomes.** Discover what makes different books interesting in depth. Make the Atlas a place people want to explore and create in. Use those discoveries to expand what people can do in OOPS, then bring the results of play back to the readers. People and agents should be able to follow the same evidence in either direction. [Weibao’s decision, December 12](../gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals) · [Working examples and limitations](../audits/ATLAS_CREATOR_DECISION_2026-12-12.md)
+
 The [roadmap proposal of 2026-12-10](../audits/WORLD_ATLAS_ROADMAP_2026-12-10.md) orders these slices across four roles and adds ATR1 to ATR7.
 
 The development Atlas also covers world rules and individual cheats. In **Library → World rules**, select a world or edition, then open a rule to see its source locator and recorded interpretation or implementation evidence. In **Library → Cheat catalogue**, select a family or enter a stable ID such as CTC1. Expand the type to compare the ordinary decision, the advantage and its evidence. The browser reads the ten sections of the catalogue directly. These are design tools; knowledge visible to a character follows that life. [Rule coverage](ATLAS_WORLD_RULES_2026-11-25.md) · [Cheat catalogue](../CHEAT_CATALOGUE.md) · [Catalogue desktop proof](../representations/evidence/atlas-cheat-catalogue-2026-11-25/proof.json)
