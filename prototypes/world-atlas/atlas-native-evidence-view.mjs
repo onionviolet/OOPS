@@ -66,6 +66,7 @@ export async function nativePlayEvidenceView({main}){
     if(entry.browserHistory)card.append(browserHistory(entry.browserHistory,entry.visualEvidence));
     else if(entry.visualEvidence==='unmapped')card.append(el('p','No screenshot is linked to this card’s receipts.'));
     else card.append(el('p','Historical browser evidence is unavailable.'));
+    const compare=el('a','Compare with readings in Canvas');compare.href='/studio#canvas?life='+encodeURIComponent(entry.id);const line=el('p');line.append(compare);card.append(line);
     const link=el('a','Open related Atlas record');link.href=entry.relatedHref;card.append(link);
     for(const reference of entry.references||[]){const block=el('p');if(reference.status==='verified'){const a=el('a',reference.label);a.href=reference.href;block.append(a);}else block.textContent=reference.label+' · record changed or unavailable';block.append(el('span',' · '+reference.scope));card.append(block);}
     const receiptStrip=el('ol',null,'atlas-receipt-strip');

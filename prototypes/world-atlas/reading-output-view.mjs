@@ -179,6 +179,12 @@ export function readingOutputRecords({main, button, data}, path) {
                     const subject = el('th'); subject.scope = 'row';
                     const link = el('a', record.label); link.href = record.href;
                     subject.append(link);
+                    if (record.fileLines?.length) {
+                        const canvas=el('a','Explore in Canvas');
+                        canvas.href='/studio#canvas?'+new URLSearchParams({book,prefix,pass,kind,
+                            line:record.fileLines[0][0],hash:page.contentHash});
+                        const more=el('small');more.append(canvas);subject.append(more);
+                    }
                     subjects.set(JSON.stringify([record.href,record.fileLines]),subject);
                     row.append(subject, el('td', lineReferences(record) || 'Unknown'),
                         el('td', record.fileLocators?.join(' · ') || 'No confirmed locator'));

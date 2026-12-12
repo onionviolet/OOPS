@@ -115,18 +115,19 @@ export async function mountPreview(nav) {
     panel.setAttribute('popover','auto');
     tools.popoverTargetElement=panel;
     const menu = el('div',null,'studio-links');
-    menu.append(link('Desk','start'),link('Worlds','worlds'),link('Library','library'),link('Workbench',collectionRoute.slice(1)),tools);
+    menu.append(link('Desk','start'),link('Canvas','canvas'),link('Worlds','worlds'),link('Library','library'),link('Workbench',collectionRoute.slice(1)),tools);
     header.append(menu);
     header.querySelector('input').placeholder='Search the Atlas';
     const isCollection = () => /^#workbench\/drafts\/variants(?:\/[a-f0-9-]{36})?$/.test(location.hash);
+    const isCanvas = () => location.hash.split('?')[0] === '#canvas';
     const isDesk = () => !location.hash || location.hash === '#start';
     return {
         isCollection,
         active(main) {
-            return !!main.querySelector('.atlas-desk,.scene-variants');
+            return !!main.querySelector('.atlas-desk,.scene-variants,.creator-canvas');
         },
         async index() {
-            if(!isDesk() && !isCollection() && !location.hash.startsWith('#workbench/play-evidence')) return null;
+            if(!isCanvas() && !isDesk() && !isCollection() && !location.hash.startsWith('#workbench/play-evidence')) return null;
             try {
                 const response=await fetch('/studio-index',{cache:'no-store'});
                 if(response.ok)return await response.json();
@@ -135,11 +136,12 @@ export async function mountPreview(nav) {
         },
         navigate(r) {
             panel.hidePopover();
+            document.body.classList.toggle('studio-canvas', isCanvas());
             document.body.classList.toggle('studio-start',isDesk());
             document.body.classList.toggle('studio-bench', location.hash.startsWith(collectionRoute));
             document.body.classList.toggle('studio-choices',r.view==='reader-scenes' && ['choices','volume1-choices'].includes(r.focus));
             for (const a of menu.querySelectorAll('a')) {
-                const current = a.hash === '#start' ? isDesk() : a.hash === collectionRoute
+                const current = isCanvas() ? a.hash === '#canvas' : a.hash === '#start' ? isDesk() : a.hash === collectionRoute
                     ? r.section === 'workbench' : a.hash === '#' + r.section && !isDesk();
                 if (current) a.setAttribute('aria-current','page');
                 else a.removeAttribute('aria-current');
@@ -150,6 +152,14 @@ export async function mountPreview(nav) {
             if (isDesk()) status.textContent = 'Opening the scene index…';
         },
         home(main, data) {
+            if (isCanvas()) {
+                const host = el('section', 'Opening Canvas…', 'creator-canvas');
+                main.append(host);
+                import('./creator-canvas.mjs').then(m => {
+                    if (host.isConnected) m.openCanvas(host);
+                }).catch(error => { console.error(error); host.textContent = 'Could not open Canvas. Reload to try again.'; });
+                return true;
+            }
             if (!isDesk() || !data) return false;
             const ids = data.findings?.worlds?.filter(w=>w.read && w.sceneIndex).map(w=>w.world) || data.worlds || [];
             const sources = ids.map(id=>({id,label:worldTitle(id)}));
@@ -199,7 +209,7 @@ function desk(main,sources,data) {
         try {collection=readCollection(localStorage,data);}
         catch {shelf.append(el('p','Browser storage unavailable.'));return null;}
         const {pins,variants}=collection;
-        shelf.append(el('h2','Workbench'),el('h3','Collected scenes · '+pins.length));
+        shelf.append(el('h2','Workbench'),link('From readings to OOPS →','canvas?play=1'),link('Canvas · My collection','canvas?collection=1'),el('h3','Collected scenes · '+pins.length));
         if (!pins.length) shelf.append(el('p','Collect two scenes to compare their choices and costs.'));
         for (const entry of pins) {
             const a=link(entry.place || action(entry),sceneReference(entry.world,entry.generation,entry.id).slice(1));

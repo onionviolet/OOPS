@@ -1,4 +1,5 @@
 // Browser-only authoring records. Each pin belongs to an exact reader generation.
+import {recordedOptions} from './scene-choices.mjs';
 const LEGACY = 'atlas:choices:';
 const PIN = 'atlas:choice-pin:1:';
 const VARIANT = 'atlas:choice-variant:1:';
@@ -26,7 +27,8 @@ export function parseSceneReference(focus) {
 const amount = row => [row.approx ? 'about' : '', row.value, row.unit].filter(v => v != null && v !== '').join(' ');
 
 export function pinScene({world, generation, scene, title, place}) {
-    const {options = [], anchors = []} = scene.detail || {};
+    const options = recordedOptions(scene.detail);
+    const {anchors = []} = scene.detail || {};
     return {world, generation, id: scene.id, title, place, locator: scene.locator || null, shards: [...(scene.shards || [])],
         options: options.map(({text, needs, taken, label, locator}) => ({text, needs: [...(needs || [])], taken, label, locator})),
         amounts: anchors.map(row => ({fact: row.fact, text: amount(row), scope: row.scope, locator: row.locator}))};

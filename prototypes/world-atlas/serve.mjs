@@ -227,6 +227,10 @@ const assets = {
     '/field-record.js':['../../src/ui/field_record.js','text/javascript'],
     '/field-record.css':['../../styles/field_record.css','text/css'],
     '/canvas.css':['./canvas.css','text/css'],
+    '/creator-canvas.mjs':['./creator-canvas.mjs','text/javascript'],
+    '/canvas-play.mjs':['./canvas-play.mjs','text/javascript'],
+    '/canvas-board.mjs':['./canvas-board.mjs','text/javascript'],
+    '/creator-canvas.css':['./creator-canvas.css','text/css'],
     '/atlas-preview.css':['./atlas-preview.css','text/css'],
     '/atlas-preview.mjs':['./atlas-preview.mjs','text/javascript'],
     '/atlas-type.css':['./atlas-type.css','text/css'],
@@ -311,6 +315,12 @@ const server=createServer(async(req,res)=>{
             const [file,type]=assets[req.url];
             const body=await readFile(new URL(file,import.meta.url));
             return res.writeHead(200,{'Content-Type':type}).end(body);
+        }
+        if (req.method === 'GET' && req.url.split('?')[0] === '/canvas-readings') {
+            const {canvasReadings} = await import('./canvas-readings.mjs');
+            const result = await canvasReadings(registered, new URL(req.url, 'http://localhost').searchParams);
+            return res.writeHead(result ? 200 : 404, {'Content-Type':'application/json','Cache-Control':'no-store'})
+                .end(JSON.stringify(result));
         }
         if(req.method === 'GET' && req.url === '/housing-rules'){
             const {lotmRentDefs,LOTM_MOVED_FACT,LOTM_RENT}=await import('../../src/book_world_lotm_duties.js');

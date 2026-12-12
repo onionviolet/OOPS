@@ -1,7 +1,7 @@
 // What the batch readers found, drawn: Progress › Reader findings (one row per read world, one column per row
 // family), a world's Things (census entities, abilities, laws, services), and its Making tree (inputs → working →
 // products, from reader rules or the game's recipe book). Read-only; digests come from /readers/<world>.
-import {sceneChoices} from './scene-choices.mjs';
+import {sceneChoices, recordedOptions} from './scene-choices.mjs';
 import {collectionRoute, generationOf, parseSceneReference, pinScene, readCollection, writePin} from './scene-collection.mjs';
 import {boxCanvas, element as el} from '/canvas.mjs';
 import {personReaderDetailSections, personDescriptionSections, personTieSection, peakProminence, limitedList, peopleEvidenceLabel, PROMINENCE_LABEL} from '/people-detail-views.mjs';
@@ -199,7 +199,7 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
             heading.append(el('h3', [places.get(scene.place) || scene.place, scene.locator || scene.id].filter(Boolean).join(' · ')), pin);
             card.append(heading);
             for (const [taken, label] of [[true, 'Taken'], [false, 'Untaken'], [null, 'Decision unknown']]) {
-                const options = scene.detail.options.filter(o => (o.taken ?? null) === taken);
+                const options = recordedOptions(scene.detail).filter(o => (o.taken ?? null) === taken);
                 if (!options.length) continue;
                 const group = el('section');
                 group.append(el('h4', label));
@@ -266,7 +266,7 @@ export async function readerScenesView({main, data, controls, worldId, button, f
     const summary = [`${digest.scenes.length} ${digest.scenes.length === 1 ? 'scene' : 'scenes'}`, `${matched} matched ${matched === 1 ? 'place' : 'places'}`];
     if (digest.sealedScenes) summary.push(`${digest.sealedScenes} sealed`);
     sheet.append(heading, el('p', summary.join(' · ')), el('p', 'Open a locator to see the scene’s reader record.'));
-    if (digest.scenes.some(scene => scene.detail?.options?.length)) {
+    if (digest.scenes.some(scene => recordedOptions(scene.detail).length)) {
         sheet.append(sourceLink(worldId, 'reader-scenes', 'choices', 'Compare choices'));
         if (worldId === 'lotm') sheet.append(' · ', sourceLink(worldId, 'reader-scenes', 'volume1-choices', 'Volume 1 archive'));
     }

@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {canvasReadings,observations,localBatchStages} from '../prototypes/world-atlas/canvas-readings.mjs';
+import {connect,loan,newBoard,parseBoard,review,saveBoard} from '../prototypes/world-atlas/canvas-board.mjs';
+import {sourcesMatch,playState,matchRecord} from '../prototypes/world-atlas/canvas-play.mjs';
+import {sceneChoices,recordedOptions} from '../prototypes/world-atlas/scene-choices.mjs';
+import {pinScene} from '../prototypes/world-atlas/scene-collection.mjs';
+
+test('choices survive missing options in both search and pins, without inventing a refusal',()=>{
+    const detail={choices:[{text:'hold payment',label:'S',locator:'p74',alternatives:['pay','hold payment']}]};
+    const scene={detail};
+    assert.equal(sceneChoices([scene],{query:'payment'}).length,1);
+    assert.equal(sceneChoices([scene],{untaken:true}).length,0);
+    assert.deepEqual(pinScene({scene}).options.map(o=>o.taken),[true,null]);
+    assert.equal(recordedOptions({...detail,options:[{text:'pay',taken:false,locator:'p74'}]}).length,2);
+});
+test('separate passes and A/B sources survive search, refresh and changed source review',async t=>{
+    const dir=await mkdtemp(join(tmpdir(),'atlas-evidence-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const books=[{key:'test',world:'example',dir}],read=q=>canvasReadings(books,new URLSearchParams('book=test&'+q));
+    const file='testc001_people.jsonl';
+    const make=response=>JSON.stringify({id:'person.one',reacts:[{to:'loan',response,label:'S',locator:'p64'},
+        {response:'withheld',private:true}]});
+    await writeFile(join(dir,file),make('declines'));
+    await writeFile(join(dir,'testc001_texture_other.jsonl'),JSON.stringify({about:['person.one'],what:'declines loan',locator:'p64'}));
+    for(const lane of ['v17abl','v17abt','']) await writeFile(join(dir,'testc001'+lane+'_rules.jsonl'),
+        JSON.stringify({id:'rule.one',results:[{what:'loan changes',label:'U'}]}));
+    await writeFile(join(dir,'testc001v17abt_rules.partial'),'');
+    await writeFile(join(dir,'testc002_people.jsonl'),JSON.stringify({sealed:true,id:'secret',reacts:[{response:'hidden'}]}));
+    const {rows}=await read('q=loan');
+    assert.equal(rows.length,4);
+    assert.equal((await read('locator=p64')).total,2);
+    assert.equal((await read('subject=rule.one')).total,2);
+    assert.equal((await read('locator=p6')).total,0);
+    assert.equal((await read('q=hidden')).total,0);
+    assert.equal((await read('q=withheld')).total,0);
+    assert.equal((await read('pass=rules')).total,2);
+    const before=rows.find(r=>r.pass==='people');
+    await writeFile(join(dir,file),make('accepts'));
+    const current=(await read('refresh=1')).rows;
+    assert.equal(review(before,current).state,'Possible revision');
+    assert.equal(review(before,[]).state,'Source unavailable');
+    assert.match(before.words,/declines/);
+    assert.equal(await canvasReadings(books,new URLSearchParams('book=other')),null);
+});
+test('one scene can contain a decision, a choice of unknown status and a separate outcome',()=>{
+    const r=observations({beat:'test',choices:[{taken:'wait',options:['ask','wait'],label:'S'}],
+        outcomes:[{fact:'letter',value:'returned'}]}, {kind:'scenes'});
+    assert.deepEqual(r.map(x=>[x.field,x.label]),[['Choice','S'],['Alternative','U'],['Outcome','U']]);
+});
+test('the actor can act on advance notice without claiming the reported effect happened',()=>{
+    const t=newBoard().trial;
+    assert.match(loan(t).next,/two accounts/);
+    assert.match(loan({...t,early:false}).next,/examination/);
+    assert.match(loan({...t,available:false,observer:'Witness'}).result,/No invitation/);
+    assert.match(loan({...t,early:false,observer:'Borrower'},1).reason,/No warning/);
+});
+test('links, note and viewpoint survive serialization and stale tabs do not overwrite',()=>{
+    const board=newBoard();
+    connect(board,'refusal','break');
+    board.cards[1].note='Voluntary';board.trial.observer='Witness';
+    let raw=null;
+    const storage={getItem:()=>raw,setItem:(k,v)=>{raw=v;}};
+    const saved=saveBoard(storage,board,null);
+    assert.deepEqual(parseBoard(saved),board);
+    connect(board,'break','refusal');
+    assert.deepEqual(board.links,[]);
+    assert.throws(()=>saveBoard(storage,board,null),/another tab/);
+    assert.throws(()=>parseBoard('{"version":7}'));
+});
+test('play evidence is matched to a file revision and its exact line, independent of page',async()=>{
+    const row={key:'b',prefix:'bc001',pass:'rules',kind:'rules',line:17,revision:'abc'};
+    const source={book:'b',prefix:'bc001',pass:'rules',kind:'rules',fileLines:[[17,18]],contentHash:'sha256:abc'};
+    assert.ok(sourcesMatch(row,source));
+    assert.ok(!sourcesMatch({...row,line:15},source));
+    assert.ok(!sourcesMatch({...row,revision:'def'},source));
+    const page=await matchRecord(row,async(path,offset)=>({inspected:true,contentHash:source.contentHash,offset,size:1,total:2,
+        records:offset?[{fileLines:[[17,18]]}]:[{fileLines:[[4,4]]}]}));
+    assert.equal(page.offset,1);
+    assert.equal(await matchRecord({...row,revision:'old'},async()=>page),null);
+    const report={files:{consumer:{status:'unchanged'},receipt:{status:'unchanged'}},playtests:[{}]};
+    const entry={implementationReports:[report]};
+    assert.match(playState({},{}),/Proposal/);
+    assert.match(playState(entry,{other:1}),/another build/);
+    assert.match(playState(entry,{exact:1}),/matches/);
+    report.playtests[0].files={proof:{status:'changed'}};
+    assert.match(playState(entry,{exact:1}),/changed/);
+    report.files.consumer.status='changed';
+    assert.match(playState(entry,{exact:1}),/changed/);
+});
+
+test('receipt-only, summary and locally unconfirmed plans stay separate from searchable evidence',()=>{
+    assert.deepEqual(localBatchStages({plans:9,submitted:5,collected:3}),{planned:4,receipt:2,summary:3});
+    assert.deepEqual(localBatchStages({plans:2,submitted:0,collected:0}),{planned:2,receipt:0,summary:0});
+});

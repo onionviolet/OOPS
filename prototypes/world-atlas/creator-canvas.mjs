@@ -1,0 +1,744 @@
+import {handoffForm} from './reading-handoffs-view.mjs';
+import {sourcesMatch,playState,matchRecord,outputPath} from './canvas-play.mjs';
+import {element as el} from './canvas.mjs';
+import {newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
+
+function button(title, action, cls='') {
+    const b=el('button',title,cls);
+    b.type='button';
+    b.onclick=action;
+    return b;
+}
+function field(tag,label,value,change) {
+    const input=el(tag);
+    input.setAttribute('aria-label',label);
+    input.value=value;
+    input.oninput=()=>change(input.value);
+    return input;
+}
+function select(label,items,value,change) {
+    const s=el('select');
+    s.setAttribute('aria-label',label);
+    for(const [id,name] of items) s.append(new Option(name,id));
+    s.value=value;
+    s.onchange=()=>change(s.value);
+    return s;
+}
+async function read(params) {
+    const r=await fetch('/canvas-readings?'+new URLSearchParams(params),{cache:'no-store'});
+    if(!r.ok) throw Error('Reading unavailable');
+    return r.json();
+}
+function svg(tag,attrs) {
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    return node;
+}
+
+// Small engraved objects, drawn at the same scale as the chapter headings.
+function emblem(book) {
+    const art=svg('svg',{viewBox:'0 0 88 76','aria-hidden':true});
+    const path=(d,fill,stroke='none')=>art.appendChild(svg('path',{d,fill,stroke,'stroke-width':1.3,'stroke-linejoin':'round'}));
+    const edge=book?'#9bd6ce':'#f4ce84';
+    art.append(svg('circle',{cx:44,cy:38,r:35,stroke:edge,opacity:.32,fill:'none','stroke-dasharray':'2 4'}));
+    if(book) {
+        path('M19 13 59 5 70 13 70 62 30 72 19 64Z','#193435',edge);
+        path('M20 59 60 51 70 59 30 69Z','#bfd4b3',edge);
+        path('M20 13 29 19 70 12 70 58 29 66 20 59Z','#285053',edge);
+        path('M29 19V66M34 23 65 17V53L34 59ZM24 20V55M35 60V73L39 68 42 70V59','#112835',edge);
+        path('M49 24 59 36 49 51 40 39ZM49 31V43M44 38H54','none','#ddc68f');
+    } else {
+        path('M12 18 26 21 44 7 62 21 76 18 70 44 54 63 44 70 34 63 18 44Z','#ac7136',edge);
+        path('M12 18 36 31 44 7 44 68 34 61 28 44 17 39ZM76 18 68 41 53 46 48 30Z','#e9b863',edge);
+        path('M22 31 Q32 31 37 41 Q23 42 22 31M66 31 Q56 31 51 41 Q65 42 66 31','#0e1b29','#ffe7b0');
+        path('M44 16 49 27 44 46 39 27ZM36 56 44 54 52 56 44 59Z','#8a4825','#f7db91');
+        path('M40 46 37 51 44 49 51 51 48 46M22 24 35 28 29 21M66 24 53 28 59 21','none','#fff0bf');
+    }
+    return art;
+}
+
+const steps=['Warning','Decision','Aftermath'];
+const describe = r=>[r.field,labels[r.label],r.locator || r.prefix].join(' · ');
+const itemName = r=>r.name || r.field;
+function download(name,body) {
+    const a=el('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(body,null,2)],{type:'application/json'}));
+    a.download=name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+
+export function openCanvas(host) {
+    if (!document.querySelector('link[href="/creator-canvas.css"]')) {
+        const style=el('link');
+        style.rel='stylesheet';
+        style.href='/creator-canvas.css';
+        document.head.append(style);
+    }
+    let board=newBoard(),expected=null,mode='inspect',linkStart=null,refreshId=0;
+    const params=new URLSearchParams(location.hash.split('?')[1]);
+    let routeId=params.get('life'),related=null,fromLife=null,played=null;
+    const pathEntry=params.has('proof') || params.has('play') || !!routeId;
+    let proofId=params.get('proof'),showAll=pathEntry,traceSeq=0;
+    let book=params.get('book')||'lotm2',query=params.get('prefix')||'',pass='',books=[],reviews=new Map(),searchId=0;
+    const bar=el('div',null,'cb-bar'), scene=el('div',null,'cb-scene'), plane=el('div',null,'cb-plane');
+    const aside=el('aside'), status=el('span',null,'cb-status'), tools=el('div',null,'cb-tools');
+    const stepsBar=el('div',null,'cb-steps'), zoomText=el('output'), panel=el('div',null,'cb-panel');
+    const trace=el('div',null,'cb-trace');
+    const viewport=el('div',null,'cb-viewport'), modes=el('div',null,'cb-modes');
+    const focus=()=>board.cards.find(c=>c.id===board.focus);
+    status.setAttribute('role','status');
+    function message(t,bad=false) {
+        status.textContent=t;
+        status.classList.toggle('cb-error',bad);
+    }
+    try {
+        expected=localStorage.getItem(storageKey);
+        if(expected) board=parseBoard(expected);
+    } catch {
+        if(expected) {
+            host.replaceChildren(el('p','This board could not be read. Your stored copy is intact.'),
+                button('Export stored copy',()=>download('canvas-recovery.json',expected)),
+                button('Start fresh',()=>{if(confirm('Replace this unreadable board?')){localStorage.removeItem(storageKey);location.reload();}}));
+            return;
+        }
+        message('Storage unavailable. Export to keep changes.',true);
+    }
+    function save() {
+        if(!host.isConnected) return;
+        try {
+            expected=saveBoard(localStorage,board,expected);
+            message('Saved locally');
+        } catch(e) { message(e.message.startsWith('Canvas changed') ? e.message : 'Could not save. Export a copy.',true); }
+    }
+    function redraw() {
+        draw(); inspect(); save();
+    }
+    function changeMode(next) {
+        if(location.hash.includes('?')) history.replaceState(null,'','#canvas');
+        mode=next;
+        showAll=false;proofId=null;routeId=null;
+        linkStart=null;
+        redraw();
+        if(next!=='play' && !board.collection && !board.cards[0].rows.length && !(next==='readings' && fromLife)) refresh();
+    }
+    function showStudy() {
+        board.collection=false;
+        fromLife=null;related=null;
+        board.focus='refusal';board.step=3;
+        changeMode('inspect');fit();refresh();
+    }
+    const title=field('input','Board name',board.title,v=>{board.title=v;save();});
+    title.maxLength=70;
+    const upload=el('input');
+    upload.type='file';upload.accept='.json';upload.hidden=true;
+    upload.onchange=async()=>{
+        const file=upload.files[0];
+        upload.value='';
+        if(!file) return;
+        try {
+            const replacement=parseBoard(await file.text());
+            if(!confirm('Replace the current board with “'+replacement.title+'”? Export first to keep both.')) return;
+            board=replacement;title.value=board.title;
+            changeMode('inspect');refresh();
+        } catch {message('Invalid Canvas file. Current board kept.',true);}
+    };
+    const subject=el('strong',null,'cb-subject');
+    const examplesButton=button('Mask & diary',showStudy);
+    const collectionButton=button('My cards',()=>{
+        if(board.cards.length===6) {changeMode('readings');return;}
+        board.collection=true;
+        board.focus=board.cards.at(-1).id;
+        changeMode('inspect');fit();
+    });
+    bar.append(subject,title,examplesButton,collectionButton,status,button('Refresh readings',()=>{
+        if(mode==='play') inspect();
+        else if(mode==='readings') panel.querySelector('form.cb-search')?.requestSubmit();
+        refresh(true);
+    }),button('Export',()=>download('atlas-canvas.json',board)),button('Import',()=>upload.click()),upload);
+    if(pathEntry || (!params.size && (!expected || board.mode==='play'))) {mode='play';showAll=true;}
+    else if(board.mode==='trial') mode='trial';
+    if(params.has('collection')||params.has('book')) mode='readings';
+    if(params.has('collection') && board.cards.length>6) {
+        board.collection=true;board.focus=board.cards.at(-1).id;mode='inspect';
+    }
+    for(const [id,label] of [['play','In OOPS'],['inspect','Inspect'],['readings','Readings'],['trial','Private trial']]) {
+        const b=button(label,()=>changeMode(id));b.dataset.mode=id;modes.append(b);
+    }
+    aside.append(modes,panel);
+    viewport.tabIndex=0;viewport.setAttribute('aria-label','Canvas. Arrow keys pan, plus and minus zoom, Home fits.');
+    viewport.append(plane);
+    tools.append(button('−',()=>zoom(.8)),zoomText,button('+',()=>zoom(1.25)),button('Fit',fit),
+        button('Add reading',()=>changeMode('readings'),'cb-accent'));
+    steps.forEach((s,i)=>stepsBar.append(button(s,()=>{board.step=i+1;redraw();})));
+    scene.append(viewport,tools,stepsBar,trace);
+    host.replaceChildren(bar,scene,aside);
+
+    function bounds() {
+        const cards=board.collection ? board.cards.slice(6) : board.cards.slice(0,6);
+        if(board.collection && cards.length) {
+            const minX=Math.min(...cards.map(c=>c.x-22)),minY=Math.min(...cards.map(c=>c.y-22));
+            return {minX,minY,w:Math.max(...cards.map(c=>c.x+294))-minX,h:Math.max(...cards.map(c=>c.y+175))-minY};
+        }
+        const minX=Math.min(0,...cards.map(c=>c.x-18)), minY=Math.min(0,...cards.map(c=>c.y-12));
+        return {minX,minY,w:Math.max(930,...cards.map(c=>c.x+296))-minX,h:Math.max(466,...cards.map(c=>c.y+174))-minY};
+    }
+    function fit() {
+        const {minX,minY,w,h}=bounds();
+        board.scale=Math.max(.2,Math.min(1.38,(viewport.clientWidth-14)/w,(viewport.clientHeight-12)/h));
+        board.x=-minX*board.scale+(viewport.clientWidth-w*board.scale)/2;
+        board.y=-minY*board.scale+(viewport.clientHeight-h*board.scale)/2;
+        transform();save();
+    }
+    function transform() {
+        const {x,y,scale}=board;
+        plane.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+        viewport.style.backgroundPosition=x+'px '+y+'px';
+        plane.dataset.zoom=scale<.72?'overview':scale>1.32?'detail':'normal';
+        zoomText.textContent=Math.round(scale*100)+'%';
+    }
+    function zoom(by,x=viewport.clientWidth/2,y=viewport.clientHeight/2) {
+        const old=board.scale;
+        board.scale=Math.max(.2,Math.min(2,old*by));
+        board.x=x+(board.x-x)*board.scale/old;board.y=y+(board.y-y)*board.scale/old;
+        transform();save();
+    }
+    function center(c) {
+        board.scale=Math.max(.86,board.scale);
+        board.x=viewport.clientWidth/2-(c.x+136)*board.scale;
+        board.y=viewport.clientHeight/2-(c.y+76)*board.scale;
+        transform();
+    }
+    viewport.onwheel=e=>{
+        e.preventDefault();
+        const r=viewport.getBoundingClientRect();
+        zoom(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top);
+    };
+    viewport.onkeydown=e=>{
+        const move={ArrowLeft:[36,0],ArrowRight:[-36,0],ArrowUp:[0,36],ArrowDown:[0,-36]}[e.key];
+        if(move) {
+            const c=board.cards.find(c=>c.id===e.target.dataset.id);
+            if(c && e.shiftKey) {c.x-=move[0];c.y-=move[1];position(e.target,c);edges();}
+            else {board.x+=move[0];board.y+=move[1];transform();}
+            save();
+        } else if(e.key==='Home') fit();
+        else if(['+','=','-'].includes(e.key)) zoom(e.key==='-'?.8:1.25);
+        else if(e.key==='Escape') {linkStart=null;inspect();}
+        else return;
+        e.preventDefault();
+    };
+    let drag=null;
+    viewport.onpointerdown=e=>{
+        if(e.button!==0) return;
+        const target=e.target.closest('button[data-id]');
+        const obj=target ? board.cards.find(c=>c.id===target.dataset.id) : board;
+        drag={obj,target,x:obj.x,y:obj.y,sx:e.clientX,sy:e.clientY};
+        (target||viewport).setPointerCapture(e.pointerId);
+    };
+    viewport.onpointermove=e=>{
+        if(!drag) return;
+        const {obj,x,y,sx,sy,target}=drag;
+        if(!drag.moved && Math.hypot(e.clientX-sx,e.clientY-sy)<4) return;
+        drag.moved=true;
+        obj.x=x+(e.clientX-sx)/(target?board.scale:1);
+        obj.y=y+(e.clientY-sy)/(target?board.scale:1);
+        if(target) {position(target,obj);edges();} else transform();
+    };
+    viewport.onlostpointercapture=()=>{
+        if(drag?.moved) save();
+        drag=null;
+    };
+
+    function position(node,c) {node.style.left=c.x+'px';node.style.top=c.y+'px';}
+    const lines=svg('svg',{class:'cb-lines',width:1,height:1,'aria-hidden':true});
+    function edges() {
+        lines.replaceChildren();
+        const line=(a,b,style)=>{
+            const dx=b.x-a.x;
+            const x=a.x+(dx<0?0:272),y=a.y+75,u=b.x+(dx<0?272:0),v=b.y+75;
+            const curve='M'+x+' '+y+' C'+(x+(u-x)/2)+' '+y+' '+(u-(u-x)/2)+' '+v+' '+u+' '+v;
+            lines.append(svg('path',{d:curve,class:style,fill:'none'}));
+        };
+        if(!board.collection) for(const i of [0,1,3,4]) line(board.cards[i],board.cards[i+1],board.step<=i%3+1?'future':i<3?'gold':'jade');
+        for(const [a,b] of board.links) if(!board.collection || !examples.some(e=>e.id===a||e.id===b)) line(board.cards.find(c=>c.id===a),board.cards.find(c=>c.id===b),'annotation');
+    }
+    function choose(c) {
+        if(linkStart) {connect(board,linkStart,c.id);linkStart=null;}
+        board.focus=c.id;
+        const i=board.cards.indexOf(c);
+        if(i<6) board.collection=false;
+        if(i<6) board.step=Math.max(board.step,i%3+1);
+        changeMode('inspect');
+        [...plane.querySelectorAll('button')].find(n=>n.dataset.id===c.id).focus({preventScroll:true});
+    }
+    function draw() {
+        plane.replaceChildren(lines);
+        edges();
+        if(!board.collection) for(const [i,t] of ['The golden mask','The diary'].entries()) {
+            const heading=el('div',null,'cb-track '+(i?'jade':'gold'));
+            heading.style.top=(i*230)+'px';
+            heading.append(emblem(i),el('strong',t),el('span',i?'Harry Potter  /  Book 2':'Lord of the Mysteries  /  Volume 2'));
+            plane.append(heading);
+        }
+        for(const [i,c] of board.cards.entries()) {
+            if(i<6 && board.collection) continue;
+            const b=button('',()=>choose(c),'cb-card '+(i<3?'gold':i<6?'jade':'own'));
+            b.dataset.id=c.id;
+            const r=c.rows[0], future=i<6 && i%3>=board.step;
+            b.classList.toggle('cb-future',future);
+            b.setAttribute('aria-pressed',String(c.id===board.focus));
+            b.append(el('small',future?'Later in this account':r ? (r.locator || r.prefix)+'   ·   '+labels[r.label]:'Reading unavailable'),
+                el('strong',future?'Advance to '+steps[i%3]:c.title),
+                el('span',future?'':r?.words || 'Check your local readings.'),
+                el('small',future?'':r ? r.pass+'   /   '+r.field+(c.rows.length>1?'   +'+(c.rows.length-1):''):'','cb-detail'));
+            if(c.note) b.append(el('i','✎'));
+            position(b,c);plane.append(b);
+        }
+        for(const [i,b] of [...stepsBar.children].entries()) b.setAttribute('aria-pressed',String(i+1===board.step));
+        transform();
+    }
+    function inspect() {
+        const compare=mode==='readings' && fromLife && played;
+        subject.textContent=mode==='play'?'Readings in OOPS':compare?'Compare a life':'The mask & the diary';
+        subject.hidden=!!board.collection && mode!=='play';
+        title.hidden=!subject.hidden;
+        stepsBar.style.visibility=board.collection && mode!=='trial'?'hidden':'';
+        board.mode=mode;
+        for(const b of modes.children) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+        panel.replaceChildren();panel.scrollTop=0;
+        scene.classList.toggle('cb-show-trace',mode==='play' || !!compare);
+        if(compare) trace.replaceChildren(el('small','Personal comparison · '+played.playStatus),
+            el('h2',played.title),el('p',played.outcome||played.playGap||played.setup),
+            el('p','Collect a reading to keep this comparison on your board.'),
+            button('Reopen gameplay evidence',()=>openLife(played.id)));
+        traceSeq++;
+        if(mode==='play') return play();
+        if(mode==='readings') return library();
+        if(mode==='trial') return trial();
+        const c=focus();
+        if(!board.collection && board.cards.indexOf(c)<6 && board.cards.indexOf(c)%3>=board.step) {
+            panel.append(el('p','This event comes later.'),button('Show this event',()=>choose(c)));
+            return;
+        }
+        if(!c.rows.length && !reviews.size && refreshId) {
+            panel.append(button('Load sample readings',showStudy));return;
+        }
+        const cardTitle=field('input','Card title',c.title,v=>{c.title=v;draw();save();});
+        cardTitle.maxLength=80;
+        panel.append(el('small',c.rows[0]?.key || 'Source'),cardTitle);
+        if(c.life) panel.append(button('My comparison · '+c.life,()=>openLife(c.life)));
+        for(const r of c.rows) showSource(r);
+        if(!c.rows.length) panel.append(el('p','No retained evidence found. Refresh readings or look up another record.'));
+        const note=field('textarea','Private note',c.note,v=>{c.note=v;save();draw();});
+        note.placeholder='Add a private note…';note.maxLength=2000;
+        const actions=el('div',null,'cb-actions');
+        actions.append(button(linkStart?'Cancel link':'Link cards',()=>{linkStart=linkStart?null:c.id;inspect();}),
+            button('Try a loan',()=>{board.trial.source=c.id;changeMode('trial');},'cb-accent'));
+        panel.append(note,actions,button('Check in OOPS →',()=>changeMode('play')));
+        if(linkStart) panel.append(el('p','Select another card to add or remove a personal link. Dashed lines are your annotations.'));
+        for(const pair of board.links.filter(p=>p.includes(c.id))) {
+            const other=board.cards.find(item=>item.id===pair.find(id=>id!==c.id));
+            panel.append(button('↗ '+other.title,()=>{center(other);choose(other);}));
+        }
+        if(!examples.some(e=>e.id===c.id)) panel.append(button('Remove card',()=>{
+            if(!confirm('Remove this card and its personal links?')) return;
+            board.cards=board.cards.filter(t=>t!==c);
+            board.links=board.links.filter(p=>!p.includes(c.id));
+            if(board.trial.source===c.id) board.trial.source='refusal';
+            if(board.cards.length===6) board.collection=false;
+            board.focus=board.collection ? board.cards.at(-1).id : 'refusal';fit();redraw();
+        }));
+        panel.append(el('p','Drag to arrange · Scroll to zoom · Shift + arrows move a focused card.','cb-help'));
+    }
+    function showSource(r) {
+        const block=el('div',null,'cb-source');
+        block.append(el('small',describe(r)),el('p',r.words));
+        const details=el('details');
+        details.append(el('summary','Source · '+r.pass+' / '+r.lane),el('code',r.file+' · line '+r.line),
+            el('code',r.subject),el('code','SHA-256 '+r.revision));
+        if(r.subject && (r.pass==='scenes'||r.pass==='people')) {
+            const a=el('a',r.pass==='scenes'?'Open full scene ↗':'Open person ↗');
+            a.href='#world/'+encodeURIComponent(r.world)+'/'+(r.pass==='scenes'?'reader-scenes':'things')+'/'+encodeURIComponent(r.subject);
+            details.append(a);
+        }
+        for(const [key,label] of [['locator','Same passage'],['subject','Same subject']]) {
+            if(!r[key]) continue;
+            details.append(button(label,()=>{
+                book=r.key;pass='';query='';related={[key]:r[key]};fromLife=null;changeMode('readings');
+            }));
+        }
+        details.append(button('Flag for reader',()=>feedback({...r,life:focus().life},details)));
+        block.append(details);
+        const check=reviews.get(identity(r));
+        if(check && check.state!=='Current') {
+            block.append(el('small',check.state+' · Saved evidence kept','cb-error'));
+            if(check.next) block.append(el('p',check.next.words),button('Add revision alongside',()=>collect(check.next)));
+        }
+        panel.append(block);
+    }
+    function feedback(r,container) {
+        if(container.querySelector('form')) return;
+        const form=el('form'),who=field('input','Reviewer','',()=>{}),text=field('textarea','Reader feedback','',()=>{});
+        who.placeholder='Your name';who.required=true;who.maxLength=60;
+        text.placeholder='What needs checking here?';text.required=true;text.maxLength=1600;
+        const kind=select('Feedback kind',[['question','Question'],['correction','Correction'],['missing','Missing observation'],['reread','Propose a reread']],'question',()=>{});
+        const submit=el('button','Save to local inbox'),reply=el('p');
+        reply.setAttribute('role','status');
+        const anchor=r.file?r.file+' #'+r.line+' ['+r.revision+'] ':'Search '+JSON.stringify(r.query.slice(0,150))+' · ';
+        const packet=()=>({key:r.key,pass:r.pass||null,prefix:r.prefix||null,item:(r.subject || r.field).slice(0,200),
+            locator:r.locator?.length<=80?r.locator:null,body:(r.life?'Play comparison '+r.life+' · ':'')+anchor+text.value.trim(),kind:kind.value,author:{type:'human',name:who.value.trim()}});
+        form.append(el('small',[r.life,r.key,r.prefix,r.pass||'All passes','No API call'].filter(Boolean).join(' · ')),kind,who,text,submit,reply);
+        form.onsubmit=async e=>{
+            e.preventDefault();
+            if(!text.value.trim()||!who.value.trim()) return;
+            submit.disabled=true;
+            const item=packet();
+            try {
+                const resp=await fetch('/reader-feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+                if(!resp.ok) throw Error();
+                const {id}=await resp.json();
+                reply.textContent='Saved · '+id;
+            } catch {
+                reply.replaceChildren('Inbox unavailable. Your note is still here. ',button('Export feedback',()=>download('reader-feedback.json',item)));
+            } finally {submit.disabled=false;}
+        };
+        container.append(form);
+    }
+    function collect(r,life) {
+        const found=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
+        if(found) {
+            if(life && found.life!==life && (!found.life || confirm('Replace your existing play comparison?')))found.life=life;
+            center(found);choose(found);return;
+        }
+        const n=board.cards.length-6;
+        const c={id:crypto.randomUUID(),life,title:itemName(r),rows:[r],note:'',x:32+(n%3)*302,y:528+Math.floor(n/3)*184};
+        board.cards.push(c);
+        board.collection=true;
+        choose(c);fit();
+    }
+    async function refresh(force=false) {
+        const seq=++refreshId;
+        const requested=new Map();
+        const checked=board.collection || (mode==='play' && showAll) ? board.cards.slice(6) : board.cards;
+        for(const {key,prefix} of [...(checked===board.cards ? examples : []),...checked.flatMap(c=>c.rows)]) {
+            if(!requested.has(key)) requested.set(key,new Set());
+            requested.get(key).add(prefix);
+        }
+        if(!requested.size){if(!status.classList.contains('cb-error'))message('Local workspace');return;}
+        const records=[];
+        let failed=false;
+        message('Checking readings…');
+        await Promise.all([...requested].map(async ([key,prefixes])=>{
+            const params=new URLSearchParams({book:key});
+            for(const p of prefixes) params.append('shard',p);
+            if(force) params.append('refresh','1');
+            try {const data=await read(params);records.push(...data.rows);}
+            catch {failed=true;}
+        }));
+        if(seq!==refreshId||!host.isConnected)return;
+        let changed=false;
+        for(const [i,e] of examples.entries()) {
+            const c=board.cards[i];
+            if(!checked.includes(c)) continue;
+            if(!c.rows.length) {
+                c.rows=exampleRows(e,records);
+                if(c.rows.length) changed=true;
+            }
+        }
+        reviews=new Map(checked.flatMap(c=>c.rows).map(r=>[identity(r),review(r,records)]));
+        draw();
+        if(mode==='inspect' && !panel.contains(document.activeElement)) inspect();
+        if(changed) save();
+        const n=[...reviews.values()].filter(r=>r.state!=='Current').length;
+        const missing=checked.filter(c=>!c.rows.length).length;
+        if(status.classList.contains('cb-error'))return;
+        if(failed || missing || n) message(failed?'Offline · saved cards kept':n+' to review · '+missing+' unavailable',true);
+        else message(reviews.size+' sources checked');
+    }
+    function coverage(data,key,filter,term) {
+        const details=el('details'),counts=el('p','Checking local records…');
+        details.append(el('summary','What has been read?'),counts,
+            el('p',data.observations+' searchable observations across supported passes for '+key+'. This view skips partial files. Search covers selected fields and includes trial readings.'));
+        const output=el('a','Inspect indexed batch outputs ↗');
+        output.href='#library/outputs/'+encodeURIComponent(key);
+        details.append(output,button('Ask about missing evidence',()=>{
+            feedback({key,pass:filter,query:term,field:'Canvas search',life:fromLife},details);
+        }));
+        details.ontoggle=async()=>{
+            if(!details.open)return;
+            try {
+                const {planned,receipt,summary}=await read({book:key,batch:1});
+                counts.textContent='Local plans for '+key+' · '+planned+' without receipt or summary · '+
+                    receipt+' receipt only · '+summary+' with summary. Provider status unknown.';
+            } catch {counts.textContent='Could not check local batch plans.';}
+        };
+        if(!data.total) details.open=true;
+        return details;
+    }
+    function library() {
+        const box=field('input','Search batch readings',query,v=>{query=v;});
+        box.placeholder='Name, outcome, chapter…';
+        const kind=select('Pass',[['','All passes'],...['people','scenes','rules','story','texture'].map(t=>[t,t])],pass,v=>{pass=v;search();});
+        const key=select('Book',[[book,book]],book,v=>{book=v;related=null;inspect();});
+        const form=el('form',null,'cb-search'),results=el('div');
+        form.append(key,kind,box,el('button','Find'));
+        form.onsubmit=e=>{e.preventDefault();search(0,true);};
+        panel.append(el('h2','Batch readings'));
+        if(fromLife) panel.append(button('Comparing · '+fromLife,()=>openLife(fromLife)),
+            button('End play comparison',()=>{fromLife=null;inspect();}));
+        if(related) panel.append(button('Clear filter · '+Object.values(related)[0],()=>{related=null;inspect();}));
+        panel.append(form,results);
+        async function search(start=0,refresh=false) {
+            const seq=++searchId;
+            results.replaceChildren(el('p','Checking local readings…'));
+            try {
+                if(!books.length) books=(await read({})).books;
+                if(seq!==searchId || !results.isConnected) return;
+                key.replaceChildren(...books.map(b=>new Option(b.key+' · '+b.world,b.key)));
+                key.value=book;
+                const data=await read({book,pass,q:query,start,...related,...(refresh?{refresh:1}:{})});
+                if(seq!==searchId||!results.isConnected)return;
+                results.replaceChildren(el('p',data.total+' matches · '+data.files+' files'+(data.skipped?' · '+data.skipped+' skipped':''),'cb-help'));
+                results.append(coverage(data,book,pass,[query,...Object.values(related||{})].join(' ').trim()));
+                const nav=el('div',null,'cb-actions');
+                if(start) nav.append(button('Previous',()=>search(start-30)));
+                if(start+30<data.total) nav.append(button('Next 30',()=>search(start+30)));
+                results.append(nav);
+                for(const r of data.rows) {
+                    const item=el('div',null,'cb-source');
+                    const found=board.cards.some(c=>c.rows.some(x=>identity(x)===identity(r)));
+                    item.append(el('small',describe(r)),el('strong',itemName(r)),el('p',r.words),el('code',r.file+' #'+r.line),
+                        button(found?'Locate on Canvas':'Collect',()=>collect(r,fromLife)));
+                    results.append(item);
+                }
+                if(!data.total) results.append(el('p','Try another term or pass. A missing result does not establish what the book says.'));
+                panel.scrollTop=0;
+            } catch {results.textContent='Could not load readings. Select Find to retry.';}
+        }
+        search();
+    }
+    async function loadSource(source,dest) {
+        const box=el('section','Checking the saved reading…','cb-source');
+        dest.prepend(box);
+        try {
+            const {rows}=await read({book:source.book,shard:source.prefix,refresh:1});
+            if(!box.isConnected) return;
+            const matches=rows.filter(r=>sourcesMatch(r,source));
+            box.replaceChildren(el('small',source.book+' · '+source.prefix+' / '+source.pass));
+            if(!matches.length) box.append(el('p','No matching observations for this file version. Check the original output before using a newer reading.'));
+            for(const row of matches.sort((a,b)=>Number(b.field==='Result')-Number(a.field==='Result'))) {
+                box.append(el('small',describe(row)),el('p',row.words),
+                    button('Collect '+row.field.toLowerCase(),()=>collect(row)));
+                const flag=el('details');
+                flag.append(el('summary','Review with reader'));
+                flag.ontoggle=()=>{if(flag.open)feedback(row,flag);};
+                box.append(flag);
+            }
+        } catch {box.textContent='Source unavailable. Saved proposals and receipts are unchanged.';}
+    }
+    function openLife(id) {
+        routeId=id;
+        mode='play';
+        history.replaceState(null,'','#canvas?life='+encodeURIComponent(id));
+        inspect();
+    }
+    async function lives(seq) {
+        trace.replaceChildren(el('p','Reading gameplay evidence…'));
+        panel.append(button('All reading handoffs',()=>{
+            showAll=true;proofId=null;routeId=null;
+            history.replaceState(null,'','#canvas?play=1');inspect();
+        }));
+        try {
+            const res=await fetch('/native-play-evidence',{cache:'no-store'});
+            if(!res.ok) throw Error();
+            const {entries}=await res.json();
+            if(!books.length) books=(await read({})).books;
+            if(seq!==traceSeq || !host.isConnected)return;
+            const world=e=>/^#world\/([^/]+)\//.exec(e.relatedHref)?.[1];
+            const preferred=focus().rows[0]?.world;
+            entries.sort((a,b)=>Number(world(b)===preferred)-Number(world(a)===preferred));
+            const current=routeId==='all'?entries[0]:entries.find(e=>e.id===routeId);
+            for(const e of entries) {
+                const item=button(e.title,()=>openLife(e.id),'cb-entry');
+                item.append(el('small',e.playStatus));
+                item.setAttribute('aria-pressed',String(e===current));
+                panel.append(item);
+            }
+            if(!current) {trace.textContent='No matching life. Select another route.';return;}
+            const e=current;
+            const evidence=el('a','Inspect playtest receipts ↗');
+            evidence.href='#workbench/play-evidence/'+e.id;
+            trace.replaceChildren(el('small',e.pov),el('h2',e.title),el('strong',e.playStatus),evidence);
+            if(e.playGap)trace.append(el('p',e.playGap));
+            if(e.outcome) trace.append(el('p',e.outcome));
+            const where=el('details');
+            where.append(el('summary','Where to play'),el('p',e.where),el('p',e.setup));
+            const own=books.filter(b=>b.world===world(e));
+            const options=[...own,...books.filter(b=>b.world!==world(e))];
+            const edition=select('Compare with book',options.map(b=>[b.key,b.key+' · '+b.world]),options[0]?.key,()=>{});
+            const term=field('input','What should the reading explain?','',()=>{});
+            term.placeholder='Decision, person or effect…';
+            const form=el('form',null,'cb-search');
+            form.append(edition,term,el('button','Compare with readings'));
+            form.onsubmit=ev=>{
+                ev.preventDefault();book=edition.value;query=term.value;pass='';related=null;fromLife=e.id;played=e;
+                changeMode('readings');
+            };
+            trace.append(where,el('h3','Compare with a book'),
+                el('p',(own.length?'Same-world books appear first. ':'Choose a book for comparison. ')+
+                    'A comparison is your own annotation. It does not establish a source for the game.'),form);
+        } catch {
+            if(seq===traceSeq)trace.replaceChildren(el('p','Gameplay evidence unavailable.'),button('Retry',inspect));
+        }
+    }
+    async function play() {
+        const seq=traceSeq;
+        const card=focus();
+        trace.replaceChildren(el('p','Checking local handoffs and playtests…'));
+        panel.append(el('h2','In OOPS'));
+        if(routeId)return lives(seq);
+        panel.append(button('Start from a life in OOPS',()=>openLife('all')));
+        const switcher=button(showAll?'Check selected card':'All reading handoffs',()=>{
+            showAll=!showAll;proofId=null;inspect();
+        });
+        panel.append(switcher);
+        let entries,checks;
+        try {
+            const get=async path=>{
+                const res=await fetch('/reading-handoffs'+path,{cache:'no-store'});
+                if(!res.ok) throw Error();
+                return res.json();
+            };
+            const [queue,build]=await Promise.all([get(''),get('/build-check').catch(()=>({entries:[]}))]);
+            if(seq!==traceSeq || !host.isConnected) return;
+            entries=queue.entries.filter(e=>e.schema==='atlas-reading-handoff/1');
+            checks=build.entries;
+            if(queue.unreadable) panel.append(el('p',queue.unreadable+' unreadable handoffs.'));
+        } catch {
+            trace.replaceChildren(el('p','Handoff index unavailable. No conclusion about playability.'),button('Retry',inspect));return;
+        }
+        const matches=entries.filter(e=>card.rows.some(r=>sourcesMatch(r,e.source)));
+        const shown=(showAll ? entries : matches).sort((a,b)=>(b.implementationReports?.length||0)-(a.implementationReports?.length||0));
+        const queueLink=el('a','Workbench · reports and playtests ↗');
+        queueLink.href='#workbench/handoffs';
+        panel.append(queueLink);
+        const total=shown.length, implemented=shown.filter(e=>e.implementationReports?.length).length;
+        const tested=shown.filter(e=>e.implementationReports?.some(r=>r.playtests?.length)).length;
+        panel.append(el('p',total+' proposals · '+implemented+' with reports · '+tested+' with playtests','cb-help'));
+        for(const e of shown) {
+            const b=button(e.record.label,()=>{proofId=e.id;inspect();},'cb-entry');
+            b.append(el('small',playState(e,checks.find(c=>c.id===e.id))));
+            b.setAttribute('aria-pressed',String(e.id===(proofId||shown[0].id)));
+            panel.append(b);
+        }
+        trace.replaceChildren();
+        const selected=proofId ? shown.find(e=>e.id===proofId) : shown[0];
+        if(selected) {
+            const {record,source,proposal,implementationReports=[]}=selected;
+            const status=playState(selected,checks.find(c=>c.id===selected.id));
+            trace.append(el('small','Reading → adaptation → play'),el('h2',record.label),el('strong',status));
+            const grid=el('div',null,'cb-proof-grid');
+            const left=el('section'),right=el('section');
+            grid.append(left,right);
+            trace.append(grid);
+            const output=el('a','Open batch output ↗');
+            output.href='#library/outputs/'+[source.book,source.prefix,source.pass,source.kind].map(encodeURIComponent).join('/')+'?offset='+source.offset;
+            left.append(output);
+            const proposalDetails=el('details');
+            proposalDetails.open=!implementationReports.length;
+            proposalDetails.append(el('summary','Original proposal & playable check'),el('p',proposal.change),el('p',proposal.check));
+            right.append(proposalDetails);
+            for(const report of implementationReports) {
+                right.append(el('h3',report.consumer.name),el('p',report.playerRoute),el('code',report.consumer.path));
+                for(const proof of report.playtests||[]) {
+                    right.append(el('small','Tested build · '+proof.testedBundleSha256.slice(0,12)),el('p',proof.entry.route));
+                }
+            }
+            const work=el('a','Check files and playtest in Workbench ↗');
+            work.href='#workbench/handoffs/'+selected.id;
+            right.append(work);
+            loadSource(source,left);
+        } else {
+            trace.append(el('h2',showAll?'Reading handoffs':card.title),
+                el('p',proofId?'That handoff is unavailable.':showAll?'No reading handoffs saved here.':
+                'No handoff for this exact source line and revision. The mechanic may exist elsewhere in OOPS.'));
+            const evidence=el('a','Browse native play evidence ↗');
+            evidence.href='#workbench/play-evidence';
+            trace.append(evidence,button('Browse batch readings',()=>changeMode('readings')));
+        }
+        if(!showAll) for (const r of card.rows) {
+            const box=el('section',null,'cb-source');
+            box.append(el('small',describe(r)),el('p',r.words));
+            const propose=button('Propose gameplay',async()=>{
+                propose.disabled=true;
+                try {
+                    const page=await matchRecord(r,async(path,offset)=>{
+                        const res=await fetch('/reading-output-records/'+path+'?offset='+offset);
+                        if(!res.ok) throw Error();
+                        return res.json();
+                    });
+                    if(!page) {
+                        box.append(el('p','No matching public record in this Atlas edition. Flag the evidence for review, or inspect the batch output.'));
+                        feedback(r,box);
+                    } else {
+                        const form=handoffForm(page);
+                        form.open=true;
+                        box.append(form);
+                    }
+                    propose.remove();
+                } catch {propose.disabled=false;message('Record check failed. Try again.',true);}
+            });
+            const output=el('a','Inspect indexed output ↗');
+            output.href='#library/outputs/'+outputPath(r);
+            box.append(propose,output);
+            trace.append(box);
+        }
+    }
+    function trial() {
+        const t=board.trial;
+        const source=board.cards.find(c=>c.id===t.source);
+        const title=field('input','Trial name',t.title,v=>{t.title=v;save();});
+        title.maxLength=80;
+        panel.append(el('small','Invented · private experiment'),title,button('From   '+source.title,()=>{center(source);choose(source);},'cb-basis'));
+        const observer=select('Observer',['Author','Borrower','Witness'].map(x=>[x,x]),t.observer,v=>{t.observer=v;redraw();});
+        const present=el('input');present.type='checkbox';present.checked=t.available;
+        present.onchange=()=>{t.available=present.checked;redraw();};
+        const label=el('label');label.append(present,' Witness available');
+        const timing=el('input');timing.type='range';timing.min=0;timing.max=1;timing.value=t.early?0:1;
+        timing.setAttribute('aria-label','Warning timing');
+        const controls=el('div',null,'cb-timing');
+        controls.append(button('Before',()=>{t.early=true;redraw();}),timing,button('After',()=>{t.early=false;redraw();}));
+        const result=el('div',null,'cb-result');result.setAttribute('aria-live','polite');
+        function project() {
+            const state=loan(t,board.step);
+            const other=loan({...t,early:!t.early},board.step);
+            result.replaceChildren();
+            for(const [i,v] of state.history.entries()) {
+                const row=el('div',null,'cb-beat');
+                if(i<board.step) row.classList.add('reached');
+                row.append(el('small','0'+(i+1)),el('strong',i<board.step?v:'Pending'));
+                result.append(row);
+            }
+            result.append(el('h3',state.result),el('p',state.reason),el('strong',state.next));
+            if(t.observer==='Author') result.append(el('p',(t.early?'After':'Before')+' instead · '+other.next,'cb-help'));
+            timing.setAttribute('aria-valuetext',t.early?'Before opening':'After opening');
+        }
+        timing.oninput=()=>{t.early=timing.value==='0';project();save();};
+        panel.append(observer,label,el('small','When does the warning arrive?'),controls,result);
+        project();
+    }
+    draw();inspect();
+    if(params.has('book')) {
+        const source={book:params.get('book'),prefix:params.get('prefix'),pass:params.get('pass'),kind:params.get('kind'),
+            contentHash:params.get('hash'),fileLines:[[Number(params.get('line')),Number(params.get('line'))]]};
+        loadSource(source,panel);
+    }
+    if(!expected || params.has('collection')) {
+        const resize=new ResizeObserver(()=>{
+            if(viewport.clientHeight<160)return;
+            resize.disconnect();fit();
+        });
+        resize.observe(viewport);
+    }
+    refresh();
+}

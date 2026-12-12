@@ -317,6 +317,11 @@ export async function readingHandoffs({main,button,handoffId}) {
             if(!handoffId){sheet.append(queueEntry(entry));continue;}
             const {proposal,record,source} = entry;
             const fromIdea=source.kind==='idea-owner';
+            if(!fromIdea) {
+                const canvas=el('a','Compare the reading with play on Canvas');
+                canvas.href='/studio#canvas?proof='+entry.id;
+                section.append(canvas);
+            }
             const section = el('section');
             section.dataset.handoffId = entry.id;
             const reports = entry.implementationReports || [];
