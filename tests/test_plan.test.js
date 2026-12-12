@@ -10,7 +10,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
-import {planGate, idleVerdict} from '../scripts/push_gate.mjs';
+import {planGate, idleVerdict, runGateSteps} from '../scripts/push_gate.mjs';
 import {contentionScale, lastRunFile} from '../scripts/test_budget_reporter.mjs';
 
 test('concurrency follows the free cores, never below the floor, and the env dial wins', () => {
@@ -32,6 +32,21 @@ test('a push gate runs the reached tests, the full suite for wide paths or --ful
     for (const wide of ['package.json', 'build.js', 'src/main.js', 'src/save_files.js', 'scripts/headless/runner.mjs', 'tests/fixtures/a.mjs'])
         assert.equal(planGate([wide]).tests, 'full', wide);
     assert.equal(planGate(['docs/x.md'], {full: true}).tests, 'full');
+});
+
+test('a cheap gate failure stops the browser and suite, or continues in diagnostic mode', () => {
+    const seen = [];
+    const steps = [['style lint', 1], ['browser', 0], ['full suite', 0]].map(([name, code]) =>
+        [name, () => { seen.push(name); return code; }]);
+    const blocked = runGateSteps(steps);
+    assert.deepEqual(seen, ['style lint']);
+    assert.deepEqual(blocked.map(([name, code]) => [name, code]), [
+        ['style lint', 1], ['browser', null], ['full suite', null],
+    ]);
+    seen.length = 0;
+    const diagnostic = runGateSteps(steps, {diagnose: true});
+    assert.deepEqual(seen, ['style lint', 'browser', 'full suite']);
+    assert.deepEqual(diagnostic.map(([, code]) => code), [1, 0, 0]);
 });
 
 test('budget limits stretch with the files run at once, from none at four to double at sixteen', () => {

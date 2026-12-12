@@ -26,6 +26,10 @@ completion and push. The existing preflight card applies to task records
 and lane briefs. Capture verbose commands to a log and report their actual
 exit status and a bounded excerpt.
 
+For gate changes, inspect reach with `npm run test:changed -- --list` and
+check the push plan with `npm run gate:push -- --list`. Use `--diagnose`
+on the push gate when you need results from later checks after a failure.
+
 Gameplay completion requires rebuilt browser proof on a fresh test origin.
 Persistence changes also exercise save, reload, export and import. Record
 the candidate and receipts against the [AD43 floor](docs/RULES_INDEX.md#definition-of-done-the-floor-ad43).

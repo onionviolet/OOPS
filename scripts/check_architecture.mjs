@@ -32,10 +32,20 @@ export async function importGraph(root='src', {onImport}={}) {
 }
 // Raw import specifiers per entry file (static import, export from, dynamic
 // import of a literal, require). Also used by scripts/test_changed.mjs.
-export async function importSpecs(entries) {
+export async function importSpecs(entries, {includeGlobs=false}={}) {
  // Parse require() as well as ESM imports. Externalizing each dependency keeps
  // one output per source rather than traversing or executing the dependency.
- const {metafile}=await build({entryPoints:entries,outbase:'.',outdir:'.architecture-scan',bundle:true,treeShaking:false,format:'esm',write:false,metafile:true,logLevel:'silent',plugins:[{name:'import-edges',setup(b){b.onResolve({filter:/.*/},args=>args.kind==='entry-point'?undefined:{path:args.path,external:true});}}]});
+ const {metafile}=await build({entryPoints:entries,absWorkingDir:process.cwd(),outbase:'.',outdir:'.architecture-scan',bundle:true,treeShaking:false,format:'esm',write:false,metafile:true,logLevel:'silent',loader:includeGlobs?{'.md':'text'}:undefined,plugins:[{name:'import-edges',setup(b){b.onResolve({filter:/.*/},args=>args.kind==='entry-point'?undefined:{path:args.path,external:true});}}]});
+ if(includeGlobs) {
+  // esbuild bundles glob inputs itself. Retain the pattern for deleted paths and
+  // follow the existing matches even when another entry imports them too.
+  return new Map(Object.values(metafile.outputs).filter(o=>o.entryPoint).map(o=>{
+   const entry=o.entryPoint;
+   const specs=metafile.inputs[entry].imports.map(spec=>spec.path);
+   for(const input of Object.keys(o.inputs))if(input!==entry)specs.push('./'+path.posix.relative(path.posix.dirname(entry),input));
+   return [entry,specs];
+  }));
+ }
  return new Map(Object.values(metafile.outputs).filter(o=>o.entryPoint).map(o=>[o.entryPoint,o.imports.map(spec=>spec.path)]));
 }
 export function architectureEdges(graph) {

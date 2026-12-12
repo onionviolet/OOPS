@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {isDoc, reachGraph, selectTests, slowTier, smallSelection, stripComments} from '../scripts/test_changed.mjs';
 
 const pick = (changed, graph, texts = {}, tests = [...graph.keys()].filter(f => f.endsWith('.test.js'))) =>
@@ -50,6 +54,65 @@ test('on the real repo, a helper and a module select their known dependents', as
     assert.ok(!heat.why.has('tests/slot_run.test.js'));
     // loadNative('...from "./src/items.js"') is followed as an edge, not only as text.
     assert.ok(graph.get('tests/accessory_utility.test.js').some(f => f.startsWith('src/')));
+});
+
+test('Hogwarts coverage citations do not bridge runtime dependencies; ledger edits still select the cited cases', async () => {
+    const pack = 'src/spell_pack_hogwarts.js';
+    const cited = ['tests/hp_accidental_magic.test.js', 'tests/hp_unbreakable_vow.test.js', 'tests/hp_occlumency.test.js'];
+    const grammar = 'tests/spell_grammar.test.js';
+    const {graph, unparsed} = await reachGraph([grammar]);
+    assert.deepEqual(unparsed, []);
+    assert.ok(graph.has(pack), 'the grammar test consumes the real pack');
+    for (const file of cited) assert.ok(!graph.get(pack).includes(file), file);
+    assert.ok(graph.get(pack).includes('src/world_packs/hp_occlumency.js'), 'the case module stays a dependency');
+    const texts = {[pack]: readFileSync(pack, 'utf8')};
+    assert.ok(!pick([cited[0]], graph, texts, [grammar]).why.has(grammar), 'citation does not reappear through text search');
+    const withRead = {...texts, [pack]: texts[pack] + `\nreadFileSync('${cited[0]}');\n`};
+    assert.ok(pick([cited[0]], graph, withRead, [grammar]).why.has(grammar), 'a genuine read of the same path still counts');
+    for (const ledger of [pack, 'docs/coverage/hp_spells.jsonl']) {
+        const {why} = pick([ledger], graph, texts, [grammar, ...cited]);
+        for (const file of cited) assert.match(why.get(file)[0], /cited by the changed Hogwarts spell ledger/);
+    }
+});
+
+test('selection retains dynamic dependencies, fixture reads and a full fallback for parse failures', async () => {
+    const cwd = mkdtempSync(path.join(tmpdir(), 'yairpg-test-reach-'));
+    try {
+        for (const dir of ['tests', 'tests/fixtures', 'scripts', 'scripts/loaders']) mkdirSync(path.join(cwd, dir));
+        const files = {
+            'tests/dynamic.test.js': "import {load} from '../scripts/loader.mjs'; await load('case.mjs');",
+            'tests/fixture.test.js': "import {readFileSync} from 'node:fs'; JSON.parse(readFileSync(new URL('./fixtures/input.json', import.meta.url)));",
+            'tests/fixtures/input.json': '{broken fixture',
+            'scripts/loader.mjs': "export const load = name => import(`./loaders/${name}`);",
+            'scripts/loaders/case.mjs': "import '../../src/dependency.js';",
+            'scripts/loaders/README.md': 'Not an executable case.',
+        };
+        for (const [file, contents] of Object.entries(files)) writeFileSync(path.join(cwd, file), contents);
+        const tests = ['tests/dynamic.test.js', 'tests/fixture.test.js'];
+        const {graph, unparsed} = await reachGraph(tests, {cwd});
+        assert.deepEqual(unparsed, []);
+        for (const dependency of ['scripts/loaders/case.mjs', 'scripts/loaders/deleted.mjs', 'src/dependency.js']) {
+            assert.deepEqual([...pick([dependency], graph, files, tests).why.keys()], [tests[0]], dependency);
+        }
+        assert.deepEqual([...pick(['tests/fixtures/input.json'], graph, files, tests).why.keys()], [tests[1]]);
+        const selected = [...pick(['src/dependency.js', 'tests/fixtures/input.json'], graph, files, tests).why.keys()];
+        assert.deepEqual(selected.sort(), tests);
+        const env = {...process.env};
+        delete env.NODE_TEST_CONTEXT;
+        for (const group of [selected, tests]) {
+            const run = spawnSync(process.execPath, ['--test', ...group], {cwd, env, encoding: 'utf8'});
+            assert.equal(run.status, 1);
+            assert.match(run.stdout, /ERR_MODULE_NOT_FOUND/);
+            assert.match(run.stdout, /SyntaxError:.*JSON/);
+        }
+        writeFileSync(path.join(cwd, 'scripts/loaders/case.mjs'), 'export const broken =');
+        const broken = await reachGraph(tests, {cwd});
+        const fallback = selectTests({changed: ['src/dependency.js'], tests, ...broken, readText: f => files[f]});
+        assert.equal(fallback.mode, 'full');
+        assert.equal(fallback.why.size, tests.length);
+    } finally {
+        rmSync(cwd, {recursive: true, force: true});
+    }
 });
 
 test('only a selection of at most a tenth of the suite may use the second heavy slot', () => {

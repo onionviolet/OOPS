@@ -27,6 +27,11 @@ const CODE = /\.(m|c)?js$/;
 // A test that walks folders can see any game file; builds are followed through named paths.
 const TREE_READER = /\breaddir(Sync)?\b|\bglobSync\b|\bcpSync\b/;
 const FULL_SUITE_TRIGGERS = [/^package(-lock)?\.json$/, /^node_modules\//];
+const HOGWARTS_SPELL_PACK = 'src/spell_pack_hogwarts.js';
+const HOGWARTS_SPELL_LEDGER = 'docs/coverage/hp_spells.jsonl';
+const HOGWARTS_LEDGER_TESTS = new Set([
+    'tests/hp_accidental_magic.test.js', 'tests/hp_unbreakable_vow.test.js', 'tests/hp_occlumency.test.js',
+]);
 
 export function isDoc(file) {
     return file.startsWith('docs/') && !CODE.test(file) || /\.md$/i.test(file);
@@ -55,7 +60,7 @@ export async function reachGraph(tests, {cwd = root} = {}) {
     const graph = new Map(), unparsed = [];
     let frontier = tests.filter(f => existsSync(path.join(cwd, f)));
     const parse = async files => {
-        try { return await importSpecs(files); } catch {
+        try { return await importSpecs(files, {includeGlobs: true}); } catch {
             if (files.length === 1) { unparsed.push(files[0]); return new Map([[files[0], []]]); }
             const mid = Math.ceil(files.length / 2);
             return new Map([...await parse(files.slice(0, mid)), ...await parse(files.slice(mid))]);
@@ -96,10 +101,20 @@ export function stripComments(text) {
     return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 }
 
+function dependencyText(file, text) {
+    const source = stripComments(text);
+    if (file !== HOGWARTS_SPELL_PACK) return source;
+    // These values are copied into the coverage ledger for readers. A reference
+    // to the same file in an import or any other source expression still counts.
+    return source.replace(/^export const HP_SPELL_LEDGER_EXCEPTIONS = Object\.freeze\(\{[\s\S]*?^\}\);/m,
+        block => block.replace(/\btest:\s*(['"])(tests\/[\w-]+\.test\.js)\1/g,
+            (field, _quote, target) => HOGWARTS_LEDGER_TESTS.has(target) ? '' : field));
+}
+
 const PATH_LITERAL = /['"`]([^'"`\s$]*[\w-]+\.(?:m?js|cjs|json|css|md|html|ink|txt|jsonl))['"`]/g;
 function namedPaths(file) {
     let text = '';
-    try { text = stripComments(readFileSync(file, 'utf8')); } catch { return []; }
+    try { text = dependencyText(file, readFileSync(file, 'utf8')); } catch { return []; }
     const out = new Set();
     for (const [, lit] of text.matchAll(PATH_LITERAL)) {
         if (!lit.includes('/')) continue;
@@ -139,29 +154,42 @@ function mentions(text, name) {
 
 // Slow tier: a known dependency still selects a play-length test. Defer broad
 // folder-walker matches to the full suite unless --slow is requested.
-export function selectTests({changed, tests, graph, readText, slow = new Set()}) {
+export function selectTests({changed, tests, graph, readText, slow = new Set(), unparsed = []}) {
     const why = new Map(), add = (t, reason) => { if (!why.has(t)) why.set(t, []); why.get(t).push(reason); };
     const full = changed.filter(f => FULL_SUITE_TRIGGERS.some(re => re.test(f)));
-    if (full.length) return {mode: 'full', why: new Map(tests.map(t => [t, [`${full[0]} changes every test`]])), docsOnly: false};
+    const fullReason = full.length ? `${full[0]} changes every test`
+        : changed.length && unparsed.length ? `unparsed dependency: ${unparsed[0]}` : '';
+    if (fullReason) return {mode: 'full', why: new Map(tests.map(t => [t, [fullReason]])), docsOnly: false, fullReason};
     const docsOnly = changed.length > 0 && changed.every(isDoc);
     // Folder readers and game builds see the game tree, not tooling, tests or docs.
     const nonDoc = changed.filter(f => !isDoc(f) && !/^(scripts|tests|tools|docs|desktop-tauri|prototypes|\.claude)\//.test(f));
     const changedSet = new Set(changed), cache = new Map(), texts = new Map();
-    const text = f => { if (!texts.has(f)) texts.set(f, CODE.test(f) ? stripComments(readText(f) ?? '') : ''); return texts.get(f); };
+    const text = f => { if (!texts.has(f)) texts.set(f, CODE.test(f) ? dependencyText(f, readText(f) ?? '') : ''); return texts.get(f); };
     const namedBy = new Map();
     const named = f => {
         if (!namedBy.has(f)) namedBy.set(f, CODE.test(f) ? changed.filter(c => c !== f && namesFor(f, c).some(n => mentions(text(f), n))) : []);
         return namedBy.get(f);
     };
+    const globEdges = new Map([...graph].flatMap(([f, edges]) => {
+        const globs = edges.filter(edge => edge.includes('*'));
+        return globs.length ? [[f, changed.filter(c => globs.some(glob => path.posix.matchesGlob(c, glob)))]] : [];
+    }));
+    const ledgerChanged = changedSet.has(HOGWARTS_SPELL_PACK) || changedSet.has(HOGWARTS_SPELL_LEDGER);
     for (const t of tests) {
         const closure = closureOf(t, graph, cache);
         if (changedSet.has(t)) add(t, 'changed test file');
+        if (ledgerChanged && HOGWARTS_LEDGER_TESTS.has(t)) add(t, 'cited by the changed Hogwarts spell ledger');
         const done = new Set([t]);
         for (const c of changed) if (c !== t && closure.has(c)) { done.add(c); add(t, (graph.get(t) || []).includes(c) ? `imports or names ${c}` : `reaches ${c} through its imports`); }
         for (const f of closure) for (const c of named(f)) {
             if (done.has(c)) continue;
             done.add(c);
             add(t, `${f === t ? 'names' : `${f} names`} ${c}`);
+        }
+        for (const f of closure) for (const c of globEdges.get(f) || []) {
+            if (done.has(c)) continue;
+            done.add(c);
+            add(t, `${f} dynamically imports ${c}`);
         }
         if (nonDoc.length && !why.has(t)) {
             const reader = [...closure].find(f => f.startsWith('tests/') && TREE_READER.test(text(f)));
@@ -209,14 +237,14 @@ async function main(argv) {
     const {graph, unparsed} = await reachGraph(tests);
     const readText = f => { try { return readFileSync(path.join(root, f), 'utf8'); } catch { return null; } };
     const slow = opt.slow ? new Set() : slowTier(loadBudget(path.join(root, 'tests/duration_budget.json')));
-    const {mode, why, docsOnly, deferred = new Map()} = selectTests({changed, tests, graph, readText, slow});
+    const {mode, why, docsOnly, fullReason, deferred = new Map()} = selectTests({changed, tests, graph, readText, slow, unparsed});
     const selected = [...why.keys()].sort();
-    if (opt.json) { console.log(JSON.stringify({changed, mode, docsOnly, unparsed, selected: Object.fromEntries(selected.map(t => [t, why.get(t)])), deferred: Object.fromEntries(deferred)}, null, 1)); return 0; }
+    if (opt.json) { console.log(JSON.stringify({changed, mode, docsOnly, fullReason, unparsed, selected: Object.fromEntries(selected.map(t => [t, why.get(t)])), deferred: Object.fromEntries(deferred)}, null, 1)); return 0; }
     console.log(`test:changed: ${changed.length} changed file(s) since merge base with ${opt.base}${changed.length ? ':' : ''}`);
     for (const c of changed.slice(0, 30)) console.log(`  ${c}`);
     if (changed.length > 30) console.log(`  ... and ${changed.length - 30} more`);
-    if (unparsed.length) console.log(`test:changed: could not parse ${unparsed.join(', ')}; their imports are not followed`);
-    if (mode === 'full') console.log(`test:changed: ${why.get(tests[0])[0]}; running the full suite`);
+    if (unparsed.length) console.log(`test:changed: could not parse ${unparsed.join(', ')}`);
+    if (mode === 'full') console.log(`test:changed: ${fullReason}; running the full suite`);
     else {
         console.log(`test:changed: ${selected.length} of ${tests.length} test files selected${docsOnly ? ' (docs-only change: doc checks plus tests that name a changed doc)' : ''}`);
         for (const t of selected) console.log(`  ${t}: ${why.get(t).slice(0, 3).join('; ')}${why.get(t).length > 3 ? `; +${why.get(t).length - 3} more` : ''}`);
@@ -233,7 +261,7 @@ async function main(argv) {
     }
     // Slowest first, as many at once as the machine has free cores (scripts/test_plan.mjs).
     const run = files => [process.execPath, ...nodeTestArgs(files, {cwd: root})];
-    if (mode === 'full') return slotRun(run(tests)) || status;
+    if (mode === 'full') return slotRun([process.execPath, path.join(root, 'scripts/test_suite.mjs')]) || status;
     if (!selected.length) { console.log('test:changed: no test file reaches these changes'); return status; }
     return slotRun(run(selected), {small: smallSelection(selected.length, tests.length)}) || status;
 }
