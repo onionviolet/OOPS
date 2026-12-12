@@ -1,3 +1,4 @@
+import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
 import {renderCharmLoan} from './ui/lotm_charm_loan.js';
@@ -111,6 +112,7 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  waitBox.append(button('Stop waiting','wait.stop',()=>{stopWait();signature='';render();},false));
  const row=(...kids)=>{const r=node('div');r.dataset.panelRow='';r.append(...kids);return r;};
  // Navigation only: focus the existing command row, including its disabled reason.
+ const playerAtlas=mountPlayerAtlas({meters,run,move,act,cancel,tidyReasons});
  const tabBlocks={actions,walks,path,work,bench,notebook};
  // A control on another workroom tab is brought into view first; focusing a tab-hidden row did nothing.
  const showTabOf=b=>{const off=b.closest('[data-tab-off]');const key=off&&Object.keys(tabBlocks).find(k=>tabBlocks[k]===off);const tab=key&&WORKROOM_TABS.find(t=>t.blocks.includes(key));if(tab)tabsUi.select(tab.id);};
@@ -271,6 +273,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const taskFocus=panel.contains(focused)?['lotmTaskLink','lotmTaskWaitLink','lotmTaskWorkLink','lotmJob'].map(key=>[key,focused?.dataset?.[key]]).find(([,id])=>id):null;
   waitButtons.clear();
   path.replaceChildren();work.replaceChildren();bench.replaceChildren();actions.replaceChildren();walks.replaceChildren();notebook.replaceChildren();
+  playerAtlas(v,notebook);
   if(!v.enrolled){
    for(const b of bars.values())b.node.remove();bars.clear();
    bench.hidden=true;
@@ -697,7 +700,9 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   if(v.records.length){
    notebook.append(node('h3','What you know'));
    const recent=v.records.slice(-6).reverse();for(const r of recent)notebook.append(node('p',r.text));
-   if(v.records.length>6){const earlier=node('details');earlier.append(node('summary',`Earlier notes (${v.records.length-6})`));for(const r of v.records.slice(0,-6))earlier.append(node('p',r.text));notebook.append(earlier);}
+   if(v.records.length>6){const earlier=node('details');earlier.append(node('summary',`Earlier notes (${v.records.length-6})`));earlier.ontoggle=()=>{
+    if(earlier.open&&earlier.children.length===1)for(const r of v.records.slice(0,-6))earlier.append(node('p',r.text));
+   };notebook.append(earlier);}
   }
   if(v.skills?.length&&currentObserver().sees({capability:'lotm.own-power-notes'})){
    const sk=node('section');sk.dataset.lotmSkills='';sk.append(node('h3','Skills you have used'));

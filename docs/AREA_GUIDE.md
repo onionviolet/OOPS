@@ -362,6 +362,8 @@ By default a new slice declares data through the seam named here and does not ad
 
 ## Travel and journeys
 
+- In Tingen, `book_world_lotm_cast_host.js` derives the player's addresses from `knownAddresses` in `lotm_player_atlas.js`. The host uses the same set at offer and admission. `ui/lotm_player_atlas.js` renders the current life’s notes and native commands. The separate author desk in `prototypes/world-atlas/` stores private variants in browser storage and never supplies movement or character knowledge.
+
 - A bundled structured continuation can declare a namespaced local destination and reach it through `relocate`. The exact extension pin adds the place to the save's location binding, which `structured_pack_state.js` verifies against installed content. A later bundled continuation can use that place through a pinned `dependsOn`. `gu_stargate.js` shares one paired route between carried firefly Gu and natural light, with natural light projected from the existing played clock and rain calendar at each endpoint. The paid crossing debits inventory and relocates in one native transaction. The footpath uses the same location owner.
 
 - Use this: `travel_legs.js` defines a route as ordered legs (means, minutes, fare, hazards); pure, holds no state. `cast_journeys.js` turns pack journey rows into simulation commands for cast-pack worlds (owns no clock, location or slice). `read_models/travel_legs_bridge.js` maps a route quote to the map seat's `legs` shape.

@@ -214,7 +214,8 @@ export function restReading(save, clock = save?.expansion?.clock) {
     const r = save?.harm?.rest, rules = harmRules(save), world = save?.expansion?.actors?.player?.worldId;
     if (!r || r.world !== world || !bodyData(harmBody(rules)).rest) return null;
     const debt = settleRest({body:harmBody(rules),debt:r.debt,awake:Math.max(0,(Number.isFinite(clock) ? clock : r.at)-r.at)});
-    return readNeed({body:harmBody(rules),kind:'rest',since:debt});
+    const body = harmBody(rules);
+    return {...readNeed({body,kind:'rest',since:debt}), sleepMinutes:Math.ceil(debt / (bodyData(body).rest.refill ?? 1))};
 }
 export function settleRestHarm(value, {body='human',world,clock,awake=0,asleep=0}) {
     validateHarm(value);

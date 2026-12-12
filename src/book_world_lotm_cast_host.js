@@ -1,3 +1,7 @@
+import {knownAddresses,FLAT_SLEEP,FLAT_WAKE} from './lotm_player_atlas.js';
+import {LOTM_FLAT_PLACE} from './lotm_home_world.js';
+import {LOTM_SLEEP_MINUTES} from './book_world_lotm_ids.js';
+import {beSpiritRestEffects} from './book_world_lotm_be_seer.js';
 import {TENT_READING,TENT_DECLINE,directGroceriesData,directGroceriesDone,tentSequenceData,tentReadingBeatReady} from './lotm_tent_refusal.js';
 import {defineBodyCare,quoteBodyCare} from './cast_body_adapter.js';
 import {settleLotmEvents,lotmRestrictions,LOTM_EVENTS_SETTLED,lotmDay} from './book_world_lotm_events.js';
@@ -71,7 +75,8 @@ export let castSchedule=[],castPeople=[],castTalkCommands=[],castPlaces=[],castM
 export let castBodyCommands=[];
 export function castBodyOffers(state,preview,options={}){
  if(!lotmBe(state)||!castAvailable)return [];
- return quoteBodyCare(state,castBodyCommands,preview,options);
+ const here=state.simulation.people.player.location;
+ return quoteBodyCare(state,castBodyCommands.filter(d=>!d.location||d.location===here),preview,options);
 }
 export let castJourneyCommands=[];
 // Bind the existing native relocation capability to this world's authored routes.
@@ -235,8 +240,16 @@ function deriveCast(pack){
  requires:{all:[eq('lotm.profile.beside'),awakeForConversation]},effects:[{type:'knowledge',actor:'player',key:`book.lotm.cast.met.${p.id}`,
  stage:'seen',value:`You spoke with ${p.name} when you were together.`,
  basis:{kind:'observation',attributedTo:'player',situationId:LOTM_CAST_SITUATION}}]}));
- castBodyCommands=defineBodyCare(pack.bodyCare,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')});
+ // Repeatable care at the lead's established bed. The duration is the
+ // existing Tingen gameplay dial. Sleep eases exhaustion, never the Seer pool.
+ const flat=pack.leadLife?.knownPlaces?.includes(LOTM_FLAT_PLACE)&&placesById.has(LOTM_FLAT_PLACE);
+ const care=flat?{acts:[...(pack.bodyCare?.acts||[]),
+  {id:FLAT_SLEEP,kind:'sleep',place:LOTM_FLAT_PLACE,label:'Sleep in the iron bed',minutes:LOTM_SLEEP_MINUTES,
+   description:'Sleep eases exhaustion. Wake early to keep the rest you have had.',report:'You slept in the iron bed at home.'},
+  {id:FLAT_WAKE,kind:'wake',place:LOTM_FLAT_PLACE,label:'Wake up now',report:'You got up before the end of your rest.'}]}:pack.bodyCare;
+ castBodyCommands=defineBodyCare(care,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')});
  castInferenceCommands=defineInferences(pack.inferences,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')});
+ if(flat)castBodyCommands.find(d=>d.id===FLAT_SLEEP).effects.push(...beSpiritRestEffects());
  castCardRows=defineCards(pack.eventCards ?? null,{worldId:I.world,actorId:'player',group:'book_lotm',situationId:LOTM_CAST_SITUATION});
  castAbilityCommands=defineCastAbilities(pack.abilityConflicts,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')});
  castDivinationCommands=[...defineDivinations({...pack.divinations,queries:[...(pack.divinations?.queries||[]),...LOTM_DIVINATION_ROWS.queries]},{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be'),interpretEffects:lotmBeInterpretEffects}),...lotmBeDivLearning(pack,LOTM_CAST_SITUATION)];
@@ -444,6 +457,11 @@ export function castWalkDefinitionById(id){
  return null;
 }
 const walkDestination=def=>{const tail=def.id.slice(('book.lotm.cast_walk_'+walkPart(def.location)+'_').length);return walkPlaces.get(tail);};
+export function playerAddresses(state,life){
+ return knownAddresses({here:state.simulation.people.player.location,initial:life?.knownPlaces,
+  knowledge:state.simulation.knowledge?.player,completed:state.actors.player.completed,journeys:castJourneyCommands,
+  walk:id=>{const def=castWalkDefinitionById(id);return def&&{from:def.location,to:walkDestination(def)};}});
+}
 export function installCastWalk(registry,from,to){
  const def=castWalkDefinition(from,to);if(!def)return null;
  if(!registry.simulation.commands.has(def.id)){

@@ -137,8 +137,16 @@ export function tentIncidentView(state,data){
   {title:'The notice you carry',status:'You have a spare circus notice.',paper,appointments:[]}:null;
  const f=tentIncidentFacts(state,data),elapsed=state.clock-state.lotm.initializedAt;
  const title='At the circus tent';
+ const remaining=TENT.workClose-elapsed;
+ const working=state.simulation.jobs?.some(j=>j.actorId==='player'&&j.commandId===TENT_COMMANDS.flyers);
+ const arranging=state.simulation.jobs?.some(j=>j.actorId==='player'&&[TENT_COMMANDS.inquire,TENT_COMMANDS.referral].includes(j.commandId));
  const status=f['tent.refused']?'You kept to the shopping errand. The market is your next stop. You can ask about ordinary circus work tomorrow.':f['tent.paid']?'Your flyer round is finished. You were paid two pence.':
   elapsed>=TENT.workClose?'The circus work day has ended. No unfinished round is paid. Earlier observations and your response remain recorded.':
+  working?'You are distributing flyers. Finish the round to collect two pence.':
+  arranging?'You are arranging the flyer round. The work must finish before 17:00.':
+  elapsed>=TENT.nextDay&&f['tent.hired']&&remaining<=TENT.workMinutes?'The round is arranged, but it is too late to finish before 17:00. No pay is due.':
+  elapsed>=TENT.nextDay&&f['tent.readerHere']&&!f['tent.hired']&&!f['tent.trusted']&&remaining<=TENT.inquiryMinutes+TENT.workMinutes?
+   `Only ${remaining} min until closing. The ${TENT.inquiryMinutes} min inquiry and ${TENT.workMinutes} min round would finish too late for pay.`:
   elapsed>=TENT.nextDay&&!f['tent.readerHere']?'The reader is not at the tent now. Your earlier observations and response remain recorded.':
   elapsed>=TENT.nextDay?(f['tent.hired']?'Your flyer round is arranged. Finish the fifteen-minute round before 17:00 to collect two pence.':f['tent.trusted']?'The reader can give you her five-minute introduction now. The ordinary inquiry takes twenty minutes.':'You can ask about ordinary circus work now. No earlier encounter or introduction is required.'):
   elapsed>=TENT.close&&!f['tent.witness']?'The free-reading exchange has ended without your involvement. You can still ask about ordinary circus work on the following day.':

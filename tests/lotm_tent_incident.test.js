@@ -87,3 +87,22 @@ test('stopping the first encounter leaves no observation or regard and no pack f
  assert.equal(tentIncidentFacts(p.state,data)['tent.witness'],false);assert.equal(p.state.simulation.relationships[data.reader]?.player,undefined);
  assert.equal(tentIncidentData(null),null);assert.equal(tentIncidentData({places:[],people:[]}),null);
 });
+
+test('an earned introduction leaves time for paid work that an ordinary inquiry misses', () => {
+ const lastWindow=TENT.workClose-TENT.inquiryMinutes-TENT.workMinutes;
+ const local=jump(finish(finish(setup(),'watch'),'clarify'),lastWindow);
+ const skipped=jump(setup(),lastWindow);
+ assert.equal(tentIncidentFacts(skipped.state,data)['tent.visible.referral'],false);
+ assert.throws(()=>start(skipped,'referral'));
+ const publicWarning=tentIncidentView(skipped.state,data).status;
+ assert.match(publicWarning,/too late for pay/);
+ assert.doesNotMatch(publicWarning,/five-minute/);
+ const late=finish(skipped,'inquire');
+ assert.match(tentIncidentView(late.state,data).status,/too late to finish/);
+ assert.throws(()=>start(late,'flyers'));
+ assert.equal(late.external.money,10);
+ const paid=finish(finish(local,'referral'),'flyers');
+ assert.equal(paid.external.money,10+TENT.pence);
+ assert.equal(paid.state.clock,lastWindow+TENT.referralMinutes+TENT.workMinutes);
+ assert.equal(paid.state.simulation.knowledge.player['book.lotm.excursion.reading.seen'],undefined);
+});

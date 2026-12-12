@@ -88,7 +88,7 @@ export function restHarm(s,minutes,treated=false){
 export function lotmRestMeter(s){
  const r=s.actors?.player?.worldId===WORLD?restReading(restSave(s)):null;if(!r)return null;
  const slow=r.effect.work<1?` Work and fights run at ${Math.round(r.effect.work*100)}% and wounds mend at ${Math.round(r.effect.heal*100)}% until you sleep.`:'';
- return {id:'lotm.rest',label:`Rest: ${r.stageLabel}`,kind:'pool',value:Math.round(r.level*100),max:100,
+ return {id:'lotm.rest',sleepMinutes:r.sleepMinutes,label:`Rest: ${r.stageLabel}`,kind:'pool',value:Math.round(r.level*100),max:100,
   note:`Falls while you are awake; each minute asleep repays two waking minutes.${slow}`};
 }
 // Lost control left running is the world's death trigger (L9 design); the outcome row decides what it means.
