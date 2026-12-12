@@ -1,6 +1,7 @@
 // What the batch readers found, drawn: Progress › Reader findings (one row per read world, one column per row
 // family), a world's Things (census entities, abilities, laws, services), and its Making tree (inputs → working →
 // products, from reader rules or the game's recipe book). Read-only; digests come from /readers/<world>.
+import {sceneChoices} from './scene-choices.mjs';
 import {boxCanvas, element as el} from '/canvas.mjs';
 import {personReaderDetailSections, personDescriptionSections, personTieSection, peakProminence, limitedList, peopleEvidenceLabel, PROMINENCE_LABEL} from '/people-detail-views.mjs';
 import {worldTitle} from '/library-views.mjs';
@@ -116,6 +117,107 @@ export function findingsView({main, data, controls}) {
     main.append(article);
 }
 
+function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
+    const places = new Map(digest.entities.filter(e => e.col === 'places').map(e => [e.id, e.label]));
+    const title = archive ? 'Lord of Mysteries · Volume 1' : worldTitle(worldId);
+    sheet.append(el('h2', title + ' · Choices'),
+        el('p', 'Compare the path taken with alternatives recorded by readers. Inferred options may never appear in the text.'),
+        sourceLink(worldId, 'reader-scenes', '', 'All reader scenes'));
+    const search = el('input'), filter = el('select');
+    search.type = 'search';
+    search.placeholder = 'Action, place or locator';
+    search.setAttribute('aria-label', 'Search choices');
+    filter.setAttribute('aria-label', 'Choices to show');
+    filter.append(el('option', 'With untaken options'), el('option', 'All recorded choices'));
+    const storageKey = 'atlas:choices:' + worldId;
+    const generation = data.snapshot?.readerGeneration || data.snapshot?.builtAt;
+    let pins = new Set(), saved, storageAvailable = true;
+    try {
+        saved = JSON.parse(localStorage.getItem(storageKey));
+        if (saved && saved.generation === generation && Array.isArray(saved.ids)) {
+            pins = new Set(saved.ids);
+        }
+    } catch { storageAvailable = false; }
+    const collected = button('Collected', () => {
+        showingPins = !showingPins;
+        search.disabled = filter.disabled = showingPins;
+        offset = 0;
+        render();
+    });
+    const note = el('p', null, 'note');
+    let showingPins = false;
+    bar.append(search, filter, collected);
+    sheet.append(note);
+    const list = el('div', null, 'choice-list'), count = el('output'), nav = el('nav', null, 'reader-scenes-pager');
+    const available = sceneChoices(digest.scenes, {archive});
+    const size = 12;
+    let offset = 0;
+    const prev = button('Previous', () => {offset -= size; render();});
+    const next = button('Next', () => {offset += size; render();});
+    nav.setAttribute('aria-label', 'Choice pages');
+    nav.append(prev, count, next);
+    sheet.append(nav, list);
+    function render() {
+        const rows = showingPins ? available.filter(s => pins.has(s.id))
+            : sceneChoices(digest.scenes, {archive, places, query: search.value, untaken: filter.selectedIndex === 0});
+        const pinCount = () => available.filter(s => pins.has(s.id)).length;
+        collected.textContent = showingPins ? 'Back to search' : 'Collected (' + pinCount() + ')';
+        note.textContent = !storageAvailable ? 'Storage unavailable. Your collection lasts until you leave this view.'
+            : saved && saved.generation !== generation ? 'Your previous collection belongs to an older snapshot. Collecting again starts a new set.'
+            : 'Collected scenes stay in this browser for this Atlas snapshot.';
+        prev.disabled = offset === 0;
+        next.disabled = offset + size >= rows.length;
+        count.textContent = rows.length ? (offset + 1) + '–' + Math.min(offset + size, rows.length) + ' of ' + rows.length + ' scenes' : 'No matching choices';
+        list.replaceChildren();
+        if (!rows.length) list.append(el('p', showingPins ? 'Return to search and collect a scene to compare here.'
+            : 'Try a shorter search or select All recorded choices.'));
+        for (const scene of rows.slice(offset, offset + size)) {
+            const card = el('article'), columns = el('div', null, 'choice-columns');
+            const heading = el('div', null, 'reader-scenes-heading');
+            const pin = button(pins.has(scene.id) ? 'Remove' : 'Collect', () => {
+                if (pins.has(scene.id)) pins.delete(scene.id);
+                else pins.add(scene.id);
+                saved = {generation, ids: [...pins]};
+                try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
+                catch { storageAvailable = false; }
+                if (showingPins && rows.length === offset + 1) offset = Math.max(0, offset - size);
+                if (showingPins) {
+                    render();
+                    collected.focus();
+                } else {
+                    pin.textContent = pins.has(scene.id) ? 'Remove' : 'Collect';
+                    collected.textContent = 'Collected (' + pinCount() + ')';
+                    note.textContent = storageAvailable ? 'Collected scenes stay in this browser for this Atlas snapshot.'
+                        : 'Storage unavailable. Your collection lasts until you leave this view.';
+                }
+            });
+            heading.append(el('h3', [places.get(scene.place) || scene.place, scene.locator || scene.id].filter(Boolean).join(' · ')), pin);
+            card.append(heading);
+            for (const [taken, label] of [[true, 'Taken'], [false, 'Untaken'], [null, 'Decision unknown']]) {
+                const options = scene.detail.options.filter(o => (o.taken ?? null) === taken);
+                if (!options.length) continue;
+                const group = el('section');
+                group.append(el('h4', label));
+                for (const o of options) {
+                    const line = el('p', o.text);
+                    line.append(el('small', [SOURCE_LABEL[o.label] || 'Evidence unspecified', o.locator].filter(Boolean).join(' · ')));
+                    group.append(line);
+                }
+                columns.append(group);
+            }
+            const more = el('details');
+            more.append(el('summary', 'Inspect scene and requirements'));
+            more.addEventListener('toggle', () => {
+                if (more.open && !more.querySelector('article')) more.append(sceneRecord(scene, digest, data, worldId));
+            });
+            card.append(columns, more);
+            list.append(card);
+        }
+    }
+    search.oninput = filter.onchange = () => {offset = 0; render();};
+    render();
+}
+
 export async function readerScenesView({main, data, controls, worldId, button, focus}) {
     main.replaceChildren();
     const bar = controls(), digest = await readerDigest(worldId,data.snapshot?.readerGeneration);
@@ -130,12 +232,22 @@ export async function readerScenesView({main, data, controls, worldId, button, f
     const placeLabel = id => id ? places.get(id) ?? `Unmatched · ${id}` : 'Place unstated';
     const scenePlaces = [...new Set(digest.scenes.map(s => s.place))].sort((a, b) => placeLabel(a).localeCompare(placeLabel(b)));
     const sheet = el('section', null, 'sheet reader-scenes');
+    if (focus === 'choices' || (worldId === 'lotm' && focus === 'volume1-choices')) {
+        bar.classList.add('reader-scenes-controls');
+        choiceBrowser({sheet, bar, digest, data, worldId, button, archive: focus === 'volume1-choices'});
+        main.append(sheet);
+        return;
+    }
     const heading = el('div', null, 'reader-scenes-heading');
     heading.append(el('h2', worldTitle(worldId) + ' · Reader scenes'), el('span', 'Source records', 'reader-scene-source'));
     const matched = scenePlaces.filter(id => places.has(id)).length;
     const summary = [`${digest.scenes.length} ${digest.scenes.length === 1 ? 'scene' : 'scenes'}`, `${matched} matched ${matched === 1 ? 'place' : 'places'}`];
     if (digest.sealedScenes) summary.push(`${digest.sealedScenes} sealed`);
     sheet.append(heading, el('p', summary.join(' · ')), el('p', 'Open a locator to see the scene’s reader record.'));
+    if (digest.scenes.some(scene => scene.detail?.options?.length)) {
+        sheet.append(sourceLink(worldId, 'reader-scenes', 'choices', 'Compare choices'));
+        if (worldId === 'lotm') sheet.append(' · ', sourceLink(worldId, 'reader-scenes', 'volume1-choices', 'Volume 1 archive'));
+    }
     if (!digest.scenes.length) {main.append(sheet); return;}
 
     bar.classList.add('reader-scenes-controls');

@@ -1,0 +1,742 @@
+{
+ "about": "December 12 focused update for Atlas scene choices. Other entries are historical November 14 assessments, carried forward without a new verification.",
+ "snapshot": "2026-12-12",
+ "commit": "951df9a60 + local changes",
+ "report": "docs/audits/ATLAS_TO_PLAY_2026-12-12.md",
+ "columns": {
+  "built": "In code",
+  "proven": "An agent-native run or score",
+  "integrated": "A lead life or the game UI consumes it",
+  "delivered": "Reachable in the installed app"
+ },
+ "worlds": [
+  {
+   "id": "lotm",
+   "lead": "Klein",
+   "built": [
+    "yes",
+    "Nov 14 · slices to kjw49 (ch163) as earned saves"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · rebuilt browser to kjw42 (ch129); later slices load but are not browser-proven; wage loop headless only"
+   ],
+   "integrated": [
+    "yes",
+    "Nov 14 · uses LOTM mechanisms, live brawl"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · app is the Nov 10 build"
+   ],
+   "findings": [
+    "AT38",
+    "AT7",
+    "G17",
+    "G18"
+   ],
+   "owner": "PROJECT.md current focus; lead core-flow audit G17, G18"
+  },
+  {
+   "id": "ri",
+   "lead": "Fang Yuan",
+   "built": [
+    "yes",
+    "Nov 14 · to ch140 verified; ch141-145 below floor; earned save to ch171"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · ch140 browser; day loop on private saves only (PS6)"
+   ],
+   "integrated": [
+    "yes",
+    "Nov 14 · Gu care, patrols, wild Gu refine, live hunt"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · not in app"
+   ],
+   "findings": [
+    "AT38",
+    "AT40",
+    "AT41",
+    "PS6"
+   ],
+   "owner": "audit G11; play surface CHECKPOINT"
+  },
+  {
+   "id": "hp",
+   "lead": "Harry",
+   "built": [
+    "yes",
+    "Nov 14 · Book 1 closed (King's Cross)"
+   ],
+   "proven": [
+    "yes",
+    "Nov 14 · rebuilt browser with save, reload, import"
+   ],
+   "integrated": [
+    "partial",
+    "Nov 14 · live duel; Spellbook; no daily loop"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · not in app"
+   ],
+   "findings": [
+    "AT40",
+    "G2"
+   ],
+   "owner": "cross-world CHECKPOINT"
+  },
+  {
+   "id": "mol",
+   "lead": "Zorian",
+   "built": [
+    "yes",
+    "Nov 14 · Arc 1 closed (ch26)"
+   ],
+   "proven": [
+    "yes",
+    "Nov 14 · rebuilt browser"
+   ],
+   "integrated": [
+    "unknown",
+    "Nov 14 · not covered by the audit"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · not in app"
+   ],
+   "findings": [],
+   "owner": "PROJECT.md current focus"
+  }
+ ],
+ "mechanics": [
+  {
+   "id": "gu",
+   "label": "Gu foundation",
+   "built": [
+    "yes",
+    "Nov 14 · catalogue, refinement, activation, aperture, wild Gu, wolf tide"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · coverage ledger; no held-out split"
+   ],
+   "integrated": [
+    "partial",
+    "Nov 14 · one row (refine the wild Gu)"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · "
+   ],
+   "findings": [
+    "AT39",
+    "AT42"
+   ],
+   "parts": [
+    {
+     "id": "catalogue",
+     "label": "Catalogue",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "refinement",
+     "label": "Refinement",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "activation",
+     "label": "Activation",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "aperture",
+     "label": "Aperture",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "wild-gu",
+     "label": "Wild Gu",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "yes",
+      "Nov 14 · one row: refine the wild Gu"
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "wolf-tide",
+     "label": "Wolf tide",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "no",
+      "Nov 14 · not hooked into play"
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "creatures",
+   "label": "Creatures",
+   "built": [
+    "yes",
+    "Nov 14 · lifecycle, populations, evolution, herds"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · 17 computed cases"
+   ],
+   "integrated": [
+    "no",
+    "Nov 14 · wolf tide not hooked"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · engine only"
+   ],
+   "findings": [
+    "AT39",
+    "AT41"
+   ],
+   "parts": [
+    {
+     "id": "lifecycle",
+     "label": "Lifecycle",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "populations",
+     "label": "Populations",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "no",
+      "Nov 14 · wolf tide not hooked"
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "evolution",
+     "label": "Evolution",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "herds",
+     "label": "Herds",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "potions",
+   "label": "Potions",
+   "built": [
+    "yes",
+    "Nov 14 · brew law, dose, assay, generation"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · held-out 13-15 of 17 outcome on the engine"
+   ],
+   "integrated": [
+    "no",
+    "Nov 14 · Klein digests by acting: backlog"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · "
+   ],
+   "findings": [
+    "AT39"
+   ],
+   "laws": [
+    "brew_law",
+    "b.dose",
+    "engine_brew_stock",
+    "lotm_brew_pack",
+    "lotm_derived_formulas"
+   ],
+   "parts": [
+    {
+     "id": "brew-law",
+     "label": "Brew law",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "dose",
+     "label": "Dose",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "assay",
+     "label": "Assay",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "generation",
+     "label": "Generation",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spells",
+   "label": "Spells",
+   "built": [
+    "yes",
+    "Nov 14 · spell law, grammar, Hogwarts pack"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · held-out engine matches 13 of 99; 82 cannot run"
+   ],
+   "integrated": [
+    "no",
+    "Nov 14 · Harry duel hook is a no-op until practice rows land"
+   ],
+   "delivered": [
+    "partial",
+    "Nov 14 · native Spellbook only"
+   ],
+   "findings": [
+    "AT39"
+   ],
+   "laws": [
+    "effect_grammar",
+    "hp_property_set"
+   ],
+   "parts": [
+    {
+     "id": "spell-law",
+     "label": "Spell law",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "grammar",
+     "label": "Grammar",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "hogwarts-pack",
+     "label": "Hogwarts pack",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crafting",
+   "label": "Crafting, chemistry, home",
+   "built": [
+    "yes",
+    "Nov 14 · modules exist"
+   ],
+   "proven": [
+    "unknown",
+    "Nov 14 · worker reports only, no ledger"
+   ],
+   "integrated": [
+    "unknown",
+    "Nov 14 · "
+   ],
+   "delivered": [
+    "unknown",
+    "Nov 14 · "
+   ],
+   "findings": [
+    "AT39"
+   ]
+  },
+  {
+   "id": "fights",
+   "label": "Fights",
+   "built": [
+    "yes",
+    "Nov 14 · tempo fight, kit, lead openers, contest stakes"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · three live fights in headless browser screenshots"
+   ],
+   "integrated": [
+    "yes",
+    "Nov 14 · one per lead world"
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · not in app"
+   ],
+   "findings": [],
+   "parts": [
+    {
+     "id": "tempo-fight",
+     "label": "Tempo fight",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "kit",
+     "label": "Kit",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "lead-openers",
+     "label": "Lead openers",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    },
+    {
+     "id": "contest-stakes",
+     "label": "Contest stakes",
+     "built": [
+      "yes",
+      "Nov 14 · "
+     ],
+     "proven": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "integrated": [
+      "unknown",
+      "Nov 14 · "
+     ],
+     "delivered": [
+      "unknown",
+      "Nov 14 · "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ui",
+   "label": "UI",
+   "built": [
+    "yes",
+    "Nov 14 · UIC180-UIC200"
+   ],
+   "proven": [
+    "partial",
+    "Nov 14 · check:visual, check:flow, headless 1920x1080 on fixtures"
+   ],
+   "integrated": [
+    "yes",
+    "Nov 14 · "
+   ],
+   "delivered": [
+    "no",
+    "Nov 14 · not in app"
+   ],
+   "findings": []
+  },
+  {
+   "id": "scene-choices",
+   "label": "Atlas scene choices",
+   "built": [
+    "yes",
+    "Search, compare, inspect and collect scene options."
+   ],
+   "proven": [
+    "yes",
+    "LOTM Volume 1 archive and two-scene reload at two desktop sizes."
+   ],
+   "integrated": [
+    "partial",
+    "Developer Atlas only. No change to protagonist actions."
+   ],
+   "delivered": [
+    "unknown",
+    "Installed route not checked."
+   ],
+   "findings": [
+    "ATP2"
+   ],
+   "parts": [],
+   "laws": []
+  }
+ ]
+}

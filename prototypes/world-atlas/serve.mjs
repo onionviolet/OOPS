@@ -284,6 +284,7 @@ const assets = {
     '/atlas-views.mjs':['./atlas-views.mjs','text/javascript'],
     '/implementation-view.mjs':['./implementation-view.mjs','text/javascript'],
     '/transfer-view.mjs':['./transfer-view.mjs','text/javascript'],
+    '/scene-choices.mjs':['./scene-choices.mjs','text/javascript'],
     '/things-views.mjs':['./things-views.mjs','text/javascript'],
     '/unlock-chain-view.mjs':['./unlock-chain-view.mjs','text/javascript'],
     '/people-detail-views.mjs':['./people-detail-views.mjs','text/javascript'],

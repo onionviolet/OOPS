@@ -614,3 +614,14 @@ body > header > nav { grid-column:1 / -1; grid-row:2; }
     .implementation-columns { grid-template-columns: 1fr; }
     .implementation-columns section + section { border-inline-start: 0; border-top: 1px solid #4c6858; }
 }
+
+/* Reader choices keep each alternative next to its evidence. */
+.reader-scenes > a, .reading-outputs .archive-link { color: #c4e4bf; }
+.choice-list > article { border-top: 1px solid #52666a; padding: 1rem 0; overflow-wrap: anywhere; }
+.choice-list h3 { margin: 0 0 .75rem; font: 600 1rem/1.4 system-ui, sans-serif; }
+.choice-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(18rem,100%),1fr)); gap: 1rem; }
+.choice-columns section { border-left: 3px solid #88aea8; padding-left: .85rem; }
+.choice-columns h4 { margin: 0; color: #cadfe0; }
+.choice-columns p { margin: .35rem 0; }
+.choice-columns small { display: block; color: #b6c7cb; }
+.choice-list summary { cursor: pointer; color: #c4e4bf; margin-top: .7rem; }

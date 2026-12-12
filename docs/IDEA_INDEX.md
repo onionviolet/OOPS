@@ -1,5 +1,7 @@
 # Game idea index
 
+[World Atlas · From a collection to a playable life](audits/ATLAS_TO_PLAY_2026-12-12.md) · ATP1 to ATP9. Find choices, compare sources, make variants, follow play back to the Atlas. ATP7 keeps the radar and card ideas in view.
+
 [Game Idea Bank, ported 2026-11-24](ideas/GAME_IDEA_BANK_2026-11-24.md): Weibao's banked game concepts from the planning vault, ported with his yes. GIB1 progression-fantasy life simulation (continues in OOPS), GIB2 an AI and DNA evolution concept, GIB3 a scale-growing war game with GIB3a-GIB3z. His words verbatim, interpretations labelled apart. Proposal.
 
 [YAIR Discord ideas, 2026-12-05](research/YAIR_DISCORD_IDEAS_2026-12-05.md): YXD1-YXD10 from the YAIR community channel and #proto-23, and AXD1-AXD8 from the Arcanum game channels on the same server, with permalinks and no usernames. Top three for OOPS: a second use for cooking in each lead life, a visible bad-luck counter on drops, and a taper rule for away time. Proposal.
