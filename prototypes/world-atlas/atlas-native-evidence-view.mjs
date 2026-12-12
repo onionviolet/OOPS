@@ -46,7 +46,10 @@ export async function nativePlayEvidenceView({main}){
   try{
    const response=await fetch('/native-play-evidence',{cache:'no-store'});if(!response.ok)throw Error();const report=await response.json();if(!sheet.isConnected)return;
    body.replaceChildren(el('p',report.currentBundleSha256?'Checkout web bundle: '+report.currentBundleSha256:'Checkout web bundle is unavailable.'));
-   for(const entry of report.entries){
+   // A direct link is a reading destination. Keep the requested result
+   // first even if focus or scrolling is interrupted by browser restoration.
+   const ordered = [...report.entries].sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
+   for(const entry of ordered){
     const card=el('section');card.id='native-evidence-'+entry.id;card.dataset.nativeEvidence=entry.id;card.style.marginBlock='1.5rem';card.style.overflowWrap='anywhere';
     card.append(el('h3',entry.title),el('p',entry.playStatus,'atlas-find-status-note'));
     if(entry.playGap)card.append(el('p',entry.playGap));

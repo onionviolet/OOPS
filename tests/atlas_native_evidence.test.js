@@ -13,7 +13,7 @@ async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=J
 
 test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,30);assert.equal(out.entries.flatMap(x=>x.receipts).length,46);
+ assert.equal(out.entries.length,31);assert.equal(out.entries.flatMap(x=>x.receipts).length,47);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -383,7 +383,7 @@ test('direct world and world-items URLs render one named play link above replace
   const {document}=createDom(),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;},nav=el('nav'),trail=el('section'),main=el('main');
   const worldById=new Map(NATIVE_WORLD_ENTRIES.map(e=>[e.id,{id:e.id,label:e.label,views:['things','making','reading'],nativeEntry:e}])),SECTIONS=[{id:'worlds',label:'Worlds'}],location={hash};
   const route=Function('location','worldById','LEGACY','SECTIONS','history',routeSource+';return route();')(location,worldById,{},SECTIONS,{replaceState(){}});
-  const scope={route:()=>route,savedHandoffs:()=>false,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
+  const scope={preview:null,route:()=>route,savedHandoffs:()=>false,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
   scope.worldEvidenceLink=Function('el',linkSource+';return worldEvidenceLink;')(el);
   Function(...Object.keys(scope),showSource+';showPage();')(...Object.values(scope));
   const links=trail.querySelectorAll('a');assert.equal(links.length,hash==='#worlds'?0:1,hash);
@@ -404,6 +404,7 @@ test('Edwin’s observed detour and delivery replay is attached to the ordinary 
 test('M2 and M3 evidence preserves each played action and withholds absent, changed and contradictory receipts',async t=>{
  const root=await fixture(t),repo=fileURLToPath(new URL('..',import.meta.url));
  for(const [id,mutate] of [
+  ['klein-home',proof=>{proof.states[4].spirituality=1;}],
   ['klein-away-return',proof=>{proof.collected.wagePaid=2;}],
   ['harry-away-return',proof=>{proof.partial.banked=0;}],
   ['tingen-clerk-launch',proof=>{proof.checks.find(row=>row.merit).merit=2;}],

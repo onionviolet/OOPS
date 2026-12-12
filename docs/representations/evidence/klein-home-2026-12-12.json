@@ -1,0 +1,66 @@
+{
+  "schema": "klein-home/1",
+  "bundleSha256": "b6e8954c5a5bc60665039e4e22aeaa02d266d44640aa1a9f728b6683adbf7761",
+  "checkpoint": "KJ3BQ · after the carriage, chapter 174 P059",
+  "states": [
+    {
+      "at": "Duty room near Chanis Gate",
+      "clock": 94690,
+      "sleepNeeded": 1920,
+      "spirituality": 0,
+      "sleeping": false,
+      "dutyWalk": false
+    },
+    {
+      "at": "Moretti flat",
+      "clock": 94692,
+      "sleepNeeded": 1920,
+      "spirituality": 0,
+      "sleeping": false,
+      "dutyWalk": true
+    },
+    {
+      "at": "Moretti flat",
+      "clock": 94716,
+      "sleepNeeded": 1896,
+      "spirituality": 0,
+      "sleeping": true,
+      "dutyWalk": true
+    },
+    {
+      "at": "Moretti flat",
+      "clock": 94716,
+      "sleepNeeded": 1896,
+      "spirituality": 0,
+      "sleeping": false,
+      "dutyWalk": true
+    },
+    {
+      "at": "Moretti flat",
+      "clock": 94836,
+      "sleepNeeded": 1776,
+      "spirituality": 0,
+      "sleeping": false,
+      "dutyWalk": true
+    },
+    {
+      "at": "Moretti flat",
+      "clock": 94846,
+      "sleepNeeded": 1781,
+      "spirituality": 1,
+      "sleeping": false,
+      "dutyWalk": true
+    },
+    {
+      "at": "Duty room near Chanis Gate",
+      "clock": 94848,
+      "sleepNeeded": 1782,
+      "spirituality": 1,
+      "sleeping": false,
+      "dutyWalk": false
+    }
+  ],
+  "reload": true,
+  "fileImport": true,
+  "pageErrors": []
+}

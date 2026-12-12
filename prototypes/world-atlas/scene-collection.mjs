@@ -102,3 +102,39 @@ export function saveVariant(storage, id, value, expected) {
     storage.setItem(key, JSON.stringify(value));
     return true;
 }
+
+// The link belongs to one reviewed reading. A reused id or different
+// alternative must never silently inherit a playable interpretation.
+export function studySource(entry) {
+    if (entry.world !== 'hp' || entry.id !== 'lr.hp.main.501404' || !entry.shards.includes('hp5c014')) return null;
+    const option = entry.options.find(o => o.text === 'do homework before practice' && o.taken === false &&
+        o.label === 'S' && o.locator === 'en b5 c14 p94');
+    const practice = entry.amounts.find(a => a.fact === 'practice before lunch' &&
+        a.locator === 'en b5 c14 p98' && a.text === 'about 2 hour');
+    if (!option || !practice || practice.scope !== 'lead' ||
+        !entry.options.some(o => o.text === 'practise Quidditch with Ron' && o.taken === true &&
+            o.label === 'S' && o.locator === 'en b5 c14 p95')) return null;
+    return {basis:assumptions(entry).findIndex(a => a.name === 'Action' && a.locator === option.locator && a.text === option.text),
+        practiceMinutes:120, option, practice};
+}
+
+export function housingSource(entry) {
+    if (entry.world !== 'lotm' || entry.id !== 'lr.lotm.main.1106' || !entry.shards.includes('w1s11')) return null;
+    const offer = 'zh 第30章 p29', agreement = 'zh 第30章 p38';
+    const option = entry.options.find(o => o.text === 'buy outright' && o.taken === false &&
+        o.label === 'S' && o.locator === offer);
+    if (!option || !entry.options.some(o => o.text === 'rent weekly and haggle down' && o.taken === true &&
+        o.label === 'S' && o.locator === agreement)) return null;
+    const terms = [['full purchase price','850 pound',offer], ['deposit','2 pound',agreement],
+        ['weekly rent agreed','12 soli',agreement], ['furniture fee agreed','3 penny',agreement]];
+    if (!terms.every(([fact,text,locator]) => entry.amounts.some(a =>
+        a.fact === fact && a.scope === 'household' && a.text === text && a.locator === locator))) return null;
+    return {option, basis:assumptions(entry).findIndex(a => a.name === 'Action' && a.locator === offer && a.text === option.text),
+        price:850, deposit:2};
+}
+
+export function housingBalance(source, pounds, {pound,soli,weekly}) {
+    if (!Number.isSafeInteger(pounds) || pounds < 0 || pounds > 99999) throw Error('Invalid budget');
+    if (pound !== 240 || soli !== 12 || weekly !== 12*soli+3) throw Error('Rent rule differs from the reading');
+    return {purchase:(pounds-source.price)*pound, rental:(pounds-source.deposit)*pound-weekly};
+}

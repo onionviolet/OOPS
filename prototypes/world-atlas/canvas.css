@@ -653,5 +653,10 @@ body > header > nav { grid-column:1 / -1; grid-row:2; }
 .variant-status:empty, .reader-scenes > .note:empty { display: none; }
 @media (min-width: 750px) {
     .variant-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .variant-editor > label:nth-child(3), .variant-editor > :is(.variant-diff, .variant-form-actions) { grid-column: 1 / -1; }
+    .variant-editor > label:nth-of-type(3), .variant-editor > :is(.variant-diff, .variant-form-actions) { grid-column: 1 / -1; }
 }
+.variant-editor .variant-study {grid-column:1/-1;}
+.variant-editor .variant-study label {display:flex;align-items:center;margin:.75rem 0;}
+.variant-study input[type="checkbox"] {width:auto; margin-right:.5rem;}
+.variant-study .variant-diff > div[aria-current="true"] {outline:2px solid currentColor;outline-offset:-2px;}
+.variant-study input[type="number"] {width:8rem;margin-inline-start:1rem;}

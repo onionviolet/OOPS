@@ -312,6 +312,18 @@ const server=createServer(async(req,res)=>{
             const body=await readFile(new URL(file,import.meta.url));
             return res.writeHead(200,{'Content-Type':type}).end(body);
         }
+        if(req.method === 'GET' && req.url === '/housing-rules'){
+            const {lotmRentDefs,LOTM_MOVED_FACT,LOTM_RENT}=await import('../../src/book_world_lotm_duties.js');
+            const {LOTM_PENCE}=await import('../../src/book_world_lotm_ids.js');
+            const [rent]=lotmRentDefs(LOTM_RENT,{actors:{player:{facts:{[LOTM_MOVED_FACT]:true}}}});
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
+                .end(JSON.stringify({...LOTM_PENCE,weekly:rent.dues.amount}));
+        }
+        if(req.method === 'GET' && req.url === '/study-replay'){
+            const {studyReplay}=await import('./hp-study-replay.mjs');
+            const result={ordinary:studyReplay(false),prepared:studyReplay(true)};
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(result));
+        }
         // The studio desk only needs the published scene index and its reader generation.
         if(req.method === 'GET' && req.url === '/studio-index'){
             syncSnapshot();

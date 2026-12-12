@@ -147,3 +147,9 @@ body.studio { --gold:#ffd396; --dim:#acbccb; --rule:#344052; background:#0e1723;
 .passage-lane section button {display:flex;justify-content:space-between;gap:1rem;width:100%;text-align:left;align-items:baseline;padding:.55rem .7rem;margin:0 0 .2rem;border:none;background:#1d3044;color:#d8e4e9;}
 .passage-lane section button:hover {background:#344d65;}
 .passage-lane button strong {font-weight:550;text-align:right;color:#ffdda9;}
+
+.atlas-desk .desk-option button {margin-top:.5rem;border:1px solid #957a54;color:var(--gold);}
+.atlas-desk section:last-child > button {display:block;text-align:left;padding:.5rem 0;color:var(--gold);}
+.studio-bench .variant-study .variant-diff {font-variant-numeric:tabular-nums;}
+.studio-bench .variant-study .variant-status {margin-top:.85rem;}
+.studio-bench .variant-study .variant-diff > div[aria-current=true] {outline-color:var(--gold);}

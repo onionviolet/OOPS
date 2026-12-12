@@ -2,7 +2,7 @@
 import {readerDigest} from './things-views.mjs';
 import {sceneChoices} from './scene-choices.mjs';
 import {worldTitle} from './world-titles.mjs';
-import {collectionRoute, generationOf, pinId, pinScene, readCollection, sceneReference, writePin} from './scene-collection.mjs';
+import {collectionRoute, generationOf, pinId, pinScene, readCollection, saveVariant, housingSource, studySource, sceneReference, writePin} from './scene-collection.mjs';
 import {element as el} from './canvas.mjs';
 
 function link(text, hash, cls) {
@@ -126,7 +126,7 @@ export async function mountPreview(nav) {
             return !!main.querySelector('.atlas-desk,.scene-variants');
         },
         async index() {
-            if(!isDesk() && !isCollection()) return null;
+            if(!isDesk() && !isCollection() && !location.hash.startsWith('#workbench/play-evidence')) return null;
             try {
                 const response=await fetch('/studio-index',{cache:'no-store'});
                 if(response.ok)return await response.json();
@@ -214,6 +214,28 @@ function desk(main,sources,data) {
             a.append(el('small',variant.proposed));
             shelf.append(a);
         }
+        shelf.append(el('h3','Played lives'),
+            link('Klein · From duty to home','workbench/play-evidence/klein-home'),
+            link('A local · Work at the circus','workbench/play-evidence/tingen-local'));
+        shelf.append(el('h3','Private replays'));
+        for (const [world,title,match] of [['lotm','Narcissus Street · Buy outright',housingSource],
+            ['hp','Harry · Homework before practice',studySource]]) {
+            if (!sources.some(w=>w.id===world)) continue;
+            const jump=control(title,async()=>{
+                scope.value=world;
+                await load();
+                if(scope.value!==world)return;
+                const target=entries.find(match);
+                if(target) {
+                    offset=Math.floor(entries.indexOf(target)/pageSize)*pageSize;
+                    render();
+                    open(target);
+                    page.querySelector('.desk-option button')?.focus();
+                }
+                else status.textContent='This reading does not include the matched choice and costs.';
+            });
+            shelf.append(jump);
+        }
         return pins;
     };
     function open(entry) {
@@ -234,13 +256,33 @@ function desk(main,sources,data) {
         if(entry.world==='lotm')page.append(skyline());
         page.append(el('small',entry.title+'   /   '+entry.locator),line,status);
         const exact=link('Full scene and sources ↗',sceneReference(entry.world,entry.generation,entry.id).slice(1));
-        page.append(exact,el('h3','Decision'));
+        page.append(exact,el('h3','Recorded choices'));
         for(const row of [...entry.options].sort((a,b)=>Number(b.taken)-Number(a.taken))){
             const item=el('div',null,'desk-option');
             const choice=el('span',row.text);
             choice.append(el('small',[basis[row.label],row.locator].filter(Boolean).join(' · ')));
             item.append(el('b',row.taken===true?'Taken':row.taken===false?'Untaken':'Unknown'),choice);
             if(row.taken) item.classList.add('chosen');
+            const housing=housingSource(entry), source=housing || studySource(entry);
+            if (source && row===source.option) {
+                const replay=control('Collect & replay privately',()=>{
+                    try {
+                        writePin(localStorage,entry,true);
+                        const saved=readCollection(localStorage,data).variants.find(v=>(housing?v.housing:v.study) &&
+                            v.entries.length===1 && pinId(v.entries[0])===pinId(entry));
+                        const id=saved?.id || crypto.randomUUID();
+                        const setup=housing ? {title:'Buy outright on Narcissus Street',
+                            proposed:'Try buying instead of signing the rental agreement.',
+                            reason:'The starting purse and first payment date are private assumptions.', housing:{pounds:849}} :
+                            {title:'Homework before practice', proposed:'Try the assignment before practice.',
+                            reason:'The specific Astronomy assignment and lunch deadline are invented for this replay.',study:{notes:true}};
+                        if(!saved && !saveVariant(localStorage,id,{entries:[entry],basis:source.basis,
+                            relation:'Different contexts',...setup},null)) throw Error();
+                        location.hash=collectionRoute+'/'+id;
+                    } catch {status.textContent='Could not open the replay. Check storage and reopen the collection.';}
+                });
+                choice.append(replay);
+            }
             page.append(item);
         }
         if(entry.amounts.length) {

@@ -188,6 +188,7 @@ function showPage(){
  }
  if(r.view!=='entry'&&r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
  main.replaceChildren();
+ if(r.view==='play-evidence')return nativePlayEvidenceView({main});
  if(savedHandoffs(r))return readingHandoffs({main,button,handoffId:r.handoffId});
  if(preview?.home(main,data || deskIndex))return;
  if(!data && deskIndex && preview?.isCollection())return draftsView({main,go,data:deskIndex,button});
@@ -205,7 +206,6 @@ function showPage(){
  if(r.section==='find')return atlasFindView(shared);
  if(r.section==='systems')return systemsView({...shared,systemId:r.systemId});
  if(r.view==='vision')return visionCoverageView({main,focus:r.visionTheme});
- if(r.view==='play-evidence')return nativePlayEvidenceView({main});
  if(r.world)return worldView(r.world,r.view,{...shared,focus:r.focus});
  if(r.section==='worlds')return worldsIndex();
  if(r.section==='codex'&&r.map)return codexMapView({...shared,go});

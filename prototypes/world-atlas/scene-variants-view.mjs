@@ -1,7 +1,7 @@
 import {element as el} from '/canvas.mjs';
 import {worldTitle} from './library-views.mjs';
 import {readerDigest} from './things-views.mjs';
-import {assumptions, currentCandidate, readingChanges, collectionRoute, generationOf, pinId, pinScene, readCollection,
+import {assumptions, currentCandidate, readingChanges, housingSource, housingBalance, studySource, collectionRoute, generationOf, pinId, pinScene, readCollection,
     saveVariant, sceneReference, validReaderGeneration, writePin} from './scene-collection.mjs';
 
 const BASIS = {S: 'Shown', T: 'Stated', I: 'Inferred', U: 'Unresolved'};
@@ -181,10 +181,109 @@ function comparison(entries, current, adapt) {
     return panel;
 }
 
+function housingPanel(source, initial) {
+    const panel=el('section',null,'variant-study'), purse=el('input'), result=statusLine();
+    const rows=el('div',null,'variant-diff'), retry=el('button','Retry rent calculation');
+    purse.type='number';
+    purse.required=true;
+    purse.min=0;
+    purse.max=99999;
+    purse.value=initial;
+    retry.type='button';
+    retry.hidden=true;
+    panel.append(
+        el('p','Shown · Buy outright for £850 (untaken, zh 第30章 p29). The household rented instead (p38).'),
+        el('p','Private setup · Pay the deposit and first week today. Compare cash only. No ownership or debt enters play.'),
+        labeled('Starting purse in pounds',purse),rows,result,retry);
+    async function load() {
+        retry.hidden=true;
+        result.textContent='Checking the weekly rent…';
+        try {
+            const response=await fetch('/housing-rules',{cache:'no-store'});
+            if (!response.ok) throw Error();
+            const rules=await response.json();
+            const money=n=>[Math.floor(n/rules.pound)+' pounds',Math.floor(n%rules.pound/rules.soli)+' soli',n%rules.soli+' pence']
+                .filter(v=>!v.startsWith('0 ')).join(' ') || '£0';
+            function render() {
+                rows.replaceChildren();
+                if (!purse.validity.valid) {
+                    result.textContent='Enter a whole amount between 0 and 99999.';
+                    return;
+                }
+                const {purchase,rental}=housingBalance(source,purse.valueAsNumber,rules);
+                for (const [title,cost,left] of [['Rent · Recorded','£2 deposit + 12 soli 3 pence',rental],
+                    ['Buy · Private alternative','£850 once',purchase]]) {
+                    const card=el('div');
+                    card.append(el('h4',title),el('p',cost),el('strong',money(Math.abs(left))+(left<0?' short':' left')));
+                    rows.append(card);
+                }
+                result.textContent=purchase>=0?'Both fit the budget.':rental>=0?'Only rent fits the budget.':'Neither fits the budget.';
+            }
+            render();
+            purse.oninput=render;
+        } catch {
+            result.textContent='Could not verify the rent against this reading.';
+            retry.hidden=false;
+        }
+    }
+    retry.onclick=load;
+    load();
+    return {panel,purse};
+}
+
+function studyPanel(source, initial) {
+    const panel=el('section',null,'variant-study');
+    const notes=el('input'), result=statusLine(), rows=el('div',null,'variant-diff');
+    notes.type='checkbox';
+    notes.checked=initial;
+    const check=el('label');
+    check.append(notes,document.createTextNode(' Have Astronomy reference notes'));
+    panel.append(
+        el('p','Untaken · Shown · '+source.option.locator+' · Practice lasts about two hours ('+source.practice.locator+').'),
+        el('p','Private setup · One Astronomy assignment and 150 minutes before lunch. The game marks the assignment. Practice is a time estimate.'),
+        check,rows,result);
+    const retry=el('button','Retry replay');
+    retry.type='button';
+    retry.hidden=true;
+    panel.append(retry);
+    async function load() {
+        retry.hidden=true;
+        result.textContent='Running both school commands in isolation…';
+        try {
+            const response=await fetch('/study-replay',{cache:'no-store'});
+            if(!response.ok)throw Error();
+            const {ordinary,prepared}=await response.json();
+            function render() {
+                rows.replaceChildren();
+                for(const [title,run] of [['Without notes',ordinary],['With notes',prepared]]) {
+                    const card=el('div'), left=150-run.minutes, missed=source.practiceMinutes-left;
+                    card.setAttribute('aria-current',String(run===(notes.checked?prepared:ordinary)));
+                    card.append(el('h4',title),el('p',run.minutes+' min · '+run.marked+' marked assignment'),
+                        el('strong',missed>0?left+' min for practice · miss '+missed+' min':'Full practice fits'));
+                    rows.append(card);
+                }
+                const shortfall=(notes.checked?prepared:ordinary).minutes+source.practiceMinutes-150;
+                result.textContent=shortfall>0?'Finish '+shortfall+' min after lunch or cut practice short.':'Both fit before lunch.';
+            }
+            notes.onchange=render;
+            render();
+        } catch {
+            result.textContent='School commands unavailable. Your private setup and source are still here.';
+            retry.hidden=false;
+        }
+    }
+    retry.onclick=load;
+    load();
+    return {panel,notes};
+}
+
 function editor({root, button, entries, current, id, saved, onCancel, initialBasis}) {
     root.replaceChildren();
     const form = el('form', null, 'variant-editor'), title = el('input'), basis = el('select'),
         proposed = el('textarea'), reason = el('textarea'), relation = el('select'), status = statusLine();
+    const study = saved?.study && entries.length === 1 && studySource(entries[0]);
+    const housing = saved?.housing && entries.length === 1 && housingSource(entries[0]);
+    const trial = housing ? housingPanel(housing,saved.housing.pounds) : study && studyPanel(study, saved.study.notes);
     const choices = entries.flatMap((entry, index) => assumptions(entry).map(row => ({...row, entry: index})));
     basis.append(new Option('Choose a recorded action, amount or requirement', ''));
     for (const [index, entry] of entries.entries()) {
@@ -214,6 +313,10 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     diff.append(beforeBox, afterBox);
     function updateDiff() {
         const original = basis.value === '' ? null : choices[Number(basis.value)];
+        if (trial) {
+            trial.panel.hidden = basis.value === '' || Number(basis.value) !== (housing || study).basis;
+            if (housing) trial.purse.disabled = trial.panel.hidden;
+        }
         before.textContent = original ? basisName(original) + ' · ' + original.text : 'Choose a source assumption.';
         source.textContent = original ? sourceName(entries[original.entry]) + ' · ' + (original.locator || 'No locator for this detail') : '';
         after.textContent = proposed.value.trim() || 'Enter your change.';
@@ -233,6 +336,10 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
         event.preventDefault();
         const value = {entries, title: title.value.trim(), basis: Number(basis.value), proposed: proposed.value.trim(),
             relation: relation.value, reason: reason.value.trim()};
+        if (trial && !trial.panel.hidden) {
+            if (housing) value.housing = {pounds:trial.purse.valueAsNumber};
+            else value.study = {notes:trial.notes.checked};
+        }
         if (!value.title || !value.proposed || !value.reason) {
             status.textContent = 'Enter a name, a change and a comparison note.';
             return;
@@ -268,8 +375,10 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     const tools = el('div', null, 'variant-form-actions');
     tools.append(save, copy, status);
     if (cancel) tools.append(cancel);
+    if (trial) form.append(trial.panel, tools);
     form.append(labeled('Variant name', title), labeled('Assumption to adapt', basis), labeled('Change one assumption', proposed),
-        diff, labeled('How the sources relate', relation), labeled('Comparison note', reason), tools);
+        diff, labeled('How the sources relate', relation), labeled('Comparison note', reason));
+    if (!trial) form.append(tools);
     root.append(form, el('h3', 'Collected evidence'), comparison(entries, current));
     if (!saved) title.focus();
 }
