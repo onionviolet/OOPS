@@ -1,5 +1,22 @@
 import {shortActionLabel} from './action_label.js';
 
+// Keep every line, including dialogue. A blank line or an explicit
+// line break is authored pacing. Never guess a speaker or cut a quote.
+export function sceneParagraphs(text) {
+    return String(text).split(/\r?\n/).filter(line=>line.trim()).flatMap(line=>{
+        if (line.length < 170 || /["“”]/.test(line)) return [line];
+        // For a long narrative beat break after a complete sentence only.
+        const sentences = line.split(/(?<=[.!?]) (?=[A-Z])/);
+        const parts = [];
+        for (const sentence of sentences) {
+            const last = parts.at(-1);
+            if (!last || (last.length>=85 && !/\b(Mr|Mrs|Ms|Dr|St|[A-Z])\.$/.test(last))) parts.push(sentence);
+            else parts[parts.length-1] += ' '+sentence;
+        }
+        return parts;
+    });
+}
+
 // Presentation of the admitted current task. No future stages, new quote or mutation.
 export function lotmTaskSummary(view) {
     const arc = view.arc;
@@ -39,16 +56,26 @@ export function renderLotmTaskSummary(view, {findControl, findWork, renderAction
     const model = lotmTaskSummary(view);
     if (!model) return null;
     const action = model.targetId && view.objectActs?.find(a=>a.id===model.targetId);
-    const direct = action && renderAction ? renderAction(action) : null;
+    const direct = action && renderAction ? renderAction(action, Infinity) : null;
     const el = (tag, text) => {const n = document.createElement(tag); if (text) n.textContent = text; return n;};
     const section = el('section'); section.dataset.lotmArc = view.arc.id;
     section.className = 'ui-panel-section';
     section.setAttribute('aria-labelledby', 'lotm-current-task-title');
     if (view.arc.next) {section.dataset.nextCommand = view.arc.next.id; section.dataset.nextPlace = view.arc.next.place;}
-    const heading = el('h3', model.title); heading.id = 'lotm-current-task-title'; heading.tabIndex = -1;
+    // An episode title can name the outcome before the player has seen it.
+    const first = view.arc.completed === 0 && view.arc.next;
+    const heading = el('h3', first ? view.at || 'Here' : model.title); heading.id = 'lotm-current-task-title'; heading.tabIndex = -1;
     const state = el('p', model.state); state.dataset.lotmTaskState = '';
-    section.append(heading, state, el('p', model.next));
-    if (model.context) {const context = el('p', model.context); context.dataset.lotmTaskContext = ''; section.append(context);}
+    section.append(heading);
+    if (!view.arc.next) section.append(state);
+    else if (!direct) section.append(state, el('p', model.next));
+    else if (model.reason) section.append(state);
+    if (model.context) {
+        const context = el('div');
+        context.dataset.lotmTaskContext = '';
+        for (const part of sceneParagraphs(model.context)) context.append(el('p',part));
+        section.append(context);
+    }
     if (model.flavour) {const aside = el('p'); aside.dataset.lotmTaskFlavour = ''; aside.append(el('i', model.flavour)); section.append(aside);}
     if (model.route) section.append(el('p', model.route));
     if (model.terms && !direct) {const terms = el('p', `${model.termsLabel}: ${model.terms}`); terms.dataset.lotmTaskTerms = ''; section.append(terms);}
@@ -77,7 +104,13 @@ export function renderLotmTaskSummary(view, {findControl, findWork, renderAction
         link.title = 'Find the already offered wait target. This does not advance time.';
         link.onclick = () => findControl(model.waitId, {focusAction: true}); section.append(link);
     }
-    if (model.aftermath) {const result = el('p', `Last result: ${model.aftermath}`); result.dataset.lotmLastResult = ''; section.append(result);}
+    if (model.aftermath) {
+        const result = el('div');
+        result.dataset.lotmLastResult = '';
+        result.append(el('strong', 'Last result'));
+        for (const part of sceneParagraphs(model.aftermath)) result.append(el('p',part));
+        section.append(result);
+    }
     if (model.conclusion) section.append(el('p', model.conclusion));
     return section;
 }

@@ -106,6 +106,11 @@ export function hpClassAgenda(state) {
     return upcoming.sort((a, b) => a.wait - b.wait);
 }
 export const hpNextClass = state => hpClassAgenda(state)[0] ?? null;
+export function hpTodayClass(state) {
+    const row = hpNextClass(state);
+    if (!row || row.day !== 'today') return '';
+    return row.wait>0 ? `${row.label} at ${row.at}` : `${row.label} · enter by ${row.entryUntil}`;
+}
 export function hpNextClassLine(state) {
     const c = hpNextClass(state);
     if(!c) return '';

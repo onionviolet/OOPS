@@ -14,9 +14,16 @@ export function mountPlayerAtlas({meters, run, move, act, cancel, tidyReasons}) 
         summary.focus();
         summary.scrollIntoView({block:'nearest'});
     };
+    let recovery = false;
     return (v, notebook) => {
         atlas.hidden = !v.atlas;
         atlas.replaceChildren(summary);
+        // Put the known bed and walk within reach when the story releases
+        // control. Respect a player's collapse through subsequent clock ticks.
+        const needsRest = !!v.atlas && !v.atlas.local && !v.arc?.next &&
+            v.meters?.some(m=>m.id==='lotm.rest' && m.stage==='exhausted');
+        if (needsRest && !recovery) atlas.open = true;
+        recovery = needsRest;
         if (!v.atlas) return;
         summary.textContent = 'World Atlas · ' + v.at;
         const jump = node('button', 'Open World Atlas');

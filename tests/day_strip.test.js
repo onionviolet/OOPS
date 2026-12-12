@@ -83,3 +83,8 @@ test('PS190: with nothing planned the status line says so and names what is next
     assert.equal(nextThing({ready: [], digest: {later: [{name: 'Bakery', detail: 'opens 8:00'}]}}), 'Bakery opens 8:00');
     assert.equal(nextThing({}), '');
 });
+
+test('a commitment takes priority over the generic ready suggestion in the folded strip',()=>{
+    assert.equal(todayLine({model:{},commitment:'Astronomy at 23:00',next:'Go to bed'}),'Today: Astronomy at 23:00');
+    assert.equal(todayLine({model:{hidden:true},commitment:'Astronomy at 23:00'}),'');
+});

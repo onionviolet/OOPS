@@ -3,7 +3,7 @@
 import {node, createTabs} from './reference_kit.js';
 
 export const WORKROOM_TABS = Object.freeze([
-    {id: 'here', label: 'Here', blocks: ['actions', 'walks']},
+    {id: 'here', label: 'Here', blocks: ['scene', 'actions', 'walks']},
     {id: 'path', label: 'Path', blocks: ['path']},
     {id: 'work', label: 'Work & merit', blocks: ['work', 'bench']},
     {id: 'notebook', label: 'Notebook', blocks: ['notebook']},
@@ -49,6 +49,8 @@ export function mountWorkroomTabs({panel, after, blocks, initial = 'here'}) {
     function update(v) {
         const model = workroomTabModel(v);
         wrapper.hidden = !model.show;
+        // The resident seat doesn't have a Path tab.
+        moved.hidden = !!v?.resident || empty(WORKROOM_TABS.find(t=>t.id==='path'));
         if (!model.show) { for (const k of Object.keys(blocks)) delete blocks[k]?.dataset.tabOff; return; }
         for (const t of model.tabs) buttons.get(t.id).textContent = t.text;
         for (const t of WORKROOM_TABS) buttons.get(t.id).hidden = empty(t);

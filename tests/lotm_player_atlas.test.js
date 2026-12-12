@@ -51,3 +51,32 @@ test('payment leads the local Atlas and old instructions stay in history', async
         else globalThis.document=original;
     }
 });
+
+test('exhaustion brings home into view once, after the active scene, and respects closing the Atlas', async () => {
+    const {createDom}=await import('../scripts/headless/dom.mjs');
+    const {mountPlayerAtlas}=await import('../src/ui/lotm_player_atlas.js');
+    const previous=globalThis.document;
+    globalThis.document=createDom().document;
+    try {
+        const host=document.createElement('div'), meters=document.createElement('div'), notes=document.createElement('div');
+        host.append(meters);
+        const update=mountPlayerAtlas({meters});
+        const atlas=host.querySelector('details');
+        const meter={id:'lotm.rest',stage:'tired',sleepMinutes:550};
+        const view={atlas:{notes:[],home:'flat'},moves:[{to:'flat',eligible:true,label:'Walk home · 2 min'}],
+            meters:[meter],bodyCare:[],jobs:[],arc:{next:null}};
+        update(view,notes);
+        assert.ok(!atlas.open);
+        meter.stage='exhausted';
+        view.arc.next={id:'story'};
+        update(view,notes);
+        assert.ok(!atlas.open);
+        view.arc.next=null;
+        update(view,notes);
+        assert.ok(atlas.open);
+        assert.equal(atlas.querySelector('button').textContent,'Walk home · 2 min');
+        atlas.open=false;
+        update(view,notes);
+        assert.equal(atlas.open,false);
+    } finally {globalThis.document=previous;}
+});

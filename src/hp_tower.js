@@ -29,10 +29,13 @@ export function towerView(state) {
     if (minute==null || (!upstairs && here!==hall)) return null;
     const ready = towerFacts(state)[facts.climb];
     const current = minute%slot.period;
-    const admitted = hpInTerm(state) && current>=slot.opens && current<=cutoff;
-    let response;
+    const closed = current>cutoff && current<slot.closes;
+    let response, today;
     if (Number.isFinite(stamp)) {
-        const arrival = hpLeadMinute({...state,clock:stamp})%slot.period;
+        const reached = hpLeadMinute({...state,clock:stamp});
+        const arrival = reached%slot.period;
+        if (Math.floor(reached/1440)===Math.floor(minute/1440) && arrival>cutoff)
+            today = 'Astronomy missed · arrived at '+time(arrival);
         const result = arrival>cutoff ? 'The teacher closed the door. You missed the lesson.' :
             arrival===slot.opens ? 'The teacher waved you in as the lesson began.' :
             'The teacher let you in after the start.';
@@ -41,10 +44,10 @@ export function towerView(state) {
     if (!ready && !upstairs && !response) return null;
     const last = state.simulation.knowledge.player[HP_LEAD_DAY+'.last_lesson'];
     const lesson = last?.at > stamp && last.value?.startsWith('Astronomy:') ? last.value : null;
-    return {upstairs, ready, admitted, response, lesson,
+    return {upstairs, ready, closed, response, today, lesson,
         forecast:ready ? 'Leave now and arrive at '+time(minute+walk)+'. '+(current+walk>cutoff ?
             'The door will be closed.' : 'You can still enter.') : '',
-        deadline:'Entry closes after '+time(cutoff)+'. Both walks take '+walk+' min.'};
+        deadline:'Astronomy · '+time(slot.opens)+' · Enter by '+time(cutoff)};
 }
 
 export function towerExtension(base) {

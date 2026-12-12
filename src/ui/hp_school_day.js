@@ -53,8 +53,11 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         const offer = campaign.extensions?.find(row=>row.id===TOWER);
         const line = text => section.append(kitElement('p','',text));
         if (tower.response) line(tower.response);
-        if (tower.ready || tower.upstairs) line(tower.deadline);
-        if (tower.ready && !tower.upstairs) line(tower.forecast);
+        const walking = [...jobs.keys()].some(id=>id.startsWith(TOWER+'.'));
+        if (!tower.upstairs && tower.ready && !walking) {
+            line(tower.deadline);
+            line(tower.forecast);
+        }
         if (offer) {
             const disabled = !campaign.canWrite || !offer.eligible;
             const fact = disabled ? campaign.pauseReason || tidyReasons(offer.reasons || []) : 'Use the stairs for Astronomy from now on. The walk replaces direct entry.';
@@ -70,6 +73,8 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         }
         if (tower.upstairs) {
             if (tower.lesson) line(tower.lesson);
+            else if (!walking && tower.closed) line('No class notes or homework this time. Try again next Wednesday in term.');
+            else if (!walking && tower.ready) line(tower.deadline);
             return day;
         }
     }
@@ -83,7 +88,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         const id = next.originalLesson ? originalLessons.get(next.id) : `${attendPrefix}${next.id}`;
         const action = actions.get(id);
         if (next.wait <= 0 && ongoing.includes(id)) continue;
-        if (next.id==='astronomy' && tower && !timetable && actions.has(TOWER+'.climb') && next.wait<=0) continue;
+        if (next.id==='astronomy' && tower?.ready && !timetable && (next.wait>0 || actions.has(TOWER+'.climb'))) continue;
         const detail = next.wait <= 0 ? `Enter by ${next.entryUntil} · ${next.room}` :
             `${next.day} at ${next.at} · ${next.room}${next === upcoming ? ` · in ${formatDuration(next.wait)}` : ''}`;
         if (next.wait <= 0 && action) lessons.append(control(action, detail, {lesson: next.originalLesson ? next.id : undefined}));

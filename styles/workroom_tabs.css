@@ -177,3 +177,15 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+.workroom-moved[hidden] { display: none; }
+#lotm_panel [data-lotm-arc] p, #lotm_panel [data-player-atlas] p {
+    margin-block: var(--ui-space-2);
+    line-height: var(--ui-line-prose);
+}
+#lotm_panel [data-lotm-task-action] button { white-space: normal; height: auto; min-height: var(--ui-control-sm); }
+#lotm_panel [data-lotm-last-result], [data-hp-school-group="tower"] {
+    padding-inline-start: var(--ui-space-3);
+    border-inline-start: var(--ui-space-hairline) solid var(--ui-accent);
+}
+[data-hp-school-group="tower"] { grid-column: 1 / -1; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TOWER,towerView,towerFacts,towerExtension} from '../src/hp_tower.js';
-import {HP_LEAD_DAY,hpDayFacts,hpDayFact} from '../src/book_world_hp_day.js';
+import {HP_LEAD_DAY,hpTodayClass,hpDayFacts,hpDayFact} from '../src/book_world_hp_day.js';
 import {HP_LEAD_DAY_COMMANDS} from '../src/world_packs/book_hp_lead_day.js';
 
 const hall='book.hp.lead.school_hall', top=TOWER+'.landing';
@@ -52,4 +52,16 @@ test('the physical lesson uses the timetable rewards and can always be left afte
     assert.equal(down.location,top);
     assert.equal(down.effects[0].location,hall);
     assert.ok(!JSON.stringify(down.requires).includes(enter));
+});
+
+test('Today follows the same timetable through the last minute and remembers a missed climb only that day',()=>{
+    assert.equal(hpTodayClass(term(-10)), 'Astronomy at 23:00');
+    assert.equal(hpTodayClass(term(15)), 'Astronomy · enter by 23:15');
+    assert.equal(hpTodayClass(term(16)), '');
+    const s=term(16,top);
+    s.simulation.knowledge.player[TOWER+'.arrival']={at:s.clock};
+    assert.equal(towerView(s).today,'Astronomy missed · arrived at 23:16');
+    s.clock+=44;
+    assert.equal(towerView(s).today,undefined);
+    assert.equal(hpTodayClass(s),'Herbology at 09:00');
 });

@@ -48,12 +48,12 @@ export const lotmPanelTitle=v=>v.resident?v.at:'Tingen workroom';
 // branch and in the Village, where its starts begin. Warden Hale runs the workroom; the lodging is where you sleep.
 export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act,cancel,move,enroll,home,duties,attend,tieAsk,homeAct,setOrder,resign,signGuard,collectGuard,startWage,collectWage,shiftRead=null,workShift=null,lawRoute,readOwed=readOwedLedger,settle=settleOwed,discovered=null,observer=null}){
  const panel=node('section');panel.id='lotm_panel';panel.className='expedition_panel';panel.dataset.surfaceType='place-service';
- const status=node('p'),meters=node('div'),path=node('div'),work=node('div'),bench=node('details'),actions=node('div'),walks=node('div'),notebook=node('div'),notice=node('p');notice.setAttribute('role','status');
+ const scene=node('div'),status=node('p'),meters=node('div'),path=node('div'),work=node('div'),bench=node('details'),actions=node('div'),walks=node('div'),notebook=node('div'),notice=node('p');notice.setAttribute('role','status');
  const encounterSlot=node('div');encounterSlot.dataset.sharedSlot='encounter'; // AR17: shared panels (a fight) render here; not tab-owned, not re-rendered.
  const waitBox=node('section'),waitLine=node('p');waitLine.dataset.lotmWaitProgress='';waitLine.setAttribute('role','status');waitBox.append(waitLine);
- panel.append(node('h2','Tingen'),status,meters,encounterSlot,path,work,bench,actions,walks,notebook,notice);
+ panel.append(node('h2','Tingen'),status,meters,scene,encounterSlot,path,work,bench,actions,walks,notebook,notice);
  // Round 2 density: in-panel tabs after the heading; Here (actions and walks) comes first (UR42; moved notice per UR13).
- const tabsUi=mountWorkroomTabs({panel,after:panel.firstChild,blocks:{actions,walks,path,work,bench,notebook}});
+ const tabsUi=mountWorkroomTabs({panel,after:panel.firstChild,blocks:{scene,actions,walks,path,work,bench,notebook}});
  decorateActionComponents(panel); // UIV1: blocked reasons visible and Tab-reachable, not title-only.
  const NEAR_WALKS=8;
  // Dense maps start on demand; an explicit map choice survives later renders
@@ -108,12 +108,12 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  // the hover text, and an over-long phrase is cut at eight words with the whole line kept in the title.
  // OPN4: before the first report-in the engine refuses with its situation assertion; the player's reason is the report.
 // A reason is a block reason only on a disabled button; on a live one it is hover text, so lock readers and the row menu do not show it as a refusal.
- const button=(label,token,onclick,disabled,reason0)=>{const reason=String(reason0||'').split('Knowledge needs its actual situation context.').join('Report in at the workroom first.');const s=shortActionLabel(label);const b=node('button',s.text);if(s.chip){const c=node('span',` · ${s.chip}`);c.className='action-chip';b.append(c);}b.type='button';b.dataset.lotm=token;b.disabled=!!disabled;const title=[reason,s.note,s.cut?label:''].filter(Boolean).join(' · ');if(title)b.title=title;if(reason&&b.disabled)b.dataset.disabledReason=reason;b.onclick=onclick;return b;};
+ const button=(label,token,onclick,disabled,reason0,maxWords)=>{const reason=String(reason0||'').split('Knowledge needs its actual situation context.').join('Report in at the workroom first.');const s=shortActionLabel(label,maxWords);const b=node('button',s.text);if(s.chip){const c=node('span',` · ${s.chip}`);c.className='action-chip';b.append(c);}b.type='button';b.dataset.lotm=token;b.disabled=!!disabled;const title=[reason,s.note,s.cut?label:''].filter(Boolean).join(' · ');if(title)b.title=title;if(reason&&b.disabled)b.dataset.disabledReason=reason;b.onclick=onclick;return b;};
  waitBox.append(button('Stop waiting','wait.stop',()=>{stopWait();signature='';render();},false));
  const row=(...kids)=>{const r=node('div');r.dataset.panelRow='';r.append(...kids);return r;};
  // Navigation only: focus the existing command row, including its disabled reason.
  const playerAtlas=mountPlayerAtlas({meters,run,move,act,cancel,tidyReasons});
- const tabBlocks={actions,walks,path,work,bench,notebook};
+ const tabBlocks={scene,actions,walks,path,work,bench,notebook};
  // A control on another workroom tab is brought into view first; focusing a tab-hidden row did nothing.
  const showTabOf=b=>{const off=b.closest('[data-tab-off]');const key=off&&Object.keys(tabBlocks).find(k=>tabBlocks[k]===off);const tab=key&&WORKROOM_TABS.find(t=>t.blocks.includes(key));if(tab)tabsUi.select(tab.id);};
  const findControl=(id,{focusAction=false}={})=>{const b=[...panel.querySelectorAll('[data-lotm]')].find(n=>n.dataset.lotm===id);if(!b)return false;for(let a=b.parentElement;a&&a!==panel;a=a.parentElement)if(a.tagName==='DETAILS')a.open=true;showTabOf(b);const r=b.parentElement;r.tabIndex=-1;(focusAction&&!b.disabled?b:r).focus();r.scrollIntoView({block:'nearest'});return true;};
@@ -123,6 +123,13 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   return id?()=>expandWorkspaceModule('lotm')&&findWork(id):null;
  };
  const restoreControl=id=>{
+  // A running scene already shows the job and offers Show current work.
+  // Jumping to the duplicate job row leaves the next beat above the viewport.
+  const current=scene.querySelector('[data-next-command]');
+  if(current?.dataset.nextCommand===id&&current.querySelector('[data-lotm-task-work-link]')){
+   current.querySelector('#lotm-current-task-title')?.focus({preventScroll:true});
+   return true;
+  }
   if(findControl(id,{focusAction:true}))return true;
   const next=id.startsWith('wait.until.')&&actions.querySelector('button[data-lotm^="wait.until."]');if(next)return findControl(next.dataset.lotm,{focusAction:true});
   const job=[...panel.querySelectorAll('[data-lotm-job-command]')].find(n=>n.dataset.lotmJobCommand===id);if(job){showTabOf(job);job.focus();job.scrollIntoView({block:'nearest'});return true;}
@@ -272,7 +279,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const handbillFocused=panel.contains(focused)&&focused?.hasAttribute?.('data-lotm-handbill-summary');
   const taskFocus=panel.contains(focused)?['lotmTaskLink','lotmTaskWaitLink','lotmTaskWorkLink','lotmJob'].map(key=>[key,focused?.dataset?.[key]]).find(([,id])=>id):null;
   waitButtons.clear();
-  path.replaceChildren();work.replaceChildren();bench.replaceChildren();actions.replaceChildren();walks.replaceChildren();notebook.replaceChildren();
+  scene.replaceChildren();path.replaceChildren();work.replaceChildren();bench.replaceChildren();actions.replaceChildren();walks.replaceChildren();notebook.replaceChildren();
   playerAtlas(v,notebook);
   if(!v.enrolled){
    for(const b of bars.values())b.node.remove();bars.clear();
@@ -528,7 +535,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const a of v.waits||[]){const reasons=activeWait?'Stop waiting before choosing another time.':tidyReasons(a.reasons),b=button(a.label,a.id,()=>startWait(a.id),!!activeWait||!a.eligible,reasons);waitButtons.set(a.id,b);commonActions.append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));}
   }
   // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
-  const renderObjectAction=a=>row(button(a.label,a.id,()=>run(()=>{
+  const renderObjectAction=(a,maxWords)=>row(button(a.label,a.id,()=>run(()=>{
    const before=(v.records||[]).find(r=>r.id===a.knowledgeKey);
    act(a.id);
    const after=read(selected),job=(after.jobs||[]).find(j=>j.commandId===a.id);
@@ -537,7 +544,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
     objectNotice={jobId:job.id,knowledgeKey:a.knowledgeKey,before:before?{...before}:null,text};
     notice.textContent=text;
    }else notice.textContent='Action settled. See Last result for its consequence.';
-  }),!a.eligible,tidyReasons(a.reasons)));
+  }),!a.eligible,tidyReasons(a.reasons),maxWords));
   // STN19: a constable who knows you and can place you has a case; the routes are yours. Cases that cannot be proven do not show (nobody has a case against a man they cannot place).
   const lw=v.law;
   if(lw){
@@ -546,7 +553,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const t of lw.lines)g.append(node('p',t));
    actions.prepend(g);
   }
-  if(v.arc)actions.prepend(renderLotmTaskSummary(v,{findControl,findWork,renderAction:renderObjectAction}));
+  if(v.arc)scene.append(renderLotmTaskSummary(v,{findControl,findWork,renderAction:renderObjectAction}));
   if(v.tentIncident){
    const tent=node('section');tent.dataset.lotmTentIncident='';
    tent.append(node('h3',v.tentIncident.title),node('p',v.tentIncident.status));

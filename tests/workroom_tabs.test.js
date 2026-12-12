@@ -87,3 +87,10 @@ test('workroom_tabs.css uses tokens only', () => {
     assert.doesNotMatch(css.replace(/@(?:media|container)[^{]*\{/g, '{'), /\d\s*px\b/, 'pixel declarations remain forbidden inside responsive rules');
     assert.match(css, /\[data-tab-off\]\s*\{\s*display:\s*none !important;\s*\}/);
 });
+
+test('the workroom never advertises a missing Path tab', () => withDoc(() => {
+    const {mount}=setup(['actions','notebook']);
+    mount.update({enrolled:true,resident:true});
+    assert.equal(mount.wrapper.children[1].hidden,true);
+    assert.equal(tab(mount,'path').hidden,true);
+}));

@@ -108,6 +108,8 @@ test('the lead tires through the harm slice: tired slows commands and fights, sl
     assert.equal(restedSpeed({clock: 1100, actors: {player: {worldId: 'base.frontier'}}}, 100), 100);
     assert.match(lotmRestMeter(lead(1100)).label, /Rest: Tired/);
     assert.equal(lotmRestMeter(lead(1100)).sleepMinutes, 550);
+    assert.equal(lotmRestMeter(lead(1100)).stage, 'tired');
+    assert.equal(lotmRestMeter(lead(5000)).stage, 'exhausted');
     assert.equal(lotmRestMeter(lead(5000)).sleepMinutes, 1920, 'deep debt respects the existing cap');
     // A wounded lead sleeps 240 minutes from minute 1100: tired heal 0.75 leaves 180 counted minutes, short of one rung (240).
     setHarmState({...harmState(), parts: {legs: {rung: 'wounded'}}});

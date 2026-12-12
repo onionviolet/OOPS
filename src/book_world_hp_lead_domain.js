@@ -39,7 +39,7 @@ import {hpStudyRows,hpStudyStart,hpStudyWriteNote} from './book_world_hp_inquiry
 import {hpPositions,hpPositionLine,HP_HOUSE_FACT,HP_HOUSES} from './book_world_hp_positions.js';
 import {HP_LEAD_DAY_ITEMS} from './world_packs/book_hp_lead_day.js';
 import {HP_LIBRARY_ITEMS,HP_LIBRARY_BOOK_DOWN} from './hp_library_work.js';
-import {hpClassAgenda,hpSchoolDayRecap} from './book_world_hp_day.js';
+import {hpClassAgenda,hpSchoolDayRecap,hpTodayClass} from './book_world_hp_day.js';
 import {HP_TERM_OFFSET} from './hp_summer_passage.js';
 const LEAD_ID='book.hp.lead';
 const EMPTY_ARC=Object.freeze({id:`${LEAD_ID}.arc`,title:'Nothing authored yet',completed:0,total:0,done:false,next:null,aftermath:null,conclusion:null});
@@ -104,7 +104,7 @@ export function registerHpLeadDomain(register,getState,ports=null,data){
     let panel=null;
     // The Reports 'Now' line reads the life's own calendar (same projection as the scene header), not the home clock.
     if(ports)registerLocalClockSource(()=>{const state=getState(),view=state?.actors?.player?.worldId===`${LEAD_ID}.world`?resolveWorldCalendar(state):null;
-        return view?{clock:formatCalendar(view,{time:true}),date:view.label,note:[schoolYearText(view.absoluteLocalDay),hpPositionLine(hpPositions(state))].filter(Boolean).join(' ')||undefined}:null;});
+        return view?{clock:formatCalendar(view,{time:true}),date:view.label,commitment:hpTodayClass(state) || towerView(state)?.today,note:[schoolYearText(view.absoluteLocalDay),hpPositionLine(hpPositions(state))].filter(Boolean).join(' ')||undefined}:null;});
     registerDutySet('hp',hpDutySet(getState)); // FD8: inactive until a later act sets hp.lead.atSchool
 
     // The life holds nothing of its own to spend or carry (hpLeadLife.items is empty, no resources), so the shell says so.

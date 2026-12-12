@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lotmTaskSummary} from '../src/ui/lotm_task_summary.js';
+import {sceneParagraphs,lotmTaskSummary} from '../src/ui/lotm_task_summary.js';
 const arc={id:'fixture.arc',title:'Current situation',next:{id:'fixture.buy',label:'Collect supplies',place:'fixture.market'},aftermath:'A known receipt.'};
 test('current action terms and blockers come from the admitted quote, without changing it',()=>{
  const view={arc,objectActs:[{id:'fixture.buy',label:'Collect supplies · 4 min · 16 pence',eligible:false,reasons:['You need the quoted funds.']}],moves:[]},before=structuredClone(view);
@@ -83,4 +83,26 @@ test('the alternative button finds the existing walk without starting travel or 
   const button=option.querySelector('button');assert.equal(button.type,'button');assert.match(button.textContent,/Show walk/);
   button.click();assert.deepEqual(calls,[[walk.id,{focusAction:true}]]);assert.equal(JSON.stringify(view),before);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
+
+test('long scene breaks preserve every sentence and leave quoted speech intact',()=>{
+ const first='The room was quiet enough for him to hear the sound of footsteps on the landing outside the door.';
+ const next='He turned and waited for the knock, but the sound had stopped at the head of the stairs.';
+ const quote='“'+first+' '+next+'”';
+ assert.deepEqual(sceneParagraphs(first+' '+next+'\n'+quote),[first,next,quote]);
+});
+
+test('a first decision presents the full command once and keeps the reveal out of its heading',async()=>{
+ const {createDom}=await import('../scripts/headless/dom.mjs');
+ const {renderLotmTaskSummary}=await import('../src/ui/lotm_task_summary.js');
+ const previous=globalThis.document;globalThis.document=createDom().document;
+ try{
+  const action={id:arc.next.id,eligible:true,label:'Listen for the footsteps at the end of the corridor · 1 min'};
+  const section=renderLotmTaskSummary({at:'Landing',arc:{...arc,completed:0,title:'The reveal'},objectActs:[action]},{
+   renderAction:(a,max)=>{assert.equal(max,Infinity);const b=document.createElement('button');b.textContent=a.label;return b;}
+  });
+  assert.equal(section.querySelector('h3').textContent,'Landing');
+  assert.equal(section.querySelector('button').textContent,action.label);
+  assert.doesNotMatch(section.textContent,/Next:|The reveal/);
+ }finally{globalThis.document=previous;}
 });
