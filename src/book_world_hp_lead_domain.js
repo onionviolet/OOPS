@@ -1,3 +1,4 @@
+import {towerView} from './hp_tower.js';
 import {hpLeadTrialJournal,hpLeadJinxRows,hpLeadFeatherPractice} from './hp_lead_spells.js';
 // Read-only 'hp' panel projection for the HP lead life: the shape the slice runner and the native route
 // driver read (`arc.next`, `arc.done`), built by the shared sequence owner (place_act_sequence.js), as the
@@ -78,7 +79,7 @@ export function hpLeadProjection(state,data=actData(),locked=getHpLeadCast()?.lo
     const school=hpSchoolRoute(state);
     const battle=state.simulation.sessions?.player?.nativeBattle;
     const schoolDay=school.atSchool&&school.house&&state.actors.player.worldId===`${LEAD_ID}.world`?
-        {agenda:hpClassAgenda(state).slice(0,3),recent:hpSchoolDayRecap(state),feather:hpLeadFeatherPractice(state),libraryBookDown:state.worlds?.[`${LEAD_ID}.world`]?.facts?.[HP_LIBRARY_BOOK_DOWN]===true,inFight:!!battle&&!battle.result}:null;
+        {tower:towerView(state),agenda:hpClassAgenda(state).slice(0,3),recent:hpSchoolDayRecap(state),feather:hpLeadFeatherPractice(state),libraryBookDown:state.worlds?.[`${LEAD_ID}.world`]?.facts?.[HP_LIBRARY_BOOK_DOWN]===true,inFight:!!battle&&!battle.result}:null;
     const summer=household.done&&!school.atSchool?{date:formatCalendar(resolveWorldCalendar(state),{time:true}),
         remaining:Math.max(0,(state.simulation.knowledge?.player?.[LEAD_ID+'.opening']?.at??state.clock)+HP_TERM_OFFSET-state.clock)}:null;
     const potionsBench=hpPotionsBench(state,readPort('character')?.getItems?.());

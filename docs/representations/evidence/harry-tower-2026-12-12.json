@@ -1,0 +1,68 @@
+{
+  "schema": "hp-tower/1",
+  "bundleSha256": "22624d8051695697b7a9cfc1a8c57098bb92eacfd2b90c89afa0aa3d28dee97a",
+  "setup": "Composed school access, lead day 67, Wednesday 22:50. Same fixture, 16 elapsed minutes before the second climb.",
+  "punctual": [
+    {
+      "minute": 1380,
+      "place": "tower.landing",
+      "notes": 0,
+      "assigned": 0,
+      "marked": 0
+    },
+    {
+      "minute": 1440,
+      "place": "tower.landing",
+      "notes": 1,
+      "assigned": 1,
+      "marked": 0
+    },
+    {
+      "minute": 1450,
+      "place": "school_hall",
+      "notes": 1,
+      "assigned": 1,
+      "marked": 0
+    },
+    {
+      "minute": 1450,
+      "place": "school_hall",
+      "notes": 1,
+      "assigned": 1,
+      "marked": 0
+    },
+    {
+      "minute": 1510,
+      "place": "school_hall",
+      "notes": 1,
+      "assigned": 0,
+      "marked": 1
+    }
+  ],
+  "late": [
+    {
+      "minute": 1396,
+      "place": "tower.landing",
+      "notes": 0,
+      "assigned": 0,
+      "marked": 0
+    },
+    {
+      "minute": 1406,
+      "place": "school_hall",
+      "notes": 0,
+      "assigned": 0,
+      "marked": 0
+    },
+    {
+      "minute": 1406,
+      "place": "school_hall",
+      "notes": 0,
+      "assigned": 0,
+      "marked": 0
+    }
+  ],
+  "reload": true,
+  "fileImport": true,
+  "pageErrors": []
+}

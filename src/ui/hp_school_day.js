@@ -1,3 +1,4 @@
+import {TOWER} from '../hp_tower.js';
 import {HP_LEAD_DAY} from '../book_world_hp_day.js';
 import {HP_LIBRARY_ACTIONS} from '../hp_library_work.js';
 import {renderHpLibraryWork} from './hp_library_work.js';
@@ -45,6 +46,34 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         return row;
     }
 
+    const tower = view.schoolDay.tower;
+    const timetable = campaign.extensions?.find(row=>row.id===HP_LEAD_DAY);
+    if (tower && !timetable) {
+        const section = group('Astronomy tower', 'tower');
+        const offer = campaign.extensions?.find(row=>row.id===TOWER);
+        const line = text => section.append(kitElement('p','',text));
+        if (tower.response) line(tower.response);
+        if (tower.ready || tower.upstairs) line(tower.deadline);
+        if (tower.ready && !tower.upstairs) line(tower.forecast);
+        if (offer) {
+            const disabled = !campaign.canWrite || !offer.eligible;
+            const fact = disabled ? campaign.pauseReason || tidyReasons(offer.reasons || []) : 'Use the stairs for Astronomy from now on. The walk replaces direct entry.';
+            section.append(kitRow({label:offer.label,fact,action:{disabled,title:fact,
+                run:()=>run({type:'adopt-extension',id:offer.id,revision:offer.revision,contentHash:offer.contentHash})}}));
+        } else {
+            const travel = tower.upstairs ? ['attend','descend'] : ['climb'];
+            for (const key of travel) {
+                const id = TOWER+'.'+key;
+                if (!actions.has(id) || (!tower.upstairs && !tower.ready && !jobs.has(id))) continue;
+                section.append(control(actions.get(id)));
+            }
+        }
+        if (tower.upstairs) {
+            if (tower.lesson) line(tower.lesson);
+            return day;
+        }
+    }
+
     const lessons = group('Lessons', 'classes');
     lessons.dataset.hpLessons = '';
     const ongoing = [...jobs.keys()].filter(id => id.startsWith(attendPrefix) || [...originalLessons.values()].includes(id));
@@ -54,6 +83,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         const id = next.originalLesson ? originalLessons.get(next.id) : `${attendPrefix}${next.id}`;
         const action = actions.get(id);
         if (next.wait <= 0 && ongoing.includes(id)) continue;
+        if (next.id==='astronomy' && tower && !timetable && actions.has(TOWER+'.climb') && next.wait<=0) continue;
         const detail = next.wait <= 0 ? `Enter by ${next.entryUntil} · ${next.room}` :
             `${next.day} at ${next.at} · ${next.room}${next === upcoming ? ` · in ${formatDuration(next.wait)}` : ''}`;
         if (next.wait <= 0 && action) lessons.append(control(action, detail, {lesson: next.originalLesson ? next.id : undefined}));
@@ -66,7 +96,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         (action.eligible || action.runs > 0 || jobs.has(action.id)));
     const referenceHomework = actions.get(HP_LIBRARY_ACTIONS.homework);
     const referenceRunning = jobs.has(HP_LIBRARY_ACTIONS.homework);
-    const extension = (campaign.extensions || []).find(option => option.id === HP_LEAD_DAY);
+    const extension = timetable;
     if (view.atCharmsBench && extension) {
         const request = {type: 'adopt-extension', id: extension.id, revision: extension.revision, contentHash: extension.contentHash};
         const disabled = !campaign.canWrite || !extension.eligible;

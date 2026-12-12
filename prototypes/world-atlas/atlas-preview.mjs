@@ -216,7 +216,8 @@ function desk(main,sources,data) {
         }
         shelf.append(el('h3','Played lives'),
             link('Klein · From duty to home','workbench/play-evidence/klein-home'),
-            link('A local · Work at the circus','workbench/play-evidence/tingen-local'));
+            link('A local · Work at the circus','workbench/play-evidence/tingen-local'),
+            link('Harry · The Astronomy tower','workbench/play-evidence/harry-tower'));
         shelf.append(el('h3','Private replays'));
         for (const [world,title,match] of [['lotm','Narcissus Street · Buy outright',housingSource],
             ['hp','Harry · Homework before practice',studySource]]) {

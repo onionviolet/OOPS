@@ -1,3 +1,4 @@
+import {towerExtension} from './hp_tower.js';
 import {registerGuLeadBreakfast} from './world_packs/book_gu_lead_breakfast.js';
 import {registerGuLeadBreakfastAfterwards} from './world_packs/book_gu_lead_breakfast_afterwards.js';
 import {registerGuLeadHalfStone} from './world_packs/book_gu_lead_half_stone.js';
@@ -180,6 +181,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadPracticeExtension(lead),lead);
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadDayExtension(lead),lead);
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadLibraryExtension(lead),lead);
+    if(register.bundledInstantExtension)await register.bundledInstantExtension(towerExtension(lead),lead);
     const summer=hpSummerExtension(lead,getHpLeadCast());
     setHpSummerExtension(summer&&register.bundledInstantExtension?await register.bundledInstantExtension(summer,lead):null);
     await registerHpLeadFlight(register, lead);

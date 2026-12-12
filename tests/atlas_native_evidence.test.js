@@ -13,7 +13,7 @@ async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=J
 
 test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,31);assert.equal(out.entries.flatMap(x=>x.receipts).length,47);
+ assert.equal(out.entries.length,32);assert.equal(out.entries.flatMap(x=>x.receipts).length,48);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -404,6 +404,7 @@ test('Edwin’s observed detour and delivery replay is attached to the ordinary 
 test('M2 and M3 evidence preserves each played action and withholds absent, changed and contradictory receipts',async t=>{
  const root=await fixture(t),repo=fileURLToPath(new URL('..',import.meta.url));
  for(const [id,mutate] of [
+  ['harry-tower',proof=>{proof.late[2].assigned=1;}],
   ['klein-home',proof=>{proof.states[4].spirituality=1;}],
   ['klein-away-return',proof=>{proof.collected.wagePaid=2;}],
   ['harry-away-return',proof=>{proof.partial.banked=0;}],

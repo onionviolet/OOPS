@@ -147,6 +147,11 @@ export const NATIVE_EVIDENCE_CARDS=[
   setup:'Ordinary native headless preparation earned the sword, fight, insights and first facet without an extra starting point. Desktop play then developed Loaded Dice and queued HIGH; it did not measure loot. Matched headless continuation checks passed, but the combined final source guard failed after unrelated edits. This is not a passed whole-run verification. Historical acquisition and held-card proofs remain separate.',
   outcome:'No-call/LOW/HIGH earned-save continuations produced pelt quality 75/70/80 after 26 fighting ticks apiece. Every pelt was scraps with 35 integrity; HIGH did not undo battle damage. Each call spent one reserve. The older held-card comparison separately checked browser persistence and rejected-write recovery.',
   receipts:[source('loaded-dice-acquisition','cheat-starting-insight-normal-2026-11-25/ordinary-proof.json','0eb8cd43ba22a706478a1e54b397290b40b0a37fdc5477bf6cc3d3d26370a1d6','dice-acquisition','Ordinary fresh beginning: earned insight and developed the first three facets, including Loaded Dice; no extra starting point'),source('loaded-dice','cheat-loaded-dice-normal-2026-11-25/proof.json','7f5cd530d7d9b87b2d86410b7e93b62d7d61e67e87c7743cc60a2b3e4f7facbe','dice','Ordinary/low/high actual combat→owned graded pelt; held-card fixture, separate from acquisition'),source('loaded-dice-earned-development','cheat-loaded-dice-normal-2026-11-25/ordinary-acquisition-2026-11-26.json','f49d56e530c64b5255c1afa1486864f8b0bfa8568c2eca5586378896b3548889','dice-earned-development','Native headless earned preparation; desktop development and queued HIGH, without a measured loot outcome','2026-11-26'),source('loaded-dice-earned-consumption','cheat-loaded-dice-normal-2026-11-25/earned-consumption-2026-11-26.json','3472d3b0d1a7c932dd5f3542e5d525e008e4b6d10ec06c071b5f2ac4c41263b7','dice-earned-consumption','Matched native-headless case assertions passed; combined run exit1 at whole-tree source guard. Actual headless bundle, not browser acceptance or reload/import acceptance','2026-11-26')]},
+ {id:'harry-tower',title:'Harry Potter · The Astronomy tower',pov:'Hogwarts · Harry’s school week',relatedHref:'#world/hp/things',
+  where:'In the Great Hall open your school timetable. On Wednesday at 22:50 choose Take the tower stairs, then climb. Leave 16 minutes later to compare.',
+  setup:'Composed school access. The first book places Astronomy on Wednesday nights. The 23:00 start, entry window, stairs and teacher response are game rules. This is a separate life from the private practice experiment.',
+  outcome:'The ten-minute climb reached the teacher at 23:00. One hour in class gave notes and a star chart to write. After the ten-minute walk back, the saved assignment could be marked. Arriving at 23:16 missed entry by one minute. The teacher closed the door and no assignment appeared. Both returns survived reload and file import.',
+  receipts:[source('harry-tower','harry-tower-2026-12-12.json','eb7d5eadee5ba5173535a520f5c6bc590d1284c9b21b5f1daeb38f64cafdac9c','harry-tower','Matched walks from the Great Hall, class admission or refusal, return and schoolwork.','2026-12-12')]},
  {id:'klein-home',title:'Klein Moretti · From duty to home',pov:'Tingen · Klein’s own observations',relatedHref:'#world/lotm/places',
   where:'After returning with Tolle, open World Atlas under the rest meter. Walk to the Moretti flat, sleep, then use Cogitation. Other walks includes the duty room you left.',
   setup:'The earned Maynard checkpoint ends after the carriage in chapter 174. The home walk and repeatable rest are gameplay choices. The earlier narrated use of charms did not charge the player.',
@@ -158,6 +163,7 @@ export const NATIVE_EVIDENCE_CARDS=[
 // persistence, setup or neighbouring branches without establishing play.
 const playedRoutes = {
  ...worldEntryPlayedRoutes,
+ 'harry-tower':['harry-tower','Harry Potter','Climb to Astronomy and bring the result back to the Great Hall'],
  'klein-home':['klein-home','Klein Moretti','Walk home, rest, recover one spirituality and return to duty'],
  'taylor-backpack-bus':['taylor-bus-fresh','Taylor Hebert','Collect the backpack and ride toward home'],
  'farm-courtyard':['farm-desktop','Ordinary Village life','Host Bram with Mira’s stored grain'],
@@ -298,6 +304,18 @@ function validatedStandardBuild(r,format){
  return r.bundle;
 }
 function testedBundle(r,format){
+ if(format==='harry-tower'){
+  const tower='tower.landing',hall='school_hall';
+  const matches=(rows,expected)=>Array.isArray(rows)&&rows.length===expected.length&&
+   expected.every(([minute,place,notes,assigned,marked],i)=>{
+    const row=rows[i];
+    return row?.minute===minute&&row.place===place&&row.notes===notes&&row.assigned===assigned&&row.marked===marked;
+   });
+  if(r.schema==='hp-tower/1'&&isHash(r.bundleSha256)&&r.reload===true&&r.fileImport===true&&empty(r.pageErrors)&&
+   matches(r.punctual,[[1380,tower,0,0,0],[1440,tower,1,1,0],[1450,hall,1,1,0],[1450,hall,1,1,0],[1510,hall,1,0,1]])&&
+   matches(r.late,[[1396,tower,0,0,0],[1406,hall,0,0,0],[1406,hall,0,0,0]]))return r.bundleSha256;
+  throw Error('Unrecognized Astronomy tower replay');
+ }
  if(format==='klein-home'){
   const rows=r.states;
   const expected=[[0,1920,0],[2,1920,0],[26,1896,0],[26,1896,0],[146,1776,0],[156,1781,1],[158,1782,1]];

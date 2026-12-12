@@ -242,6 +242,10 @@ function studyPanel(source, initial) {
         el('p','Untaken · Shown · '+source.option.locator+' · Practice lasts about two hours ('+source.practice.locator+').'),
         el('p','Private setup · One Astronomy assignment and 150 minutes before lunch. The game marks the assignment. Practice is a time estimate.'),
         check,rows,result);
+    const played=link('Separate game record · Arrive at Astronomy on time or late ↗','#workbench/play-evidence/harry-tower');
+    played.target='_blank';
+    played.rel='noopener';
+    panel.append(played);
     const retry=el('button','Retry replay');
     retry.type='button';
     retry.hidden=true;
