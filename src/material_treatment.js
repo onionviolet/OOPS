@@ -16,18 +16,39 @@ export const HIDE_BATCH = 3;
 const idOf = key => typeof key !== 'string' ? null : key.startsWith('{') ? readItemKey(key)?.id ?? null : key;
 export const treatmentOf = key => readMaterialLineage(key)?.facts.treatment ?? null;
 
-// inventory: {itemKey: count}. Picks the first untreated pelt stack that can
-// supply a whole batch; one quote is both the preview and the executed plan.
+// Prefer the original single-stack quote. Harvested pelts carry individual
+// specimen keys, so allocate compatible pieces without merging their histories.
+function hideBatch(inventory) {
+    const batches = new Map();
+    let complete;
+    for (const [item_key, available] of Object.entries(inventory)) {
+        if (available < 1 || idOf(item_key) !== 'Rat pelt' || treatmentOf(item_key)) continue;
+        const item = item_key.startsWith('{') ? readItemKey(item_key) : {};
+        const facts = readMaterialLineage(item_key)?.facts ?? item;
+        const quality = facts.quality;
+        if (available >= HIDE_BATCH) return {quality, inputs: [{item_key, count: HIDE_BATCH}]};
+        if (complete) continue;
+        const grade = JSON.stringify([quality, facts.completeness, facts.origin_world]);
+        const batch = batches.get(grade) ?? {quality, inputs: [], left: HIDE_BATCH};
+        const count = Math.min(available, batch.left);
+        batch.inputs.push({item_key, count});
+        batch.left -= count;
+        batches.set(grade, batch);
+        if (!batch.left) complete = batch;
+    }
+    return complete;
+}
+
 export function quoteHideTreatment({treatmentId, inventory, skillLevel, clock, world}) {
     const t = HIDE_TREATMENTS[treatmentId];
     if (!t) return {eligible: false, reason: 'Choose a supported hide preparation.'};
     if (t.requires && !(skillLevel >= t.requires.level)) return {eligible: false, treatmentId, reason: `Learn ${t.requires.skill} to level ${t.requires.level} to dress hides with oil.`};
-    const pelt = Object.entries(inventory).find(([key, n]) => idOf(key) === 'Rat pelt' && n >= HIDE_BATCH && !treatmentOf(key))?.[0];
-    if (!pelt) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated rat pelts from one stack.`};
+    const batch = hideBatch(inventory);
+    if (!batch) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated rat pelts of matching quality, condition and origin.`};
     const supply = Object.entries(inventory).find(([key, n]) => idOf(key) === t.supply && n >= 1)?.[0];
     if (!supply) return {eligible: false, treatmentId, reason: `Needs one ${t.supply}.`};
-    const facts = readMaterialLineage(pelt)?.facts, quality = facts?.quality ?? (pelt.startsWith('{') ? JSON.parse(pelt).quality : undefined);
-    const planned = planProcessedMaterial({stock: {[pelt]: inventory[pelt], [supply]: inventory[supply]}, inputs: [{item_key: pelt, count: HIDE_BATCH}],
+    const {quality, inputs} = batch;
+    const planned = planProcessedMaterial({stock: inventory, inputs,
         supportInputs: [{item_key: supply, count: 1, disposition: 'consumed'}],
         output: {id: 'Rat pelt', family: 'animal-hide', count: HIDE_BATCH, ...(quality != null ? {quality} : {}), treatment: treatmentId},
         process: {id: `hide.${treatmentId}`, revision: 2, at: clock, world_id: world, parameters: {supply: t.supply}}});

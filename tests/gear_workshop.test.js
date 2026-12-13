@@ -314,3 +314,33 @@ test('repeated recovery keeps a dated flat history that the native save accepts'
  assert.ok(previous.length<10000);
  assert.throws(()=>recoveredGearComponent({id,quality:1,previous,at:19,world:'base.frontier',operation:'swap',condition:100}),/predate/);
 });
+
+test('three separate harvests supply a batch without merging identities or substituting a stale pelt',async()=>{
+ const {drawSpecimen,settledHarvestPlan}=await import('../src/harvest.js');
+ const harvest=(clock,tool=0)=>{
+  const specimen=drawSpecimen({species:'Wolf rat',key:'kill'+clock,clock},()=>.5);
+  return settledHarvestPlan(specimen,'pelt',{clock:clock+4,skill:0,tool}).outputs[0].item_key;
+ };
+ for(const [route,supply] of [['smoked','Rough wood log'],['oiled','Lamp oil']]){
+  const {actor,n,items}=await fixture();
+  const [a,b,c,d,other]=[harvest(10),harvest(20),harvest(30),harvest(40),harvest(50,100)];
+  const give=k=>actor.addToInventory([{item_key:k,count:1}]);
+  delete items[key(supply)];
+  [key(supply),a,other,b].forEach(give);
+  assert.equal(n.quoteHide(route).eligible,false);
+  give(c);
+  const reviewed=n.quoteHide(route);
+  assert.equal(reviewed.eligible,true,reviewed.reason);
+  give(d);
+  delete items[a];
+  assert.throws(()=>n.executeHide(reviewed),/quote changed/);
+  assert.equal(items[key(supply)].count,1);
+  const result=n.executeHide(n.quoteHide(route)).receive[0];
+  assert.equal(items[result.key].count,3);
+  assert.equal(items[other].count,1);
+  for(const k of [b,c,d,key(supply)])assert.equal(items[k],undefined);
+  const history=readMaterialLineage(result.key).history[0];
+  assert.deepEqual(history.inputs.filter(i=>!i.role).map(i=>i.item_key).sort(),[b,c,d].sort());
+  assert.equal(n.getItemFromKey(result.key).getInventoryKey(),result.key);
+ }
+});
