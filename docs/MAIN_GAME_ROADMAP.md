@@ -57,3 +57,13 @@ The [Chrome replay](../.local/quality-followup-1213/six.log) supplied six separa
 **Next comparison.** P1.2 starts at the material boundary. The bench still recognizes rat pelts and two treatments. Test an unlisted compatible hide against one that fails for a physical reason. Check how an ordinary player earns the supplies before extending repeat work.
 
 **Alternate replay.** A second [fixture check](../.local/main-game-1213/oil.log) started with one smoked pelt and three oiled. Demonstrating with one smoked pelt was disabled with the two-piece cost. Switching to oil kept the smoked pelt, made an 80-quality kit, trained fitting and produced a 95-quality lining. Both replays used disposable browser storage.
+
+## P1.2 · Binding trial, December 13
+
+The [binding planner](../src/hide_binding.js) reads existing catalogue values. Codex tuning defaults for the Village are 320 fiber and at most 30 stiffness. Thinning removes 60 fiber and 15 stiffness. One strip stays on the bench for reinforcement, with the source key retained. The next strip goes to waste if the rack is full. Fit is deterministic for known catalogue materials. The player sees both numbers, costs, the previous result and reasons before spending. The planner leaves hides without measured properties out of the trial. The existing three-pelt preparation route stays available.
+
+**Browser, fixture assisted.** Gear workshop → Local repairer → Try a different binding. A whole wolf pelt gave a quality 75 kit. Village actions → Books, earned rest and leatherwork → inspect vest → salvage used it for three pieces of leather and five coins. Whole boar hide failed the bend test. Thinning it made a quality 70 kit. After reload and file transfer the retained strip made a rat pelt usable and was spent once. No new save domain. Absent actor facts mean no prior kit and no strip. Older treatment records still use their original keys.
+
+The [fresh route](../src/data/dialogues.js) includes the elder's cleared-field reward for access to the craftsman. The [existing scripted route](../scripts/headless/village_route.mjs) grants access in setup. [Wolf and boar drops](../src/enemies.js) exist. The trial used frontier-hunt-ready with added stock and a vest, so it does not establish fresh earning time or drop balance. The first browser walk found internal inventory keys on vest controls. The follow-up replaced those labels with vest number, condition, kit quality and named outputs.
+
+Bundle `f82cc3c2c298` [replay](../.local/binding-1213/check/play.log) passed on a fresh local origin after clamping the displayed stiffness at zero. Build, 39 focused tests, architecture and rules passed. ITM24, MR1–MR36, AR1–AR16, AD43, UR70–UR75. No installed or human acceptance claim.

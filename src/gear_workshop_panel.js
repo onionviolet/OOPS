@@ -34,6 +34,8 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         subject.node,process.node,review.node,notice,hides);
     for(const [id, label] of Object.entries(GEAR_ACTIONS)) action.append(choice(id, label));
     const lot=select('Treated pelt lot');
+    const raw=select('Raw hide for binding');
+    raw.onchange=()=>{signature='';render();};
     let selectedLot;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
@@ -42,7 +44,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     const fill = (node, rows, empty) => {const value = node.value; node.replaceChildren(choice('', empty), ...rows.map(([id,name]) => choice(id, name))); if(rows.some(([id]) => id === value)) node.value = value;};
     function render() {
         if(!panel.isConnected) return;
-        const view = read({selectedLot}), sig = JSON.stringify([view, request()]); if(sig === signature) return; signature = sig;
+        const view = read({selectedLot,bindingKey:raw.value}), sig = JSON.stringify([view, request()]); if(sig === signature) return; signature = sig;
         const openGroups=new Set([...hides.querySelectorAll('details[open]')].map(n=>n.dataset.actionGroup||n.dataset.workshopSection));
         const focused=panel.contains(document.activeElement)?document.activeElement.dataset.quotedAction:null;
         fill(maker,(view.makers||[{id:'player',name:'You',skill:view.maker.skill}]).map(m=>[m.id,`${m.name} · Forging ${m.skill}`]),'Choose maker');
@@ -86,7 +88,31 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const work=(view.repairer||[]).filter(row=>row.id!=='lesson'||row.quote.eligible);
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
-        hides.replaceChildren(local.node,treatments.node);
+        const restoreRaw=document.activeElement===raw;
+        const sections=[local.node,treatments.node];
+        if(view.binding) {
+            const {raw:stock,choices,previous,trim}=view.binding;
+            const trial=panelSection('Try a different binding',{disclosure:true,description:stock.length?
+                'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.':'Bring an untreated pelt or hide to test how it bends.'});
+            trial.node.dataset.workshopSection='binding';
+            if(previous) trial.body.append(el('p','Last kit · '+previous));
+            if(trim) trial.body.append(el('p','One reinforcing strip saved here.'));
+            fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
+            if(stock.length) trial.body.append(labelControl(raw,'Raw hide for binding'));
+            for(const row of choices) {
+                const {quote:offer}=row;
+                const group=el('div');group.className='ui-action-row';
+                const b=el('button',offer.eligible?`${row.label} · ${offer.minutes} min · kit quality ${offer.quality}`:row.label);
+                b.type='button';b.disabled=!offer.eligible;b.dataset.quotedAction=row.id;
+                const detail=el('p',offer.eligible?[offer.fit,offer.waste].filter(Boolean).join('. '):offer.reason);
+                detail.id='binding-'+row.id.split(':')[1];b.setAttribute('aria-describedby',detail.id);
+                b.onclick=()=>activate(choices,repairer)(row.id);
+                group.append(b,detail);trial.body.append(group);
+            }
+            sections.push(trial.node);
+        }
+        hides.replaceChildren(...sections);
+        if(restoreRaw && raw.isConnected) raw.focus({preventScroll:true});
         if(restoreLotFocus && lot.isConnected) lot.focus({preventScroll:true});
         for(const n of hides.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
         if(focused)[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused)?.focus({preventScroll:true});

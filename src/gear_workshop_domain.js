@@ -1,3 +1,4 @@
+import {bindingLots,folds} from './hide_binding.js';
 import {followLocalPeopleFirst} from './progression_gates.js';
 import {MENDER_ACTIONS,quoteMender,repairerLots,repairerLabel} from './material_apprentice.js';
 import {queryCapabilities} from './capabilities.js';
@@ -135,7 +136,7 @@ export function executeRepairer(quoted){
  applySimulationEffects(plan,q.effects,{actorId:'player',worldId:plan.state.actors.player.worldId,external:plan.external,gameplay:plan.gameplay,facts:{location:ports.location()}},ports.registry,`mender:${plan.state.sequence}`);
  ports.commit(plan);panel?.render();ports.logMessage(q.summary);return q;
 }
-function repairerView(inventory,selectedKey) {
+function repairerView(inventory,selectedKey,bindingKey) {
     const player=ports.root?.().actors.player;
     const known=player?.facts['mender.methodsKnown'], worked=player?.facts['mender.repairShift'];
     const trained=player?.sources['frontier.mender.fitted'];
@@ -156,10 +157,15 @@ function repairerView(inventory,selectedKey) {
         : !worked ? 'Help with repairs to learn how to fit a lining.'
         : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'
         : 'Practiced fitting lets you cut a lining with either grade of kit.';
-    return {repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length};
+    const raw=known ? bindingLots(inventory) : [];
+    const binding=known && {raw,previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
+        choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).map(([method,cut])=>({
+            id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
+        })) : []};
+    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length};
 }
 
-export function projectWorkshop({selectedLot}={}) {
+export function projectWorkshop({selectedLot,bindingKey}={}) {
     const m = maker(), inventory = actor().getItems();
     return {maker: m, discovered: m.world === 'base.frontier' && m.station > 0,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)
@@ -170,7 +176,7 @@ export function projectWorkshop({selectedLot}={}) {
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count})),
         makers: [{id:'player',name:'You',skill:m.skill},...(ports.craftsmanHere?.()?[{id:'oldCraftsman',name:'Old craftsman',skill:ports.craftsman().getTotalSkillLevel('Forging')}]:[])],
         roles: Object.keys(GEAR_WORK_LAWS[m.world]?.roles || {}), focusKnown: !!m.focus,
-        ...repairerView(inventory,selectedLot),
+        ...repairerView(inventory,selectedLot,bindingKey),
         hides: Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}))};
 }
 // PS249: the item sheet's "Reroll at the bench" opens this panel on that item with Reroll chosen.

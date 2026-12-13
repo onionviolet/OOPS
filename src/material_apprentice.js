@@ -1,5 +1,6 @@
 // W1: original local repair work. Facts, sources and stock use their existing
 // owners; this planner has no save slice or inventory of its own.
+import {quoteBinding} from './hide_binding.js';
 import {check} from './basics.js';
 import {planProcessedMaterial} from './material_lineage.js';
 import {treatmentOf} from './material_treatment.js';
@@ -47,6 +48,7 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    minutes=5;fact(action==='lesson'?'methodsKnown':'repairShift');summary=action==='lesson'?'You compare smoke-set fur with oil-softened hide. The recorded preparation methods explain their later uses.':'You help fit and inspect the craftsman’s repair pieces. This completed local shift prepares your own fitting demonstration.';
   }else{
    check(known,'Study the craftsman’s preparation lesson first.');
+   if(action==='bind') return quoteBinding({action:requestAction,key:lotKey,inventory,world,materialClock,facts:a.facts});
    const lot=lotKey ?? Object.keys(inventory).find(k=>{
     if(parsed(k).id!=='Rat pelt') return false;
     const kind=treatmentOf(k);
