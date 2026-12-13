@@ -73,6 +73,36 @@ export function loan({early,available,observer}, step=3) {
     return {history,result,reason,next};
 }
 
+// Pair references point to collected snapshots. A newer reading cannot silently
+// replace either side of a comparison, even at the same chapter and paragraph.
+export function keepPair(board,left,right) {
+    if(left?.kind!=='layer'||right?.kind!=='layer'||identity(left)===identity(right))throw Error('Choose two different readings.');
+    const cards=[left,right].map(r=>{
+        const held=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
+        if(held)return held;
+        const n=board.cards.length-6;
+        const card={id:crypto.randomUUID(),title:r.name||r.field,rows:[r],note:'',x:32+n%3*302,y:528+Math.floor(n/3)*184};
+        board.cards.push(card);
+        return card;
+    });
+    const ids=cards.map(c=>c.id);
+    board.pairs??=[];
+    if(!board.pairs.some(pair=>ids.every(id=>pair.includes(id))))board.pairs.push(ids);
+    board.focus=ids[0];board.collection=true;
+    return cards;
+}
+
+// The clock is the measured day-two route, in minutes since midnight.
+// This is an author projection. The worker learns nothing from Edwin's arrival alone.
+export function errandMoment(run,minute,view) {
+    if(minute<567)return 'Edwin is deciding whether to ask at the tent.';
+    if(minute>=run.learnedAt-1440)return run.warning?'Edwin says the queue would have made him late. He went straight back to help Wendy.':
+        run.arrival==='tent'?'You met Edwin at the tent. He still had deliveries to make.':'Edwin says he went straight back to help Wendy.';
+    if(view==='author'&&minute>=run.arrivedAt-1440)return run.arrival==='tent'?'Edwin reaches the tent. You are away.':'Edwin reaches the bakery. You are away.';
+    if(run.warning&&minute>=568)return 'You mentioned your twenty-minute wait. You have yet to hear what he did.';
+    return 'You gave directions. You have yet to hear what he did.';
+}
+
 export function parseBoard(raw) {
     const b = JSON.parse(raw);
     const str = x=>typeof x==='string' && x.length<=4000;
@@ -86,6 +116,10 @@ export function parseBoard(raw) {
         !b.cards.every(c=>str(c.id) && (c.life==null || (typeof c.life==='string' && /^[a-z0-9-]{1,100}$/.test(c.life))) && str(c.title) && str(c.note) && pos(c.x) && pos(c.y) && Array.isArray(c.rows) && c.rows.every(validRow)) ||
         !examples.every((e,i)=>b.cards[i]?.id===e.id) ||
         (b.collection && !b.cards.slice(6).some(c=>c.id===b.focus)) ||
+        (b.errand!=null&&(!Number.isInteger(b.errand.deadline)||b.errand.deadline<600||b.errand.deadline>625||
+            !['worker','author'].includes(b.errand.view)||!Number.isInteger(b.errand.minute)||b.errand.minute<566||b.errand.minute>605))||
+        (b.pairs!=null && (!Array.isArray(b.pairs)||!b.pairs.every(pair=>Array.isArray(pair)&&pair.length===2&&
+            pair[0]!==pair[1]&&pair.every(id=>b.cards.slice(6).some(c=>c.id===id&&c.rows.length===1&&c.rows[0].kind==='layer'))))) ||
         !Array.isArray(b.links) || !b.links.every(l=>Array.isArray(l)&&l.length===2&&l.every(id=>ids.has(id))) ||
         !ids.has(b.trial?.source) || !str(b.trial.title) || !['Author','Borrower','Witness'].includes(b.trial.observer) ||
         typeof b.trial.early!=='boolean' || typeof b.trial.available!=='boolean') throw Error('Invalid Canvas file');

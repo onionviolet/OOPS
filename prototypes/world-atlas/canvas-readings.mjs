@@ -18,6 +18,18 @@ const describe = id => id.split('.').at(-1).replaceAll('-', ' ');
 
 export function observations(row, source) {
     if (!publicLifeRow(row)) return [];
+    if (source.kind==='layer') {
+        if(row.schema!=='reading-layer/1'||row.scope!=='author'||row.book!==source.key||
+            row.lens!==source.pass||row.phase!==source.lane||!text(row.evidence)||!text(row.id)||
+            !Array.isArray(row.anchors)||!row.anchors.length||row.anchors.length>2||
+            !row.anchors.every(a=>publicLifeRow(a)&&/^\d+$/.test(a.chapter)&&/^\d+$/.test(a.paragraph)))return [];
+        const anchors=row.anchors.map(a=>'c'+a.chapter+'p'+a.paragraph);
+        if(row.first!==anchors[0]||(row.second||'')!==(anchors[1]||''))return [];
+        return [{...source,index:0,subject:text(row.id),name:text(row.subject),field:text(row.kind),
+            words:text(row.evidence),locator:anchors.join(' → '),
+            label:row.kind==='apparent-conflict'?'U':label(({shown:'S',reported:'T',inferred:'I'})[row.status]),
+            analysis:{reading:text(row.reading),rival:text(row.rival),knower:text(row.knower),trial:text(row.trial)}}];
+    }
     const subject = text(row.beat || row.id || row.about?.[0]);
     const name = text(row.name || row.place) || describe(subject);
     const rows = [];
@@ -38,6 +50,26 @@ export function observations(row, source) {
         for (const o of list(row.options)) add(o.taken === true ? 'Taken' : o.taken === false ? 'Untaken' : 'Option', o, o.action);
         for (const o of list(row.outcomes)) add('Outcome', o, [text(o.fact),text(o.value)].filter(Boolean).join(' · '));
         for (const k of list(row.knowledge)) add('Knowledge', k, k.fact);
+        // Append new projections so saved file/line/index references still select the same observation.
+        for (const step of list(row.steps)) {
+            if (step.locator && text(step.verb)) add('Action',step,[describe(text(step.actor)),text(step.verb)].filter(Boolean).join(' · '));
+        }
+        for (const a of list(row.anchors)) {
+            if (Number.isFinite(a.value)) add('Amount',a,[text(a.fact),a.value,text(a.unit)].join(' '));
+        }
+        for (const m of list(row.motives)) add('Motive',m,m.tag);
+        break;
+    case 'fights':
+        // This pass also covers negotiations and games. Its first observation keeps its original key.
+        add('fights',row,row.what || row.decider || row.clue || row.gloss);
+        add('Stakes',row,row.stakes);
+        for (const exchange of list(row.exchanges)) {
+            const move=[describe(text(exchange.by)),text(exchange.move)].filter(Boolean).join(' · ');
+            if (text(exchange.move)) add('Exchange',exchange,[move,text(exchange.answer)].filter(Boolean).join(' → '));
+        }
+        add('Reasoning',row,row.reasoning);
+        add('Outcome',row,row.outcome);
+        add('Cost',row,row.cost);
         break;
     case 'people':
         for (const r of list(row.reacts)) add('Reaction', r, [text(r.to),text(r.response)].filter(Boolean).join(' → '));
@@ -64,6 +96,13 @@ function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;
+        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
+        if (layer) {
+            const [,prefix,lane,pass]=layer;
+            if (/^\d+$/.test(prefix.slice(key.length+1)) && (!prefixes||prefixes.has(prefix)) &&
+                !files.has(name.replace(/\.jsonl$/,'.partial')))chosen.push({key,file:name,prefix,pass,kind:'layer',lane});
+            continue;
+        }
         const m = /^(.*?c\d{3,})(v17ab[lt]|v17|v16|L)?(m?)_([a-z_]+)\.jsonl$/.exec(name);
         if (!m || !Object.hasOwn(kinds,m[4]) || !m[1].startsWith(key+'c') ||
             !/^\d+$/.test(m[1].slice(key.length+1)) || (prefixes && !prefixes.has(m[1]))) continue;
@@ -76,9 +115,8 @@ function filesFor(key, names, prefixes) {
     return chosen;
 }
 
-async function readBook(book, prefixes) {
+async function readBook(book, prefixes, names) {
     const dir = readerDirectory(book);
-    const names = await readdir(dir).catch(e => { if (e.code === 'ENOENT') return []; throw e; });
     const files = filesFor(book.key,names,prefixes);
     const hidden = new Set(), entries = [];
     let skipped = 0;
@@ -110,8 +148,14 @@ export function localBatchStages(batch) {
     return {planned:plans-submitted,receipt:submitted-collected,summary:collected};
 }
 
-// Keep two recent searches in memory. A deliberate refresh checks file contents again.
+// New batch files and partial markers invalidate a search. Find also rechecks in-place edits.
 const cache = new Map();
+// The search is already scoped to one edition. An anchor match offers a comparison, never a causal claim.
+function atParagraph(row,anchor) {
+    if(row.kind==='layer')return row.locator.split(' → ').includes(anchor);
+    const m=/(?:^|\s)(?:c(\d+)|第(\d+)章)\s+p(\d+)$/.exec(row.locator);
+    return !!m && 'c'+Number(m[1]||m[2])+'p'+Number(m[3])===anchor;
+}
 export async function canvasReadings(registry, params) {
     const key = params.get('book');
     if (!key) return {books:registry.map(({key,world})=>({key,world}))};
@@ -122,23 +166,31 @@ export async function canvasReadings(registry, params) {
         return localBatchStages(entry);
     }
     const prefixes = params.getAll('shard');
-    const id = readerDirectory(book)+'/'+key;
+    const dir = readerDirectory(book), id = dir+'/'+key;
+    const names = await readdir(dir).catch(e => { if (e.code === 'ENOENT') return []; throw e; });
+    const inventory = names.filter(n=>n.startsWith(key+'c') && /\.(jsonl|partial)$/.test(n)).sort().join('\n');
     if (params.has('refresh')) cache.delete(id);
-    let data = cache.get(id);
+    const cached = cache.get(id);
+    let data = cached?.inventory === inventory ? cached.data : null;
     if (!data) {
-        data = await readBook(book,prefixes.length ? new Set(prefixes) : null);
+        cache.delete(id);
+        data = await readBook(book,prefixes.length ? new Set(prefixes) : null,names);
         if (!prefixes.length) {
             if (cache.size >= 2) cache.delete(cache.keys().next().value);
-            cache.set(id,data);
+            cache.set(id,{inventory,data});
         }
     }
     const tokens = (params.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean);
     const pass = params.get('pass');
     const subject=params.get('subject'),locator=params.get('locator');
+    const anchor=params.get('anchor');
+    const layers={};
+    for(const r of data.rows)if(r.kind==='layer')layers[r.pass]=(layers[r.pass]||0)+1;
     const matches = data.rows.filter(r => (!subject || subject===r.subject) && (!locator || locator===r.locator) && (!prefixes.length || prefixes.includes(r.prefix)) &&
+        (!anchor || atParagraph(r,anchor)) &&
         (!pass || pass === r.pass) && (!tokens.length || tokens.every(t =>
-            [r.subject,r.name,r.locator,r.field,r.words,r.file].join(' ').toLowerCase().includes(t))));
+            [r.subject,r.name,r.locator,r.field,r.words,r.file,...Object.values(r.analysis||{})].join(' ').toLowerCase().includes(t))));
     const start = Math.max(0,Number.parseInt(params.get('start'),10)||0);
-    return {files:data.files,skipped:data.skipped,observations:data.rows.length,total:matches.length,
+    return {files:data.files,skipped:data.skipped,layers,observations:data.rows.length,total:matches.length,
         rows:prefixes.length ? matches : matches.slice(start,start+30)};
 }

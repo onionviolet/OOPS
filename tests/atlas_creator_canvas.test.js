@@ -46,6 +46,17 @@ test('separate passes and A/B sources survive search, refresh and changed source
     assert.match(before.words,/declines/);
     assert.equal(await canvasReadings(books,new URLSearchParams('book=other')),null);
 });
+test('a repeated Canvas search picks up a new story pass and respects partial markers',async t=>{
+    const dir=await mkdtemp(join(tmpdir(),'atlas-arrival-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const search=()=>canvasReadings([{key:'test',world:'example',dir}],new URLSearchParams('book=test&q=recipe'));
+    await writeFile(join(dir,'testc001m_scenes.jsonl'),JSON.stringify({choices:[{taken:'request recipe'}]}));
+    assert.equal((await search()).total,1);
+    await writeFile(join(dir,'testc001v17_fights.jsonl'),JSON.stringify({exchanges:[{move:'challenge recipe'}]}));
+    assert.deepEqual((await search()).rows.map(r=>r.field),['Choice','Exchange']);
+    await writeFile(join(dir,'testc001v17_story.partial'),'');
+    assert.equal((await search()).total,1);
+});
 test('one scene can contain a decision, a choice of unknown status and a separate outcome',()=>{
     const r=observations({beat:'test',choices:[{taken:'wait',options:['ask','wait'],label:'S'}],
         outcomes:[{fact:'letter',value:'returned'}]}, {kind:'scenes'});
@@ -123,4 +134,18 @@ test('an exported play question recovers a second pass, preserves scope and flag
     assert.equal((await check()).total,1);
     packet.key='other';
     await assert.rejects(check(),/registered/);
+});
+
+test('a negotiation keeps the original deciding observation and exposes its moves and outcome separately',()=>{
+    const source={kind:'fights'};
+    const rows=observations({id:'test',decider:'prior knowledge',locator:'p12',label:'I',
+        exchanges:[{by:'world.person.merchant',move:'objects to price',answer:'waits',label:'S',locator:'p10'},
+            {move:'private move',sealed:['secret']}],outcome:'offer revised'},source);
+    assert.deepEqual(rows.map(r=>[r.index,r.field,r.words,r.locator,r.label]),[
+        [0,'fights','prior knowledge','p12','I'],[1,'Exchange','merchant · objects to price → waits','p10','S'],
+        [2,'Outcome','offer revised','p12','I']]);
+    const actions=observations({beat:'one',steps:[{actor:'book.person.maker',verb:'checks the offer',locator:'p7',label:'S'}],
+        anchors:[{fact:'paid',value:0,unit:'soli',locator:'p8'}],motives:[{tag:'curiosity',locator:'p6'}]}, {kind:'scenes'});
+    assert.deepEqual(actions.map(r=>[r.field,r.words,r.label]),[
+        ['Action','maker · checks the offer','S'],['Amount','paid 0 soli','U'],['Motive','curiosity','U']]);
 });

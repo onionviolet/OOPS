@@ -26,7 +26,6 @@
 .cb-plane .jade {--tone:#92dbd1;--bg:#132b33}
 .cb-plane .own {--tone:#ccbcff;--bg:#23253b}
 .cb-track {display:flex;align-items:center;gap:15px;position:absolute;left:30px;width:875px;height:66px;color:var(--tone)}
-.cb-track svg {width:74px;height:66px;filter:drop-shadow(0 2px 10px #0005)}
 .cb-track strong {font:normal 27px var(--atlas-reading-font)}
 .cb-track span {font-size:15px;color:#b8c7d7;letter-spacing:.02em}
 .cb-track:after {content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--tone),transparent);opacity:.4}
@@ -118,3 +117,19 @@
 .creator-canvas .cb-panel label {display:flex;align-items:center}
 .creator-canvas .cb-bar input[hidden] {display:none}
 @media(max-width:1200px){.cb-bar {flex-wrap:wrap}.cb-bar input{max-width:16rem}}
+.cb-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.5rem,3vw,4rem);margin-top:1.6rem}
+.cb-pair section {border-top:2px solid var(--gold);overflow-wrap:anywhere}
+.cb-pair section+section {border-color:var(--jade)}
+.cb-pair h3 {margin:.35rem 0 1rem}
+.cb-pair p {line-height:1.55;margin:.2rem 0 1rem}
+.cb-pair button {margin:.6rem .35rem .2rem 0}
+@media(max-width:950px){.cb-pair {grid-template-columns:1fr}}
+.cb-panel > button + button {margin-block-start:.45rem}
+.cb-panel > button + h2 {margin-block-start:1.4rem}
+.cb-pair section > small:first-child {font-weight:600;color:var(--gold)}
+.cb-pair section+section > small:first-child {color:var(--jade)}
+.cb-errand {max-width:60rem;margin:1rem 0 1.4rem}
+.cb-errand input[type=range] {width:100%;padding:0;accent-color:var(--jade);cursor:pointer}
+.cb-errand .cb-pair {margin-top:1rem}
+.cb-errand .cb-actions {justify-content:space-between}
+.cb-errand details {margin:.5rem 0 1rem}
