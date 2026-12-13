@@ -31,7 +31,8 @@ export function exampleRows(example, rows) {
 }
 export const identity = r => JSON.stringify([r.key,r.file,r.revision,r.line,r.index]);
 export function review(row, current) {
-    if (current.some(r=>identity(r)===identity(row))) return {state:'Current'};
+    const exact=current.find(r=>identity(r)===identity(row));
+    if(exact)return {state:exact.checkChapter?'Check chapter':'Current'};
     const candidates = current.filter(r=>r.key===row.key && r.file===row.file && r.field===row.field &&
         r.subject===row.subject && r.locator===row.locator);
     const next = candidates.find(r=>r.words===row.words && r.label===row.label);

@@ -164,3 +164,37 @@ test('a correction is a separate author note with a specific held original, neve
     assert.equal(result.rows[0].lane,'checked');
     assert.equal(result.rows[0].batchId,undefined);
 });
+
+test('a review mark invalidates the index and warns on a saved card for the same revision only',async t=>{
+    const {review}=await import('../prototypes/world-atlas/canvas-board.mjs');
+    const dir=await mkdtemp(join(tmpdir(),'atlas-drift-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const read=q=>canvasReadings([{key:'test',world:'example',dir}],new URLSearchParams(q));
+    const file=join(dir,'testc001v18_arc_structure.jsonl');
+    await writeFile(file,JSON.stringify(note));
+    const original=(await read('book=test')).rows[0];
+    await writeFile(file+'.audit-'+original.revision+'.json',JSON.stringify([note.id]));
+    const data=await read('book=test');
+    assert.equal(data.rows[0].checkChapter,true);
+    assert.equal(data.rows[0].label,'U');
+    assert.equal(review(original,data.rows).state,'Check chapter');
+    assert.equal((await read('across=1&q=letter')).worlds[0].row.checkChapter,true);
+    await writeFile(file,JSON.stringify({...note,evidence:'A new reading.'}));
+    const revised=(await read('book=test&refresh=1')).rows[0];
+    assert.equal(revised.checkChapter,undefined);
+    assert.equal(revised.label,'T');
+});
+
+test('the optional coverage snapshot exposes only disjoint request totals for the selected edition',async()=>{
+    const {editionProgress}=await import('../prototypes/world-atlas/canvas-readings.mjs');
+    const at='2026-12-13T08:00:00.000Z',book={key:'test',world:'example'};
+    const totals={planned:10,sent:7,returned:4,empty:1,held:2};
+    const snapshot={schema:'atlas-reading-coverage/1',at,books:{test:{...totals,world:'example',secret:'private'}}};
+    assert.deepEqual(editionProgress(snapshot,book),{...totals,at});
+    assert.equal(editionProgress(snapshot,{...book,world:'other'}),null);
+    assert.equal(editionProgress(null,book),null);
+    for(const edit of [{sent:11},{returned:9},{empty:5},{held:-1},{sent:'eight'}]){
+        snapshot.books.test={...totals,...edit,world:'example'};
+        assert.equal(editionProgress(snapshot,book),null);
+    }
+});

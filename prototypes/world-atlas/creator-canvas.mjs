@@ -55,6 +55,7 @@ const studies={
 const layerNames={decisions:'Choices & costs',relationships:'People & beliefs',structure:'Setups & payoffs',craft:'Writing style',continuity:'Continuity'};
 function addReadingNotes(block,r,open=false) {
     if(r.kind!=='layer'||!r.analysis)return;
+    if(r.checkChapter)block.append(el('p','Check chapter · Another passage with this paragraph number may fit the evidence.','cb-error'));
     const details=el('details');
     details.open=open;
     const phase=r.lane==='checked'?'Source correction by '+r.reviewer:r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
@@ -92,6 +93,7 @@ export function openCanvas(host) {
     let proofId=params.get('proof'),showAll=pathEntry,traceSeq=0;
     let book=params.get('book')||'lotm2',query=params.get('q')||params.get('prefix')||'',pass='',books=[],reviews=new Map(),searchId=0;
     if(Object.hasOwn(layerNames,params.get('lens')))pass=params.get('lens');
+    if(params.has('book')&&/^c\d+p\d+$/.test(params.get('anchor')))related={anchor:params.get('anchor')};
     const bar=el('div',null,'cb-bar'), scene=el('div',null,'cb-scene'), plane=el('div',null,'cb-plane');
     const aside=el('aside'), status=el('span',null,'cb-status'), tools=el('div',null,'cb-tools');
     const stepsBar=el('div',null,'cb-steps'), zoomText=el('output'), panel=el('div',null,'cb-panel');
@@ -317,14 +319,14 @@ export function openCanvas(host) {
     }
     function inspect() {
         const compare=mode==='readings' && fromLife && played;
-        subject.textContent=mode==='across'?'Across books':mode==='compare'?'Compare readings':mode==='play'?'Readings in OOPS':compare?'Compare a life':'The mask & the diary';
+        subject.textContent=mode==='across'?'Across books':mode==='compare'?'Compare readings':mode==='play'?'Readings in OOPS':compare?'Compare a life':mode==='readings'?'Book readings':'The mask & the diary';
         subject.hidden=!!board.collection && mode!=='play';
         title.hidden=!subject.hidden;
         stepsBar.style.visibility=board.collection && mode!=='trial'?'hidden':'';
         board.mode=mode;
         for(const b of modes.children) b.setAttribute('aria-pressed',String(b.dataset.mode===(mode==='across'?'readings':mode)));
         panel.replaceChildren();panel.scrollTop=0;
-        scene.classList.toggle('cb-show-trace',mode==='play' || mode==='compare' || mode==='across' || !!compare);
+        scene.classList.toggle('cb-show-trace',mode==='play' || mode==='compare' || mode==='across' || mode==='readings');
         if(compare) trace.replaceChildren(el('small','Personal comparison · '+played.playStatus),
             el('h2',played.title),el('p',played.outcome||played.playGap||played.setup),
             el('p','Collect a reading to keep this comparison on your board.'),
@@ -498,12 +500,20 @@ export function openCanvas(host) {
         else message(reviews.size+' sources checked');
     }
     function coverage(data,key,filter,term) {
-        const details=el('details'),counts=el('p','Checking local records…');
-        details.append(el('summary','What has been read?'),counts,
+        const details=el('details'),counts=el('p','Checking local records…'),wave=el('div');
+        details.append(el('summary','What has been read?'),wave,
             el('p',data.observations+' searchable observations across supported passes for '+key+'. This view skips partial files. Search covers selected fields and includes trial readings.'));
         const layers=Object.entries(layerNames).filter(([id])=>data.layers?.[id]);
-        if(layers.length)details.append(el('p','Local author notes · '+layers.map(([id,name])=>name+' '+data.layers[id]).join(' · ')),
-            el('p','These are reader interpretations. Counts do not measure how much of the book is covered.'));
+        if(layers.length){
+            details.append(el('small','Browse this edition · clears the current search'));
+            for(const [id,name] of layers)details.append(button(name+' · '+data.layers[id].toLocaleString(),()=>{
+                query='';pass=id;related=null;
+                history.replaceState(null,'','#canvas?'+new URLSearchParams({book:key,lens:id}));
+                inspect();
+            },'cb-entry'));
+            details.append(el('p','These are reader interpretations. Counts do not measure how much of the book is covered.'));
+        }
+        details.append(counts);
         const output=el('a','Inspect indexed batch outputs ↗');
         output.href='#library/outputs/'+encodeURIComponent(key);
         details.append(output,button('Ask about missing evidence',()=>{
@@ -512,7 +522,15 @@ export function openCanvas(host) {
         details.ontoggle=async()=>{
             if(!details.open)return;
             try {
-                const {planned,receipt,summary}=await read({book:key,batch:1});
+                const {planned,receipt,summary,wave:status}=await read({book:key,batch:1});
+                wave.replaceChildren();
+                if(status){
+                    const {at,planned:total,sent,returned,held,empty}=status;
+                    wave.append(el('strong','Five layers · '+returned+' of '+total+' requests returned'));
+                    const gaps=[[total-sent,'unsent'],[sent-returned,'awaiting collection'],[empty,'without retained notes'],[held,'notes held for review']];
+                    if(gaps.some(([n])=>n))wave.append(el('p',gaps.filter(([n])=>n).map(([n,s])=>n+' '+s).join(' · ')));
+                    wave.append(el('small','Local review · '+new Date(at).toLocaleString()));
+                }
                 counts.textContent='Standard plans for '+key+' (separate from author notes) · '+planned+' without receipt or summary · '+
                     receipt+' receipt only · '+summary+' with summary. Provider status unknown.';
             } catch {counts.textContent='Could not check local batch plans.';}
@@ -626,6 +644,7 @@ export function openCanvas(host) {
             const col=el('section');
             const card=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
             col.append(el('small',worldTitle(r.world)+' · '+r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
+            if(r.checkChapter)col.append(el('p','Check chapter before relying on this reading.','cb-error'));
             if(r.lane==='checked')col.append(el('small','Source correction by '+r.reviewer+' · Original note held'));
             if(stepsAvailable){
                 const m=witnessMoment(r,4,'observer');
@@ -731,10 +750,56 @@ export function openCanvas(host) {
         }));
         if(fromLife) panel.append(button('Comparing · '+fromLife,()=>openLife(fromLife)),
             button('End play comparison',()=>{fromLife=null;inspect();}));
-        if(related) panel.append(button('Clear filter · '+Object.values(related)[0],()=>{related=null;inspect();}));
+        if(related) panel.append(button('Clear filter · '+Object.values(related)[0],()=>{
+            related=null;
+            if(!fromLife)history.replaceState(null,'','#canvas?'+new URLSearchParams({book,lens:pass,q:query}));
+            inspect();
+        }));
         panel.append(form,results);
+        const readingDesk=!(fromLife&&played);
+        function openReading(data,row){
+            trace.scrollTop=0;
+            const edition=books.find(b=>b.key===book);
+            const tabs=el('div',null,'cb-actions cb-lenses');
+            trace.replaceChildren(el('small',(edition?worldTitle(edition.world)+' · ':'')+book),tabs);
+            for(const [id,name] of Object.entries(layerNames)){
+                if(!data.layers[id])continue;
+                const tab=button(name,()=>{
+                    pass=id;query='';
+                    const anchor=row&&related?.anchor;
+                    related=anchor?{anchor}:null;
+                    history.replaceState(null,'','#canvas?'+new URLSearchParams({book,lens:id,...related}));inspect();
+                });
+                tab.setAttribute('aria-pressed',String(id===row?.pass));
+                tabs.append(tab);
+            }
+            if(!row){
+                trace.append(el('h2','No matching passage'),el('p','Choose a layer to clear the search, or try a different term.'));
+                return;
+            }
+            const article=el('article',null,'cb-page');
+            const caption=describe(row).replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')
+                .replace(/zh 第(\d+)章 p(\d+)/g,'Ch. $1 ¶$2').replace(/en b\d+ c(\d+) p(\d+)/g,'Ch. $1 ¶$2');
+            const title=itemName(row);
+            article.append(el('small',caption),el('h2',/^[a-z0-9_-]+\.[a-z0-9_.-]+$/i.test(title)?title.split('.').at(-1).replaceAll('-',' '):title),el('p',row.words,'cb-prose'));
+            const actions=el('div',null,'cb-actions');
+            actions.append(button('Keep this reading',()=>collect(row,fromLife),'cb-accent'));
+            if(row.kind==='layer'){
+                actions.append(button(pair.length===1?'Pair with first reading':'Start comparison',()=>startPair(...(pair.length===1?[pair[0],row]:[row]))));
+                for(const anchor of row.locator.split(' → ')){
+                    actions.append(button('More at '+anchor.replace(/c(\d+)p(\d+)/,'Ch. $1 ¶$2'),()=>{
+                        related={anchor};pass='';query='';
+                        history.replaceState(null,'','#canvas?'+new URLSearchParams({book,anchor}));inspect();
+                    }));
+                }
+            }
+            article.append(actions);addReadingNotes(article,row,true);
+            article.append(button('Question this reading',()=>feedback(row,article)));
+            trace.append(article);
+        }
         async function search(start=0,refresh=false) {
             const seq=++searchId;
+            if(readingDesk)trace.replaceChildren(el('p','Finding passages…'));
             results.replaceChildren(el('p','Checking local readings…'));
             try {
                 if(!books.length) books=(await read({})).books;
@@ -743,8 +808,9 @@ export function openCanvas(host) {
                 key.value=book;
                 const data=await read({book,pass,q:query,start,...related,...(refresh?{refresh:1}:{})});
                 if(seq!==searchId||!results.isConnected)return;
-                results.replaceChildren(el('p',data.total+' matches · '+data.files+' files'+(data.skipped?' · '+data.skipped+' skipped':''),'cb-help'));
+                results.replaceChildren(el('p',data.total+(data.total===1?' match · ':' matches · ')+data.files+' files'+(data.skipped?' · '+data.skipped+' skipped':''),'cb-help'));
                 results.append(coverage(data,book,pass,query));
+                if(readingDesk)openReading(data,data.rows.find(r=>r.kind==='layer'&&!r.checkChapter)||data.rows[0]);
                 const nav=el('div',null,'cb-actions');
                 if(start) nav.append(button('Previous',()=>search(start-30)));
                 if(start+30<data.total) nav.append(button('Next 30',()=>search(start+30)));
@@ -754,13 +820,18 @@ export function openCanvas(host) {
                     const found=board.cards.some(c=>c.rows.some(x=>identity(x)===identity(r)));
                     item.append(el('small',describe(r)),el('strong',itemName(r)),el('p',r.words),el('code',r.file+' #'+r.line),
                         button(found?'Locate on Canvas':'Collect',()=>collect(r,fromLife)));
+                    if(readingDesk)item.append(button('Read in full',()=>openReading(data,r)));
                     if(r.kind==='layer')item.append(button(pair.length===1?'Compare with first':'Compare',()=>startPair(...(pair.length===1?[pair[0],r]:[r]))));
                     addReadingNotes(item,r);
                     results.append(item);
                 }
                 if(!data.total) results.append(el('p','Try another term or pass. A missing result does not establish what the book says.'));
                 panel.scrollTop=0;
-            } catch {results.textContent='Could not load readings. Select Find to retry.';}
+            } catch {
+                if(seq!==searchId||!results.isConnected)return;
+                results.textContent='Could not load readings. Select Find to retry.';
+                if(readingDesk)trace.replaceChildren(el('p',results.textContent));
+            }
         }
         search();
     }

@@ -25,3 +25,17 @@ test('the second reader gets a question and two valid points, no answer key',()=
  assert.throws(()=>echoGuide({first:'a',second:'c'},points));
  assert.throws(()=>echoGuide({first:'a',second:'a'},points));
 });
+
+test('chapter checks flag a rival paragraph without relocating the original or confusing neighboring evidence',async()=>{
+    const {chapterCheck}=await import('../scripts/lead_run/reading_drift.mjs');
+    const {passages}=await import('../scripts/lead_run/reading_layers.mjs');
+    const window=passages([{prefix:'ac001',text:'=== Chapter 1\np1: A distant orchard.\np2: The counter was empty.\np3: Ticking.\n=== Chapter 2\np2: Della received thirty copper buttons.'}]);
+    const check=chapterCheck(window),note={id:'a',first:'c1p2',second:'',evidence:'Della received thirty copper buttons.'};
+    assert.deepEqual(check(note),[{id:'a',cited:'c1p2',candidate:'c2p2',hits:5}]);
+    assert.equal(note.first,'c1p2');
+    assert.deepEqual(check({...note,second:'c2p2'}),[]);
+    assert.deepEqual(check({...note,evidence:'Thirty buttons.'}),[]);
+    assert.throws(()=>check({...note,first:'c3p2'}));
+    const adjacent=passages([{prefix:'ac001',text:'=== Chapter 1\np1: Della received thirty copper buttons.\np2: The counter was empty.\n=== Chapter 2\np2: Della received thirty copper buttons.'}]);
+    assert.deepEqual(chapterCheck(adjacent)(note),[]);
+});

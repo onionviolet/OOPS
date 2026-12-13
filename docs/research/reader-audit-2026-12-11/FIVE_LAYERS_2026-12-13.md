@@ -2,6 +2,32 @@
 
 Codex, December 13, 2026. [Weibao's direction](../../gm/USER_VISION_LOG_2026-12.md#five-reading-layers) · [Roadmap](../../audits/ATLAS_TO_PLAY_2026-12-12.md#now-and-next) · [Initial findings and source checks](ATLAS_WAVE_2026-12-12.md). Local development work. Future gameplay and reading priorities below are proposals.
 
+## December 13 result
+
+At 02:10 Central the main wave had returned all 17,387 requests for 196 book and volume entries in 33 narrative worlds. Each entry has some material under all five lenses. The selection spans 7,810 input files and includes excerpts. It does not establish full-book coverage. Nine requests retained no notes. The independent provider check found all 429 registered batch IDs across the campaign and follow-ups and zero active batches in this API project.
+
+| Local result | Count |
+|---|---:|
+| Choices and costs | 27,282 |
+| People and beliefs | 27,504 |
+| Setups and payoffs | 26,065 |
+| Writing style | 27,652 |
+| Continuity | 19,572 |
+| Structurally matched observations | 128,075 |
+| Held outside the original index | 397 |
+
+The holds include 215 invalid citations, 176 possible copied passages, five missing pairs and one comparison that failed to span both selections. Some overlap flags need a word-boundary check. Three independent amendments and four selected repeated-line observations sit outside these totals. The campaign estimate of $40.49 includes earlier work and the 62 separate follow-up requests. The [grant display](https://platform.openai.com/settings/organization/billing/credit-grants) showed $41.26 expiring December 14 and $100 expiring December 25 at 02:06 Central while work was still in progress. Recheck those balances before the next allocation.
+
+Start at [Cheng Ye’s message](http://127.0.0.1:55289/studio#canvas?book=ttks5&lens=relationships&q=c71p39). Select **More at Ch. 71 ¶39** for the older scene action that already identifies the recipient. The five-layer chapter windows missed the link. The earlier scene pass had one end. Checking all existing passes can spare another reading. **What has been read?** shows request counts as of the most recent local reconciliation. Use a layer tab to open a different reading. An exact paragraph filter stays in place until cleared. Use **Read in full** to bring another search result into the main pane.
+
+The [chapter check](../../../scripts/lead_run/reading_drift.mjs) looks for distinctive words at the same paragraph number in a different chapter. It scanned 91,589 English-language observations in 2,475 multi-chapter selections. Forty notes carry provisional review marks in Atlas. The original responses remain intact. This limited check cannot catch every kind of misattribution. A [document shared with Anna](http://127.0.0.1:55289/studio#canvas?book=hwfwm4&lens=decisions&q=aw5-hwfwm4-window-143-decisions-7) appears at ch. 36 ¶122–128. Both original citations existed elsewhere. A [leadership change](http://127.0.0.1:55289/studio#canvas?book=dl2&lens=structure&q=aw5-dl2-window-100-structure-4) was a false alarm. Ch. 6 ¶31 describes the division of roles, while ch. 7 ¶31 supplies the outcome. The second citation stands.
+
+The last 46 checks received selected passages, the proposed claim and a choice of valid IDs. They saw no answer key or previous citation labels. They recovered the document and the two-chapter example, found the relevant passages for the three initial corrections and identified the speaker reversal in Threadbare. They still attributed Audrey’s private decision to speech. A question containing that false premise can bias the result. A stronger comparison would identify each speech act before showing a disputed account to the reviewer. All 46 answers remain review material. Their estimated cost was $0.01703 against a $1.15 reservation.
+
+Local evidence lives in `.local/atlas-wave-1212/`. See `brief/final-reconcile.log`, `brief/final-held.log`, `brief/final-drift.log`, `brief/flag.log`, `brief/desk2.log`, `brief/final-status.log` and `anchor/`. Running `review.mjs` refreshes the private report and writes only counts, edition identifiers and the timestamp to `.local/atlas-reading-coverage.json`. The Atlas can still read local evidence without that optional snapshot.
+
+The full reading and cross-world search passed at 1366 × 768 and 1920 × 1080. The search for “warning” found 371 results across 31 worlds in 196 editions. All 83 focused tests, architecture and rules passed. The documentation check still reports 27 findings outside this change, starting at BATCH_READING_WORKFLOW.md line 77. See `brief/search-final.log`, `brief/total.log` and `brief/docs.log`.
+
 ## What reached the listener?
 
 Start with [the other end of a message](http://127.0.0.1:55289/studio#canvas?compare=echo). Pick the numbered passages independently. **What the text shows** and **What they know** give different answers. The sequence follows disclosure order. The second telling can describe the same moment. **Full reader notes** shows the model’s explanation, alternatives and separate source checks.
@@ -21,7 +47,7 @@ All six continuations reloaded. Four early branches also passed game file export
 
 ## Reader checks and repairs
 
-The first comparison reused eight returned requests as controls. Rebuilding their upload payloads reproduced the logged hashes. Only the two choice-review instructions changed in the eight new requests. The model now allowed cumulative risk to remain open after one exposure and distinguished Harry withholding details from evidence of Ron’s ignorance. The relationship note still attributed a private thought to speech, and one private trial still assumed Ron would learn sooner. The eight returns produced 53 structurally valid notes at an estimated $0.01529. These remain evaluation material. Local questions `f53205ac44bfcf2f` and `2825da4ef7de018f` record the attribution misses. The optional attribution prompt now asks about speech, private thought and uncertainty in the trial. Its effect remains unmeasured.
+The first comparison reused eight returned requests as controls. Rebuilding their upload payloads reproduced the logged hashes. Only the two choice-review instructions changed in the eight new requests. The model now allowed cumulative risk to remain open after one exposure and distinguished Harry withholding details from evidence of Ron’s ignorance. The relationship note still attributed a private thought to speech, and one private trial still assumed Ron would learn sooner. The eight returns produced 53 structurally valid notes at an estimated $0.01529. These remain evaluation material. Local questions `f53205ac44bfcf2f` and `2825da4ef7de018f` record the attribution misses. The optional attribution prompt now asks about speech, private thought and uncertainty in the trial. The subsequent citation check above tested both failure cases.
 
 The local [repeated-line finder](../../../scripts/lead_run/reading_echoes.mjs) found 681 candidate pairs in 25 worlds across 194 scanned book and volume entries. It operates within editions. Matching words alone establish neither chronology nor a payoff. Eight targeted requests on four selected pairs cost an estimated $0.00480. Eight notes matched both endpoints. Six extra notes missed the required pair. Four selected results are available in Atlas. The two experiments each reserved $0.20 and sit outside the main wave totals.
 
@@ -95,7 +121,7 @@ The 31 narrative worlds in the original backlog exclude two tabletop settings. T
 
 The private working directory is `.local/atlas-wave-1212/`. From the repository root, run `node .local/atlas-wave-1212/review.mjs` to reconcile metadata, the Atlas registry, input hashes, receipt identities and retained file hashes. The local `coverage.md` lists the books and opens Canvas for each. `review.json` keeps the gaps and held notes. `account.mjs` reports estimated costs and outstanding reservations. Its grant amounts are the 00:48 Central snapshot. Use the signed-in [credit grants page](https://platform.openai.com/settings/organization/billing/credit-grants) for current balances.
 
-Weibao authorized both OpenAI promotional grants for useful work within their verified remaining balances before each expiry. No cash, Max grant, purchases or billing changes. The December 13 rolling sender stops at noon Central. `campaign/STOP` keeps the original broad sender paused while existing jobs collect. `layers`, `depth`, `arc` and `books` each hold a plan manifest, receipts, results and collector summaries. Files with copied text or invalid references stay out of Canvas. Create `.local/atlas-wave-1212/STOP` to halt new expansion submissions. Keep collection active. Reconcile a lost reply with OpenAI before any further submission.
+Weibao authorized both OpenAI promotional grants for useful work within their verified remaining balances before each expiry. No cash, Max grant, purchases or billing changes. The December 13 rolling sender finished before the noon Central cutoff. `campaign/STOP` keeps the original broad sender paused while existing jobs collect. `layers`, `depth`, `arc` and `books` each hold a plan manifest, receipts, results and collector summaries. Files with copied text or invalid references stay out of Canvas. Create `.local/atlas-wave-1212/STOP` to halt new expansion submissions. Keep collection active. Reconcile a lost reply with OpenAI before any further submission.
 
 The first five-layer pilot returned ten requests and 70 notes for an estimated $0.01415. The receipt is `batch_6b1e3f59deb48190ab8a656686f07b73`. The signed-in grants showed $75.32 expiring December 14 and $100 expiring December 25. Submission timing does not guarantee billing before an expiry. The first rolling exposure limit is $72 including earlier work. Recheck the grants and other pending usage before moving to a later allocation. Aim for useful coverage with measured results. Do not buy duplicate work to exhaust a balance.
 

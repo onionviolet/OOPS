@@ -145,3 +145,10 @@
 .cb-history .cb-past {border-color:currentColor}
 .creator-canvas .cb-history button[aria-current] {background:var(--gold);color:#101b29}
 .creator-canvas section+section .cb-history button[aria-current] {background:var(--jade)}
+.cb-page {max-width:48rem;border-top:1px solid var(--rule);padding-top:1rem}
+.cb-page .cb-prose {font:400 1.32rem/1.5 var(--atlas-reading-font);max-width:55ch;margin:1.25rem 0}
+.cb-page details {margin:1.6rem 0;line-height:1.55}
+.cb-page details strong {display:block;margin:.95rem 0 .1rem;color:var(--jade)}
+.cb-page details p {margin:.15rem 0 .65rem}
+.cb-lenses {margin-bottom:1.6rem}
+.creator-canvas .cb-lenses button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}

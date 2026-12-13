@@ -126,12 +126,23 @@ async function readBook(book, prefixes, names, layersOnly=false) {
     const dir = readerDirectory(book);
     const files = filesFor(book.key,names,prefixes).filter(f=>!layersOnly||f.kind==='layer');
     const hidden = new Set(), entries = [];
+    const audits=new Set(names.filter(n=>n.includes('.audit-')));
     let skipped = 0;
     for (const source of files) {
         let body;
         try { body = await readFile(join(dir,source.file),'utf8'); }
         catch { skipped++; continue; }
         const revision = hash(body);
+        // A review mark belongs to exactly one immutable response, never to a later edition.
+        const audit=source.file+'.audit-'+revision+'.json';
+        let flagged;
+        if(source.kind==='layer'&&audits.has(audit)){
+            try{
+                const ids=JSON.parse(await readFile(join(dir,audit),'utf8'));
+                if(!Array.isArray(ids)||!ids.every(x=>typeof x==='string'))throw Error('Invalid audit');
+                flagged=new Set(ids);
+            }catch{skipped++;continue;}
+        }
         const lines = body.split('\n');
         for (const [i,line] of lines.entries()) {
             if (!line.trim()) continue;
@@ -140,6 +151,10 @@ async function readBook(book, prefixes, names, layersOnly=false) {
             if (!publicLifeRow(row)) { if (row) hidden.add(row.id || row.beat); continue; }
             for (const r of observations(row,{...source,world:book.world,revision,line:i+1})) {
                 if (list(row.about).some(x => typeof x !== 'string')) continue;
+                if(flagged?.has(r.subject)){
+                    r.label='U';
+                    r.checkChapter=true;
+                }
                 entries.push({r,refs:row.about});
             }
         }
@@ -196,12 +211,23 @@ async function acrossBooks(registry,params) {
                 const hit=byWorld.get(row.world)||{count:0};
                 hit.count++;
                 // Prefer a shown example. A reported claim still carries its label.
-                if(!hit.row||hit.row.label!=='S'&&row.label==='S')hit.row=row;
+                if(!hit.row||hit.row.checkChapter&&!row.checkChapter||hit.row.label!=='S'&&row.label==='S')hit.row=row;
                 byWorld.set(row.world,hit);
             }
         }
     }
     return {books,total,skipped,worlds:world?page:[...byWorld.values()]};
+}
+
+// Only the receipt totals for this edition cross the local authoring boundary.
+export function editionProgress(snapshot,book) {
+    const item=snapshot?.books?.[book.key];
+    if(snapshot?.schema!=='atlas-reading-coverage/1'||!item||item.world!==book.world||
+        typeof snapshot.at!=='string'||!Number.isFinite(Date.parse(snapshot.at)))return null;
+    const {planned,sent,returned,empty,held}=item;
+    if(![planned,sent,returned,empty,held].every(n=>Number.isSafeInteger(n)&&n>=0)||
+        planned<sent||sent<returned||returned<empty)return null;
+    return {at:new Date(snapshot.at).toISOString(),planned,sent,returned,empty,held};
 }
 
 export async function canvasReadings(registry, params) {
@@ -212,12 +238,18 @@ export async function canvasReadings(registry, params) {
     if (!book) return null;
     if (params.has('batch')) {
         const entry=readBatches(registry.map(b=>b.key)).find(b=>b.key===key);
-        return localBatchStages(entry);
+        const stages=localBatchStages(entry);
+        try {
+            const path=new URL('../../.local/atlas-reading-coverage.json',import.meta.url);
+            const wave=editionProgress(JSON.parse(await readFile(path,'utf8')),book);
+            if(wave)return {...stages,wave};
+        } catch { /* Available only alongside a local receipt review. */ }
+        return stages;
     }
     const prefixes = params.getAll('shard');
     const dir = readerDirectory(book), id = dir+'/'+key;
     const names = await readdir(dir).catch(e => { if (e.code === 'ENOENT') return []; throw e; });
-    const inventory = names.filter(n=>n.startsWith(key+'c') && /\.(jsonl|partial)$/.test(n)).sort().join('\n');
+    const inventory = names.filter(n=>n.startsWith(key+'c') && (/\.(jsonl|partial)$/.test(n)||n.includes('.audit-'))).sort().join('\n');
     if (params.has('refresh')) cache.delete(id);
     const cached = cache.get(id);
     let data = cached?.inventory === inventory ? cached.data : null;
