@@ -1,3 +1,4 @@
+import {worldTitle} from './world-titles.mjs';
 import {handoffForm} from './reading-handoffs-view.mjs';
 import {sourcesMatch,playState,matchRecord,outputPath} from './canvas-play.mjs';
 import {element as el} from './canvas.mjs';
@@ -36,6 +37,15 @@ function svg(tag,attrs) {
 }
 
 const steps=['Warning','Decision','Aftermath'];
+// These references select local readings. Missing or ambiguous copies are never substituted.
+const studies={
+    warnings:{name:'The mask and the diary',question:'Who gets to know, and when?',rows:[
+        ['lotm2','craft','c236p52 → c237p64','review'],['hp2','continuity','c17p126 → c17p137','review']]},
+    resolve:{name:'Restraint and resolve',question:'Can a warning make a risk more tempting?',rows:[
+        ['lotm2','decisions','c237p61 → c237p64','review'],['ss11','decisions','c2762p11 → c2762p14','window']]},
+    disclosure:{name:'What goes unsaid',question:'How much should you tell someone?',rows:[
+        ['ttks5','decisions','c69p76 → c69p83','window'],['hp2','continuity','c17p126 → c17p137','review']]},
+};
 const layerNames={decisions:'Choices & costs',relationships:'People & beliefs',structure:'Setups & payoffs',craft:'Writing style',continuity:'Continuity'};
 function addReadingNotes(block,r,open=false) {
     if(r.kind!=='layer'||!r.analysis)return;
@@ -69,6 +79,7 @@ export function openCanvas(host) {
     let board=newBoard(),expected=null,mode='inspect',linkStart=null,refreshId=0;
     const params=new URLSearchParams(location.hash.split('?')[1]);
     let pair=[],sample=false;
+    let acrossWorld=params.get('world')||'',acrossStart=Math.max(0,parseInt(params.get('start'),10)||0);
     let routeId=params.get('life'),related=null,fromLife=null,played=null;
     const pathEntry=params.has('proof') || params.has('play') || !!routeId;
     let proofId=params.get('proof'),showAll=pathEntry,traceSeq=0;
@@ -145,7 +156,7 @@ export function openCanvas(host) {
         changeMode('inspect');fit();
     });
     bar.append(subject,title,examplesButton,collectionButton,status,button('Refresh readings',()=>{
-        if(mode==='play'||mode==='compare') inspect();
+        if(mode==='play'||mode==='compare'||mode==='across') inspect();
         else if(mode==='readings') panel.querySelector('form.cb-search')?.requestSubmit();
         refresh(true);
     }),button('Export',()=>download('atlas-canvas.json',board)),button('Import',()=>upload.click()),upload);
@@ -155,14 +166,15 @@ export function openCanvas(host) {
     if(params.has('collection') && board.cards.length>6) {
         board.collection=true;board.focus=board.cards.at(-1).id;mode='inspect';
     }
-    if(params.has('compare')) {mode='compare';sample=true;}
+    if(params.has('across'))mode='across';
+    else if(params.has('compare')) {mode='compare';sample=Object.hasOwn(studies,params.get('compare'))?params.get('compare'):'warnings';}
     else if((!params.size&&board.mode==='compare'||routeId==='tingen-local')&&board.pairs?.length) {
         const selected=board.pairs.at(-1);
         pair=selected.map(id=>board.cards.find(c=>c.id===id).rows[0]);
         if(!routeId)mode='compare';
     }
     for(const [id,label] of [['play','In OOPS'],['inspect','Inspect'],['readings','Readings'],['compare','Compare'],['trial','Private trial']]) {
-        const b=button(label,()=>{if(id==='compare'&&!pair.length)sample=true;changeMode(id);});b.dataset.mode=id;modes.append(b);
+        const b=button(label,()=>{if(id==='compare'&&!pair.length)sample='warnings';changeMode(id);});b.dataset.mode=id;modes.append(b);
     }
     aside.append(modes,panel);
     viewport.tabIndex=0;viewport.setAttribute('aria-label','Canvas. Arrow keys pan, plus and minus zoom, Home fits.');
@@ -298,19 +310,20 @@ export function openCanvas(host) {
     }
     function inspect() {
         const compare=mode==='readings' && fromLife && played;
-        subject.textContent=mode==='compare'?'Compare readings':mode==='play'?'Readings in OOPS':compare?'Compare a life':'The mask & the diary';
+        subject.textContent=mode==='across'?'Across books':mode==='compare'?'Compare readings':mode==='play'?'Readings in OOPS':compare?'Compare a life':'The mask & the diary';
         subject.hidden=!!board.collection && mode!=='play';
         title.hidden=!subject.hidden;
         stepsBar.style.visibility=board.collection && mode!=='trial'?'hidden':'';
         board.mode=mode;
-        for(const b of modes.children) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+        for(const b of modes.children) b.setAttribute('aria-pressed',String(b.dataset.mode===(mode==='across'?'readings':mode)));
         panel.replaceChildren();panel.scrollTop=0;
-        scene.classList.toggle('cb-show-trace',mode==='play' || mode==='compare' || !!compare);
+        scene.classList.toggle('cb-show-trace',mode==='play' || mode==='compare' || mode==='across' || !!compare);
         if(compare) trace.replaceChildren(el('small','Personal comparison · '+played.playStatus),
             el('h2',played.title),el('p',played.outcome||played.playGap||played.setup),
             el('p','Collect a reading to keep this comparison on your board.'),
             button('Reopen gameplay evidence',()=>openLife(played.id)));
         traceSeq++;
+        if(mode==='across')return across();
         if(mode==='compare')return compareReadings(traceSeq);
         if(mode==='play') return play();
         if(mode==='readings') return library();
@@ -519,34 +532,42 @@ export function openCanvas(host) {
         trace.scrollTop=0;
         trace.replaceChildren(el('p','Finding both passages…'));
         panel.append(el('h2','Reading pairs'));
-        const openSample=()=>{pair=[];sample=true;inspect();};
-        panel.append(button('The mask and the diary',openSample,'cb-entry'));
+        const openSample=id=>{
+            pair=[];sample=id;
+            history.replaceState(null,'','#canvas?compare='+id);
+            inspect();
+        };
+        for(const [id,study] of Object.entries(studies)){
+            const entry=button(study.name,()=>openSample(id),'cb-entry');
+            entry.setAttribute('aria-pressed',String(sample===id));
+            panel.append(entry);
+        }
         for(const ids of board.pairs||[]) {
             const cards=ids.map(id=>board.cards.find(c=>c.id===id));
             panel.append(button(cards.map(c=>c.title).join('  /  '),()=>startPair(...cards.map(c=>c.rows[0])),'cb-entry'));
         }
         if(sample&&!pair.length) {
-            const find=async (book,pass,locator)=>{
-                const matches=(await read({book,pass,locator})).rows.filter(r=>r.kind==='layer'&&r.lane==='review');
+            const find=async ([book,pass,locator,lane])=>{
+                const matches=(await read({book,pass,locator})).rows.filter(r=>r.kind==='layer'&&r.lane===lane);
                 return matches.length===1?matches[0]:null;
             };
-            const rows=await Promise.all([find('lotm2','craft','c236p52 → c237p64'),find('hp2','continuity','c17p126 → c17p137')]).catch(()=>[]);
+            const rows=await Promise.all(studies[sample].rows.map(find)).catch(()=>[]);
             if(seq!==traceSeq||!panel.isConnected)return;
             if(rows.length!==2||rows.some(r=>!r)){
-                trace.replaceChildren(el('p','The two readings could not be identified in this edition. Choose them from Readings.'),button('Retry',openSample));
+                trace.replaceChildren(el('p','The two readings could not be identified in this edition. Choose them from Readings.'),button('Retry',()=>openSample(sample)));
                 return;
             }
             pair=rows;
         }
         const findNext=()=>{related=null;fromLife=null;query='';pass='';changeMode('readings');};
-        trace.replaceChildren(el('small',sample?'Warning and disclosure':'Private comparison'),
-            el('h2',sample?'Who gets to know, and when?':'Side by side'));
+        trace.replaceChildren(el('small',sample?studies[sample].name:'Private comparison'),
+            el('h2',sample?studies[sample].question:'Side by side'));
         const columns=el('div',null,'cb-pair');
         trace.append(columns);
         for(const r of pair){
             const col=el('section');
             const card=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
-            col.append(el('small',({lotm2:'Lord of the Mysteries · Vol. 2',hp2:'Harry Potter · Vol. 2'})[r.key]||r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
+            col.append(el('small',worldTitle(r.world)+' · '+r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
             for(const [key,heading] of [['knower','Who knows'],['reading','Interpretation'],['rival','Another explanation']]){
                 if(r.analysis?.[key])col.append(el('small',heading),el('p',r.analysis[key]));
             }
@@ -571,6 +592,68 @@ export function openCanvas(host) {
         panel.append(el('h2','In OOPS'),el('p','What changes if someone shares a warning in time? Compare two trips across Tingen.'),
             button('Follow Edwin in Tingen',()=>openLife('tingen-local')));
     }
+    function across() {
+        const box=field('input','Search evidence across books',query,v=>{query=v;});
+        box.placeholder='A word or phrase…';
+        const lens=select('Reading layer',[['','All five layers'],...Object.entries(layerNames)],pass,v=>{pass=v;});
+        const form=el('form');
+        form.append(box,lens,el('button','Search books'));
+        panel.append(el('h2','Across books'),form,el('p','Every word must appear in the evidence summary. Private trials and interpretations are excluded.','cb-help'));
+        const picks=[['Warnings','warning','decisions'],['Promises','promise','structure'],['A change of voice','voice','craft']];
+        for(const [label,q,l] of picks)panel.append(button(label,()=>{box.value=query=q;lens.value=pass=l;search();},'cb-entry'));
+        const pending=el('div');
+        panel.append(pending,button('Back to one book',()=>changeMode('readings')));
+        let first=pair.length===1?pair[0]:null;
+        function showFirst(){
+            pending.replaceChildren();
+            if(first)pending.append(el('small','Compare with · '+worldTitle(first.world)),el('strong',first.name),
+                button('Clear selection',()=>{first=null;pair=[];showFirst();}));
+        }
+        showFirst();
+        async function search(world='',start=0){
+            const seq=++searchId;
+            acrossWorld=world;acrossStart=start;
+            const scope=world?{world,start}:{};
+            trace.scrollTop=0;trace.replaceChildren(el('p','Checking the local five-layer readings…'));
+            const q=query.trim(),filter=pass;
+            history.replaceState(null,'','#canvas?'+new URLSearchParams({across:1,q,lens:filter,...scope}));
+            try{
+                const data=await read({across:1,q,pass:filter,...scope});
+                if(seq!==searchId||mode!=='across'||!form.isConnected)return;
+                const context=world?worldTitle(world):data.worlds.length+' worlds';
+                trace.replaceChildren(el('small',data.total.toLocaleString()+' matches · '+context+' · '+data.books+' editions searched'+
+                    (data.skipped?' · '+data.skipped+' skipped':'')),el('h2',q?'“'+q+'”':world?'All observations':'One observation from each world'));
+                if(world){
+                    const nav=el('div',null,'cb-actions');
+                    nav.append(button('All worlds',()=>search()));
+                    if(start)nav.append(button('Previous',()=>search(world,Math.max(0,start-30))));
+                    if(start+30<data.total)nav.append(button('Next 30',()=>search(world,start+30)));
+                    trace.append(nav);
+                }
+                if(!data.total)trace.append(el('p','No matching reading yet. Try a single word or all five layers.'));
+                for(const {count,row:r} of data.worlds){
+                    const article=el('section',null,'cb-source');
+                    article.append(el('small',worldTitle(r.world)+' · '+r.key+' · '+r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')+' · '+labels[r.label]+' · '+layerNames[r.pass]),
+                        el('strong',r.name),el('p',r.words));
+                    const actions=el('div',null,'cb-actions');
+                    actions.append(button('Compare',()=>{
+                        if(!first){first=r;pair=[r];sample=false;showFirst();message('Choose a second observation.');}
+                        else startPair(first,r);
+                    }),button('Collect',()=>collect(r)),button('Open '+r.key,()=>{
+                        book=r.key;query=q;pass=filter;related=null;fromLife=null;changeMode('readings');
+                    }));
+                    article.append(actions);
+                    addReadingNotes(article,r);
+                    if(count>1)article.append(button('See all '+count.toLocaleString()+' in '+worldTitle(r.world),()=>search(r.world)));
+                    trace.append(article);
+                }
+            }catch{
+                if(seq===searchId&&mode==='across')trace.replaceChildren(el('p','Search unavailable. Choose Search books to retry.'));
+            }
+        }
+        form.onsubmit=e=>{e.preventDefault();search();};
+        search(acrossWorld,acrossStart);
+    }
     function library() {
         const box=field('input','Search batch readings',query,v=>{query=v;});
         box.placeholder='Name, outcome, chapter…';
@@ -579,7 +662,10 @@ export function openCanvas(host) {
         const form=el('form',null,'cb-search'),results=el('div');
         form.append(key,kind,box,el('button','Find'));
         form.onsubmit=e=>{e.preventDefault();search(0,true);};
-        panel.append(el('h2','Batch readings'));
+        panel.append(el('h2','Batch readings'),button('Search across books',()=>{
+            if(!Object.hasOwn(layerNames,pass))pass='';
+            fromLife=null;related=null;acrossWorld='';acrossStart=0;changeMode('across');
+        }));
         if(fromLife) panel.append(button('Comparing · '+fromLife,()=>openLife(fromLife)),
             button('End play comparison',()=>{fromLife=null;inspect();}));
         if(related) panel.append(button('Clear filter · '+Object.values(related)[0],()=>{related=null;inspect();}));
@@ -670,7 +756,7 @@ export function openCanvas(host) {
         controls.append(chooser,label);
         block.append(el('small','Two recorded runs · Municipal Square'),controls,clock,body,trial);
         block.append(button(pair.length===2?'Return to the two readings':'Compare the mask and diary',()=>{
-            if(pair.length!==2){pair=[];sample=true;}
+            if(pair.length!==2){pair=[];sample='warnings';}
             changeMode('compare');
         }));
         trace.append(block);project();

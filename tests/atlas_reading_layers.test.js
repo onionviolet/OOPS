@@ -75,3 +75,25 @@ test('a player does not learn an offscreen arrival from the author timeline',()=
     board.errand.minute=1200;
     assert.throws(()=>parseBoard(JSON.stringify(board)),/Invalid/);
 });
+
+test('across books gives each world a place and excludes guesses, private trials, sealed and partial rows',async t=>{
+    const dir=await mkdtemp(join(tmpdir(),'atlas-across-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const registry=['alpha','beta','gamma','missing'].map(key=>({key,dir,world:key==='beta'?'alpha':key}));
+    const run=q=>canvasReadings(registry,new URLSearchParams({across:1,pass:'structure',q}));
+    for(const {key} of registry){
+        const filename=join(dir,key+'c001v18_arc_structure.jsonl');
+        const visible={...note,id:key,book:key,status:key==='beta'?'shown':'reported'};
+        await writeFile(filename,[visible,{...visible,id:key+'-secret',sealed:true}].map(x=>JSON.stringify(x)).join('\n'));
+        if(key==='missing')await writeFile(filename.replace(/jsonl$/,'partial'),'');
+    }
+    const data=await run('RETURNS letter');
+    assert.equal(data.books,3);assert.equal(data.total,3);
+    assert.deepEqual(data.worlds.map(w=>[w.row.key,w.count]),[['beta',2],['gamma',1]]);
+    const items=await canvasReadings(registry,new URLSearchParams({across:1,world:'alpha',q:'letter'}));
+    assert.deepEqual(items.worlds.map(w=>w.row.key),['alpha','beta']);
+    assert.equal((await run('envelope')).total,0);
+    assert.equal((await run('player')).total,0);
+    await writeFile(join(dir,'betac001v18_arc_structure.partial'),'');
+    assert.equal((await run('returns')).worlds[0].row.key,'alpha');
+});

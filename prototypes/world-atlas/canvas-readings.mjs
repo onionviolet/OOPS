@@ -115,9 +115,9 @@ function filesFor(key, names, prefixes) {
     return chosen;
 }
 
-async function readBook(book, prefixes, names) {
+async function readBook(book, prefixes, names, layersOnly=false) {
     const dir = readerDirectory(book);
-    const files = filesFor(book.key,names,prefixes);
+    const files = filesFor(book.key,names,prefixes).filter(f=>!layersOnly||f.kind==='layer');
     const hidden = new Set(), entries = [];
     let skipped = 0;
     for (const source of files) {
@@ -156,7 +156,49 @@ function atParagraph(row,anchor) {
     const m=/(?:^|\s)(?:c(\d+)|第(\d+)章)\s+p(\d+)$/.exec(row.locator);
     return !!m && 'c'+Number(m[1]||m[2])+'p'+Number(m[3])===anchor;
 }
+// One example per world keeps a long series from filling the first page.
+// Ignore private trial ideas and hypotheses as matches for an event in the text.
+async function acrossBooks(registry,params) {
+    const pass=params.get('pass');
+    const tokens=(params.get('q')||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const world=params.get('world');
+    const start=Math.max(0,Number.parseInt(params.get('start'),10)||0);
+    const selected=world?registry.filter(b=>b.world===world):registry;
+    const byWorld=new Map(),directories=new Map(),page=[];
+    let books=0,skipped=0,total=0;
+    async function bookRows(book) {
+        const dir=readerDirectory(book);
+        if(!directories.has(dir))directories.set(dir,readdir(dir).catch(e=>{if(e.code==='ENOENT')return [];throw e;}));
+        const names=await directories.get(dir);
+        return readBook(book,null,names.filter(n=>n.startsWith(book.key+'c')&&n.includes('v18_')),true);
+    }
+    for(let i=0;i<selected.length;i+=4) {
+        const group=await Promise.all(selected.slice(i,i+4).map(bookRows));
+        for(const data of group) {
+            skipped+=data.skipped;
+            if(data.rows.length)books++;
+            for(const row of data.rows) {
+                if(pass&&row.pass!==pass)continue;
+                const evidence=row.words.toLowerCase();
+                if(!tokens.every(t=>evidence.includes(t)))continue;
+                total++;
+                if(world){
+                    if(total>start&&page.length<30)page.push({row});
+                    continue;
+                }
+                const hit=byWorld.get(row.world)||{count:0};
+                hit.count++;
+                // Prefer a shown example. A reported claim still carries its label.
+                if(!hit.row||hit.row.label!=='S'&&row.label==='S')hit.row=row;
+                byWorld.set(row.world,hit);
+            }
+        }
+    }
+    return {books,total,skipped,worlds:world?page:[...byWorld.values()]};
+}
+
 export async function canvasReadings(registry, params) {
+    if(params.get('across')==='1')return acrossBooks(registry,params);
     const key = params.get('book');
     if (!key) return {books:registry.map(({key,world})=>({key,world}))};
     const book = registry.find(b => b.key === key);
