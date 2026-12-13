@@ -3,6 +3,33 @@
 import {renderGuMoves} from './gu_moves_view.js';
 const span = minutes => minutes >= 1440 ? `${(minutes / 1440).toFixed(minutes % 1440 ? 1 : 0)} days` : minutes >= 60 ? `${Math.round(minutes / 60)} hours` : `${Math.max(0, minutes)} min`;
 const signed = n => n > 0 ? `+${n}` : String(n);
+const visitorName = response => response?.actor === 'player' ? 'you' : 'the steward';
+// Show the result where it can be used. The native action list still decides eligibility.
+export function mothPrompt(visit, actions) {
+    if (!visit) return null;
+    const {response, fed, lightRemaining, future, witnessed} = visit;
+    const ready = new Set(actions.filter(a=>a.eligible).map(a=>a.id));
+    const beside = (op, text) => {
+        const id = 'book.ri.keeper.' + op;
+        return ready.has(id) ? {id, text} : null;
+    };
+    const grove = beside('insight_moth.gather', 'You traced the path behind the spring. You can follow it even after the light fades.');
+    if (grove) return grove;
+    const glow = lightRemaining ? `It glows for ${visitorName(response)}. You have ${span(lightRemaining)} to read.` :
+        future?.remaining ? `The future moth lights the steward’s notes for ${span(future.remaining)} more. The lesson is still ahead.` :
+        witnessed?.lit && witnessed.remaining ? `The earlier glow lasts another ${span(witnessed.remaining)}.` : '';
+    const study = glow && beside('insight_moth.study', glow);
+    if (study) return study;
+    const lesson = beside('future_moth.teach', 'The steward has the petals you set aside. He can give the lesson now.');
+    if (lesson) return lesson;
+    if (fed && visit.withSteward && future?.status === 'kept') {
+        return beside('insight_moth.steward_asks', 'The moth has learned the steward’s notes. Its meal is still available.');
+    }
+    if (fed && response?.result === 'quiet' && response.actor !== 'player') {
+        return beside('insight_moth.ask', 'The moth stayed dark for the steward. It still has a meal. What happens with your notes?');
+    }
+    return null;
+}
 export function renderGuHouse(parent, house) {
     const doc = parent.ownerDocument;
     const el = (tag, text, host = parent, attrs = {}) => { const n = doc.createElement(tag); if(text != null) n.textContent = String(text); for(const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); host.append(n); return n; };
@@ -329,7 +356,7 @@ export function renderGuHouse(parent, house) {
     }
     if(house.cooperation) {
         const {withSteward, fed, response, lightRemaining, future, witnessed} = house.cooperation;
-        const visitor = response?.actor === 'player' ? 'you' : 'the steward';
+        const visitor = visitorName(response);
         const visit = response?.result === 'lit' ? `glowed for ${visitor}` : `stayed quiet for ${visitor}`;
         el('p', ['Insight Moth', withSteward ? 'at the steward’s desk' : 'at your desk',
             lightRemaining ? `glowing · ${span(lightRemaining)}` : fed ? 'fed' : 'ready for petals',

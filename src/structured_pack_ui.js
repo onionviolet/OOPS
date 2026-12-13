@@ -12,7 +12,7 @@ import {readPort} from './ui_ports.js';
 import {riGuTabModel,renderRiGuTab} from './ri_gu_tab.js';
 import {formatDuration} from './number_format.js';
 import {renderFigure} from './ui/figure.js';
-import {renderGuHouse} from './ui/gu_house_view.js';
+import {mothPrompt,renderGuHouse} from './ui/gu_house_view.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
@@ -48,6 +48,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
+    const visitNote=document.createElement('p');visitNote.dataset.gu='visit-note';visitNote.setAttribute('role','status');
     const trim=(cache,ids)=>{for(const [id,row]of cache)if(!ids.has(id)){if(row.card.contains(document.activeElement))summary.focus?.();row.card.remove();cache.delete(id);}};
     const projected=()=>{const v=read();return {
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
@@ -182,6 +183,8 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 }
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
+                const visit=mothPrompt(view.house?.cooperation,view.actions);
+                if(!visit)visitNote.remove();
                 for(const action of view.actions){
                     let row=actionRows.get(action.id);
                     if(!row){const card=node('section',actions);card.className='action-legibility__card';card.dataset.structuredRow=action.id;
@@ -211,7 +214,12 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     // PS304: an act that cannot run yet, ordinary or story, folds into the one "Not yet" line with its reason; only story steps are capped (G15).
                     row.done=action.once&&action.completed>0&&!action.eligible&&!pending; // a finished one-off is history, not a thing not yet possible
                     const home=action.eligible||pending?actions:notYetList;if(home===actions&&row.card.hidden)row.card.hidden=false;
+                    if(home===actions&&row.card.title)row.card.title='';
                     if(row.card.parentNode!==home){const had=row.card.contains(document.activeElement);home.append(row.card);if(had)row.act.focus?.();}
+                    if(visit?.id===action.id){
+                        if(visitNote.parentElement!==row.card)row.card.prepend(visitNote);
+                        setText(visitNote,visit.text);
+                    }
                 }
             }
         }

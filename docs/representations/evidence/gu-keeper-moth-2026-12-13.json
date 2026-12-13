@@ -1,0 +1,230 @@
+{
+  "schema": "gu-keeper-moth/1",
+  "bundleSha256": "a6a347276423a5dc9625008882f21f4276abee5b94f7b52254b1486b8664ebd9",
+  "inputSha256": "8aba6b5186327f8ffa58b6a70523a5a0cf25d6fbd5dca2effa42b7bfeedb7a86",
+  "runs": [
+    {
+      "branch": "taught",
+      "width": 1366,
+      "points": [
+        {
+          "minute": 0,
+          "petals": 6,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "none",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 0,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "pending",
+          "borrowed": 10,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": false,
+          "response": "lit",
+          "visitor": "steward",
+          "lesson": "kept",
+          "borrowed": 0,
+          "glow": 30,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": false,
+          "response": "lit",
+          "visitor": "steward",
+          "lesson": "kept",
+          "borrowed": 0,
+          "glow": 30,
+          "readAt": 20,
+          "gathered": false
+        },
+        {
+          "minute": 70,
+          "petals": 8,
+          "desk": "steward",
+          "fed": false,
+          "response": "lit",
+          "visitor": "steward",
+          "lesson": "kept",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": 20,
+          "gathered": true
+        }
+      ],
+      "exportSha256": "4e0c7faba135b78e56332d0475bc5ba9adfc4df7bd607f45219c4f6b937231aa",
+      "reload": true,
+      "fileImport": true
+    },
+    {
+      "branch": "interrupted",
+      "width": 1920,
+      "points": [
+        {
+          "minute": 0,
+          "petals": 6,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "none",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 0,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "pending",
+          "borrowed": 10,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": false,
+          "response": "lit",
+          "visitor": "keeper",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 30,
+          "readAt": 20,
+          "gathered": false
+        },
+        {
+          "minute": 70,
+          "petals": 8,
+          "desk": "steward",
+          "fed": false,
+          "response": "lit",
+          "visitor": "keeper",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": 20,
+          "gathered": true
+        }
+      ],
+      "exportSha256": "6da8210aba8535f586f7bb08cd60c134cce8514f18dfd4444d8c74a3ba23fcdb",
+      "reload": true,
+      "fileImport": true
+    },
+    {
+      "branch": "remembered",
+      "width": 1366,
+      "points": [
+        {
+          "minute": 0,
+          "petals": 6,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "none",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 0,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "pending",
+          "borrowed": 10,
+          "glow": 0,
+          "readAt": null,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": 9,
+          "gathered": false
+        },
+        {
+          "minute": 20,
+          "petals": 4,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": 9,
+          "gathered": false
+        },
+        {
+          "minute": 70,
+          "petals": 8,
+          "desk": "steward",
+          "fed": true,
+          "response": "quiet",
+          "visitor": "steward",
+          "lesson": "cancelled",
+          "borrowed": 0,
+          "glow": 0,
+          "readAt": 9,
+          "gathered": true
+        }
+      ],
+      "exportSha256": "a25947ae162ccafd4d208de00a12b5f7e21820549c43b031e92286fa86cdcb58",
+      "reload": true,
+      "fileImport": true
+    }
+  ],
+  "errors": []
+}

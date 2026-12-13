@@ -254,3 +254,33 @@ test('immediate queue opt-out hides repeat and guards stale dispatch without mak
  find(root,'structuredAction','work').click();assert.equal(calls.length,2,'ordinary later reuse remains available');
  panel.destroy();
 }));
+
+test('an unlocked action drops the reason it used to be unavailable',()=>withDom(({host,find,tick})=>{
+    const v=view(), item=v.actions[0];
+    item.eligible=false;item.reasons=['Wait for the light.'];
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{}});
+    try{
+        const card=find(host,'structuredRow','work');
+        assert.equal(card.title,'Wait for the light.');
+        item.eligible=true;item.reasons=[];tick();
+        assert.equal(card.title,'');
+    }finally{panel.destroy();}
+}));
+
+test('the keeper sees the right visitor and only an available next action',async()=>{
+    const {mothPrompt}=await import('../src/ui/gu_house_view.js');
+    const visit={withSteward:true,fed:true,response:{actor:'book.ri.keeper.steward',result:'quiet'}};
+    const rows=(...ops)=>ops.map(op=>({id:'book.ri.keeper.insight_moth.'+op,eligible:true}));
+    assert.match(mothPrompt(visit,rows('ask')).text,/stayed dark for the steward/);
+    assert.equal(mothPrompt(visit,[]),null);
+    visit.future={remaining:9,status:'pending'};
+    assert.match(mothPrompt(visit,rows('study','ask')).text,/future moth.*9 min/);
+    visit.future={remaining:0,status:'kept'};
+    assert.match(mothPrompt(visit,rows('steward_asks','ask')).text,/learned the steward/);
+    visit.fed=false;visit.response.result='lit';visit.lightRemaining=30;
+    assert.match(mothPrompt(visit,rows('study')).text,/glows for the steward/);
+    visit.response.actor='player';
+    assert.match(mothPrompt(visit,rows('study')).text,/glows for you/);
+    assert.equal(mothPrompt(visit,[{...rows('gather')[0],eligible:false}]),null);
+    assert.match(mothPrompt(visit,rows('gather')).text,/path behind the spring/);
+});
