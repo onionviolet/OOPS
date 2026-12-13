@@ -2,7 +2,7 @@ import {worldTitle} from './world-titles.mjs';
 import {handoffForm} from './reading-handoffs-view.mjs';
 import {sourcesMatch,playState,matchRecord,outputPath} from './canvas-play.mjs';
 import {element as el} from './canvas.mjs';
-import {witnessMoment,errandMoment,keepPair,pairFromLink,savedPosition,rememberPosition,keeperVisit,newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
+import {witnessMoment,errandMoment,keepPair,pairFromLink,pairDraft,editDraft,pruneDrafts,savedPosition,rememberPosition,keeperVisit,squareVisit,squareAt,newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
 
 function button(title, action, cls='') {
     const b=el('button',title,cls);
@@ -41,6 +41,10 @@ const steps=['Warning','Decision','Aftermath'];
 const studies={
     warnings:{name:'The mask and the diary',question:'Who gets to know, and when?',rows:[
         ['lotm2','craft','c236p52 → c237p64','review'],['hp2','continuity','c17p126 → c17p137','review']]},
+    hearing:{name:'What did they actually hear?',question:'What does the reader know that a listener might miss?',rows:[
+        ['lotm2','relationships','c237p63 → c237p64','channel'],['hp2','relationships','c17p135 → c17p137','channel']]},
+    replies:{name:'Who answered?',question:'Which words belong to which person?',rows:[
+        ['thr1','relationships','c63p61 → c63p62','channel'],['twi','relationships','c156p121 → c156p124','channel']]},
     resolve:{name:'Restraint and resolve',question:'Can a warning make a risk more tempting?',rows:[
         ['lotm2','decisions','c237p61 → c237p64','review'],['ss11','decisions','c2762p11 → c2762p14','window']]},
     exposure:{name:'The cost of trying once',question:'What would one uneventful use tell you?',rows:[
@@ -62,8 +66,9 @@ function addReadingNotes(block,r,open=false) {
     if(r.checkChapter)block.append(el('p','Check chapter · Another passage with this paragraph number may fit the evidence.','cb-error'));
     const details=el('details');
     details.open=open;
-    const phase=r.lane==='checked'?'Source correction by '+r.reviewer:r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
+    const phase=r.lane==='channel'?r.channel:r.lane==='checked'?'Source correction by '+r.reviewer:r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
     details.append(el('summary',phase+' · '+layerNames[r.pass]));
+    if(r.lane==='channel')details.append(el('small','Two independent readings · Source check by '+r.reviewer));
     if(r.lane==='checked')details.append(el('small','Rechecked against the text · Original note held'),el('code',r.original));
     for(const [key,title] of [['reading','Interpretation'],['knower','Who knows'],['rival','Another explanation'],['trial','Private playtest idea']]){
         const value=r.analysis[key];
@@ -389,6 +394,7 @@ export function openCanvas(host) {
             if(!confirm('Remove this card and its personal links?')) return;
             board.cards=board.cards.filter(t=>t!==c);
             if(board.pairs)board.pairs=board.pairs.filter(ids=>!ids.includes(c.id));
+            pruneDrafts(board);
             pair=[];sample=false;
             board.links=board.links.filter(p=>!p.includes(c.id));
             if(board.trial.source===c.id) board.trial.source='refusal';
@@ -569,10 +575,32 @@ export function openCanvas(host) {
         }
         changeMode('compare');
     }
+    function experiment(life,playing=false) {
+        const rows=pair.slice(),draft=pairDraft(board,rows,life);
+        const details=el('details',null,'cb-experiment');
+        const keeper=life==='ri-gu-keeper-launch';
+        details.open=playing&&!!draft;
+        details.append(el('summary','Private experiment · '+(keeper?'Gu house':'Tingen')),
+            el('small',rows.map(r=>r.name).join(' / ')),
+            el('p','Saved on this board and in its export. Your writing stays out of the game and reader inbox.'));
+        for(const [key,title,hint] of [
+            ['change','What will I change?',keeper?'Read before cancelling the lesson.':'Give Edwin the wait time as well as the warning.'],
+            ['prediction','What difference do I expect?',keeper?'Will I still know the way afterward?':'Will he skip the tent? When could I find out?'],
+            ['outcome','What did I observe?','Record the moment you could tell or what is still unknown.']
+        ]){
+            const label=el('label',title);
+            const area=field('textarea',title,draft?.[key]||'',value=>{editDraft(board,rows,life,key,value);save();});
+            area.maxLength=1000;area.rows=2;area.placeholder=hint;
+            label.append(area);details.append(label);
+        }
+        if(!playing)details.append(button(keeper?'Test at the Gu house':'Test in Tingen',()=>openLife(life),'cb-accent'));
+        return details;
+    }
     async function compareReadings(seq) {
         trace.scrollTop=0;
         trace.replaceChildren(el('p','Finding both passages…'));
-        panel.append(el('h2','Reading pairs'));
+        const actions=el('div',null,'cb-pair-actions');
+        panel.append(actions,el('h2','Reading pairs'));
         const openSample=id=>{
             pair=[];sample=id;
             history.replaceState(null,'','#canvas?compare='+id);
@@ -659,6 +687,13 @@ export function openCanvas(host) {
             const col=el('section');
             const card=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
             col.append(el('small',worldTitle(r.world)+' · '+r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
+            if(r.lane==='channel'){
+                col.append(el('small',r.channel),el('p',r.analysis?.knower));
+                const more=el('details');
+                more.append(el('summary','What remains open?'),el('p',r.analysis?.rival),el('small','Interpretation'),
+                    el('p',r.analysis?.reading),el('small','Two independent readings · Source check by '+r.reviewer));
+                col.append(more);
+            }
             if(r.checkChapter)col.append(el('p','Check chapter before relying on this reading.','cb-error'));
             if(r.lane==='checked')col.append(el('small','Source correction by '+r.reviewer+' · Original note held'));
             if(stepsAvailable){
@@ -666,7 +701,7 @@ export function openCanvas(host) {
                 col.append(el('small','Source check · '+m.where),el('p',m.words));
             }
             for(const [key,heading] of [['knower','Who knows'],['reading','Interpretation'],['rival','Another explanation']]){
-                if(r.analysis?.[key])col.append(el('small',heading),el('p',r.analysis[key]));
+                if(r.lane!=='channel'&&r.analysis?.[key])col.append(el('small',heading),el('p',r.analysis[key]));
             }
             if(card) {
                 const check=reviews.get(identity(r));
@@ -678,18 +713,23 @@ export function openCanvas(host) {
         }
         if(pair.length===2){
             const saved=savedPair(pair);
-            if(!saved)panel.append(button('Collect both and keep pair',()=>{keepPair(board,...pair);redraw();fit();},'cb-accent'));
-            else panel.append(el('small','Saved with both source versions'));
-            panel.append(button('Replace second reading',()=>{pair=pair.slice(0,1);sample=false;findNext();}));
+            if(!saved)actions.append(button('Collect both and keep pair',()=>{keepPair(board,...pair);returnLink();redraw();fit();},'cb-accent'));
+            else {
+                actions.append(el('small','Saved with both source versions'));
+                const lives=['tingen-local','ri-gu-keeper-launch'];
+                if(pair.some(r=>r.key==='ri11'))lives.reverse();
+                for(const id of lives)actions.append(experiment(id));
+            }
+            actions.append(button('Replace second reading',()=>{pair=pair.slice(0,1);sample=false;findNext();}));
         }else{
-            panel.append(el('p','Open another book or passage, then choose Compare with first.'),button('Find another reading',findNext,'cb-accent'));
+            actions.append(el('p','Open another book or passage, then choose Compare with first.'),button('Find another reading',findNext,'cb-accent'));
             for(const c of board.cards.slice(6))if(c.rows[0]?.kind==='layer'&&identity(c.rows[0])!==identity(pair[0]))
-                panel.append(button(c.title,()=>startPair(pair[0],c.rows[0]),'cb-entry'));
+                actions.append(button(c.title,()=>startPair(pair[0],c.rows[0]),'cb-entry'));
         }
         const keeper=button('Visit the Gu keeper',()=>openLife('ri-gu-keeper-launch'));
         const edwin=button('Follow Edwin in Tingen',()=>openLife('tingen-local'));
         const recognition=pair.some(r=>r.key==='ri11');
-        panel.append(el('h2','In OOPS'),el('p',recognition?'Does the moth recognize its new keeper?':'Which warning changes his route?'),
+        actions.append(el('small',recognition?'Does the moth recognize its new keeper?':'Which warning changes Edwin’s route?'),
             ...(recognition?[keeper,edwin]:[edwin,keeper]));
     }
     function across() {
@@ -920,6 +960,7 @@ export function openCanvas(host) {
                 col.append(el('small',title),el('p',errandMoment(run,minute,view)));
                 body.append(col);
             }
+            updateVisit();
             out.textContent='Due at '+time(due)+'. A return at 10:14 '+(due<614?'would be '+(614-due)+' min late.':'fits. He could still decline.')+' This estimate stays on your board.';
         }
         const controls=el('div',null,'cb-actions');
@@ -927,7 +968,18 @@ export function openCanvas(host) {
             ['directions','After directions'],['brief','After a short warning']
         ],settings.brief?'brief':'directions',v=>{settings.brief=v==='brief';project();save();}));
         controls.append(chooser,label);
-        block.append(el('small','Two recorded runs · Municipal Square'),controls,clock,body,trial);
+        const journal=el('div',null,'cb-journal');
+        block.append(el('small','Two recorded runs · Municipal Square'),controls,clock,body,journal,trial);
+        const updateVisit=visitPicker(block,{
+            label:'Tingen game export',parse:squareVisit,guide:'Choose an OOPS export after seeing Edwin at the bakery.',
+            scope:'your day two journal about Edwin',destination:journal,
+            render(summary,visit){
+                const {at,events,heard}=squareAt(visit,settings.minute);
+                summary.replaceChildren(el('strong','Your journal · '+time(at)+(at<settings.minute?' · End of export':'')));
+                for(const event of events)summary.append(el('p',time(event.at)+' · '+event.words));
+                if(!heard)summary.append(el('p','No word yet on where Edwin went.'));
+            }
+        });
         block.append(readingReturn('warnings','Compare the mask and diary'));
         if(pair.length===2){
             const ask=el('details');
@@ -948,20 +1000,26 @@ export function openCanvas(host) {
         trace.append(block);project();
     }
     function compareExport(block,state,record){
+        return visitPicker(block,{
+            label:'Keeper game export',parse:keeperVisit,guide:'Choose an OOPS export after meeting the Insight Moth.',
+            scope:'your actions and field note',
+            render(summary,own){
+                const recorded=record.visits.find(r=>r.branch===state.branch).points[state.step];
+                const observation=own.readAt===null?'No route learned yet.':'You learned the route at minute '+own.readAt+'.';
+                const when=recorded.readAt===null?'the route is still unknown.':'the route was learned at minute '+recorded.readAt+'.';
+                summary.replaceChildren(el('strong','Your file · minute '+own.minute),el('p',observation+(own.gathered?' You gathered the petals.':'')),
+                    el('small','Requests by you and the steward · '+own.keeper+' and '+own.steward+' · Lessons given · '+own.taught+' · Cancelled · '+own.cancelled),
+                    el('p','In the right-hand play at minute '+recorded.minute+', '+when));
+            }
+        });
+    }
+    function visitPicker(block,{label,parse,guide,scope,render,destination}){
         let own=null,version=0;
         const file=el('input'),status=el('p'),summary=el('div',null,'cb-personal-visit');
         file.type='file';file.accept='.txt';file.hidden=true;
-        file.setAttribute('aria-label','Keeper game export');
+        file.setAttribute('aria-label',label);
         status.setAttribute('role','status');
-        const update=()=>{
-            if(!own)return;
-            const recorded=record.visits.find(r=>r.branch===state.branch).points[state.step];
-            const observation=own.readAt===null?'No route learned yet.':'You learned the route at minute '+own.readAt+'.';
-            const when=recorded.readAt===null?'the route is still unknown.':'the route was learned at minute '+recorded.readAt+'.';
-            summary.replaceChildren(el('strong','Your file · minute '+own.minute),el('p',observation+(own.gathered?' You gathered the petals.':'')),
-                el('small','Requests by you and the steward · '+own.keeper+' and '+own.steward+' · Lessons given · '+own.taught+' · Cancelled · '+own.cancelled),
-                el('p','In the right-hand play at minute '+recorded.minute+', '+when));
-        };
+        const update=()=>{if(own)render(summary,own)};
         const clear=button('Clear visit',()=>{version++;own=null;summary.textContent='';status.textContent='';clear.hidden=true;});
         clear.hidden=true;
         file.onchange=async()=>{
@@ -970,16 +1028,18 @@ export function openCanvas(host) {
             const seq=++version;
             try{
                 if(picked.size>32*1024*1024)throw Error('size');
-                const visit=keeperVisit((await picked.text()).trim());
+                const visit=parse((await picked.text()).trim());
                 if(seq!==version)return;
                 own=visit;clear.hidden=false;status.textContent='';update();
             }catch(e){
-                if(seq===version)status.textContent=(e.message==='size'?'Choose a file under 32 MB.':'Choose an OOPS export after meeting the Insight Moth.')+(own?' Previous visit kept.':'');
+                if(seq===version)status.textContent=(e.message==='size'?'Choose a file under 32 MB.':guide)+(own?' Previous visit kept.':'');
             }
         };
         const details=el('details');
-        details.append(el('summary','Compare my game export'),el('p','Use Export in the game and choose the saved file here. This view reads only your actions and field note. Nothing is uploaded or kept on your board.'),
-            button('Choose game export',()=>file.click()),file,clear,status,summary);
+        const actions=el('div',null,'cb-visit-tools');
+        actions.append(button('Choose game export',()=>file.click()),file,clear);
+        details.append(el('summary','Compare my game export'),el('p','Use Export in the game and choose the saved file here. This view shows only '+scope+'. Nothing is uploaded or kept on your board.'),actions,status);
+        (destination||details).append(summary);
         block.append(details);
         return update;
     }
@@ -1083,6 +1143,7 @@ export function openCanvas(host) {
                 links.append(launch,el('small','Local game · opens a separate tab'));
                 trace.append(links);
             }
+            if((record?.timing||record?.visits)&&savedPair(pair))trace.append(experiment(e.id,true));
             if(record?.timing)showErrand(record);
             if(record?.visits)showMoth(record);
             if(e.id==='ri-gu-keeper-launch'&&!record)trace.append(el('p','The three moth visits could not be verified. The readings are still available.'),readingReturn('recognition','Compare two uses of power'));

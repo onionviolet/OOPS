@@ -152,3 +152,14 @@
 .cb-page details p {margin:.15rem 0 .65rem}
 .cb-lenses {margin-bottom:1.6rem}
 .creator-canvas .cb-lenses button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+.cb-visit-tools {display:flex;flex-wrap:wrap;gap:.5rem}
+.cb-journal .cb-personal-visit:not(:empty) {margin:.4rem 0 1rem;padding:.65rem 1rem;border-inline-start:2px solid var(--jade);background:var(--atlas-panel,#192839)}
+.cb-journal strong {color:var(--jade)}
+.cb-journal p {margin:.2rem 0;line-height:1.45;font-variant-numeric:tabular-nums}
+.cb-pair-actions {display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:1rem;border-bottom:1px solid var(--rule);margin-bottom:1rem}
+.cb-pair-actions small {flex-basis:100%;margin:.35rem 0 0}
+.cb-pair-actions .cb-accent {width:100%}
+.cb-experiment {flex-basis:100%;max-width:60rem;margin:.3rem 0}
+.cb-experiment textarea {font:inherit;width:100%;resize:vertical}
+.cb-experiment textarea::placeholder {color:#adbbcb}
+.cb-experiment p {font-size:.9rem;color:var(--dim)}

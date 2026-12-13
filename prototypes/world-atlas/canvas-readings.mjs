@@ -30,6 +30,15 @@ export function observations(row, source) {
                 !text(change.batchId)||row.id!=='checked-'+change.origin||!change.origin.startsWith('aw5-'+source.key+'-'))return [];
             source={...source,reviewer:text(change.by),original:text(change.origin),prior:change.prior};
         }
+        if(source.lane==='channel'){
+            const c=row.channels,hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+            if(source.pass!=='relationships'||!hex(row.sourceHash)||!publicLifeRow(c)||!text(c.by)||
+                !text(c.from)||!text(c.to)||!text(row.knower)||!text(row.rival)||!text(row.reading)||row.trial!==''||
+                anchors.length!==2||anchors[0]===anchors[1]||row.id!=='channel-'+source.key+'-'+anchors.join('-')||
+                !Array.isArray(c.inputs)||c.inputs.length!==2||!c.inputs.every(r=>publicLifeRow(r)&&text(r.id)&&text(r.batchId)&&hex(r.sha))||
+                ['batchId','id','sha'].some(k=>c.inputs[0][k]===c.inputs[1][k]))return [];
+            source={...source,reviewer:text(c.by),channel:text(c.from)+' → '+text(c.to)};
+        }
         if(source.lane==='echo'&&(anchors.length!==2||row.anchors[0].chapter===row.anchors[1].chapter||!text(row.rival)))return [];
         if(row.first!==anchors[0]||(row.second||'')!==(anchors[1]||''))return [];
         return [{...source,index:0,subject:text(row.id),name:text(row.subject),field:text(row.kind),
@@ -103,7 +112,7 @@ function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;
-        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo|checked)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
+        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo|checked|channel)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
         if (layer) {
             const [,prefix,lane,pass]=layer;
             if (/^\d+$/.test(prefix.slice(key.length+1)) && (!prefixes||prefixes.has(prefix)) &&

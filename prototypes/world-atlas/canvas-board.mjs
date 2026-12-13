@@ -100,6 +100,34 @@ export function pairFromLink(board,ids) {
     return ids.map(id=>board.cards.find(c=>c.id===id).rows[0]);
 }
 const pairKey=rows=>JSON.stringify(rows.map(identity));
+// An experiment belongs to the two collected revisions, in either display
+// order. It never becomes a source row, play receipt or feedback text.
+const draftKey=rows=>JSON.stringify(rows.map(identity).sort());
+const draftLives=['tingen-local','ri-gu-keeper-launch'];
+export function pairDraft(board,rows,life){
+    const key=draftKey(rows);
+    return board.experiments?.find(d=>d.pair===key&&d.life===life);
+}
+export function editDraft(board,rows,life,field,value){
+    const pair=draftKey(rows);
+    if(!draftLives.includes(life)||!['change','prediction','outcome'].includes(field)||typeof value!=='string'||
+        value.length>1000||!board.pairs?.some(ids=>draftKey(pairFromLink(board,ids))===pair))throw Error('Invalid private experiment');
+    const draft={pair,life,change:'',prediction:'',outcome:'',...pairDraft(board,rows,life),[field]:value};
+    board.experiments=(board.experiments||[]).filter(d=>d.pair!==pair||d.life!==life);
+    if(draft.change||draft.prediction||draft.outcome)board.experiments.push(draft);
+}
+export function pruneDrafts(board){
+    if(board.experiments)board.experiments=board.experiments.filter(d=>
+        board.pairs?.some(ids=>draftKey(pairFromLink(board,ids))===d.pair));
+}
+function validDrafts(b){
+    if(b.experiments==null)return true;
+    if(!Array.isArray(b.experiments))return false;
+    const keys=new Set((b.pairs||[]).map(ids=>draftKey(pairFromLink(b,ids))));
+    return b.experiments.every(d=>d&&keys.has(d.pair)&&draftLives.includes(d.life)&&
+        [d.change,d.prediction,d.outcome].every(v=>typeof v==='string'&&v.length<=1000))&&
+        new Set(b.experiments.map(d=>d.pair+d.life)).size===b.experiments.length;
+}
 export function savedPosition(board,rows){
     const key=pairKey(rows);
     const current=board.witness?.pair===key||board.witness?.pair===rows.map(r=>r.subject).join('/')?
@@ -114,11 +142,53 @@ export function rememberPosition(board,rows,state) {
 
 // Inspect only the player's own actions and field note. No save, untrusted text,
 // other actor's memory or world state enters the board or a feedback packet.
-export function keeperVisit(encoded) {
-    const prefix='YAIR-UTF8-1:',base='book.ri.keeper.',moth=base+'insight_moth.';
+function readExport(encoded) {
+    const prefix='YAIR-UTF8-1:';
     if(!encoded.startsWith(prefix))throw Error('Choose an exported game file.');
     const bytes=Uint8Array.from(atob(encoded.slice(prefix.length)),c=>c.charCodeAt(0));
-    const s=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+}
+
+// Only recognize statements from the worker's journal. Neither the NPC's route
+// nor a guess from the choice of advice can substitute for hearing back.
+const replies=new Map([
+    ['Edwin heard your advice but thought he could spare five minutes. He stopped at the tent.', 'Edwin stopped at the tent. He thought he had five minutes.'],
+    ['Edwin says he stopped at the circus tent before returning to help Wendy.', 'Edwin says he stopped at the tent.'],
+    ['Edwin Cole sets down the bread. “I took your word for it. The queue would have made me late, so I came straight back to help Wendy.”', 'Edwin says your warning about the queue sent him straight back to Wendy.'],
+    ['Edwin says he went back to help Wendy with deliveries.', 'Edwin says he went back to help Wendy.']
+]);
+export function squareVisit(encoded){
+    const exp=readExport(encoded)?.expansion,base='book.lotm.bakery_customer.';
+    const start=exp?.lotm?.initializedAt,clock=exp?.clock,player=exp?.simulation?.knowledge?.player;
+    if(exp?.lotm?.entryProfile!=='lotm.early_tingen.canon_beside@1'||!Number.isSafeInteger(start)||start<0||
+        !Number.isSafeInteger(clock)||clock<start+1440)throw Error('Missing Tingen visit');
+    const events=[];
+    for(const [id,what] of [
+        ['notice.witness','You saw Edwin notice the circus poster.'],
+        ['answer_square.seen','You gave directions.'],
+        ['caution.seen','You urged Edwin home. He asked about the wait.'],
+        ['warn.seen','You told Edwin how long you waited.'],
+        ['observed',null]
+    ]){
+        const note=player?.[base+id];
+        if(!note)continue;
+        if(note.stage!=='seen'||!Number.isSafeInteger(note.at)||note.at<start||note.at>clock)throw Error('Invalid journal entry');
+        const at=note.at-start-1440;
+        if(at<0||at>=1440)continue;
+        events.push({at,words:what??replies.get(note.value)??'You heard back. Check the wording in your journal.',reply:!what});
+    }
+    if(!events.length)throw Error('Missing square journal');
+    return {minute:clock-start-1440,events:events.sort((a,b)=>a.at-b.at)};
+}
+
+export function squareAt(visit,minute){
+    const at=Math.min(minute,visit.minute);
+    const events=visit.events.filter(e=>e.at<=at);
+    return {at,events,heard:events.some(e=>e.reply)};
+}
+
+export function keeperVisit(encoded) {
+    const s=readExport(encoded),base='book.ri.keeper.',moth=base+'insight_moth.';
     const pack=s.content_packs?.structured,exp=s.expansion,done=exp?.actors?.player?.completed;
     const count=id=>{
         const n=done?.[id]??0;
@@ -172,7 +242,7 @@ export function parseBoard(raw) {
         (b.moth!=null&&(!['remembered','interrupted'].includes(b.moth.branch)||![0,1,2,3,4].includes(b.moth.step)))||
         (b.pairs!=null && (!Array.isArray(b.pairs)||!b.pairs.every(pair=>Array.isArray(pair)&&pair.length===2&&
             pair[0]!==pair[1]&&pair.every(id=>b.cards.slice(6).some(c=>c.id===id&&c.rows.length===1&&c.rows[0].kind==='layer'))))) ||
-        !Array.isArray(b.links) || !b.links.every(l=>Array.isArray(l)&&l.length===2&&l.every(id=>ids.has(id))) ||
+        !validDrafts(b)||!Array.isArray(b.links) || !b.links.every(l=>Array.isArray(l)&&l.length===2&&l.every(id=>ids.has(id))) ||
         !ids.has(b.trial?.source) || !str(b.trial.title) || !['Author','Borrower','Witness'].includes(b.trial.observer) ||
         typeof b.trial.early!=='boolean' || typeof b.trial.available!=='boolean') throw Error('Invalid Canvas file');
     return b;
