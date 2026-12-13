@@ -89,7 +89,7 @@ export function tentIncidentData(pack){
  }
  const notice=circusNoticeData(pack,data);
  if(notice){data.notice=notice;data.acts.push(...notice.acts);data.objects.push(...notice.objects);}
- const customer=bakeryCustomerData(pack,notice,place);
+ const customer=bakeryCustomerData(pack,notice,place,{command:TENT_COMMANDS.inquire,minutes:TENT.inquiryMinutes});
  if(customer){data.customer=customer;data.acts.push(...customer.acts);data.schedule.push(...customer.schedule);}
  presenceIndexes.set(data,compileCastSchedule([...(pack.bindings?.schedule||[]).filter(r=>r.actor===reader||r.actor===trainer),...schedule]));
  return data;
@@ -130,9 +130,9 @@ export function tentIncidentPeople(state,data){
 export function tentIncidentView(state,data){
  const paper=circusNoticePaperView(state,data?.notice);
  const bakery=circusNoticeView(state,data?.notice);
- if(bakery)return {...bakery,status:[bakery.status,bakeryCustomerStatus(state,data.customer)].filter(Boolean).join(' '),paper};
+ if(bakery)return {...bakery,local:true,status:[bakery.status,bakeryCustomerStatus(state,data.customer)].filter(Boolean).join(' '),paper};
  const customer=bakeryCustomerSquareView(state,data?.customer);
- if(customer)return {...customer,paper};
+ if(customer)return {...customer,local:true,paper};
  if(!data||!state?.lotm||state.simulation?.people?.player?.location!==data.place)return paper?
   {title:'The notice you carry',status:'You have a spare circus notice.',paper,appointments:[]}:null;
  const f=tentIncidentFacts(state,data),elapsed=state.clock-state.lotm.initializedAt;

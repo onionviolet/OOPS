@@ -1,0 +1,87 @@
+{
+  "schema": "lotm-edwin-errand-browser/2",
+  "bundleSha256": "2e7911169a979ab62922c0b8407f37c0412d2879b49c050ffae368eaa954d5f5",
+  "result": [
+    {
+      "mode": "warned",
+      "warningCost": 1,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": true,
+      "warning": true,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "early",
+      "warningCost": null,
+      "learnedAt": 2034,
+      "arrivedAt": 2032,
+      "reload": true,
+      "fileImport": true,
+      "warning": false,
+      "directions": true,
+      "arrival": "tent",
+      "observed": true,
+      "position": "lotm.place.cast-15ed2076742e25a26d50"
+    },
+    {
+      "mode": "late",
+      "warningCost": null,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": false,
+      "warning": false,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "control",
+      "warningCost": null,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": false,
+      "warning": false,
+      "directions": false,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "edwin-square-ordinary",
+      "sha256": "97ef5b800db700565ba22d1317354a789d888eab9af50ccfc583c8f7c3b72a38",
+      "earnedOnBundleSha256": "e38cf60e310afb72c3ef2145d269665502163306654a5656228100f12afa7813",
+      "mode": "restored unchanged ordinary UI-earned input"
+    },
+    {
+      "name": "edwin-warned",
+      "sha256": "1fc9868d25737e9c1f923d50598c6aa32930b80ec47d676ae2727c966f442c2f",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-early",
+      "sha256": "16c82a3a91197c0642a9252b7c5a4f109515b754ba4b42ada6f439acabc3eb1b",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-late",
+      "sha256": "12dc4cb18eead7fe8ffb259a5dccab94e36f9176080ba18104a485001c486cad",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-control",
+      "sha256": "7fa9bf4f6d0bdd974018ff1d82835ae61efa5677f3b0a74cae85ad4dd087d747",
+      "mode": "earned in this run"
+    }
+  ],
+  "errors": []
+}

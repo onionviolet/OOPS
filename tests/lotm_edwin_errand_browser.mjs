@@ -1,4 +1,4 @@
-// Native desktop proof: ordinary Tingen crossing and three continuations from one earned save.
+// Native desktop proof: ordinary Tingen crossing and four continuations from one earned save.
 // No incident state, relationship, pay or completed action is injected.
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
@@ -97,10 +97,26 @@ try {
  before=await retain('edwin-square-ordinary');
  }
  const result=[];
- for(const mode of ['early','late','control']){
+ for(const mode of ['warned','early','late','control']){
   await session.open(before);await ready();
   if(mode==='late')await at(591);
   if(mode!=='control'){await finish(C.answerSquare,1);assert.ok(edwin(await snap())[C.directions]);}
+  if(mode==='warned'){
+   const atlas=panel().locator('[data-player-atlas]');
+   if(!await atlas.evaluate(e=>e.open))await atlas.locator('summary').first().click();
+   const warn=atlas.getByRole('button',{name:/Tell Edwin about your 20 min wait.*1 min/});
+   await warn.waitFor({timeout:5000});
+   for(const [width,height] of [[1920,1080],[1366,768]]){
+    await session.page.setViewportSize({width,height});await warn.scrollIntoViewIfNeeded();
+    await session.page.screenshot({path:join(out,'warning-'+width+'.png')});
+   }
+   const clock=elapsed(await snap());
+   await warn.click();await session.step(1);
+   assert.equal(elapsed(await snap()),clock+1);
+   assert.ok(edwin(await snap())[C.warning]);
+   assert.equal(observe(await snap()),undefined);
+   assert.equal(await warn.count(),0);
+  }
   const pre=await session.save();await session.page.reload();await ready();
   assert.deepEqual(edwin(await snap()),edwin(pre),'pre-departure reload');
   if(mode==='early'){
@@ -119,24 +135,32 @@ try {
    await walkTo(data.notice.bakery);
    assert.match(await panel().locator('[data-lotm-tent-incident]').innerText(),/came straight back/);
   }
+  if(mode==='warned'){
+   await session.step(1);
+   assert.match(observe(await snap())?.value||'',/took your word/);
+   assert.match(await panel().locator('[data-player-atlas]').textContent(),/took your word/);
+  }
   const landed=await retain('edwin-'+mode);
   const arrival=edwin(landed)[C.arrival];assert.ok(arrival);
   const after=await session.save();await session.page.reload();await ready();
   assert.deepEqual(edwin(await snap()),edwin(after),'post-arrival reload');
-  if(mode==='early'){
+  if(mode==='early'||mode==='warned'){
    const download=session.page.waitForEvent('download');await session.page.locator('#save_to_file_button').click();
    const chunks=[];for await(const chunk of await(await download).createReadStream())chunks.push(chunk);
    await session.open(); session.page.on('dialog',d=>d.accept());const loaded=session.page.waitForEvent('domcontentloaded');
    await session.page.locator('#saved_file_input').setInputFiles({name:'tingen-edwin.txt',mimeType:'text/plain',buffer:Buffer.concat(chunks)});await loaded;await ready();
    assert.deepEqual(edwin(await snap()),edwin(after),'literal export/import');
+   assert.deepEqual(observe(await snap()),observe(after),'observer survives file transfer');
   }
   await screenshot('edwin-'+mode);
-  result.push({mode,directions:!!edwin(landed)[C.directions],arrival:arrival.value,observed:!!observe(landed),position:expansion(landed).simulation.people[C.id].location});
+  result.push({mode,warningCost:edwin(landed)[C.warning]?edwin(landed)[C.warning].at-edwin(landed)[C.directions].at:null,
+   learnedAt:observe(landed)?.at-expansion(landed).lotm.initializedAt,arrivedAt:arrival.at-expansion(landed).lotm.initializedAt,
+   reload:true,fileImport:mode==='early'||mode==='warned',warning:!!edwin(landed)[C.warning],directions:!!edwin(landed)[C.directions],arrival:arrival.value,observed:!!observe(landed),position:expansion(landed).simulation.people[C.id].location});
   console.log(mode,arrival.value);
  }
  await drainResponses();assert.ok(served.has(originalBundleSha256));
  assert.deepEqual(session.errors.filter(error=>error.kind==='pageerror'),[]);
- await writeFile(join(out,'result.json'),JSON.stringify({schema:'lotm-edwin-errand-browser/1',bundleSha256:originalBundleSha256,result,checkpoints,errors:captureErrors},null,2));
+ await writeFile(join(out,'result.json'),JSON.stringify({schema:'lotm-edwin-errand-browser/2',bundleSha256:originalBundleSha256,result,checkpoints,errors:captureErrors},null,2));
 }catch(error){
  if(session.page)await session.page.screenshot({path:join(out,'failed.png')}).catch(()=>{});
  throw error;

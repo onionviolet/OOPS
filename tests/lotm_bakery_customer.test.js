@@ -133,3 +133,37 @@ test('directions before the detour change physical arrival, while late direction
  assert.equal(knows(old,C.id,C.intention),undefined);
  assert.equal(knows(old,C.id,C.arrival),undefined);
 });
+
+test('a firsthand warning can change the errand without teaching the player its outcome',()=>{
+ const until=(p,minute)=>{while(p.state.clock<1440+minute)p=step(p);return p;};
+ const base=until(setup({posted:true,away:true}),C.to+1);
+ base.state.simulation.people.player.location=square;
+ const worker=structuredClone(base);
+ worker.state.actors.player.completed[data.customer.inquiry.command]=1;
+ const visible=p=>previewSimulationCommand(p.state,registry,C.warn,context(p)).visible;
+ assert.equal(visible(worker),false,'answer his question first');
+ const referred=step(start(base,C.answerSquare));
+ assert.equal(visible(referred),false,'having a job does not prove an ordinary wait');
+ assert.throws(()=>start(referred,C.warn));
+ const informed=step(start(worker,C.answerSquare));
+ assert.ok(visible(informed));
+ const late=until(structuredClone(informed),C.detour-1);
+ assert.throws(()=>start(late,C.warn),'one minute is not enough to finish before his decision');
+ const separated=start(structuredClone(informed),C.warn);
+ separated.state.simulation.people[C.id].location=bakery;
+ assert.equal(knows(step(separated),C.id,C.warning),undefined);
+ let p=step(start(informed,C.warn));
+ assert.ok(knows(p,C.id,C.warning));
+ assert.equal(visible(p),false);
+ assert.equal(knows(p,C.id,C.intention),undefined);
+ assert.equal(knows(p,'player',C.observed),undefined);
+ p.state.simulation.people.player.location=tent;
+ p=until(JSON.parse(JSON.stringify(p)),C.squareUntil+C.walk);
+ assert.equal(knows(p,C.id,C.arrival).value,'delivery');
+ assert.equal(knows(p,'player',C.observed),undefined);
+ p.state.simulation.people.player.location=bakery;
+ sync(p);
+ assert.match(knows(p,'player',C.observed).value,/queue would have made me late/);
+ assert.match(tentIncidentView(p.state,data).status,/took your word/);
+ assert.equal(p.external.money,10);
+});

@@ -21,7 +21,7 @@ export function knownAddresses({here, initial = [], knowledge = {}, completed = 
 
 export function fieldNotes(records, knowledge) {
     const notes = records.filter(row => row.text && Number.isFinite(row.at));
-    for (const id of ['book.lotm.arrived', 'body.care.' + FLAT_SLEEP, 'body.care.' + FLAT_WAKE,
+    for (const id of ['book.lotm.bakery_customer.observed', 'book.lotm.arrived', 'body.care.' + FLAT_SLEEP, 'body.care.' + FLAT_WAKE,
         'book.lotm.be.spell.cogitation.last']) {
         const row = knowledge[id];
         if (row?.value && Number.isFinite(row.at)) notes.push({id, text:row.value, at:row.at});
