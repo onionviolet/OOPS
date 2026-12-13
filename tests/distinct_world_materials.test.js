@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteMender,MENDER_SOURCE} from '../src/material_apprentice.js';
+import {quoteMender,MENDER_SOURCE,repairerLots} from '../src/material_apprentice.js';
 import {quoteHideTreatment,treatmentOf,samePreparationQuote} from '../src/material_treatment.js';
 import {createExpansionState} from '../src/expansion_engine.js';
 import {initializeExpedition,expeditionRegistry as registry} from '../src/expedition_content.js';
@@ -69,4 +69,12 @@ test('repair work spends the selected lot, refusing depleted, short and mismatch
  assert.equal(advance(soft).eligible,false);
  assert.deepEqual(quoteMender({...input,lotKey:soft,action:'advance:oiled'}).spend,[{key:soft,count:1}]);
  assert.equal(inventory[first],3);
+});
+
+test('the bench distinguishes pelt quality even for same-minute smoked lots',()=>{
+ const batch=quality=>quoteHideTreatment({treatmentId:'smoked',inventory:{[JSON.stringify({id:'Rat pelt',quality})]:3,[log]:1},clock:100,world:'base.frontier'}).receive[0].key;
+ const lots=repairerLots({[batch(60)]:{count:3},[batch(120)]:{count:3},[batch(undefined)]:{count:3}});
+ assert.match(lots[0].label,/pelt quality 60/);
+ assert.match(lots[1].label,/pelt quality 120/);
+ assert.equal(lots[2].label,'Smoked · 3 left · batch 100');
 });

@@ -20,7 +20,9 @@ export function repairerLots(inventory) {
   const route=treatmentOf(key);
   if(!['smoked','oiled'].includes(route)) return [];
   const at=item.lineage.history.at(-1).at;
-  return [{key,route,label:`${route==='smoked'?'Smoked':'Oiled'} · ${row.count} left · batch ${at}`}];
+  const quality=item.lineage.facts?.quality ?? item.quality;
+  const detail=quality == null ? "" : ` · pelt quality ${quality}`;
+  return [{key,route,label:`${route==='smoked'?'Smoked':'Oiled'}${detail} · ${row.count} left · batch ${at}`}];
  });
 }
 

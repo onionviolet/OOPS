@@ -48,6 +48,8 @@ The player took the lesson and shift, smoked the raw pelts, selected the second 
 
 The [workshop](../src/gear_workshop_domain.js) rechecks the selected key when spending. The [planner](../src/material_apprentice.js) and [panel](../src/gear_workshop_panel.js) share cost and quality rules. ITM24, AR1–AR16, UR70–UR75 and AD43 informed this change. The two focused suites passed 19 tests including short, vanished and wrong-treatment lots. Build, architecture and rules checks passed. [Local browser log](../.local/main-game-1213/play.log) and [fresh entry](../.local/main-game-1213/fresh.log).
 
+**December 13 follow-up.** The bench shows incoming pelt quality when known. Equal treatment, quantity and minute can hide different inputs. The same-minute test distinguishes 60 and 120 and leaves ungraded stock unlabeled. The [browser replay](../.local/quality-followup-1213/play.log) checked selection, spending and fitting at desktop widths with a disposable inventory. Fresh supply acquisition remains open.
+
 **Next comparison.** P1.2 starts at the material boundary. The bench still recognizes rat pelts and two treatments. Test an unlisted compatible hide against one that fails for a physical reason. Check how an ordinary player earns the supplies before extending repeat work.
 
 **Alternate replay.** A second [fixture check](../.local/main-game-1213/oil.log) started with one smoked pelt and three oiled. Demonstrating with one smoked pelt was disabled with the two-piece cost. Switching to oil kept the smoked pelt, made an 80-quality kit, trained fitting and produced a 95-quality lining. Both replays used disposable browser storage.
