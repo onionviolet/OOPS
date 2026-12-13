@@ -15,7 +15,7 @@ const el = (tag, text) => {const n = document.createElement(tag); if(text != nul
 const labels = {attack_points:'Attack precision',cold_tolerance:'Cold tolerance',crit_resistance:'Critical resistance',damage_taken:'Damage taken',min_damage_share:'Minimum share of a hit',stamina_efficiency:'Stamina efficiency',attack_speed:'Attack speed',attack_power:'Attack power'};
 const select = label => {const n = el('select'); n.setAttribute('aria-label', label); return n;};
 const choice = (value, label) => {const n = el('option', label); n.value = value; return n;};
-export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer}) {
+export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
     const affix=select('Inscription to reroll');
@@ -36,6 +36,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     const lot=select('Treated pelt lot');
     const raw=select('Raw hide for binding');
     raw.onchange=()=>{signature='';render();};
+    const drafts=new Map();
     let selectedLot;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
@@ -89,6 +90,8 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
         const restoreRaw=document.activeElement===raw;
+        const editing=document.activeElement?.dataset?.bindingField;
+        const cursor=editing && document.activeElement.selectionStart;
         const sections=[local.node,treatments.node];
         if(view.binding) {
             const {raw:stock,choices,previous,trim}=view.binding;
@@ -99,6 +102,46 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             if(trim) trial.body.append(el('p','One reinforcing strip saved here.'));
             fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
             if(stock.length) trial.body.append(labelControl(raw,'Raw hide for binding'));
+            for(const method of view.binding.methods) {
+                const {label,count,saved,repeat}=method;
+                const section=panelSection(saved?.name||'Remember '+label,{disclosure:true});
+                section.node.dataset.workshopSection='method-'+method.method;
+                section.body.append(el('p',label+' · '+count+' completed · '+(count>=6?'2 min faster':(count>=3?'1 min faster · ':'')+(3-count%3)+' more to save another minute')));
+                if(repeat) {
+                    section.body.append(el('p','Original · '+method.original+(saved.allowChange?' · choose a replacement above':' · exact lot only')));
+                    const use=el('button',repeat.eligible?`Repeat with ${repeat.material}${repeat.substitute?' (substitute)':''} · ${repeat.minutes} min · quality ${repeat.quality}`:'Repeat method');
+                    use.type='button';use.disabled=!repeat.eligible;use.dataset.quotedAction='repeat-'+method.method;
+                    use.onclick=()=>activate([{id:'repeat',quote:repeat}],repairer)('repeat');
+                    section.body.append(use);
+                    if(!repeat.eligible||repeat.waste) section.body.append(el('p',repeat.reason||repeat.waste));
+                }
+                const name=el('input'),allow=el('input'),save=el('button',saved?'Update method':'Save method');
+                name.dataset.bindingField='name-'+method.method;allow.dataset.bindingField='allow-'+method.method;
+                name.type='text';name.maxLength=40;allow.type='checkbox';save.type='button';
+                name.value=drafts.get(method.method)?.name??saved?.name??label;
+                allow.checked=drafts.get(method.method)?.allowChange??saved?.allowChange??false;
+                const edit=()=>({method:method.method,expectedKey:method.key,name:name.value,allowChange:allow.checked});
+                name.oninput=allow.onchange=()=>drafts.set(method.method,edit());
+                const store=rememberLast=>{
+                    try{notice.textContent=rememberBinding({...edit(),rememberLast}).summary;drafts.delete(method.method);}
+                    catch(e){notice.textContent=e.message;}
+                    signature='';render();
+                };
+                save.onclick=()=>store(false);
+                const editor=el('details'),permission=el('label');
+                editor.dataset.workshopSection='edit-'+method.method;
+                permission.append(allow,document.createTextNode(' Allow a substitute I select'));
+                const fields=[labelControl(name,'Method name'),permission,save];
+                if(saved) {
+                    editor.append(el('summary','Edit method'),...fields);
+                    section.body.append(editor);
+                } else section.body.append(...fields);
+                if(saved && saved.key!==method.key) {
+                    const update=el('button','Use last successful lot · '+method.material);
+                    update.type='button';update.onclick=()=>store(true);editor.append(update);
+                }
+                trial.body.append(section.node);
+            }
             for(const row of choices) {
                 const {quote:offer}=row;
                 const group=el('div');group.className='ui-action-row';
@@ -115,6 +158,11 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         if(restoreRaw && raw.isConnected) raw.focus({preventScroll:true});
         if(restoreLotFocus && lot.isConnected) lot.focus({preventScroll:true});
         for(const n of hides.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
+        if(editing) {
+            const field=[...hides.querySelectorAll('[data-binding-field]')].find(n=>n.dataset.bindingField===editing);
+            field?.focus({preventScroll:true});
+            if(field && cursor!=null) field.setSelectionRange(cursor,cursor);
+        }
         if(focused)[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused)?.focus({preventScroll:true});
         const costRows=q.eligible?q.spend.slice(1).map(row=>({name:view.materials.find(m => m.key === row.key)?.name || JSON.parse(row.key).id,count:row.count})):[];
         if(q.eligible&&q.preview) details.append(renderReforgePreview(document,q.preview,{cost:costRows}));

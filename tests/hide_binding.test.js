@@ -40,3 +40,31 @@ test('trim is retained at the bench, consumed once and cannot change under an ap
     assert.equal(samePreparationQuote(brace,offer(rat,'brace',withTrim(JSON.stringify({key:boar,at:99})))),false);
     assert.match(offer(boar,'thin',withTrim(strip)).waste,/discarded/);
 });
+
+import {learnedBinding,writeBinding,repeatBinding} from '../src/binding_methods.js';
+
+test('method practice belongs to a cut, and reusable instructions protect favorites and exact lots',()=>{
+    const learnedFacts={...facts};
+    const project=(action,lotKey)=>quoteMender({state:{actors:{player:{facts:learnedFacts}}},action,lotKey,
+        inventory:{[log]:4,[wolf]:4,[boar]:4},world:'base.frontier',location:'Village',materialClock:100});
+    assert.equal(learnedBinding(learnedFacts,'fold'),null);
+    for(let i=0;i<3;i++){
+        const q=project('bind:fold',wolf);
+        assert.equal(q.minutes,5);
+        for(const e of q.effects)learnedFacts[e.key]=e.value;
+    }
+    assert.equal(project('bind:fold',wolf).minutes,4);
+    assert.equal(project('bind:thin',boar).minutes,8);
+    const edit={method:'fold',expectedKey:wolf,name:'Winter wraps',allowChange:false};
+    assert.throws(()=>writeBinding(learnedFacts,{...edit,name:'   '}));
+    assert.throws(()=>writeBinding(learnedFacts,{...edit,expectedKey:boar}));
+    const save=options=>{const e=writeBinding(learnedFacts,options);learnedFacts[e.key]=e.value;};
+    const read=()=>learnedBinding(JSON.parse(JSON.stringify(learnedFacts)),'fold');
+    save(edit);
+    assert.equal(read().saved.name,edit.name);
+    assert.equal(repeatBinding(read(),boar,{},project).spend[0].key,wolf);
+    for(const k of [log,wolf]) assert.match(repeatBinding(read(),wolf,{[k]:true},project).reason,/favorite/);
+    save({...edit,name:'Wraps',allowChange:true});
+    assert.match(repeatBinding(read(),boar,{},project).reason,/stiff/);
+    assert.equal(read().saved.key,wolf);
+});

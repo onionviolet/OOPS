@@ -43,10 +43,13 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
         process:{id:'mender.bind',revision:1,at:materialClock,world_id:world,parameters}});
     const fact=(name,value)=>({type:'fact',actor:'player',scope:'actor',key:'mender.'+name,value});
     const result=`${material.name} · ${cut.name} · quality ${quality}`;
-    const effects=[fact('lastBinding',result)];
+    const practice=facts['mender.practice.'+method] ?? 0;
+    if(!Number.isSafeInteger(practice) || practice<0) return blocked('Review your binding practice.');
+    const saved=Math.min(2,Math.floor(practice/3));
+    const effects=[fact('lastBinding',result),fact('lastHide.'+method,key),fact('practice.'+method,practice+1)];
     if(method==='thin' && !trim) effects.push(fact('bindingTrim',JSON.stringify({key})));
     if(method==='brace') effects.push(fact('bindingTrim',''));
     const waste=method==='thin'?(trim?'Trim rack full. Extra trim discarded.':'Save one strip at the bench.'):method==='brace'?'Uses the saved strip.':'';
-    return {action,eligible:true,spend,receive:[{key:product.item_key,count:1}],effects,minutes:cut.minutes,
+    return {action,eligible:true,spend,receive:[{key:product.item_key,count:1}],effects,minutes:cut.minutes-saved,
         fit,quality,waste,summary:`${result}. ${waste} Open Village actions → Books, earned rest and leatherwork to reclaim a carried leather vest.`};
 }

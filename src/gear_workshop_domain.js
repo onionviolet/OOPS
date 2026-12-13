@@ -1,3 +1,4 @@
+import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
 import {followLocalPeopleFirst} from './progression_gates.js';
 import {MENDER_ACTIONS,quoteMender,repairerLots,repairerLabel} from './material_apprentice.js';
@@ -126,8 +127,21 @@ export function quoteRepairer(action,lotKey){
  const capability=queryCapabilities(state,ports.registry,{actorId:'player'},{} )['frontier.fitted_repair']?.value||0;
  return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
 }
+function rememberBinding(edit) {
+ const m=maker(),state=ports.root();
+ if(m.blocked || m.world!=='base.frontier' || m.location!=='Village') throw Error(m.blocked||'Return to the Village bench.');
+ const effect=writeBinding(state.actors.player.facts,edit);
+ const plan=ports.plan(0);
+ applySimulationEffects(plan,[effect],{actorId:'player',worldId:m.world,external:plan.external,gameplay:plan.gameplay,facts:{location:m.location}},ports.registry,'binding:'+plan.state.sequence);
+ ports.commit(plan);
+ return {summary:'Saved '+edit.name.trim()+'.'};
+}
 export function executeRepairer(quoted){
- const q=quoteRepairer(quoted.action,quoted.spend?.[0]?.key);if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
+ const key=quoted.spend?.[0]?.key;
+ const learned=quoted.repeat && learnedBinding(ports.root().actors.player.facts,quoted.repeat);
+ const q=quoted.repeat ? learned && repeatBinding(learned,key,ports.favorites,quoteRepairer) : quoteRepairer(quoted.action,key);
+ if(!q) throw Error('Review the saved method again.');
+ if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
  for(const r of q.spend)ports.assertSpend(r.key);
  const plan=ports.plan(q.minutes);
  for(const r of q.spend)applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player',true);
@@ -158,7 +172,10 @@ function repairerView(inventory,selectedKey,bindingKey) {
         : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'
         : 'Practiced fitting lets you cut a lining with either grade of kit.';
     const raw=known ? bindingLots(inventory) : [];
-    const binding=known && {raw,previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
+    const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
+        ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
+    })) : [];
+    const binding=known && {raw,methods,previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
@@ -205,5 +222,5 @@ export function validateWorkshopEnvelope(envelope) {
 registerDomain({id: 'gear_workshop', initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
     commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll}, projection: projectWorkshop,
-    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer});}],
+    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding});}],
 });
