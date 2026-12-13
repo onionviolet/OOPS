@@ -1,0 +1,129 @@
+{
+  "schema": "lotm-edwin-errand-browser/2",
+  "bundleSha256": "77f78c2a56b694ed5a95605d4fcfdbdab0a4ef2128950ff841c162b060637a59",
+  "result": [
+    {
+      "mode": "brief",
+      "warningCost": null,
+      "learnedAt": 2034,
+      "arrivedAt": 2032,
+      "reload": true,
+      "fileImport": true,
+      "brief": true,
+      "warning": false,
+      "directions": true,
+      "arrival": "tent",
+      "observed": true,
+      "position": "lotm.place.cast-15ed2076742e25a26d50"
+    },
+    {
+      "mode": "clarified",
+      "warningCost": 2,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": true,
+      "brief": true,
+      "warning": true,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "warned",
+      "warningCost": 1,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": true,
+      "brief": false,
+      "warning": true,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "early",
+      "warningCost": null,
+      "learnedAt": 2034,
+      "arrivedAt": 2032,
+      "reload": true,
+      "fileImport": true,
+      "brief": false,
+      "warning": false,
+      "directions": true,
+      "arrival": "tent",
+      "observed": true,
+      "position": "lotm.place.cast-15ed2076742e25a26d50"
+    },
+    {
+      "mode": "late",
+      "warningCost": null,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": false,
+      "brief": false,
+      "warning": false,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "control",
+      "warningCost": null,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": false,
+      "brief": false,
+      "warning": false,
+      "directions": false,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "edwin-square-ordinary",
+      "sha256": "97ef5b800db700565ba22d1317354a789d888eab9af50ccfc583c8f7c3b72a38",
+      "earnedOnBundleSha256": "e38cf60e310afb72c3ef2145d269665502163306654a5656228100f12afa7813",
+      "mode": "restored unchanged ordinary UI-earned input"
+    },
+    {
+      "name": "edwin-brief",
+      "sha256": "9e5f26b4697a5d80081be20d00cd91d9d5834b8d8f28937c6450916f24ae38fa",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-clarified",
+      "sha256": "a460dd4b1eddbd5882d8f7b9acccaacf21bc09ca3aaef821e855b1b46b9284e2",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-warned",
+      "sha256": "1fc9868d25737e9c1f923d50598c6aa32930b80ec47d676ae2727c966f442c2f",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-early",
+      "sha256": "16c82a3a91197c0642a9252b7c5a4f109515b754ba4b42ada6f439acabc3eb1b",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-late",
+      "sha256": "12dc4cb18eead7fe8ffb259a5dccab94e36f9176080ba18104a485001c486cad",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-control",
+      "sha256": "23bfc84ae00a6b5b560c8f462a4fddc03683e1bd6dc0fe36a832b81016591c72",
+      "mode": "earned in this run"
+    }
+  ],
+  "errors": []
+}

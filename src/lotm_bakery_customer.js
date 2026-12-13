@@ -4,7 +4,7 @@ import {formatDuration} from './number_format.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {CIRCUS_NOTICE} from './lotm_circus_notice.js';
 const P='book.lotm.bakery_customer.';
-export const BAKERY_CUSTOMER=Object.freeze({id:'lotm.person.edwin-cole',visit:P+'bread',read:P+'notice',directions:P+'directions',answer:P+'answer',answerSquare:P+'answer_square',warn:P+'warn',warning:P+'warning',from:555,to:565,squareUntil:600,detour:590,walk:2,returnAt:610,returnUntil:625,intention:P+'intention',arrival:P+'arrival',observed:P+'observed'});
+export const BAKERY_CUSTOMER=Object.freeze({id:'lotm.person.edwin-cole',visit:P+'bread',read:P+'notice',directions:P+'directions',answer:P+'answer',answerSquare:P+'answer_square',caution:P+'caution',concern:P+'concern',warn:P+'warn',warning:P+'warning',from:555,to:565,squareUntil:600,detour:590,walk:2,returnAt:610,returnUntil:625,intention:P+'intention',arrival:P+'arrival',observed:P+'observed'});
 const C=BAKERY_CUSTOMER;
 const eq=(fact,value,reason)=>({fact,op:'eq',value,...(reason?{reason}:{})});
 const note=(actor,key,value)=>({type:'knowledge',actor,key,stage:'seen',value,basis:{kind:'observation',attributedTo:actor,situationId:'book.lotm.tingen.canon_beside',provenance:'emergent'}});
@@ -41,6 +41,18 @@ export function bakeryCustomerData(pack,notice,tent,inquiry){
    eq('bakery.customer.beforeDetour',true,'Finish speaking before he decides at 09:50.')]},
   effects:[note(C.id,C.warning,`The worker waited ${formatDuration(inquiry.minutes)} to ask about work. Wendy expects me by 10:10.`)]
  });
+ if(square&&tent)acts.push({
+  id:C.caution,operation:'use',place:square,targetId:C.id,minutes:1,
+  label:'Urge Edwin to go straight back',
+  description:'Remind him about Wendy without saying how long an enquiry takes. He decides at 09:50.',
+  report:'“You’d best get that bread home.” Edwin tucks it under his arm. “I can spare a few minutes. How long did you have to wait?”',
+  knowledgeKey:C.caution+'.seen',costLabel:'no fee',publicReasons:true,cancellation:'refund',
+  source:{locator:'Authored advice on the bread errand',timing:'fill'},
+  visibleWhen:eq('bakery.customer.canCaution',true),
+  requires:{all:[eq('bakery.customer.canCaution',true,'Give Edwin directions first.'),
+   eq('bakery.customer.beforeDetour',true,'Finish speaking before he decides at 09:50.')]},
+  effects:[note(C.id,C.concern,'The worker thinks I should go straight back. I asked how long the enquiry takes.')]
+ });
  return {notice,square,tent,schedule,acts,inquiry};
 }
 const known=(state,id,key)=>state.simulation?.knowledge?.[id]?.[key];
@@ -67,13 +79,15 @@ export function bakeryCustomerFacts(state,data){
  const at=playerHasArrived(state,place);
  const canFinish=here&&conversationPlace({...state,clock:state.clock+1},data)===place;
  const facts=state.actors?.player?.facts||{};
- const informed=!!known(state,C.id,C.directions)&&!!data?.inquiry&&state.actors?.player?.completed?.[data.inquiry.command]>0;
+ const informed=!!data?.inquiry&&state.actors?.player?.completed?.[data.inquiry.command]>0;
  const minute=dayTwoMinute(state,data);
  const beforeDetour=minute>=0&&minute+1<C.detour;
+ const talking=here&&at&&place===data?.square&&minute<C.detour&&!!known(state,C.id,C.directions)&&!known(state,C.id,C.warning);
  return {'bakery.customer.here':here,'bakery.customer.time':canFinish,
   'bakery.customer.interested':at&&here&&!!known(state,C.id,C.read)&&!known(state,C.id,C.directions),
   'bakery.customer.beforeDetour':beforeDetour,
-  'bakery.customer.canWarn':here&&at&&place===data?.square&&informed&&minute<C.detour&&!known(state,C.id,C.warning),
+  'bakery.customer.canWarn':talking&&informed,
+  'bakery.customer.canCaution':talking&&!known(state,C.id,C.concern),
   'bakery.customer.canAnswer':facts['book.lotm.tent.hired']===true,
   'bakery.customer.answered':!!known(state,C.id,C.directions)};
 }
@@ -104,7 +118,8 @@ export function bakeryCustomerStatus(state,data){
 }
 export function bakeryCustomerSquareView(state,data){
  if(!data?.square||conversationPlace(state,data)!==data.square||!playerHasArrived(state,data.square)||state.simulation?.people?.[C.id]?.location!==data.square)return null;
- const interest=known(state,C.id,C.warning)?' “I had no idea the enquiry took that long,” he says, checking the time.':known(state,C.id,C.directions)?' You have already told him where you enquired.':known(state,C.id,C.read)?' “There was a circus notice at the bakery,” he says. “Perhaps I should ask at the tent.”':'';
+ const interest=known(state,C.id,C.warning)?' “I had no idea the enquiry took that long,” he says, checking the time.':
+  known(state,C.id,C.concern)?' “I can spare a few minutes. How long did you have to wait?”':known(state,C.id,C.directions)?' You have already told him where you enquired.':known(state,C.id,C.read)?' “There was a circus notice at the bakery,” he says. “Perhaps I should ask at the tent.”':'';
  const window=known(state,C.id,C.read)&&dayTwoMinute(state,data)<C.detour?'He’ll decide at 09:50 whether to stop at the tent. Otherwise he plans to leave the square at 10:00.':'He plans to leave the square at 10:00.';
  return {title:'At Municipal Square',status:'Edwin Cole is passing through with his bread. He promised to help Wendy with deliveries by 10:10. '+window+interest,
   source:'Edwin’s bread errand and conversation are authored local continuations.',appointments:[]};
@@ -143,14 +158,15 @@ function itineraryEffects(state,data){
  const detour=intention.value==='tent',destination=detour?data.tent:data.notice.bakery;
  const due=(detour?C.detour:C.squareUntil)+C.walk;
  if(!arrival&&minute===due&&body.location===destination)
-  return [note(C.id,C.arrival,intention.value),...(playerHasArrived(state,destination)?[observedEffect(detour,tooLong)]:[])];
+  return [note(C.id,C.arrival,intention.value),...(playerHasArrived(state,destination)?[observedEffect(state,detour,tooLong)]:[])];
  if(arrival&&!known(state,'player',C.observed)&&bakeryCustomerFollowUp(state,data))
-  return [observedEffect(detour,tooLong)];
+  return [observedEffect(state,detour,tooLong)];
  return [];
 }
 const warningReply='Edwin Cole sets down the bread. “I took your word for it. The queue would have made me late, so I came straight back to help Wendy.”';
-const observedEffect=(detour,tooLong)=>note('player',C.observed,detour
- ?'Edwin says he stopped at the circus tent before returning to help Wendy.':tooLong?warningReply:'Edwin says he went back to help Wendy with deliveries.');
+const briefReply='Edwin Cole has stopped at the tent. “I heard you. I thought I could spare five minutes. I’ll have to hurry back to Wendy.”';
+const observedEffect=(state,detour,tooLong)=>note('player',C.observed,detour
+ ?known(state,C.id,C.concern)?'Edwin heard your advice but thought he could spare five minutes. He stopped at the tent.':'Edwin says he stopped at the circus tent before returning to help Wendy.':tooLong?warningReply:'Edwin says he went back to help Wendy with deliveries.');
 export function bakeryCustomerTravelPlace(state,data){
  const minute=dayTwoMinute(state,data),intention=known(state,C.id,C.intention);
  if(!intention||known(state,C.id,C.arrival))return null;
@@ -172,7 +188,7 @@ export function bakeryCustomerFollowUp(state,data){
  const here=state.simulation.people?.[C.id]?.location;
  if(!playerHasArrived(state,here))return '';
  if(here===data.tent&&arrival.value==='tent'&&minute>=C.detour+C.walk&&minute<C.squareUntil)
-  return 'Edwin Cole has stopped at the tent to ask about the circus. He says he still has to get back to Wendy.';
+  return known(state,C.id,C.concern)?briefReply:'Edwin Cole has stopped at the tent to ask about the circus. He says he still has to get back to Wendy.';
  if(here===data.notice.bakery&&minute>=C.squareUntil+C.walk&&minute<C.returnUntil)
   return arrival.value==='tent'?'Edwin Cole is back to help with deliveries. He says he stopped at the circus tent first.':
    missesDelivery(state,data)?warningReply:'Edwin Cole is helping Wendy with deliveries. He says he came straight back from the square.';

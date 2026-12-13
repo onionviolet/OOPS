@@ -167,3 +167,30 @@ test('a firsthand warning can change the errand without teaching the player its 
  assert.match(tentIncidentView(p.state,data).status,/took your word/);
  assert.equal(p.external.money,10);
 });
+
+test('a short warning reaches Edwin without disclosing a wait, then detail can still change his decision',()=>{
+ const until=(p,minute)=>{while(p.state.clock<1440+minute)p=step(p);return p;};
+ const base=until(setup({posted:true,away:true}),C.to+1);
+ base.state.simulation.people.player.location=square;
+ assert.throws(()=>start(structuredClone(base),C.caution));
+ const referred=step(start(structuredClone(base),C.answerSquare));
+ const short=step(start(referred,C.caution));
+ assert.ok(knows(short,C.id,C.concern));
+ assert.throws(()=>start(structuredClone(short),C.caution));
+ assert.throws(()=>start(structuredClone(short),C.warn),'a referral is no evidence of the queue');
+ assert.equal(knows(short,C.id,C.warning),undefined);
+ assert.equal(knows(short,C.id,C.intention),undefined);
+ assert.match(tentIncidentView(short.state,data).status,/How long/);
+ const atTent=until(short,C.detour+C.walk);
+ assert.equal(knows(atTent,C.id,C.arrival).value,'tent');
+ assert.equal(knows(atTent,'player',C.observed),undefined);
+ base.state.actors.player.completed[data.customer.inquiry.command]=1;
+ const informed=step(start(base,C.answerSquare));
+ const tooLate=until(structuredClone(informed),C.detour-1);
+ assert.throws(()=>start(tooLate,C.caution));
+ const brief=step(start(informed,C.caution));
+ const detail=step(start(JSON.parse(JSON.stringify(brief)),C.warn));
+ assert.ok(knows(detail,C.id,C.warning));
+ assert.throws(()=>start(structuredClone(detail),C.caution));
+ assert.equal(knows(until(detail,C.squareUntil+C.walk),C.id,C.arrival).value,'delivery');
+});
