@@ -21,6 +21,8 @@ December 12 plan, not a diagram of shipped features. A play result can challenge
 
 ## Now and next
 
+**December 13 update · [Five-layer readings](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md).** The [direction](../gm/USER_VISION_LOG_2026-12.md#five-reading-layers) gives reading depth, creator tools and playable lives equal weight. ATP8 now runs alongside ATP1–5. Canvas can collect an interpretation, compare both cited paragraphs and keep a personal comparison with a recorded life. The [Tingen errand](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md#what-changed-in-play) now changes where Edwin goes based on a worker’s choice to share a firsthand warning. Canvas compares two recorded routes by time and point of view. Keep Klein and Harry's own routes as the playable priorities.
+
 | Code | Idea | Status | What to watch |
 |---|---|---|---|
 | ATP1 | Find a choice the lead passed up | Built | Start in the first LOTM dossier. Reach historical scenes, search an action, compare what was taken and left open and inspect its locator. Distinguish an unknown choice from a rejected one. |
@@ -37,7 +39,7 @@ ATP1 comes first because [the source walk](SOURCE_WALK_WORKFLOW_IDEABOARD_2026-1
 |---|---|---|---|
 | ATP6 | Make every screen easy to read | Two local cases | On each touched route check laptop and desktop. Lead with the subject, useful action and consequence. Keep IDs and technical evidence inspectable. Check keyboard use, long names, empty results and return navigation. |
 | ATP7 | Compare ways to see a character | Proposal | [ATQ6](WORLD_ATLAS_ROADMAP_2026-12-10.md#card-look-ideaboard-seed-his-open-questions) records radar, other stat views, standard and layered cards, ZZZ, Genshin, Marvel Snap effects and prose. Try a radar chart for comparable dimensions, bars for exact comparisons, a ladder for progression and prose for context. Use one character before and after advancement. Show missing values as unknown. Keep canvas links and slide tours as separate ways to explore. |
-| ATP8 | Improve readers from missed decisions | Proposal | Resolve the [alias, version and feedback gaps](ABILITY_REPRESENTATION_CHAT_2026-12-12.md). Inventory receipts and failed ranges before any further spend. Check if a held-out passage yields a usable alternative, who can take it and its price. Flag the exact range that needs attention. |
+| ATP8 | Improve readers from missed decisions | Five layers running · local Canvas | [Audrey's restraint and Harry's delayed disclosure](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md#what-worked-and-what-failed) reached Canvas. The Tingen comparison exposed two further reader questions about the timing of knowledge and the limits of a one-use trial. Check [alias, version and feedback gaps](ABILITY_REPRESENTATION_CHAT_2026-12-12.md) against retained evidence before ordering a targeted follow-up. |
 | ATP9 | Discover what a power leaves behind | Proposal | [Material bending](../ideas/MATERIAL_BENDING_2026-12-12.md) and [procedural abilities](PROCEDURAL_ABILITIES_AND_LIVING_ATLAS_2026-12-12.md). Try damp and dry clay in text. Can a second worker use what remains? Add geometry or motion when position or timing changes a decision. |
 
 ## Keeping the idea banks in view

@@ -1,5 +1,21 @@
 # December 2026 direction log
 
+<a id="five-reading-layers"></a>
+
+## 2026-12-13 · Five layers and what they make possible
+
+> Yes do all five layers, reallocate the $70 accordingly and send them out. How else can we get more out of these batched readings and connect them to the Atlas and the actual game?
+
+> Consider deeper aspects we should also consider? Writing style too?
+
+> WIll we need to rerun the pass across many works? More ot consider? Should we reconcile stuff accordingly based on our updated roadmap and more?
+
+> continue accoridngly with that as the goal
+
+Weibao asked to keep reading, authoring and playable lives moving together while the batches finish. The active local goal tests what a person can learn, change, play and revisit across works.
+
+The five requested layers cover decisions and their costs, relationships and information, setups and payoffs, writing craft, and continuity with transferable design lessons. They support the [three equal outcomes](#atlas-equal-goals). The choice of reader schema, sampling strategy, game comparisons and recommendations for later work are Codex implementation decisions or proposals. The separate grant authorization is scoped to this campaign and its expiries. See the [December 13 reconciliation](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md).
+
 ## 2026-12-12 · World Atlas and protagonist runs
 
 > Can we make a roadmap and then work on implementing it? Desloppfy various parts like the world artlas? Consdider eveyrthing in the idea banks and more? Consider what we truely want to get out of the world atlas and more? Also was my ideas about the radar graph and other stuff written down and more?

@@ -14,6 +14,8 @@ Codex, December 12, 2026. Weibao chose equal weight for the three outcomes below
 
 ## What changed locally
 
+**December 13 · [Five-layer reconciliation](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md).** The December 12 proposal for a Reverend Insanity pilot has now run. Earlier inventory and credit scenarios below describe the pre-submission position. Use the newer receipt inventory for coverage.
+
 **Reading depth.** A search now covers selected observations from scenes, people, rules, story and texture, including competing trial readings. Inspect a source and choose **Same passage** or **Same subject**. Exact locator and ID filters stay inside the chosen book. A passage can yield multiple readings of the same event. The desk and Classic now find all 545 LOTM and 194 Harry Potter scenes in the checked generation that had choices but no options. Uncertain alternatives stay uncertain. Local plan counts separate missing receipts, receipts without summary and summaries. Searchable observations are counted separately. Use **What has been read?** to inspect outputs or flag a gap even with zero matches. A cached summary cannot establish the provider's state.
 
 **Exploration and creation.** Open `/studio` → Canvas → Mask & diary, or collect a result from Readings. Arrange and connect cards, zoom, follow a source, compare a later revision alongside the saved observation, or test the timing of a warning and change observer in the private loan. Export and import preserve the board. This trial has one authored rule. It cannot settle a source claim or give a live character knowledge. A personal link records the author's comparison.
