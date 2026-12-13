@@ -93,6 +93,50 @@ export function keepPair(board,left,right) {
     return cards;
 }
 
+// URLs carry the two card IDs in display order. A missing card cannot be
+// replaced by a later comparison or by a different revision of the book.
+export function pairFromLink(board,ids) {
+    if(ids.length!==2||ids[0]===ids[1]||!board.pairs?.some(p=>ids.every(id=>p.includes(id))))return [];
+    return ids.map(id=>board.cards.find(c=>c.id===id).rows[0]);
+}
+const pairKey=rows=>JSON.stringify(rows.map(identity));
+export function savedPosition(board,rows){
+    const key=pairKey(rows);
+    const current=board.witness?.pair===key||board.witness?.pair===rows.map(r=>r.subject).join('/')?
+        board.witness:board.positions?.find(p=>p.pair===key);
+    return current?{...current,pair:key}:null;
+}
+export function rememberPosition(board,rows,state) {
+    const pair=pairKey(rows);
+    board.witness={...state,pair};
+    board.positions=[...(board.positions||[]).filter(p=>p.pair!==pair),board.witness];
+}
+
+// Inspect only the player's own actions and field note. No save, untrusted text,
+// other actor's memory or world state enters the board or a feedback packet.
+export function keeperVisit(encoded) {
+    const prefix='YAIR-UTF8-1:',base='book.ri.keeper.',moth=base+'insight_moth.';
+    if(!encoded.startsWith(prefix))throw Error('Choose an exported game file.');
+    const bytes=Uint8Array.from(atob(encoded.slice(prefix.length)),c=>c.charCodeAt(0));
+    const s=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    const pack=s.content_packs?.structured,exp=s.expansion,done=exp?.actors?.player?.completed;
+    const count=id=>{
+        const n=done?.[id]??0;
+        if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid count');
+        return n;
+    };
+    const minute=exp?.clock,start=pack?.initializedAt;
+    if(pack?.startId!==base+'start'||count(moth+'meet')!==1||
+        !Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(minute)||minute<start)throw Error('Missing visit');
+    const clue=exp.simulation?.knowledge?.player?.[moth+'grove_clue'];
+    const studied=count(moth+'study'),gathered=count(moth+'gather');
+    if(studied>1||gathered>studied||!!clue!==!!studied||
+        (clue&&(clue.stage!=='understood'||!Number.isSafeInteger(clue.at)||clue.at<start||clue.at>minute)))throw Error('Mismatched field note');
+    return {minute:minute-start,readAt:clue?clue.at-start:null,gathered:!!gathered,
+        steward:count(moth+'steward_asks'),keeper:count(moth+'ask'),
+        taught:count(base+'future_moth.teach'),cancelled:count(base+'future_moth.cancel')};
+}
+
 // The clock is the measured day-two route, in minutes since midnight.
 // This is an author projection. The worker learns nothing from Edwin's arrival alone.
 export function errandMoment(run,minute,view) {
@@ -109,6 +153,8 @@ export function errandMoment(run,minute,view) {
 export function parseBoard(raw) {
     const b = JSON.parse(raw);
     const str = x=>typeof x==='string' && x.length<=4000;
+    const position=p=>p&&str(p.pair)&&typeof p.active==='boolean'&&
+        (p.right==null||[1,2,3,4].includes(p.right))&&['observer','reader'].includes(p.view)&&[1,2,3,4].includes(p.step);
     const pos = x=>Number.isFinite(x) && Math.abs(x)<1e6;
     const validRow = r=>r && ['key','file','revision','subject','field','words','name','pass','world','prefix','lane','locator','kind'].every(k=>str(r[k])) &&
         Object.hasOwn(labels,r.label) && Number.isInteger(r.line) && Number.isInteger(r.index);
@@ -119,10 +165,11 @@ export function parseBoard(raw) {
         !b.cards.every(c=>str(c.id) && (c.life==null || (typeof c.life==='string' && /^[a-z0-9-]{1,100}$/.test(c.life))) && str(c.title) && str(c.note) && pos(c.x) && pos(c.y) && Array.isArray(c.rows) && c.rows.every(validRow)) ||
         !examples.every((e,i)=>b.cards[i]?.id===e.id) ||
         (b.collection && !b.cards.slice(6).some(c=>c.id===b.focus)) ||
-        (b.witness!=null&&(!str(b.witness.pair)||typeof b.witness.active!=='boolean'||
-            (b.witness.right!=null&&![1,2,3,4].includes(b.witness.right))||!['observer','reader'].includes(b.witness.view)||![1,2,3,4].includes(b.witness.step)))||
+        (b.witness!=null&&!position(b.witness))||
+        (b.positions!=null&&(!Array.isArray(b.positions)||!b.positions.every(position)))||
         (b.errand!=null&&((b.errand.brief!=null&&typeof b.errand.brief!=='boolean')||!Number.isInteger(b.errand.deadline)||b.errand.deadline<600||b.errand.deadline>625||
             !['worker','author'].includes(b.errand.view)||!Number.isInteger(b.errand.minute)||b.errand.minute<566||b.errand.minute>605))||
+        (b.moth!=null&&(!['remembered','interrupted'].includes(b.moth.branch)||![0,1,2,3,4].includes(b.moth.step)))||
         (b.pairs!=null && (!Array.isArray(b.pairs)||!b.pairs.every(pair=>Array.isArray(pair)&&pair.length===2&&
             pair[0]!==pair[1]&&pair.every(id=>b.cards.slice(6).some(c=>c.id===id&&c.rows.length===1&&c.rows[0].kind==='layer'))))) ||
         !Array.isArray(b.links) || !b.links.every(l=>Array.isArray(l)&&l.length===2&&l.every(id=>ids.has(id))) ||
@@ -141,6 +188,11 @@ export function saveBoard(storage,board,expected) {
 // Source checks for specific retained readings. Each row pairs what the text shows
 // with what it establishes for one observer. Paragraph order is disclosure order.
 const witnesses={
+    ri11:['Fang Yuan',
+        ['Ch. 1083 ¶38–39','The food is ready, but another person’s will remains in the Gu.','He thinks a broken agreement may now let him refine it.'],
+        ['Ch. 1083 ¶48–50','The narration recalls a method that worked before. It required light from a second Gu.','He knows how he refined other Gu in the past.'],
+        ['Ch. 1083 ¶51–52','The second Gu does not recognize him. The account ties recognition to his original body.','He cannot count on getting the light in his current body.'],
+        ['Ch. 1083 ¶53–54','The plan is deferred. No attempt has failed on the page.','He sets this method aside. Whether a different method would work remains open.']],
     wus5:['Jessie',
         ['Ch. 2 ¶26','Jessie describes changes to her stats and guesses at their causes.','She knows her gains. She sounds less certain of how she earned them.'],
         ['Ch. 2 ¶27–28','Her profile gives her rank and describes how she directs other living things.','The profile follows her speech. How much of it she reads aloud is unclear.'],
@@ -178,6 +230,7 @@ const witnesses={
         ['Ch. 2762 ¶14','Sunny voices stronger resolve after the warning.','Sunny says he wants to proceed even more. Entry and success are separate questions.']],
 };
 const reviewed={
+    'aw5-ri11-window-184-decisions-5':'cdb75c84a6e4188a424f77ddd87bcc29ce1e017e0086b70eb45874182c5e6625',
     'checked-aw5-wus5-window-10-decisions-5':'98b7c5fef10eb0684e37f062bce5857186cebf20738c38b10de87e79c0afa8ae',
     'echo-ttks5-relationships-0':'bc1f27e1753e095c4765be9752e018fc281435c5cc948c40a7893bb0d2983a9e',
     'echo-ttks5-craft-0':'eb1ba04f9aa59a51d372246cf2d766f644cc9a23f5025d1470b0db003e3a1ef6',

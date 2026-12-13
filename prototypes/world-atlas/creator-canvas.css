@@ -115,7 +115,7 @@
 .cb-panel form input {max-width:100%}
 .cb-panel form .cb-search {width:100%}
 .creator-canvas .cb-panel label {display:flex;align-items:center}
-.creator-canvas .cb-bar input[hidden] {display:none}
+.creator-canvas :is(.cb-bar,.cb-trace) input[hidden] {display:none}
 @media(max-width:1200px){.cb-bar {flex-wrap:wrap}.cb-bar input{max-width:16rem}}
 .cb-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.5rem,3vw,4rem);margin-top:1.6rem}
 .cb-pair section {border-top:2px solid var(--gold);overflow-wrap:anywhere}

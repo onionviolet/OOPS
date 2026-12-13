@@ -43,6 +43,7 @@ test('five distinct readers share a checkable paragraph convention',()=>{
     const next=toBatchLine(layerRequest({id:'x',lens:'relationships',text,reviewChoice:true,reviewAttribution:true})).body;
     assert.match(next.instructions,/private thought/);
     assert.match(next.instructions,/speaker, addressee/);
+    assert.match(next.instructions,/Cite the paragraph where the plan is deferred/);
     assert.match(next.instructions,/same uncertainty to the private trial/);
     assert.doesNotMatch(focused.instructions,/private thought/);
 });
@@ -211,4 +212,42 @@ test('the optional coverage snapshot exposes only disjoint request totals for th
         snapshot.books.test={...totals,...edit,world:'example'};
         assert.equal(editionProgress(snapshot,book),null);
     }
+});
+
+test('return links and saved positions distinguish two pairs and reversed readings',async()=>{
+    const {pairFromLink,savedPosition,rememberPosition}=await import('../prototypes/world-atlas/canvas-board.mjs');
+    const board=newBoard();
+    const row=k=>({kind:'layer',key:k,file:k+'.jsonl',revision:'first',line:1,index:0,subject:k,field:'rule',
+        name:k,words:'Evidence',world:k,prefix:k,lane:'checked',locator:'c1p2',pass:'decisions',label:'S'});
+    const [a,b,c]=['one','two','three'].map(row);
+    const ids=keepPair(board,a,b).map(c=>c.id);
+    keepPair(board,a,c);
+    const first={step:2,right:3,active:true,view:'observer'};
+    rememberPosition(board,[a,b],first);rememberPosition(board,[a,c],{...first,step:4});
+    board.moth={branch:'remembered',step:3};
+    const reloaded=parseBoard(JSON.stringify(board));
+    assert.deepEqual(pairFromLink(reloaded,ids),[a,b]);
+    assert.deepEqual(pairFromLink(reloaded,[...ids].reverse()),[b,a]);
+    assert.deepEqual(pairFromLink(reloaded,[ids[0],'missing']),[]);
+    assert.equal(savedPosition(reloaded,[a,b]).step,2);
+    assert.equal(savedPosition(reloaded,[a,c]).step,4);
+    assert.equal(savedPosition(reloaded,[a,{...b,revision:'later'}]),null);
+    assert.equal(savedPosition(reloaded,[b,a]),null);
+    reloaded.moth.step=5;assert.throws(()=>parseBoard(JSON.stringify(reloaded)));
+    board.positions[0].right=-1;assert.throws(()=>parseBoard(JSON.stringify(board)));
+});
+
+test('only the keeper’s actions and earned route time leave the local game file reader',async()=>{
+    const {keeperVisit}=await import('../prototypes/world-atlas/canvas-board.mjs');
+    const id='book.ri.keeper.',m=id+'insight_moth.';
+    const completed={[m+'meet']:1,[m+'study']:1,[id+'future_moth.cancel']:1};
+    const clue={stage:'understood',at:109,value:'Do not display saved text.'};
+    const s={content_packs:{structured:{startId:id+'start',initializedAt:100}},expansion:{clock:120,actors:{player:{completed}},
+        simulation:{knowledge:{player:{[m+'grove_clue']:clue},other:{secret:'private'}}}}};
+    const check=()=>keeperVisit('YAIR-UTF8-1:'+Buffer.from(JSON.stringify(s)).toString('base64'));
+    assert.deepEqual(check(),{minute:20,readAt:9,gathered:false,keeper:0,steward:0,taught:0,cancelled:1});
+    clue.at=121;assert.throws(check);
+    clue.at=109;completed[m+'study']=0;assert.throws(check);
+    completed[m+'study']=1;s.content_packs.structured.startId='other';assert.throws(check);
+    assert.throws(()=>keeperVisit('invalid'));
 });

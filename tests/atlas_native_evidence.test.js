@@ -13,7 +13,7 @@ async function install(root,proof,{format='dice',evidenceDate}={}){const bytes=J
 
 test('public machine receipts and separate authored records retain distinct build, date and entry scopes',async()=>{
  const root=fileURLToPath(new URL('..',import.meta.url)),out=await loadNativePlayEvidence(root);
- assert.equal(out.entries.length,32);assert.equal(out.entries.flatMap(x=>x.receipts).length,50);
+ assert.equal(out.entries.length,32);assert.equal(out.entries.flatMap(x=>x.receipts).length,51);
  assert.deepEqual(out.entries.filter(x=>x.status==='unavailable').map(x=>x.id),[]);
  // The first-night checkpoint, paid inn, breakfast and half-stone receipts
  // document separate builds. They support a summary and leave the whole route Partial.
@@ -478,5 +478,25 @@ test('short advice and follow-up require separate verified observations from the
   const result=await loadNativePlayEvidence(root,{cards:[{...card,receipts:[{...definition,path:'proof.json',fingerprint:sha(bytes)}]}]});
   assert.equal(result.entries[0].receipts[0].status,'unavailable');
   assert.equal(result.entries[0].receipts[0].timing,undefined);
+ }
+});
+
+test('a keeper can learn by borrowed light before the lesson is cancelled',async t=>{
+ const root=await fixture(t),repo=fileURLToPath(new URL('..',import.meta.url));
+ const card=NATIVE_EVIDENCE_CARDS.find(c=>c.id==='ri-gu-keeper-launch');
+ const definition=card.receipts.find(r=>r.id==='keeper-moth');
+ const proof=JSON.parse(await readFile(join(repo,definition.path)));
+ const entry=(await loadNativePlayEvidence(repo,{cards:[card]})).entries[0];
+ const record=entry.receipts.find(r=>r.id===definition.id);
+ assert.equal(record.status,'verified');
+ assert.deepEqual(record.visits.map(v=>[v.branch,v.points[2].response,v.points[2].readAt,v.points[4].petals]),
+  [['taught','lit',null,8],['interrupted','quiet',null,8],['remembered','quiet',9,8]]);
+ assert.equal(JSON.stringify(record).includes('exportSha256'),false);
+ for(const edit of [r=>r.points[2].readAt=null,r=>r.points[2].glow=30,r=>r.points[4].petals=12,r=>r.fileImport=false]){
+  const bad=structuredClone(proof);edit(bad.runs.find(r=>r.branch==='remembered'));
+  const bytes=JSON.stringify(bad);await writeFile(join(root,'proof.json'),bytes);
+  const result=await loadNativePlayEvidence(root,{cards:[{...card,receipts:[{...definition,path:'proof.json',fingerprint:sha(bytes)}]}]});
+  assert.equal(result.entries[0].receipts[0].status,'unavailable');
+  assert.equal(result.entries[0].receipts[0].visits,undefined);
  }
 });

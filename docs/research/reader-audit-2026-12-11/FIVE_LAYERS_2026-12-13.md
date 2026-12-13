@@ -28,6 +28,24 @@ Local evidence lives in `.local/atlas-wave-1212/`. See `brief/final-reconcile.lo
 
 Before the two overlap amendments, the full reading and cross-world search passed at 1366 × 768 and 1920 × 1080. The search for “warning” found 371 results across 31 worlds in 196 editions. All 83 focused tests, architecture and rules passed. The documentation check still reports 27 findings outside this change, starting at BATCH_READING_WORKFLOW.md line 77. See `brief/search-final.log`, `brief/total.log` and `brief/docs.log`.
 
+## The steward’s desk
+
+[Compare recognition and restraint](http://127.0.0.1:55289/studio#canvas?compare=recognition). In *Reverend Insanity* ch. 1083 ¶38–39, the food for one Gu is ready. Another Gu must recognize the person using the method. Paragraphs 51–52 explain the missing light and the body requirement. Paragraph 54 defers the plan. The original reader’s last locator stopped at 51. Audrey, by comparison, can show the mask and chooses to leave it unworn. The reader inbox question `77cdf45d2b20a9fc` asks for the decision itself. The optional attribution instruction now requests evidence of the action as well as the constraint. Its effect on future output is unmeasured.
+
+**Try the comparison.** Pick a passage in each book, choose **Collect both and keep pair**, then **Visit the Gu keeper**. From there, **Play this visit** opens an isolated game tab when the preview is running. Choose Play and Beginning. Try opening your notes or prepare the steward’s lesson. Export from the game. Back in Atlas, **Compare my game export** shows your actions and when you learned the path beside the selected replay. A malformed file leaves the prior comparison in place. Clear the visit or leave this view to forget it. The board keeps its own choices and positions for each versioned pair. The file stays in the browser and is excluded from board exports and questions. The file check covers a current keeper export and consistency of the field note. It cannot authenticate a save.
+
+**Three continuations of the same visit.** The Insight Moth, lesson, recognition rules and costs are an existing original encounter in OOPS. The player can now see the moth’s answer beside the relevant action. The full history remains in the Gu tab. The earlier panel left a stale reason on some unlocked controls. They now drop that tooltip. The underlying game rules and game save format are unchanged.
+
+| What you do | What happens at minute 20 | What survives |
+|---|---|---|
+| Keep the lesson | The moth helps the steward. Read the route in its light. | The field note is learned at 20. |
+| Cancel before reading | The steward gets no light. The meal is still available. Show your own notes to recover. | The field note is learned at 20 through a different visitor. |
+| Read by borrowed light at minute nine and cancel | The steward gets no light. You remember the route and retain the meal. | The note dated nine remains after cancellation. |
+
+All three began with six petals at the same desk after feeding, spent two more on lesson preparation, reloaded and transferred the field note through the game’s Export and Import controls. At minute 70, all three had eight petals after a twenty-minute trip. A stock count alone would miss the different histories. [Recorded results](../../representations/evidence/gu-keeper-moth-2026-12-13.json) and [browser replay](../../../tests/gu_keeper_moth_browser.mjs) use an empty origin and the public start with test clock stepping. The separate live preview test used the running clock and the player's own notes, exported the result, compared it to a recorded visit, tried a damaged file and returned to the same passages. This comparison uses the original book as a question about access. The game supplies no evidence about the novel.
+
+Local checks and captures are in `.local/atlas-wave-1212/moth/`. The [preview](http://127.0.0.1:57722/moth.html) uses a copy of the first ordinary visit. The local development server exposes preview links only when configured with `ATLAS_KEEPER_PORT` and/or `ATLAS_TINGEN_PORT` for the corresponding loopback servers. Use `check.log`, `live2.log`, `ordinary.log`, `compare5.log`, `clock3.log` and `focused3.log` for the checks. The keeper and Tingen comparisons ran at 1366 × 768 and 1920 × 1080. The recorded keeper build begins with `a6a347276423`. Tingen’s link serves the earlier verified `77f78c2a56b6` copy.
+
 ## What would one uneventful use tell you?
 
 At 02:18 Central a [whole-word check](../../../scripts/lead_run/reading_layers.mjs) against the original requests found nine consecutive matching words in 128 of 176 possible overlaps. In 47 cases the old check counted an empty token from punctuation. In one case it matched part of a word. Eight words can still copy a passage. The 48 candidates need review before reuse. The collection records and original holds stay intact. Use `passageOverlap` on future returns to count nine whole words.

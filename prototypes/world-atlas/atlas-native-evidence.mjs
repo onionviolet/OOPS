@@ -135,10 +135,12 @@ export const NATIVE_EVIDENCE_CARDS=[
   outcome:'The file took 30 minutes and earned one merit. The new life’s start and completed work survived reload and literal file Import. Its journal starts with this life.',
   receipts:[launchReceipt('tingen-clerk-launch','tingen-clerk-launch','Fresh inherited clerk through public PLAY, case-file work, reload and literal Import. Desktop 1920×1080 and launch terms at 1366×768.')]},
  {id:'ri-gu-keeper-launch',title:'Reverend Insanity · local Gu keeper',pov:'Reverend Insanity · local Gu keeper',relatedHref:'#world/ri/things',
-  where:'On a fresh launch, open Choose a different life, select Local Gu keeper and press PLAY. Sweep and haul for the Gu house steward.',
+  where:'On a fresh launch, open Choose a different life, select Local Gu keeper and press PLAY. Open Beginning. Make a quiet place for an Insight Moth, clear the desk, leave it with the steward, set out petals and ask him to show his notes. Try the future lesson. You can also sweep and haul for the steward.',
   setup:'The public chooser starts the existing first-year Gu Keeper life in the authored Gu house. Its retained entry is world-local and uses the same registered pack.',
   outcome:'Two hours of chores earned one primeval stone, raising the keeper’s stock from three to four. Save, reload and literal file Import kept the original start and the paid chores.',
-  receipts:[launchReceipt('ri-gu-keeper-launch','ri-gu-keeper-launch','Fresh world-local Gu keeper through public PLAY, chores and stone settlement, reload and literal Import at 1920×1080.')]},
+  receipts:[launchReceipt('ri-gu-keeper-launch','ri-gu-keeper-launch','Fresh world-local Gu keeper through public PLAY, chores and stone settlement, reload and literal Import at 1920×1080.'),
+   {...source('keeper-moth','gu-keeper-moth-2026-12-13.json','144500294aaefb3a622d29dc241be50c6d60ea4ec285b6ca735da5c485e6bf4a','keeper-moth',
+    'One keeper save, three choices. Reopen the learned route after file import and gather after the light has faded.','2026-12-13'),independent:true}]},
  {id:'starting-insight',title:'+1 starting insight',pov:'Fresh ordinary and advantage beginnings',relatedHref:'#library/cheats/CTC21',
   where:'In OOPS, start a fresh game and choose Take +1 starting insight or Keep the ordinary beginning. Earn the faculty through the ordinary elder/sword/field route; use the faculty’s appraisal and recharge controls.',
   setup:'Matched fresh native games, same seed and wall clock; no injected inventory, insight or victory. Native clock stepping advances real fights.',
@@ -305,6 +307,24 @@ function validatedStandardBuild(r,format){
  if(!expected)throw Error('Unrecognized played layout scope');
  return r.bundle;
 }
+function mothVisits(r){
+ if(r.schema!=='gu-keeper-moth/1'||!isHash(r.inputSha256)||!empty(r.errors)||r.runs?.length!==3)return false;
+ const same=(point,expected)=>Object.entries(expected).every(([k,v])=>point?.[k]===v);
+ return ['taught','interrupted','remembered'].every(branch=>{
+  const run=r.runs.find(v=>v.branch===branch);
+  if(!run||!isHash(run.exportSha256)||run.reload!==true||run.fileImport!==true||run.points?.length!==5)return false;
+  const [start,borrow,ask,learn,returning]=run.points;
+  const taught=branch==='taught',early=branch==='remembered';
+  const quiet={desk:'steward',visitor:'steward',fed:true,response:'quiet',readAt:null,glow:0,gathered:false};
+  const lesson=taught?'kept':'cancelled';
+  const response={minute:20,petals:4,desk:'steward',lesson,visitor:'steward',borrowed:0,gathered:false,
+   fed:!taught,response:taught?'lit':'quiet',glow:taught?30:0,readAt:early?9:null};
+  const learned={...response,readAt:early?9:20,...(branch==='interrupted'?{fed:false,visitor:'keeper',response:'lit',glow:30}:{})};
+  return same(start,{...quiet,minute:0,petals:6,borrowed:0,lesson:'none'})&&
+   same(borrow,{...quiet,minute:0,petals:4,borrowed:10,lesson:'pending'})&&
+   same(ask,response)&&same(learn,learned)&&same(returning,{...learned,minute:70,glow:0,petals:8,gathered:true});
+ });
+}
 function testedBundle(r,format){
  if(format==='harry-tower'){
   const tower='tower.landing',hall='school_hall';
@@ -346,6 +366,7 @@ function testedBundle(r,format){
  }
  const h=format==='farm-native'?r.executedNativeBundle:format==='paradise-continuity'?r.candidateBundleSha256:format==='index'?r.kleinCleanClosure?.testedBundleSha256:format==='dice-earned-consumption'?r.headlessInitialBundleSha256:r.bundleSha256;
  if(!isHash(h))throw Error('Unrecognized bundle');
+ if(format==='keeper-moth'&&!mothVisits(r))throw Error('Unrecognized keeper visits');
  if(format==='klein-away-return'&&!isKleinAwayReturn(r))throw Error('Unrecognized Klein away return');
  if(format==='harry-away-return'&&!isHarryAwayReturn(r))throw Error('Unrecognized Harry away return');
  if(['tingen-clerk-launch','ri-gu-keeper-launch'].includes(format)&&!isFreshSeat(r,format))throw Error('Unrecognized fresh seat');
@@ -445,6 +466,12 @@ function testedBundle(r,format){
  if(format==='taylor-bus-earned'&&!(h==='6cd80403907c3c913edcf3c85c02dc0e917b5a0a2e9dc2e922c2f5b7d6ef1b69'&&empty(r.errors)&&r.inputSha256==='ef11bffa5f5f536cf3b77e6aeb5f4be6e65493e1f8d920665f8bf97fbe305dba'&&r.setup==='Unedited real earned corridor export'&&r.steps?.length===3&&r.steps[0].includes('without it; no notebook observation')&&r.steps[2].includes('cancellation reveals nothing')&&r.results?.bagCount===1&&r.results.swarm==='book.worm.lead.washroom'&&r.results.inspectionKnown===true&&r.results.moneyUnchanged===true))throw Error('Unrecognized earned Taylor bus proof');
  return h;
 }
+// Only expose loopback launches for the explicitly configured development session.
+function previewLink(format){
+ const port=format==='keeper-moth'?process.env.ATLAS_KEEPER_PORT:format==='edwin-brief'?process.env.ATLAS_TINGEN_PORT:null;
+ if(!/^[1-9]\d{3,4}$/.test(port)||+port<1024||+port>65535)return null;
+ return 'http://127.0.0.1:'+port+(format==='keeper-moth'?'/moth.html':'/square.html');
+}
 export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}={}){
  let currentBundleSha256=null;
  try {const h=createHash('sha256');for await(const b of createReadStream(join(root,'dist/bundle.js')))h.update(b);currentBundleSha256=h.digest('hex');}catch{}
@@ -459,6 +486,11 @@ export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}=
     const bytes=await readFile(join(root,definition.path)),actualSha256=receiptHash(bytes,definition.fingerprint);
     if(actualSha256!==definition.fingerprint){receipts.push({...base,status:'changed',actualSha256,buildComparison:'unavailable'});continue;}
     const raw=JSON.parse(bytes),testedBundleSha256=testedBundle(raw,definition.format);
+    const preview=previewLink(definition.format);
+    if(preview)base.preview=preview;
+    if(definition.format==='keeper-moth')base.visits=raw.runs.map(({branch,points})=>({branch,
+     points:points.map(({minute,petals,readAt,gathered,response,visitor,glow,borrowed})=>
+      ({minute,petals,readAt,gathered,response,visitor,glow,borrowed}))}));
     if(definition.format==='edwin-brief')base.timing=['early','warned','brief','clarified'].map(id=>{
      const {mode,brief,warning,learnedAt,arrivedAt,arrival}=raw.result.find(row=>row.mode===id);
      return {mode,brief,warning,learnedAt,arrivedAt,arrival};

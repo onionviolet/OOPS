@@ -59,6 +59,7 @@ export function layerRequest({id,lens,profile='Narrative fiction',text,retrospec
         ]:[]),
         ...(reviewAttribution?[
             'Check speaker, addressee and channel against the neighboring response. A private thought, narrator aside or remembered motive is not evidence of speech. Do not credit an observer with it.',
+            'For a blocked choice, separate what the actor holds, what or whose help the method requires, and the action actually taken. Cite the paragraph where the plan is deferred, attempted or abandoned. A missing prerequisite for one method leaves other methods open.',
             'Give the latest point by which the observer demonstrably knows something if the exact moment of learning is missing. Keep any earlier awareness open. Apply the same uncertainty to the private trial.'
         ]:[]),
         'Give up to eight high-value, distinct notes in reading order. Return no notes if unsupported. Use a short specific subject. Copy first and optional second paragraph IDs exactly from the left margin, e.g. c8p14. Use an empty string for no second anchor. Never cite a range as one ID.',
