@@ -36,3 +36,18 @@ remain open. The working tree included unrelated combat changes. No tracked
 bundle replaced. Evidence under .local/fronts. All 15 focused domain, save
 and visit tests passed, as did check:arch and check:rules. Existing duplicate
 key warnings and the private_packs glob warning remain.
+
+## Android Forge return
+
+OOPS now explains both Forge routes. The Android emulator received the original
+Nell ticket through Android text sharing. After a forced restart and the same
+six rounds, Forge copied a 706-byte result identical to the desktop receipt.
+An emulator-only test activity pasted the text and passed it to the rebuilt
+OOPS game in background desktop Chrome. Reopened the pending fixture in
+v0.6-9701cd0e7e68 on a fresh origin at 1366×768. Matched its ticket with the
+played one and chose Record result. After reload Nell had one 2–1 win at
+36–40 Might. Exported again. The complete fronts_visits and inventories
+objects matched the previous desktop export. This checks Android Forge with
+desktop OOPS. Phone browser play and human review remain open. Captures and
+logs stay under .local/fronts/android*. All 15 focused tests and both checks
+passed again.

@@ -49,7 +49,7 @@ function show(table) {
         add('p',starters[state.deck].join(' · '));
     }
     if (state?.pending) {
-        add('p','Copy this ticket into Forge on desktop. Choose Play Mode → Three Fronts → Visiting deck. Keep the same ticket to resume.');
+        add('p','Open Play Mode on desktop or the New Game menu on Android. Choose Three Fronts → Visiting deck. Paste this ticket to play or resume.');
         const code = add('textarea');
         code.readOnly = true;
         code.setAttribute('aria-label','Visit ticket');
@@ -59,7 +59,7 @@ function show(table) {
             try { await navigator.clipboard.writeText(code.value); feedback.textContent = 'Ticket copied.'; }
             catch { feedback.textContent = 'Copy the selected ticket with your keyboard.'; }
         });
-        add('p','After the match, choose Return result in Forge and paste it here.');
+        add('p','On desktop, open Return result first. Choose Copy result in Forge and paste it here.');
         const result = add('textarea');
         result.setAttribute('aria-label','Match result');
         result.maxLength = 4096;
@@ -70,7 +70,7 @@ function show(table) {
             }
         });
     } else {
-        add('p','Play a free exhibition against Slow Tide in Forge on desktop. Your cards stay here. No prizes change hands.');
+        add('p','Play a free exhibition against Slow Tide in Forge on desktop or Android. Your cards stay here. No prizes change hands.');
         const label = add('label','Visitor name ');
         const name = document.createElement('input');
         name.value = host.name();
