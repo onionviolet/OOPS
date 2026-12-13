@@ -33,13 +33,16 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     panel.append(el('h2', 'Gear workshop'), el('p', 'Work on carried gear. Materials, process and maker control decide the result. Unequip an item before changing it.'),
         subject.node,process.node,review.node,notice,hides);
     for(const [id, label] of Object.entries(GEAR_ACTIONS)) action.append(choice(id, label));
+    const lot=select('Treated pelt lot');
+    let selectedLot;
+    lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
     const request = () => ({maker: maker.value||'player',action: action.value, key: items.value, material: material.value, role: role.value, slot: slot.value,affix:affix.value,
         ...(['quench','temper'].includes(action.value) && focus.value ? {focus: true} : {})});
     const fill = (node, rows, empty) => {const value = node.value; node.replaceChildren(choice('', empty), ...rows.map(([id,name]) => choice(id, name))); if(rows.some(([id]) => id === value)) node.value = value;};
     function render() {
         if(!panel.isConnected) return;
-        const view = read(), sig = JSON.stringify([view, request()]); if(sig === signature) return; signature = sig;
+        const view = read({selectedLot}), sig = JSON.stringify([view, request()]); if(sig === signature) return; signature = sig;
         const openGroups=new Set([...hides.querySelectorAll('details[open]')].map(n=>n.dataset.actionGroup||n.dataset.workshopSection));
         const focused=panel.contains(document.activeElement)?document.activeElement.dataset.quotedAction:null;
         fill(maker,(view.makers||[{id:'player',name:'You',skill:view.maker.skill}]).map(m=>[m.id,`${m.name} · Forging ${m.skill}`]),'Choose maker');
@@ -70,9 +73,21 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const local=panelSection('Local repairer',{description:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
         treatments.node.dataset.workshopSection='hides';
         const activate=(rows,fn)=>id=>{try{notice.textContent=fn(rows.find(r=>r.id===id).quote).summary;}catch(e){notice.textContent=e.message;}signature='';render();};
-        local.body.append(quotedActionList((view.repairer||[]).map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(view.repairer||[],repairer)}));
+        const restoreLotFocus=document.activeElement===lot;
+        if(view.lots?.length) {
+            fill(lot,view.lots.map((row,i)=>[row.key,`Lot ${i+1} · ${row.label}`]),'Choose a treated lot');
+            lot.value=view.selectedLot||'';
+            if(view.selectedLot) selectedLot=view.selectedLot;
+            local.body.append(labelControl(lot,'Treated pelt lot'));
+        } else if(view.needsHides) {
+            selectedLot=undefined;
+            local.body.append(el('p','Open Prepare hides below to smoke or oil three rat pelts.'));
+        }
+        const work=(view.repairer||[]).filter(row=>row.id!=='lesson'||row.quote.eligible);
+        local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
         hides.replaceChildren(local.node,treatments.node);
+        if(restoreLotFocus && lot.isConnected) lot.focus({preventScroll:true});
         for(const n of hides.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
         if(focused)[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused)?.focus({preventScroll:true});
         const costRows=q.eligible?q.spend.slice(1).map(row=>({name:view.materials.find(m => m.key === row.key)?.name || JSON.parse(row.key).id,count:row.count})):[];

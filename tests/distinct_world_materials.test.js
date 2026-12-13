@@ -48,3 +48,25 @@ test('idle clock and unrelated sequence changes preserve reviewed preparation te
  state.actors.player.sources[MENDER_SOURCE]={};
  assert.equal(samePreparationQuote(advance,quoteMender({...input,action:'advance:smoked'})),false,'already-earned fitting is revalidated');
 });
+
+test('repair work spends the selected lot, refusing depleted, short and mismatched lots',()=>{
+ const batch=(clock,treatmentId='smoked')=>quoteHideTreatment({treatmentId,inventory:{[pelt]:3,[log]:1,[oil]:1},skillLevel:5,clock,world:'base.frontier'}).receive[0].key;
+ const first=batch(100), second=batch(200), soft=batch(300,'oiled');
+ const state=initializeExpedition(createExpansionState(73));
+ state.actors.player.facts['mender.methodsKnown']=state.actors.player.facts['mender.repairShift']=true;
+ const inventory={[first]:3,[second]:2,[soft]:1,[log]:1};
+ const input={state,inventory,world:'base.frontier',location:'Village',materialClock:400,lotKey:second};
+ const tool=quoteMender({...input,action:'tool:smoked'});
+ assert.deepEqual(tool.spend,[{key:second,count:1},{key:log,count:1}]);
+ assert.equal(JSON.parse(tool.receive[0].key).quality,60);
+ assert.equal(samePreparationQuote(tool,quoteMender({...input,lotKey:first,action:'tool:smoked'})),false);
+ const advance=lotKey=>quoteMender({...input,lotKey,action:'advance:smoked'});
+ assert.deepEqual(advance(second).spend,[{key:second,count:2}]);
+ inventory[second]=1;
+ assert.match(advance(second).reason,/two smoked/);
+ delete inventory[second];
+ assert.match(advance(second).reason,/unavailable/);
+ assert.equal(advance(soft).eligible,false);
+ assert.deepEqual(quoteMender({...input,lotKey:soft,action:'advance:oiled'}).spend,[{key:soft,count:1}]);
+ assert.equal(inventory[first],3);
+});

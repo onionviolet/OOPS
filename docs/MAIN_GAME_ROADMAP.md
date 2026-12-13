@@ -39,3 +39,15 @@ These are starting points to inspect, not a count of finished features. “Prior
 - Check empty, locked, ready, busy, interrupted, completed and depleted states. Include a specific recovery path, keyboard focus, readable labels without color and a stable selection during updates. Check laptop and wide desktop widths.
 - Compare one earned route with a named fixture when needed. Record bundle, route, cost, visible result, subsequent use and unresolved limits under the step. Check reload, export and import for saved changes. Keep private saves untouched.
 - Revisit the order when actual play reveals a more consequential gap. A visible menu alone proves discovery at most. Track reach, use, consequences, repeatability and return separately.
+
+## P1.1 receipt · December 13
+
+**Browser checked, fixture assisted.** On local master after 8346c020c with concurrent work present, bundle `e6d3ba2b387e`. Headless Game MCP opened Gear workshop on village-craftsman. Fresh Chrome entry showed Notebook → People and the enrollment step. The complete material loop used frontier-hunt-ready with three logs, three raw pelts and one prepared batch added. This does not establish earning the initial supplies and craftsman access from scratch.
+
+The player took the lesson and shift, smoked the raw pelts, selected the second batch and made a quality 60 kit. The earlier batch stayed at three. Demonstrating fitting spent the remaining two from the second batch. The bench asked for another choice. Picking the first batch and using the kit produced a quality 85 processed pelt, leaving two. The panel fit 1366 × 768 and 1920 × 1080. Selection is temporary. Inventory and learned fitting keep their existing save owners.
+
+The [workshop](../src/gear_workshop_domain.js) rechecks the selected key when spending. The [planner](../src/material_apprentice.js) and [panel](../src/gear_workshop_panel.js) share cost and quality rules. ITM24, AR1–AR16, UR70–UR75 and AD43 informed this change. The two focused suites passed 19 tests including short, vanished and wrong-treatment lots. Build, architecture and rules checks passed. [Local browser log](../.local/main-game-1213/play.log) and [fresh entry](../.local/main-game-1213/fresh.log).
+
+**Next comparison.** P1.2 starts at the material boundary. The bench still recognizes rat pelts and two treatments. Test an unlisted compatible hide against one that fails for a physical reason. Check how an ordinary player earns the supplies before extending repeat work.
+
+**Alternate replay.** A second [fixture check](../.local/main-game-1213/oil.log) started with one smoked pelt and three oiled. Demonstrating with one smoked pelt was disabled with the two-piece cost. Switching to oil kept the smoked pelt, made an 80-quality kit, trained fitting and produced a 95-quality lining. Both replays used disposable browser storage.

@@ -1,5 +1,5 @@
 import {followLocalPeopleFirst} from './progression_gates.js';
-import {MENDER_ACTIONS,quoteMender} from './material_apprentice.js';
+import {MENDER_ACTIONS,quoteMender,repairerLots,repairerLabel} from './material_apprentice.js';
 import {queryCapabilities} from './capabilities.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
@@ -120,13 +120,13 @@ export function executeHide(quoted) {
     ports.logMessage(q.summary);
     return q;
 }
-export function quoteRepairer(action){
- const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:followLocalPeopleFirst()+' Then record repair practice.'};
+export function quoteRepairer(action,lotKey){
+ const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:'Open Notebook → People. '+followLocalPeopleFirst()};
  const capability=queryCapabilities(state,ports.registry,{actorId:'player'},{} )['frontier.fitted_repair']?.value||0;
- return quoteMender({action,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
+ return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
 }
 export function executeRepairer(quoted){
- const q=quoteRepairer(quoted.action);if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
+ const q=quoteRepairer(quoted.action,quoted.spend?.[0]?.key);if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
  for(const r of q.spend)ports.assertSpend(r.key);
  const plan=ports.plan(q.minutes);
  for(const r of q.spend)applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player',true);
@@ -135,7 +135,31 @@ export function executeRepairer(quoted){
  applySimulationEffects(plan,q.effects,{actorId:'player',worldId:plan.state.actors.player.worldId,external:plan.external,gameplay:plan.gameplay,facts:{location:ports.location()}},ports.registry,`mender:${plan.state.sequence}`);
  ports.commit(plan);panel?.render();ports.logMessage(q.summary);return q;
 }
-export function projectWorkshop() {
+function repairerView(inventory,selectedKey) {
+    const player=ports.root?.().actors.player;
+    const known=player?.facts['mender.methodsKnown'], worked=player?.facts['mender.repairShift'];
+    const trained=player?.sources['frontier.mender.fitted'];
+    const lots=known ? repairerLots(inventory) : [];
+    const selected=lots.find(lot=>lot.key===selectedKey) || (!selectedKey && lots.length===1 ? lots[0] : null);
+    const repairer=[];
+    const add=(id,label,key)=>repairer.push({id,label,quote:quoteRepairer(id,key)});
+    if(!known) add('lesson',MENDER_ACTIONS.lesson);
+    else if(!worked) add('shift',MENDER_ACTIONS.shift);
+    if(selected) {
+        for(const action of ['tool',...(!trained && worked ? ['advance'] : []),...(trained ? ['fine'] : [])]) {
+            add(action+':'+selected.route,repairerLabel(action,selected.route),selected.key);
+        }
+    }
+    const repairerStatus=lots.length && !selected
+        ? (selectedKey ? 'That lot is gone. Choose another lot to continue.' : 'Choose a lot to see what you can make and what it costs.')
+        : !known ? (repairer[0].quote.reason || 'Learn hide preparation from the old craftsman.')
+        : !worked ? 'Help with repairs to learn how to fit a lining.'
+        : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'
+        : 'Practiced fitting lets you cut a lining with either grade of kit.';
+    return {repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length};
+}
+
+export function projectWorkshop({selectedLot}={}) {
     const m = maker(), inventory = actor().getItems();
     return {maker: m, discovered: m.world === 'base.frontier' && m.station > 0,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)
@@ -146,8 +170,7 @@ export function projectWorkshop() {
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count})),
         makers: [{id:'player',name:'You',skill:m.skill},...(ports.craftsmanHere?.()?[{id:'oldCraftsman',name:'Old craftsman',skill:ports.craftsman().getTotalSkillLevel('Forging')}]:[])],
         roles: Object.keys(GEAR_WORK_LAWS[m.world]?.roles || {}), focusKnown: !!m.focus,
-        repairerStatus:ports.root?.().actors.player.sources['frontier.mender.fitted']?'Practiced fitting is retained: either usable kit can support precise lining work.':ports.root?.().actors.player.facts['mender.methodsKnown']?'Preparation lesson recorded. Complete local repair work and demonstrate a fitted preparation.':'The craftsman can teach local preparation and fitting through actual repair work.',
-        repairer:Object.entries(MENDER_ACTIONS).filter(([id])=>id==='lesson'?!ports.root?.().actors.player.facts['mender.methodsKnown']:id==='shift'?!ports.root?.().actors.player.facts['mender.repairShift']:id==='advance'?!ports.root?.().actors.player.sources['frontier.mender.fitted']:true).flatMap(([id,label])=>['tool','advance','fine'].includes(id)?['smoked','oiled'].map(route=>({id:id+':'+route,label:label+' · '+route+' lot',quote:quoteRepairer(id+':'+route)})):[{id,label,quote:quoteRepairer(id)}]),
+        ...repairerView(inventory,selectedLot),
         hides: Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}))};
 }
 // PS249: the item sheet's "Reroll at the bench" opens this panel on that item with Reroll chosen.
