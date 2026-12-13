@@ -24,6 +24,12 @@ export function observations(row, source) {
             !Array.isArray(row.anchors)||!row.anchors.length||row.anchors.length>2||
             !row.anchors.every(a=>publicLifeRow(a)&&/^\d+$/.test(a.chapter)&&/^\d+$/.test(a.paragraph)))return [];
         const anchors=row.anchors.map(a=>'c'+a.chapter+'p'+a.paragraph);
+        if(source.lane==='checked'){
+            const change=row.amendment,hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+            if(!change||!publicLifeRow(change)||!text(change.by)||!text(change.origin)||!hex(change.prior)||!hex(row.sourceHash)||
+                !text(change.batchId)||row.id!=='checked-'+change.origin||!change.origin.startsWith('aw5-'+source.key+'-'))return [];
+            source={...source,reviewer:text(change.by),original:text(change.origin),prior:change.prior};
+        }
         if(source.lane==='echo'&&(anchors.length!==2||row.anchors[0].chapter===row.anchors[1].chapter||!text(row.rival)))return [];
         if(row.first!==anchors[0]||(row.second||'')!==(anchors[1]||''))return [];
         return [{...source,index:0,subject:text(row.id),name:text(row.subject),field:text(row.kind),
@@ -97,7 +103,7 @@ function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;
-        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
+        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo|checked)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
         if (layer) {
             const [,prefix,lane,pass]=layer;
             if (/^\d+$/.test(prefix.slice(key.length+1)) && (!prefixes||prefixes.has(prefix)) &&

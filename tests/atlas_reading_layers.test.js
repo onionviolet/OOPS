@@ -147,3 +147,20 @@ test('the first minute is identical until the worker supplies the missing detail
     assert.match(errandMoment(brief,594,'worker'),/five minutes/);
     assert.match(errandMoment(clarified,605,'worker'),/help Wendy/);
 });
+
+test('a correction is a separate author note with a specific held original, never a replacement provider reply',async t=>{
+    const dir=await mkdtemp(join(tmpdir(),'atlas-checked-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const original='aw5-test-window-3-structure-2';
+    const amended={...note,phase:'checked',sourceHash:'a'.repeat(64),id:'checked-'+original,
+        amendment:{origin:original,prior:'b'.repeat(64),by:'Reviewer',batchId:'example'}};
+    const rows=[amended,{...amended,id:'substitute'},{...amended,amendment:null},
+        {...amended,amendment:{...amended.amendment,prior:'missing'}},{...amended,amendment:{...amended.amendment,sealed:true}}];
+    await writeFile(join(dir,'testc001v18_checked_structure.jsonl'),rows.map(v=>JSON.stringify(v)).join('\n'));
+    const result=await canvasReadings([{key:'test',world:'example',dir}],new URLSearchParams('book=test&anchor=c8p5'));
+    assert.equal(result.total,1);
+    assert.equal(result.rows[0].original,original);
+    assert.equal(result.rows[0].reviewer,'Reviewer');
+    assert.equal(result.rows[0].lane,'checked');
+    assert.equal(result.rows[0].batchId,undefined);
+});

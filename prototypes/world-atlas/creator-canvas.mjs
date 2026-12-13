@@ -47,6 +47,8 @@ const studies={
         ['ttks5','relationships','c69p83 → c71p39','echo'],['ss11','relationships','c2772p82 → c2831p91','echo']]},
     handoff:{name:'One event, two tellings',question:'What does the second telling add?',rows:[
         ['twi9','craft','c9p537 → c10p205','echo'],['ttks5','craft','c69p83 → c71p39','echo']]},
+    limits:{name:'Who can make an exception?',question:'Who decides when a limit applies?',rows:[
+        ['dc3','relationships','c1p44 → c1p53','checked'],['eld1','structure','c1p73 → c6p117','checked']]},
     disclosure:{name:'What goes unsaid',question:'How much should you tell someone?',rows:[
         ['ttks5','decisions','c69p76 → c69p83','window'],['hp2','continuity','c17p126 → c17p137','review']]},
 };
@@ -55,8 +57,9 @@ function addReadingNotes(block,r,open=false) {
     if(r.kind!=='layer'||!r.analysis)return;
     const details=el('details');
     details.open=open;
-    const phase=r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
+    const phase=r.lane==='checked'?'Source correction by '+r.reviewer:r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
     details.append(el('summary',phase+' · '+layerNames[r.pass]));
+    if(r.lane==='checked')details.append(el('small','Rechecked against the text · Original note held'),el('code',r.original));
     for(const [key,title] of [['reading','Interpretation'],['knower','Who knows'],['rival','Another explanation'],['trial','Private playtest idea']]){
         const value=r.analysis[key];
         if(typeof value==='string'&&value.trim())details.append(el('strong',title),el('p',value));
@@ -623,6 +626,7 @@ export function openCanvas(host) {
             const col=el('section');
             const card=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
             col.append(el('small',worldTitle(r.world)+' · '+r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
+            if(r.lane==='checked')col.append(el('small','Source correction by '+r.reviewer+' · Original note held'));
             if(stepsAvailable){
                 const m=witnessMoment(r,4,'observer');
                 col.append(el('small','Source check · '+m.where),el('p',m.words));
