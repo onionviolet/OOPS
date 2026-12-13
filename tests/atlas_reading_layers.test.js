@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {layerRequest,lenses,passages,validateNote} from '../scripts/lead_run/reading_layers.mjs';
+import {layerRequest,lenses,passages,passageOverlap,validateNote} from '../scripts/lead_run/reading_layers.mjs';
 import {toBatchLine} from '../scripts/lead_run/openai_batch.mjs';
 import {canvasReadings} from '../prototypes/world-atlas/canvas-readings.mjs';
 import {errandMoment,keepPair,parseBoard,newBoard} from '../prototypes/world-atlas/canvas-board.mjs';
@@ -11,6 +11,15 @@ const note={schema:'reading-layer/1',book:'test',phase:'arc',scope:'author',id:'
     subject:'The unclaimed letter',kind:'callback',first:'c1p2',second:'c8p5',evidence:'She returns the letter.',status:'reported',
     reading:'The reader may recall the first handoff.',knower:'The clerk was absent.',rival:'It could be another envelope.',
     trial:'Would the player turn back?',anchors:[{chapter:'1',paragraph:'2'},{chapter:'8',paragraph:'5'}]};
+test('overlap uses nine whole words, excluding punctuation and partial words',()=>{
+    const check=passageOverlap('c1p4 Then she carried the letters across the empty courtyard.');
+    assert.deepEqual(check({...note,trial:'She carried the letters across the empty courtyard.'}),[]);
+    assert.deepEqual(check({...note,reading:'Then she carried the letters across the empty court'}),[]);
+    assert.deepEqual(check({...note,knower:'hen she carried the letters across the empty courtyard'}),[]);
+    assert.deepEqual(check({...note,trial:'Before then she carried the letters across the empty courtyard!'}),['trial']);
+    const line='Éloïse ran up 2 flights, crossed over and waited.';
+    assert.deepEqual(passageOverlap(line)({...note,reading:line,evidence:line.toUpperCase()}),['evidence','reading']);
+});
 test('five distinct readers share a checkable paragraph convention',()=>{
     const {points,text}=passages([{prefix:'testc001',text:'=== Chapter 1: The desk\np2: Rain.\n=== Chapter 8: Evening\np5: Mist.'}]);
     assert.equal(validateNote(note,'structure',points),null);
@@ -130,6 +139,11 @@ test('source checks bind to a saved version and distinguish reading order from o
     assert.equal(witnessMoment({...r,revision:'changed'},3,'reader'),null);
     assert.equal(witnessMoment({...r,key:'hp2'},3,'reader'),null);
     assert.equal(witnessMoment(r,5,'reader'),null);
+    const j={key:'wus5',kind:'layer',subject:'checked-aw5-wus5-window-10-decisions-5',revision:'98b7c5fef10eb0684e37f062bce5857186cebf20738c38b10de87e79c0afa8ae'};
+    assert.match(witnessMoment(j,2,'observer').words,/reads aloud is unclear/);
+    assert.match(witnessMoment(j,3,'reader').words,/no cutoff/);
+    assert.equal(witnessMoment({...j,subject:j.subject.slice(8)},3,'observer'),null);
+    assert.equal(witnessMoment({...j,revision:'changed'},3,'reader'),null);
     const b=newBoard();b.witness={step:3,right:1,view:'observer',active:true,pair:'A/B'};
     assert.deepEqual(parseBoard(JSON.stringify(b)).witness,b.witness);
     b.witness.right=0;

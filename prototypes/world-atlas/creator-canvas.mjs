@@ -43,6 +43,8 @@ const studies={
         ['lotm2','craft','c236p52 → c237p64','review'],['hp2','continuity','c17p126 → c17p137','review']]},
     resolve:{name:'Restraint and resolve',question:'Can a warning make a risk more tempting?',rows:[
         ['lotm2','decisions','c237p61 → c237p64','review'],['ss11','decisions','c2762p11 → c2762p14','window']]},
+    exposure:{name:'The cost of trying once',question:'What would one uneventful use tell you?',rows:[
+        ['lotm2','decisions','c237p61 → c237p64','review'],['wus5','decisions','c2p26 → c2p28','checked']]},
     echo:{name:'The other end of a message',question:'What actually reaches the listener?',rows:[
         ['ttks5','relationships','c69p83 → c71p39','echo'],['ss11','relationships','c2772p82 → c2831p91','echo']]},
     handoff:{name:'One event, two tellings',question:'What does the second telling add?',rows:[
@@ -64,6 +66,9 @@ function addReadingNotes(block,r,open=false) {
     for(const [key,title] of [['reading','Interpretation'],['knower','Who knows'],['rival','Another explanation'],['trial','Private playtest idea']]){
         const value=r.analysis[key];
         if(typeof value==='string'&&value.trim())details.append(el('strong',title),el('p',value));
+    }
+    if(r.subject==='aw5-lotm2-review-0-decisions-5'&&witnessMoment(r,4,'reader')){
+        details.append(el('strong','Trial review'),el('p','One uneventful use leaves a cumulative risk open. The narration gives Audrey’s private reason for holding back. What she told the buyer is a separate question.'));
     }
     block.append(details);
 }
@@ -590,7 +595,7 @@ export function openCanvas(host) {
         const columns=el('div',null,'cb-pair');
         const stepsAvailable=pair.length===2&&pair.every(r=>witnessMoment(r,1,'observer'));
         const key=pair.map(r=>r.subject).join('/');
-        const state=board.witness?.pair===key?board.witness:{pair:key,step:1,view:'observer',active:pair.every(r=>r.lane==='echo')};
+        const state=board.witness?.pair===key?board.witness:{pair:key,step:1,view:'observer',active:sample==='exposure'||pair.every(r=>r.lane==='echo')};
         if(stepsAvailable){
             const controls=el('div',null,'cb-actions cb-witness');
             const toggle=button(state.active?'Full reader notes':'Who knows by now?',()=>{

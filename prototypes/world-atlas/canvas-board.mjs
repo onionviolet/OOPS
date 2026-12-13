@@ -141,6 +141,11 @@ export function saveBoard(storage,board,expected) {
 // Source checks for specific retained readings. Each row pairs what the text shows
 // with what it establishes for one observer. Paragraph order is disclosure order.
 const witnesses={
+    wus5:['Jessie',
+        ['Ch. 2 ¶26','Jessie describes changes to her stats and guesses at their causes.','She knows her gains. She sounds less certain of how she earned them.'],
+        ['Ch. 2 ¶27–28','Her profile gives her rank and describes how she directs other living things.','The profile follows her speech. How much of it she reads aloud is unclear.'],
+        ['Ch. 2 ¶28','The warning concerns prolonged control of nonsapient creatures. It gives no cutoff.','Nothing here shows Jessie observing a lasting change.'],
+        ['Ch. 2 ¶38','The narrator considers her rapid growth. We still have no test of how long control can last safely.','Jessie’s gains tell us little about what she has learned of lingering effects.']],
     ttks5:['Cheng Ye',
         ['Ch. 69 ¶81–83','Qin Feng cuts a long warning down to four characters asking someone to go home early.','Nothing here shows the message reaching Cheng Ye.'],
         ['Ch. 69 ¶84–85','Lü Jian looks over and sees the short message.','Someone else has seen the words. Cheng Ye’s receipt is still open.'],
@@ -173,6 +178,7 @@ const witnesses={
         ['Ch. 2762 ¶14','Sunny voices stronger resolve after the warning.','Sunny says he wants to proceed even more. Entry and success are separate questions.']],
 };
 const reviewed={
+    'checked-aw5-wus5-window-10-decisions-5':'98b7c5fef10eb0684e37f062bce5857186cebf20738c38b10de87e79c0afa8ae',
     'echo-ttks5-relationships-0':'bc1f27e1753e095c4765be9752e018fc281435c5cc948c40a7893bb0d2983a9e',
     'echo-ttks5-craft-0':'eb1ba04f9aa59a51d372246cf2d766f644cc9a23f5025d1470b0db003e3a1ef6',
     'echo-ss11-relationships-0':'cce25ea16fe2100f7a2d71e3662afb79b809578fe1c81ee49d6e4faeafe1e448',
@@ -185,7 +191,7 @@ const reviewed={
 };
 export function witnessMoment(row,step,view){
     if(row.kind!=='layer'||!Object.hasOwn(reviewed,row.subject)||row.revision!==reviewed[row.subject]||
-        row.subject.split('-')[1]!==row.key||!Object.hasOwn(witnesses,row.key)||
+        row.subject.replace(/^checked-/,'').split('-')[1]!==row.key||!Object.hasOwn(witnesses,row.key)||
         !Number.isInteger(step)||step<1||step>4||!['observer','reader'].includes(view))return null;
     const [name,...moments]=witnesses[row.subject==='echo-ss11-relationships-0'?'yutra':row.key], [where,reader,observer]=moments[step-1];
     return {where,name,words:view==='reader'?reader:observer};

@@ -67,6 +67,18 @@ export function layerRequest({id,lens,profile='Narrative fiction',text,retrospec
     return {custom_id:id,params:{model:'gpt-6-luna',max_tokens:16000,system:[{type:'text',text:system}],
         messages:[{role:'user',content:[{type:'text',text}]}],output_config:{effort:'medium',format:{type:'json_schema',schema:layerSchema(lens)}}}};
 }
+// Audit a returned paraphrase against its request. This checks overlap, not attribution.
+const words = value => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+export function passageOverlap(text) {
+    const source=' '+words(text).join(' ')+' ';
+    return note=>['subject','evidence','reading','rival','knower','trial'].filter(field=>{
+        const tokens=words(note[field]);
+        for(let i=0;i+9<=tokens.length;i++){
+            if(source.includes(' '+tokens.slice(i,i+9).join(' ')+' '))return true;
+        }
+        return false;
+    });
+}
 export function validateNote(note,lens,points) {
     if(!note||!Object.keys(layerSchema(lens).properties.notes.items.properties).every(k=>typeof note[k]==='string'&&note[k].length<=480))return 'shape';
     if(!note.subject.trim()||!note.evidence.trim()||!lenses[lens].includes(note.kind)||!['shown','reported','inferred','unsettled'].includes(note.status))return 'fields';
