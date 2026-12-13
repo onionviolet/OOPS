@@ -96,9 +96,11 @@ export function keepPair(board,left,right) {
 // This is an author projection. The worker learns nothing from Edwin's arrival alone.
 export function errandMoment(run,minute,view) {
     if(minute<567)return 'Edwin is deciding whether to ask at the tent.';
+    if(minute>=run.learnedAt-1440&&run.mode==='brief')return 'You met Edwin at the tent. He heard your warning but thought he had five minutes to spare.';
     if(minute>=run.learnedAt-1440)return run.warning?'Edwin says the queue would have made him late. He went straight back to help Wendy.':
         run.arrival==='tent'?'You met Edwin at the tent. He still had deliveries to make.':'Edwin says he went straight back to help Wendy.';
     if(view==='author'&&minute>=run.arrivedAt-1440)return run.arrival==='tent'?'Edwin reaches the tent. You are away.':'Edwin reaches the bakery. You are away.';
+    if(run.brief&&minute>=568&&(!run.warning||minute===568))return 'You urged Edwin to go home. He asked how long you waited. You have yet to hear what he did.';
     if(run.warning&&minute>=568)return 'You mentioned your twenty-minute wait. You have yet to hear what he did.';
     return 'You gave directions. You have yet to hear what he did.';
 }
@@ -116,7 +118,9 @@ export function parseBoard(raw) {
         !b.cards.every(c=>str(c.id) && (c.life==null || (typeof c.life==='string' && /^[a-z0-9-]{1,100}$/.test(c.life))) && str(c.title) && str(c.note) && pos(c.x) && pos(c.y) && Array.isArray(c.rows) && c.rows.every(validRow)) ||
         !examples.every((e,i)=>b.cards[i]?.id===e.id) ||
         (b.collection && !b.cards.slice(6).some(c=>c.id===b.focus)) ||
-        (b.errand!=null&&(!Number.isInteger(b.errand.deadline)||b.errand.deadline<600||b.errand.deadline>625||
+        (b.witness!=null&&(!str(b.witness.pair)||typeof b.witness.active!=='boolean'||
+            (b.witness.right!=null&&![1,2,3,4].includes(b.witness.right))||!['observer','reader'].includes(b.witness.view)||![1,2,3,4].includes(b.witness.step)))||
+        (b.errand!=null&&((b.errand.brief!=null&&typeof b.errand.brief!=='boolean')||!Number.isInteger(b.errand.deadline)||b.errand.deadline<600||b.errand.deadline>625||
             !['worker','author'].includes(b.errand.view)||!Number.isInteger(b.errand.minute)||b.errand.minute<566||b.errand.minute>605))||
         (b.pairs!=null && (!Array.isArray(b.pairs)||!b.pairs.every(pair=>Array.isArray(pair)&&pair.length===2&&
             pair[0]!==pair[1]&&pair.every(id=>b.cards.slice(6).some(c=>c.id===id&&c.rows.length===1&&c.rows[0].kind==='layer'))))) ||
@@ -131,4 +135,57 @@ export function saveBoard(storage,board,expected) {
     const raw=JSON.stringify(board);
     storage.setItem(storageKey,raw);
     return raw;
+}
+
+// Source checks for specific retained readings. Each row pairs what the text shows
+// with what it establishes for one observer. Paragraph order is disclosure order.
+const witnesses={
+    ttks5:['Cheng Ye',
+        ['Ch. 69 ¶81–83','Qin Feng cuts a long warning down to four characters asking someone to go home early.','Nothing here shows the message reaching Cheng Ye.'],
+        ['Ch. 69 ¶84–85','Lü Jian looks over and sees the short message.','Someone else has seen the words. Cheng Ye’s receipt is still open.'],
+        ['Ch. 71 ¶37–39','Cheng Ye looks at his device. The sender and the four characters match.','Cheng Ye reads the short request. What else he knows of the danger is open.'],
+        ['Ch. 71 ¶40–42','Cheng Ye smiles and continues through the checkpoints.','He takes pleasure in being remembered. How much danger he infers from the message remains open.']],
+    hp2:['Ron',
+        ['Ch. 17 ¶125–126','Ginny tells Harry what she remembers. He shows her the damaged diary.','How much Ron knows of this exchange is open.'],
+        ['Ch. 17 ¶130–131','Harry calls out that Ginny is safe. A cheer comes from beyond the rocks.','Ron hears that Ginny is safe.'],
+        ['Ch. 17 ¶132–134','Ron helps Ginny through the gap. He asks about the bird and the sword.','Ron sees Ginny alive. He asks what happened.'],
+        ['Ch. 17 ¶135–137','Harry delays discussing Ginny’s role because she is there.','Ron hears a promise to explain later. Other ways he might know remain open.']],
+    lotm2:['Audrey',
+        ['Ch. 236 ¶55–57','Alger describes a cost that builds with repeated use.','This offer alone does not show when Audrey learned of the risk.'],
+        ['Ch. 237 ¶61–62','Audrey takes out the box and reveals the mask.','Audrey has the mask and can show it. Possession alone tells us little about use.'],
+        ['Ch. 237 ¶63','Audrey repeats the effects and drawbacks.','By now Audrey can describe the reported risk.'],
+        ['Ch. 237 ¶64','The narration looks back to when she received the mask. It gives us her decision privately.','Audrey wanted to try it and held back for fear of growing cold. The cumulative effect remains untested here.']],
+    yutra:['Yutra',
+        ['Ch. 2772 ¶70–74','A memory shows a man recognizing Cassie.','The man asks whether he has recognized her correctly.'],
+        ['Ch. 2772 ¶82–88','Yutra introduces himself. The memory cuts off as Cassie begins another thought.','The scene stops before we learn what else Yutra heard.'],
+        ['Ch. 2831 ¶79–94','The same introduction appears with Yutra’s private reactions. The matching exchange suggests one meeting.','Yutra recognizes Cassie and tells her about seeing a film with his wife.'],
+        ['Ch. 2831 ¶96–105','This telling continues past the earlier cutoff. Cassie poses a question.','Yutra hears the question and asks if it is a puzzle. Hearing it gives him no clear answer.']],
+    twi9:['Numbtongue',
+        ['Ch. 9 ¶530–534','Erin calls for Numbtongue. He leaves his guitar and tastes the soup.','Numbtongue has heard the call and sampled the food.'],
+        ['Ch. 9 ¶536–538','A pot arrives. Erin gives instructions and loads up Numbtongue.','He hears who can teach the recipe and what to share.'],
+        ['Ch. 10 ¶191–199','We see a conversation and a trip to the kitchen before a familiar call. The guitar appears again.','Numbtongue hears Erin and leaves his guitar. He has just been talking with Pawn.'],
+        ['Ch. 10 ¶205–212','Erin mentions an earlier delay and a fight. The repeated instructions alone cannot establish a second delivery.','Numbtongue hears why she wants to hurry. He carries the supplies through the door.']],
+    ss11:['Sunny',
+        ['Ch. 2761 ¶38','Asterion describes two trials.','Sunny hears an account of the risk.'],
+        ['Ch. 2762 ¶11','The narration gives Sunny’s assessment of the warning.','Sunny suspects exaggeration but thinks the core may be true.'],
+        ['Ch. 2762 ¶12–13','Sunny smiles. The account and its conclusion come apart.','Sunny questions the conclusion even if the account holds.'],
+        ['Ch. 2762 ¶14','Sunny voices stronger resolve after the warning.','Sunny says he wants to proceed even more. Entry and success are separate questions.']],
+};
+const reviewed={
+    'echo-ttks5-relationships-0':'bc1f27e1753e095c4765be9752e018fc281435c5cc948c40a7893bb0d2983a9e',
+    'echo-ttks5-craft-0':'eb1ba04f9aa59a51d372246cf2d766f644cc9a23f5025d1470b0db003e3a1ef6',
+    'echo-ss11-relationships-0':'cce25ea16fe2100f7a2d71e3662afb79b809578fe1c81ee49d6e4faeafe1e448',
+    'echo-twi9-craft-0':'ad7ecaee361adc05d3b2bb875ff0b40cbae9ec59c8c00d047f36fbe9817692c8',
+    'aw5-lotm2-review-0-decisions-5':'96bbce3c86bec277e314f5f4b901fd7516f4b84f2e3e4a2a0e6d1fb9c96f6dc4',
+    'aw5-lotm2-review-0-craft-3':'40d92816382e7133f51a1e1fb7ecb8bcc5eb0887cfbfe50c58c187f7fdfbaf23',
+    'aw5-hp2-review-0-continuity-5':'0466d514eb5b0307a246fdee90c647808cdc7c66f274d55102c02dcd09566fbe',
+    'aw5-ttks5-window-107-decisions-3':'fa795cf19d93b58f99da3ad1e9a086e43d4f818344d925323a95ade543953df9',
+    'aw5-ss11-window-125-decisions-1':'f32ba11a33fb5327c4fbd15d8aaecb7ca6abbc05702b3220e7d8b6214fc7f199',
+};
+export function witnessMoment(row,step,view){
+    if(row.kind!=='layer'||!Object.hasOwn(reviewed,row.subject)||row.revision!==reviewed[row.subject]||
+        row.subject.split('-')[1]!==row.key||!Object.hasOwn(witnesses,row.key)||
+        !Number.isInteger(step)||step<1||step>4||!['observer','reader'].includes(view))return null;
+    const [name,...moments]=witnesses[row.subject==='echo-ss11-relationships-0'?'yutra':row.key], [where,reader,observer]=moments[step-1];
+    return {where,name,words:view==='reader'?reader:observer};
 }

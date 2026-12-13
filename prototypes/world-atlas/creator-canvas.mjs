@@ -2,7 +2,7 @@ import {worldTitle} from './world-titles.mjs';
 import {handoffForm} from './reading-handoffs-view.mjs';
 import {sourcesMatch,playState,matchRecord,outputPath} from './canvas-play.mjs';
 import {element as el} from './canvas.mjs';
-import {errandMoment,keepPair,newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
+import {witnessMoment,errandMoment,keepPair,newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
 
 function button(title, action, cls='') {
     const b=el('button',title,cls);
@@ -43,6 +43,10 @@ const studies={
         ['lotm2','craft','c236p52 → c237p64','review'],['hp2','continuity','c17p126 → c17p137','review']]},
     resolve:{name:'Restraint and resolve',question:'Can a warning make a risk more tempting?',rows:[
         ['lotm2','decisions','c237p61 → c237p64','review'],['ss11','decisions','c2762p11 → c2762p14','window']]},
+    echo:{name:'The other end of a message',question:'What actually reaches the listener?',rows:[
+        ['ttks5','relationships','c69p83 → c71p39','echo'],['ss11','relationships','c2772p82 → c2831p91','echo']]},
+    handoff:{name:'One event, two tellings',question:'What does the second telling add?',rows:[
+        ['twi9','craft','c9p537 → c10p205','echo'],['ttks5','craft','c69p83 → c71p39','echo']]},
     disclosure:{name:'What goes unsaid',question:'How much should you tell someone?',rows:[
         ['ttks5','decisions','c69p76 → c69p83','window'],['hp2','continuity','c17p126 → c17p137','review']]},
 };
@@ -51,7 +55,7 @@ function addReadingNotes(block,r,open=false) {
     if(r.kind!=='layer'||!r.analysis)return;
     const details=el('details');
     details.open=open;
-    const phase=['review','arc'].includes(r.lane)?'Looking back':'First reading';
+    const phase=r.lane==='echo'?'Repeated line':['review','arc'].includes(r.lane)?'Looking back':'First reading';
     details.append(el('summary',phase+' · '+layerNames[r.pass]));
     for(const [key,title] of [['reading','Interpretation'],['knower','Who knows'],['rival','Another explanation'],['trial','Private playtest idea']]){
         const value=r.analysis[key];
@@ -404,9 +408,9 @@ export function openCanvas(host) {
         }
         panel.append(block);
     }
-    function feedback(r,container) {
+    function feedback(r,container,draft='') {
         if(container.querySelector('form')) return;
-        const form=el('form'),who=field('input','Reviewer','',()=>{}),text=field('textarea','Reader feedback','',()=>{});
+        const form=el('form'),who=field('input','Reviewer','',()=>{}),text=field('textarea','Reader feedback',draft,()=>{});
         who.placeholder='Your name';who.required=true;who.maxLength=60;
         text.placeholder='What needs checking here?';text.required=true;text.maxLength=1600;
         const kind=select('Feedback kind',[['question','Question'],['correction','Correction'],['missing','Missing observation'],['reread','Propose a reread']],'question',()=>{});
@@ -563,11 +567,66 @@ export function openCanvas(host) {
         trace.replaceChildren(el('small',sample?studies[sample].name:'Private comparison'),
             el('h2',sample?studies[sample].question:'Side by side'));
         const columns=el('div',null,'cb-pair');
+        const stepsAvailable=pair.length===2&&pair.every(r=>witnessMoment(r,1,'observer'));
+        const key=pair.map(r=>r.subject).join('/');
+        const state=board.witness?.pair===key?board.witness:{pair:key,step:1,view:'observer',active:pair.every(r=>r.lane==='echo')};
+        if(stepsAvailable){
+            const controls=el('div',null,'cb-actions cb-witness');
+            const toggle=button(state.active?'Full reader notes':'Who knows by now?',()=>{
+                state.active=!state.active;board.witness=state;save();inspect();
+            },'cb-accent');
+            controls.append(toggle);
+            trace.append(controls);
+            if(state.active){
+                const step=el('strong'),prev=button('Earlier',()=>advance(-1)),next=button('Later',()=>advance(1));
+                const picker=select('Story perspective',[['observer','What they know'],['reader','What the text shows']],state.view,v=>{
+                    state.view=v;board.witness=state;project();save();
+                });
+                function advance(n){
+                    const move=value=>Math.max(1,Math.min(4,value+n));
+                    state.right=move(state.right??state.step);state.step=move(state.step);
+                    board.witness=state;project();save();
+                }
+                function project(){
+                    const right=state.right??state.step;
+                    step.textContent=right===state.step?state.step+' / 4':'Both books';
+                    prev.disabled=state.step===1&&right===1;next.disabled=state.step===4&&right===4;
+                    columns.replaceChildren();
+                    for(const [index,r] of pair.entries()){
+                        const at=index?right:state.step;
+                        const m=witnessMoment(r,at,state.view),col=el('section');
+                        col.append(el('small',worldTitle(r.world)+' · '+m.where),el('h3',state.view==='reader'?'On the page':m.name),el('p',m.words));
+                        const trail=el('div',null,'cb-history');
+                        for(let i=1;i<=4;i++){
+                            const point=button(String(i),()=>{
+                                state.right=right;state[index?'right':'step']=i;
+                                board.witness=state;project();save();
+                                columns.children[index].querySelector('[aria-current]').focus({preventScroll:true});
+                            });
+                            point.setAttribute('aria-label',m.name+' · Step '+i);
+                            if(i===at)point.setAttribute('aria-current','step');
+                            if(i<at)point.classList.add('cb-past');
+                            trail.append(point);
+                        }
+                        col.append(trail);
+                        columns.append(col);
+                    }
+                }
+                controls.append(picker,prev,step,next);
+                columns.setAttribute('aria-live','polite');
+                trace.append(el('small','Source check · Move both books with Earlier and Later, or pick a numbered passage in either book.'));
+                project();
+            }
+        }
         trace.append(columns);
-        for(const r of pair){
+        for(const r of stepsAvailable&&state.active?[]:pair){
             const col=el('section');
             const card=board.cards.find(c=>c.rows.some(x=>identity(x)===identity(r)));
             col.append(el('small',worldTitle(r.world)+' · '+r.key),el('small',r.locator.replace(/c(\d+)p(\d+)/g,'Ch. $1 ¶$2')),el('h3',r.name),el('small',labels[r.label]+' · '+layerNames[r.pass]),el('p',r.words));
+            if(stepsAvailable){
+                const m=witnessMoment(r,4,'observer');
+                col.append(el('small','Source check · '+m.where),el('p',m.words));
+            }
             for(const [key,heading] of [['knower','Who knows'],['reading','Interpretation'],['rival','Another explanation']]){
                 if(r.analysis?.[key])col.append(el('small',heading),el('p',r.analysis[key]));
             }
@@ -589,7 +648,7 @@ export function openCanvas(host) {
             for(const c of board.cards.slice(6))if(c.rows[0]?.kind==='layer'&&identity(c.rows[0])!==identity(pair[0]))
                 panel.append(button(c.title,()=>startPair(pair[0],c.rows[0]),'cb-entry'));
         }
-        panel.append(el('h2','In OOPS'),el('p','What changes if someone shares a warning in time? Compare two trips across Tingen.'),
+        panel.append(el('h2','In OOPS'),el('p','Which warning changes his route?'),
             button('Follow Edwin in Tingen',()=>openLife('tingen-local')));
     }
     function across() {
@@ -726,7 +785,8 @@ export function openCanvas(host) {
         history.replaceState(null,'','#canvas?life='+encodeURIComponent(id));
         inspect();
     }
-    function showErrand(rows) {
+    function showErrand(record) {
+        const rows=record.timing;
         const settings=board.errand??={minute:592,view:'worker',deadline:610};
         const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
         const block=el('section',null,'cb-errand');
@@ -745,20 +805,41 @@ export function openCanvas(host) {
             label.textContent=time(minute)+' · Day two';
             clock.setAttribute('aria-valuetext',time(minute));deadline.setAttribute('aria-valuetext',time(due));
             body.replaceChildren();
-            for(const run of rows){
+            const showBrief=settings.brief&&rows.length===4;
+            for(const run of rows.slice(showBrief?2:0,showBrief?4:2)){
                 const col=el('section');
-                col.append(el('small',run.warning?'Directions and a warning':'Directions alone'),el('p',errandMoment(run,minute,view)));
+                const title=showBrief?(run.warning?'Then explain the wait':'Just urge him home'):(run.warning?'Directions and a warning':'Directions alone');
+                col.append(el('small',title),el('p',errandMoment(run,minute,view)));
                 body.append(col);
             }
             out.textContent='Due at '+time(due)+'. A return at 10:14 '+(due<614?'would be '+(614-due)+' min late.':'fits. He could still decline.')+' This estimate stays on your board.';
         }
         const controls=el('div',null,'cb-actions');
+        if(rows.length===4)controls.append(select('Advice to Edwin',[
+            ['directions','After directions'],['brief','After a short warning']
+        ],settings.brief?'brief':'directions',v=>{settings.brief=v==='brief';project();save();}));
         controls.append(chooser,label);
         block.append(el('small','Two recorded runs · Municipal Square'),controls,clock,body,trial);
         block.append(button(pair.length===2?'Return to the two readings':'Compare the mask and diary',()=>{
             if(pair.length!==2){pair=[];sample='warnings';}
             changeMode('compare');
         }));
+        if(pair.length===2){
+            const ask=el('details');
+            ask.append(el('summary','Question a reading from this moment'));
+            for(const r of pair){
+                const box=el('div');
+                box.append(button(r.key+' · '+r.name,()=>{
+                    const {minute,view,brief}=settings;
+                    const span=brief&&rows.length===4?'short advice with and without the wait':'directions with and without the wait';
+                    const context='Tingen, day two at '+time(minute)+' ('+view+' view, '+span+'). '+record.id+'. ';
+                    feedback({...r,life:'tingen-local'},box,context+
+                        'Which passage shows what the listener actually received? Separate what they heard, what they understood and what they did. What remains open?');
+                }));
+                ask.append(box);
+            }
+            block.append(ask);
+        }
         trace.append(block);project();
     }
     async function lives(seq) {
@@ -789,8 +870,9 @@ export function openCanvas(host) {
             evidence.href='#workbench/play-evidence/'+e.id;
             trace.replaceChildren(el('small',e.pov),el('h2',e.title),el('strong',e.playStatus),evidence);
             if(e.playGap)trace.append(el('p',e.playGap));
-            const record=e.receipts?.find(r=>r.id==='tingen-edwin-warning'&&r.status==='verified');
-            if(record?.timing)showErrand(record.timing);
+            const record=e.receipts?.find(r=>r.id==='tingen-edwin-brief'&&r.status==='verified')||
+                e.receipts?.find(r=>r.id==='tingen-edwin-warning'&&r.status==='verified');
+            if(record?.timing)showErrand(record);
             const card=focus(),note=card.rows.find(r=>r.kind==='layer'&&
                 (!record||!pair.length||pair.some(p=>identity(p)===identity(r))));
             if(note) {

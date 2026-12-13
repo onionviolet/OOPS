@@ -31,6 +31,11 @@ test('five distinct readers share a checkable paragraph convention',()=>{
     assert.match(focused.instructions,/earliest evidence they learned/);
     assert.match(focused.instructions,/cumulative effect/);
     assert.doesNotMatch(instructions[0],/earliest evidence they learned/);
+    const next=toBatchLine(layerRequest({id:'x',lens:'relationships',text,reviewChoice:true,reviewAttribution:true})).body;
+    assert.match(next.instructions,/private thought/);
+    assert.match(next.instructions,/speaker, addressee/);
+    assert.match(next.instructions,/same uncertainty to the private trial/);
+    assert.doesNotMatch(focused.instructions,/private thought/);
 });
 test('Canvas keeps interpretations separate, joins both exact endpoints, and saves the comparison',async t=>{
     const dir=await mkdtemp(join(tmpdir(),'atlas-layer-'));
@@ -96,4 +101,49 @@ test('across books gives each world a place and excludes guesses, private trials
     assert.equal((await run('player')).total,0);
     await writeFile(join(dir,'betac001v18_arc_structure.partial'),'');
     assert.equal((await run('returns')).worlds[0].row.key,'alpha');
+});
+
+test('only reviewed repeated-line files with two different chapters and a rival enter the reading index',async t=>{
+    const dir=await mkdtemp(join(tmpdir(),'atlas-echo-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const read=q=>canvasReadings([{key:'test',world:'example',dir}],new URLSearchParams('book=test&'+q));
+    const file=join(dir,'testc001v18_echo_structure.jsonl');
+    const echo={...note,phase:'echo'};
+    await writeFile(file,[echo,{...echo,id:'weak',rival:''},{...echo,id:'one',second:'',anchors:echo.anchors.slice(0,1)},
+        {...echo,id:'same',second:'c1p5',anchors:[echo.anchors[0],{chapter:'1',paragraph:'5'}]}].map(n=>JSON.stringify(n)).join('\n'));
+    await writeFile(join(dir,'testc002v18_challenge_structure.jsonl'),JSON.stringify({...echo,phase:'challenge'}));
+    const data=await read('pass=structure');
+    assert.equal(data.total,1);
+    assert.equal(data.rows[0].lane,'echo');
+    for(const a of [echo.first,echo.second])assert.equal((await read('anchor='+a)).total,1);
+    await writeFile(file.replace('.jsonl','.partial'),'');
+    assert.equal((await read('pass=structure')).total,0);
+});
+
+test('source checks bind to a saved version and distinguish reading order from observer knowledge',async()=>{
+    const {witnessMoment}=await import('../prototypes/world-atlas/canvas-board.mjs');
+    const r={key:'ttks5',kind:'layer',subject:'echo-ttks5-relationships-0',revision:'bc1f27e1753e095c4765be9752e018fc281435c5cc948c40a7893bb0d2983a9e'};
+    assert.match(witnessMoment(r,2,'reader').words,/Lü Jian/);
+    assert.match(witnessMoment(r,2,'observer').words,/still open/);
+    assert.doesNotMatch(witnessMoment(r,2,'observer').words,/reads the short request/);
+    assert.match(witnessMoment(r,3,'observer').words,/reads the short request/);
+    assert.equal(witnessMoment({...r,revision:'changed'},3,'reader'),null);
+    assert.equal(witnessMoment({...r,key:'hp2'},3,'reader'),null);
+    assert.equal(witnessMoment(r,5,'reader'),null);
+    const b=newBoard();b.witness={step:3,right:1,view:'observer',active:true,pair:'A/B'};
+    assert.deepEqual(parseBoard(JSON.stringify(b)).witness,b.witness);
+    b.witness.right=0;
+    assert.throws(()=>parseBoard(JSON.stringify(b)));
+});
+
+test('the first minute is identical until the worker supplies the missing detail',()=>{
+    const brief={mode:'brief',warning:false,brief:true,arrivedAt:2032,learnedAt:2034,arrival:'tent'};
+    const clarified={mode:'clarified',warning:true,brief:true,arrivedAt:2042,learnedAt:2045,arrival:'delivery'};
+    assert.equal(errandMoment(brief,568,'worker'),errandMoment(clarified,568,'worker'));
+    assert.match(errandMoment(clarified,569,'worker'),/twenty-minute/);
+    assert.doesNotMatch(errandMoment(brief,569,'worker'),/twenty-minute/);
+    assert.match(errandMoment(brief,592,'author'),/reaches the tent/);
+    assert.doesNotMatch(errandMoment(brief,592,'worker'),/tent/);
+    assert.match(errandMoment(brief,594,'worker'),/five minutes/);
+    assert.match(errandMoment(clarified,605,'worker'),/help Wendy/);
 });

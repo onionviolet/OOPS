@@ -133,3 +133,15 @@
 .cb-errand .cb-pair {margin-top:1rem}
 .cb-errand .cb-actions {justify-content:space-between}
 .cb-errand details {margin:.5rem 0 1rem}
+.cb-trace .cb-witness {gap:.7rem;align-items:center;margin:1rem 0}
+.cb-trace .cb-witness select {margin:0;max-width:15rem}
+.cb-witness strong {font-variant-numeric:tabular-nums}
+.cb-witness button:disabled {opacity:.55;cursor:default}
+.cb-witness + small + .cb-pair p {font:400 1.24rem/1.55 var(--atlas-reading-font);max-width:35ch}
+.cb-history {display:flex;align-items:center;justify-content:space-between;max-width:24rem;position:relative;margin:1.8rem 0;color:var(--gold)}
+.cb-pair section+section .cb-history {color:var(--jade)}
+.cb-history::before {content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;opacity:.5}
+.creator-canvas .cb-history button {margin:0;position:relative;width:2.1rem;height:2.1rem;padding:0;border-radius:50%;font-variant-numeric:tabular-nums}
+.cb-history .cb-past {border-color:currentColor}
+.creator-canvas .cb-history button[aria-current] {background:var(--gold);color:#101b29}
+.creator-canvas section+section .cb-history button[aria-current] {background:var(--jade)}

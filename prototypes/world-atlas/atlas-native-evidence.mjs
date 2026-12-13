@@ -97,7 +97,8 @@ export const NATIVE_EVIDENCE_CARDS=[
   setup:'The notice and customer are authored continuations in a sourced setting. Browser replays followed separate earned lives with different prior jobs; a same-state regression separately isolates physical paper. Earlier answers/persistence and the corrected arrival check have separate receipts.',
   outcome:'The flyer round pays 2p in 15 minutes; posting adds no wages. Edwin arrived for bread without dialogue selection. Directions changed his text and retired the action; bakery Save/reload kept the answer. Away itinerary: bakery → tent → square at 09:26, then answer. The unposted life had bread but no circus question. The corrected arrival check withheld dialogue and actions until the walk finished. In the December 2 replay, Edwin took the tent detour after early directions and returned to Wendy after late directions or silence. The player met him at the actual destination. On December 13 the same early directions plus a one-minute warning changed his route. Edwin went straight back to the bakery and explained why when you met again.',
   receipts:[source('tingen-local-actions','lotm-tent-incident-2026-11-25/checked-d815-resume/scope.json','078b63274eaf86bfec5fc5b938a40de6f13aeea57533ebd9436315ce9ebbaaa0','local','Local assertions passed; combined process exit1 at later Klein control'),source('tingen-local-boundaries','lotm-tent-incident-2026-11-25/final-boundaries/result.json','a3ae2c9b01475781919c6c749339a7621c9f60906deb7d7c917db7f60af2d7a2','boundaries','Exact9:00 closure and an actual hour elsewhere grant no witness, favor or pay'),source('tingen-local-bakery-notice','lotm-tent-incident-2026-11-25/bakery-notice-browser.json','11c55c6f8606b04512d71b082a463ed807cf2da1eedaa2407f456b88ade2ed76','bakery-notice','Independent no-job bakery visit; paid-round spare notice, interrupted retry, unchanged purse and persistent window','2026-11-26'),source('tingen-local-bakery-customer','lotm-tent-incident-2026-11-25/bakery-customer-observations-2026-11-26.json','52d2d2361921689418a9ed8858d3d19c342f3fccc88aee93736af5e8c16a4af0','bakery-customer-observations','Coordinator desktop observations: bakery answer/reload and separate posted/unposted square histories; same-state paper regression is separate. Does not verify pre-arrival timing or customer native Import','2026-11-26'),source('tingen-local-customer-arrival','lotm-tent-incident-2026-11-25/bakery-customer-arrival-2026-11-26.json','cc57cfd62dfef7b8c0343f1545ce7d2fd250c4caab6095a8a98dca0bf3eaa816','bakery-customer-arrival','Corrected desktop arrival: no dialogue/action while walking, available after arrival; no answer or persistence replay on this build','2026-11-26'),source('tingen-edwin-errand','lotm-edwin-errand-2026-12-02/proof.json','a62ef6d7e7689bc3b3d1e9d6b778af82261a61adb7eedb15e6ffe0a0a4463ef6','edwin-errand','Matched paid-flyer checkpoint. Early directions led to the tent. Late directions and silence led to the delivery. Before and after reload and early Export/Import passed.','2026-12-02'),
-   source('tingen-edwin-warning','tingen-edwin-warning-2026-12-13.json','19ba33d674245819670ddbeedf2cf521beb8d02e20464ff3d1ea61663c8bb788','edwin-warning','Four branches from the same earned save. Edwin reached the tent after directions alone and the bakery after a warning. Reload on all four, file import on both early answers.','2026-12-13')]},
+   source('tingen-edwin-warning','tingen-edwin-warning-2026-12-13.json','19ba33d674245819670ddbeedf2cf521beb8d02e20464ff3d1ea61663c8bb788','edwin-warning','Four branches from the same earned save. Edwin reached the tent after directions alone and the bakery after a warning. Reload on all four, file import on both early answers.','2026-12-13'),
+   source('tingen-edwin-brief','tingen-edwin-brief-2026-12-13.json','4a6267d2606ee80f66c71d03865db9d8e7984b9d9cae48d132c45f62794259dc','edwin-brief','Six branches from one earned save. Edwin heard the short advice and went to the tent. He returned for deliveries after hearing the wait. Reload on all six, file transfer on four.','2026-12-13')]},
  {id:'tingen-klein',title:'Tingen tent · Klein',pov:'Klein developer playthrough, separate life',relatedHref:'#world/lotm/places',
   where:'Start Klein’s developer life and buy bread. From the bakery, walk straight to market or keep the original tent route. After shopping, you can return to the tent at 08:40: finish the free reading before choosing Decline, then take the groceries home to unpack.',
   setup:'Shopping and the later tent return were checked from separate earned checkpoints. Original reading/Decline and paid-work receipts remain historical. This is not a whole-campaign replay; refunds after a completed sale were not tested.',
@@ -350,6 +351,18 @@ function testedBundle(r,format){
  if(['tingen-clerk-launch','ri-gu-keeper-launch'].includes(format)&&!isFreshSeat(r,format))throw Error('Unrecognized fresh seat');
  if(format==='fang-away-return'&&!isFangAwayReturn(r))throw Error('Unrecognized Fang away return');
  if(format==='fang-away-tradeoff'&&!isFangAwayTradeoff(r))throw Error('Unrecognized Fang away tradeoff');
+ if(format==='edwin-brief'){
+  const modes=['early','brief','warned','clarified','late','control'];
+  if(r.schema!=='lotm-edwin-errand-browser/2'||!empty(r.errors)||r.result?.length!==modes.length||
+   !r.checkpoints?.some(x=>x.name==='edwin-square-ordinary'&&isHash(x.sha256)&&isHash(x.earnedOnBundleSha256))||
+   !modes.every(mode=>{
+    const row=r.result.find(item=>item.mode===mode),tent=mode==='early'||mode==='brief';
+    const brief=mode==='brief'||mode==='clarified',warned=mode==='warned'||mode==='clarified';
+    return row?.observed===true&&row.reload===true&&row.fileImport===(tent||warned)&&row.brief===brief&&
+     row.directions===(mode!=='control')&&row.warning===warned&&row.warningCost===(warned?(brief?2:1):null)&&
+     row.arrival===(tent?'tent':'delivery')&&row.arrivedAt===(tent?2032:2042)&&row.learnedAt===(tent?2034:2045);
+   }))throw Error('Unrecognized short warning replay');
+ }
  if(format==='edwin-warning'){
   const modes=['early','warned','late','control'];
   if(r.schema!=='lotm-edwin-errand-browser/2'||!empty(r.errors)||r.result?.length!==modes.length||
@@ -446,6 +459,10 @@ export async function loadNativePlayEvidence(root,{cards=NATIVE_EVIDENCE_CARDS}=
     const bytes=await readFile(join(root,definition.path)),actualSha256=receiptHash(bytes,definition.fingerprint);
     if(actualSha256!==definition.fingerprint){receipts.push({...base,status:'changed',actualSha256,buildComparison:'unavailable'});continue;}
     const raw=JSON.parse(bytes),testedBundleSha256=testedBundle(raw,definition.format);
+    if(definition.format==='edwin-brief')base.timing=['early','warned','brief','clarified'].map(id=>{
+     const {mode,brief,warning,learnedAt,arrivedAt,arrival}=raw.result.find(row=>row.mode===id);
+     return {mode,brief,warning,learnedAt,arrivedAt,arrival};
+    });
     if(definition.format==='edwin-warning')base.timing=['early','warned'].map(id=>{
      const {mode,warning,learnedAt,arrivedAt,arrival}=raw.result.find(row=>row.mode===id);
      return {mode,warning,learnedAt,arrivedAt,arrival};

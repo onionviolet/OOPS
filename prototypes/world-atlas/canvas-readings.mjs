@@ -24,6 +24,7 @@ export function observations(row, source) {
             !Array.isArray(row.anchors)||!row.anchors.length||row.anchors.length>2||
             !row.anchors.every(a=>publicLifeRow(a)&&/^\d+$/.test(a.chapter)&&/^\d+$/.test(a.paragraph)))return [];
         const anchors=row.anchors.map(a=>'c'+a.chapter+'p'+a.paragraph);
+        if(source.lane==='echo'&&(anchors.length!==2||row.anchors[0].chapter===row.anchors[1].chapter||!text(row.rival)))return [];
         if(row.first!==anchors[0]||(row.second||'')!==(anchors[1]||''))return [];
         return [{...source,index:0,subject:text(row.id),name:text(row.subject),field:text(row.kind),
             words:text(row.evidence),locator:anchors.join(' → '),
@@ -96,7 +97,7 @@ function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;
-        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
+        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
         if (layer) {
             const [,prefix,lane,pass]=layer;
             if (/^\d+$/.test(prefix.slice(key.length+1)) && (!prefixes||prefixes.has(prefix)) &&

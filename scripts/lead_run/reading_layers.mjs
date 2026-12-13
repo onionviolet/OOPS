@@ -46,7 +46,7 @@ export function passages(shards) {
     if(!points.size)throw Error('No paragraphs');
     return {points,text:lines.join('\n')};
 }
-export function layerRequest({id,lens,profile='Narrative fiction',text,retrospective=false,reviewChoice=false}) {
+export function layerRequest({id,lens,profile='Narrative fiction',text,retrospective=false,reviewChoice=false,reviewAttribution=false}) {
     const mode=retrospective ?
         'This is a retrospective across selected passages. Missing ranges are unknown. Connect separated evidence, distinguish narrative order from chronology, and check whether each proposed relation survives contrary evidence. Do not claim that sampled windows cover the entire work.' :
         'Read prospectively. Do not use any outside or later knowledge. Record what a first-time reader could anticipate and what would falsify that expectation.';
@@ -56,6 +56,10 @@ export function layerRequest({id,lens,profile='Narrative fiction',text,retrospec
         ...(reviewChoice?[
             'For each observer distinguish the time an event happened from the earliest evidence they learned of it. Not being told by one person does not prove ignorance. Mark other channels unknown unless supported.',
             'Test a choice by changing one condition and predicting an observable difference. Preserve the exposure history. A single uneventful trial cannot refute a claimed cumulative effect. Name what would still be unknown.'
+        ]:[]),
+        ...(reviewAttribution?[
+            'Check speaker, addressee and channel against the neighboring response. A private thought, narrator aside or remembered motive is not evidence of speech. Do not credit an observer with it.',
+            'Give the latest point by which the observer demonstrably knows something if the exact moment of learning is missing. Keep any earlier awareness open. Apply the same uncertainty to the private trial.'
         ]:[]),
         'Give up to eight high-value, distinct notes in reading order. Return no notes if unsupported. Use a short specific subject. Copy first and optional second paragraph IDs exactly from the left margin, e.g. c8p14. Use an empty string for no second anchor. Never cite a range as one ID.',
         'evidence = observed event or textual feature, status describes evidence only. reading = bounded interpretation and causal mechanism. rival = strongest competing account or missing check. knower = whose information it is at that moment. trial = private counterfactual with a change, consequence and how to tell if it fails. Use empty strings when unknown. At most 32 words per field. No invented canon or spoilers outside this excerpt.'
