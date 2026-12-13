@@ -1,0 +1,41 @@
+# Main game capability roadmap
+
+December 13, 2026 · Codex working plan requested by Weibao. The order and examples below are implementation proposals. [Direction](USER_VISION.md), [milestones](END_GOAL.md) and the [December comparison](audits/ROADMAP_PROPOSAL_2026-12-08.md) retain their scope. Atlas owns research, authoring and provenance. The game owns what a character knows, can afford, actually does and keeps.
+
+## How to work through it
+
+Start with one ordinary player decision. Trace it from discovery through spending, use, repetition and return. Record where the player first loses control or information. Fix that step in the existing surface and replay an alternative and a failure. Use a protagonist incident as a demanding test of the same rules. Record the chapter reached and the new action a local can take separately.
+
+### A1 and A2 · Starting inventory and reach
+
+These are starting points to inspect, not a count of finished features. “Prior” means an earlier receipt in the linked owners. “Source” means code was found, with live play still to check. A blank in the evidence remains unknown.
+
+| Capabilities | Evidence and existing owner | First missing proof |
+| --- | --- | --- |
+| G1 making, G3 skills, G12 interface | Prior Village lesson, [repairer](../src/material_apprentice.js), [material history](../src/material_lineage.js) | Select a later batch, keep the earlier one and use the actual result |
+| G8 idle work | Source [method binding](../src/method_program.js), [procedure](../src/making_procedure.js), [editor](../src/method_editor.js) | Record a successful local process, then interrupt it safely |
+| G5 people, G6 economy, G7 exploration, G9 time | Prior Tingen introduction and closing comparison, [local work](../src/lotm_bakery_customer.js) | Play the intervening day continuously and see another person respond |
+| G2 abilities, G4 combat, G11 advantages | Source [capabilities](../src/capabilities.js), [situation](../src/combat_situation_ui.js), [ability study](audits/PROCEDURAL_ABILITIES_AND_LIVING_ATLAS_2026-12-12.md) | The same action changes two later choices, with and without an advantage |
+| G10 multiverse | Prior doorway experiment in [milestones](END_GOAL.md) | Reuse a learned method under different local conditions |
+
+### A3 through A5 · Playable steps in order
+
+| Step | Change and controls | Replay that would expose a failure |
+| --- | --- | --- |
+| P1.1 | Village → Gear workshop → Local repairer. Pick the exact pelt lot. Show stock, required amounts, result quality, lesson, shift and next use. | Choose the second of two similar lots. Spend it, inspect the first and try a short stack. |
+| P1.2 | On the same bench, offer compatible inputs by material properties. Show known fit, uncertainty, process steps, recoverable waste and a comparison to the last attempt. | Try a suitable unlisted substitute and an unsuitable one. Inspect the finished piece and use it away from the bench. |
+| P1.3 | Let the player name, edit and repeat a successful method. Keep exact pieces distinct from permitted substitutions. Show skill gains and which step practice improves. | Repeat with changed stock. Protect a prized piece and verify the method survives a save round trip. |
+| P1.4 | Add repeat count, time budget, reserve, stop conditions and pause to the existing activity controls. Show progress, next cost, interruption and return summary. | Compare manual, active repeat and away time. Run out mid-order, replenish, resume and check time and stock once. |
+| P2.1 | Tingen Day view. Put two pursuits, walking time, opening hours, known contacts and outstanding promises together. Keep ordinary upkeep quiet unless it changes a choice. | Earn the introduction and play through to tomorrow. Compare an on-time arrival with a missed meeting and recovery. |
+| P2.2 | Let someone request, receive and use a product. Show ownership, price, delivery, relationship response and remaining supply where the exchange happens. | Deliver, keep or arrive late. Revisit the person and compare what changed while away. |
+| P2.3 | Compare a lead route with a local facing the same constraint. Show alternate actions, costs and a way back after a detour. Repeat in the next school-world local route. | Verify the lead pays ordinary costs unless an actual ability changes them. Check what a local can learn without spoilers. |
+| P3.1 | Pick an existing ability. Offer relevant targets in the scene, resource cost, visible conditions and a short explanation after use. | Try it on an object and the surrounding space. Confirm the changed scene affects the next action. |
+| P3.2 | Carry that state into an encounter. Show timing, position, opponent response, retreat and recovery. Reveal learned details on demand. | Compare preparing first, improvising and retreating. Repeat with one special advantage and identify the changed decision. |
+| P4 | Take a method across worlds. Show carried items, local equivalents, unknown rules and incompatible steps. Keep travel and starting another life separate. | Adapt it, return and check identity, knowledge and stock. Compare a new life with the earlier one paused. |
+
+## Interface and verification across steps
+
+- Use the current Day, inventory, bench, encounter and return surfaces. Put the actionable choice first, detailed history in a disclosure and feedback beside the action. Prefer an item-led choice to a separate catalogue of powers.
+- Check empty, locked, ready, busy, interrupted, completed and depleted states. Include a specific recovery path, keyboard focus, readable labels without color and a stable selection during updates. Check laptop and wide desktop widths.
+- Compare one earned route with a named fixture when needed. Record bundle, route, cost, visible result, subsequent use and unresolved limits under the step. Check reload, export and import for saved changes. Keep private saves untouched.
+- Revisit the order when actual play reveals a more consequential gap. A visible menu alone proves discovery at most. Track reach, use, consequences, repeatability and return separately.
