@@ -13,6 +13,7 @@ import {domainRegistry} from './domain_registry.js';
 import './native_resources_domain.js';
 import './crafting_domain.js';
 import './tools_domain.js';
+import './fronts_visit_ui.js';
 
 import {validateProductAppearanceEnvelope} from './product_appearance_state.js';
 import {validateStreams,validateNativeEncounter} from "./seeded_streams.js";

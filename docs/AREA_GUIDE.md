@@ -492,6 +492,8 @@ By default a new slice declares data through the seam named here and does not ad
 
 ## Domains, saves and panels
 
+- [Three Fronts visits](audits/THREE_FRONTS_VISIT_2026-12-13.md) use `fronts_visits@1` in `src/fronts_visit_ui.js`. Ticket and return checks live in `src/fronts_visit.js`. The domain uses the same manual save as the footer.
+
 - Use this: `src/domain_registry.js` (one synchronous lifecycle: init, save, validate, load, tick, refresh, mountPanels, commands, projection; 112 importers), `src/save_files.js` (save envelope validation, encode/import, size budget; calls `domainRegistry.validate`), `src/panel_kit.js` (`definePanel`, wraps the workspace module registry; 57 importers), `src/ui_ports.js` (live reader ports from `main.js`; 33 importers), `src/read_models/` (pure bridges from engine views to the figure and view models in `src/ui/`; each states the observer rule it enforces, e.g. ABR19, RPT7, RPT10).
 - Declare: `registerDomain({id, deps, initialState, save, validate, migrate, load, tick, refresh, projection, panels, commands, ownsItemKey})`; `definePanel({id,title,group,role,node,home,discovered,eligible,...})`; `configureUiPorts`.
 - Write: the domain's own `load`/`tick`/`commands.*`; engine calls `domainRegistry.save/validate/load/tick/refresh`. Bridges write nothing.

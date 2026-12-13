@@ -7036,11 +7036,7 @@ function save_to_localStorage({key, is_manual}) {
 }
 
 function save_progress() {
-    if(is_on_dev()) {
-        save_to_localStorage({key: dev_save_key, is_manual: true});
-    } else {
-        save_to_localStorage({key: save_key, is_manual: true});
-    }
+    return save_to_localStorage({key: is_on_dev() ? dev_save_key : save_key, is_manual: true});
 }
 
 setNativeObservedDropReader(name=>Object.entries(p23DropObservations?.creatures?.[name]?.drops||{}).filter(([id])=>item_log.is_known(id)).map(([id,count])=>({label:displayItemName(item_templates[id]),count})));
@@ -9828,6 +9824,7 @@ window.getDate = get_date;
 window.isOnDev = is_on_dev;
 
 window.saveProgress = save_progress;
+domainRegistry.command('fronts_visits','configure')({name:() => character.name, save:save_progress});
 window.save_to_file = save_to_file;
 window.load_progress = load_from_file;
 window.loadBackup = load_backup;
