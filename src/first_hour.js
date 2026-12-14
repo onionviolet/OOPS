@@ -19,6 +19,10 @@ export const FIRST_HOUR_STEPS = [
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.fieldCleared, where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk in Around you, then "About the spare weapon...". Your choice goes in your inventory.'},
+    // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
+    {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
+        line: 'Hold the weapon the elder gave you before the field.',
+        how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions',
         line: 'Clear the wolf rats in the Infested field.',
         how: 'In Here, press Go beside Infested field. Fights run on their own; watch your health.'},

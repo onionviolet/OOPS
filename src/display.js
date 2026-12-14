@@ -5365,7 +5365,10 @@ function fill_action_box({content_type, data}) {
     if(content_type === "dialogue") {
         update_displayed_dialogue({npc_id: data.npc_id});
         if(!text) {
-            text = NPCRegistry.get(data.npc_id).getDescription();
+            const npc = NPCRegistry.get(data.npc_id);
+            text = npc.getDescription();
+            // A4 (2026-12-13): a trader with no lines of its own showed "text not found"; say what opens the stall.
+            if(!text && npc.tags?.trader) text = npc.getTraderAvailability().is_unlocked ? '"Have a look at the stall."' : '"Not open to you yet. Ask the elder about better gear; he decides who trades here."';
         }
         //if(!document.getElementById("dialogue_answer_div").innerText) { //probably pointless to check?
         update_displayed_textline_answer({text, is_description: true});
