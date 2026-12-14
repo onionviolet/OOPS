@@ -1,6 +1,6 @@
 # Game idea index
 
-[Runic language and worlds that can produce their own stories](ideas/RUNIC_LANGUAGE_2026-12-14.md) · RLG1 to RLG5. Long-term pointer for source-derived rules, Asciilands, ASCII MMO presentation and the reading-to-play experiment.
+[Runic language and worlds that can produce their own stories](ideas/RUNIC_LANGUAGE_2026-12-14.md) · RLG1 to RLG6. Long-term pointer for source-derived rules, Asciilands, ASCII MMO presentation and the reading-to-play experiment.
 
 [World Atlas · From a collection to a playable life](audits/ATLAS_TO_PLAY_2026-12-12.md) · ATP1 to ATP9. Find choices, compare sources, make variants, follow play back to the Atlas. ATP7 keeps the radar and card ideas in view.
 
