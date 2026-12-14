@@ -198,6 +198,8 @@ The flag stays off. *What remains:* no pelt in this save folds into a sound kit,
 
 **Gate at 9a4893f26** (`test_changed --base 2da0180c7`, clean worktree): 476 of 1320 files, 3360 tests, 3331 pass, 23 skipped and 6 fail. The six failures are the same pre-existing ones recorded above: alloy brace, the Fang card, three RI labels and ui_contract. Architecture check exit 0. At 45b8ef32f, `test_changed --base 9a4893f26` ran 3277 tests: 3248 pass, 23 skipped, and the same 6 fail.
 
+**W-OOPS4 (Dec 14).** 54b69cca4: the enroll summary now says "Talk with the old craftsman first; then he can teach you at his bench.", matching the craftsmanTaught gate (test in `tests/gear_workshop.test.js`). 16607bc4e: the bench line after a strip cut reads "Last cut ·" (a tear at the fold reads "Last try ·", a kit "Last kit ·", old saves keep "Last kit") via a new `mender.lastBindingKind` fact; test in `tests/bench_compare.test.js`. Both tests failed on 6b8400684. Evidence level: unit only, no screenshots. Gate `test_changed --base 6b8400684` at 16607bc4e: 3204 tests, 3175 pass, 23 skipped, the same 6 fail (`.local/coord-1214/gate-166.log`).
+
 ### Prior-chat audit of Weibao's corrections (W-OOPS3, December 14)
 
 **Searched.**
