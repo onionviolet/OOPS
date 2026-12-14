@@ -200,7 +200,7 @@ function settleOrder(order,minutes) {
 function enrollHere() {
     if(!ports.enrollLocal) throw Error('Open the Craftsman & workshop panel to follow local people.');
     ports.enrollLocal();panel?.render();
-    return {summary:'You now follow local people and their work. The old craftsman can teach you at his bench.'};
+    return {summary:'You now follow local people and their work. Talk with the old craftsman first; then he can teach you at his bench.'};
 }
 function controlOrder(command,options) {
     if(!ports.writable()) throw Error('Wait for writable saving.');

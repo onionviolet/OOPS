@@ -354,3 +354,11 @@ test('three separate harvests supply a batch without merging identities or subst
   assert.equal(n.getItemFromKey(result.key).getInventoryKey(),result.key);
  }
 });
+
+// W-OOPS4: the enroll summary must not promise a bench lesson that the craftsmanTaught gate refuses.
+test('enroll summary tells the player to talk to the old craftsman first', async () => {
+    const src = await import('node:fs').then(f => f.readFileSync(new URL('../src/gear_workshop_domain.js', import.meta.url), 'utf8'));
+    const line = src.match(/summary:'You now follow local people[^']*'/)[0];
+    assert.match(line, /Talk with the old craftsman first/);
+    assert.doesNotMatch(line, /work\. The old craftsman can teach/);
+});
