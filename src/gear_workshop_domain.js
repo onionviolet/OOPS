@@ -1,3 +1,4 @@
+import {orderFact,readOrder,startOrder,workOrder,pauseOrder} from './binding_order.js';
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
 import {followLocalPeopleFirst} from './progression_gates.js';
@@ -144,11 +145,74 @@ export function executeRepairer(quoted){
  if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
  for(const r of q.spend)ports.assertSpend(r.key);
  const plan=ports.plan(q.minutes);
+ if(plan.state.clock-ports.root().clock!==q.minutes) throw Error('A decision interrupted the work. Review it before trying again.');
+ stageRepairer(plan,q);
+ ports.commit(plan);panel?.render();ports.logMessage(q.summary);return q;
+}
+function stageRepairer(plan,q){
  for(const r of q.spend)applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player',true);
  for(const r of q.receive){ports.itemFactory(r.key);applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player');}
  plan.acquisitions||=[];plan.unlocks||=[];
  applySimulationEffects(plan,q.effects,{actorId:'player',worldId:plan.state.actors.player.worldId,external:plan.external,gameplay:plan.gameplay,facts:{location:ports.location()}},ports.registry,`mender:${plan.state.sequence}`);
- ports.commit(plan);panel?.render();ports.logMessage(q.summary);return q;
+}
+function publishOrder(plan,order) {
+    plan.state.actors.player.facts[orderFact]=JSON.stringify(order);
+    ports.commit(plan);
+}
+function settleOrder(order,minutes) {
+    const plan=ports.plan(0);
+    // Staging a finished kit replaces plan.gameplay.player.inventory, so every
+    // quote, reserve check and finish reads the current staged stock.
+    const facts=plan.state.actors.player.facts,inventory=()=>plan.gameplay.player.inventory;
+    const m=maker();
+    let remaining=minutes;
+    const next=workOrder(order,minutes,{
+        stock:key=>inventory()[key]||0,
+        quote:current=>{
+            const learned=learnedBinding(facts,current.method);
+            if(!learned?.saved||learned.saved.name!==current.name) return {reason:'The saved method changed.'};
+            const offer=repeatBinding(learned,current.key,ports.favorites,(action,lotKey)=>quoteMender({
+                action,lotKey,inventory:inventory(),state:plan.state,location:m.location,world:m.world,blocked:m.blocked,
+                materialClock:ports.clock()-remaining
+            }));
+            if(!offer?.eligible) return offer;
+            try {for(const r of offer.spend) ports.assertSpend(r.key);}
+            catch(e) {return {reason:e.message};}
+            return offer;
+        },
+        finish:(offer,left)=>{
+            remaining=left;
+            const q=quoteMender({action:offer.action,lotKey:order.key,inventory:inventory(),state:plan.state,
+                location:m.location,world:m.world,materialClock:ports.clock()-left});
+            if(!q.eligible) throw Error(q.reason);
+            stageRepairer(plan,q);
+        }
+    });
+    publishOrder(plan,next);
+    if(next.status!=='working') ports.logMessage(`${next.name} · ${next.done} of ${next.target} kits. ${next.reason}`);
+}
+function controlOrder(command,options) {
+    if(!ports.writable()) throw Error('Wait for writable saving.');
+    const facts=ports.root().actors.player.facts;
+    const order=readOrder(facts);
+    if(command==='start') {
+        if(order && order.status!=='finished') throw Error('End the previous order first.');
+        const {offer}=options;
+        const learned=learnedBinding(facts,offer.repeat);
+        const fresh=learned && repeatBinding(learned,offer.spend[0].key,ports.favorites,quoteRepairer);
+        if(!fresh?.eligible || !samePreparationQuote(offer,fresh)) throw Error('Review the method and its supplies again.');
+        settleOrder(startOrder(options,fresh,learned.saved.name),0);
+    } else if(order && order.status!=='finished') {
+        if(command==='resume') settleOrder({...order,status:'working',reason:''},0);
+        else if(command==='pause') publishOrder(ports.plan(0),pauseOrder(order,'Paused by you.'));
+        else if(command==='end') publishOrder(ports.plan(0),{...order,status:'finished',reason:'Order ended.'});
+    }
+    panel?.render();
+}
+function tickOrder(minutes) {
+    if(!ports?.root || !(minutes>0) || !ports.root()?.actors.player.facts[orderFact] || !ports.writable()) return;
+    const order=readOrder(ports.root().actors.player.facts);
+    if(order?.status==='working') settleOrder(order,minutes);
 }
 function repairerView(inventory,selectedKey,bindingKey) {
     const player=ports.root?.().actors.player;
@@ -175,7 +239,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
     const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
         ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
     })) : [];
-    const binding=known && {raw,methods,previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
+    const binding=known && {raw,methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
@@ -219,8 +283,8 @@ export function validateWorkshopEnvelope(envelope) {
     }
     walk(envelope.inventories); walk(envelope.character); walk(envelope.npc_equipment);
 }
-registerDomain({id: 'gear_workshop', initialState: () => null,
+registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
     commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll}, projection: projectWorkshop,
-    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding});}],
+    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder});}],
 });

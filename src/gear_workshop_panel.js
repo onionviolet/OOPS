@@ -1,3 +1,4 @@
+import {orderEditor,orderStatus} from './ui/binding_order.js';
 import {definePanel} from './panel_kit.js';
 import {GEAR_ACTIONS} from './gear_work.js';
 import {panelSection,labelControl,quotedActionList} from './ui/panel_sections.js';
@@ -15,7 +16,7 @@ const el = (tag, text) => {const n = document.createElement(tag); if(text != nul
 const labels = {attack_points:'Attack precision',cold_tolerance:'Cold tolerance',crit_resistance:'Critical resistance',damage_taken:'Damage taken',min_damage_share:'Minimum share of a hit',stamina_efficiency:'Stamina efficiency',attack_speed:'Attack speed',attack_power:'Attack power'};
 const select = label => {const n = el('select'); n.setAttribute('aria-label', label); return n;};
 const choice = (value, label) => {const n = el('option', label); n.value = value; return n;};
-export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding}) {
+export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
     const affix=select('Inscription to reroll');
@@ -36,7 +37,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     const lot=select('Treated pelt lot');
     const raw=select('Raw hide for binding');
     raw.onchange=()=>{signature='';render();};
-    const drafts=new Map();
+    const drafts=new Map(),orderDrafts=new Map();
     let selectedLot;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
@@ -98,6 +99,13 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             const trial=panelSection('Try a different binding',{disclosure:true,description:stock.length?
                 'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.':'Bring an untreated pelt or hide to test how it bends.'});
             trial.node.dataset.workshopSection='binding';
+            const control=(command,args)=>{
+                try {controlOrder(command,args);notice.textContent='';}
+                catch(e){notice.textContent=e.message;}
+                signature='';render();
+            };
+            const order=view.binding.order;
+            if(order) trial.body.append(orderStatus(order,control));
             if(previous) trial.body.append(el('p','Last kit · '+previous));
             if(trim) trial.body.append(el('p','One reinforcing strip saved here.'));
             fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
@@ -113,6 +121,10 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                     use.type='button';use.disabled=!repeat.eligible;use.dataset.quotedAction='repeat-'+method.method;
                     use.onclick=()=>activate([{id:'repeat',quote:repeat}],repairer)('repeat');
                     section.body.append(use);
+                    if(repeat.eligible && (!order || order.status==='finished')) {
+                        if(!orderDrafts.has(method.method)) orderDrafts.set(method.method,{target:2,budget:repeat.minutes*2,reserve:0});
+                        section.body.append(orderEditor(repeat,orderDrafts.get(method.method),control));
+                    }
                     if(!repeat.eligible||repeat.waste) section.body.append(el('p',repeat.reason||repeat.waste));
                 }
                 const name=el('input'),allow=el('input'),save=el('button',saved?'Update method':'Save method');
