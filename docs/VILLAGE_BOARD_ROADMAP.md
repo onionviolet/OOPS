@@ -1,0 +1,25 @@
+# Village board · December 14, 2026
+
+Codex working plan for Weibao’s request to reduce scrolling. Scope is the Here overview in the Journal column. The central Village scene, the workshop itself, Atlas and reading jobs keep their owners. Local master is the landing target.
+
+| Step | Player outcome | Check |
+| --- | --- | --- |
+| B1 | Reach people, stations and exits directly. Stack People and Ways out beside a wider Things column. Keep a single list for narrow panels. | Compare the [populated save](../.local/coord-1214/w5/strip-1-after.png) and [earlier life](../.local/coord-1214/w5/enroll-1-note-before-wend.png). Measure every visible control against the Here boundary before scrolling. |
+| B2 | Keep names and direct verbs easy to scan. Inspect a name for the full description. Return to the same subject after inspection, including from the keyboard. | Open Gear workshop, return, talk to Wend and inspect an exit. Check focus, selected subject, disabled actions, and available quest space. |
+| B3 | Keep useful actions close on a smaller screen and after repeat visits. | Try a new life and a populated life at 1366 × 768, 1920 × 1080 and enlarged type. Check sparse groups, no clipped buttons, no hidden exit group, and no horizontal scrolling. Add a shortcut only where measured repetition still costs scrolling. |
+
+The [view](../src/nearby_context_view.js) owns the visible subjects. The [board styles](../styles/nearby_context_view.css) own grouping. The [outer shell](../styles/ui_tokens.css) shares space with Journal and Skills. Prefer compact groups over permanently expanding Here into the quest list. A directory of alternating pairs would make names easier to mix up and change neighbors on unlock.
+
+## Delivery · B1–B3
+
+Local candidate built over `219028c5b`, bundle `42505b35cf8c`. The old section reset won over the group placement rules. The outer flex layout also shrank Here as its contents shortened. The [before measurement](../.local/board-1214/before.log) was 728px of content in 409px. The first compact pass still needed 416px in a 283px body. Here now uses its natural height up to half the column, with the existing scroll owner available on unusually crowded days.
+
+**B1** · The populated save has four people, six services and five exits. With exits below both columns the last odd destination uses the full width. This avoided stacking nine rows in the shorter column. All 30 controls fit within 380px at 1920 × 1080. [Populated view](../.local/board-1214/life-day2b-1920-people.png) · [earlier Village](../.local/board-1214/life-switch-1920-people.png).
+
+**B2** · Inspect for descriptions and arrival estimates. The overview retains trip duration, warnings and direct verbs. The [browser check](../tests/village_board_browser.mjs) opens Gear workshop with Enter, checks Back, inspects an exit, checks ArrowDown and Escape, then opens a conversation. The existing center return handler restored focus. No extra pinned action was needed for this route.
+
+**B3** · Below 28em of usable panel width, People, Things and Exits switch the visible group. This costs one group choice and keeps the active group on return. The [populated replay](../.local/board-1214/regression.log) showed no clipped controls or overflow in each group at 1366 × 768. Journal retained at least 147px. [Things view](../.local/board-1214/life-day2b-1366-services.png) · [earlier save](../.local/board-1214/switch.log) · [fresh PLAY](../.local/board-1214/regression-fresh.log). The fresh life had no visible Journal yet. The zoom check used 125% CSS zoom on Things. These are disposable local Chrome runs. Other worlds, long modded lists and human acceptance remain unverified.
+
+Build, architecture, rule checks and 41 focused tests passed. Adding the UI contract suite yielded 45 passes and one failure in [unchanged styling](../.local/board-1214/tests2.log) in style.css, styles/combat_page.css and styles/ui_extras.css. No board finding remains. No save changes. The ignored proof folder holds captures, builds and logs.
+
+The [wider flow walk](../.local/board-1214/flow.log) returned zero findings across 14 routes and four additional states on the pass before the final spacing-token adjustment. The focused browser checks above ran on the final build.

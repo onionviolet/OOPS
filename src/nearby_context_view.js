@@ -95,6 +95,15 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
         descriptionLead:placeAccount(description).lead,descriptionRest:placeAccount(description).rest,missing:!!requested && !subject};
 }
 
+// The overview keeps trip cost and danger. Inspection retains the arrival
+// estimate and the full account, including non-travel crossings.
+export function boardHint(subject) {
+    if(subject.kind==='exit') return subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · ');
+    if(subject.kind==='person') return subject.role==='Village neighbor'?'':subject.role;
+    if(subject.kind==='service' && !subject.actions.length) return subject.role;
+    return subject.actions.find(a=>a.disabled && a.reason)?.reason || '';
+}
+
 export function createNearbyContextView({choose,act,document:doc=globalThis.document} = {}) {
     const el=(tag,text='')=>{const n=doc.createElement(tag);n.textContent=text;return n;};
     const text=(n,value)=>{value=String(value||'');if(n.textContent!==value)n.textContent=value;};
@@ -121,9 +130,17 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     const showAll=kitChip({label:'',run:()=>{expanded=!expanded;update(lastArgs);}});showAll.dataset.hereLink='all';
     hereLine.append(el('span','Here:'),hereLinks.people,hereLinks.services,hereLinks.exits,showAll);
     const layoutSwitch=el('button','Village board');layoutSwitch.type='button';
-    let boardMode=true;
+    let boardMode=true,activeGroup='people';
+    const shortcuts=el('div');shortcuts.className='nearby-groups';shortcuts.setAttribute('role','group');
+    shortcuts.setAttribute('aria-label','Village board sections');
+    const tabs=new Map();
+    for(const [kind,label] of [['people','People'],['services','Things'],['exits','Exits']]) {
+        const tab=el('button',label);tab.type='button';tab.dataset.boardGroup=kind;
+        tab.onclick=()=>{activeGroup=kind;update(lastArgs);};
+        tabs.set(kind,{tab,label});shortcuts.append(tab);
+    }
     layoutSwitch.onclick=()=>{boardMode=!boardMode;update(lastArgs);};
-    node.append(summary,placeLead,place,hereLine,layoutSwitch,split,empty);
+    node.append(summary,placeLead,place,hereLine,layoutSwitch,shortcuts,split,empty);
     const groups=new Map(),buttons=new Map(),rowOf=new Map(),verbButtons=new Map(),actionButtons=new Map();let model=null,lastPlace=null,returnId=null,missingNotice=false;
     const select=id=>{missingNotice=false;returnId=id || model?.selectedId || returnId;choose?.(id);};
     const move=direction=>{if(!model?.subjects.length)return;const index=model.subjects.findIndex(s=>s.id===model.selectedId);const target=model.subjects[(index+direction+model.subjects.length)%model.subjects.length];select(target.id);};
@@ -132,7 +149,14 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     back.onclick=returnToList;
     // Keyboard navigation is local and ignores inputs, commands and modified keys.
     list.addEventListener('keydown',event=>{if(event.altKey||event.ctrlKey||event.metaKey||!event.target.dataset.inspectNearby)return;
-        const delta={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[event.key];if(!delta)return;event.preventDefault();move(delta);buttons.get(returnId)?.focus();});
+        const delta={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[event.key];if(!delta)return;
+        event.preventDefault();
+        if(!model.selectedId) {
+            const visible=[...list.querySelectorAll('[data-inspect-nearby]')].filter(b=>b.getClientRects().length);
+            const index=visible.indexOf(event.target);
+            if(index>=0) select(visible[(index+delta+visible.length)%visible.length].dataset.inspectNearby);
+        } else move(delta);
+        buttons.get(returnId)?.focus();});
     // PS192: in the Here box each row carries its own verbs (Talk, Go, Open), so the box is the one list of who and what is here.
     const syncVerbs=(box,subject,here)=>{
         const wanted=here?subject.actions:[],keys=new Set(wanted.map(a=>`${subject.id}\0${a.id}`));
@@ -143,6 +167,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 b.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id)?.actions.find(x=>x.id===a.id);if(now&&!now.disabled){if(now.run)now.run();else act?.(now.id);}};}
             if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null);
             text(b,shortVerb(subject,a));b.disabled=!!a.disabled;b.title=a.reason||a.label;
+            b.setAttribute('aria-label',a.label||subject.name);
         }
     };
     const update=({frame,selected=null,description='',here=false}={})=>{
@@ -151,7 +176,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         node.dataset.villageBoard=String(!layoutSwitch.hidden&&boardMode);
         layoutSwitch.setAttribute('aria-pressed',node.dataset.villageBoard);
         const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts()]},selected,description);
-        if(lastPlace!==model.place){place.open=false;returnId=null;missingNotice=false;lastPlace=model.place;list.scrollTop=0;detail.scrollTop=0;}
+        if(lastPlace!==model.place){place.open=false;returnId=null;missingNotice=false;lastPlace=model.place;activeGroup='people';list.scrollTop=0;detail.scrollTop=0;}
         if(model.missing)missingNotice=true;
         // PX46, UR147: the first sentence shows once; the disclosure holds only what follows it. No count line when there is nothing to count.
         text(summary,model.summary);summary.hidden=true;
@@ -165,9 +190,19 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         // The frame re-measures when what this view holds changes shape (the centre split sizes the region to it).
         if(node.dataset.place!==model.place||node.dataset.placeSummary!==model.summary){node.dataset.place=model.place;node.dataset.placeSummary=model.summary;if(typeof CustomEvent==='function')doc.dispatchEvent?.(new CustomEvent('shell-content-change',{detail:{part:'around-you'}}));}
         node.dataset.selected=String(!!model.subject);node.dataset.selectionMissing=String(model.missing);
+        const available=[...tabs.keys()].filter(kind=>model[kind].length);
+        activeGroup=available.find(kind=>model[kind].includes(model.subject)) ||
+            (available.includes(activeGroup)?activeGroup:available[0]||'people');
+        shortcuts.hidden=available.length<2;
+        node.dataset.singleGroup=String(available.length===1);
         for(const [kind,label,subjects] of [['people',here?'People here':'People here',model.people],['services',here?'Things here':'Services & stations',model.services],['exits','Ways out',model.exits]]){
             let group=groups.get(kind);if(!group){group=el('section');group.dataset.nearbyGroup=kind;const heading=el('h3'),body=el('div');group.append(heading,body);groups.set(kind,group);list.append(group);}
             group.hidden=!subjects.length;text(group.firstChild,`${label} · ${subjects.length}`);
+            const {tab,label:shortLabel}=tabs.get(kind);
+            tab.hidden=!subjects.length;
+            tab.setAttribute('aria-pressed',String(kind===activeGroup));
+            text(tab,`${shortLabel} · ${subjects.length}`);
+            group.dataset.current=String(kind===activeGroup);
             const body=group.lastChild;
             for(const [index,subject] of subjects.entries()){
                 let button=buttons.get(subject.id);if(!button){button=el('button');button.type='button';button.append(el('strong'),el('small'));button.dataset.inspectNearby=subject.id;button.onclick=()=>select(subject.id);buttons.set(subject.id,button);
@@ -175,7 +210,9 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
                 syncVerbs(row.lastChild,subject,here);
-                text(button.firstChild,subject.name);text(button.lastChild,subject.role);button.lastChild.hidden=!subject.role;
+                const compact=node.dataset.villageBoard==='true'&&!model.subject;
+                const hint=compact?boardHint(subject):subject.role;
+                text(button.firstChild,subject.name);text(button.lastChild,hint);button.lastChild.hidden=!hint;
                 button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
             }
         }
@@ -199,7 +236,11 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         }
         // A disappearing subject must not strand keyboard focus in a removed detail.
         // UIC127: with a row picked the list is one narrow column, so keep the picked row in sight.
-        if(subject&&previousModel?.selectedId!==subject.id)buttons.get(subject.id)?.scrollIntoView?.({block:'nearest'});
+        if(subject&&previousModel?.selectedId!==subject.id) {
+            const picked=buttons.get(subject.id);
+            if(list.contains(doc.activeElement) && !picked?.getClientRects?.().length) back.focus();
+            else picked?.scrollIntoView?.({block:'nearest'});
+        }
         if(removedFocus || (!subject && previousModel?.subject && detail.contains(doc.activeElement))) (buttons.get(returnId)||buttons.values().next().value||node).focus();
         return model;
     };

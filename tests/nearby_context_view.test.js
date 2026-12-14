@@ -85,3 +85,16 @@ test('UIC127, PRS1: a person outside the Village goes by what the action list ca
     assert.equal(heardName('Talk with Old Hesk.'), 'Old Hesk');
     assert.equal(heardName('Enter the shop'), '');
 });
+
+test('Village overview keeps route cost, warnings and crossings while inspection keeps the arrival estimate',async()=>{
+    const {boardHint}=await import('../src/nearby_context_view.js');
+    const model=projectNearbyContext({...frame(),exits:[
+        {id:'field',name:'Field',role:'18 min away · arrive 08:18 · Not safe'},
+        {id:'crossing',name:'Door',role:'Another world · a new life there'}
+    ]},'field');
+    assert.equal(boardHint(model.exits[0]),'18 min away · Not safe');
+    assert.equal(boardHint(model.exits[1]),'Another world · a new life there');
+    assert.match(model.subject.role,/arrive 08:18/);
+    assert.equal(boardHint(model.services[1]),'Busy');
+    assert.equal(model.services[1].role,'Mix ingredients.');
+});

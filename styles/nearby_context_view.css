@@ -66,22 +66,55 @@
 .nearby-context-view[data-here="true"] > p:last-child {display:none;}
 #current_focus > .nearby-context-view[data-here="true"] {height:auto;}
 
-/* Village board: grouped landmarks use the same known subjects and action buttons as Here. */
-.nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list {
- display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr)); gap:var(--ui-space-3); align-items:start;
+/* Here shares its vertical space with Journal. Keep the overview compact
+   and let the existing inspection view own the long descriptions. */
+.nearby-groups {display:none;}
+.nearby-context-view[data-village-board=true][data-selected=false] {
+    .nearby-context-list {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-2) var(--ui-space-4);align-content:start;align-items:start;}
+    .nearby-context-list > section {min-width:0;grid-area:auto;}
+    .nearby-context-list > section > h3 {margin:0;padding:var(--ui-space-1) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
+    .nearby-context-list > section > div {gap:0;}
+    .nearby-row {border-bottom:1px solid var(--p23-line);}
+    .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-target-min);}
+    .nearby-row-verbs button {min-height:var(--ui-target-min);padding:0 var(--ui-space-2);}
 }
-.nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list > section {
- grid-column:auto;grid-row:auto;background:var(--p23-blue);border:1px solid var(--ui-hairline);padding:var(--ui-space-3);
-}
-.nearby-context-view[data-village-board=true] .nearby-context-list > section > h3 {
- color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);padding-bottom:var(--ui-space-2);margin-top:0;
-}
-.nearby-context-view[data-village-board=true][data-selected=false] .nearby-row {border-bottom:1px dotted var(--ui-hairline);}
 @container (min-width:28em) {
- .nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list {
-    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;
- }
- .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=people] {grid-area:1/1;}
- .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=services] {grid-area:1/2/span 2;}
- .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] {grid-area:2/1;}
+    .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] .nearby-context-list {
+        grid-template-columns:minmax(0,45fr) minmax(0,55fr);
+    }
+    .nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list > section[data-nearby-group=exits] {
+        grid-column:1/-1;
+    }
+    .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] > div {
+        grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--ui-space-4);
+    }
+}
+@container (width < 28em) {
+    .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] {
+        .nearby-groups {display:flex;gap:var(--ui-space-1);margin-block:var(--ui-space-1);}
+        .nearby-groups button {flex:1;min-width:0;padding:var(--ui-space-1);min-height:var(--ui-target-min);color:var(--p23-text);background:var(--p23-context);border:1px solid var(--p23-line);}
+        .nearby-groups button[aria-pressed=true] {color:var(--p23-quantity);border-bottom:2px solid currentColor;}
+        .nearby-context-list > section[data-current=false],.nearby-context-list > section > h3 {display:none;}
+    }
+}
+/* Match the board's natural height when it fits. On crowded days the existing
+   module body scrolls and the lower half remains available to Journal/Skills. */
+@media (min-width:1001px) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-village-board=true][data-selected=false]) {
+        flex-shrink:0!important;
+        max-height:50%;
+    }
+}
+@container (min-width:28em) {
+    .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] .nearby-row:last-child:nth-child(odd) {
+        grid-column:1/-1;
+    }
+}
+/* Keep the inspector's back button next to the selected subject even when
+   a long directory would otherwise push it beyond the Journal boundary. */
+@container (min-width:30em) {
+    .nearby-context-view[data-village-board=true][data-selected=true] .nearby-context-split {
+        max-height:34dvh;
+        grid-template-rows:minmax(0,1fr);
+    }
 }
