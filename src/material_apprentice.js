@@ -1,6 +1,7 @@
 // W1: original local repair work. Facts, sources and stock use their existing
 // owners; this planner has no save slice or inventory of its own.
-import {quoteBinding} from './hide_binding.js';
+import {quoteBinding,testedKey} from './hide_binding.js';
+import {registerMemoryTopic} from './person_memory_effects.js';
 import {gradeLot,fitLine} from './lot_material.js';
 import {nativeMaterialFor} from './native_material_catalogue.js';
 import {check} from './basics.js';
@@ -22,6 +23,18 @@ const kitGrade = lot => gradeLot(lot,'kit',FRAME);
 const liningGrade = (lot,kitQ) => {const g=gradeLot(lot,'lining');return g&&g.quality!=null?{...g,quality:Math.round((0.75*g.quality+0.25*(kitQ??60))/5)*5}:g;};
 const isPelt = id => !!nativeMaterialFor(id)?.tags.includes('pelt');
 
+// A3 relationship proposal (2026-12-14, provisional): the craftsman notices the first
+// sound kit you make from each kind of hide at his bench while he is there. Once per
+// kind, so it cannot be farmed; his manner (reactionLine) carries it for weeks.
+export const WITNESS_TEXT='Watched you make a sound kit from a hide he had not seen you work.';
+registerMemoryTopic({causePrefix:'mender:',topic:'bench_kit',phrase:'he watched you make a sound kit at his bench'});
+function witnessed(q,key,facts,here) {
+ const kind=testedKey(key)?.replace('mender.tested.','mender.shown.');
+ if(!q?.eligible || q.outcome!=='full' || !here || !kind || facts[kind]) return q;
+ return {...q,effects:[...q.effects,{type:'fact',actor:'player',scope:'actor',key:kind,value:true},
+  {type:'relationship',actor:'oldCraftsman',target:'player',axis:'respect',amount:1,text:WITNESS_TEXT}],
+  summary:q.summary+' The old craftsman looks the kit over and nods.'};
+}
 export function repairerLots(inventory) {
  return Object.entries(inventory).flatMap(([key, row]) => {
   const item=parsed(key);
@@ -59,7 +72,7 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    minutes=5;fact(action==='lesson'?'methodsKnown':'repairShift');summary=action==='lesson'?'You compare smoke-set fur with oil-softened hide. The recorded preparation methods explain their later uses.':'You help fit and inspect the craftsman’s repair pieces. This completed local shift prepares your own fitting demonstration.';
   }else{
    check(known,'Study the craftsman’s preparation lesson first.');
-   if(action==='bind') return quoteBinding({action:requestAction,key:lotKey,inventory,world,materialClock,facts:a.facts});
+   if(action==='bind') return witnessed(quoteBinding({action:requestAction,key:lotKey,inventory,world,materialClock,facts:a.facts}),lotKey,a.facts,craftsmanHere);
    const lot=lotKey ?? Object.keys(inventory).find(k=>{
     if(!isPelt(parsed(k).id)) return false;
     const kind=treatmentOf(k);
@@ -94,6 +107,7 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    }else throw Error('Choose a known repairer operation.');
   }
   effects.push({type:'knowledge',actor:'player',key:'mender.'+action,stage:'understood',value:summary});
-  return {eligible:true,action:requestAction,spend,receive,effects,minutes,summary,sequence:state.sequence};
+  const made={eligible:true,action:requestAction,spend,receive,effects,minutes,summary,sequence:state.sequence};
+  return action==='tool'?witnessed({...made,outcome:kitGrade(spend[0].key).outcome},spend[0].key,a.facts,craftsmanHere):made;
  }catch(e){return {eligible:false,action,reason:e.message};}
 }

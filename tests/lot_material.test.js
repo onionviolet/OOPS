@@ -73,3 +73,16 @@ test('a batch spares surplus grades without lowering the best available result',
     assert.equal(quote({[legacy]: 2, [rat(90)]: 1}).batch.quality, 60);
     assert.equal(quote({[legacy]: 3}).batch.quality, null);
 });
+
+test('the craftsman notices the first sound kit from each kind of hide, only when he is at the bench', () => {
+    const lot = rat(120), facts = {'mender.tested.Rat_pelt.raw.whole': true};
+    const at = (here, extra = {}) => quoteMender({action: 'bind:fold', lotKey: lot, inventory: {[log]: 1, [lot]: 1}, world: 'base.frontier', location: 'Village',
+        materialClock: 50, craftsmanHere: here, state: {actors: {player: {facts: {'mender.methodsKnown': true, ...facts, ...extra}}}}});
+    const seen = at(true), rel = seen.effects.find(e => e.type === 'relationship');
+    assert.equal(seen.outcome, 'full');
+    assert.deepEqual([rel.actor, rel.target, rel.axis, rel.amount], ['oldCraftsman', 'player', 'respect', 1]);
+    assert.match(seen.summary, /looks the kit over/);
+    assert.equal(at(false).effects.some(e => e.type === 'relationship'), false, 'absent craftsman sees nothing');
+    assert.equal(at(true, {'mender.shown.Rat_pelt.raw.whole': true}).effects.some(e => e.type === 'relationship'), false, 'once per kind');
+    assert.equal(bind(rat(60), 'fold').effects.some(e => e.type === 'relationship'), false, 'a weak kit earns no nod');
+});
