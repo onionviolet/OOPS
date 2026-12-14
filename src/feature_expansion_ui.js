@@ -5,6 +5,9 @@ import {createActionLegibilityList} from './action_legibility_ui.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {renderMethodEditor} from './method_editor.js';
 import {bindMethod} from './method_program.js';
+import {registerWayOut} from './nearby_context_view.js';
+import {createHarborDesk,harborWays} from './ui/tidemark.js';
+import {registerWorkTarget} from './ui/status_line.js';
 const node = (tag, text = '', className = '') => {
     const n = document.createElement(tag); n.textContent = text; n.className = className; return n;
 };
@@ -13,7 +16,7 @@ const reasonsOf = values => (values || []).map(textOf).filter(Boolean).join(' ')
 
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 
-export function createFeatureExpansionPanel({read, command, present}) {
+export function createFeatureExpansionPanel({read, command, present, openNotebook}) {
     const element = node('details', '', 'expedition_panel'); element.id = 'feature_expansion_panel';
     const summary = node('summary', 'Tools, practice & local lives'); summary.tabIndex = 0;
     const status = node('p', '', 'expedition_notice'); status.setAttribute('role', 'status');
@@ -25,7 +28,11 @@ export function createFeatureExpansionPanel({read, command, present}) {
     const focus = () => {element.open = true; summary.focus();};
     const safeRemove = n => {if(n.contains(document.activeElement)) focus(); n.remove();};
     const run = action => {
-        try {command(typeof action === 'function' ? action() : action); notice = 'Progress saved.';}
+        try {
+            const request=typeof action === 'function' ? action() : action;
+            command(request);
+            notice=request.type==='tidemark'?'':'Progress saved.';
+        }
         catch(error) {notice = error?.message || String(error);}
         render();
     };
@@ -37,9 +44,9 @@ export function createFeatureExpansionPanel({read, command, present}) {
         button.addEventListener('click', () => run(() => ({...entry.action.command, sequence: entry.action.command.sequence ?? read().state.sequence})));
         row.append(button, description, terms, reasons); section.actions.append(row); return entry;
     }
-    function render() {
+    function render(requested=false) {
         // In an unrendered container nothing shows; compute when it is revealed.
-        if(!shownOrDeferred(render, () => rendered(element.parentElement))) return;
+        if(requested!==true&&!shownOrDeferred(render, () => rendered(element.parentElement))) return;
         const snapshot = read(), view = present(snapshot), enabled = snapshot.canWrite && !snapshot.error;
         battle.hidden=snapshot.state.simulation?.sessions.player?.nativeBattle?.schema===6||!isFeatureBattleSchema(snapshot.state.simulation?.sessions.player?.nativeBattle?.schema);
         if(!view.visible && !element.hidden && element.contains(document.activeElement)) focus();
@@ -63,6 +70,27 @@ export function createFeatureExpansionPanel({read, command, present}) {
                         // reload instruction instead of a generic "try again".
                         try {command({...action.command,sequence:action.command.sequence ?? read().state.sequence});} finally {render();}
                     }});
+            }
+            if(section.trip){
+                if(!entry.harbor){
+                    entry.tripTitle=node('span');
+                    entry.tripTitle.dataset.groupOwnStatus='';
+                    entry.heading.append(entry.tripTitle);
+                    entry.harbor=createHarborDesk(entry.heading,id=>{
+                        const current=entry.currentActions.get(id);
+                        if(!current?.eligible)return;
+                        run(current.command);
+                        if(document.activeElement===entry.heading)entry.heading.scrollIntoView({block:'start'});
+                    });
+                    entry.card.dataset.tidemark='';
+                    entry.card.append(entry.harbor.element);
+                    entry.intro.hidden=entry.work.hidden=entry.method.hidden=entry.actions.hidden=entry.records.hidden=true;
+                }
+                const title=section.trip.inside?'Tidemark':section.trip.chart?'Tidemark passage':'The terraced harbor chart';
+                if(entry.tripTitle.textContent!==title)entry.tripTitle.textContent=title;
+                entry.currentActions=new Map(section.actions.map(a=>[a.id,{...a,command:{...a.command,sequence:snapshot.state.sequence}}]));
+                entry.harbor.update(section.trip,section.actions,enabled,section.records);
+                continue;
             }
             entry.heading.textContent = section.label;
             entry.intro.textContent = section.description || ''; entry.intro.hidden = !entry.intro.textContent;
@@ -121,5 +149,22 @@ export function createFeatureExpansionPanel({read, command, present}) {
         for(const [id, entry] of rows) if(!shown.has(id)) {entry.legibility.destroy();safeRemove(entry.card); rows.delete(id);}
     }
     document.getElementById('location_actions_div')?.append(element);
-    render(); return {element, panel:element, render, focus};
+    function visitTidemark(){
+        // On the first greeting the Here tab can still be waiting for its
+        // first visible frame. Build this requested page before selecting it.
+        render(true);
+        const entry=rows.get('destination');
+        if(!entry?.harbor)return false;
+        if(!openNotebook?.())return false;
+        const tab=document.getElementById('notebook_tab_here');
+        if(tab && tab.getAttribute('aria-selected')!=='true')tab.click();
+        element.open=true;
+        entry.card.open=true;
+        entry.heading.focus({preventScroll:true});
+        entry.card.scrollIntoView({block:'start'});
+        return true;
+    }
+    registerWayOut({id:'tidemark',rows:frame=>harborWays(frame,visitTidemark)});
+    registerWorkTarget(()=>read().state.simulation?.jobs?.some(j=>j.actorId==='player'&&j.commandId.startsWith('tidemark.'))?visitTidemark:null);
+    render(); return {element, panel:element, render, focus, visitTidemark};
 }

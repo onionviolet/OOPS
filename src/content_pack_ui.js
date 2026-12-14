@@ -1,9 +1,14 @@
 import {registerWorkspaceModule, workspaceOwns, unregisterWorkspaceModule} from './workspace_layout.js';
 import {packConditions} from './content_packs.js';
-export function createContentPackPanel({definitions,read,command,always=false}) {
+import {kitElement} from './ui/kit.js';
+export function createContentPackPanel({definitions,read,command,always=false,visitTidemark}) {
     if(!definitions.size&&!always)return null;
     const panel=document.createElement('details');panel.id='optional_content_panel';panel.open=true;
     const summary=document.createElement('summary');summary.textContent='Optional worlds';panel.append(summary);
+    const harbor=kitElement('button');
+    harbor.type='button';
+    harbor.onclick=visitTidemark;
+    panel.append(harbor);
     const body=document.createElement('div');panel.append(body);
     const node=(tag,parent)=>{const n=document.createElement(tag);parent.append(n);return n;};
     const message=node('p',panel),packs=new Map();let signature,notice='',noticeError=false,lastWork=null;
@@ -17,8 +22,10 @@ export function createContentPackPanel({definitions,read,command,always=false}) 
             }catch(error){noticeError=true;notice=error.message;}render(true);};return b;};
     function render(force=false) {
         const host=document.getElementById('location_actions_div');if(host&&!workspaceOwns(panel)&&panel.parentElement!==host)host.append(panel);
-        panel.hidden=!definitions.size;
         const view=read(),next=JSON.stringify(view)+definitions.size+[...definitions.values()].map(d=>d.title+d.activities.map(a=>a.label+a.duration+(a.pay||0)).join()).join();if(!force&&signature===next)return;signature=next;
+        harbor.hidden=!view.harbor||!visitTidemark;
+        panel.hidden=!definitions.size&&harbor.hidden;
+        if(!harbor.hidden)harbor.textContent=view.harbor;
         const active=Object.entries(view.state.packs).find(([,r])=>r.active),wanted=new Set();
         for(const [id,d]of definitions){if(active&&active[0]!==id)continue;wanted.add(id);
             let cache=packs.get(id);if(!cache){const card=node('section',body),info=node('section',card),work=node('p',card),actions=node('section',card);

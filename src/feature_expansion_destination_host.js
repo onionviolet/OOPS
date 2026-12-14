@@ -8,6 +8,7 @@ import {previewNativeRealmTraveler} from './native_realm_traveler.js';
 import {enrollSimulation,commitSimulationCommand,previewSimulationCommand,cancelSimulationJob,simulationOccupiesActor,waitingSimulationChoice} from './simulation.js';
 import {activePractice} from './techniques.js';
 import {jsonData} from './simulation_contracts.js';
+import {harborTrip} from './read_models/tidemark.js';
 const frontierEndpoint={worldId:'base.frontier',instanceId:'frontier.main',regionId:'frontier.village',layerId:'surface'};
 const domain=()=>({facts:{},resources:{},completed:{},sources:{},techniques:{}});
 export function createTidemarkConnection(){return createRealmConnection({id:'tidemark.passage',revision:1,from:frontierEndpoint,to:endpoint,kind:'physical',controllerId:'player',bidirectional:true,duration:0,lifetime:null,
@@ -179,4 +180,9 @@ export function tidemarkView(state,context){const d=state.featureDestination,ins
 }
 // UI consumers can supply the actual registry; the read-only compact view above
 // intentionally has no command resolver or mutation path of its own.
-export function tidemarkPresentation(state,registry,context){const view=tidemarkView(state,context);view.actions=tidemarkActions.map(a=>({...a,...previewTidemarkAction(state,registry,a.id,context)}));return view;}
+export function tidemarkPresentation(state,registry,context){
+ const view=tidemarkView(state,context);
+ view.actions=tidemarkActions.map(a=>({...a,...previewTidemarkAction(state,registry,a.id,context)}));
+ if(view.visible)view.trip=harborTrip(state,tidemarkContext(state,context),view);
+ return view;
+}

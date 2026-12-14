@@ -10128,7 +10128,10 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     });
     optionalPackPanel=createContentPackPanel({definitions:optionalPacks,always:true,
         read:()=>({state:optionalPackState,pauseReason:feedbackClockPauseReason(),canEnter:ownsSave&&current_location?.id==='Village'&&!nativeOccupationReason()&&!current_activity&&!current_game_action&&!current_combat&&!current_dialogue&&!is_sleeping&&!is_reading&&!is_in_trade(),canAct:ownsSave&&!foundationSaveBlocked&&!lifeStorageFailure,
-            reference:villageCareer.rank>=1&&!villageCareer.loan&&!villageCareer.debt}),command:commandOptionalPack});
+            harbor:activeTidemarkVisit(expansionState)?'Tidemark · Review the way home':
+                current_location?.id==='Village'&&metVillageElder()?(expansionState.simulation?.knowledge.player?.['tidemark.chart']?'Visit Tidemark':'Read the harbor chart')+' · Same life':'',
+            reference:villageCareer.rank>=1&&!villageCareer.loan&&!villageCareer.debt}),command:commandOptionalPack,
+        visitTidemark:()=>featureExpansionPanel?.visitTidemark()});
     renderWorldIdentity();
     validateNativeGameplayReferences([...expeditionRegistry.actions.values()].flatMap(action =>
         [action.costs, action.effects || [], ...action.outcomes.map(outcome => outcome.effects || [])])
@@ -10178,7 +10181,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const refreshKnown=()=>{knownMethods.render();renderKnownMinutes();};
     setInterval(()=>{if(!deferWhileHidden(refreshKnown,refreshKnown))refreshKnown();},1000);
 
-    featureExpansionPanel=createFeatureExpansionPanel({read:()=>({...readProgression(),context:featureWaveContext(),battleView:featureBattleHost.view(),battleRunning:featureBattleHost.isRunning(),notice:featureBattleHost.pauseReason(),canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actFeatureExpansion,present:snapshot=>refinementPresentation(snapshot,expeditionRegistry,{base:featureWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext,craftControls:(state,context)=>readCyoriaCraftControls(state,expeditionRegistry,context,craftingOwner,key=>getItemFromKey(key).getName())})});
+    featureExpansionPanel=createFeatureExpansionPanel({openNotebook:()=>{adventureNotebook?.render();return expandWorkspaceModule('notebook');},read:()=>({...readProgression(),context:featureWaveContext(),battleView:featureBattleHost.view(),battleRunning:featureBattleHost.isRunning(),notice:featureBattleHost.pauseReason(),canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actFeatureExpansion,present:snapshot=>refinementPresentation(snapshot,expeditionRegistry,{base:featureWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext,craftControls:(state,context)=>readCyoriaCraftControls(state,expeditionRegistry,context,craftingOwner,key=>getItemFromKey(key).getName())})});
     if(foundationProbeEnabled)foundationInteractionPanel=createFoundationInteractionPanel({registry:expeditionRegistry,enabled:true,read:()=>({state:expansionState,context:expeditionContext(),enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!nativeOccupationReason(),error:expansionError}),command:actFoundationInteraction});
     managementPanel=createManagementPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),peek:()=>({state:expansionState,inDialogue:!!current_dialogue,inCombat:!!current_combat}),command:actManagement});
     managementPanel.render();

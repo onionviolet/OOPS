@@ -117,8 +117,12 @@ export function createAdventureNotebook({registry, read}) {
             selected=active.view; const panel=document.getElementById(active.panel); if(panel) panel.open=true;
             // A newly waiting response must remain reachable after moving away
             // from the location menu. User tab choices then survive later ticks.
-            control?.click();
-            openWorkspaceModule('notebook');
+            // A center workspace already shows this work. Selecting the
+            // borrowed tab as well would leave an empty Journal behind it.
+            if(!root.closest?.('.expanded-panel-view')){
+                control?.click();
+                openWorkspaceModule('notebook');
+            }
         }
         lastLocation=location; lastAttention=active?.id || null;
         for(const [id,button] of buttons) {

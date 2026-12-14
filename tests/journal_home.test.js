@@ -2,8 +2,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {splitLives, planLives, HOME_WORLD} from '../src/ui/journal_lives.js';
-import {PAGES} from '../src/journal_home.js';
+import {PAGES, journalWorld} from '../src/journal_home.js';
 import {registerBoxTab, moduleHasShownTab} from '../src/ui/box_tabs.js';
+
+test('a trip with the Village body keeps its quest open while a different life keeps its own page',()=>{
+    const worldId='feature.tidemark';
+    const state={actors:{player:{worldId}},featureDestination:{instance:{worldId},bodyPolicy:'same_native_body',activeVisitId:'visit.1'}};
+    const lists=[{cards:3}];
+    assert.equal(journalWorld(state),HOME_WORLD);
+    assert.equal(planLives(lists,journalWorld(state)).fold,false);
+    assert.equal(journalWorld({...state,featureDestination:null}),worldId);
+    assert.equal(journalWorld({...state,featureDestination:{...state.featureDestination,activeVisitId:null}}),worldId);
+    state.actors.player.worldId='book.lotm.tingen';
+    assert.equal(journalWorld(state),'book.lotm.tingen');
+    assert.equal(planLives(lists,journalWorld(state)).fold,true);
+});
 
 test('a list with no world is the home life\'s; the current life keeps its lists and every other life folds', () => {
     const lists = [{id: 'native'}, {id: 'sibling'}, {id: 'tingen', world: 'book.lotm.tingen'}];

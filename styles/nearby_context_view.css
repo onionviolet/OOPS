@@ -159,7 +159,7 @@
    when the player has one open in the same column. */
 @media (min-width:1001px) {
     /* A short trip should leave Go back to Village on screen as well. */
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] [data-nearby-verb="go:Village"],.nearby-context-view[data-village-board=true]) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] :is([data-nearby-verb="go:Village"],[data-nearby-verb="way:tidemark-home"]),.nearby-context-view[data-village-board=true]) {
         flex-shrink:0!important;
         /* The shell clears module limits. Leave Journal and Skills room even
            when a larger roster needs the module's own scroll area. */
@@ -169,6 +169,11 @@
         /* At 1280px and large type the Journal tabs can take four lines
            before the title and two steps. Leave Growth reachable below. */
         min-height:min(35dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
+    }
+    /* A round trip leaves the same quest open. The harbor has its own
+       two-row Here controls, and the task needs space below the quest title. */
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has([data-nearby-verb="way:tidemark-home"]) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
+        min-height:min(39dvh,calc(14 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
     }
 }
 /* On a short display a separate row for Back used to scroll the name and
@@ -195,4 +200,21 @@
         .nearby-context-actions {grid-column:2;grid-row:2;margin:0;}
         [data-nearby-back] {grid-column:3;grid-row:2;margin:0;}
     }
+}
+
+/* Tidemark has one notebook and one way back. Both belong in the short
+   Here pane above the Journal, including on a laptop. */
+.nearby-context-view[data-here="true"][data-selected="false"] .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--kit-gap-1);
+}
+.nearby-context-view[data-here="true"][data-selected="false"] .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) > section {
+    grid-area:auto;
+    min-width:0;
+}
+.nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) .nearby-row > button small {display:none;}
+@container (max-width:17em) {
+    .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) .nearby-row {flex-direction:column;align-items:stretch;}
+    .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) .nearby-row-verbs > button {width:100%;}
 }

@@ -245,3 +245,22 @@
 .pupil-group [data-repair-repeat] { flex-basis: 100%; }
 .pupil-group [data-repair-history] ol { padding-left: var(--kit-gap-5); }
 .pupil-group [data-repair-history] p { color: var(--ui-muted); }
+
+/* One Tidemark trip in Notebook. Keep the route and loan beside the tide. */
+.harbor-desk { margin: var(--kit-gap-2) 0; }
+.harbor-desk p { margin: var(--kit-gap-1) 0; }
+.harbor-desk .harbor-result, .harbor-desk summary { color: var(--ui-accent); }
+.harbor-desk .harbor-cargo { color: var(--ui-muted); }
+.harbor-row, .harbor-routes { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--kit-gap-1) var(--kit-gap-2); }
+.harbor-row { padding: var(--kit-gap-1) 0; border-block-end: var(--kit-border) solid var(--ui-hairline); }
+.harbor-row button { max-width: 100%; white-space: normal; }
+.harbor-row small { font-size: var(--ui-type-small); color: var(--ui-muted); }
+.harbor-row .harbor-blocker { flex-basis: 100%; color: var(--ui-state-near); }
+.harbor-routes { align-items: start; }
+.harbor-routes .harbor-row { align-items: center; border: 0; flex: 1 1 7em; gap: var(--kit-gap-1); }
+.harbor-routes:has(> :nth-child(3)) .harbor-row { flex-basis: 5em; }
+.harbor-routes:has(> :nth-child(3)) .harbor-row:first-child { flex-basis: 6em; }
+.harbor-routes .harbor-row small { flex-basis: 100%; }
+.harbor-desk > details { padding-block: var(--kit-gap-1); }
+#feature_expansion_panel[open]:has([data-tidemark][open]) > summary [data-group-status],
+#feature_expansion_panel [data-tidemark][open] summary [data-group-status] { display: none; }

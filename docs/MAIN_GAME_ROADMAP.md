@@ -184,7 +184,23 @@ Using a personal pane takes four minutes. After two, reload, export and import. 
 
 ### P4 · What follows a traveler home?
 
-December 14 · Codex working check. Start with a Village life that can reach [Tidemark](../src/feature_expansion_destination.js). Its passage already takes the same body and physical inventory, and the [retained method](../src/native_realm_traveler.js) names the learned counterweight setting. Compare a first visit, a loan, an owned kit and a return. Check whether the traveler can distinguish the two sluices, see which steps depend on this harbor and use the knowledge to do something useful under local conditions. Compare a fresh life separately using the [continuation owner](../src/continuation_ui.js). Check identity, location, exact stock, the earlier paused state and what can be recovered.
+#### P4.1 · One life, two sluices
+
+December 14 · Codex local trial. [Compare the passages](../.local/method-travel-1214/your-passage.html) with **C**. [Ways out](../src/ui/tidemark.js) and Worlds both review the [existing passage](../src/feature_expansion_destination_host.js). There is one Read action. Reading is free. Opening costs one wooden coin once. Visit takes the same body and belongings. The choice to pause this life and start another remains in [Connection](../src/continuation_state.js).
+
+| What the player can check | Observed in Chrome |
+| --- | --- |
+| Find the way back | [Before](../.local/method-travel-1214/kit4/s10.png), the return of Nessa’s loan was at y=1333. [Here after inspection](../.local/method-travel-1214/boat7-play/inspected.png) keeps Review by Village, the open quest and the loan together. A fresh visit exposed a [folded chart](../.local/method-travel-1214/boat6-debug/first.png) while the first render waited. The requested page now loads before selecting the tab. |
+| Which kit is mine? | [Two in the bag](../.local/method-travel-1214/boat7-v-calibrate/ownership.png) includes Nessa’s one for inspection. The game protects the stack until you give it back. [One left](../.local/method-travel-1214/boat7-v-calibrate/owned.png) can pay for calibration. The traveler’s leatherworking kit has a different use. |
+| Try, stop, try again | The [paid branch](../.local/method-travel-1214/boat7-v-calibrate/receipt.json) used two minutes to inspect and three minutes plus two coins for the lesson. A kit cost five. Reload and file transfer retained one minute of calibration. Cancel gave back the kit. The lesson recorded both starts. Finishing the two-minute retry secured the sluice. Venn paid one kit from stock. Back home with 94 coins, two logs and the learned method. |
+| Do without the lesson | The [timber branch](../.local/method-travel-1214/boat7-v-timber/receipt.json) spent two logs and six minutes. Both repairs cost two stamina. Home with 101 coins, one earned kit and three logs taken from the shore. At high tide the [unrepaired path flooded](../.local/method-travel-1214/boat7-v-loan/flooded.png). Both repairs kept it open. Eight minutes away left the local tide at minute nine. Neither wages nor salvage refreshed. |
+| Visit or start over | [Journal](../src/journal_home.js) keeps the Village quest in this life. [Begin a fresh life and resume](../.local/method-travel-1214/boat7-v-life/receipt.json) gave a separate body without the chart, lesson or kit. The first life paused with its exact stock. Resuming restored its identity, the harbor and the named leatherworking method. |
+
+**Evidence.** Candidate `9ba0e861c40a` from [earned day two](../.local/village-use-1214/base-stock.json). [72 focused tests](../.local/method-travel-1214/boat7-fast.log), [browser routes](../tests/tidemark_browser.mjs) and [unpaused PLAY](../tests/tidemark_play_browser.mjs) on isolated origins. Twelve runs, 159 frames and 425 checks of visible controls or quest text, including [1280 × 800 at 21px](../.local/method-travel-1214/boat7-fit-1280x800x21/receipt.json), 1366 × 768 and 1920 × 1080 at 17px and 21px. [Viewer checks](../.local/method-travel-1214/viewer1.log) and [15 flow routes](../.local/method-travel-1214/boat7-flow.log) passed. No save format change. The browser checks used known targets, explicit clicks and keyboard actions. Human discovery and taste remain open.
+
+#### P4.2 · Use what fits
+
+December 14 · Codex proposal. [Nessa’s lesson](../src/feature_expansion_destination.js) works on linked floats. [Eda’s swollen wooden joint](../src/feature_expansion_objects.js) has no floats. Test whether observing the line, learning its use and inspecting the local leak can inform a brace using local wood and the earned kit. Compare the ordinary sap route, use the drying shelf, interrupt work, return and inspect the remaining stock. Keep the existing seal separate. No new universal transfer rule.
 
 ## December 13 plan and subsequent receipts
 

@@ -39,9 +39,9 @@ export function registerWayOut(source) {
     wayOutSources.set(source.id, source);
     return () => { if (wayOutSources.get(source.id) === source) wayOutSources.delete(source.id); };
 }
-export function extraWayOuts() {
+export function extraWayOuts(frame) {
     const out = [];
-    for (const s of wayOutSources.values()) { let found = []; try { found = s.rows() || []; } catch { found = []; } for (const r of found) if (r?.id && r.name) out.push(r); }
+    for (const s of wayOutSources.values()) { let found = []; try { found = s.rows(frame) || []; } catch { found = []; } for (const r of found) if (r?.id && r.name) out.push(r); }
     return out;
 }
 
@@ -252,7 +252,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
         node.dataset.villageBoard=String(!layoutSwitch.hidden&&boardMode);
         layoutSwitch.setAttribute('aria-pressed',node.dataset.villageBoard);
-        const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts()]},selected,description);
+        const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts(frame)]},selected,description);
         const board=node.dataset.villageBoard==='true';
         // An active conversation owns the selection. Show the directory and the
         // speaker without offering inspector navigation that cannot change it.

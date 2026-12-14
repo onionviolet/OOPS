@@ -30,10 +30,16 @@ function holdsSomething() {
     try { return Object.keys(observerView(state).knowledge()).length > 0; } catch { return false; }
 }
 const reveal = id => () => document.querySelector(`[data-box-tab="${id}"]`)?.click();
-const world = () => readPort('expansion')?.actors?.player?.worldId;
+// A passage carries the current Village life. Only an active visit to that
+// same-body destination borrows its home Journal. A book life keeps its own.
+export function journalWorld(state) {
+    const world = state?.actors?.player?.worldId, trip = state?.featureDestination;
+    return trip?.activeVisitId && trip.bodyPolicy === 'same_native_body' && trip.instance?.worldId === world
+        ? VILLAGE : world;
+}
 // Hosting retries on each render pass until the workspace owns its modules; the quest groups also follow the quest list itself,
 // through one observer on its box (a quest added, finished or hidden), so no timer runs. placeLives is idempotent, so its own moves end the loop.
-function place() { placeLives(document.getElementById('quests_box_div'), world()); }
+function place() { placeLives(document.getElementById('quests_box_div'), journalWorld(readPort('expansion'))); }
 function refresh() {
     if (!hosts) return;
     for (const h of hosts) if (!h.release && !h.node.firstElementChild) h.release = hostWorkspaceModule(h.module, h.node, reveal(h.id));

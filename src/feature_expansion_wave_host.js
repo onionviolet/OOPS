@@ -67,8 +67,7 @@ export function featureWavePresentation(snapshot,registry) {
     const destination=tidemarkPresentation(state,registry,context);
     if(destination.visible||context.facts['village.elderMet']&&context.facts.location==='Village') {
         const actions=destination.actions.filter(a=>a.visible).map(a=>({...a,command:{type:'tidemark',id:a.id},terms:a.costText||''}));
-        if(!state.simulation?.knowledge.player?.['tidemark.chart']&&context.facts.location==='Village')actions.unshift(button('tidemark-chart','Read the terraced harbor chart',{type:'tidemark',id:'tidemark.chart'},!context.busy));
-        sections.push({id:'destination',label:destination.label,description:destination.description,work:destination.agreement||'',actions,
+        sections.push({id:'destination',label:destination.label,trip:destination.trip,description:destination.description,work:destination.agreement||'',actions,
             records:destination.records.map(r=>({id:r.key,text:r.text}))});
     }
     const powers=featurePowerPresentation(state,registry,context,snapshot.battleView,{battleRunning:snapshot.battleRunning});
