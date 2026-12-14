@@ -1,25 +1,79 @@
-// The local's day is a view of their own meetings and current walking offers.
+// Each day is a view of this person's own meetings and current walking offers.
 // It never adds an address, starts a job or promises anyone will be there.
 import {LOTM_IDS} from './book_world_lotm_ids.js';
 import {TENT,TENT_COMMANDS,tentIncidentFacts} from './lotm_tent_incident.js';
+import {DIRECT_GROCERIES,TENT_DECLINE,tentReadingObserved,tentReadingRefused} from './lotm_tent_refusal.js';
+import {BE_PROFILE_ID} from './seat_profiles.js';
 import {CIRCUS_NOTICE,circusNoticeFacts} from './lotm_circus_notice.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {MINUTES_PER_DAY} from './npc_schedule.js';
 
+const groceries='book.lotm.excursion.market';
+
+function tentDay(state,data,at){
+    const f=tentIncidentFacts(state,data);
+    const walking=state.simulation.jobs?.some(j=>j.actorId==='player'&&j.due>state.clock&&j.commandId?.startsWith('book.lotm.cast_walk_'))||false;
+    return {
+        at,elapsed:f['tent.elapsed'],tent:data.place,walking,
+        workKnown:(!walking&&at===data.place)||f['tent.witness']||f['tent.hired']||f['tent.paid'],
+        introduced:f['tent.trusted'],hired:f['tent.hired'],paid:f['tent.paid'],
+    };
+}
+
 export function localDay(state,data) {
     const actor=state.actors?.player, at=state.simulation?.people?.player?.location;
     if(!at || !data?.localProfile || state.lotm?.entryProfile!==data.localProfile || actor?.worldId!==LOTM_IDS.world)return null;
-    const f=tentIncidentFacts(state,data);
     const done=actor.completed||{}, bakery=data.notice?.bakery;
     const visited=!!(done[CIRCUS_NOTICE.visit]||done[CIRCUS_NOTICE.post]);
-    const walking=state.simulation.jobs?.some(j=>j.actorId==='player'&&j.due>state.clock&&j.commandId?.startsWith('book.lotm.cast_walk_'))||false;
     return {
-        at,elapsed:f['tent.elapsed'],tent:data.place,bakery,
-        walking,workKnown:(!walking&&at===data.place)||f['tent.witness']||f['tent.hired']||f['tent.paid'],
-        introduced:f['tent.trusted'],hired:f['tent.hired'],paid:f['tent.paid'],
+        ...tentDay(state,data,at),bakery,
         visited,carried:(actor.resources?.[CIRCUS_NOTICE.stock]||0)>0,
         posted:!!done[CIRCUS_NOTICE.post],
     };
+}
+
+// In the lead life the current errand stays first until the work window
+// opens. An address alone doesn't mean the player has seen the tent offer.
+export function leadDay(state,data,{returnWalk,visited=false}={}){
+    const actor=state.actors?.player, at=state.simulation?.people?.player?.location;
+    if(!at||!data?.place||state.lotm?.entryProfile!==BE_PROFILE_ID||actor?.worldId!==LOTM_IDS.world)return null;
+    const away=at!==data.place;
+    if(away&&returnWalk?.to!==data.place)return null;
+    const day=tentDay(state,data,at);
+    const done=actor.completed||{},refused=tentReadingRefused(state);
+    const workKnown=day.workKnown||visited||refused;
+    if(away&&(!workKnown||day.paid||day.elapsed>=TENT.workClose))return null;
+    return {...day,workKnown,lead:true,refused,shopped:!!done[groceries],
+        readingObserved:tentReadingObserved(state,data.readingKnowledgeKey),
+        workAt:away?null:state.lotm.initializedAt+TENT.nextDay,
+        errandFirst:day.elapsed<TENT.nextDay||day.paid||day.elapsed>=TENT.workClose};
+}
+
+// The market has two routes to the same purchase. A second, disabled copy
+// can say the shopping is settled while the real sale is ready. Keep all
+// actionable offers and preserve the reasons if neither route is available.
+export function leadSceneOffers(day,offers){
+    if(!day?.lead)return offers;
+    const sale=a=>a.id===groceries||a.id===DIRECT_GROCERIES;
+    const available=offers.some(a=>sale(a)&&a.eligible);
+    return offers.filter(a=>{
+        if(a.eligible)return true;
+        if(a.id===TENT_DECLINE&&!day.readingObserved)return false;
+        return !available||!sale(a);
+    });
+}
+
+// A refusal remains part of the history after the shopping errand ends.
+// Never repeat yesterday's directions in place of today's work or payment.
+export function tentReport(day,incident,jobs=[]){
+    if(!day?.refused||day.at!==day.tent)return incident.status;
+    if(day.paid)return 'You were paid two pence for the flyer round.';
+    if(day.elapsed>=TENT.workClose)return 'Flyer work has ended. No pay is due for an unfinished round.';
+    if(jobs.some(j=>j.commandId===TENT_COMMANDS.flyers))return 'You are distributing flyers.';
+    if(jobs.some(j=>j.commandId===TENT_COMMANDS.inquire))return 'You are asking about the ordinary round.';
+    if(day.hired)return 'The ordinary flyer round is arranged.';
+    if(day.elapsed>=TENT.nextDay)return incident.readerPresent?'You can ask about work without a reading.':'The reader is away from the tent.';
+    return day.shopped?'You skipped the reading and bought the groceries.':'You declined the reading. The groceries are still on your list.';
 }
 
 // Recall the time of a real encounter. Wendy's next shift isn't public

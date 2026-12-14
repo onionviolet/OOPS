@@ -4,8 +4,10 @@ import {createDom} from '../scripts/headless/dom.mjs';
 import {LOTM_IDS} from '../src/book_world_lotm_ids.js';
 import {TENT,TENT_COMMANDS as A} from '../src/lotm_tent_incident.js';
 import {CIRCUS_NOTICE as N} from '../src/lotm_circus_notice.js';
-import {dayTime,localDay,workPlan,bakeryLine,bakeryReturn} from '../src/lotm_day.js';
-import {dayEntry,dayWait,makeDayPanel} from '../src/ui/lotm_day.js';
+import {dayTime,localDay,leadDay,leadSceneOffers,tentReport,workPlan,bakeryLine,bakeryReturn} from '../src/lotm_day.js';
+import {BE_PROFILE_ID} from '../src/seat_profiles.js';
+import {TENT_REFUSAL,TENT_READING,TENT_DECLINE,DIRECT_GROCERIES} from '../src/lotm_tent_refusal.js';
+import {dayEntry,dayWait,makeDayPanel,tentReply,actionPreview} from '../src/ui/lotm_day.js';
 
 const localProfile='fixture.beside',bakery='bakery',baker='baker',place='tent',reader='reader',origin=323;
 const data={localProfile,reader,place,notice:{localProfile,bakery,baker,schedule:{
@@ -32,6 +34,104 @@ function spare(){
     s.actors.player.facts['book.lotm.circus_notice.collected']=true;
     return s;
 }
+test('A lead needs their own visit and an admitted walk to see a return. No private local errands cross over.',()=>{
+    const s=setup('street',528),returnWalk={to:place,minutes:2},seen={returnWalk,visited:true};
+    assert.equal(leadDay(s,data,seen),null);
+    s.lotm.entryProfile=BE_PROFILE_ID;
+    assert.equal(localDay(s,data),null);
+    assert.equal(leadDay(s,data,{returnWalk}),null);
+    assert.equal(leadDay(s,data,{visited:true}),null);
+    assert.equal(leadDay(s,data,{visited:true,returnWalk:{to:bakery}}),null);
+    const day=leadDay(s,data,seen);
+    assert.ok(day.errandFirst);
+    assert.equal(day.bakery,undefined);
+    assert.equal(day.carried,undefined);
+    assert.equal(workPlan(day,2).arrival,530);
+    assert.deepEqual(workPlan(day,2).options.map(r=>r.id),[A.inquire]);
+    s.simulation.jobs.push({actorId:'player',commandId:'book.lotm.cast_walk_x',due:s.clock+2});
+    assert.equal(workPlan(leadDay(s,data,seen),2),null);
+    s.simulation.jobs=[];
+    s.clock=origin+TENT.workClose;
+    assert.equal(leadDay(s,data,seen),null);
+    s.actors.player.worldId='other';
+    s.simulation.people.player.location=place;
+    assert.equal(leadDay(s,data,seen),null);
+});
+test('At 16:25 the same introduction saves both lives fifteen minutes. A reading alone never earns it.',()=>{
+    const s=trained(2425);
+    s.simulation.people.player.location=place;
+    const quote=workPlan(localDay(s,data));
+    s.lotm.entryProfile=BE_PROFILE_ID;
+    s.actors.player.completed[TENT_READING]=1;
+    delete s.actors.player.facts[TENT.prefix+'witness'];
+    assert.deepEqual(workPlan(leadDay(s,data)),quote);
+    assert.deepEqual(quote.options.map(o=>[o.finish,o.fits]),[[2445,true],[2460,false]]);
+    delete s.actors.player.facts[TENT.prefix+'response'];
+    assert.deepEqual(workPlan(leadDay(s,data)).options.map(o=>o.id),[A.inquire]);
+    s.actors.player.facts[TENT.prefix+'response']='clarified';
+    s.simulation.relationships[reader].player.axes.trust=0;
+    assert.deepEqual(workPlan(leadDay(s,data)).options.map(o=>o.id),[A.inquire]);
+});
+test('A shopper keeps the refusal without stale directions displacing the job, closing or payment',()=>{
+    const s=setup(place,521),actor=s.actors.player,incident={readerPresent:true,status:'First offer'};
+    s.lotm.entryProfile=BE_PROFILE_ID;
+    const line=(job)=>tentReport(leadDay(s,data),incident,job?[{commandId:job}]:[]);
+    assert.equal(line(),'First offer');
+    actor.completed[TENT_REFUSAL]=1;
+    assert.match(line(),/still on your list/);
+    actor.completed['book.lotm.excursion.market']=1;
+    assert.match(line(),/bought the groceries/);
+    s.clock=origin+TENT.nextDay;
+    assert.equal(leadDay(s,data).errandFirst,false);
+    assert.match(line(),/without a reading/);
+    assert.match(line(A.inquire),/asking/);
+    actor.facts[TENT.prefix+'hired']=true;
+    assert.match(line(),/arranged/);
+    assert.match(line(A.flyers),/distributing/);
+    s.clock=origin+TENT.workClose;
+    assert.match(line(),/ended/);
+    actor.facts[TENT.prefix+'paid']=true;
+    assert.match(line(),/paid two pence/);
+    assert.equal(workPlan(leadDay(s,data)),null);
+    assert.equal(tentReport(null,incident),'First offer');
+});
+test('Show the one available sale and keep a disabled alternative from claiming the shopping is already done',()=>{
+    const s=setup(place,523);
+    s.lotm.entryProfile=BE_PROFILE_ID;
+    const via={id:'book.lotm.excursion.market',eligible:false},direct={id:DIRECT_GROCERIES,eligible:false};
+    const offers=[via,direct];
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),offers),offers,'keep blockers when no purchase is available');
+    direct.eligible=true;
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),offers),[direct]);
+    via.eligible=true;
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),offers),offers,'never suppress an actionable choice');
+    direct.eligible=false;
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),offers),[via]);
+});
+test('A direct shopping detour does not draw a card, expose the outcome or open the later reply',()=>{
+    const s=setup(place,529);
+    s.lotm.entryProfile=BE_PROFILE_ID;
+    s.actors.player.completed[DIRECT_GROCERIES]=1;
+    const first={id:TENT_READING,eligible:true,description:'Unobserved result'};
+    const later={id:TENT_DECLINE,eligible:false};
+    assert.doesNotMatch(actionPreview(first),/Unobserved/);
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),[first,later]),[first]);
+    s.actors.player.completed[TENT_READING]=1;
+    assert.deepEqual(leadSceneOffers(leadDay(s,data),[later]),[later]);
+});
+test('Only an available answer to the active conversation moves next to it',()=>{
+    const s=setup(place,520);s.lotm.entryProfile=BE_PROFILE_ID;
+    const day=leadDay(s,data),read={id:TENT_READING},skip={id:TENT_REFUSAL,eligible:true};
+    assert.equal(day.workAt,origin+TENT.nextDay);
+    const view={day,arc:{next:read},jobs:[],objectActs:[read,skip]};
+    assert.equal(tentReply(view),skip);
+    assert.equal(tentReply({...view,jobs:[{commandId:read.id}]}),null);
+    assert.equal(tentReply({...view,day:null}),null);
+    assert.equal(tentReply({...view,objectActs:[skip]}),null);
+    skip.eligible=false;assert.equal(tentReply(view),null);
+    const leave={id:TENT_DECLINE},clarify={id:A.clarify,eligible:true};
+    assert.equal(tentReply({...view,arc:{next:leave},objectActs:[leave,clarify]}),clarify);
+});
 test('Only a current Tingen local sees the entry. A list of walks is no introduction.',()=>{
     const s=setup(),day=localDay(s,data);
     assert.equal(workPlan(day,2),null);

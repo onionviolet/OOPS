@@ -1,4 +1,5 @@
-import {makeDayPanel,dayEntry,dayWait} from './ui/lotm_day.js';
+import {makeDayPanel,dayEntry,dayWait,tentReply} from './ui/lotm_day.js';
+import {tentReport,leadSceneOffers} from './lotm_day.js';
 import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
@@ -282,7 +283,10 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
     objectNotice=null;
    }
   }
-setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.resident&&currentObserver().sees({capability:'lotm.local-task-entry'})?v.objectActs||[]:[];hereAtId=v.resident?v.atId||null:null;if(!doorObserver&&localActions()){doorObserver=new MutationObserver(()=>{if(!door.isConnected)syncDoor(read(selected));});doorObserver.observe(localActions(),{childList:true});}
+  setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);
+  const sceneOffers=leadSceneOffers(v.day,v.objectActs||[]);
+  hereActs=v.resident&&currentObserver().sees({capability:'lotm.local-task-entry'})?sceneOffers:[];
+  hereAtId=v.resident?v.atId||null:null;if(!doorObserver&&localActions()){doorObserver=new MutationObserver(()=>{if(!door.isConnected)syncDoor(read(selected));});doorObserver.observe(localActions(),{childList:true});}
   // The seat filter owns hidden on workroom blocks; slot availability is separate.
   if(encounterSlot.inert!==!v.resident)encounterSlot.inert=!v.resident;
   // Countdown-only changes update the existing control so pointer/focus stays
@@ -306,6 +310,8 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const next=JSON.stringify([signatureView,sh,notice.textContent,selected,choosing,confirmingResign,owedRows.map(r=>[r.id,r.amount,r.dueText,r.quote?.label??null,r.quote?.blocked??null])]);
   if(next===signature){if(v.day)today.update(v);return;}signature=next;
   const focused=document.activeElement,focusId=panel.contains(focused)?focused?.dataset?.lotm||(focused?.hasAttribute?.('data-panel-row')?focused.querySelector('[data-lotm]')?.dataset?.lotm:null):null;
+  // A walk may retire a focused job or heading when the scene is rebuilt.
+  const hadPanelFocus=panel.contains(focused);
   const dayFocus=today.section.contains(focused)?focused:null;
   const headingFocused=panel.contains(focused)&&focused?.id==='lotm-current-task-title';
   const handbillFocused=panel.contains(focused)&&focused?.hasAttribute?.('data-lotm-handbill-summary');
@@ -570,7 +576,8 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
     const reasons=activeWait?'Stop waiting before choosing another time.':tidyReasons(a.reasons);
     const b=button(v.day?dayWait(a):a.label,a.id,()=>startWait(a.id),!!activeWait||!a.eligible,reasons);
     waitButtons.set(a.id,b);
-    (v.day&&a.revisit?today.here:commonActions).append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));
+    const byPlan=v.day&&(a.revisit||v.day.workAt!=null&&a.at===v.day.workAt);
+    (byPlan?today.here:commonActions).append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));
    }
   }
   // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
@@ -592,10 +599,25 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const t of lw.lines)g.append(node('p',t));
    actions.prepend(g);
   }
-  if(v.arc)scene.append(renderLotmTaskSummary(v,{findControl,findWork,renderAction:renderObjectAction}));
+  const reply=tentReply(v);
+  if(v.arc){
+   // Surface the same quoted walk once. The map can still find its native
+   // control, and an errand never slides the reader down to the place list.
+   const renderWalk=id=>{
+    if(!v.day?.lead||v.day.walking||dayMoves.has(id))return null;
+    const offer=v.moves.find(m=>m.id===id);
+    if(!offer||!Number.isFinite(offer.minutes))return null;
+    dayMoves.add(id);
+    return button(shortActionLabel(offer.label,Infinity).text+' · '+offer.minutes+' min',id,()=>dayWalk(id),!offer.eligible,tidyReasons(offer.reasons));
+   };
+   const afterWalk=v.day?.errandFirst&&!v.jobs.length?today.section:null;
+   const task=renderLotmTaskSummary(v,{findControl,findWork,renderAction:renderObjectAction,renderWalk,reply,afterWalk});
+   if(afterWalk)today.section.prepend(task);
+   else scene.append(task);
+  }
   if(v.tentIncident&&!v.day?.walking){
    const tent=node('section');tent.dataset.lotmTentIncident='';
-   tent.append(node('h3',v.tentIncident.title),node('p',v.tentIncident.status));
+   tent.append(node('h3',v.tentIncident.title),node('p',tentReport(v.day,v.tentIncident,v.jobs)));
    const handbill=renderCircusHandbill(v.tentIncident.paper,{document:panel.ownerDocument,open:handbillOpen,onToggle:open=>{handbillOpen=open;}});if(handbill)tent.append(handbill);
    if(v.day)today.here.append(tent);else actions.prepend(tent);
   }
@@ -612,7 +634,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const summary=lotmTaskSummary(v);
   // The current command lives beside its quote; in-flight work has its own
   // status/Stop controls. Keep other native object actions in their disclosure.
-  const otherObjectActs=(v.day?.walking?[]:v.objectActs||[]).filter(a=>summary?.targetId!==a.id&&!v.jobs.some(j=>j.commandId===a.id&&j.id===summary?.workId));
+  const otherObjectActs=(v.day?.walking?[]:sceneOffers).filter(a=>reply!==a&&summary?.targetId!==a.id&&!v.jobs.some(j=>j.commandId===a.id&&j.id===summary?.workId));
   if(otherObjectActs.length){
    const objects=node('details');objects.open=!(v.day&&v.jobs.length);objects.dataset.lotmObjectActs='';objects.append(node('summary','Things at hand'));
    // A finished once-only act cannot come back; fold it into a closed "Done here" list so the open list holds what can still happen.
@@ -759,7 +781,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   if(v.day&&arrived&&today.section.getClientRects?.().length){
    // A walk can start many screens down the directory. Restore the new
    // surroundings without taking focus away from a different workspace.
-   if(!focused||panel.contains(focused)||focused===document.body)today.focus();
+   if(!focused||hadPanelFocus||focused===document.body)today.focus();
    else today.section.scrollIntoView({block:'start'});
    return;
   }

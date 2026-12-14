@@ -1,9 +1,10 @@
-// An ordinary resident uses the same controls as the full place service.
+// A resident uses the same controls as the full place service.
 // The only local state is the walk being reviewed, never a ticket or a job.
 import {dayTime,workPlan,bakeryLine} from '../lotm_day.js';
 import {LOTM_IDS} from '../book_world_lotm_ids.js';
 import {CIRCUS_NOTICE} from '../lotm_circus_notice.js';
 import {TENT_COMMANDS} from '../lotm_tent_incident.js';
+import {TENT_READING,TENT_REFUSAL,TENT_DECLINE} from '../lotm_tent_refusal.js';
 import {tidyReasons} from '../player_reasons.js';
 
 const el=(tag,text)=>{
@@ -12,6 +13,25 @@ const el=(tag,text)=>{
     return n;
 };
 const put=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
+
+// Some native descriptions double as completion reports. This applies to
+// both the current task and an optional visit after shopping first.
+export function actionPreview(a){
+    if(a.id===TENT_READING)return 'The woman at the tent offers to read your cards for free.';
+    if(a.id===TENT_COMMANDS.watch)return 'Stay by the entrance and listen.';
+    if(a.id===TENT_COMMANDS.clarify)return 'Point out that the cards were free and the interpretation was a separate offer.';
+    return a.description||'';
+}
+
+// One conversation has two immediate answers. Keep the existing commands
+// together, ahead of tomorrow's time estimate, with their own quoted costs.
+export function tentReply(view){
+    if(!view.day?.lead||view.day.at!==view.day.tent||view.jobs.length)return null;
+    const next=view.arc?.next?.id;
+    const id=next===TENT_READING?TENT_REFUSAL:next===TENT_DECLINE?TENT_COMMANDS.clarify:null;
+    if(!id||!view.objectActs.some(a=>a.id===next))return null;
+    return view.objectActs.find(a=>a.id===id&&a.eligible)||null;
+}
 export function dayEntry(frame,day,open){
     if(!day||frame.worldId!==LOTM_IDS.world||frame.history?.simulation?.people?.player?.location!==day.at)return [];
     return [{id:'tingen-day',name:'Today in Tingen',role:dayTime(day.elapsed)+' · Work and walks',
@@ -153,11 +173,7 @@ export function makeDayPanel({walk,walkButton}){
     function addAction(objects,a,act){
         const bakery=a.id===CIRCUS_NOTICE.visit||a.id===CIRCUS_NOTICE.post;
         const details=bakery?visit:quoted.has(a.id)?round:null;
-        // For these two commands the native description doubles as a report.
-        // Leave the customer's decision and the reader's reply for completion.
-        const description=a.id===TENT_COMMANDS.watch?'Stay by the entrance and listen.':
-            a.id===TENT_COMMANDS.clarify?'Point out that the cards were free and the interpretation was a separate offer.':a.description;
-        (details||objects).append(el('p',description));
+        (details||objects).append(el('p',actionPreview(a)));
         if(a.id===CIRCUS_NOTICE.post&&view.day.carried)objects.append(el('p','One notice in your bag. No extra pay.'));
         // Keep the full visit and its exact reason available. When both
         // choices are blocked, the paper is the time-sensitive decision.

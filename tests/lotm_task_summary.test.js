@@ -106,3 +106,31 @@ test('a first decision presents the full command once and keeps the reveal out o
   assert.doesNotMatch(section.textContent,/Next:|The reveal/);
  }finally{globalThis.document=previous;}
 });
+
+test('The free offer keeps its outcome for the result and one visible timed walk can replace a detour link',async()=>{
+ const {createDom}=await import('../scripts/headless/dom.mjs');
+ const {renderLotmTaskSummary}=await import('../src/ui/lotm_task_summary.js');
+ const {TENT_READING}=await import('../src/lotm_tent_refusal.js');
+ const previous=globalThis.document;globalThis.document=createDom().document;
+ try{
+  const read={id:TENT_READING,description:'Unseen result',eligible:true,label:'Read · 5 min'};
+  const walk={id:'walk',to:arc.next.place,label:'Walk to market · 2 min',eligible:true};
+  const situation={...arc,next:read,alternatives:[{walkId:walk.id,label:'Or shop first',actionLabel:'Buy food'}]};
+  const view={arc:situation,objectActs:[read],moves:[walk],jobs:[]},before=structuredClone(view);
+  assert.doesNotMatch(lotmTaskSummary(view).context,/Unseen result/);
+  const calls=[];
+  const renderWalk=id=>{
+   assert.equal(id,walk.id);
+   const b=document.createElement('button');b.dataset.lotm=id;b.textContent=walk.label;
+   b.onclick=()=>calls.push(id);return b;
+  };
+  const first=renderLotmTaskSummary(view,{renderWalk});
+  const alt=first.querySelector('[data-lotm-task-alternative]');
+  assert.equal(alt.querySelectorAll('button').length,1);assert.match(alt.textContent,/Walk to market · 2 min/);
+  assert.deepEqual(calls,[]);alt.querySelector('button').onclick();assert.deepEqual(calls,['walk']);
+  assert.deepEqual(view,before);
+  const next=renderLotmTaskSummary({...view,arc:{...arc,aftermath:read.description}},{renderWalk});
+  assert.match(next.textContent,/Collect supplies/);assert.match(next.textContent,/Unseen result/);
+  assert.equal(next.querySelectorAll('button').length,1);assert.doesNotMatch(next.textContent,/Walk first|Travel next|Show the walk/);
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

@@ -1,6 +1,9 @@
 // Run with a disposable build, output directory and the installed local cast.
-// The default run earns every checkpoint below from PLAY. For a short replay
+// The default run earns the local checkpoints from PLAY. For a short replay
 // supply "choices", "paper" or "type" and the earlier run's saves directory.
+// "lead-shop", "lead-help" and "direct-shop" start at PLAY unless given
+// a directory with the genuine be-arrival from one of these runs.
+// Resume at opening time with a previous lead run's unchanged "opens" save.
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -10,9 +13,11 @@ import {serve} from '../scripts/perf/lib.mjs';
 import {TENT,TENT_COMMANDS as A,tentIncidentData} from '../src/lotm_tent_incident.js';
 import {bakeryCustomerPack} from '../src/lotm_bakery_customer.js';
 import {CIRCUS_NOTICE as N} from '../src/lotm_circus_notice.js';
+import {TENT_READING,TENT_REFUSAL,TENT_DECLINE,DIRECT_GROCERIES} from '../src/lotm_tent_refusal.js';
 
 const [bundle,output,mode='life',from]=process.argv.slice(2);
-assert.ok(bundle&&output&&['life','choices','paper','type'].includes(mode));
+const lead=/^lead-(shop|help)(-opens)?$/.test(mode);
+assert.ok(bundle&&output&&(lead||['life','choices','paper','type','lead-type','direct-shop'].includes(mode)));
 const build=resolve(bundle),out=resolve(output),saves=join(out,'saves');
 await mkdir(saves,{recursive:true});
 const pack=JSON.parse(await readFile('private_packs/lotm-cast/cast.json','utf8'));
@@ -21,7 +26,7 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=new Map();
 for(const path of ['/dist/bundle.js','/style.css','/styles/workroom_tabs.css'])expected.set(path,hash(await readFile(join(build,path))));
 const served=new Map(),pending=[],receipts=[],states=new Map();
-const server=await serve(build),session=new Session({url:server.url+'?test_hooks=1',seed:87,wall:Date.UTC(2026,10,25,15),opTimeout:30000,
+const server=await serve(build),session=new Session({url:server.url+'?test_hooks=1',seed:87,wall:Date.UTC(2026,10,25,15),opTimeout:150000,
     hooks:{beforeOpen:async context=>context.on('response',r=>{
         const key=new URL(r.url()).pathname;
         if(expected.has(key)&&r.status()===200)pending.push(r.body().then(bytes=>served.set(key,hash(bytes))).catch(e=>served.set(key,e.message)));
@@ -35,7 +40,10 @@ const focus=b=>b.evaluate(n=>n===document.activeElement);
 const snap=()=>session.page.evaluate(()=>simulationTestHooks.snapshot());
 const elapsed=s=>s.expansion.clock-s.expansion.lotm.initializedAt;
 const now=async()=>elapsed(await snap());
-const active=async()=>assert.equal(await focus(day()),true,'return focus to the day');
+const active=async()=>{
+    const current=await day().evaluate(n=>n===document.activeElement?'day':document.activeElement.outerHTML.slice(0,126));
+    assert.equal(current,'day','return focus to the day');
+};
 const press=target=>target.press('Enter');
 const desc=async target=>(await target.innerText()).replace(/\s+/g,' ');
 function account(s){
@@ -69,20 +77,58 @@ async function remember(name){
     await writeFile(join(saves,name+'.json'),bytes);
     await writeFile(join(saves,name+'.meta.json'),JSON.stringify({sha256:hash(bytes),route:mode,build:Object.fromEntries(expected),...account(save)}));
 }
-async function ready(){
+async function ready(enterDay=true){
     await session.page.waitForFunction(()=>!!window.simulationTestHooks);
     await session.page.evaluate(()=>simulationTestHooks.pause());
     const play=loc('#loading_screen_play_button');
     if(await play.isVisible())await play.click();
     await session.page.evaluate(()=>document.fonts.ready);
+    if(!enterDay)return;
     await entry().waitFor({state:'visible'});
     await hit(entry(),'Today in Tingen');
     await press(entry());await active();
 }
-async function resume(name){
+async function leadArrival(){
+    if(from)return resume('be-arrival');
+    await session.open();
+    await session.page.getByRole('button',{name:'Cross to another world: Tingen',exact:true}).click();
+    await button('pick_be').click();
+    await session.page.getByRole('button',{name:'Start this new life',exact:true}).click();
+    await session.page.waitForFunction(id=>window.simulationTestHooks?.snapshot()?.expansion?.lotm?.entryProfile===id,pack.leadLife.profile.id);
+    await ready(false);
+    if(!await panel().isVisible())await loc('#workspace_navigation select').first().selectOption('lotm');
+    const here=panel().getByRole('tab',{name:'Here',exact:true});
+    if(await here.getAttribute('aria-selected')!=='true')await here.click();
+    async function expose(id){
+        const b=button(id);assert.equal(await b.count(),1,id);
+        const folded=b.locator('xpath=ancestor::details[not(@open)][last()]');
+        for(let n=await b.locator('xpath=ancestor::details[not(@open)]').count();n>0;n--)
+            await folded.locator(':scope > summary').click();
+        await b.scrollIntoViewIfNeeded();return b;
+    }
+    async function travel(to){
+        if((await snap()).expansion.simulation.people.player.location===to)return;
+        await press(await expose('lotm.move.'+to));
+        const {clock,simulation}= (await snap()).expansion;
+        const job=simulation.jobs.find(j=>j.commandId.startsWith('book.lotm.cast_walk_'));
+        assert.ok(job?.due>clock);await session.step(job.due-clock);
+        assert.equal((await snap()).expansion.simulation.people.player.location,to);
+    }
+    const {acts,sequences}=pack.householdActs;
+    const depart=sequences.flatMap(s=>s.stages).find(a=>a.commandId==='book.lotm.excursion.depart');
+    const opening=sequences.find(s=>s.id==='opening_household');
+    for(const stage of [...opening.stages,depart,{commandId:'book.lotm.excursion.bread'}]){
+        if(stage.readyOffset!=null)await until(stage.readyOffset);
+        const a=acts.find(o=>o.id===stage.commandId);
+        await travel(a.place);await expose(a.id);await finish(a.id,a.minutes);
+    }
+    await travel(data.place);await until(TENT.open);
+    await ready();await remember('be-arrival');
+}
+async function resume(name,directory=from){
     let save=states.get(name);
     if(!save){
-        const dir=resolve(from),bytes=await readFile(join(dir,name+'.json'));
+        const dir=resolve(directory),bytes=await readFile(join(dir,name+'.json'));
         const meta=JSON.parse(await readFile(join(dir,name+'.meta.json'),'utf8'));
         assert.equal(hash(bytes),meta.sha256,name+' unchanged');
         save=JSON.parse(bytes);
@@ -133,7 +179,8 @@ async function walk(place,{other=false,first=false}={}){
     assert.equal(await day().locator('[data-lotm-tent-incident]').count(),0,'in transit');
     await session.step(2);assert.equal((await snap()).expansion.simulation.people.player.location,place);
     await active();
-    assert.equal(await picker().inputValue(),'','clear stale destination after arrival');
+    if(lead||mode==='direct-shop')assert.equal(await picker().count(),0,'no borrowed directory');
+    else assert.equal(await picker().inputValue(),'','clear stale destination after arrival');
 }
 async function opening(){
     await session.open();
@@ -178,7 +225,9 @@ try{
     if(mode==='life')await opening();
     if(mode==='life'||mode==='choices')await choices();
     if(mode==='life'||mode==='paper')await paper();
-    if(mode==='type')await typography();
+    if(mode==='type'||mode==='lead-type')await typography();
+    if(mode==='direct-shop')await directShop();
+    if(lead)await compareLead();
     await Promise.all(pending);
     assert.deepEqual(served,expected);assert.deepEqual(session.errors,[]);
     await writeFile(join(out,'result.json'),JSON.stringify({mode,served:Object.fromEntries(served),receipts},null,2));
@@ -231,13 +280,15 @@ async function choices(){
     assert.ok(await button(N.post).isDisabled());await hit(button(N.post),'closed counter');
     await frame('bakery-late');await remember('bakery-late');
 }
-async function retained(){
+async function retained(leadProof){
     const after=await snap(),prior=account(after),knowledge=s=>s.expansion.simulation.knowledge.player;
     const check=async phase=>{
         const s=await snap();assert.deepEqual(account(s),prior,phase);
-        for(const id of [N.visit,N.spare,N.post,A.clarify,A.referral,A.flyers])
+        for(const id of [N.visit,N.spare,N.post,A.clarify,A.referral,A.flyers,A.inquire,TENT_READING,TENT_REFUSAL,TENT_DECLINE])
             assert.deepEqual(knowledge(s)[id+'.seen'],knowledge(after)[id+'.seen'],phase+' observation '+id);
-        assert.equal(await button(N.post).count(),0);assert.match(await desc(day()),/still beside the window/);
+        assert.equal(await button(N.post).count(),0);
+        if(leadProof)await leadProof(s);
+        else assert.match(await desc(day()),/still beside the window/);
         await frame(phase);
     };
     await loc('#save_button').click();
@@ -286,8 +337,10 @@ async function paper(){
     assert.equal(account(await snap()).window,1);await retained();
 }
 async function typography(){
-    for(const name of ['arrived','bakery-late']){
-        await resume(name);
+    const cases=mode==='type'?[['arrived'],['bakery-late']]:[['be-arrival'],['klein-response'],
+        ...(process.argv[6]?[['bought',process.argv[6]]]:[]),...(process.argv[7]?[['close-call',process.argv[7]]]:[])];
+    for(const [name,directory] of cases){
+        await resume(name,directory);
         for(const size of [17,21]){
             await loc('#workspace_navigation select').first().selectOption('customization');
             await loc('[data-text-size-preset="'+size+'"]').click();
@@ -299,7 +352,19 @@ async function typography(){
                 const label=name+'-'+size+'-'+width;
                 await frame(label);
                 await hit(entry(),'Here');await hit(loc('#center_mode_back'),'Back');
-                if(name==='arrived'){
+                if(name==='be-arrival'){
+                    await hit(button(TENT_READING),'free reading');
+                    await hit(button(TENT_REFUSAL),'skip reading');
+                    await hit(day().locator('[data-lotm-task-alternative] button'),'walk to market');
+                }else if(name==='klein-response'){
+                    const openAt=(await snap()).expansion.lotm.initializedAt+TENT.nextDay;
+                    await hit(button('wait.until.'+openAt),'next shift');
+                    await hit(day().locator('.lotm-day-plan'),'tomorrow');
+                }else if(name==='bought'){
+                    await hit(button('lotm.move.'+data.place),'return');
+                    await hit(day().locator('.lotm-day-plan'),'arrival estimate');
+                    await hit(day().locator('[data-lotm-arc] button[data-lotm]'),'home');
+                }else if(name==='arrived'||name==='close-call'){
                     await hit(button(A.referral),'introduction');await hit(button(A.inquire),'ordinary inquiry');
                     const plan=day().locator('.lotm-day-plan');
                     await hit(plan,'finish times');
@@ -311,4 +376,133 @@ async function typography(){
             }
         }
     }
+}
+
+// Spend the same ten minutes two ways. No state, time or inventory edits.
+// Walk, ask, earn and transfer through the existing browser controls.
+async function compareLead(){
+    const help=mode.startsWith('lead-help');
+    const sale=pack.householdActs.acts.find(a=>a.id==='book.lotm.excursion.market');
+    const plan=()=>day().locator('.lotm-day-plan');
+    const report=()=>day().locator('[data-lotm-tent-incident]');
+    const proof=s=>{
+        const a=s.expansion.actors.player,k=s.expansion.simulation.knowledge.player;
+        assert.equal(!!a.completed[TENT_READING],help);
+        assert.equal(!!k[TENT_READING+'.seen'],help);
+        assert.equal(!!a.completed[TENT_REFUSAL],!help);
+        assert.equal(!!a.completed[sale.id],!help);
+        assert.equal(account(s).trust,Number(help));
+        assert.equal(!!a.completed[N.visit],false);
+    };
+    if(!mode.endsWith('-opens')){
+        await leadArrival();
+        assert.equal(await now(),520);assert.equal(account(await snap()).pence,16);
+        await hit(button(TENT_READING),'reading');await hit(button(TENT_REFUSAL),'decline the free offer');
+        await hit(button('lotm.move.'+sale.place),'market alternative');
+        assert.doesNotMatch(await desc(day()),/the fool|animal trainer|referral|introduction|Wendy/i);
+        assert.equal(await button(A.referral).count(),0);
+        await frame('arrival');
+        await press(loc('#center_mode_back'));await hit(entry(),'after Back');await frame('back');
+        await press(entry());await active();
+        if(help){
+            await finish(TENT_READING,5);await frame('read');
+            await finish(A.clarify,3);await frame('clarified');
+            await finish(TENT_DECLINE,2);
+        }else{
+            await finish(TENT_REFUSAL,1);await frame('declined');
+            await walk(sale.place);await hit(button(sale.id),'purchase');
+            assert.equal(await button(DIRECT_GROCERIES).count(),0,'only one purchase');
+            await frame('shop');await finish(sale.id,sale.minutes);
+            assert.equal(account(await snap()).pence,0);
+            await hit(button('lotm.move.'+data.place),'return from market');
+            assert.match(await desc(plan()),/Arrive 08:50/);
+            await frame('bought');await remember('bought');await walk(data.place);
+            assert.match(await desc(report()),/bought the groceries/);
+            assert.doesNotMatch(await desc(report()),/next stop/);
+        }
+        assert.equal(await now(),530);proof(await snap());
+        assert.equal(await button(A.referral).count(),Number(help));
+        await hit(plan(),'work estimate');await frame('same-time');await remember('same-time');
+        const openAt=(await snap()).expansion.lotm.initializedAt+TENT.nextDay;
+        const wait=button('wait.until.'+openAt);
+        assert.match(await desc(wait),/circus work.*23 h 50 min/);
+        // The visible overnight wait is also exercised in the entry test.
+        // Step actual game minutes here so the two branches reach the same time.
+        for(const at of [1250,TENT.nextDay]){
+            await until(at);console.log('Reached',at);
+        }
+        await remember('opens');
+    }else await resume('opens');
+    proof(await snap());assert.equal(await now(),TENT.nextDay);
+    assert.equal(await button(A.referral).count(),Number(help));
+    await frame('opens');await hit(button(A.inquire),'ordinary work');
+    await until(2425);await remember('close-call');await frame('close-call');
+    proof(await snap());await hit(plan(),'finish time');
+    assert.match(await desc(plan()),/Inquiry 20 \+ 15 min 17:00 Too late/);
+    assert.equal(await button(A.referral).count(),Number(help));
+    if(help){
+        assert.match(await desc(plan()),/Introduction 5 \+ 15 min 16:45 In time/);
+        await hit(button(A.referral),'earned introduction');
+        await finish(A.referral,5);
+    }else{
+        assert.doesNotMatch(await desc(day()),/Introduction|market is your next stop|work tomorrow/i);
+        await finish(A.inquire,20);
+        assert.ok(await button(A.flyers).isDisabled());
+        assert.equal(account(await snap()).pence,0);await frame('missed');
+        await until(TENT.workClose);await frame('closed');
+        assert.match(await desc(report()),/ended/);
+        assert.equal(account(await snap()).purse,2);
+        // Explore the earlier choice on a separate copy. This is not a rewind in play.
+        await resume('opens');proof(await snap());
+        await finish(A.inquire,20);
+    }
+    const before=account(await snap());assert.equal(before.purse,2);
+    await frame('hired');await hit(button(A.flyers),'flyer round');
+    await start(A.flyers,15);assert.equal(account(await snap()).purse,0);
+    await frame('working');await session.step(15);
+    const check=async s=>{
+        proof(s);
+        assert.deepEqual(account(s),{...before,purse:0,pence:before.pence+2,round:1,at:help?2445:1995});
+        assert.equal(await day().locator('[data-day-finish]').count(),0);
+        assert.match(await desc(report()),/paid two pence/i);
+        assert.equal(await button(A.flyers).count(),0);
+    };
+    await check(await snap());await frame('paid');await remember('paid');
+    await retained(check);
+}
+
+// A walk straight to the market costs two minutes and does not also spend
+// the minute for an explicit refusal. The optional free offer can still wait.
+async function directShop(){
+    const sale=pack.householdActs.acts.find(a=>a.id==='book.lotm.excursion.market');
+    await leadArrival();
+    await hit(button('lotm.move.'+sale.place),'direct market option');
+    await frame('start');await walk(sale.place);
+    assert.equal(await now(),522);
+    await hit(button(DIRECT_GROCERIES),'shop first');
+    assert.equal(await button(sale.id).count(),0,'only one purchase');
+    await frame('direct');
+    await finish(DIRECT_GROCERIES,sale.minutes);
+    await frame('bought');
+    await hit(button('lotm.move.'+data.place),'return after direct purchase');
+    await walk(data.place);await frame('returned');
+    const s=await snap(),done=s.expansion.actors.player.completed;
+    assert.equal(elapsed(s),529);assert.equal(account(s).pence,0);assert.equal(account(s).trust,0);
+    assert.equal(done[DIRECT_GROCERIES],1);
+    for(const id of [sale.id,TENT_REFUSAL,TENT_READING])assert.ok(!done[id],id+' never ran');
+    assert.ok(await button(TENT_READING).isEnabled());
+    assert.equal(await button(TENT_DECLINE).count(),0,'no interpretation before a reading');
+    assert.equal(await button(A.referral).count(),0);
+    assert.doesNotMatch(await desc(day()),/bought the groceries.*declin|skipped the reading|the fool|animal trainer/i);
+    await finish(TENT_READING,5);
+    assert.ok(await button(TENT_DECLINE).isEnabled());
+    assert.equal(await button(A.referral).count(),0);
+    await frame('reading');
+    await finish(A.clarify,3);await finish(TENT_DECLINE,2);
+    const both=await snap();
+    assert.equal(elapsed(both),539);assert.equal(account(both).trust,1);
+    assert.equal(account(both).pence,0);assert.equal(both.expansion.actors.player.completed[DIRECT_GROCERIES],1);
+    assert.ok(!both.expansion.actors.player.completed[sale.id]);
+    assert.equal(await button(A.referral).count(),1);
+    await frame('both');
 }
