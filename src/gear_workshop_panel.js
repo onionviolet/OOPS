@@ -7,6 +7,7 @@ import {renderReforgePreview,renderReforgeResult} from './ui/reforge_preview.js'
 import {renderBenchNext} from './ui/bench_form.js';
 import {nextRows, workspaceRoutes} from './making_next.js';
 // MKC5: where a worked piece goes next. The bench keeps its own three sections (its layout waits on Weibao's bench answer).
+export function lastBindingLine(previous,kind) {return (kind==='cut'?'Last cut · ':kind==='try'?'Last try · ':'Last kit · ')+previous;}
 export const gearNextRoutes = item => item ? [
     {label: 'Wear it', fact: `${item.name} returns to your carried gear; equip it in Inventory`, panel: 'belongings'},
     {label: 'Carve a rune tablet to fight with it', fact: 'a worn tablet or a charged strip adds to the fight', panel: 'rune-bench'},
@@ -123,7 +124,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const cursor=editing && document.activeElement.selectionStart;
         const sections=[local.node,treatments.node];
         if(view.binding) {
-            const {raw:stock,choices,previous,trim}=view.binding;
+            const {raw:stock,choices,previous,previousKind,trim}=view.binding;
             const trial=panelSection('Try a different binding',{disclosure:true,description:!stock.length?'Bring an untreated pelt or hide to test how it bends.':
                 compareOn()&&view.binding.compare?'Pick a route for the selected hide.':'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.'});
             trial.node.dataset.workshopSection='binding';
@@ -134,7 +135,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             };
             const order=view.binding.order;
             if(order) trial.body.append(orderStatus(order,control));
-            if(previous) trial.body.append(el('p','Last kit · '+previous));
+            if(previous) trial.body.append(el('p',lastBindingLine(previous,previousKind)));
             if(trim) trial.body.append(el('p','One reinforcing strip saved here.'));
             fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
             if(stock.length) trial.body.append(labelControl(raw,'Raw hide for binding'));

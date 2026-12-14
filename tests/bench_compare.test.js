@@ -78,3 +78,18 @@ test('each route reads as one short line, fewer words than the quoted sentences 
     assert.ok(c.rows.every(r => words([r.route, r.result, r.loss, r.time].join(' ')) <= 16), 'one line per route');
     assert.ok(compact < sentences + 40, `compact ${compact} words`);
 });
+
+// W-OOPS4: the "last" line names what the last bench action really was.
+test('after a strip cut the bench says Last cut, and a real kit still says Last kit', async () => {
+    const {lastBindingLine} = await import('../src/gear_workshop_panel.js');
+    const {quoteBinding} = await import('../src/hide_binding.js');
+    const scraps = JSON.stringify({id: 'Rat pelt', quality: 70, completeness: 'scraps'});
+    const strip = quoteBinding({action: 'bind:strip', key: scraps, inventory: {[scraps]: 1}, world: 'base.frontier', materialClock: 5, facts: {}});
+    const kind = q => q.effects.find(e => e.key === 'mender.lastBindingKind')?.value;
+    assert.equal(kind(strip), 'cut');
+    const whole = rat(80), kit = quoteBinding({action: 'bind:fold', key: whole, inventory: {[whole]: 1, [log]: 1}, world: 'base.frontier', materialClock: 5, facts: {'mender.tested.Rat_pelt.raw.whole': true}});
+    assert.equal(kind(kit), 'kit', 'a later kit resets the label so a stale cut cannot show');
+    assert.match(lastBindingLine('x', 'cut'), /^Last cut · x/);
+    assert.match(lastBindingLine('x', 'kit'), /^Last kit · x/);
+    assert.match(lastBindingLine('x', undefined), /^Last kit · x/, 'saves from before the label keep the old wording');
+});

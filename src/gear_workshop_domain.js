@@ -250,7 +250,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
     const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
         ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
     })) : [];
-    const binding=known && {raw,methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
+    const binding=known && {raw,methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],previousKind:player.facts['mender.lastBindingKind'],trim:!!player.facts['mender.bindingTrim'],
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};

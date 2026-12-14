@@ -41,7 +41,7 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
         if(facts['mender.bindingTrim']) return blocked('One reinforcing strip is already saved at the bench.');
         const lotText=[f.id,'scraps',f.quality!=null&&'quality '+f.quality].filter(Boolean).join(' · ');
         return {action,eligible:true,spend:[{key,count:1}],receive:[],minutes:cut.minutes,outcome:'strip',quality:null,
-            effects:[{type:'fact',actor:'player',scope:'actor',key:'mender.bindingTrim',value:JSON.stringify({key})},{type:'fact',actor:'player',scope:'actor',key:'mender.lastBinding',value:lotText+' · cut into a reinforcing strip'}],
+            effects:[{type:'fact',actor:'player',scope:'actor',key:'mender.bindingTrim',value:JSON.stringify({key})},{type:'fact',actor:'player',scope:'actor',key:'mender.lastBinding',value:lotText+' · cut into a reinforcing strip'},{type:'fact',actor:'player',scope:'actor',key:'mender.lastBindingKind',value:'cut'}],
             fit:'Scraps become one reinforcing strip (fiber +40 on the next reinforced fold).',waste:'The scrap pelt is used up.',
             summary:`${lotText} · cut into a reinforcing strip. Reinforce a damaged hide with it for a stronger fold.`};
     }
@@ -62,7 +62,7 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     if(outcome==='fail') {
         // An untested kind of hide: the attempt costs the hide and teaches its real numbers.
         const result=`${lotText} · ${cut.name} · tore at the fold (fiber ${fiber}, a kit needs ${need.partialFiber})`;
-        return {action,eligible:true,spend:[{key,count:1}],receive:[],effects:[fact('lastBinding',result),record],minutes:cut.minutes,
+        return {action,eligible:true,spend:[{key,count:1}],receive:[],effects:[fact('lastBinding',result),fact('lastBindingKind','try'),record],minutes:cut.minutes,
             fit:'Untested kind of hide: try one to learn how it folds',untested:true,quality:null,outcome,waste:'The hide is spent; the handle log stays with you.',
             summary:`${result}. You now know how this kind of hide behaves.`};
     }
@@ -75,7 +75,7 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     const weak=outcome==='partial'?' · weak binding':'';
     const result=`${lotText} · ${cut.name} · quality ${quality}${weak}`;
     const saved=Math.min(2,Math.floor(practice/3));
-    const effects=[fact('lastBinding',result),fact('lastHide.'+method,key),fact('practice.'+method,practice+1),record];
+    const effects=[fact('lastBinding',result),fact('lastBindingKind','kit'),fact('lastHide.'+method,key),fact('practice.'+method,practice+1),record];
     if(method==='thin' && !trim) effects.push(fact('bindingTrim',JSON.stringify({key})));
     if(method==='brace') effects.push(fact('bindingTrim',''));
     const waste=method==='thin'?(trim?'Trim rack full. Extra trim discarded.':'Save one strip at the bench.'):method==='brace'?'Uses the saved strip.':'';
