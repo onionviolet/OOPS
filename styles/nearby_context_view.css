@@ -76,6 +76,8 @@
 .workspace-module-header > .village-board-toggle[aria-pressed=true] {color:var(--p23-quantity);}
 .workspace-module-header > .village-board-toggle[hidden] {display:none!important;}
 .nearby-context-view[data-village-board=true] {
+    .nearby-context-summary {padding:var(--ui-space-2) var(--ui-space-3);margin:0!important;line-height:var(--ui-line-small);}
+    [data-inspect-nearby]:disabled {cursor:default;}
     .nearby-context-list {grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
     &[data-selected=false] .nearby-context-list {display:grid;}
     .nearby-context-list > section {min-width:0;grid-area:auto;}

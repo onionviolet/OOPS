@@ -109,3 +109,21 @@ test('Village overview drops repeated labels and keeps useful roles and blocked 
     assert.equal(boardHint({...clerk,role:'Back tomorrow'}),'Back tomorrow');
     assert.equal(boardHint({...clerk,actions:[{disabled:true,reason:'Closed'}]}),'Closed');
 });
+
+test('Here explains a shared restriction once while keeping different restrictions and travel warnings',async()=>{
+    const {boardHint,sharedBoardBlock}=await import('../src/nearby_context_view.js');
+    const blocked=label=>({label,disabled:true,reason:'Finish talking.'});
+    const people={kind:'person',role:'Village neighbor',actions:[blocked('Talk with the elder')]};
+    const homes={kind:'station',actions:[blocked('Open Homes')]};
+    const exit={kind:'exit',role:'18 min away · arrive 08:18 · Not safe',actions:[{label:'Enter field'}]};
+    const shared=sharedBoardBlock([people,homes,exit]);
+    assert.equal(shared.line,'Talk / Open · Finish talking.');
+    assert.equal(boardHint(homes,shared),'');
+    assert.equal(boardHint(people,shared),'');
+    assert.equal(boardHint(exit,shared),'18 min away · Not safe');
+    assert.equal(sharedBoardBlock([homes,exit]),null);
+    homes.actions[0].reason='Closed until dawn.';
+    assert.equal(sharedBoardBlock([people,homes]),null);
+    assert.equal(boardHint(homes),'Closed until dawn.');
+    assert.equal(boardHint(people),'Finish talking.');
+});

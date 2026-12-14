@@ -243,8 +243,9 @@ try {
     await group('exits');
     assert.match(await routes.innerText(),/min away · arrive/);
     await group('people');
-    const wend=board.locator('[data-nearby-verb="talk:oldCraftsman"]');
-    await (await wend.isVisible()?wend:board.locator('[data-nearby-verb="talk:villageElder"]')).click();
+    const speaker=await board.locator('[data-nearby-verb="talk:oldCraftsman"]').isVisible()?'oldCraftsman':'villageElder';
+    const talk=board.locator('[data-nearby-verb="talk:'+speaker+'"]');
+    await talk.click();
     // The native [data-textline] copies keep their boxes even when clipped behind the conversation.
     const topic=page.locator('#talk_view_host button[data-topic-id]:enabled').first();
     await topic.waitFor({state:'visible'});
@@ -252,5 +253,27 @@ try {
         const r=b.getBoundingClientRect();
         return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
     }),'Talk opens on a reachable conversation choice');
+    const detail=board.locator('.nearby-context-detail');
+    await detail.waitFor({state:'hidden'});
+    const note=board.locator('.nearby-context-summary');
+    await note.waitFor({state:'visible'});
+    assert.match(await note.innerText(),/Talk.*Open/);
+    assert.equal(await talk.isDisabled(),true);
+    await group('services');
+    assert.equal((await board.innerText()).split(await talk.getAttribute('title')).length-1,1,'Shared restriction appears once');
+    await board.locator('[data-board-group=exits]').click();
+    await fit('Ways out during conversation');
+    await page.locator('#center_mode_back').click();
+    await talk.waitFor({state:'visible'});
+    assert.ok(await talk.evaluate(b=>b===document.activeElement&&!b.disabled),'Restore the original Talk button');
+    assert.equal(await note.isVisible(),false);
+    await board.locator('[data-inspect-nearby="'+speaker+'"]').press('Enter');
+    const inspectedTalk=detail.locator('[data-focus-action="talk:'+speaker+'"]');
+    await inspectedTalk.press('Enter');
+    await topic.waitFor({state:'visible'});
+    await page.keyboard.press('Escape');
+    await inspectedTalk.waitFor({state:'visible'});
+    assert.ok(await inspectedTalk.evaluate(b=>b===document.activeElement&&!b.disabled),'Return to Talk inside inspection');
+    console.log('Talk and return',speaker,'direct and inspected');
     assert.deepEqual(errors,[]);
 } finally { await browser.close();await host.close(); }

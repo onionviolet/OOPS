@@ -95,15 +95,28 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
         descriptionLead:placeAccount(description).lead,descriptionRest:placeAccount(description).rest,missing:!!requested && !subject};
 }
 
+// Multiple native commands can be waiting for the very same thing. Keep
+// their own reasons on the controls and say the shared reason once above.
+export function sharedBoardBlock(subjects) {
+    const blocked=subjects.flatMap(subject=>rows(subject.actions)
+        .filter(action=>action.disabled&&action.reason)
+        .map(action=>({verb:shortVerb(subject,action),reason:action.reason})));
+    if(blocked.length<2||!blocked.every(b=>b.reason===blocked[0].reason))return null;
+    const verbs=[...new Set(blocked.map(b=>b.verb))].join(' / ');
+    return {reason:blocked[0].reason,line:`${verbs} · ${blocked[0].reason}`};
+}
+
 // The overview keeps trip cost and danger. Inspection retains the arrival
 // estimate and the full account, including non-travel crossings.
-export function boardHint(subject) {
+export function boardHint(subject,shared=null) {
     if(subject.kind==='exit') return subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · ');
+    const reason=rows(subject.actions).find(a=>a.disabled&&a.reason)?.reason;
+    if(reason&&reason!==shared?.reason)return reason;
     if(subject.kind==='person') return subject.role==='Village neighbor'||(subject.role==='Merchant' && /\btrader$/i.test(subject.name))?'':subject.role;
     if(subject.kind==='service' && !subject.actions.length) {
         return subject.name.toLowerCase().endsWith(subject.role.toLowerCase())?'':subject.role;
     }
-    return subject.actions.find(a=>a.disabled && a.reason)?.reason || '';
+    return '';
 }
 
 // Leave room for both navigation strips and the section heading. Estimate
@@ -144,7 +157,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     const showAll=kitChip({label:'',run:()=>{expanded=!expanded;update(lastArgs);}});showAll.dataset.hereLink='all';
     hereLine.append(el('span','Here:'),hereLinks.people,hereLinks.services,hereLinks.exits,showAll);
     const layoutSwitch=el('button','Village board');layoutSwitch.type='button';layoutSwitch.className='village-board-toggle';
-    let boardMode=true,activeGroup='people';
+    let boardMode=true,activeGroup='people',talkOrigin=null;
     const shortcuts=el('div');shortcuts.className='nearby-groups';shortcuts.setAttribute('role','group');
     shortcuts.setAttribute('aria-label','Village board sections');
     const tabs=new Map();
@@ -202,21 +215,29 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             if(!b){b=el('button');b.type='button';b.dataset.nearbyVerb=a.id;b.dataset.verbKey=key;verbButtons.set(key,b);
                 b.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id)?.actions.find(x=>x.id===a.id);if(now&&!now.disabled){if(now.run)now.run();else act?.(now.id);}};}
             if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null);
-            text(b,shortVerb(subject,a));b.disabled=!!a.disabled;b.title=a.reason||a.label;
+            text(b,shortVerb(subject,a));if(b.disabled!==!!a.disabled)b.disabled=!!a.disabled;b.title=a.reason||a.label;
             b.setAttribute('aria-label',a.label||subject.name);
         }
     };
     const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
+        const previousSpeaker=lastArgs.frame?.dialogue;
         lastArgs={frame,selected,description,here,heading,waysAfter};node.dataset.here=String(!!here);
         layoutSwitch.hidden=!(here&&frame?.inVillage);
         if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
         node.dataset.villageBoard=String(!layoutSwitch.hidden&&boardMode);
         layoutSwitch.setAttribute('aria-pressed',node.dataset.villageBoard);
         const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts()]},selected,description);
+        const board=node.dataset.villageBoard==='true';
+        // An active conversation owns the selection. Show the directory and the
+        // speaker without offering inspector navigation that cannot change it.
+        const speaking=board&&!!frame?.dialogue;
+        const shared=board?sharedBoardBlock(model.subjects):null;
+        if(!previousSpeaker&&speaking&&node.contains(doc.activeElement))talkOrigin=doc.activeElement;
+        if(!board||lastPlace!==model.place)talkOrigin=null;
         if(lastPlace!==model.place){place.open=false;returnId=null;missingNotice=false;lastPlace=model.place;activeGroup='people';list.scrollTop=0;detail.scrollTop=0;}
         if(model.missing)missingNotice=true;
         // PX46, UR147: the first sentence shows once; the disclosure holds only what follows it. No count line when there is nothing to count.
-        text(summary,model.summary);summary.hidden=true;
+        text(summary,shared?.line||model.summary);summary.hidden=!shared;
         const count=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
         for(const [kind,words] of [['people',count(model.people.length,'person','people')],['services',count(model.services.length,'station','stations')],['exits',count(model.exits.length,'way out','ways out')]]){text(hereLinks[kind],words);hereLinks[kind].hidden=!words;
             hereLinks[kind].title=kind==='people'?'Opens Talk to someone in the actions':kind==='exits'?'Opens Move somewhere else in the actions':'Shows the stations and services here';}
@@ -226,12 +247,12 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         // PS98: the pinned band's folded This place line reads these, so the counts have one author.
         // The frame re-measures when what this view holds changes shape (the centre split sizes the region to it).
         if(node.dataset.place!==model.place||node.dataset.placeSummary!==model.summary){node.dataset.place=model.place;node.dataset.placeSummary=model.summary;if(typeof CustomEvent==='function')doc.dispatchEvent?.(new CustomEvent('shell-content-change',{detail:{part:'around-you'}}));}
-        node.dataset.selected=String(!!model.subject);node.dataset.selectionMissing=String(model.missing);
-        const board=node.dataset.villageBoard==='true';
+        node.dataset.selected=String(!!model.subject&&!speaking);node.dataset.selectionMissing=String(model.missing);
         const paths=board&&waysAfter&&model.exits.length&&(model.people.length||model.services.length)
             &&roomForWays(waysAfter,model.exits.length)?waysAfter:null;
         const available=[...tabs.keys()].filter(kind=>model[kind].length&&!(paths&&kind==='exits'));
-        activeGroup=available.find(kind=>model[kind].includes(model.subject)) ||
+        if(board&&previousSpeaker&&!speaking)activeGroup='people';
+        activeGroup=(!speaking&&available.find(kind=>model[kind].includes(model.subject))) ||
             (available.includes(activeGroup)?activeGroup:available[0]||'people');
         shortcuts.hidden=available.length<2;
         node.dataset.singleGroup=String(available.length===1);
@@ -252,15 +273,16 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 syncVerbs(row.lastChild,subject,here);
                 // Selection adds a detail pane. Keep the directory short beside it.
                 const compact=board&&!(paths&&kind==='exits');
-                const hint=compact?boardHint(subject):subject.role;
+                const hint=compact?boardHint(subject,shared):subject.role;
+                if(button.disabled!==speaking)button.disabled=speaking;
                 text(button.firstChild,subject.name);text(button.lastChild,hint);button.lastChild.hidden=!hint;
                 if(kind==='exits')row.classList.toggle('nearby-unsafe',subject.safe===false);
-                button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
+                button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (speaking?subject.name:subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
             }
         }
         moveExits(paths);
         let removedFocus=false;for(const [id,button] of buttons)if(!model.subjects.some(s=>s.id===id)){removedFocus ||= doc.activeElement===button;rowOf.get(id)?.remove();rowOf.delete(id);for(const key of [...verbButtons.keys()])if(key.startsWith(`${id}\0`))verbButtons.delete(key);button.remove();buttons.delete(id);}
-        const subject=model.subject;detail.hidden=!subject;
+        const subject=model.subject;detail.hidden=!subject||speaking;
         // PX90: the populated Village list already shows what can be inspected.
         empty.hidden=!!subject || (frame?.inVillage===true && model.subjects.length>0 && !missingNotice);
         text(empty,missingNotice?'That subject is no longer available here. Choose another known subject.':model.subjects.length?'Choose someone or something here to inspect.':(model.description?'Nothing here to pick out just now.':'Nothing here to inspect yet. Talk to someone in Local actions to meet them.'));
@@ -275,16 +297,22 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             let button=actionButtons.get(action.id);if(!button){button=el('button');button.type='button';button.dataset.focusAction=action.id;
                 button.onclick=()=>{const current=model.subject?.actions.find(a=>a.id===action.id);if(current&&!current.disabled){if(current.run)current.run();else act?.(current.id);}};actionButtons.set(action.id,button);}
             if(actions.children[index]!==button)actions.insertBefore(button,actions.children[index]||null);
-            text(button,action.label);button.disabled=!!action.disabled;button.title=action.reason||'';
+            text(button,action.label);if(button.disabled!==!!action.disabled)button.disabled=!!action.disabled;button.title=action.reason||'';
         }
         // A disappearing subject must not strand keyboard focus in a removed detail.
         // UIC127: with a row picked the list is one narrow column, so keep the picked row in sight.
-        if(subject&&previousModel?.selectedId!==subject.id) {
+        if(subject&&!speaking&&previousModel?.selectedId!==subject.id) {
             const picked=buttons.get(subject.id);
             if(list.contains(doc.activeElement) && !picked?.getClientRects?.().length) back.focus();
             else picked?.scrollIntoView?.({block:'nearest'});
         }
         if(removedFocus || (!subject && previousModel?.subject && detail.contains(doc.activeElement))) (buttons.get(returnId)||buttons.values().next().value||node).focus();
+        // The center returns before Here enables Talk. Finish that return on
+        // this redraw only if the player is still at the center's fallback.
+        if(talkOrigin&&!speaking) {
+            if(doc.activeElement?.id==='location_actions_div'&&talkOrigin.isConnected&&!talkOrigin.disabled&&talkOrigin.getClientRects().length)talkOrigin.focus({preventScroll:true});
+            talkOrigin=null;
+        }
         return model;
     };
     node.tabIndex=-1;
