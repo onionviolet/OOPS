@@ -1,5 +1,13 @@
 # World Atlas roadmap: dev tool, exploring, digitizing, adding content (proposal, 2026-12-10)
 
+## December 14 working priorities
+
+[Three concurrent trials](ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) connect the four Atlas roles below. Exploration compares visual routes into an unfamiliar world. Creation and developer inspection follow an early clue through an original playable life and back to both passages. Digitization checks which procedural rules existing batches actually support. Each can expose a different failure even when the others succeed.
+
+The role inventory and sequence below describe December 10. ATQ1–5 and ATQ7–9 have answers. ATQ6 remains deferred. Preserve the [lettering and source connections](../gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals) while comparing ways to explore. The overall style stays open. Use [text or placeholders](../gm/USER_VISION_LOG_2026-12.md) for subjects without matching artwork.
+
+## December 10 proposal
+
 [December 12 implementation roadmap](ATLAS_TO_PLAY_2026-12-12.md) · ATP1–9 connect this roadmap to the idea banks and protagonist runs. ATQ6 remains exploratory.
 
 **Status.** Every ATR line below is an agent proposal (AD32) until Weibao says yes to it by code. His words are in the first section and are kept apart from the proposals. He answered ATQ1 to ATQ5 later on 12-10 and added cards, a canvas and slides; the [answers section](#his-answers-2026-12-10) records his words and what each changed. The [Atlas ideaboard](../research/WORLD_ATLAS_IDEABOARD_2026-11-22.md) stays the plan owner for Atlas slices. This file sets the order across the four roles he named, and it reuses the ideaboard's WA codes and the [translation layer](../research/ATLAS_TRANSLATION_LAYER_PROPOSAL_2026-11-20.md)'s D1 (written "translation-layer D1" here, to keep it apart from his accepted provenance D1 to D7). The [project roadmap proposal](ROADMAP_PROPOSAL_2026-12-08.md) does not mention the Atlas, so this file fills that gap without changing it.

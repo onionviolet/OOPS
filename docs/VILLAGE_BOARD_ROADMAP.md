@@ -1,5 +1,13 @@
 # Village board · December 14, 2026
 
+## B5 · Open balance question
+
+December 14, 2026 · After B4, Weibao reported “now center feels plain, here section feels busy as always, more to consider?” The B4 fit checks below still hold. They measured access, not whether someone knows what to do on arrival. [Gameplay comparison](MAIN_GAME_ROADMAP.md#village-arrival-and-return).
+
+Codex proposal. Compare the current screen with one that uses idle Actions for a visible change in the Village and a way back to unfinished work. Try quieter grouping in Here with the same direct verbs. Compare moving people into the center only if Talk remains reachable while the workshop is open. Leave room for the full task when busy. A fresh player has no previous activity to resume. No layout or illustration style has been selected.
+
+## December 14 fit plan and results
+
 Codex working plan for Weibao’s request to reduce scrolling. Scope is the Here overview in the Journal column. The central Village scene, the workshop itself, Atlas and reading jobs keep their owners. Local master is the landing target.
 
 | Step | Player outcome | Check |

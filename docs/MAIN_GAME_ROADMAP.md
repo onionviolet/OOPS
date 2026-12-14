@@ -1,5 +1,15 @@
 # Main game capability roadmap
 
+## Village arrival and return
+
+December 14, 2026 · Current checkpoint. The P1.4 pause below is historical. The reserve correction was replayed with prepared stock. W-OOPS3 subsequently reached a torn fold and two different kits from fresh play using distinct harvests. That result leaves the boar route open. [B4](VILLAGE_BOARD_ROADMAP.md) at `9bbeb7f5e` kept the Village controls in reach, but the idle center still feels plain and Here busy to Weibao. Expanding the binding form added 42px of scrolling at 1920 × 1080.
+
+**Next comparison proposed by Codex.** Start with an empty pack, find Wend and the workshop, earn materials, compare a saved method with a substitute and recover from a failed attempt. Leave, return and identify what changed and what can be tried again. Compare [arrival, active work and return](VILLAGE_BOARD_ROADMAP.md#b5--open-balance-question) on fresh and populated lives at 1366 × 768 and 1920 × 1080. Check Talk, Open, exits and warnings, keyboard focus on Back, Journal when earned and scroll distance inside expanded work. Count a faster first choice separately from a faster repeat.
+
+The [Atlas trials](audits/ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) ask a related question. Can a player use an earlier observation to change a later outcome? Compare the earned action, cost and consequence across lives. The Village example does not establish an original-life replay or teach the character anything from an author’s notes.
+
+## December 13 plan and subsequent receipts
+
 December 13, 2026 · Codex working plan requested by Weibao. The order and examples below are implementation proposals. [Direction](USER_VISION.md), [milestones](END_GOAL.md) and the [December comparison](audits/ROADMAP_PROPOSAL_2026-12-08.md) retain their scope. Atlas owns research, authoring and provenance. The game owns what a character knows, can afford, actually does and keeps.
 
 ## How to work through it

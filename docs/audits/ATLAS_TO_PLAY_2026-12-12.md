@@ -1,5 +1,21 @@
 # World Atlas · From a collection to a playable life
 
+## Three December 14 trials
+
+Codex, December 14, 2026. [Reading, exploration and creation, and playable lives](../gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals) have equal priority. Run these comparisons together. The ATP order and register counts below are dated checkpoints. The [Atlas roadmap](WORLD_ATLAS_ROADMAP_2026-12-10.md#december-14-working-priorities) retains the earlier decisions.
+
+| Trial | Evidence available at review | Proposed next check |
+| --- | --- | --- |
+| T1 · Explore a world visually · ATP6 | The earlier Desk and Canvas studies are comparisons. The LOTM data build in `.local/atlas-visual-1214/evidence/build-lotm.json` lists people, places and other subjects. Navigation remains unverified. The visual style is open. | Give a newcomer the same unfamiliar place in both views. Can they find a person, explain a connection, open its passage and return without losing their place? Compare first action, wrong turns and scrolling on laptop and desktop. |
+| T2 · Setup and payoff · ATP1–5 | The local trial at `9bbeb7f5e` recorded a build and 37 passing tests, including dossier and timeline links. Riverward blocked the crossing without a pass and allowed it with one. Reload and export/import preserved the result. The first Atlas return timed out waiting for “1 match” after opening a passage link. Both source returns still need verification. | Keep an early clue and a later payoff with separate locators. Predict a consequence before seeing the later passage. In an original life, earn the clue, act on it, then replay without it. Reopen the result in Atlas and reach both source revisions. Keep observed costs, missed opportunities and differences from the book visible. |
+| T3 · Review existing batches · ATP1, ATP8 | The reading reviewer recorded 204 preliminary rulings by 03:29 Chicago time. These include uncertain knowledge and unproved outcomes. Count supported rules and playable examples separately. | Recheck a proposed condition, actor, action, cost and outcome against passages across works. Keep evidence, inference and game tuning separate. Try a counterexample. Distinguish missing evidence from a search gap or a missing game action before proposing another read. |
+
+**How they meet.** Take one supported rule from T3, find its evidence through T1 and vary one condition in T2. Report the first broken link and keep independent results for each trial. The [Village comparison](../MAIN_GAME_ROADMAP.md#village-arrival-and-return) checks discovery and recovery in ordinary play. Continue Klein and Harry as separate protagonist checks. Author access to a payoff must leave the player’s knowledge unchanged.
+
+Local evidence for this checkpoint lives in `.local/atlas-lane-1214/` (`trial-main-revision.txt`, `trial-build.log`, `trial-unit.log`, `trial-evidence/riverward-current-proof.json`, `trial-evidence/browser-first.log`) and `.local/reading-review-1214/` (`inspect.mjs`, `rulings.txt`). The trial owners retain implementation and verification.
+
+## December 12 plan and December 13 updates
+
 Codex, December 12, 2026. [Request](../gm/USER_VISION_LOG_2026-12.md) to plan and begin work. Proposed sequence and examples. Keep [ATQ1–9 and ATR1–11](WORLD_ATLAS_ROADMAP_2026-12-10.md), [Klein first and Harry alongside](../../PROJECT.md) and the existing pack owners. This board tracks what each improvement lets someone do.
 
 A reader should be able to find an interesting exception, keep it, and make something from it. A player should be able to follow a surprising result back to what their character learned and find another thing to try. An author should be able to find where that chain breaks.
