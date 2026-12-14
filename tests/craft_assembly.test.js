@@ -26,7 +26,9 @@ test('every pack process is a row the shared law finds by route and result', () 
     assert.equal(findProcess(W, 'attempts', 'Low quality iron ingot').id, 'smelting.iron');
     assert.equal(findProcess('book.lotm.tingen', 'component', 'Steel axe head'), null);
     const made = village.processes.flatMap(row => Object.values(row.yields));
-    assert.equal(made.length, 13, 'three heads, four handles, four prepared woods, two ingots');
+    assert.equal(made.length, 18, 'five garments, three heads, four handles, four prepared woods, two ingots');
+    for(const row of village.processes)for(const result of Object.values(row.yields))
+        assert.equal(findProcess(W,row.route,result)?.id,row.id,result);
 });
 
 test('a changed part fails at a different point by the rules alone (FBC4, FBC5)', () => {

@@ -92,5 +92,5 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     const preview=known?`${fit} · ${graded.steps.join(' · ')}`:'Untested kind of hide: try one to learn how it folds';
     return {action,eligible:true,spend,receive:[{key:product.item_key,count:1}],effects,minutes:cut.minutes-saved,
         fit:preview,untested:!known,quality,outcome,waste,steps:graded.steps,
-        summary:`${result}. ${outcome==='partial'?'The fold holds but the binding is loose: a weaker kit. ':''}${waste} Open Village actions → Books, earned rest and leatherwork to reclaim a carried leather vest.`};
+        summary:`${result}. ${outcome==='partial'?'The fold holds but the binding is loose. ':''}${waste} Gear workshop → Use a kit to reclaim leather from spare clothes.`};
 }

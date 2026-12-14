@@ -79,7 +79,11 @@ function hideBatch(inventory) {
 export function quoteHideTreatment({treatmentId, inventory, skillLevel, clock, world}) {
     const t = HIDE_TREATMENTS[treatmentId];
     if (!t) return {eligible: false, reason: 'Choose a supported hide preparation.'};
-    if (t.requires && !(skillLevel >= t.requires.level)) return {eligible: false, treatmentId, reason: `Learn ${t.requires.skill} to level ${t.requires.level} to dress hides with oil.`};
+    if (t.requires && !(skillLevel >= t.requires.level)) {
+        const skill=t.requires.skill==='Crafting'?'Tinkering':t.requires.skill;
+        return {eligible:false, treatmentId, needsSkill:skill+' '+t.requires.level,
+            reason:`Learn ${skill} to level ${t.requires.level} to dress hides with oil.`};
+    }
     const batch = hideBatch(inventory);
     if (!batch) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated pelts or hides of one kind. Mixed grades are fine; the batch takes its weakest piece.`};
     const supply = Object.entries(inventory).find(([key, n]) => idOf(key) === t.supply && n >= 1)?.[0];

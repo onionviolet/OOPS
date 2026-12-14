@@ -7,7 +7,7 @@ import {lotFacts} from '../lot_material.js';
 import {readItemKey} from '../inventory_key.js';
 
 const pad=n=>String(n).padStart(2,'0');
-function stamp(at) {
+export function stamp(at) {
     if(!Number.isSafeInteger(at)||at<0)return '';
     // Lineage uses calendarMinutes, starting at midnight on 01/01/0.
     const t=new Game_Time({year:0,month:1,day:1,hour:0,minute:at});

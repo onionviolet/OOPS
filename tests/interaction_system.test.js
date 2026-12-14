@@ -17,6 +17,13 @@ test('native selection inspection reuses the selected result, preserves scroll a
  renderCraftingSelection(root,{selection,row});
  assert.match(root.textContent,/Exact iron lot/);assert.match(root.textContent,/Quality 70–90/);assert.equal(commits,0);
  const material=row.querySelector('.selected_material');material.dataset.item_key='exact-lot';material.classList.remove('selected_material');
+ const clothing={category:'crafting',subcategory:'equipment',recipe_id:'Shoes',material_key:'exact-lot'};
+ renderCraftingSelection(root,{selection:clothing,row});
+ assert.match(root.textContent,/Quality 70–90/);assert.doesNotMatch(root.textContent,/part for each role/);
+ material.classList.add('selected_material');
+ renderCraftingSelection(root,{selection:{...clothing,material_key:'gone'},row});
+ assert.match(root.textContent,/lot is gone/);assert.doesNotMatch(root.textContent,/Quality 70–90/);
+ material.classList.remove('selected_material');
  renderCraftingSelection(root,{selection:{...selection,material_key:'exact-lot'},row});assert.match(root.textContent,/Quality 70–90/,'first selection renders before the native class is applied');material.classList.add('selected_material');
  root.querySelector('.craft_detail_body').scrollTop=45;
  row.querySelector('.recipe_tooltip').textContent='Quality 90–110; Steel blade';renderCraftingSelection(root,{selection,row});

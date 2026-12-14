@@ -21,8 +21,12 @@ export function componentInputLots(inventory, selectedKey, resultId, world, canS
     const rows = [{item_key: selectedKey, count: selected.count}];
     const process = findProcess(world, 'component', resultId);
     if (!process?.pool || processYield(process, selected.item.id) !== resultId) return rows;
+    // A marked lot opts into this process. Choosing an ordinary stack
+    // keeps the original single-stack spend, even with reclaimed stock.
+    if (process.trackInput && readMaterialLineage(selectedKey)?.history.at(-1).process_id !== process.trackInput) return rows;
     for (const key of Object.keys(inventory).sort()) {
         if (key !== selectedKey && inventory[key].item.id === selected.item.id && inventory[key].count && canSpend(key)) {
+            if (process.trackInput && inventory[key].item.quality !== selected.item.quality) continue;
             rows.push({item_key: key, count: inventory[key].count});
         }
     }
@@ -51,10 +55,32 @@ export function forgeAxeHeadOutputs({resultId, allocations, stock, crafted, cloc
 }
 // Pooled components without remainders (medium handles) stay traceable
 // after the native quality roll. Legacy stacks still supply stock.
-export function componentCraftEntries({parsedKey, allocations, crafted, clock, world}) {
+export function componentCraftEntries({parsedKey, allocations, crafted, rolls, clock, world}) {
     const rows = Object.entries(crafted).map(([quality, count]) => ({quality: Number(quality), count}));
     const process = findProcess(world, 'component', parsedKey.id);
-    if (process && !process.remainders) {
+    // A process may record a particular origin while leaving older stock
+    // and ordinary purchases stackable exactly as before.
+    if (process?.trackInput && allocations.some(row=>readMaterialLineage(row.item_key)?.history.at(-1).process_id===process.trackInput)) {
+        // Match each roll to just its share of stock. A second pair made
+        // from plain leather must not inherit the first pair's receipt.
+        const remaining=allocations.map(row=>({...row}));
+        const outputs=new Map();
+        for(const quality of rolls ?? rows.flatMap(row=>Array(row.count).fill(row.quality))) {
+            const taken=allocateComponentLots(remaining,process.product.unitsPerItem);
+            for(const row of taken) {
+                remaining[0].count-=row.count;
+                if(!remaining[0].count)remaining.shift();
+            }
+            const tracked=taken.some(row=>readMaterialLineage(row.item_key)?.history.at(-1).process_id===process.trackInput);
+            const key=tracked?planPartitionProcess(process,{resultId:parsedKey.id,allocations:taken,
+                crafted:{[quality]:1},clock,world,families:familiesOf(world)}).outputs[0].item_key:
+                JSON.stringify({...parsedKey,quality});
+            outputs.set(key,(outputs.get(key)??0)+1);
+        }
+        if(remaining.length)throw Error('Component stock exceeds the selected patterns.');
+        return [...outputs].map(([item_key,count])=>({item_key,count}));
+    }
+    if (process && !process.remainders && !process.trackInput) {
         return planPartitionProcess(process, {resultId: parsedKey.id, allocations, crafted, clock, world,
             families: familiesOf(world)}).outputs;
     }

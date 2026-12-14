@@ -8,6 +8,7 @@
 // a fixture number.
 import {material_properties} from './component_materials.js';
 import {materialToughness, wearScale} from './gear_dimensions.js';
+import {ratGarments,wolfGarments,wolfLeather} from './absorb_p23/salvage/garments.js';
 
 export const FORGE_OFFCUT = 'Mixed forge offcuts';
 export const IRON_SLAG = 'Iron smelting slag';
@@ -38,6 +39,8 @@ export const VILLAGE_FABRICATION = {
         'Portable leatherworking kit': 'workshop-tool', 'Rat pelt': 'animal-hide', 'Rat tail': 'animal-tail',
         'Rat fang': 'animal-bone', 'Piece of wolf rat leather': 'animal-hide', 'Processed rat pelt': 'animal-hide',
         'Rat meat chunks': 'animal-food',
+        [wolfLeather]:'animal-hide',
+        ...family([...Object.values(ratGarments),...Object.values(wolfGarments)].map(pattern=>pattern.result_id),'leather-clothing'),
         ...family(Object.values(heads), 'axe-head'),
         ...family(Object.values(logs), 'handle-wood'),
         ...family(Object.values(handles), 'wooden-handle'),
@@ -48,6 +51,12 @@ export const VILLAGE_FABRICATION = {
     // Gathered lots carry their source vein, place and activity.
     gathered: [{ids: Object.keys(ores), process: 'mining.iron', revision: 1, source: 'iron-vein', family: 'iron-ore'}],
     processes: [
+        ...Object.entries(ratGarments).map(([name,pattern])=>({
+            id:'tinkering.'+name.toLowerCase(),revision:1,route:'component',pool:true,unit:'leather piece',
+            yields:{[pattern.material_id]:pattern.result_id,...(wolfGarments[name]?{[wolfLeather]:wolfGarments[name].result_id}:{})},
+            unitsPerInput:1,trackInput:'mender.reclaim',
+            product:{family:'leather-clothing',unitsPerItem:pattern.count},
+        })),
         {id: 'forge.axe_head', revision: 1, route: 'component', pool: true, unit: 'forge material unit',
             yields: heads, unitsPerInput: 100, product: {family: 'axe-head', unitsPerItem: 360},
             remainders: [{id: FORGE_OFFCUT, family: 'forge-offcut', unitsPerItem: 20, per: 'batches'}],

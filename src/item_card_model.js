@@ -3,6 +3,7 @@
 // nothing here parses display text (AD6-AD8). Every row carries words for its direction (UR37).
 import {equipmentComparison} from './equipment_comparison.js';
 import {getAffix, affixRange, isReductionAffix} from './gear_affixes.js';
+import {garmentSources} from './absorb_p23/salvage/garments.js';
 
 // Neutral stand-in for an empty slot, so "nothing worn" compares through the same readers.
 const emptySlot = slot => ({equip_slot: slot, name: 'Empty slot', quality: undefined, getName: () => 'Empty slot',
@@ -73,6 +74,10 @@ export function itemCardModel(item, worn = null, info = {}) {
     const stats = statRows(item, baseline, quality ?? undefined, !!worn);
     const gw = item.gearwork;
     const trail = [];
+    if(sees.has('provenance'))for(const source of garmentSources(item.materialLineage)) {
+        trail.push({kind:'work',text:`${source.count} ${source.count===1?'piece':'pieces'} from ${source.id} · copy ${source.copy}`+
+            (source.quality!=null?' · quality '+source.quality+' kit':'')});
+    }
     for (const h of gw?.history || []) trail.push({kind: 'work', text: `${pretty(h.action)}${h.maker ? ` by ${h.maker === 'oldCraftsman' ? 'old craftsman' : h.maker}` : ''}${h.location ? `, ${h.location}` : ''}`});
     for (const [role, part] of Object.entries(gw?.roles || {})) trail.push({kind: 'part', text: `${role}: ${part.name}${part.grade != null ? `, lot grade ${part.grade}` : ''}`});
     const wear = Number.isFinite(info.wearFactor) ? info.wearFactor : null;

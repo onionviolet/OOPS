@@ -283,10 +283,11 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
     const boxes=mountShellControlBoxes({compact,tabs,sortHome,sort,reverse,inventoryList,listTools,log:{tools:logTools,filters,follow,latest,combatLog,clearLog},keepInventory:{stored:()=>getDisplaySetting('panel.belongings.controls')==='kept',store:on=>setDisplaySettings({'panel.belongings.controls':on?'kept':'popover'})}});
     definePanel({id:'shell-log-tools',title:'Reports controls',role:'log',node:logTools,home,defaultDock:'right',after:'messages',eligible:()=>home.dataset.parity==='r3',discovered:()=>home.dataset.parity==='r3'});
 
+    const carriedRow=key=>[...document.querySelectorAll('#inventory_content_div > [data-character_item]')].find(r=>r.dataset.character_item===key);
     function rowForSelection(){
         if(!selected)return null;
         if(selected.slot)return document.getElementById(selected.slot+'_slot');
-        return [...document.querySelectorAll('#inventory_content_div > [data-character_item]')].find(r=>r.dataset.character_item===selected.key);
+        return carriedRow(selected.key);
     }
     // FBK3: a slot press must answer where the player is. When a center view (dialogue, trade, mixing) hides the
     // Item details dock, open the details as a center view, the same route "Full item ›" takes.
@@ -296,9 +297,16 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
         hidePreview();
         selected=row.classList.contains('equipment_slot_div')?{slot:row.id.replace(/_slot$/,'')}:{key:row.dataset.character_item};
         signature='';render();updateWorkspace();
+        if(['workspace:gear-workshop','crafting'].includes(centerModes().mode))showDetailsIfHidden();
     }
     const inspect=event=>{
         if(!active())return;
+        const link=event.target.closest('[data-inspect-carried]');
+        if(link){
+            const held=carriedRow(link.dataset.inspectCarried);
+            if(held)choose(held);
+            return;
+        }
         const row=event.target.closest('#inventory_content_div > [data-character_item]');
         if(!row||event.target.closest('.item_controls,.item_use_button,.item_auto_use_button,.item_fav_div,.known-item-binding'))return;
         choose(row);
@@ -460,7 +468,23 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
             const favorite=row.querySelector('.item_fav_div');
             if(favorite&&root.dataset.parity==='r3'){const favored=row.querySelector('.item_fav_icon')?.textContent==='star';const b=action(favored?'Unfavorite':'Favorite',()=>{rowForSelection()?.querySelector('.item_fav_div')?.click();signature='';render();});b.dataset.shellFavorite='';b.setAttribute('aria-pressed',String(favored));more.append(b);}
             for(const selector of ['.equip_item_button','.item_use_button','.item_auto_use_button']){const native=row.querySelector(selector);if(!native)continue;
-                const label=native.textContent.replace(/[\[\]]/g,'').trim(),slotName=selector==='.equip_item_button'?row.dataset.item_slot:'';const b=action(label[0].toUpperCase()+label.slice(1)+(slotName?` · ${slotName.replace(/_/g,' ')}`:''),()=>{const current=rowForSelection()?.querySelector(selector);if(current){const slot=rowForSelection()?.dataset.item_slot;current.click();if(selector==='.equip_item_button'&&slot)selected={slot};signature='';render();updateWorkspace();}});b.dataset.shellItemAction=label;b.disabled=!!frame.reason;b.title=frame.reason;(selector==='.item_auto_use_button'&&root.dataset.parity==='r3'?more:controls).append(b);}
+                const label=native.textContent.replace(/[\[\]]/g,'').trim(),slotName=selector==='.equip_item_button'?row.dataset.item_slot:'';
+                const b=action(label[0].toUpperCase()+label.slice(1)+(slotName?` · ${slotName.replace(/_/g,' ')}`:''),()=>{
+                    const current=rowForSelection()?.querySelector(selector);
+                    if(!current)return;
+                    const slot=rowForSelection()?.dataset.item_slot,wasFocused=document.activeElement===b;
+                    current.click();
+                    if(selector==='.equip_item_button'&&slot)selected={slot};
+                    signature='';render();updateWorkspace();
+                    // Equip has been replaced by Take off. Leave focus on the
+                    // result so a second Enter cannot immediately undo it.
+                    if(wasFocused&&slotName&&detail.closest('#center_mode_content')){
+                        title.tabIndex=-1;title.focus({preventScroll:true});
+                    }
+                });
+                b.dataset.shellItemAction=label;b.disabled=!!frame.reason;b.title=frame.reason;
+                (selector==='.item_auto_use_button'&&root.dataset.parity==='r3'?more:controls).append(b);
+            }
         }
         if(frame.reason)controls.append(node('span',frame.reason,'ui-disabled-reason'));
         if(root.dataset.parity==='r3'&&row?.querySelector('.known-item-binding'))more.append(action('Hotkey…',()=>{

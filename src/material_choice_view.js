@@ -7,7 +7,8 @@ export function mountMaterialChoice(row, {key, count, need, name, select, commit
     const choose=()=>{select();row.classList.add('selected_material');};
     bindSubjectGesture(label,()=>key, event=>{event.stopPropagation();choose();});
     label.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose();}});
-    const status=row.ownerDocument.createElement('span');status.textContent=` · ${count}/${need} carried · ${Math.floor(count/need)} attempts${allowed?'':` · ${reason||'Unavailable'}`}`;row.append(status);
+    const attempts=Math.floor(count/need);
+    const status=row.ownerDocument.createElement('span');status.textContent=` · ${count}/${need} carried · ${attempts} attempt${attempts===1?'':'s'}${allowed?'':` · ${reason||'Unavailable'}`}`;row.append(status);
     const actions=row.ownerDocument.createElement('span');actions.className='material-craft-actions';
     for(const [amount,text]of [[1,'Craft 1'],[5,'5'],[10,'10'],[Infinity,'All']]){
         const b=row.ownerDocument.createElement('button');b.type='button';b.textContent=text;b.dataset.materialCraft=String(amount);b.disabled=count<need||!allowed;

@@ -42,7 +42,12 @@ test('salvage consumes precisely the selected copy, matches displayed yield and 
     const c = fixture(), before = JSON.stringify(c.gameplay), r = quoted(c), q = quoteSalvage(c, r), p = stageSalvage(c, r);
     assert.equal(JSON.stringify(c.gameplay), before); assert.equal(c.state.sequence, 0);
     assert.equal(p.gameplay.player.inventory[worn], undefined); assert.equal(p.gameplay.player.inventory[spare], 1);
-    assert.equal(p.gameplay.player.inventory[SALVAGE.material], q.outputCount); assert.equal(q.outputCount, 2);
+    assert.equal(p.gameplay.player.inventory[p.receipt.outputKey], q.outputCount); assert.equal(q.outputCount, 2);
+    assert.equal(JSON.parse(p.receipt.outputKey).id, JSON.parse(SALVAGE.material).id);
+    assert.equal(JSON.parse(p.receipt.outputKey).lineage.history.at(-1).parameters.receipt,p.receipt.id);
+    const legacy=structuredClone(p.nativePatch.p23_salvage);
+    legacy.receipts[p.receipt.id].outputKey=SALVAGE.material;
+    assert.deepEqual(loadSalvage(legacy),legacy);
     assert.equal(p.gameplay.player.inventory[tool], 1); assert.equal(p.gameplay.player.skills.Crafting.xp, 2);
     assert.equal(p.receipt.consumedKey, worn); assert.equal(p.learnedRecipe, SALVAGE.craft);
     assert.equal(p.nativePatch.p23_salvage.learned, true); assert.equal(p.nativePatch.equipment_durability.condition[spare], 100);
@@ -96,7 +101,10 @@ test('stale event replay cannot duplicate output; a fresh physical copy allows a
     const c = fixture(), r = quoted(c), p = stageSalvage(c, r), next = advance(c, p);
     assert.throws(() => stageSalvage(next, r), /Stale/);
     const second = stageSalvage(next, quoted(next, req(next, SALVAGE.salvage, spare)));
-    assert.equal(second.gameplay.player.inventory[SALVAGE.material], 6);
+    assert.notEqual(second.receipt.outputKey,p.receipt.outputKey);
+    assert.equal(second.gameplay.player.inventory[p.receipt.outputKey],2);
+    assert.equal(second.gameplay.player.inventory[second.receipt.outputKey],4);
+    assert.equal(second.gameplay.player.inventory[SALVAGE.material],undefined);
     assert.equal(Object.keys(second.nativePatch.p23_salvage.receipts).length, 2);
 });
 test('native location, available skill and material guards reject before settlement', () => {
@@ -168,4 +176,75 @@ test('A3 proposal: the kit grade reaches the yield, a loose kit tears a piece an
         return quoteSalvage(c, {...req(c), toolKey: k}).outputCount;
     };
     assert.deepEqual([45, 60, 85, 95].map(yieldWith).map((n, i, all) => n - all[1]), [-1, 0, 0, 1]);
+});
+
+const ratPiece=JSON.stringify({id:'Piece of wolf rat leather'});
+function unpick(quality=65,garment='Cheap leather pants',wear=100) {
+    const c=fixture();
+    const itemKey=JSON.stringify({id:garment,quality:40,e2_instance:'e2.5'});
+    const toolKey=JSON.stringify({id:SALVAGE.tool,quality});
+    c.skillLevel=0;
+    const d=c.durability.serialize();d.condition[itemKey]=wear;c.durability=createDurability(d);
+    c.gameplay.player.inventory[itemKey]=1;c.gameplay.player.inventory[toolKey]=1;
+    return {c,r:{sequence:c.state.sequence,recipe:SALVAGE.reclaim,itemKey,toolKey}};
+}
+
+test('loose and sound kits recover different amounts of the original pants material',()=>{
+    for(const [quality,n] of [[40,1],[45,1],[60,2],[65,2],[90,2]]) {
+        const {c,r}=unpick(quality);
+        const q=quoteSalvage(c,r),p=stageSalvage(c,quoted(c,r));
+        assert.equal(q.outputKey,ratPiece);
+        assert.equal(q.outputCount,n);
+        const made=p.receipt.outputKey,origin=JSON.parse(made).lineage.history.at(-1);
+        assert.equal(p.gameplay.player.inventory[made],n);
+        assert.equal(origin.parameters.receipt,p.receipt.id);
+        assert.equal(origin.parameters.kitQuality,quality);
+        assert.equal(origin.inputs[0].item_key,r.itemKey);
+        assert.equal(p.gameplay.player.inventory[r.itemKey],undefined);
+        assert.equal(p.gameplay.player.inventory[r.toolKey],1);
+        assert.equal(p.gameplay.player.inventory[spare],1);
+        assert.equal(p.receipt.toolKey,r.toolKey);
+        assert.equal(p.external.money,c.money);
+        const saved=loadSalvage(JSON.parse(JSON.stringify(p.nativePatch.p23_salvage)));
+        assert.equal(saved.learned,false);
+        assert.equal(p.learnedRecipe,null);
+        const next=advance(c,p);
+        assert.throws(()=>quoteSalvage(next,req(next,SALVAGE.craft,spare)),/learn/);
+        assert.throws(()=>stageSalvage(next,quoted(c,r)),/Stale/);
+        const real=stageSalvage(next,quoted(next,req(next,SALVAGE.salvage,spare)));
+        assert.equal(real.nativePatch.p23_salvage.learned,true);
+        assert.equal(real.external.money,c.money+SALVAGE.bountyCoin);
+    }
+});
+
+test('recovering a smaller cut cannot return its whole pattern or turn rat leather into wolf leather',()=>{
+    for(const [name,n] of [['Cheap leather vest',4],['Cheap leather pants',2],['Cheap leather shoes',1]]) {
+        const {c,r}=unpick(95,name);c.skillLevel=50;
+        assert.equal(quoteSalvage(c,r).outputCount,n);
+        assert.throws(()=>quoteSalvage(c,{...r,recipe:SALVAGE.salvage}),/leather vest/);
+        assert.throws(()=>quoteSalvage(c,{...r,itemKey:spare}),/wolf rat leather/);
+        const p=stageSalvage(c,quoted(c,r)),saved=p.nativePatch.p23_salvage;
+        for(const patch of [{outputCount:n+1},{outputKey:SALVAGE.material},{bounty:5},{consumedKey:spare},{xp:3}]) {
+            const bad=structuredClone(saved);Object.assign(bad.receipts[p.receipt.id],patch);
+            assert.throws(()=>loadSalvage(bad),/Invalid salvage receipt/);
+        }
+        assert.equal(p.receipt.bounty,0);
+    }
+    const {c,r}=unpick(65,'Wool pants');
+    assert.throws(()=>quoteSalvage(c,r),/wolf rat/);
+});
+
+test('a kept, equipped or changed garment cannot be consumed under an earlier quote',()=>{
+    const {c,r}=unpick(),offer=quoted(c,r);
+    for(const k of [r.itemKey,JSON.stringify({id:'Cheap leather pants',quality:40})]) {
+        c.favorites={[k]:true};
+        assert.throws(()=>stageSalvage(c,offer),/favorite/);
+    }
+    c.favorites={};c.equipment.player.legs=r.itemKey;
+    assert.throws(()=>stageSalvage(c,offer),/unequipped/);
+    c.equipment.player={};
+    const d=c.durability.serialize();d.condition[r.itemKey]=30;c.durability=createDurability(d);
+    assert.equal(quoteSalvage(c,r).outputCount,1);
+    assert.throws(()=>stageSalvage(c,offer),/preview changed/);
+    assert.equal(c.gameplay.player.inventory[r.itemKey],1);
 });

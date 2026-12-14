@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteMender,MENDER_SOURCE,repairerLots} from '../src/material_apprentice.js';
+import {quoteMender,MENDER_SOURCE,repairerLots,repairerLabel} from '../src/material_apprentice.js';
 import {quoteHideTreatment,treatmentOf,samePreparationQuote} from '../src/material_treatment.js';
 import {createExpansionState} from '../src/expansion_engine.js';
 import {initializeExpedition,expeditionRegistry as registry} from '../src/expedition_content.js';
@@ -29,6 +29,21 @@ test('W1 exact treatments feed real native tool carriers and advancement; altern
   // A3 proposal: a lining needs a supple hide. Smoke sets rat pelt at stiffness 20, past the lining limit; oil leaves it at 0.
   if(treatment==='smoked'){assert.equal(fine.eligible,false);assert.match(fine.reason,/Too stiff for a lining/);continue;}
   assert.equal(fine.eligible,true);assert.equal(JSON.parse(fine.receive[0].key).quality,85);
+  const loose=JSON.stringify({id:'Portable leatherworking kit',quality:40});
+  const either={...input,inventory:{[prepared]:2,[loose]:1,[tool]:1},action:'fine:oiled',capability};
+  assert.match(quoteMender(either).reason,/Choose a kit/);
+  const first=quoteMender({...either,toolKey:loose}),second=quoteMender({...either,toolKey:tool});
+  const grades=[first,second].map(offer=>{
+   const lining=JSON.parse(offer.receive[0].key);
+   assert.equal(lining.lineage.history.at(-1).parameters.tool,offer.toolKey);
+   assert.deepEqual(offer.spend,[{key:prepared,count:1}]);
+   assert.ok(repairerLabel('fine','oiled',prepared,JSON.parse(offer.toolKey).quality).includes('quality '+lining.quality));
+   return lining.quality;
+  });
+  assert.ok(grades[0]<grades[1]);
+  assert.equal(samePreparationQuote(first,second),false);
+  assert.equal(quoteMender({...either,inventory:{[prepared]:2,[tool]:1},toolKey:loose}).eligible,false);
+  assert.equal(quoteMender({...either,toolKey:tool,toolCondition:k=>k===tool?0:100}).eligible,false);
   assert.equal(treatmentOf(prepared),treatment);assert.equal(quoteMender({...input,inventory:{[prepared]:1,[tool]:1},action:'fine',capability,toolCondition:()=>0}).eligible,false);
   const saved=JSON.parse(JSON.stringify(state));assert.deepEqual(saved.actors.player.sources,state.actors.player.sources);
  }

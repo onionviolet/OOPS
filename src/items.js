@@ -8,6 +8,7 @@ import {registerGearMaterials} from './gear_native_content.js';
 import {registerFieldWorksItems} from './field_works_content.js';
 import {readGearComponentLineage} from './gear_component_lineage.js';
 import {readMaterialLineage, heirloomText} from './material_lineage.js';
+import {wolfLeather} from './absorb_p23/salvage/garments.js';
 import {lotmDivinationItems} from './lotm_anna_session_items.js';
 import {inquiryNoteItems} from './inquiry_note_item.js';
 import {hpTableFoodItems} from './hp_table_food_items.js';
@@ -1301,8 +1302,10 @@ function getItemFromKey(key) {
             || (family === 'assembled-axe' && item.tags.tool) || family === 'forge-offcut' || family === 'reclaimed-iron'
             || family === 'smelted-iron' || family === 'iron-ore' || family === 'iron-slag' || family === 'handle-wood');
         // A3 proposal: prepared wolf pelts and boar hides carry their batch history like rat pelts.
-        const hide=lineage.family==='animal-hide'&&['Wolf pelt','Boar hide'].includes(item?.id);
-        if(!item || !tool && !forge && !hide && (item.tags.equippable || !GRADED_IDS.includes(item.id))) throw Error('Unsupported processed material carrier.');
+        const hide=lineage.family==='animal-hide'&&(['Wolf pelt','Boar hide'].includes(item?.id) ||
+            (item?.id===wolfLeather && lineage.history.at(-1).process_id==='mender.reclaim'));
+        const clothing=family==='leather-clothing'&&lineage.family===family&&item.tags.clothing;
+        if(!item || !tool && !forge && !hide && !clothing && (item.tags.equippable || !GRADED_IDS.includes(item.id))) throw Error('Unsupported processed material carrier.');
         item.materialLineage = lineage; item.inventory_key = key;
         const name = item.getName(), view = lineagePresentation(key, lineage.history.at(-1).at);
         item.getName = () => `${name} · batch ${view.at}`;

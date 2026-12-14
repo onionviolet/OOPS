@@ -11,9 +11,10 @@ import {keptShopKeys} from './shop_locks.js';
 import {gearItemFactsHtml} from './gear_item_facts.js';
 import {craftBatchGoal} from './craft_batch_goal.js';
 import {knownRecipeVariants, relatedKnownRecipes, knownUsesHTML, installKnownRecipeLinks, renderRecipeConnections, materialPolicyText, bindSubjectGesture} from './recipe_connections.js';
-import {componentInputLots} from './processed_materials.js';
+import {componentInputLots,allocateComponentLots} from './processed_materials.js';
+import {leatherOrigin} from './absorb_p23/salvage/garments.js';
 import {mountMaterialChoice} from './material_choice_view.js';
-import {renderCraftingSelection} from './crafting_selection_detail.js';
+import {renderCraftingSelection,resultRange} from './crafting_selection_detail.js';
 import {fastTravelMapBlock, bestiaryRateTitle, bestiaryRateNote} from './ui/discord_surfaces.js'; import {renderRecentLearning, notePractice} from './recent_learning.js'; const learning_readers = {practiceFacts: p => ({wearingArmor: character.isWearingArmor?.(), usingShield: character.hasShield?.(), fight: !!p?.node?.fight}), visible: id => nativeSkillDiscovery(skills[id], character), name: id => skills[id].getName(), now: () => current_game_time.day_count*1440 + current_game_time.hour*60 + current_game_time.minute, capped: id => skills[id].getCurrentLvl?.() >= skills[id].max_level, level: id => skills[id].getCurrentLvl?.()};
 import {equipmentComparisonHTML} from './equipment_comparison.js';
 import {centerModes} from './center_modes.js';
@@ -48,7 +49,7 @@ import {nativeSkillDiscovery} from './skill_discovery_native.js';
 import {game_options, current_location, active_effects, last_location_with_bed, last_combat_location, faved_stances, selected_stance, global_flags, unlocked_beds, favourite_consumables, travel_times, favourite_items} from "./runtime_state.js";
 import {can_work, enough_time_for_earnings} from "./activity_time.js";
 import {patrolPayText,WATCHCRAFT_PRACTICE} from './village_career.js';
-import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality} from "./native_view.js";
+import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeComponentXP} from "./native_view.js";
 import {translate} from "./native_translation.js";
 import { activities } from "./activities.js";
 import { format_time, current_game_time, seasons, is_night } from "./game_time.js";
@@ -608,7 +609,8 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             const outline_class_2 = rarity_outline(rarity_2);
                 
             item_tooltip += `<br><br><b>Quality: <span class="${outline_class_1}" data-rarity="${rarity_1}" style="color: ${rarity_color(rarity_1)}"> ${options.quality[0]}% </span> - <span class="${outline_class_2}" data-rarity="${rarity_2}" style="color: ${rarity_color(rarity_2)}"> ${options.quality[1]}% </span>`;
-            item_tooltip += `<br>[<span class="${outline_class_1}" data-rarity="${rarity_1}" style="color: ${rarity_color(rarity_1)}">${rarity_1}</span>-<span class="${outline_class_2}" data-rarity="${rarity_2}" style="color: ${rarity_color(rarity_2)}">${rarity_2}</span>] </b>`;
+            if(rarity_1===rarity_2)item_tooltip += ` [${rarity_1}]</b>`;
+            else item_tooltip += `<br>[<span class="${outline_class_1}" data-rarity="${rarity_1}" style="color: ${rarity_color(rarity_1)}">${rarity_1}</span>-<span class="${outline_class_2}" data-rarity="${rarity_2}" style="color: ${rarity_color(rarity_2)}">${rarity_2}</span>] </b>`;
         } else {
             const rarity = item.getRarity(quality);
             const outline_class = rarity_outline(rarity);
@@ -651,7 +653,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
                     `<br><br>Attack: ${round(item.getAttack(options.quality[0]))} - ${round(item.getAttack(options.quality[1]))}`;
             } else if(item.getDefense) { 
                 item_tooltip += 
-                    `<br><br>Defense: ${round(item.getDefense(options.quality[0]))} - ${round(item.getDefense(options.quality[1]))}`;
+                    `<br><br>Defense: ${resultRange(round(item.getDefense(options.quality[0])),round(item.getDefense(options.quality[1])))}`;
             } else if (item.offhand_type === "shield") {
                 const block_multiplier = item.tags.ignore_skill ? character.getStats().total_multiplier.block_strength : 1;
                 item_tooltip += 
@@ -666,11 +668,11 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             Object.keys(equip_stats_0).forEach(effect_key => {
                 if(equip_stats_0[effect_key].flat != null) {
                     item_tooltip += 
-                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: +${equip_stats_0[effect_key].flat} - ${equip_stats_1[effect_key].flat}`;
+                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: +${resultRange(equip_stats_0[effect_key].flat,equip_stats_1[effect_key].flat)}`;
                 }
                 if(equip_stats_0[effect_key].multiplier != null) {
                     item_tooltip += 
-                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: ×${equip_stats_0[effect_key].multiplier ?? 1} - ${equip_stats_1[effect_key].multiplier ?? 1}`;
+                    `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: ×${resultRange(equip_stats_0[effect_key].multiplier ?? 1,equip_stats_1[effect_key].multiplier ?? 1)}`;
                 }
             });
         } else {
@@ -3238,6 +3240,9 @@ function switch_crafting_recipes_page(category) {
  */
 function switch_crafting_recipes_subpage(subcategory) {
     selected_crafting_subcategory = subcategory;
+    // Direct recipe links bypass the strip's click handler.
+    for(const button of document.getElementById('crafting_subpage_buttons').children)
+        button.classList.toggle('active_selection_button',button.dataset.crafting_subcategory===subcategory);
 
     const elements = document.querySelectorAll(`[data-crafting_category][data-crafting_subcategory]`);
     for (let i = 0; i < elements.length; i++) {
@@ -3387,7 +3392,12 @@ function return_from_related_item_recipe() {
     document.getElementById('recipe_categories').scrollTop = back.outerScroll;
     if(back.focusKey){const row=crafting_pages[back.selection.category]?.[back.selection.subcategory]?.querySelector(`[data-item_key="${CSS.escape(back.focusKey)}"]`);(row?.querySelector('.recipe_comp_name') || row)?.focus({preventScroll:true});}
 }
-installKnownRecipeLinks(document, selection => {open_crafting_window();follow_related_item_recipe(selection);});
+installKnownRecipeLinks(document, selection => {
+    const inside=centerModes().mode==='crafting';
+    open_crafting_window();
+    if(inside)follow_related_item_recipe(selection);
+    else {item_recipe_return=null;visit_recipe(selection);}
+});
 
 // Known effects of a usable result: the same item.effects/effect_templates data its Result details tooltip shows.
 function item_recipe_result_effects(item) {
@@ -3507,7 +3517,7 @@ function refresh_crafting_detail() {
         const page = crafting_pages[selected_crafting_category]?.[selected_crafting_subcategory];
         renderCraftingSelection(root, {selection, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
         if(selection && page) renderRecipeConnections(page, {selection, links:item_recipe_related_uses(selection), back:item_recipe_return?.title,
-            follow:follow_related_item_recipe,goBack:return_from_related_item_recipe,policy:'Select a material or part to inspect. Craft buttons commit; quality ranges describe possible outcomes.'});
+            follow:follow_related_item_recipe,goBack:return_from_related_item_recipe,policy:selection.material_id?'':'Select a material or part to inspect. Craft buttons commit; quality ranges describe possible outcomes.'});
         return;
     }
     const page = crafting_pages[selected_crafting_category]?.items;
@@ -3947,15 +3957,21 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         const lots=componentInputLots(character.getItems(),selectedKey,material.result_id,get_context().worldId,canConsumeNativeCraftingItem);
         const count=lots.reduce((sum,row)=>sum+row.count,0);
         tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span><br>`;
-        if(lots.length>1) tooltip += 'Uses the selected lot first, then other available lots of the same grade.<br>';
+        if(lots.length && leatherOrigin(selectedKey)) {
+            const inputs=allocateComponentLots(lots,Math.min(count,material.count)).map(row=>{
+                const source=leatherOrigin(row.item_key);
+                return row.count+' from '+(source?source.id+' · copy '+source.copy:'other stock');
+            });
+            tooltip+=inputs.join('<br>')+'<br>';
+        } else if(lots.length>1) tooltip += 'Uses the selected lot first, then other available lots of the same grade.<br>';
 
         const result_tier = item_templates[material.result_id].component_tier ?? item_templates[material.result_id].item_tier;
         const quality_range = recipe.get_quality_range(station_tier - result_tier).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
 
-        const xp_val_1 = get_recipe_xp_value({category, subcategory, recipe_id, material_count: material.count, result_tier: result_tier, rarity_multiplier: rarity_multipliers[getItemRarity(quality_range[0])]});
-        const xp_val_2 = get_recipe_xp_value({category, subcategory, recipe_id, material_count: material.count, result_tier: result_tier, rarity_multiplier: rarity_multipliers[getItemRarity(quality_range[1])]});
-
-        tooltip += `<br>XP value: ${xp_val_1} - ${xp_val_2}<br>`;
+        const skill=skills[recipe.recipe_skill];
+        const xp=quality_range.map(quality=>nativeComponentXP(skill,{category,subcategory,recipe_id,
+            material_count:material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]}));
+        tooltip += `<br>Craft 1 · +${resultRange(...xp)} XP<br>`;
         tooltip += `<br>Result:<br><div class="recipe_result">${create_item_tooltip_content({item: item_templates[material.result_id], options: {quality: quality_range}})}</div>`;
     } else {
         if (components.length < recipe.components.length) {
@@ -4115,6 +4131,8 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
         for(const entry of entries) {
             const item_div=document.createElement('div'), name_span=document.createElement('span');
             name_span.textContent=`${displayItemName(item_templates[material_recipe.result_id])}${Number.isFinite(entry.item.quality)?` · input ${entry.item.quality}%`:''}`;
+            const origin=leatherOrigin(entry.item.getInventoryKey());
+            if(origin && entries.length>1)name_span.textContent+=' · '+origin.id+' #'+origin.copy;
             name_span.classList.add('recipe_comp_name');item_div.append(name_span);item_div.classList.add('selectable_material');
             item_div.dataset.item_key=entry.item.getInventoryKey();
             const available=canConsumeNativeCraftingItem(item_div.dataset.item_key) && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;

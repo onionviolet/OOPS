@@ -1,4 +1,5 @@
 import {GRADED_IDS} from './harvest.js';
+import {ratGarments, wolfGarments} from './absorb_p23/salvage/garments.js';
 import {quoteHeat} from './heat_grades.js';
 import {registerRenderingRecipes} from './native_rendering_recipes.js';
 import {registerFrontierBowRecipes} from './frontier_bow.js';
@@ -872,8 +873,8 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     crafting_recipes.equipment["Shirt"] = new ComponentRecipe({
         name: "Shirt",
         materials: [
-            {material_id: "Piece of wolf rat leather", count: 5, result_id: "Cheap leather vest"},
-            {material_id: "Piece of wolf leather", count: 5, result_id: "Leather vest"},
+            {...ratGarments.Shirt},
+            {...wolfGarments.Shirt},
             {material_id: "Wool cloth", count: 5, result_id: "Wool shirt"},
             {material_id: "Piece of goat leather", count: 5, result_id: "Goat leather vest"},
             {material_id: "Linen cloth", count: 5, result_id: "Linen vest"},
@@ -889,7 +890,7 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     crafting_recipes.equipment["Pants"] = new ComponentRecipe({
         name: "Pants",
         materials: [
-            {material_id: "Piece of wolf rat leather", count: 3, result_id: "Cheap leather pants"},
+            {...ratGarments.Pants},
             {material_id: "Piece of wolf leather", count: 3, result_id: "Leather pants"},
             {material_id: "Wool cloth", count: 3, result_id: "Wool pants"},
             {material_id: "Piece of goat leather", count: 3, result_id: "Goat leather pants"},
@@ -922,8 +923,8 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     crafting_recipes.equipment["Shoes"] = new ComponentRecipe({
         name: "Shoes",
         materials: [
-            {material_id: "Piece of wolf rat leather", count: 2, result_id: "Cheap leather shoes"},
-            {material_id: "Piece of wolf leather", count: 2, result_id: "Leather shoes"},
+            {...ratGarments.Shoes},
+            {...wolfGarments.Shoes},
             {material_id: "Piece of goat leather", count: 2, result_id: "Goat leather shoes"},
             {material_id: "Piece of frog leather", count: 2, result_id: "Batrachian shoes" },
             {material_id: "Piece of snakeskin leather", count: 2, result_id: "Snakeskin boots"}

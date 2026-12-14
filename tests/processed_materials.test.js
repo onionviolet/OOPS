@@ -5,7 +5,53 @@ import {drawSpecimen,finishHarvest,createHarvest,observeCarcass,addCarcass,valid
 import {FORGE_OFFCUT,IRON_SLAG,allocateComponentLots,componentCraftEntries,componentInputLots,forgeAxeHeadOutputs,gatheredIronKey,smeltIronOutputs,recipeMaterialOutput,allocatedRecipeInputs,lineagePresentation} from '../src/processed_materials.js';
 import {readMaterialLineage} from '../src/material_lineage.js';
 import {validateMaterialLineageEnvelope} from '../src/material_lineage_domain.js';
+import {garmentSources,reclaimedLot,ratGarments,ratLeather,wolfGarments,wolfLeather} from '../src/absorb_p23/salvage/garments.js';
 let native;
+test('the real vest has its own recovered material, native carrier and fitted product',async()=>{
+ const {getItemFromKey}=await n(),world='base.frontier';
+ const used={id:'p23.salvage:8',consumedKey:JSON.stringify({id:'Leather vest',quality:72,e2_instance:'e2.5'}),
+     toolKey:JSON.stringify({id:'Portable leatherworking kit',quality:40}),outputCount:2};
+ const key=reclaimedLot(used,201);
+ assert.equal(getItemFromKey(key).id,wolfLeather);
+ assert.equal(getItemFromKey(key).getInventoryKey(),key);
+ const stock={[key]:{count:2,item:getItemFromKey(key)}};
+ const allocations=componentInputLots(stock,key,wolfGarments.Shoes.result_id,world,()=>true);
+ const shoes=componentCraftEntries({parsedKey:{id:'Leather shoes'},allocations,crafted:{52:1},clock:202,world})[0].item_key;
+ const pair=getItemFromKey(shoes);
+ assert.equal(pair.getInventoryKey(),shoes);
+ assert.deepEqual(garmentSources(pair.materialLineage),[{count:2,id:'Leather vest',copy:'5',quality:40,receipt:used.id}]);
+ validateMaterialLineageEnvelope({inventories:{player:{[shoes]:1}}});
+});
+test('unpicked leather retains its receipt through the ordinary Shoes pattern without claiming a second material',async()=>{
+ const {getItemFromKey}=await n(),world='base.frontier',pattern=ratGarments.Shoes;
+ const ordinary=JSON.stringify({id:ratLeather});
+ const copy={id:'Cheap leather pants',quality:40,e2_instance:'e2.7'},toolKey=JSON.stringify({id:'Portable leatherworking kit',quality:45});
+ const picked=reclaimedLot({id:'p23.salvage:4',consumedKey:JSON.stringify(copy),toolKey,outputCount:1},201);
+ const stock=Object.fromEntries([picked,ordinary].map(key=>[key,{item:getItemFromKey(key),count:1}]));
+ const lots=componentInputLots(stock,picked,pattern.result_id,world,()=>true);
+ assert.deepEqual(lots.map(r=>r.item_key),[picked,ordinary]);
+ assert.equal(componentInputLots(stock,picked,pattern.result_id,world,k=>k!==ordinary).length,1);
+ assert.deepEqual(componentInputLots(stock,ordinary,pattern.result_id,world,()=>true),[{item_key:ordinary,count:1}]);
+ const batch=componentCraftEntries({parsedKey:{id:pattern.result_id},world,clock:202,
+     allocations:[{item_key:picked,count:1},{item_key:ordinary,count:3}],crafted:{52:1,73:1},rolls:[73,52]});
+ assert.equal(JSON.parse(batch[0].item_key).quality,73);
+ assert.equal(garmentSources(readMaterialLineage(batch[0].item_key))[0].count,1);
+ assert.deepEqual(JSON.parse(batch[1].item_key),{id:pattern.result_id,quality:52});
+ const make=allocations=>componentCraftEntries({parsedKey:{id:pattern.result_id},allocations,crafted:{75:1},clock:202,world})[0].item_key;
+ const shoes=make(allocateComponentLots(lots,2));
+ assert.equal(getItemFromKey(shoes).getInventoryKey(),shoes);
+ assert.deepEqual(garmentSources(getItemFromKey(shoes).materialLineage),[{count:1,id:copy.id,copy:'7',quality:45,receipt:'p23.salvage:4'}]);
+ assert.equal(readMaterialLineage(shoes).history[0].inputs[1].item_key,ordinary);
+ validateMaterialLineageEnvelope({inventories:{player:{[shoes]:1}}});
+ assert.equal(make([{item_key:ordinary,count:2}]),JSON.stringify({id:pattern.result_id,quality:75}));
+ assert.throws(()=>make([{item_key:picked,count:1}]));
+ // Reusing the shoes references their physical copy. The full previous
+ // history stays in the salvage receipt, avoiding recursive key growth.
+ const second=JSON.stringify({...JSON.parse(shoes),e2_instance:'e2.8'});
+ const next=reclaimedLot({id:'p23.salvage:9',consumedKey:second,toolKey,outputCount:1},203);
+ assert.equal(readMaterialLineage(next).history[0].parameters.receipt,'p23.salvage:9');
+ assert.ok(next.length<shoes.length);
+});
 const n=async()=>native ||= await loadNative(`export {getItemFromKey,item_templates} from './src/items.js';export {default as Inventory} from './src/components/inventory_component.js';`,{logLevel:'error'});
 function source(id,born,at){const state=createHarvest(),specimen=drawSpecimen({species:'Wolf rat',key:id,clock:born},()=>.5);addCarcass(state,specimen,{clock:at});observeCarcass(state,'Wolf rat',id,{clock:at,skill:0});observeCarcass(state,'Wolf rat',id,{clock:at,skill:50});const out=finishHarvest(state,specimen,'whole',{clock:at,skill:50,tool:1});validateHarvest(state,at);return {state,out};}
 
@@ -50,7 +96,7 @@ import {quoteHideTreatment,treatedRecipeQuality,treatmentOf,HIDE_BATCH,samePrepa
 test('hide treatments split one pelt stock into different routes that two recipes read differently',async()=>{
  const native=await n(),pelt=source('hide',0,60).out.outputs.find(r=>r.part==='pelt');assert.ok(pelt,'harvest yields a pelt');
  const inv={[pelt.item_key]:6,'{"id":"Rough wood log"}':1,'{"id":"Lamp oil"}':1},at={inventory:inv,clock:70,world:'base.frontier'};
- assert.match(quoteHideTreatment({...at,treatmentId:'oiled',skillLevel:4}).reason,/Crafting to level 5/);
+ assert.match(quoteHideTreatment({...at,treatmentId:'oiled',skillLevel:4}).reason,/Tinkering to level 5/);
  const smoked=quoteHideTreatment({...at,treatmentId:'smoked',skillLevel:0}),oiled=quoteHideTreatment({...at,treatmentId:'oiled',skillLevel:5});
  assert.ok(smoked.eligible&&oiled.eligible);assert.notEqual(smoked.receive[0].key,oiled.receive[0].key);
  assert.equal(treatmentOf(smoked.receive[0].key),'smoked');assert.equal(treatmentOf(pelt.item_key),null);

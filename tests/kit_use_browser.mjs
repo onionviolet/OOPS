@@ -1,0 +1,417 @@
+// node tests/kit_use_browser.mjs BUILD SAVE SCREENSHOT_PREFIX [loose|sound|transfer|vest|lining]
+// Continue the named Village life on an isolated origin. Use the game's own
+// purchases, receipts, inventory, equipment, travel, Save, Export and Import.
+// Vest needs the day-five trader branch. Lining needs the separate Tinkering
+// 5 comparison with oil. No game state is inserted after the initial save.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {serve,launchChrome} from '../scripts/perf/lib.mjs';
+
+const [build,input,prefix,mode='sound']=process.argv.slice(2);
+assert.ok(build&&input&&prefix&&['loose','sound','transfer','vest','lining'].includes(mode),'Pass a build, save, prefix and mode');
+const base=await serve(build),browser=await launchChrome();
+const errors=[],bad=[],timeout=300000;
+const vest=mode==='vest',tool='Portable leatherworking kit';
+const leather=vest?'Piece of wolf leather':'Piece of wolf rat leather';
+const garment=vest?'Leather vest':'Cheap leather pants',shoes=vest?'Leather shoes':'Cheap leather shoes';
+const read=page=>page.evaluate(()=>simulationTestHooks.snapshot());
+const stock=s=>s.inventories.person.main_character;
+const keys=(s,id)=>Object.keys(stock(s)).filter(k=>JSON.parse(k).id===id).sort();
+const xp=s=>s.levels.person.main_character.skill_xp.Crafting;
+const method=s=>s.expansion.actors.player.facts['mender.method.fold'];
+const step=k=>JSON.parse(k).lineage.history.at(-1);
+const active=target=>target.evaluate(node=>node===document.activeElement);
+const visible=target=>target.evaluate(node=>{
+    const r=node.getBoundingClientRect();
+    return r.height>0&&[r.top+2,r.bottom-2].every(y=>node.contains(document.elementFromPoint(r.left+r.width/2,y)));
+});
+const controls=page=>({
+    exit:page.locator('[data-nearby-verb="go:Wild willow stand"]'),
+    ways:page.locator('#current_focus [data-board-group=exits]'),
+    quest:page.locator('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first(),
+    back:page.locator('#center_mode_back'),
+});
+const enter=async page=>{
+    await page.waitForFunction(()=>window.simulationTestHooks,null,{timeout});
+    for(const id of ['#loading_screen_play_button','#hero_creation_panel_confirmation'])
+        if(await page.locator(id).isVisible())await page.locator(id).click();
+    await page.locator('[data-village-board=true]').waitFor({timeout});
+    await page.evaluate(async()=>{simulationTestHooks.pause();await document.fonts.ready;});
+};
+const press=async target=>{await target.press('Enter');};
+async function pageAt(server,save) {
+    const page=await browser.newPage({viewport:{width:1920,height:1080}});
+    page.setDefaultTimeout(30000);
+    page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message);});
+    page.on('response',r=>{if(r.status()>=400)bad.push([r.status(),r.url().split('/').at(-1)]);});
+    if(save)await page.addInitScript(data=>{
+        if(!localStorage.getItem('save data'))localStorage.setItem('save data',data);
+    },save);
+    await page.goto(server.url+'?test_hooks=1',{timeout});await enter(page);
+    console.log('PLAY',server.url,mode);
+    return page;
+}
+async function screen(page,name,{desk=false,check=true}={}) {
+    await page.mouse.move(4,4);await page.waitForTimeout(320);
+    await page.screenshot({path:prefix+'-'+name+'.png'});
+    if(!check)return;
+    const {exit,ways,quest,back}=controls(page);
+    assert.ok(await visible(quest),name+' active quest');
+    assert.ok(await visible(await exit.isVisible()?exit:ways),name+' Ways out');
+    if(desk)assert.ok(await visible(back),name+' back');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' screen width');
+    console.log(name,page.viewportSize().width,'quest / exits',desk?' / back':'');
+}
+function checkpoint(s) {
+    const ids=[tool,'Leather vest','Cheap leather pants','Prepared survey kit',shoes,leather,'Lamp oil','Processed rat pelt','Rat pelt','Rough wood log'];
+    return {
+        inventory:ids.flatMap(id=>keys(s,id).map(k=>[k,stock(s)[k].count])),
+        money:s.character.money,method:method(s),work:s.p23_salvage,feet:s.character.equipment.feet?.inventory_key,
+        bonuses:s.character.equipment.feet?.stats,xp:xp(s),attempts:s.total_crafting_attempts,successes:s.total_crafting_successes,
+    };
+}
+async function persist(page,earned) {
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    const expected=checkpoint(earned),agility=await page.locator('#agility_slot').textContent();
+    const same=async (other,phase)=>{
+        const reloaded=await read(other);
+        // Compare every retained key, including embedded parent lots, without
+        // dumping the whole inventory if one field changes.
+        for(const [key,value] of Object.entries(checkpoint(reloaded)))
+            assert.ok(JSON.stringify(value)===JSON.stringify(expected[key]),phase+' retained '+key);
+        if(expected.feet)assert.equal(await other.locator('#agility_slot').textContent(),agility);
+        console.log(phase,'stock, kit, receipt, stats, XP and saved method retained');
+    };
+    await page.reload({timeout});await enter(page);
+    await same(page,'reload');await screen(page,'reload');
+    if(vest)await resumeMethod(page);
+    if(mode!=='transfer')return;
+    const pending=page.waitForEvent('download',{timeout});
+    await page.locator('#save_to_file_button').click();
+    const file=prefix+'-export.txt';await (await pending).saveAs(file);
+    const bytes=await readFile(file);
+    console.log('Export',bytes.length,createHash('sha256').update(bytes).digest('hex'));
+    const otherHost=await serve(build);
+    try {
+        const other=await pageAt(otherHost);
+        assert.notEqual(new URL(other.url()).origin,new URL(page.url()).origin);
+        const fresh=await read(other);
+        assert.ok(!method(fresh)&&!fresh.p23_salvage&&!fresh.character.equipment.feet);
+        const nav=other.waitForEvent('domcontentloaded',{timeout});
+        await other.locator('#saved_file_input').setInputFiles(file);
+        await nav;await enter(other);await same(other,'import');
+        await screen(other,'import');
+        await press(other.locator('.village-work button'));
+        await press(other.locator('[data-workshop-section=kit-use]>summary'));
+        const receipt=other.locator('[data-workshop-section=kit-receipt]');
+        await press(receipt.locator('summary'));
+        assert.match(await receipt.innerText(),/Cheap leather pants/);
+        assert.match(await receipt.innerText(),/Quality 65/);
+        for(const time of ['14:37','15:34','17:46'])assert.ok((await receipt.innerText()).includes(time));
+        await screen(other,'history',{desk:true});
+        await other.close();
+    }finally{await otherHost.close();}
+}
+// Continue the trader branch after equipping its product. A paid order
+// must still respect the method, the two exact lots, the shoes and the
+// old tool, even with several indistinguishable kits in the pack.
+async function resumeMethod(page) {
+    const before=await read(page),panel=page.locator('#gear_workshop');
+    const repeat=panel.locator('[data-workshop-section=order-fold]');
+    const picker=panel.getByLabel('Raw hide for binding');
+    await press(page.locator('.village-work button'));
+    const matches=await picker.locator('optgroup').first().locator('option').evaluateAll(opts=>opts.map(o=>o.value));
+    assert.ok(matches.length>=2);assert.equal(await picker.inputValue(),'');
+    const chosen=matches[1],next=matches.filter(k=>k!==chosen).sort()[0];
+    await picker.selectOption(chosen);
+    await press(repeat.locator('summary'));
+    await repeat.getByLabel('Kits').fill('2');
+    await repeat.getByLabel('Minutes').fill('10');
+    await repeat.getByLabel('Keep hides').fill('0');
+    await press(repeat.getByRole('button',{name:'Start order'}));
+    const progress=panel.locator('[data-binding-order]');
+    assert.ok(await active(progress));
+    await press(progress.getByRole('button',{name:'Pause'}));
+    const tick=n=>page.evaluate(n=>advanceTicks(n,{render:true}),n);
+    await tick(2);
+    assert.deepEqual(checkpoint(await read(page)),checkpoint(before));
+    await screen(page,'paused',{desk:true});
+    await press(progress.getByRole('button',{name:'Resume'}));
+    let previous=before;
+    for(const key of [chosen,next]) {
+        await tick(5);
+        const now=await read(page);
+        const made=keys(now,tool).filter(k=>!keys(previous,tool).includes(k));
+        assert.equal(made.length,1);assert.ok(step(made[0]).inputs[0].item_key===key);
+        assert.deepEqual(keys(now,'Rat pelt'),keys(previous,'Rat pelt').filter(k=>k!==key));
+        const logs=s=>stock(s)['{"id":"Rough wood log"}'].count;
+        assert.equal(logs(now),logs(previous)-1);
+        assert.equal(method(now),method(before));
+        assert.equal(now.character.equipment.feet.inventory_key,before.character.equipment.feet.inventory_key);
+        assert.deepEqual(now.p23_salvage,before.p23_salvage);
+        previous=now;
+        console.log('order',step(key).at,'kit',step(made[0]).at,'remaining logs',logs(now));
+        await screen(page,key===chosen?'refill':'filled',{desk:true});
+    }
+    assert.match(await progress.innerText(),/2 of 2 kits.*Order filled/s);
+    const facts=s=>s.expansion.actors.player.facts;
+    assert.equal(facts(previous)['mender.practice.fold'],facts(before)['mender.practice.fold']+2);
+    await page.getByRole('button',{name:'Save',exact:true}).click();
+    await page.reload({timeout});await enter(page);
+    assert.deepEqual(checkpoint(await read(page)),checkpoint(previous));
+    await press(page.locator('.village-work button'));
+    await press(panel.locator('[data-workshop-section=kit-use]>summary'));
+    const tools=panel.locator('[data-binding-field=kit-tool]');
+    assert.equal(await tools.inputValue(),'');
+    const labels=await tools.locator('option').evaluateAll(opts=>opts.map(o=>o.textContent));
+    assert.equal(labels.length,4);assert.equal(new Set(labels).size,4);
+    await screen(page,'three-kits',{desk:true});
+}
+async function lining(page) {
+    const original=await read(page),tools=keys(original,tool),product='Processed rat pelt';
+    assert.equal(tools.length,2);
+    assert.equal(keys(original,'Lamp oil').length,1);
+    const panel=page.locator('#gear_workshop'),lot=panel.getByLabel('Treated pelt lot');
+    const picker=panel.getByLabel('Kit for lining'),cut=panel.locator('[data-mender-action="fine:oiled"]');
+    await press(page.locator('.village-work button'));
+    await press(panel.locator('[data-workshop-section=hides]>summary'));
+    await press(panel.locator('[data-hide-treatment=oiled]'));
+    const dressed=await read(page),batch=await lot.inputValue();
+    assert.equal(keys(dressed,'Lamp oil').length,0);
+    assert.equal(stock(dressed)[batch].count,3);
+    const parents=step(batch).inputs.filter(r=>JSON.parse(r.item_key).id==='Rat pelt');
+    assert.equal(new Set(parents.map(r=>r.item_key)).size,3);
+    for(const r of parents)assert.ok(stock(original)[r.item_key]&&!stock(dressed)[r.item_key]);
+    assert.equal(await picker.inputValue(),'');assert.ok(await cut.isDisabled());
+    assert.doesNotMatch(await lot.locator('option:checked').innerText(),/batch \d+/);
+    const history=panel.locator('[data-workshop-section=treated-history]');
+    await press(history.locator('summary'));
+    for(const parent of parents)assert.ok((await history.innerText()).includes('batch '+step(parent.item_key).at));
+    await screen(page,'dressed',{desk:true});
+    await press(history.locator('summary'));
+    const pick=async (q,expected)=>{
+        const exact=tools.find(k=>JSON.parse(k).quality===q);
+        await picker.focus();await picker.selectOption(exact);
+        assert.ok(await active(picker));assert.ok(await visible(cut));
+        assert.ok((await cut.innerText()).includes('quality '+expected));
+        return exact;
+    };
+    await pick(40,65);await screen(page,'weak',{desk:true});
+    for(const [q,quality,left] of [[65,75,2],[40,65,1]]) {
+        const exact=await pick(q,quality);
+        if(q===65)await screen(page,'sound',{desk:true});
+        await press(cut);
+        const after=await read(page),key=keys(after,product).find(k=>JSON.parse(k).quality===quality);
+        assert.equal(step(key).parameters.tool,exact);
+        assert.ok(step(key).inputs[0].item_key===batch);
+        assert.equal(stock(after)[batch].count,left);
+        assert.deepEqual(keys(after,tool),tools);
+        console.log('lining',q,'→',quality,'batch',step(batch).at,'left',left);
+    }
+    const cutBoth=await read(page);
+    await press(controls(page).back);
+    await press(controls(page).exit);
+    await press(page.locator('[data-nearby-verb="go:Village"]'));
+    await page.locator('[data-village-board=true]').waitFor();
+    assert.deepEqual(checkpoint(await read(page)),checkpoint(cutBoth));
+    await persist(page,cutBoth);
+}
+async function run(page) {
+    if(mode==='lining')return lining(page);
+    const l=selector=>page.locator(selector);
+    const panel=l('#gear_workshop'),part=id=>panel.locator('[data-workshop-section="'+id+'"]');
+    const use=part('kit-use'),summary=use.locator(':scope>summary'),picker=use.locator('[data-binding-field=kit-tool]');
+    const commit=use.locator('[data-quoted-action=kit-reclaim]'),inspect=use.locator('[data-quoted-action=kit-inspect]');
+    const initial=await read(page);
+    const carried=keys(initial,tool),kit=q=>carried.find(key=>JSON.parse(key).quality===q);
+    assert.ok(kit(40)&&(vest||kit(65))&&method(initial),'Start with the earned kits and method');
+    assert.equal(keys(initial,garment).length,1);
+    assert.ok(!keys(initial,leather).length&&!keys(initial,shoes).length&&!initial.character.equipment.feet);
+    await screen(page,'start');
+    if(mode==='loose') {
+        await press(l('[data-nearby-verb=gear-workshop]'));
+        await summary.waitFor();
+        for (const [width,height] of [[1366,768],[1280,800],[1920,1080]]) {
+            await page.setViewportSize({width,height});
+            await screen(page,'door-'+width,{desk:true});
+            assert.ok(await visible(summary),'Here opens Gear workshop with kit use in reach at '+width);
+            assert.equal(await l('#gear_workshop [data-gear-commit]').count(),1);
+        }
+    } else await press(l('.village-work button'));
+    await summary.waitFor();
+    await screen(page,'work',{desk:true});
+    if(!vest)assert.match(await part('repairer').innerText(),/Tinkering 5 before buying lamp oil/);
+    assert.ok(await visible(summary));
+    await press(summary);await picker.waitFor();assert.ok(await active(summary));
+    if(vest) {
+        assert.ok(await picker.inputValue()===kit(40));
+        const select=use.locator('[data-binding-field=kit-item]');
+        assert.equal(await select.inputValue(),'');
+        await select.selectOption(keys(initial,garment)[0]);
+    } else assert.equal(await picker.inputValue(),'');
+    assert.equal(await commit.count(),0);
+    const pick=async quality=>{
+        await picker.focus();
+        await picker.selectOption(kit(quality));
+        assert.ok(await active(picker));
+        assert.ok(await picker.inputValue()===kit(quality));
+    };
+    if(!vest)await pick(40);
+    await screen(page,'inspect',{desk:true});
+    await press(inspect);await commit.waitFor();
+    assert.ok(await active(summary));
+    const checked=await read(page),copy=keys(checked,garment)[0];
+    assert.ok(JSON.parse(copy).e2_instance);
+    assert.equal(checked.expansion.clock,initial.expansion.clock);
+    assert.equal(xp(checked),xp(initial));
+    assert.equal(checked.character.money,initial.character.money);
+    assert.deepEqual(keys(checked,tool),carried);
+    if(vest) {
+        const terms=await use.innerText();
+        assert.match(terms,/2 × Piece of wolf leather/);
+        assert.match(terms,/\+5W/);assert.match(terms,/Learn to make a survey kit/);
+        await screen(page,'preview',{desk:true});
+    } else {
+        assert.match(await use.innerText(),/1 × Piece of wolf rat leather/);
+        assert.match(await use.innerText(),/One short of Shoes/);
+        await screen(page,'loose',{desk:true});
+        await pick(65);
+        assert.match(await use.innerText(),/2 × Piece of wolf rat leather/);
+        assert.match(await use.innerText(),/Enough for Shoes/);
+        await screen(page,'sound',{desk:true});
+        const history=part('kit-history');
+        await press(history.locator('summary'));
+        for(const time of ['14:37','15:34','17:46'])assert.ok((await history.innerText()).includes(time));
+        await screen(page,'sources',{desk:true});
+        await press(history.locator('summary'));
+    }
+    if(mode==='sound') {
+        for(const [width,height] of [[1366,768],[1280,800],[1920,1080]]) {
+            await page.setViewportSize({width,height});await page.waitForTimeout(480);
+            await press(summary);await picker.waitFor({state:'hidden'});
+            await press(summary);await picker.waitFor();
+            await screen(page,'fit-'+width,{desk:true});
+            assert.ok(await visible(commit),'Reclaim fits '+width);
+            assert.ok(await visible(picker),'kit selection fits '+width);
+            assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth));
+        }
+    }
+    const loose=mode==='loose',grade=loose||vest?40:65;
+    if(loose)await pick(40);
+    assert.equal((await read(page)).expansion.clock,checked.expansion.clock);
+    await press(commit);
+    const failure=use.locator('[role=alert]');
+    await part('kit-receipt').or(failure).waitFor();
+    if(await failure.count())assert.fail(await failure.innerText());
+    assert.ok(await active(summary));
+    const after=await read(page),receipt=Object.values(after.p23_salvage.receipts).at(-1);
+    assert.equal(after.expansion.clock-checked.expansion.clock,1);
+    assert.equal(after.character.money,initial.character.money+(vest?5:0));
+    assert.equal(after.total_crafting_attempts,initial.total_crafting_attempts+1);
+    assert.ok(xp(after)>xp(initial));assert.equal(after.p23_salvage.learned,vest);
+    if(vest) {
+        assert.deepEqual(keys(after,'Cheap leather pants'),keys(initial,'Cheap leather pants'));
+        assert.equal(keys(after,'Prepared survey kit').length,0);
+        await press(part('kit-receipt').locator('summary'));
+        assert.match(await part('kit-receipt').innerText(),/Survey kit learned/);
+    }
+    assert.equal(receipt.consumedKey,copy);assert.ok(receipt.toolKey===kit(grade));
+    assert.equal(receipt.outputCount,loose?1:2);
+    assert.equal(step(receipt.outputKey).parameters.receipt,receipt.id);
+    assert.equal(stock(after)[receipt.outputKey].count,receipt.outputCount);
+    assert.deepEqual(keys(after,garment),[]);
+    assert.deepEqual(keys(after,tool),carried);assert.equal(method(after),method(initial));
+    console.log('reclaim',grade,step(kit(grade)).at,receipt.id,receipt.outputCount,'pieces',xp(after),'XP');
+    await screen(page,'leather',{desk:true});
+    const link=use.locator('[data-known-recipe]');
+    if(loose) {
+        assert.equal(await link.count(),0);assert.match(await use.innerText(),/You have 1/);
+        await controls(page).back.press('Enter');
+        return persist(page,after);
+    }
+    await press(link);
+    const recipe=l('#crafting_window .selected_recipe[data-recipe_id=Shoes]');
+    const one=recipe.locator('[data-material-craft="1"]');
+    await one.waitFor();assert.ok(await active(recipe));
+    const detail=l('#crafting_detail');
+    assert.ok((await detail.innerText()).includes(leather+' ×2/2'));
+    assert.ok((await detail.innerText()).includes('2 from '+garment+' · copy '));
+    const expectedXP=Number((await detail.innerText()).match(/Craft 1 · \+([\d.]+) XP/)?.[1]);
+    assert.ok(expectedXP>0,'the maker sees the actual gain for one pair');
+    assert.match(await detail.innerText(),/Quality:/);
+    assert.doesNotMatch(await detail.innerText(),/each role|Select a material/);
+    assert.equal(await recipe.locator('.selected_material').getAttribute('data-item_key'),receipt.outputKey);
+    assert.match(await l('#crafting_window').innerText(),/Filter:\s*Equipment/);
+    assert.equal(stock(await read(page))[receipt.outputKey].count,2);
+    await screen(page,'shoes',{desk:true});
+    assert.ok(await visible(one));await press(one);
+    const made=await read(page),pair=keys(made,shoes)[0];
+    assert.ok(pair,'Shoes made');
+    assert.equal(keys(made,leather).length,0);assert.equal(stock(made)[pair].count,1);
+    assert.equal(step(pair).inputs[0].item_key,receipt.outputKey);
+    assert.equal(step(pair).inputs[0].count,2);assert.ok(xp(made)>xp(after));
+    assert.equal(Math.round((xp(made)-xp(after))*100)/100,expectedXP);
+    console.log('Tinkering XP as shown',expectedXP);
+    await screen(page,'made',{desk:true});await press(controls(page).back);
+    assert.equal(await link.count(),0,'spent stock is not offered a second time');
+    if(mode==='transfer'||vest) {
+        const direct=use.locator('[data-inspect-carried]');
+        await direct.waitFor();
+        assert.ok(await direct.getAttribute('data-inspect-carried')===pair);
+        await screen(page,'product',{desk:true});
+        assert.ok(await visible(direct));await press(direct);
+    } else {
+        await press(l('button[data-inventory-kind=equipment]'));
+        const carriedShoes=l('#inventory_content_div > [data-character_item*="Cheap leather shoes"]');
+        await carriedShoes.waitFor();await press(carriedShoes);
+    }
+    const card=l('#proto23_item_detail'),equip=card.locator('[data-shell-item-action=equip]');
+    await equip.waitFor();
+    assert.ok((await card.innerText()).includes('2 pieces from '+garment+' · copy '+JSON.parse(copy).e2_instance.slice(3)+' · quality '+grade+' kit'));
+    assert.ok(await visible(equip));
+    const agility=()=>l('#agility_slot').textContent();
+    const speed=()=>l('#attack_speed_slot').textContent();
+    const beforeAgility=Number(await agility());
+    console.log('before wear',beforeAgility,await speed());
+    await screen(page,'wear',{desk:true});await press(equip);
+    const worn=await read(page);
+    assert.ok(worn.character.equipment.feet.inventory_key===pair);
+    assert.deepEqual(keys(worn,shoes),[]);
+    const equippedAgility=await agility();
+    assert.equal(equippedAgility,(beforeAgility*(vest?1.1:1.05)).toFixed(1));
+    assert.equal(worn.character.equipment.feet.stats.cold_tolerance.flat,0.5);
+    assert.ok(await active(card.locator('.shell-item-title')));
+    console.log('worn',JSON.parse(pair).quality,await agility(),await speed(),xp(worn),'XP');
+    await screen(page,'worn',{desk:true});
+    await press(controls(page).back);
+    let minutes=0;
+    const trip=async destination=>{
+        const road=l('[data-nearby-verb="go:'+destination+'"]');
+        if(!await road.isVisible())await press(controls(page).ways);
+        const quote=await l('[data-inspect-nearby="go:'+destination+'"]').locator('..').innerText();
+        const travel=Number(quote.match(/(\d+) min away/)?.[1]);
+        assert.ok(travel>0);minutes+=travel;
+        assert.ok(await visible(road));await press(road);
+    };
+    await trip('Wild willow stand');await l('[data-nearby-verb="go:Village"]').waitFor();
+    await screen(page,'out',{check:false});await trip('Village');
+    await l('[data-village-board=true]').waitFor();
+    const returned=await read(page);
+    assert.equal(returned.expansion.clock-worn.expansion.clock,minutes);
+    console.log('trip',minutes,'quoted minutes');
+    assert.deepEqual(checkpoint(returned),checkpoint(worn));
+    assert.equal(await agility(),equippedAgility);
+    await screen(page,'return');
+    await persist(page,returned);
+}
+
+try {
+    const page=await pageAt(base,await readFile(input,'utf8'));
+    try {await run(page);} catch(error) {
+        await page.screenshot({path:prefix+'-failure.png'}).catch(()=>{});
+        throw error;
+    }
+    assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
+    console.log('PASS',mode);
+} finally {await browser.close();await base.close();}

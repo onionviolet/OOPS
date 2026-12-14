@@ -45,20 +45,20 @@ export function repairerLots(inventory) {
   const quality=item.lineage.facts?.quality ?? item.quality;
   const completeness=item.lineage.facts?.completeness;
   const detail=[item.id!=='Rat pelt'&&item.id,completeness,quality!=null&&`pelt quality ${quality}`].filter(Boolean).join(' · ');
-  return [{key,route,label:`${route==='smoked'?'Smoked':'Oiled'}${detail?' · '+detail:''} · ${row.count} left · batch ${at}`}];
+  return [{key,route,count:row.count,label:`${route==='smoked'?'Smoked':'Oiled'}${detail?' · '+detail:''} · ${row.count} left · batch ${at}`}];
  });
 }
 
-export function repairerLabel(action,route,lot) {
+export function repairerLabel(action,route,lot,kitQuality) {
  const cost=fittingCost(route);
  if(action==='advance') return `Demonstrate fitting · ${cost} ${route} pelt${cost===1?'':'s'}`;
- const g=action==='tool'?kitGrade(lot):liningGrade(lot);
+ const g=action==='tool'?kitGrade(lot):kitQuality!=null?liningGrade(lot,kitQuality):null;
  const grade=!g?'':g.quality==null?' · will not hold':` · quality ${g.quality}${g.outcome==='partial'?' (weak)':''}`;
  if(action==='tool') return `Make portable kit${grade} · 1 ${route} pelt + 1 log`;
- return `Cut lining${grade} · 1 ${route} pelt + usable kit`;
+ return `Cut lining${grade} · 1 ${route} pelt · keep kit`;
 }
 
-export function quoteMender({action,lotKey,state,inventory,world,location,craftsmanHere,craftsmanTaught,blocked,materialClock=state.clock,capability=0,toolCondition=()=>100}){
+export function quoteMender({action,lotKey,toolKey,state,inventory,world,location,craftsmanHere,craftsmanTaught,blocked,materialClock=state.clock,capability=0,toolCondition=()=>100}){
  try{
   check(!blocked,blocked);check(world==='base.frontier'&&location==='Village','Use this local repair bench in Village.');
   const requestAction=action,[operation,route]=action.split(':');action=operation;
@@ -90,15 +90,20 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
     check(inventory[LOG]>=1,'Bring one rough wood log for the kit.');
     take(lot,1);take(LOG,1);
     const product=planProcessedMaterial({stock:inventory,inputs:spend.map(r=>({item_key:r.key,count:r.count})),output:{id:KIT,family:'workshop-tool',count:1,quality:g.quality},process:{id:'mender.fit_tool',revision:2,at:materialClock,world_id:world,parameters:{treatment,fiber:g.fiber,hardness:g.hardness,fit:g.permille,outcome:g.outcome,waste:'trimmed hide and wood'}}});
-    receive.push({key:product.item_key,count:1});summary=`Quality ${g.quality} kit${g.outcome==='partial'?', loosely bound':''}. ${g.steps.join(' · ')} · ${fitLine(g)}. A kit of 60 or more reclaims leather fully; a weaker one yields less.`;
+    receive.push({key:product.item_key,count:1});summary=`Quality ${g.quality} kit${g.outcome==='partial'?', loosely bound':''}. ${g.steps.join(' · ')} · ${fitLine(g)}. Open Use a kit at this bench. Below quality 60 the binding can tear a piece.`;
    }else if(action==='advance'){
     check(worked,'Complete a local repair shift before demonstrating your fitting.');check(!a.sources[MENDER_SOURCE],'You already retain this fitting capability.');
     check(inventory[lot]>=fittingCost(treatment),'Choose a lot with two smoked pelts or one oiled pelt.');
     take(lot,fittingCost(treatment));effects.push({type:'source',actor:'player',sourceId:MENDER_SOURCE,operation:'grant',origin:'trained',awakened:true,active:true});fact('advancementPreparation',treatment);
-    summary=`Your ${treatment} preparation demonstrates a stable fitting. ${oiled?'One flexible piece is':'Two smoke-set pieces are'} consumed. Practiced fitting now supports a precise lining cut using either usable kit grade.`;
+    summary=`You demonstrate fitting. ${oiled?'One flexible piece is':'Two smoke-set pieces are'} consumed. With a kit and an oiled rat pelt you can now cut a lining.`;
    }else if(action==='fine'){
     check(capability>=1,'Earn and activate practiced fitting before this precision operation.');
-    const tool=Object.keys(inventory).find(k=>inventory[k]>0&&parsed(k).id===KIT&&toolCondition(k)>0);check(tool,'Carry a usable portable leatherworking kit; either supported grade works with practiced fitting.');
+    const kits=Object.keys(inventory).filter(k=>inventory[k]>0&&parsed(k).id===KIT);
+    check(kits.length,'Carry a portable leatherworking kit.');
+    if(toolKey==null && kits.length===1)toolKey=kits[0];
+    check(toolKey,'Choose a kit for the lining.');
+    check(kits.includes(toolKey)&&toolCondition(toolKey)>0,'Choose a working kit you still carry.');
+    const tool=toolKey;
     check(parsed(lot).id==='Rat pelt','This lining pattern is cut from rat pelt. Other hides go to kits or the binding trial.');
     const g=liningGrade(lot,parsed(tool).quality);
     check(g.outcome!=='stiff',`${fitLine(g)}. Too stiff for a lining. Oil the hide first.`);
@@ -109,7 +114,7 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    }else throw Error('Choose a known repairer operation.');
   }
   effects.push({type:'knowledge',actor:'player',key:'mender.'+action,stage:'understood',value:summary});
-  const made={eligible:true,action:requestAction,spend,receive,effects,minutes,summary,sequence:state.sequence};
+  const made={eligible:true,action:requestAction,spend,receive,effects,minutes,summary,sequence:state.sequence,...(action==='fine'?{toolKey}:{})};
   return action==='tool'?witnessed({...made,outcome:kitGrade(spend[0].key).outcome},spend[0].key,a.facts,craftsmanHere):made;
  }catch(e){return {eligible:false,action,reason:e.message};}
 }

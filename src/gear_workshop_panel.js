@@ -1,4 +1,6 @@
 import {orderEditor,orderStatus} from './ui/binding_order.js';
+import {kitPicker,kitUseSection,treatedHistory} from './ui/kit_use.js';
+import {SALVAGE} from './absorb_p23/salvage/salvage.js';
 import {bindingLabels,bindingOptions,fillBindingPicker,repeatChoice,repeatReceipt,showRepeatChoice} from './ui/binding_choice.js';
 import {preparationTerms} from './material_treatment.js';
 import {definePanel} from './panel_kit.js';
@@ -54,7 +56,7 @@ export function compareTable(compare,{fold,batch}) {
     }
     return wrap;
 }
-export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll}) {
+export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll,inspectGarment,reclaim}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
     const affix=select('Inscription to reroll');
@@ -83,13 +85,31 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         if(raw.value)part('binding')?.scrollIntoView({block:'nearest',behavior:'instant'});
     };
     const drafts=new Map(),orderDrafts=new Map();
-    let selectedLot,lastLocation,focusRepeat=true,reviewingBinding=false,hideLabels,lastRepeat;
+    const kitSelection={open:false};
+    let kitError;
+    function chooseKit(field,value) {
+        kitSelection[field]=value;
+        kitError='';
+        signature='';render();
+        if(field==='open'&&value)part('kit-use')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    function useKit(offer,operation) {
+        try {
+            if(operation==='inspect')kitSelection.itemKey=inspectGarment(offer.item.key);
+            else {reclaim(offer);kitSelection.itemKey='';}
+            kitError='';
+        } catch(e) {kitError=e.message;}
+        signature='';render();
+        focusHeading(part('kit-use'));
+        part('kit-use')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    let selectedLot,lastLocation,focusRepeat=true,reviewingBinding=false,hideLabels,treatedLabels,lastRepeat;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
     const request = () => ({maker: maker.value||'player',action: action.value, key: items.value, material: material.value, role: role.value, slot: slot.value,affix:affix.value,
         ...(['quench','temper'].includes(action.value) && focus.value ? {focus: true} : {})});
     const fill = (node, rows, empty) => {const value = node.value; node.replaceChildren(choice('', empty), ...rows.map(([id,name]) => choice(id, name))); if(rows.some(([id]) => id === value)) node.value = value;};
-    const part=id=>[...hides.querySelectorAll('[data-workshop-section]')].find(n=>n.dataset.workshopSection===id);
+    const part=id=>[...panel.querySelectorAll('[data-workshop-section]')].find(n=>n.dataset.workshopSection===id);
     const focusHeading=section=>{
         const heading=section?.firstElementChild;
         if(!heading)return;
@@ -102,13 +122,13 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         ? preparationTerms(value) : value;
     function render() {
         if(!panel.isConnected) return;
-        const view = read({selectedLot,bindingKey:raw.value}), sig = JSON.stringify([view, request()],displayTerms);
+        const view = read({selectedLot,bindingKey:raw.value,kitSelection}), sig = JSON.stringify([view, request()],displayTerms);
         if(sig === signature) return;
         signature = sig;
         const returned=lastLocation&&lastLocation!=='Village'&&view.maker.location==='Village'&&view.maker.world==='base.frontier';
         lastLocation=view.maker.location;
-        const openGroups=new Set([...hides.querySelectorAll('details[open]')].map(n=>n.dataset.actionGroup||n.dataset.workshopSection));
-        const active=hides.contains(document.activeElement)?document.activeElement:null;
+        const openGroups=new Set([...panel.querySelectorAll('details[open]')].map(n=>n.dataset.actionGroup||n.dataset.workshopSection).filter(Boolean));
+        const active=panel.contains(document.activeElement)?document.activeElement:null;
         const heading=active?.matches('summary,h3')&&active.parentElement.dataset.workshopSection;
         const focused=active?.dataset.quotedAction;
         const editing=active?.dataset.bindingField;
@@ -148,12 +168,15 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             try {
                 const result=fn(rows.find(r=>r.id===id).quote);
                 notice.textContent=result.summary;
+                const made=result.receive?.find(row=>JSON.parse(row.key).id===SALVAGE.tool);
+                if(made){kitSelection.toolKey=made.key;kitError='';}
                 if(id==='repeat'||id.startsWith('bind:'))lastRepeat=repeatReceipt(result,before);
             } catch(e) {notice.textContent=e.message;}
             signature='';render();
         };
         if(view.lots?.length) {
-            fill(lot,view.lots.map((row,i)=>[row.key,`Lot ${i+1} · ${row.label}`]),'Choose a treated lot');
+            treatedLabels=bindingLabels(view.lots,[],treatedLabels);
+            fill(lot,view.lots.map(row=>[row.key,treatedLabels.get(row.key).short]),'Choose a treated lot');
             lot.value=view.selectedLot||'';
             if(view.selectedLot) selectedLot=view.selectedLot;
             local.body.append(labelControl(lot,'Treated pelt lot'));
@@ -167,7 +190,10 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             local.body.append(join);
         }
         const work=(view.repairer||[]).filter(row=>row.id!=='lesson'||row.quote.eligible);
+        if(view.leatherwork?.tools.length&&work.some(row=>row.id.startsWith('fine:')))local.body.append(kitPicker(view.leatherwork,chooseKit,true));
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
+        const treated=view.lots?.find(r=>r.key===view.selectedLot);
+        if(treated)local.body.append(treatedHistory(treated));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
         const sections=[local.node,treatments.node];
         let lead=false;
@@ -316,18 +342,27 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             if(lead)sections.unshift(trial.node);
             else sections.push(trial.node);
         }
-        // On Review method, put that work first in both reading and Tab order.
-        // The ordinary gear entrance and the detail comparison keep their layout.
-        if(lead&&hides.nextSibling!==intro)panel.insertBefore(hides,intro);
-        if(!lead&&hides.nextSibling)panel.append(hides);
+        // Here opens the entire workshop. Keep kit use within reach even
+        // when equipment fills the screen. A direct method review still
+        // puts the selected method first in reading and Tab order.
+        const first=lead || (!reviewingBinding && view.leatherwork && !view.rows.length);
+        part('kit-use')?.remove();
+        if(first && hides.nextSibling!==intro)panel.insertBefore(hides,intro);
+        if(!first && hides.nextSibling)panel.append(hides);
+        if(view.leatherwork) {
+            const kit=kitUseSection(view.leatherwork,kitSelection.open,chooseKit,
+                operation=>useKit(view.leatherwork,operation),kitError);
+            if(first)sections.splice(lead?1:0,0,kit);
+            else panel.insertBefore(kit,intro);
+        }
         hides.replaceChildren(...sections);
         // A clock tick can refresh the quotes. Reopen disclosures before
         // restoring focus, or the browser drops a hidden picker onto the body.
-        for(const n of hides.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
+        for(const n of panel.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
         if(heading)focusHeading(part(heading));
         if((active===raw||active===lot)&&active.isConnected)active.focus({preventScroll:true});
         if(editing) {
-            const field=[...hides.querySelectorAll('[data-binding-field]')].find(n=>n.dataset.bindingField===editing);
+            const field=[...panel.querySelectorAll('[data-binding-field]')].find(n=>n.dataset.bindingField===editing);
             field?.focus({preventScroll:true});
             if(field && cursor!=null) field.setSelectionRange(cursor,cursor);
             // Start and the last live order controls disappear on commit.
@@ -340,7 +375,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             }
         }
         if(focused) {
-            const action=[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused);
+            const action=[...panel.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused);
             if(action&&!action.disabled)action.focus({preventScroll:true});
             else if(focused.startsWith('bind:')||focused.startsWith('repeat-')) {
                 // A spent lot removes its action. Keep the result and next pick together.

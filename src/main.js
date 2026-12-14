@@ -61,7 +61,7 @@ import {withFactsFrame as withSimulationFrame,withDisplayFactsFrame} from './fac
 import {ANTHOLOGY,ANTHOLOGY_KEY,REST_MEAL,REST_KEY,REGISTRATIONS} from './absorb_p23/reading/content.js';
 import {planReadingCommand,observeReadingClock,longRestClockRequest} from './absorb_p23/reading/runtime.js';
 import {readingPresentation} from './absorb_p23/reading/presentation.js';
-import {SALVAGE,loadSalvage,wornSalvageChoices,quoteSalvage,stageSalvage} from './absorb_p23/salvage/salvage.js';
+import {SALVAGE,salvageItemSpecifications,loadSalvage,wornSalvageChoices,quoteSalvage,stageSalvage,inspectGarment,checkSalvageTerms,salvageTerms} from './absorb_p23/salvage/salvage.js';
 import {stageReadingResult} from './absorb_p23/host_joins/tranche_three.js';
 import {createReadingSalvagePanel} from './absorb_p23/host_joins/tranche_three_ui.js';
 import {Tool} from './items.js';
@@ -691,7 +691,7 @@ inventoryTemplates.Basic.unshift(new TradeItemGroup({items:[LIVING_GEAR.aura,LIV
 book_stats[ANTHOLOGY] ||= new BookData({required_time:12,literacy_xp_rate:0});
 item_templates[ANTHOLOGY] ||= new Book({id:ANTHOLOGY,name:ANTHOLOGY,value:5,description:'A retained anthology of original village stories. Read again for another remembered story.'});
 item_templates[REST_MEAL] ||= new OtherItem({id:REST_MEAL,name:REST_MEAL,value:4,description:REGISTRATIONS.rest.description});
-item_templates[SALVAGE.tool] ||= new Tool({id:SALVAGE.tool,name:SALVAGE.tool,value:30,quality:100,equip_slot:'sickle',description:`Portable leatherwork needs quality ${SALVAGE.minimumQuality}. Below ${SALVAGE.fullQuality} it tears a piece; at ${SALVAGE.fineQuality} or more it saves one.`});
+for(const spec of salvageItemSpecifications)item_templates[spec.id] ||= new Tool({...spec,name:spec.id});
 inventoryTemplates.Basic.unshift(new TradeItemGroup({items:[new TradeItem({item_name:ANTHOLOGY,count:[2],chance:1}),new TradeItem({item_name:SALVAGE.tool,count:[2],quality:[60,60],chance:1}),new TradeItem({item_name:SALVAGE.tool,count:[1],quality:[59,59],chance:1})]}));
 let p23Salvage,readingSalvagePanel;
 let p23Growth,p23GrowthEarned,growthPanel,p23GrowthCounter;
@@ -916,22 +916,21 @@ function actStudy(type){
     if(['startRead','resumeRead','startRest'].includes(type)&&p23Repeat?.looking)stageP23LocalReward(plan,advanceRepeatSearch(p23Repeat,{...p23HereContext(),idle:false}),'absorb_repeat_search');
     plan.p00WasRest=expansionState.p23Reading?.current?.kind==='rest';persistExpansion(plan);
 }
-function salvageContext(){return {state:expansionState,gameplay:gameplaySnapshot(),equipment:readNativeEquipment({player:character}),durability,saved:p23Salvage,location:current_location.id,money:character.money,skillLevel:character.getTotalSkillLevel('Crafting'),getItem:getItemFromKey};}
+function salvageContext(){return {state:expansionState,gameplay:gameplaySnapshot(),equipment:readNativeEquipment({player:character}),durability,saved:p23Salvage,favorites:favourite_items,location:current_location.id,money:character.money,skillLevel:character.getTotalSkillLevel('Crafting'),getItem:getItemFromKey};}
 function identifySalvageCopy(key){
     if(!workLedgerCanWrite()||!studyContext().available||current_location.id!=='Village')throw Error('Use the free Village workbench with writable saving.');
-    assertNativeItemDisposition(expansionState,key);assertNativeItemDisposition(expansionState,canonicalDurabilityKey(key));
-    const item=getItemFromKey(key);if(item.id!=='Leather vest'||!(gameplaySnapshot().player.inventory[key]>0))throw Error('Choose one carried Leather vest.');
-    const wear=createDurability(durability.serialize()),copy=wear.prepareEquip(item,getItemFromKey,{requireIdentity:true}),nextKey=copy.getInventoryKey();
-    const gameplay=gameplaySnapshot();applyGameplayEffect(gameplay,{type:'item',key,amount:1},'player',true);applyGameplayEffect(gameplay,{type:'item',key:nextKey,amount:1},'player');
-    const state=structuredClone(expansionState);state.sequence++;persistExpansion({state,gameplay,external:{money:character.money},nativePatch:{equipment_durability:wear.serialize()}});
+    const {copyKey,plan}=inspectGarment(salvageContext(),key);
+    persistExpansion(plan);return copyKey;
 }
-function craftSalvage(recipe,itemKey,toolKey){
+function craftSalvage(recipe,itemKey,toolKey,reviewed){
     if(!workLedgerCanWrite()||!studyContext().available)throw Error('Finish current work before leatherwork.');
     const c=salvageContext(),request={recipe,itemKey,toolKey,sequence:c.state.sequence};
-    const quote=quoteSalvage(c,request),paid=advanceChroniclePlan({state:structuredClone(c.state),gameplay:c.gameplay,external:{money:c.money}},quote.duration);
+    const quote=quoteSalvage(c,request);checkSalvageTerms(quote,reviewed);
+    const paid=advanceChroniclePlan({state:structuredClone(c.state),gameplay:c.gameplay,external:{money:c.money}},quote.duration);
     if(paid.state.clock-c.state.clock!==quote.duration)throw Error('The native clock paused before leatherwork.');
     const nextContext={...c,state:paid.state,gameplay:paid.gameplay},nextRequest={...request,sequence:paid.state.sequence},nextQuote=quoteSalvage(nextContext,nextRequest);
-    const plan=stageSalvage({...nextContext,nativeXP:p00NativeSkillXP(SALVAGE.skill,nextQuote.xp)},{...nextRequest,token:nextQuote.token});plan.calendar=paid.calendar;plan.effectDurations=paid.effectDurations;plan.native=paid.native;
+    checkSalvageTerms(nextQuote,salvageTerms(quote));
+    const plan=stageSalvage({...nextContext,materialClock:calendarMinutes(paid.calendar),nativeXP:p00NativeSkillXP(SALVAGE.skill,nextQuote.xp)},{...nextRequest,token:nextQuote.token});plan.calendar=paid.calendar;plan.effectDurations=paid.effectDurations;plan.native=paid.native;
     plan.acquisitions=plan.acquisitions.map(row=>({...row,owner:'player'}));
     plan.nativePatch={...plan.nativePatch,total_crafting_attempts:game_stats.total_crafting_attempts+1,total_crafting_successes:game_stats.total_crafting_successes+1};
     plan.absorbPublish=()=>{game_stats.total_crafting_attempts++;game_stats.total_crafting_successes++;};
@@ -953,9 +952,9 @@ function studyFrame(){
         for(const key of Object.keys(c.gameplay.player.inventory))if(getItemFromKey(key).id==='Leather vest'&&!JSON.parse(key).e2_instance)actions.push({id:'identify',key,label:`Inspect one leather vest · quality ${getItemFromKey(key).quality}`,reason:disabled});
         let choices=[];try{choices=wornSalvageChoices(c);}catch{}
         for(const row of choices)for(const toolKey of tools)for(const recipe of [SALVAGE.salvage,...(p23Salvage?.learned?[SALVAGE.craft]:[])]){let label,reason=disabled;try{const quote=quoteSalvage(c,{recipe,itemKey:row.key,toolKey,sequence:c.state.sequence});label=`${recipe===SALVAGE.salvage?'Salvage':'Make survey kit'} · vest #${JSON.parse(row.key).e2_instance.slice(3)} at ${row.condition}% · kit ${tools.indexOf(toolKey)+1} (quality ${quote.toolQuality}) · 1 min · ${quote.outputCount} × ${getItemFromKey(quote.outputKey).getName()}. ${quote.bounty.reason}`; }catch(e){label=`${recipe===SALVAGE.salvage?'Salvage':'Make survey kit'} · vest #${JSON.parse(row.key).e2_instance.slice(3)} at ${row.condition}% · kit ${tools.indexOf(toolKey)+1} (quality ${getItemFromKey(toolKey).quality}). ${e.message}`;reason=e.message;}actions.push({id:'salvage',recipe,itemKey:row.key,toolKey,label,reason});}
-        if(p23Salvage)lines.push(...Object.values(p23Salvage.receipts).slice(-3).filter(r=>r.bountyReason).map(r=>`Salvage #${r.sequence}: ${r.bountyReason}`));if(p23Salvage)lines.push(`${Object.keys(p23Salvage.receipts).length} settled leatherwork receipts; survey-kit lesson ${p23Salvage.learned?'learned':'unknown'}.`);
+        if(p23Salvage?.learned)lines.push(...Object.values(p23Salvage.receipts).filter(r=>r.recipe!==SALVAGE.reclaim&&r.bountyReason).slice(-3).map(r=>`Salvage #${r.sequence}: ${r.bountyReason}`),'Survey kit learned.');
     }
-    return {visible:view.visible||actions.length>0||!!p23Salvage,lines,actions};
+    return {visible:view.visible||actions.length>0||!!p23Salvage?.learned,lines,actions};
 }
 
 let p23LivingGear;
@@ -3505,6 +3504,12 @@ function workLedgerContext(extra={}) {
 }
 export function nativeWorkLedgerChance(baseChance,category,subcategory) {return modifyWorkLedgerChance(workLedger,baseChance,workLedgerContext({category,subcategory})).value;}
 export function nativeWorkLedgerQuality(baseQuality,category,subcategory,qualityCap) {return modifyWorkLedgerQuality(workLedger,baseQuality,workLedgerContext({category,subcategory,qualityCap})).value;}
+function componentPractice(skill,request,preview=false) {
+    const value=get_recipe_xp_value(request)*character.getSkillXPGain(skill.skill_id)*furnitureSkillMultiplier(readFurnitureBonuses(),skill.skill_id);
+    const award=Math.min(skill.getXPToNextLvl()*config.crafting_skill_xp_gains_cap,value);
+    if(!preview)return award;
+    return skill.canGainXP(get_context())?Math.round(award*getPacingEffects(homePacingContext()).efficiency*100)/100:0;
+}
 function workLedgerCanWrite(){return ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!expansionError&&!is_loading_error;}
 function feedbackClockPauseReason() {
     if(!workLedgerCanWrite())return 'Paused until saving is restored.';
@@ -5644,6 +5649,7 @@ function use_recipe(target, amount=1){
         if(scope){
             nativeCraftScopes.pop();
             if(scope.transaction.status==='durable') {
+                domainRegistry.command('gear_workshop','refreshStock')?.();
                 for(const args of scope.messages)log_message(...args);
                 for(const event of scope.discoveries || [])nativeDiscoveryFeedback?.publish(event);
             }
@@ -5835,12 +5841,9 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                     let accumulated_xp = 0;
                     let crafted_items = {};
                     let crafted_count = 0;
-                    const all_crafted = {};
+                    const all_crafted = {}, rolls=lots.length>1?[]:undefined;
                     const result = selected_recipe.getResult(character.getItems()[material_1_key].item, station_tier);
-                    let ledgerQuality;
-
-                    let quality;
-
+                    let ledgerQuality, quality;
                     for(let i = 0; i < ammount_that_can_be_crafted; i++) {
                         //loop for every item to be crafted, as they differ in quality and resultingly in xp too
                         const result_tier = result.component_tier ?? result.item_tier;
@@ -5849,13 +5852,10 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                         if(!ledgerQuality || (ledgerQuality.qualityAfter===ledgerQuality.qualityBefore && quality>qualityBefore))ledgerQuality={qualityBefore,qualityAfter:quality,qualityCap:selected_recipe.get_quality_cap()};
 
                         crafted_items[quality] = (crafted_items[quality]+1 || 1);
-                        all_crafted[quality] = (all_crafted[quality]+1 || 1);
+                        all_crafted[quality] = (all_crafted[quality]+1 || 1); rolls?.push(quality);
                         crafted_count++;
 
-                        accumulated_xp += Math.min(
-                            recipe_skill.getXPToNextLvl()*config.crafting_skill_xp_gains_cap, 
-                            get_recipe_xp_value({category, subcategory, recipe_id, material_count:recipe_material.count, result_tier: result_tier, rarity_multiplier: rarity_multipliers[getItemRarity(quality)]})* character.getSkillXPGain(recipe_skill.skill_id)*furnitureSkillMultiplier(readFurnitureBonuses(), recipe_skill.skill_id)
-                        );
+                        accumulated_xp += componentPractice(recipe_skill,{category,subcategory,recipe_id,material_count:recipe_material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]});
                         if(accumulated_xp  >= needed_xp) {
                             const qualities = Object.keys(crafted_items).map(x => Number(x)).sort((a,b)=>b-a);
                             const highest_qual = qualities[0];
@@ -5894,7 +5894,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                     const allocations=allocateComponentLots(lots,recipe_material.count*ammount_that_can_be_crafted);
                     const forged=forgeAxeHeadOutputs({resultId:result.id,allocations,stock:Object.fromEntries(lots.map(row=>[row.item_key,row.count])),
                         crafted:all_crafted,clock:calendarMinutes(current_game_time),world});
-                    const to_add = forged ?? componentCraftEntries({parsedKey:parsed_key,allocations,crafted:all_crafted,clock:calendarMinutes(current_game_time),world});
+                    const to_add = forged ?? componentCraftEntries({parsedKey:parsed_key,allocations,crafted:all_crafted,rolls,clock:calendarMinutes(current_game_time),world});
                     character.addToInventory(to_add);
                     if(forged) nativeCraftMessage(`Recovered mixed forge offcuts ×${ammount_that_can_be_crafted}. Five can be melted into one low quality iron ingot.`, "crafting");
                     character.removeFromInventory(allocations.map(row=>({item_key:row.item_key,item_count:row.count})));
@@ -7440,7 +7440,7 @@ function load(save_data) {
             if(save_data.character.equipment[key] != null) {
                 const quality_mult = compare_game_version("v0.4.4", save_data["game version"]) == 1?100:1; //x100 if its from before quality rework
                 const savedKey=save_data.character.equipment[key].inventory_key, savedIdentity=savedKey?JSON.parse(savedKey):null;
-                if(savedIdentity?.e2_instance||savedIdentity?.componentLineage||savedIdentity?.id===MISTGLASS_ARTIFACT||isTingenAmulet(savedIdentity?.id)){
+                if(savedIdentity?.e2_instance||savedIdentity?.lineage||savedIdentity?.componentLineage||savedIdentity?.id===MISTGLASS_ARTIFACT||isTingenAmulet(savedIdentity?.id)){
                     character._equipItem(getItemFromKey(save_data.character.equipment[key].inventory_key),true);
                 }else if(item_templates[save_data.character.equipment[key].id]?.tags.structuredEquipment) {
                     character._equipItem(getItemFromKey(save_data.character.equipment[key].inventory_key||JSON.stringify({id:save_data.character.equipment[key].id})),true);
@@ -9916,7 +9916,7 @@ configureCraftingDomain({actor:()=>character,read:()=>({body:currentNativeBody()
     addItem:(key,count)=>character.addToInventory([{item_key:key,count}]),removeItem:(key,count)=>character.removeFromInventory([{item_key:key,item_count:count}]),
     persist:markDurable=>{const save=create_save();if(!save)throw Error('The item action could not be saved.');validateSaveEnvelope(JSON.parse(save),game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,save,markDurable);},
     refresh:()=>{character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();update_displayed_character_inventory();update_displayed_effects();update_displayed_crafting_recipes();}});
-configureNativeToolDomains({enrollLocal:()=>actSimulation({type:'enroll'}),redrawSkill:s=>update_displayed_skill_description(s),fastForward:(n,options)=>fastForward(n,options),furnaceAssigned:()=>!!cheatState?.held?.['patient-furnace']?.card.state.away.assigned,cohortBattle:{resume:()=>featureBattleHost.resume(featureBattleToken(expansionState)),act:c=>featureBattleHost.act(c),view:()=>featureBattleHost?.view(),running:()=>featureBattleHost?.isRunning()||false},lifeRecord:()=>lifeRecord,refreshPractice:()=>mistglassPanel?.render(),worldWorkBlocked:nativeOccupationReason,locations,SafeLocation:OptionalPackLocation,body:currentNativeBody,refreshScene:()=>{if(current_location){update_pathing();if(current_location.tags.safe_zone)update_displayed_normal_location(current_location);}},tradeWritable:()=>workLedgerCanWrite()&&!restoringNativeSave&&!lifeStorageFailure&&character.is_alive,trader:id=>NPCRegistry.get(id).getTraderComponent(),currentTrader:()=>current_trader,refreshTrade:()=>update_displayed_trader_inventory(),trainingAction:(id,options)=>actTraining(id,options),trainingProfile:()=>p23EncounterProfile,combat:()=>current_combat,continuation:()=>continuationState,villageLives:()=>npcLives,setVillageLives:value=>{npcLives=value;},root:()=>expansionState,skills:()=>skills,plan:minutes=>{const p=p23Plan();return minutes?advanceChroniclePlan(p,minutes,true):p;},commit:persistExpansion,campaignContext:()=>campaignContext(),structured:()=>optionalPackState.structured||null,enemy:Enemy,registry:expeditionRegistry,actor:()=>character,world:()=>expansionState.actors.player.worldId,templates:item_templates,itemFactory:getItemFromKey,craftsman:()=>NPCRegistry.get('oldCraftsman'),craftsmanHere:()=>current_location?.npcs?.includes('oldCraftsman')&&NPCRegistry.get('oldCraftsman').getDialogueAvailability().getStatus().is_unlocked&&(!expansionState.simulation?.people.oldCraftsman||expansionState.simulation.people.oldCraftsman.life==='alive'&&expansionState.simulation.people.oldCraftsman.location===current_location.id),craftsmanTaught:()=>global_flags.is_crafting_unlocked===true,skillLevel:skill=>character.getTotalSkillLevel(skill),stationTier:kind=>current_location?.crafting?.tiers?.[kind]||0,location:()=>current_location?.id,count:id=>character.getItems()[item_templates[id].getInventoryKey()]?.count||0,
+configureNativeToolDomains({leatherwork:{context:salvageContext,inspect:identifySalvageCopy,make:craftSalvage,history:()=>p23Salvage,canSpend:canConsumeNativeCraftingItem,known:id=>item_log.is_known(id),canCraft:id=>global_flags.is_crafting_unlocked&&recipes.crafting.equipment[id]?.isUnlocked()},enrollLocal:()=>actSimulation({type:'enroll'}),redrawSkill:s=>update_displayed_skill_description(s),fastForward:(n,options)=>fastForward(n,options),furnaceAssigned:()=>!!cheatState?.held?.['patient-furnace']?.card.state.away.assigned,cohortBattle:{resume:()=>featureBattleHost.resume(featureBattleToken(expansionState)),act:c=>featureBattleHost.act(c),view:()=>featureBattleHost?.view(),running:()=>featureBattleHost?.isRunning()||false},lifeRecord:()=>lifeRecord,refreshPractice:()=>mistglassPanel?.render(),worldWorkBlocked:nativeOccupationReason,locations,SafeLocation:OptionalPackLocation,body:currentNativeBody,refreshScene:()=>{if(current_location){update_pathing();if(current_location.tags.safe_zone)update_displayed_normal_location(current_location);}},tradeWritable:()=>workLedgerCanWrite()&&!restoringNativeSave&&!lifeStorageFailure&&character.is_alive,trader:id=>NPCRegistry.get(id).getTraderComponent(),currentTrader:()=>current_trader,refreshTrade:()=>update_displayed_trader_inventory(),trainingAction:(id,options)=>actTraining(id,options),trainingProfile:()=>p23EncounterProfile,combat:()=>current_combat,continuation:()=>continuationState,villageLives:()=>npcLives,setVillageLives:value=>{npcLives=value;},root:()=>expansionState,skills:()=>skills,plan:minutes=>{const p=p23Plan();return minutes?advanceChroniclePlan(p,minutes,true):p;},commit:persistExpansion,campaignContext:()=>campaignContext(),structured:()=>optionalPackState.structured||null,enemy:Enemy,registry:expeditionRegistry,actor:()=>character,world:()=>expansionState.actors.player.worldId,templates:item_templates,itemFactory:getItemFromKey,craftsman:()=>NPCRegistry.get('oldCraftsman'),craftsmanHere:()=>current_location?.npcs?.includes('oldCraftsman')&&NPCRegistry.get('oldCraftsman').getDialogueAvailability().getStatus().is_unlocked&&(!expansionState.simulation?.people.oldCraftsman||expansionState.simulation.people.oldCraftsman.life==='alive'&&expansionState.simulation.people.oldCraftsman.location===current_location.id),craftsmanTaught:()=>global_flags.is_crafting_unlocked===true,skillLevel:skill=>character.getTotalSkillLevel(skill),stationTier:kind=>current_location?.crafting?.tiers?.[kind]||0,location:()=>current_location?.id,count:id=>character.getItems()[item_templates[id].getInventoryKey()]?.count||0,
     itemOwners:()=>[character,character.getItems(),item_log,favourite_items,favourite_consumables,expansionState.streams,NPCRegistry.get('oldCraftsman').getItems()],assertSpend:id=>assertNativeItemDisposition(expansionState,id.startsWith('{')?id:item_templates[id].getInventoryKey()),
     addItem:(id,count)=>character.addToInventory([{item_id:id,count}]),removeItem:(id,count)=>character.removeFromInventory([{item_key:item_templates[id].getInventoryKey(),item_count:count}]),
     persist:markDurable=>{const save=create_save();if(!save)throw Error('The tool repair could not be saved.');validateSaveEnvelope(JSON.parse(save),game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,save,markDurable);},
@@ -9936,7 +9936,7 @@ configureResourceDomains({harvestContext,harvestWritable,harvestReady,harvestAut
     readInspector:()=>({harvest:harvestOwner,mixtures:getMixtureOwner(),ruleTrace:getMixtureOwner()?.ruleLaws?.receipts?.[getMixtureOwner()?.ruleLaws?.lastReceipt]?.trace,expansion:expansionState,inventory:character.getItems(),clock:calendarMinutes(current_game_time),handling:{context:harvestContext(),ready:harvestReady(),automaticReady:harvestWritable()&&harvestAutomaticReady()}}),
     developer:()=>is_on_dev()||new URLSearchParams(location.search).get('harvest-inspector')==='1'});
 domainRegistry.initialize();
-bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, readVillageLedgerSentence, get_current_combat:()=>current_combat});
+bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeComponentXP:(skill,request)=>componentPractice(skill,request,true), readVillageLedgerSentence, get_current_combat:()=>current_combat});
 bindTranslationReaders(() => character.getBioComponent(), () => character.name);
 await translationManager.init(language);
 translationManager.translateUI(language);

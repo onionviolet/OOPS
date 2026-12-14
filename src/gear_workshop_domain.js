@@ -15,6 +15,7 @@ import {createAffixes,rerollSelectedAffix} from './gear_affixes.js';
 import {domainRegistry,registerDomain} from './domain_registry.js';
 import {beginNativeCraftTransaction} from './native_craft_transaction.js';
 import {equipmentDurability as durability} from './absorb_e2/durability.js';
+import {leatherworkView} from './absorb_p23/salvage/workbench.js';
 import {toolsState, setToolsState, maxCondition, rekeyToolFacts} from './tools_domain.js';
 import {quoteGearWork, validateWork, materialProperties, GEAR_WORK_LAWS, coldSoakNeed} from './gear_work.js';
 import {createGearWorkshopPanel} from './gear_workshop_panel.js';
@@ -128,10 +129,10 @@ export function executeHide(quoted) {
     ports.logMessage(q.summary);
     return q;
 }
-export function quoteRepairer(action,lotKey){
+export function quoteRepairer(action,lotKey,toolKey){
  const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:ENROLL_HERE};
  const capability=queryCapabilities(state,ports.registry,{actorId:'player'},{} )['frontier.fitted_repair']?.value||0;
- return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),craftsmanTaught:ports.craftsmanTaught?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
+ return quoteMender({action,lotKey,toolKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),craftsmanTaught:ports.craftsmanTaught?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
 }
 function rememberBinding(edit) {
  const m=maker(),state=ports.root();
@@ -145,7 +146,7 @@ function rememberBinding(edit) {
 export function executeRepairer(quoted){
  const key=quoted.spend?.[0]?.key;
  const learned=quoted.repeat && learnedBinding(ports.root().actors.player.facts,quoted.repeat);
- const q=quoted.repeat ? learned && repeatBinding(learned,key,ports.favorites,quoteRepairer) : quoteRepairer(quoted.action,key);
+ const q=quoted.repeat ? learned && repeatBinding(learned,key,ports.favorites,quoteRepairer) : quoteRepairer(quoted.action,key,quoted.toolKey);
  if(!q) throw Error('Review the saved method again.');
  if(!q.eligible)throw Error(q.reason);if(!samePreparationQuote(quoted,q))throw Error('The repairer quote changed. Review it again.');
  for(const r of q.spend)ports.assertSpend(r.key);
@@ -225,27 +226,33 @@ function tickOrder(minutes) {
     const order=readOrder(ports.root().actors.player.facts);
     if(order?.status==='working') settleOrder(order,minutes);
 }
-function repairerView(inventory,selectedKey,bindingKey) {
+function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
     const player=ports.root?.().actors.player;
     const known=player?.facts['mender.methodsKnown'], worked=player?.facts['mender.repairShift'];
     const trained=player?.sources['frontier.mender.fitted'];
     const lots=known ? repairerLots(inventory) : [];
     const selected=lots.find(lot=>lot.key===selectedKey) || (!selectedKey && lots.length===1 ? lots[0] : null);
     const repairer=[];
-    const add=(id,label,key)=>repairer.push({id,label,quote:quoteRepairer(id,key)});
+    const add=(id,label,key,tool)=>repairer.push({id,label,quote:quoteRepairer(id,key,tool)});
     if(!known) add('lesson',MENDER_ACTIONS.lesson);
     else if(!worked) add('shift',MENDER_ACTIONS.shift);
     if(selected) {
         for(const action of ['tool',...(!trained && worked ? ['advance'] : []),...(trained ? ['fine'] : [])]) {
-            add(action+':'+selected.route,repairerLabel(action,selected.route,selected.key),selected.key);
+            const kit=leatherwork?.kit;
+            add(action+':'+selected.route,repairerLabel(action,selected.route,selected.key,kit?.quality),selected.key,
+                action==='fine'&&leatherwork ? kit?.key||'' : undefined);
         }
     }
+    const oilSkill=hides.find(row=>row.id==='oiled')?.quote.needsSkill;
     const repairerStatus=lots.length && !selected
         ? (selectedKey ? 'That lot is gone. Choose another lot to continue.' : 'Choose a lot to see what you can make and what it costs.')
         : !known ? (repairer[0].quote.reason || 'Learn hide preparation from the old craftsman.')
         : !worked ? 'Help with repairs to learn how to fit a lining.'
-        : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'
-        : 'Practiced fitting lets you cut a lining with either grade of kit.';
+        : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'+(oilSkill?' Oil needs '+oilSkill+'.':'')
+        : selected?.route==='oiled' && JSON.parse(selected.key).id==='Rat pelt' ?
+            (leatherwork?.kit ? 'A lining becomes Processed rat pelt. Higher grades are worth more.' : 'Choose a kit to see the lining grade.')
+        : oilSkill ? 'Lining needs oiled rat pelts. Reach '+oilSkill+' before buying lamp oil.'
+        : 'For a lining, open Prepare hides and dress three rat pelts with lamp oil. Smoke makes them too stiff.';
     const raw=known ? bindingLots(inventory) : [];
     const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
         ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
@@ -254,11 +261,12 @@ function repairerView(inventory,selectedKey,bindingKey) {
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
-    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
+    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
 }
 
-export function projectWorkshop({selectedLot,bindingKey}={}) {
+export function projectWorkshop({selectedLot,bindingKey,kitSelection}={}) {
     const m = maker(), inventory = actor().getItems();
+    const leatherwork = kitSelection && leatherworkView(inventory,ports.leatherwork,durability,m,kitSelection);
     const hides = Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}));
     return {maker: m, discovered: m.world === 'base.frontier' && m.station > 0,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)
@@ -269,8 +277,8 @@ export function projectWorkshop({selectedLot,bindingKey}={}) {
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count})),
         makers: [{id:'player',name:'You',skill:m.skill},...(ports.craftsmanHere?.()?[{id:'oldCraftsman',name:'Old craftsman',skill:ports.craftsman().getTotalSkillLevel('Forging')}]:[])],
         roles: Object.keys(GEAR_WORK_LAWS[m.world]?.roles || {}), focusKnown: !!m.focus,
-        ...withCompare(repairerView(inventory,selectedLot,bindingKey),bindingKey,inventory,hides),
-        hides};
+        ...withCompare(repairerView(inventory,selectedLot,bindingKey,leatherwork,hides),bindingKey,inventory,hides),
+        leatherwork,hides};
 }
 // OOPS-R2 prototype: the side-by-side routes for the selected hide (panel shows it behind a flag).
 function withCompare(view,bindingKey,inventory,hides) {
@@ -306,6 +314,8 @@ export function validateWorkshopEnvelope(envelope) {
 }
 registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
-    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer}, projection: projectWorkshop,
-    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere});}],
+    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer,refreshStock:()=>panel?.render()}, projection: projectWorkshop,
+    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere,
+        inspectGarment:key=>ports.leatherwork.inspect(key),
+        reclaim:offer=>ports.leatherwork.make(offer.action.recipe,offer.item.key,offer.kit.key,offer.action.terms)});}],
 });
