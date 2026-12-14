@@ -1904,6 +1904,35 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
 #main_content.workspace-active #gear_workshop [data-workshop-section] .ui-control-field > select {
     field-sizing:content;height:auto;white-space:normal;text-wrap:balance;
 }
+/* Keep the method, its one spend button and the exact lot in the same
+   reading order. The controls wrap underneath in smaller workshop docks. */
+#gear_workshop .binding-picker {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    gap:var(--ui-space-1) var(--ui-space-3);
+}
+#gear_workshop .binding-picker .ui-control-field {display:contents;}
+#gear_workshop .binding-picker .ui-control-field > span {grid-area:1/1;}
+#gear_workshop .binding-picker .ui-control-field > select {grid-area:2/1/auto/-1;}
+#gear_workshop .binding-layout {
+    grid-area:1/2;
+    display:flex;align-items:center;gap:var(--ui-space-1);width:fit-content;
+    min-height:var(--ui-control-sm);margin-inline-start:auto;cursor:pointer;
+}
+#gear_workshop .binding-review, #gear_workshop .binding-tools {
+    display:flex;flex-wrap:wrap;gap:var(--ui-space-2) var(--ui-space-4);align-items:center;
+}
+#gear_workshop .binding-choice {
+    flex:1 1 22em;min-width:0;line-height:var(--ui-line-prose);overflow-wrap:anywhere;
+}
+#gear_workshop .binding-choice > div {display:grid;grid-template-columns:7em minmax(0,1fr);}
+#gear_workshop .binding-choice > div > :first-child,
+#gear_workshop .binding-choice > small {color:var(--theme-muted,var(--workspace-muted));}
+#gear_workshop .binding-choice > small {display:block;font-size:inherit;}
+#gear_workshop .binding-result > :last-child {color:var(--sem-record-text);font-weight:var(--ui-weight-strong);}
+#gear_workshop .binding-choice[data-risk] .binding-result > :last-child {color:var(--ui-accent);}
+#gear_workshop .binding-review > button {min-height:var(--ui-control-md);padding:var(--ui-space-3) var(--ui-space-4);}
+#gear_workshop .binding-tools {flex-basis:100%;gap:var(--ui-space-2) var(--ui-space-5);}
+#gear_workshop .binding-tools > details[open] {flex-basis:100%;min-width:0;}
 #main_content.workspace-active :is(.ui-quoted-actions,.ui-action-row,.bond-actions) > button {margin:var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) 0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;min-height:var(--ui-control-md);padding:var(--ui-space-2) var(--ui-space-3);line-height:var(--ui-line-body);}
 #main_content.workspace-active .ui-checkbox-field {display:flex;align-items:start;gap:var(--ui-space-2);margin-block:var(--ui-space-3);line-height:var(--ui-line-body);cursor:pointer;}
 #main_content.workspace-active .ui-checkbox-field > input[type="checkbox"] {flex:none;width:1em;height:1em;min-height:0;margin:var(--ui-space-1) 0 0;padding:0;}

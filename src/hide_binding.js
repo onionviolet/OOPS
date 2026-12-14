@@ -28,13 +28,20 @@ export function bindingLots(inventory) {
         if(row.count<=0 || !row.item || row.item.material_type!=='pelt') return [];
         const material=hide(key);
         const treated=treatmentOf(key);
-        return material ? [{key,label:`${row.item.getName()}${treated?' · '+treated:''} ×${row.count}`}] : [];
+        return material ? [{key,count:row.count,label:`${row.item.getName()}${treated?' · '+treated:''} ×${row.count}`}] : [];
     });
+}
+// A saved fold can outlive its original hide. Compare that known material
+// with today's quote using exactly the transform that prices the live fold.
+export function bindingGrade(key, method) {
+    const cut=folds[method];
+    return gradeLot(key,'kit',method==='fold'?null:{name:cut.name.toLowerCase(),fiber:cut.fiber,hardness:cut.hardness});
 }
 export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     const method=action.split(':')[1], cut=folds[method], material=hide(key);
     const blocked=reason=>({eligible:false,action,reason});
-    if(!Object.hasOwn(folds,method) || !material || !inventory[key]) return blocked('Choose a carried hide.');
+    if(!Object.hasOwn(folds,method) || !material || !inventory[key])
+        return {...blocked('Choose a carried hide.'),needsHide:true};
     if(method==='strip') {
         const f=lotFacts(key);
         if(f?.completeness!=='scraps') return blocked('Only scraps are cut into strips; fold or prepare a larger hide.');
@@ -45,12 +52,15 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
             fit:'Scraps become one reinforcing strip (fiber +40 on the next reinforced fold).',waste:'The scrap pelt is used up.',
             summary:`${lotText} · cut into a reinforcing strip. Reinforce a damaged hide with it for a stronger fold.`};
     }
-    const graded=gradeLot(key,'kit',method==='fold'?null:{name:cut.name.toLowerCase(),fiber:cut.fiber,hardness:cut.hardness});
+    const graded=bindingGrade(key,method);
     const {fiber,hardness,outcome,need}=graded;
     const fit=fitLine(graded);
     const tested=testedKey(key), known=!graded.facts.graded || facts[tested]===true;
     if(outcome==='stiff') return blocked(`${fit}. Too stiff to turn. Try thinning the hide or oiling it first.`);
-    if(outcome==='fail' && known) return blocked(`${fit}. Too little fiber. ${method==='thin'?'Keep the hide whole.':'Use saved trim, a whole or better-graded hide, or prepare a batch instead.'}`);
+    if(outcome==='fail' && known) {
+        const advice=method==='thin'?'Keep the hide whole.':'Use saved trim, a whole or better-graded hide, or prepare a batch instead.';
+        return {...blocked(`${fit}. Too little fiber. ${advice}`),shortfall:{fiber,needed:need.partialFiber}};
+    }
     const trim=facts['mender.bindingTrim'];
     if(method==='brace' && !trim) return blocked('Save a reinforcing strip first: cut one from scraps, or thin a suitable hide.');
     if(outcome!=='fail' && !inventory[LOG]) return blocked('Bring a rough wood log for the handle.');

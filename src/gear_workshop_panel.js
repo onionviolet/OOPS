@@ -1,4 +1,5 @@
 import {orderEditor,orderStatus} from './ui/binding_order.js';
+import {bindingLabels,bindingOptions,fillBindingPicker,repeatChoice,repeatReceipt,showRepeatChoice} from './ui/binding_choice.js';
 import {preparationTerms} from './material_treatment.js';
 import {definePanel} from './panel_kit.js';
 import {GEAR_ACTIONS} from './gear_work.js';
@@ -68,19 +69,21 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     processFields.append(labelControl(action,'Process'),labelControl(material,'Material'),labelControl(role,'Material role'),labelControl(slot,'Component to replace'),labelControl(focus,'Process control'),labelControl(affix,'Inscription to reroll'));
     subject.body.append(subjectFields,inspect);process.body.append(processFields);review.body.append(details,run,outcome);
     run.type = 'button'; run.dataset.gearCommit = ''; notice.setAttribute('role', 'status');
-    panel.append(el('h2', 'Gear workshop'), el('p', 'Work on carried gear. Materials, process and maker control decide the result. Unequip an item before changing it.'),
+    const intro=el('p', 'Work on carried gear. Materials, process and maker control decide the result. Unequip an item before changing it.');
+    panel.append(el('h2', 'Gear workshop'), intro,
         subject.node,process.node,review.node,notice,hides);
     for(const [id, label] of Object.entries(GEAR_ACTIONS)) action.append(choice(id, label));
     const lot=select('Treated pelt lot');
     const raw=select('Raw hide for binding');
     raw.onchange=()=>{
+        if(lastRepeat)lastRepeat.reviewed=true;
         signature='';render();
         // The first choice adds the offers below the old end of the panel.
         // Bring their costs into view without moving focus off the picker.
         if(raw.value)part('binding')?.scrollIntoView({block:'nearest',behavior:'instant'});
     };
     const drafts=new Map(),orderDrafts=new Map();
-    let selectedLot,lastLocation;
+    let selectedLot,lastLocation,focusRepeat=true,reviewingBinding=false,hideLabels,lastRepeat;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
     const request = () => ({maker: maker.value||'player',action: action.value, key: items.value, material: material.value, role: role.value, slot: slot.value,affix:affix.value,
@@ -138,7 +141,17 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const local=panelSection('Local repairer',{description:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
         local.node.dataset.workshopSection='repairer';
         treatments.node.dataset.workshopSection='hides';
-        const activate=(rows,fn)=>id=>{try{notice.textContent=fn(rows.find(r=>r.id===id).quote).summary;}catch(e){notice.textContent=e.message;}signature='';render();};
+        const activate=(rows,fn)=>id=>{
+            // Committing renders the new pack before it returns. Keep the old
+            // labels for the exact hide that has just left it.
+            const before=hideLabels;
+            try {
+                const result=fn(rows.find(r=>r.id===id).quote);
+                notice.textContent=result.summary;
+                if(id==='repeat'||id.startsWith('bind:'))lastRepeat=repeatReceipt(result,before);
+            } catch(e) {notice.textContent=e.message;}
+            signature='';render();
+        };
         if(view.lots?.length) {
             fill(lot,view.lots.map((row,i)=>[row.key,`Lot ${i+1} · ${row.label}`]),'Choose a treated lot');
             lot.value=view.selectedLot||'';
@@ -157,40 +170,93 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
         const sections=[local.node,treatments.node];
+        let lead=false;
         if(view.binding) {
-            const {raw:stock,choices,previous,previousKind,trim}=view.binding;
-            const trial=panelSection('Try a different binding',{disclosure:true,description:!stock.length?'Bring an untreated pelt or hide to test how it bends.':
+            const {raw:stock,choices,previous,previousKind,trim,methods}=view.binding;
+            const named=methods.some(m=>m.saved),compact=named&&focusRepeat;
+            lead=compact&&reviewingBinding;
+            const trial=panelSection(compact?'Bind a leatherworking kit':'Try a different binding',{disclosure:true,description:!stock.length?'Bring an untreated pelt or hide to test how it bends.':compact?'':
                 compareOn()&&view.binding.compare?'Pick a route for the selected hide.':'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.'});
             trial.node.dataset.workshopSection='binding';
+            const picker=el('div');
+            if(named) {
+                // Panel-local comparison. Keep the same selector, drafts, open
+                // method and quote when switching back to the full layout.
+                const toggle=el('label'),box=el('input');
+                toggle.className='binding-layout';
+                box.type='checkbox';box.checked=focusRepeat;box.dataset.bindingField='focus-repeat';
+                box.onchange=()=>{
+                    focusRepeat=box.checked;reviewingBinding=true;signature='';render();
+                    part('binding')?.scrollIntoView({block:'start',behavior:'instant'});
+                };
+                toggle.append(box,document.createTextNode(' Focus on Repeat'));
+                picker.className='binding-picker';
+                picker.append(toggle);
+            }
             const control=(command,args)=>{
                 try {controlOrder(command,args);notice.textContent='';}
-                catch(e){notice.textContent=e.message;}
+                catch(e){
+                    if(command==='start')return e.message;
+                    notice.textContent=e.message;
+                }
                 signature='';render();
             };
             const order=view.binding.order;
-            if(order) trial.body.append(orderStatus(order,control));
-            if(previous) trial.body.append(el('p',lastBindingLine(previous,previousKind)));
+            if(compact&&previousKind==='try'&&methods.length===1&&(!order||order.status==='finished'))
+                trial.node.dataset.retryMethod='method-'+methods[0].method;
+            let matches=0;
+            if(compact) {
+                hideLabels=bindingLabels(stock,methods,hideLabels);
+                const groups=bindingOptions(stock,methods,hideLabels);
+                matches=groups.match.length;
+                fillBindingPicker(raw,groups);
+            } else fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
+            // A live order can refill from a different lot while the player
+            // reviews a separate Repeat. Only the order knows its current key.
+            const orderLot=compact&&order?.status==='working'&&hideLabels.get(order.key);
+            if(order)trial.body.append(orderStatus(order,control,orderLot));
+            if(lastRepeat?.previous!==previous||order&&order.status!=='finished')lastRepeat=null;
+            const receipt=compact&&lastRepeat;
+            const last=previous&&lastBindingLine(previous,previousKind);
+            const pastKit=compact&&raw.value&&previousKind==='kit'&&(!receipt||receipt.reviewed);
+            if(last&&!pastKit) trial.body.append(el('p',receipt?.line||last+(compact&&previousKind==='try'?'. No kit. No log spent.':'')));
             if(trim) trial.body.append(el('p','One reinforcing strip saved here.'));
-            fill(raw,stock.map(r=>[r.key,r.label]),'Choose a hide');
-            if(stock.length) trial.body.append(labelControl(raw,'Raw hide for binding'));
-            for(const method of view.binding.methods) {
+            const caption=matches?matches+(matches===1?' lot matches':' lots match')+' the original':'Raw hide for binding';
+            if(stock.length)picker.append(labelControl(raw,caption));
+            if(named)trial.body.append(picker);
+            else trial.body.append(...picker.children);
+            for(const method of methods) {
                 const {label,count,saved,repeat}=method;
-                const section=panelSection(saved?.name||'Remember '+label,{disclosure:true});
+                const focusedMethod=compact&&repeat;
+                const section=panelSection(focusedMethod?saved.name+' · '+label:saved?.name||'Remember '+label,{disclosure:true});
                 section.node.dataset.workshopSection='method-'+method.method;
-                section.body.append(el('p',label+' · '+count+' completed · '+(count>=6?'2 min faster':(count>=3?'1 min faster · ':'')+(3-count%3)+' more to save another minute')));
+                const practice=label+' · '+count+' completed · '+(count>=6?'2 min faster':(count>=3?'1 min faster · ':'')+(3-count%3)+' more to save another minute');
+                const tools=focusedMethod?el('div'):section.body;
+                if(!focusedMethod)section.body.append(el('p',practice));
                 if(repeat) {
-                    const policy=!saved.allowChange?' · exact lot only':raw.value?'':' · choose a replacement above';
-                    section.body.append(el('p','Original · '+method.original+policy));
-                    const action=repeat.eligible?`Repeat with ${repeat.material}${repeat.substitute?' (substitute)':''}`:'Repeat method';
-                    const use=el('button',bindingActionLabel(action,repeat));
+                    const use=el('button');
+                    let startLot;
                     use.type='button';use.disabled=!repeat.eligible;use.dataset.quotedAction='repeat-'+method.method;
                     use.onclick=()=>activate([{id:'repeat',quote:repeat}],repairer)('repeat');
-                    section.body.append(use);
-                    const note=repeat.eligible?bindingCost(repeat):repeat.reason;
-                    if(note)section.body.append(el('p',note));
+                    if(focusedMethod) {
+                        const choice=repeatChoice(method,raw.value,hideLabels);
+                        startLot=choice.lot.short;
+                        const {view,detail}=showRepeatChoice(method,choice,use,practice,receipt?.detail||pastKit&&last,
+                            order?.method===method.method&&orderLot);
+                        tools.className='binding-tools';tools.append(detail);
+                        section.body.classList.add('binding-review');
+                        section.body.append(view,use,tools);
+                    } else {
+                        const policy=!saved.allowChange?' · exact lot only':raw.value?'':' · choose a replacement above';
+                        const action=repeat.eligible?`Repeat with ${repeat.material}${repeat.substitute?' (substitute)':''}`:'Repeat method';
+                        use.textContent=bindingActionLabel(action,repeat);
+                        section.body.append(el('p','Original · '+method.original+policy),use);
+                        const note=repeat.eligible?bindingCost(repeat):repeat.reason;
+                        if(note)section.body.append(el('p',note));
+                    }
                     if(repeat.eligible && (!order || order.status==='finished')) {
                         if(!orderDrafts.has(method.method)) orderDrafts.set(method.method,{target:2,budget:repeat.minutes*2,reserve:0});
-                        section.body.append(orderEditor(repeat,orderDrafts.get(method.method),control,saved.allowChange));
+                        tools.append(orderEditor(repeat,orderDrafts.get(method.method),control,saved.allowChange,startLot));
                     }
                 }
                 const name=el('input'),allow=el('input'),save=el('button',saved?'Update method':'Save method');
@@ -218,7 +284,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 const fields=[labelControl(name,'Method name'),permission,save,error];
                 if(saved) {
                     editor.append(el('summary','Edit method'),...fields);
-                    section.body.append(editor);
+                    tools.append(editor);
                 } else section.body.append(...fields);
                 if(saved && saved.key!==method.key) {
                     const update=el('button','Use last successful lot · '+method.material);
@@ -227,8 +293,15 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 trial.body.append(section.node);
             }
             const compare=view.binding.compare;
-            if(stock.length) trial.body.append(compareToggle());
-            if(compare && compareOn()) trial.body.append(compareTable(compare,{fold:id=>activate(choices,repairer)(id),
+            const manual=lead&&stock.length?el('details'):trial.body;
+            if(manual!==trial.body) {
+                manual.dataset.workshopSection='manual';
+                const strip=choices.some(row=>row.id==='bind:strip'&&row.quote.eligible);
+                manual.append(el('summary',strip?'Manual cuts · cut a reinforcing strip':'Manual cuts and calculations'));
+                trial.body.append(manual);
+            }
+            if(stock.length) manual.append(compareToggle());
+            if(compare && compareOn()) manual.append(compareTable(compare,{fold:id=>activate(choices,repairer)(id),
                 batch:id=>{const h=(view.hides||[]).find(r=>'batch:'+r.id===id);if(h)activate(view.hides,prepareHide)(h.id);}}));
             else for(const row of choices) {
                 const {quote:offer}=row;
@@ -238,10 +311,15 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 const detail=el('p',offer.eligible?[offer.fit,bindingCost(offer)].filter(Boolean).join('. '):offer.reason);
                 detail.id='binding-'+row.id.split(':')[1];b.setAttribute('aria-describedby',detail.id);
                 b.onclick=()=>activate(choices,repairer)(row.id);
-                group.append(b,detail);trial.body.append(group);
+                group.append(b,detail);manual.append(group);
             }
-            sections.push(trial.node);
+            if(lead)sections.unshift(trial.node);
+            else sections.push(trial.node);
         }
+        // On Review method, put that work first in both reading and Tab order.
+        // The ordinary gear entrance and the detail comparison keep their layout.
+        if(lead&&hides.nextSibling!==intro)panel.insertBefore(hides,intro);
+        if(!lead&&hides.nextSibling)panel.append(hides);
         hides.replaceChildren(...sections);
         // A clock tick can refresh the quotes. Reopen disclosures before
         // restoring focus, or the browser drops a hidden picker onto the body.
@@ -252,6 +330,14 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             const field=[...hides.querySelectorAll('[data-binding-field]')].find(n=>n.dataset.bindingField===editing);
             field?.focus({preventScroll:true});
             if(field && cursor!=null) field.setSelectionRange(cursor,cursor);
+            // Start and the last live order controls disappear on commit.
+            // Land on progress, one Tab before Pause, without stealing focus
+            // from a player who moved on while the order was running.
+            if(!field&&editing.startsWith('order-')) {
+                const progress=hides.querySelector('[data-binding-order]');
+                progress?.focus({preventScroll:true});
+                progress?.scrollIntoView({block:'nearest',behavior:'instant'});
+            }
         }
         if(focused) {
             const action=[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused);
@@ -296,16 +382,20 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         home: document.getElementById('main_content'), defaultDock: 'center', discovered: () => read().discovered,
         eligible: () => read().discovered, unavailableReason: () => 'Visit a native forging station to work on gear.'});
     // PS249: the item sheet opens the bench on its item with Reroll chosen.
-    const focusReroll=(key,id)=>{signature='';render();items.value=key;action.value='reroll';signature='';render();if(id){affix.value=id;signature='';render();}};
+    const focusReroll=(key,id)=>{reviewingBinding=false;signature='';render();items.value=key;action.value='reroll';signature='';render();if(id){affix.value=id;signature='';render();}};
     // Leave the selected lot and any draft alone. Open only the disclosures
     // needed to see the result or method, with its raw-hide selector in view.
     const focusRepairer=section=>{
-        render();
+        reviewingBinding=section==='binding'||section?.startsWith('method-');
+        signature='';render();
         const binding=part('binding');
         const target=part(section)||binding||part('repairer');
         if(!target||!panel.getClientRects().length)return;
         if(binding?.contains(target))binding.open=true;
         if(target.tagName==='DETAILS')target.open=true;
+        // A failed fold can send the player back via Review result after a
+        // reload. Reveal a sole saved method, without selecting any hide.
+        if(target===binding&&binding.dataset.retryMethod)part(binding.dataset.retryMethod).open=true;
         focusHeading(target);
         (binding?.contains(target)?binding:target).scrollIntoView({block:'start',behavior:'instant'});
         target.firstElementChild.scrollIntoView({block:'nearest',behavior:'instant'});

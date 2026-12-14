@@ -56,8 +56,13 @@ export function workOrder(initial,minutes,{quote,stock,finish,refill}) {
 }
 
 // Same kind, quality, completeness and treatment: the next kit comes out the same.
+export function bindingGradeKey(key) {
+    try {
+        const i=JSON.parse(key);
+        return JSON.stringify([i.id,i.quality,i.completeness||'',i.lineage?.facts?.treatment||'']);
+    } catch {return null;}
+}
 export function sameGradeLot(key,inventory) {
-    const grade=k=>{try{const i=JSON.parse(k);return JSON.stringify([i.id,i.quality,i.completeness||'',i.lineage?.facts?.treatment||'']);}catch{return null;}};
-    const want=grade(key);
-    return Object.keys(inventory).filter(k=>k!==key&&inventory[k]>0&&grade(k)===want).sort()[0]||null;
+    const want=bindingGradeKey(key);
+    return Object.keys(inventory).filter(k=>k!==key&&inventory[k]>0&&bindingGradeKey(k)===want).sort()[0]||null;
 }
