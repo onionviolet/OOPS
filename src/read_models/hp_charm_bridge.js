@@ -21,7 +21,7 @@ export function plannedFizzle(mastery = 0) {
  * state: expansion state. calendar: hpSchoolCalendar(state) result or null. rows: hpSpellRows.
  * Returns [{label, value}] status rows.
  */
-export function hpCharmRows(state, calendar, rows, count) {
+export function hpCharmRows(state, calendar, rows, count, basket=0) {
     const powers = state.simulation?.powers?.player ?? {};
     return rows.map(r => {
         const p = powers[`${P}.${r.key}`], name = r.label;
@@ -39,7 +39,8 @@ export function hpCharmRows(state, calendar, rows, count) {
             return {label: name, value: `Taught by Mara. Practised ${done} of ${MASTERY_NEEDED} drills needed before you can cast it. Next: Practice (3 min, 1 stamina, needs your wand).`};
         const used = p.executions ?? 0;
         if (count && !count(r.input)) {
-            const need = r.key === 'levitation' ? (count(r.output) ? 'Take a feather down from the rack.' : 'You need a practice feather.')
+            const need = r.key === 'levitation' ? (count(r.output) ? 'Take a feather down from the rack.'
+                : basket ? 'Take one back from Mara’s basket.' : 'You need a practice feather.')
                 : 'You need a complete set of shards.';
             return {label:name,value:`Practiced · ${used} ${used===1?'cast':'casts'}. ${need}`};
         }

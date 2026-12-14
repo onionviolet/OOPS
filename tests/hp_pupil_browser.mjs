@@ -7,9 +7,10 @@ import {join,resolve} from 'node:path';
 import {Session} from '../scripts/playtest/lib.mjs';
 import {serve} from '../scripts/perf/lib.mjs';
 import {hpSchoolCalendar} from '../src/book_world_hp_facts.js';
+import {drillRoutes,playDrill} from './hp_rack_drill_browser.mjs';
 
 const [source,target,mode='life',prior=target]=process.argv.slice(2);
-const routes=['life','late','glass','keep','short','both','fit','method','sequence','old'];
+const routes=['life','late','glass','keep','short','both','fit','method','sequence','old',...drillRoutes];
 assert.ok(source&&target&&routes.includes(mode),'Supply isolated build, output directory and optional route.');
 const root=resolve(source), out=resolve(target), saves=join(out,'saves');
 await mkdir(saves,{recursive:true});
@@ -47,6 +48,9 @@ function account(s){
     return {clock:e.clock,day:calendar.day,minute:calendar.minute,items,done,methods,
         debt:a.resources[P+'debt']||0,allowance:a.resources[P+'allowance'],spent:s.character.stamina_to_full,
         tutor:e.simulation.owners[P+'tutor']?.[key('glass_pane')]||0,
+        basket:e.simulation.owners[P+'tutor']?.[key('feather')]||0,
+        drill:s.content_packs.structured.extensions?.find(pin=>pin.id===P+'rack_drill')?.contentHash||null,
+        observations:Object.fromEntries(Object.entries(e.simulation.knowledge.player).filter(([k])=>k.startsWith(P+'rack_drill.'))),
         extension:s.content_packs.structured.extensions?.find(pin=>pin.id===E)?.contentHash||null,
         jobs:e.simulation.jobs.filter(j=>j.actorId==='player').map(j=>[j.commandId.slice(P.length),j.due-e.clock])};
 }
@@ -477,10 +481,16 @@ async function old(){
 async function fit(){
     // Use a route's own earned checkpoints and real text-size control.
     const which=process.argv[6]||'life';
+    const fan=['fan','mounted','screen'].includes(which);
+    const drillHead=()=>study().locator('[data-pupil-group="drill"] > summary');
+    const d='rack_drill.',lift='cast_levitation';
     const cases={
         life:{first:[...lessons,'study_notes','wait_hour'],last:lessons,rack:['retrieve_feather','cast_levitation']},
         glass:{repair:['practice_repair_glass','offer'],last:[test,'cast_repair_glass'],choice:[give,'cast_repair_glass']},
         method:{'failed-cast':[test,'cast_repair_glass'],loan:[test,'cast_repair_glass'],repeat:[]},
+        fan:{joined:[lift,d+'screen',d+'watch',d+'gust'],miss:[lift,d+'slip'],last:[lift,d+'slip'],basket:[lift,d+'collect']},
+        mounted:{joined:[lift,d+'screen',d+'class_screen',d+'gust',d+'watch'],mounted:[lift,d+'collect']},
+        screen:{'in-flight':[],withdrew:[lift,d+'screen',d+'watch',d+'gust']},
         both:{learned:['retrieve_feather','practice_repair_glass','offer'],two:['retrieve_feather',test,'cast_repair_glass'],
             choice:['retrieve_feather','cast_levitation',give,'cast_repair_glass']}
     };
@@ -498,9 +508,16 @@ async function fit(){
                 await game.page.setViewportSize({width,height});
                 const label=name+'-'+size+'-'+width;
                 if(which==='method')await toggleBench();
+                if(fan){
+                    // Let resize observers place the desk before hit-testing it.
+                    await game.page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+                    await hit(drillHead(),'open drill '+label);
+                    await press(drillHead());
+                }
                 const state=await frame(label);
                 assert.deepEqual(state,expected);
-                const extra=which==='method'?{bench:header(),history:history().locator('summary'),
+                const extra=fan?{drill:drillHead(),...(expected.jobs.length?{withdraw:panel().locator('[data-structured-cancel]')}:{})}:
+                    which==='method'?{bench:header(),history:history().locator('summary'),
                     ...(name!=='repeat'?{prepare:choice('Lay out the shards'),cast:choice('Cast loose')}:{}),
                     ...(name!=='failed-cast'?{repeat:repeat()}:{})}:{};
                 for(const id of [...ids,'back',...Object.keys(extra)]){
@@ -510,6 +527,7 @@ async function fit(){
                     }catch(e){misses.push(e.message);console.log('miss',e.message);}
                 }
                 if(which==='method')await press(header());
+                if(fan)await press(drillHead());
             }
         }
     }
@@ -517,7 +535,9 @@ async function fit(){
 }
 try{
     await game.start();
-    await ({life,late,glass,keep,short,both,fit,method,sequence,old})[mode]();
+    if(drillRoutes.includes(mode))
+        await playDrill(mode,{game,resume,read,study,panel,frame,button,hit,press,start,act,wait,roundTrip,today,give});
+    else await ({life,late,glass,keep,short,both,fit,method,sequence,old})[mode]();
     const loaded=await Promise.all(loads);
     for(const [file,value] of loaded)assert.equal(value,expected[file],file);
     assert.deepEqual(Object.fromEntries(loaded),expected);

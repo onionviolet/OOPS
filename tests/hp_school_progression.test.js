@@ -6,6 +6,8 @@ import {bookCraftWorkshops} from '../src/book_craft_workings.js';
 import {validateCraftState} from '../src/craft_state.js';
 import {createHpLifeContent} from '../src/book_world_hp_content.js';
 import {hpSchoolAssessmentExtension as rawExtension} from '../src/world_packs/book_hp_school_extension.js';
+import {hpRackDrillExtension} from '../src/world_packs/book_hp_rack_drill.js';
+import {rackDrill,RACK_DRILL as R} from '../src/hp_rack_drill.js';
 import {createContentRegistry,createExpansionState,loadExpansionState,advanceSimulation} from '../src/expansion_engine.js';
 import {compileStructuredPack,mergeStructuredPack,registerStructuredCommandExtension} from '../src/structured_pack_definitions.js';
 import {createStructuredNativeRegistration} from '../src/structured_native_registration.js';
@@ -23,9 +25,10 @@ function setup(){
  const raw=createHpLifeContent('school'),registry=createContentRegistry({worlds:[{id:'base.frontier',label:'Frontier'}]}),compiled=compileStructuredPack(raw,registry);mergeStructuredPack(compiled,registry);
  const d={...compiled.definition,contentHash:hash(raw),starts:compiled.definition.starts.map(b=>({...b,snapshotHash:hash(b)}))};
  const extension=registerStructuredCommandExtension(rawExtension,hash(rawExtension),d,registry);
+ const drill=registerStructuredCommandExtension(hpRackDrillExtension,hash(hpRackDrillExtension),d,registry);
  const context={registry,actorId:'player',worldId:'base.frontier',external:{money:42},gameplay:{player:{inventory:{},skills:{Literacy:{enabled:true,xp:0}},reputation:{}}},vitals:{player:{health:100,stamina:100,max_health:100,max_stamina:100}},nativeAlive:true,nativeReady:true,nativeBody:{form:'human',ownerId:'player',controllerId:'player',lifeStage:'adult'},facts:{location:'Village'},busy:false};
  const state=createExpansionState(123),selection=planStructuredSelection(state,d,context),begun=beginStructuredCampaign(selection.plan.state,d,context,null,selection.selection);
- const f={registry,d,extension,context,record:begun.record,plan:begun.plan};
+ const f={registry,d,extension,drill,context,record:begun.record,plan:begun.plan};
  f.ctx=plan=>({...context,worldId:d.world.id,external:plan.external,gameplay:plan.gameplay,vitals:plan.vitals,structuredNative:{...f.record,bound:true},facts:{location:plan.state.simulation.people.player.location}});
  return f;
 }
@@ -228,4 +231,98 @@ test('repair trials remember paid attempts in order, including the exact wand, i
  const tampered=structuredClone(final);
  tampered.workingTrials.player.entries[0].setup.inputs[0].qty=2;
  assert.throws(()=>restore(tampered),/resolved batch/);
+});
+
+// Continue one school opening. Act through the pinned optional commands.
+// Only the negative tests remove custody or change presence.
+const rackAction=(f,p,name)=>act(f,p,R+'.'+name);
+function joinDrill(f,p){
+ const pin={id:R,revision:f.drill.revision,contentHash:f.drill.contentHash};
+ const result=adoptStructuredExtension(p.state,f.d,f.record,pin,f.ctx(p));
+ f.record=result.record;
+ return {...p,...result.plan};
+}
+function raise(f,p=f.plan){
+ const learned=step(f,act(f,p,P+'.lesson_charms'),30);
+ const practiced=step(f,act(f,learned,P+'.practice_levitation'),3);
+ return act(f,practiced,P+'.cast_levitation');
+}
+function rackStock(p){
+ const bag=p.gameplay.player.inventory,tutor=p.state.simulation.owners[P+'.tutor']||{};
+ return [bag[K('feather')]||0,bag[K('raised_feather')]||0,tutor[K('feather')]||0,
+  bag[K('glass_pane')]||0,tutor[K('glass_pane')]||0];
+}
+function restored(f,p){
+ const save=JSON.parse(JSON.stringify(envelope(f,p)));
+ requireStructuredContent(save.content_packs.structured,new Map([[f.d.id,f.d]]),save.expansion);
+ return {...p,state:loadExpansionState(save.expansion,f.registry)};
+}
+test('the rack drill is optional, uses a real raised feather and returns a missed one to hand',()=>{
+ const f=setup();
+ assert.throws(()=>joinDrill(f,f.plan));
+ const high=raise(f);
+ assert.throws(()=>rackAction(f,high,'gust'));
+ const p=joinDrill(f,high);
+ assert.deepEqual(p.state,high.state);
+ assert.deepEqual(p.gameplay,high.gameplay);
+ assert.deepEqual(rackStock(p),[2,1,0,0,0]);
+ for(const id of ['screen','class_screen','slip','collect'])assert.throws(()=>rackAction(f,p,id));
+ const falling=rackAction(f,p,'gust');
+ assert.deepEqual(rackStock(falling),[2,0,0,0,0]);
+ const missed=step(f,restored(f,falling),2);
+ assert.deepEqual(rackStock(missed),[3,0,0,0,0]);
+ assert.equal(rackDrill(missed.state).inTime,true);
+ assert.throws(()=>rackAction(f,missed,'slip'));
+ const back=act(f,missed,P+'.cast_levitation');
+ assert.equal(back.state.simulation.powers.player[P+'.levitation'].executions,2);
+ const caught=step(f,rackAction(f,back,'slip'),2);
+ assert.deepEqual(rackStock(caught),[2,0,1,0,0]);
+ assert.equal(rackDrill(caught.state).inTime,false);
+ const returned=step(f,restored(f,rackAction(f,caught,'collect')),1);
+ assert.deepEqual(rackStock(returned),[3,0,0,0,0]);
+ assert.throws(()=>rackAction(f,returned,'collect'));
+});
+test('the last start depends on the actual crossing time and never trusts a stale action',()=>{
+ const f=setup(),p=joinDrill(f,raise(f)),watch=step(f,rackAction(f,p,'watch'),3);
+ assert.deepEqual(rackStock(p),rackStock(watch));
+ const last=restored(f,step(f,watch,13)),late=step(f,last,1);
+ assert.equal(rackDrill(last.state).startWithin,0);
+ assert.ok(rackDrill(last.state).inTime);
+ assert.deepEqual(rackStock(step(f,rackAction(f,last,'slip'),2)),[2,0,1,0,0]);
+ assert.ok(rackDrill(late.state).expired);
+ assert.throws(()=>rackAction(f,late,'slip'));
+ assert.throws(()=>rackAction(f,watch,'gust'));
+ const next=step(f,rackAction(f,late,'watch'),3);
+ assert.ok(rackDrill(next.state).inTime);
+ assert.deepEqual(rackStock(next),rackStock(p));
+});
+test('both screen choices bind the real pane, return it to its owner and settle one feather',()=>{
+ const f=setup(),start=joinDrill(f,raise(f));
+ let p=step(f,act(f,start,P+'.lesson_repair'),30);
+ p=adopt(f,step(f,act(f,p,P+'.practice_repair_glass'),3));
+ p=step(f,act(f,p,E+'.assessment'),10);
+ assert.deepEqual(rackStock(p),[2,1,0,1,0]);
+ assert.throws(()=>rackAction(f,p,'class_screen'));
+ const gifted=step(f,act(f,p,E+'.contribution'),10);
+ assert.deepEqual(rackStock(gifted),[2,1,0,1,1]);
+ const noStock=structuredClone(gifted);
+ delete noStock.state.simulation.owners[P+'.tutor'][K('glass_pane')];
+ assert.throws(()=>rackAction(f,noStock,'class_screen'));
+ for(const [id,minutes,reserved] of [['screen',4,[2,0,0,0,1]],['class_screen',2,[2,0,0,1,0]]]){
+  const job=restored(f,rackAction(f,gifted,id));
+  assert.deepEqual(rackStock(job),reserved);
+  const near=restored(f,step(f,job,minutes-1)),jobId=job.commitment.id;
+  const cancelled=cancelSimulationJob(near.state,f.registry,jobId,f.ctx(near));
+  assert.deepEqual(rackStock(cancelled),rackStock(gifted));
+  assert.throws(()=>cancelSimulationJob(cancelled.state,f.registry,jobId,f.ctx(cancelled)));
+  const finished=restored(f,step(f,near,1));
+  assert.deepEqual(rackStock(finished),[2,0,1,1,1]);
+  assert.equal(rackDrill(finished.state).basket,1);
+  assert.equal(finished.state.clock,gifted.state.clock+minutes);
+  assert.deepEqual(rackStock(step(f,finished,6)),rackStock(finished));
+  const absent=structuredClone(near);
+  absent.state.simulation.people[P+'.tutor'].location='elsewhere';
+  const stopped=step(f,absent,1);
+  assert.deepEqual(rackStock(stopped),rackStock(gifted));
+ }
 });

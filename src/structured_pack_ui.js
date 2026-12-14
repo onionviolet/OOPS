@@ -13,10 +13,11 @@ import {riGuTabModel,renderRiGuTab} from './ri_gu_tab.js';
 import {formatDuration} from './number_format.js';
 import {renderFigure} from './ui/figure.js';
 import {mothPrompt,renderGuHouse} from './ui/gu_house_view.js';
-import {assessmentId, pupilResult} from './read_models/hp_pupil.js';
+import {assessmentId,drillMove,pupilResult} from './read_models/hp_pupil.js';
 import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
+import {RACK_DRILL} from './hp_rack_drill.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
 // Optional `changed()` returns the host's cheap change token (an array compared
@@ -31,7 +32,12 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     const resultLine=(actual,before,after,beforeStatus=[])=>{const label=before?.label||'';
         if(after.pupil&&actual.type==='adopt-extension'&&actual.id===assessmentId&&
             after.actions.some(a=>a.id===assessmentId+'.assessment'))return 'Mara can now assess your work. Signing up used no supplies.';
-        if(actual.type==='cancel')return 'Stopped. The work is set down where it was.';
+        if(after.pupil?.drill&&actual.type==='adopt-extension'&&actual.id===RACK_DRILL)
+            return 'The drill is ready. You can withdraw during a move to get your items back.';
+        if(actual.type==='cancel'){
+            const move=drillMove(before?.commandId);
+            return move?'Withdrew. '+move.returned:'Stopped. The work is set down where it was.';
+        }
         const job=after.jobs.find(j=>j.commandId===actual.id);
         if(job)return `Started: ${label||job.label}. ${formatDuration(job.remaining)} to go.`;
         if(actual.type==='action'&&before){
@@ -61,7 +67,18 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
     const visitNote=document.createElement('p');visitNote.dataset.gu='visit-note';visitNote.setAttribute('role','status');
-    const trim=(cache,ids)=>{for(const [id,row]of cache)if(!ids.has(id)){if(row.card.contains(document.activeElement))summary.focus?.();row.card.remove();cache.delete(id);}};
+    const trim=(cache,ids)=>{
+        for(const [id,row]of cache)if(!ids.has(id)){
+            if(row.card.contains(document.activeElement)){
+                // A timed choice can disappear while being read. Return to
+                // its enclosing disclosure without activating a replacement.
+                const here=row.card.closest?.('details')?.querySelector?.(':scope > summary');
+                (here||summary).focus?.();
+            }
+            row.card.remove();
+            cache.delete(id);
+        }
+    };
     const projected=()=>{const v=read();return {
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),
@@ -80,7 +97,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             repetition=null;
             if(request.type==='stop-repeat'){notice='Further repetitions stopped. Current work is unchanged.';render(true);return;}
             const actual={...request};delete actual.times;
-            const prior=projected(),before=prior.actions.find(a=>a.id===actual.id);
+            const prior=projected(),before=actual.type==='cancel'?prior.jobs.find(j=>j.id===actual.jobId):prior.actions.find(a=>a.id===actual.id);
             // Row, Here and stale repeat requests share this dispatch boundary.
             // Redoing the ordinary action later remains available.
             const times=before?.queueRepeatable?(request.times||1):1;
@@ -102,6 +119,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         const host=document.getElementById('location_actions_div');if(host&&!workspaceOwns(panel)&&panel.parentElement!==host)host.append(panel);
         const view=projected();setStructuredCenterPlace(view.active?view.place:null);lastView=view;
         craft.render(view.craft,view.canWrite);
+        if(view.pupil?.drill && !timed && !repetition) {
+            const job=view.jobs.find(j=>drillMove(j.commandId));
+            if(job)timed={id:job.commandId,jobId:job.id,label:job.label,
+                completed:view.pupil.drill.completed?.[job.commandId]||0,status:view.status};
+        }
         if(repetition&&(!view.canWrite||view.error)){notice='Repeated work stopped. '+(view.error||'Restore saving before continuing.');repetition=null;}
         if(repetition&&!view.jobs.some(j=>j.id===repetition.jobId)){
             const a=view.actions.find(a=>a.id===repetition.id);
@@ -118,8 +140,15 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             }
         }
         // G16 for timed acts: when the work the player started settles, its notice turns from "to go" to what came of it (the life's note).
-        if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){const a=view.actions.find(a=>a.id===timed.id),note=changedNote(timed.status,view);
-            if(a?a.completed>timed.completed:note){notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);}timed=null;}
+        if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){
+            const a=view.actions.find(a=>a.id===timed.id),note=changedNote(timed.status,view);
+            const move=view.pupil?.drill && drillMove(timed.id);
+            const done=move ? (view.pupil.drill.completed?.[timed.id]||0)>timed.completed :
+                a ? a.completed>timed.completed : note;
+            if(done)notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);
+            else if(move)notice='Move stopped. '+move.returned;
+            timed=null;
+        }
         const next=JSON.stringify({view,repetition,notice});if(!force&&signature===next)return;signature=next;
         const focused=document.activeElement,focusKey=focused&&body.contains(focused)?Object.entries(focused.dataset||{}).find(([key])=>key.startsWith('structured')):null;
         const leavingJob=view.pupil && [...jobRows.values()].some(row=>row.card.contains(focused));
@@ -181,7 +210,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 for(const l of view.ladders)ladderBlock(info,l);
                 // G15: every continuation you can take now, then only the next one that is still shut.
                 let shut=0;for(const e of view.extensions){
-                    if(e===pupil?.offer)continue;
+                    if(e===pupil?.offer || e===pupil?.drillOffer)continue;
                     if(!e.eligible&&shut++>=NEXT_SHUT)continue;
                     p(e.description,steps);for(const reason of e.reasons)p(reason,steps);
                     const label=/^choose\b/i.test(e.label)?e.label:'Choose '+e.label;
@@ -198,9 +227,12 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     let row=jobRows.get(job.id);
                     if(!row){const card=node('section',work);card.className='action-legibility__card action-legibility__work';card.dataset.structuredJob=job.id;
                         const text=node('p',card),progress=node('progress',card),cancel=button('Cancel '+job.label,{structuredCancel:job.id},{type:'cancel',jobId:job.id},false);text.tabIndex=-1;card.append(cancel);row={card,text,progress,cancel};jobRows.set(job.id,row);}
-                    setText(row.text,`${job.label} · ${view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused until saving is restored. ':'Running. '}${job.remaining} played minutes remaining.`);
+                    const move=drillMove(job.commandId);
+                    const pause=view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused until saving is restored. ':'';
+                    setText(row.text,move?`${job.label} · ${pause}${formatDuration(job.remaining)} left. ${move.held}. If you withdraw · ${move.returned}`:
+                        `${job.label} · ${pause||'Running. '}${job.remaining} played minutes remaining.`);
                     row.progress.hidden=!(job.duration>0);row.progress.max=job.duration;row.progress.value=Math.max(0,Math.min(job.duration,job.duration-job.remaining));row.progress.setAttribute?.('aria-label',job.label+' progress');
-                    setText(row.cancel,'Cancel '+job.label);row.cancel.hidden=!job.cancellable;row.cancel.disabled=!view.canWrite;
+                    setText(row.cancel,move?'Withdraw':'Cancel '+job.label);row.cancel.hidden=!job.cancellable;row.cancel.disabled=!view.canWrite;
                 }
                 if(repetition){p(`${repetition.label}: ${repetition.remaining} further repetitions planned. Each rechecks inputs; closing this page stops the plan.`,plans);
                     add(plans,'Stop repeated work',{structuredRepeat:'stop'},{type:'stop-repeat'},false);}
@@ -237,6 +269,12 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     setText(row.duration,'Takes '+(action.duration>0?`${formatDuration(action.duration)}.`:'no time.'));
                     setText(row.costs,'Inputs: '+(action.costs.length?action.costs.join(', ')+'.':'None quoted.'));
                     setText(row.blockers,lesson?.gap || action.reasons.join(' '));row.blockers.hidden=!action.reasons.length||!!lesson?.shared;row.blockers.dataset.themeState='warning';
+                    // During one school job the active work row explains the
+                    // wait. Keep individual reasons available through More.
+                    const details=row.summary.parentElement;
+                    if(lesson && view.jobs.length){
+                        if(row.blockers.parentElement!==details)details.append(row.blockers);
+                    }else if(row.blockers.parentElement===details)row.card.insertBefore(row.blockers,details);
                     // PS103: the shared status word on the row, as in Ready now and Crafting: ready, near (a reason to fetch), blocked.
                     row.card.dataset.uiState=action.eligible&&view.canWrite?'ready':action.reasons.length&&(action.repeatable||action.completed>0&&!action.once)?'near':'blocked';
                     for(const [key,n]of [['duration',row.duration],['costs',row.costs],['blockers',row.blockers]])n.id='structured-'+encodeURIComponent(action.id)+'-'+key;
@@ -246,7 +284,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     const times=Math.min(3,action.runs??3);row.repeatRequest.times=times;setText(row.repeat,`Repeat ×${times}`);const repeatSays=`Repeat ${action.label} ${times} times`;if(row.repeat.title!==repeatSays){row.repeat.title=repeatSays;row.repeat.setAttribute?.('aria-label',repeatSays);} // PS11: the act's name is on its own button; the repeat says only how many
                     row.repeat.hidden=!action.queueRepeatable||times<2;row.repeat.disabled=row.act.disabled;
                     // A blocked repeat gives the act's own reason to the shared disabled-reason note, not its name (title), which it would print as a line.
-                    const repeatWhy=row.repeat.disabled?(action.reasons[0]||'Not available now.'):'';if((row.repeat.dataset.disabledReason||'')!==repeatWhy){if(repeatWhy)row.repeat.dataset.disabledReason=repeatWhy;else delete row.repeat.dataset.disabledReason;}
+                    const explained=lesson && row.repeat.disabled && !row.repeat.hidden && !row.blockers.hidden;
+                    const repeatWhy=explained?row.blockers.textContent:row.repeat.disabled?(action.reasons[0]||'Not available now.'):'';
+                    if(explained)row.repeat.setAttribute?.('aria-describedby',row.blockers.id);
+                    else if(lesson && row.repeat.getAttribute?.('aria-describedby')===row.blockers.id)row.repeat.removeAttribute?.('aria-describedby');
+                    if((row.repeat.dataset.disabledReason||'')!==repeatWhy){if(repeatWhy)row.repeat.dataset.disabledReason=repeatWhy;else delete row.repeat.dataset.disabledReason;}
                     // PS304: an act that cannot run yet, ordinary or story, folds into the one "Not yet" line with its reason; only story steps are capped (G15).
                     row.done=action.once&&action.completed>0&&!action.eligible&&!pending; // a finished one-off is history, not a thing not yet possible
                     const home=lesson?.home || (action.eligible||pending?actions:notYetList);

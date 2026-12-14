@@ -4,6 +4,7 @@ import {pupilChoices,assessmentId,pupilToday} from '../read_models/hp_pupil.js';
 import {registerLocalClockSource} from '../today_strip.js';
 import {formatCalendar,resolveWorldCalendar} from '../world_calendar.js';
 import {readPort} from '../ui_ports.js';
+import {RACK_DRILL} from '../hp_rack_drill.js';
 
 export function registerPupilClock(read) {
     return registerLocalClockSource(()=>{
@@ -35,28 +36,52 @@ export function createPupilStudy(run) {
     option.append(more);
     function group(id){
         if(groups.has(id))return groups.get(id);
-        const section=kitElement('section','pupil-group'), head=kitElement('header');
-        const title=kitElement('h4'), status=kitElement('span'), hint=kitElement('p','pupil-hint');
+        const drill=id==='drill';
+        const section=kitElement(drill?'details':'section','pupil-group'), head=kitElement(drill?'summary':'header');
+        const title=kitElement(drill?'span':'h4'), status=kitElement('span'), hint=kitElement('p','pupil-hint');
         const list=kitElement('div'), next=kitElement('p','pupil-next');
         section.dataset.pupilGroup=id;
         head.append(title,status);
         section.append(head,hint,list,next);
         element.append(section);
         const value={section,title,status,hint,list,next};
+        if(drill){
+            const join=kitElement('button','','Join the drill');
+            join.dataset.structuredExtension=RACK_DRILL;
+            join.type='button';
+            const notes=kitElement('details'), text=kitElement('p');
+            notes.append(kitElement('summary','','What I learned'),text);
+            section.append(join,notes);
+            section.ontoggle=()=>{
+                if(section.open)section.scrollIntoView({block:'nearest'});
+            };
+            Object.assign(value,{head,join,notes,text});
+        }
         groups.set(id,value);
         return value;
     }
     function update(view) {
-        const {groups:sections,rows,offer}=pupilChoices(view);
+        const {groups:sections,rows,offer,drillOffer}=pupilChoices(view);
         for(const [id,g] of groups)g.section.hidden=!sections.some(s=>s.id===id);
         for(const [index,data] of sections.entries()){
             const g=group(data.id);
             if(element.children[index]!==g.section)element.insertBefore(g.section,element.children[index] || null);
             g.section.hidden=!data.ids.length&&!data.next&&!data.hint;
             setText(g.title,data.title);
-            setText(g.status,data.status);
+            setText(g.status,g.join && data.status?' · '+data.status:data.status);
             line(g.hint,data.hint);
             line(g.next,data.next);
+            if(g.join){
+                const drill=view.pupil.drill;
+                g.join.hidden=!drillOffer;
+                g.join.disabled=!view.canWrite||!drillOffer?.eligible;
+                g.join.onclick=drillOffer?()=>{
+                    run({type:'adopt-extension',id:drillOffer.id,revision:drillOffer.revision,contentHash:drillOffer.contentHash});
+                    if(g.join.hidden)g.head.focus();
+                }:null;
+                g.notes.hidden=!drill?.last;
+                setText(g.text,[drill?.last,drill?.rhythm].filter(Boolean).join(' '));
+            }
         }
         if(offer) {
             const parent=group(view.pupil.repair.learned?'glass':'lessons').section;
@@ -74,7 +99,7 @@ export function createPupilStudy(run) {
             choose.onclick=()=>run({type:'adopt-extension',id:offer.id,revision:offer.revision,contentHash:offer.contentHash});
         } else if(option.parentElement)option.remove();
         return {
-            offer,
+            offer,drillOffer,
             repairBench:view.pupil.repair.learned ? groups.get('glass')?.section : null,
             row(id){
                 const spec=rows.get(id);

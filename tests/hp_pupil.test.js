@@ -91,6 +91,38 @@ test('Today uses eligible lessons, time left and stock, without scheduling a cla
     assert.doesNotMatch(pupilChoices(early).groups[0].hint,/Only one/);
 });
 
+test('a learned lull needs time and a usable feather, even when no lessons remain',()=>{
+    const v=classroom(630,'cast_levitation','rack_drill.slip','rack_drill.collect');
+    v.extensions.push({id:P+'rack_drill',description:'Join',reasons:[]});
+    const fan=()=>pupilChoices(v).groups.find(g=>g.id==='drill');
+    assert.equal(fan(),undefined);
+    Object.assign(v.pupil,{paper:0,levitation:{learned:true,practice:1},rack:1});
+    assert.equal(fan().hint,'Join');
+    v.extensions=[];
+    v.pupil.drill={inTime:true,until:'10:31',basket:0};
+    v.actions[0].eligible=false;
+    assert.equal(pupilToday(v),'Fan lull · start by 10:31');
+    v.actions[1].eligible=false;
+    v.pupil.rack=0;
+    v.pupil.drill.basket=3;
+    assert.equal(pupilToday(v),'');
+    assert.match(fan().next,/back from Mara/);
+    assert.match(pupilChoices(v).rows.get(P+'cast_levitation').gap,/basket/);
+    const s=pupil();
+    s.simulation.powers.player[P+'levitation']={owned:true,mastery:1,executions:3};
+    assert.match(hpCharmRows(s,hpSchoolCalendar(s),hpSpellRows,()=>0,3)[0].value,/basket/);
+    v.pupil.feathers=1;
+    v.actions[0].eligible=true;
+    assert.match(pupilToday(v),/10:31/);
+    v.jobs=[{commandId:P+'rack_drill.collect'}];
+    assert.equal(pupilToday(v),'');
+    v.jobs=[];
+    v.pupil.drill.inTime=false;
+    v.pupil.drill.expired=true;
+    assert.equal(pupilToday(v),'');
+    assert.match(fan().hint,/Too late/);
+});
+
 test('the same last set can fund assessment or a personal pane, then classroom work once earned',()=>{
     const v=classroom(649,'assessed_repair.assessment','assessed_repair.contribution','cast_repair_glass','practice_repair_glass');
     Object.assign(v.pupil,{repair:{learned:true,practice:1},sets:1});

@@ -1,4 +1,5 @@
 import {towerFacts} from './hp_tower.js';
+import {rackDrill,RACK_DRILL} from './hp_rack_drill.js';
 import {hpSchoolLife,hpTradeLife,hpSpellRows} from './world_packs/book_hp_life_data.js';
 import {hpLeadLife} from './world_packs/book_hp_lead_life_data.js';
 import {getHpLeadCast} from './book_world_hp_lead_pack.js';
@@ -54,7 +55,16 @@ export function hpPupilView(state,context,calendar){
  };
  const powers=state.simulation.powers?.player,resources=state.actors.player.resources||{};
  const method=name=>({learned:!!powers?.[P+name]?.owned,practice:powers?.[P+name]?.mastery||0});
+ const drill=context.structuredNative?.extensions?.some(e=>e.id===RACK_DRILL)?rackDrill(state):null;
+ if(drill){
+  if(drill.inTime)drill.until=clock((minute+drill.startWithin)%1440);
+  // The offer can disappear on completion. A second identical result
+  // still counts, even though neither the offer nor the note changed.
+  drill.completed=Object.fromEntries(Object.entries(state.actors.player.completed||{})
+   .filter(([id])=>id.startsWith(RACK_DRILL+'.')));
+ }
  return {charms:window('charms',morning),plants:window('plants',afternoon),assessment:window('assessment',morning),
+  drill,
   timeForBoth:calendar.charmsStart && minute+30<=startBy.charms,
   allowance:resources[P+'allowance']||0,debt:resources[P+'debt']||0,
   paper:count('paper'),feathers:count('feather'),rack:count('raised_feather'),sets:count('glass_shards'),panes:count('glass_pane'),
@@ -68,7 +78,10 @@ export function hpFacts(state,context={}){
  if(trade)return {'hp.trade.wandReady':(context.gameplay?.player?.inventory?.[JSON.stringify({id:'book.hp.trade.wand'})]||0)>0};
  if(!c)return {};
  const inv=context.gameplay?.player?.inventory||{},P='book.hp.school',held=n=>(inv[JSON.stringify({id:P+'.'+n})]||0)>0;
+ const drill=rackDrill(state);
  return {'structured.extension.book.hp.school.assessed_repair.admitted':!!context.structuredNative?.extensions?.some(e=>e.id==='book.hp.school.assessed_repair'&&e.revision===1),
+  'hp.rack.inTime':drill.inTime,'hp.rack.open':drill.open,'hp.rack.collect':drill.basket>0,
+  'hp.rack.classPane':drill.classPane,'hp.rack.personalPane':held('glass_pane'),
   'hp.school.assessmentStart':c.assessmentStart,
   'hp.school.wandReady':held('wand')||held('practice_wand'),'hp.school.charmsOpen':c.charms,'hp.school.plantsOpen':c.plants,
   'hp.school.charmsStart':c.charmsStart,'hp.school.plantsStart':c.plantsStart};
@@ -85,7 +98,7 @@ export function hpLifeStatus(state,context={}){
  if(contribution&&P.endsWith('school'))rows.push({label:'Classroom contribution',value:contribution.value});
  const inv=context.gameplay?.player?.inventory||{},count=n=>inv[JSON.stringify({id:P+'.'+n})]||0;
  if(P.endsWith('trade'))rows.push({label:'Owned stock',value:`${count('glass_shards')} complete fragment sets · ${count('glass_pane')} repaired panes`});
- if(P.endsWith('school'))rows.push(...hpCharmRows(state,hpSchoolCalendar(state),hpSpellRows,count));
+ if(P.endsWith('school'))rows.push(...hpCharmRows(state,hpSchoolCalendar(state),hpSpellRows,count,rackDrill(state).basket));
  else for(const [id,p]of Object.entries(state.simulation.powers.player||{}))if(id.startsWith(P+'.'))rows.push({label:'Glass repair',value:`${p.owned?'learned':'not learned'} · ${p.mastery} practice steps · ${p.executions} executions`});
  return rows;
 }

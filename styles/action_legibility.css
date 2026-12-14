@@ -233,6 +233,8 @@
 }
 .pupil-group header h4 { margin: 0; color: var(--ui-accent); font-size: var(--ui-type-body); }
 .pupil-group header span, .pupil-next { color: var(--ui-muted); }
+.pupil-group[data-pupil-group="drill"] > summary { color: var(--ui-accent); }
+.pupil-group[data-pupil-group="drill"] > summary span + span { color: var(--ui-muted); }
 .pupil-group p { margin: var(--kit-gap-1) 0; }
 .pupil-option { display: flex; flex-wrap: wrap; gap: var(--kit-gap-2); align-items: center; margin-top: var(--kit-gap-2); }
 .pupil-offer[open] { flex-basis: 100%; }

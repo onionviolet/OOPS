@@ -1,3 +1,6 @@
+import {RACK_DRILL} from '../hp_rack_drill.js';
+import {formatDuration} from '../number_format.js';
+
 // Rearrange the existing public actions for the two objects on Mara's desk.
 // The command preview owns the cost, eligibility, cancellation and settlement.
 const prefix = 'book.hp.school.';
@@ -5,11 +8,29 @@ export const assessmentId = prefix+'assessed_repair';
 const amount = (n,name) => n+' '+name+(n===1?'':'s');
 const timing = slot => slot.open ? 'Start by '+slot.until : slot.next || 'No more classes this term';
 
+// A pending move holds real stock outside both displayed inventories.
+// These describe the existing job, including when loaded midway through.
+export function drillMove(id) {
+    if(!id?.startsWith(RACK_DRILL+'.'))return null;
+    const [held,returned]={
+        gust:['1 feather in the draft','Feather back on the rack.'],
+        slip:['1 feather crossing the gap','Feather back on the rack.'],
+        screen:['1 feather and your pane in use','Feather back on the rack. Pane back in hand.'],
+        class_screen:['1 feather and the class pane in use','Feather back on the rack. Pane back with Mara.'],
+        collect:['Mara is returning 1 feather','Feather back in the basket.'],
+        watch:['Watching Mara’s sweep','No items spent.']
+    }[id.slice(RACK_DRILL.length+1)]||[];
+    return held?{held,returned}:null;
+}
+
 // Today's short line is an opportunity. A running job gets the strip instead.
 export function pupilToday(view) {
     const d=view?.pupil;
-    if(!d || !view.canWrite || view.jobs.length || !d.paper)return '';
+    if(!d || !view.canWrite || view.jobs.length)return '';
     const ready=id=>view.actions.some(a=>a.id===prefix+id && a.eligible);
+    if(d.drill?.inTime && (ready('rack_drill.slip') || ready('cast_levitation')))
+        return 'Fan lull · start by '+d.drill.until;
+    if(!d.paper)return '';
     if(d.charms.open && (ready('lesson_charms') || ready('lesson_repair')))return 'Lessons · start by '+d.charms.until;
     if(d.assessment.open && ready('assessed_repair.assessment'))return 'Assessment · start by '+d.assessment.until;
     if(d.plants.open && ready('lesson_plants'))return 'Plants · start by '+d.plants.until;
@@ -25,6 +46,7 @@ export function pupilChoices(view) {
     const jobs=new Set(view.jobs.map(j=>j.commandId));
     const groups=[], rows=new Map();
     const offer=view.extensions.find(e=>e.id===assessmentId);
+    const drillOffer=view.extensions.find(e=>e.id===RACK_DRILL);
     function group(id,title,status,hint=''){
         const section={id,title,status,hint,ids:[]};
         groups.push(section);
@@ -56,10 +78,38 @@ export function pupilChoices(view) {
         const feathers=group('feathers','Levitation',d.feathers+' in hand · '+d.rack+' on rack');
         if(d.rack) add(feathers,'retrieve_feather','Take one down','By hand');
         if(d.levitation.practice) add(feathers,'cast_levitation','Lift a feather','1 stamina',
-            d.feathers?'':'Take a feather down first.');
+            d.feathers?'':d.rack?'Take a feather down first.':d.drill?.basket?'Take one back from Mara’s basket.':'You need a feather in hand.');
         if(!d.levitation.practice){
             feathers.hint='Practice once to lift a feather.';
             add(feathers,'practice_levitation','Practice levitation','3 min · 1 stamina');
+        }
+        if(drillOffer || d.drill){
+            const r=d.drill;
+            const fan=group('drill','Mara’s fan drill',r?r.basket+' in basket':'');
+            if(drillOffer){
+                fan.hint=drillOffer.description;
+                fan.next=drillOffer.reasons.join(' ');
+            }else{
+                const busy=view.jobs.length>0;
+                if(!view.jobs.some(job=>drillMove(job.commandId))){
+                    fan.hint=r.inTime?'Fan down · Start by '+r.until+'.':
+                        r.expired?'Too late for this lull. Watch for the next one.':'Get a feather past Mara’s fan into the basket.';
+                    if(!busy && !d.rack)fan.next=!d.levitation.practice?'Practice levitation before your first lift.':
+                        d.feathers?'Lift a feather onto the rack first.':r.basket?'Take a feather back from Mara first.':'You need a practice feather.';
+                    else if(!busy && d.passed && !d.given && d.sets)fan.next='Repair for Mara to skip 2 min of pane setup.';
+                }
+                for(const [key,label,detail] of [
+                    ['collect','Take one back','Basket to hand'],
+                    ['slip','Send in lull','Rack to basket'],
+                    ['class_screen','Use class pane','Mounted'],
+                    ['screen','Set your pane','Pane returned'],
+                    ['watch','Watch the fan','Find a lull'],
+                    ['gust','Try the draft',r.rhythm?'Blows back to hand':'Feather may fall']
+                ]){
+                    const id='rack_drill.'+key,action=actions.get(prefix+id);
+                    if(action)add(fan,id,label,formatDuration(action.duration)+' · '+detail,'',!d.rack && key!=='collect' && key!=='watch');
+                }
+            }
         }
     }
     const assess='assessed_repair.assessment', give='assessed_repair.contribution';
@@ -96,13 +146,14 @@ export function pupilChoices(view) {
         ['borrow_wand','Borrow a wand','Leave yours with Mara.'],
         ['return_wand','Return the loan','Reclaim your fitted wand.']
     ])if(actions.get(prefix+id)?.eligible)add(other,id,label,detail);
-    return {groups,rows,offer};
+    return {groups,rows,offer,drillOffer};
 }
 
 // These lines replace the long exercise history on the immediate result.
 // The full, remembered outcomes remain in the pupil's Details.
 export function pupilResult(view,id) {
     if(!view.pupil || !id?.startsWith(prefix))return '';
+    if(id.startsWith(RACK_DRILL+'.'))return view.pupil.drill?.last || '';
     const key=id.slice(prefix.length);
     return ({
         lesson_charms:'You learned levitation. Practice once to lift a feather.',
