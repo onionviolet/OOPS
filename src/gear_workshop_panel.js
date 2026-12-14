@@ -22,26 +22,22 @@ export const compareOn=()=>{try{return localStorage.getItem(FLAG)==='1'||new URL
 function compareToggle() {
     const label=el('label'),box=el('input');box.type='checkbox';box.checked=compareOn();box.dataset.benchCompareToggle='';
     box.onchange=()=>{try{box.checked?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG);}catch{}box.dispatchEvent(new CustomEvent('bench-compare',{bubbles:true}));};
-    label.append(box,document.createTextNode(' Compare routes side by side (prototype)'));return label;
+    label.append(box,document.createTextNode(' Compare routes (prototype)'));return label;
 }
-// One row per known route for this hide: result, loss, time, a button, and the math on demand.
+// One line per known route for this hide: route · result · loss · time, a button, and the math on demand.
+// A list, not a table: the bench column is too narrow for columns.
 export function compareTable(compare,{fold,batch}) {
     const wrap=el('div');wrap.dataset.benchCompare='';
-    wrap.append(el('p','This hide · '+compare.title));
-    const table=el('table');table.className='ui-table';
-    const head=el('tr');for(const h of ['Route','Likely result','You lose','Time',''])head.append(el('th',h));
-    const body=el('tbody');table.append(el('thead'),body);table.firstChild.append(head);
+    wrap.append(el('p',compare.title));
     for(const row of compare.rows) {
-        const tr=el('tr');tr.dataset.compareRow=row.id;
-        const go=row.act?el('button','Do it'):null;
-        if(go){go.type='button';go.dataset.quotedAction=row.id;go.onclick=()=>(row.id.startsWith('batch:')?batch:fold)(row.id);}
-        const result=el('td');result.append(el('strong',row.result));
-        if(row.reason&&!row.act)result.append(el('div',row.reason));
-        const cell=el('td');if(go)cell.append(go);
-        if(row.math){const m=el('details');m.dataset.workshopSection='math-'+row.id;m.append(el('summary','Math'),el('p',row.math));cell.append(m);}
-        tr.append(el('td',row.route),result,el('td',row.loss),el('td',row.time),cell);body.append(tr);
+        const line=el('div');line.className='ui-action-row';line.dataset.compareRow=row.id;
+        const text=[row.route,row.reason&&!row.act&&row.reason!==row.result?`${row.result} (${row.reason})`:row.result,row.loss,row.time].filter(Boolean).join(' · ');
+        if(row.act){const go=el('button',text);go.type='button';go.dataset.quotedAction=row.id;go.onclick=()=>(row.id.startsWith('batch:')?batch:fold)(row.id);line.append(go);}
+        else line.append(el('p',text));
+        if(row.math){const m=el('details');m.dataset.workshopSection='math-'+row.id;m.append(el('summary','Math'),el('p',row.math));line.append(m);}
+        wrap.append(line);
     }
-    wrap.append(table);return wrap;
+    return wrap;
 }
 export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
@@ -128,8 +124,8 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const sections=[local.node,treatments.node];
         if(view.binding) {
             const {raw:stock,choices,previous,trim}=view.binding;
-            const trial=panelSection('Try a different binding',{disclosure:true,description:stock.length?
-                'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.':'Bring an untreated pelt or hide to test how it bends.'});
+            const trial=panelSection('Try a different binding',{disclosure:true,description:!stock.length?'Bring an untreated pelt or hide to test how it bends.':
+                compareOn()&&view.binding.compare?'Pick a route for the selected hide.':'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.'});
             trial.node.dataset.workshopSection='binding';
             const control=(command,args)=>{
                 try {controlOrder(command,args);notice.textContent='';}

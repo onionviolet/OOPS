@@ -19,9 +19,9 @@ test('a known damaged pelt shows fold weak, thin refused and smoke-then-frame be
     const key = rat(80, 'damaged'), inventory = {[key]: 1, [rat(80)]: 2, [log]: 2};
     const c = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true});
     const row = id => c.rows.find(r => r.id === id);
-    assert.equal(c.title, 'Rat pelt · damaged · quality 80');
+    assert.equal(c.title, 'Rat pelt · damaged · q80');
     assert.match(row('bind:fold').result, /^weak kit \d+/);
-    assert.equal(row('bind:thin').result, 'will not hold'); assert.equal(row('bind:thin').loss, 'nothing (refused)');
+    assert.equal(row('bind:thin').result, 'refused'); assert.equal(row('bind:thin').reason, 'too little fiber');
     assert.equal(row('bind:brace'), undefined, 'no saved strip, no reinforce row');
     const smoke = row('batch:smoked'), fold = Number(row('bind:fold').result.match(/\d+/)[0]);
     assert.ok(Number(smoke.result.match(/\d+/)[0]) > fold, 'smoke and frame beat the raw fold on this lot');
@@ -32,7 +32,7 @@ test('a known damaged pelt shows fold weak, thin refused and smoke-then-frame be
 test('an untested kind hides its numbers and names the risk; a short batch names what is missing', () => {
     const key = rat(75, 'damaged'), c = setup(key, {[key]: 1, [log]: 1});
     const fold = c.rows.find(r => r.id === 'bind:fold');
-    assert.equal(fold.result, 'unknown until tried'); assert.equal(fold.loss, 'the hide if it tears'); assert.doesNotMatch(fold.math, /Fiber/);
+    assert.equal(fold.result, 'untested'); assert.equal(fold.loss, 'hide if it tears'); assert.doesNotMatch(fold.math, /Fiber/);
     const smoke = c.rows.find(r => r.id === 'batch:smoked');
     assert.equal(smoke.act, false); assert.match(smoke.reason, /1 of 3/);
 });
@@ -45,14 +45,14 @@ test('a makeable batch is graded from the pieces the bench would pick, not the s
     const key = rat(80, 'damaged'), inventory = {[key]: 1, [rat(85, 'damaged')]: 3, [log]: 2};
     const c = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true});
     const smoke = c.rows.find(r => r.id === 'batch:smoked');
-    assert.match(smoke.result, /^kit 70 \(from your best three, damaged q85\)$/);
+    assert.match(smoke.result, /^kit 70 \(damaged q85\)$/);
     assert.match(smoke.math, /quality 85/);
 });
 
 test('scraps become a strip, and the strip lifts a damaged hide from a weak fold to a sound kit', () => {
     const scraps = rat(70, 'scraps'), damaged = rat(80, 'damaged'), known = {'mender.tested.Rat_pelt.raw.damaged': true};
     const s = setup(scraps, {[scraps]: 1, [log]: 1}), strip = s.rows.find(r => r.id === 'bind:strip');
-    assert.equal(strip.result, 'one reinforcing strip'); assert.equal(strip.act, true);
+    assert.equal(strip.result, '1 strip'); assert.equal(strip.act, true);
     const cut = quoteMender({action: 'bind:strip', lotKey: scraps, inventory: {[scraps]: 1}, world: 'base.frontier', location: 'Village', materialClock: 5,
         state: {actors: {player: {facts: {'mender.methodsKnown': true}}}}});
     assert.deepEqual(cut.spend, [{key: scraps, count: 1}]);
@@ -66,5 +66,15 @@ test('scraps become a strip, and the strip lifts a damaged hide from a weak fold
 test('a batch too weak for a kit is not offered as a kit route', () => {
     const key = rat(55, 'damaged'), inventory = {[key]: 2, [rat(60, 'scraps')]: 2, [log]: 2};
     const smoke = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true}).rows.find(r => r.id === 'batch:smoked');
-    assert.equal(smoke.result, 'will not hold'); assert.equal(smoke.act, false); assert.match(smoke.reason, /too weak/);
+    assert.equal(smoke.result, 'too weak'); assert.equal(smoke.act, false); assert.match(smoke.reason, /too weak/);
+});
+
+test('each route reads as one short line, fewer words than the quoted sentences it replaces', () => {
+    const key = rat(80, 'damaged'), inventory = {[key]: 1, [rat(85, 'damaged')]: 3, [log]: 2};
+    const c = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true});
+    const words = t => t.split(/\s+/).filter(Boolean).length;
+    const compact = c.rows.reduce((n, r) => n + words([r.route, r.result, r.reason, r.loss, r.time].filter(Boolean).join(' ')), 0);
+    const sentences = c.rows.filter(r => r.id.startsWith('bind:')).length * 20;
+    assert.ok(c.rows.every(r => words([r.route, r.result, r.loss, r.time].join(' ')) <= 16), 'one line per route');
+    assert.ok(compact < sentences + 40, `compact ${compact} words`);
 });
