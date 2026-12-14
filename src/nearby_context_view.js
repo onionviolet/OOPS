@@ -126,8 +126,12 @@ function roomForWays(list,count) {
     const view=list.ownerDocument.defaultView;
     const scale=list.currentCSSZoom||1;
     const line=parseFloat(view.getComputedStyle(list).fontSize)*scale;
-    const space=view.innerHeight-view.scrollY-list.getBoundingClientRect().bottom;
-    const rows=view.matchMedia('(min-height:900px)').matches?3:2.5;
+    const bounds=list.getBoundingClientRect();
+    const space=view.innerHeight-view.scrollY-bounds.bottom;
+    // In a narrow Actions column the estimate drops below the place name.
+    // At the largest type even the warning or crossing can wrap again.
+    const rows=bounds.width<22*line?5:bounds.width<27*line?4:
+        view.matchMedia('(min-height:900px)').matches?3:2.5;
     return space>=line*(8+count*rows);
 }
 
@@ -162,9 +166,10 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     shortcuts.setAttribute('aria-label','Village board sections');
     const tabs=new Map();
     for(const [kind,label] of [['people','People'],['services','Things'],['exits','Ways out']]) {
-        const tab=el('button',label);tab.type='button';tab.dataset.boardGroup=kind;
+        const tab=el('button',label),count=el('span');tab.type='button';tab.dataset.boardGroup=kind;
+        tab.append(count);
         tab.onclick=()=>{activeGroup=kind;update(lastArgs);};
-        tabs.set(kind,{tab,label});shortcuts.append(tab);
+        tabs.set(kind,{tab,label,count});shortcuts.append(tab);
     }
     layoutSwitch.onclick=()=>{boardMode=!boardMode;update(lastArgs);};
     node.append(summary,placeLead,place,hereLine,layoutSwitch,shortcuts,split,empty);
@@ -259,10 +264,11 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         for(const [kind,label,subjects] of [['people',board?'People':'People here',model.people],['services',board?'Things':here?'Things here':'Services & stations',model.services],['exits','Ways out',model.exits]]){
             let group=groups.get(kind);if(!group){group=el('section');group.dataset.nearbyGroup=kind;const heading=el('h3'),body=el('div');group.append(heading,body);groups.set(kind,group);list.append(group);}
             group.hidden=!subjects.length;text(group.firstChild,`${label} · ${subjects.length}`);
-            const {tab,label:shortLabel}=tabs.get(kind);
+            const {tab,label:shortLabel,count:tabCount}=tabs.get(kind);
             tab.hidden=!available.includes(kind);
             tab.setAttribute('aria-pressed',String(kind===activeGroup));
-            text(tab,`${shortLabel} · ${subjects.length}`);
+            text(tabCount,` · ${subjects.length}`);
+            tab.setAttribute('aria-label',`${shortLabel} · ${subjects.length}`);
             group.dataset.current=String(kind===activeGroup);
             const body=group.lastChild;
             for(const [index,subject] of subjects.entries()){

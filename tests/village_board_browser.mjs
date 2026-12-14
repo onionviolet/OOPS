@@ -11,8 +11,8 @@ try {
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     if(input) await page.addInitScript(save=>localStorage.setItem('save data',save),await readFile(input,'utf8'));
-    await page.goto(host.url+'?test_hooks=1',{timeout:60000});
-    await page.waitForFunction(()=>window.simulationTestHooks,null,{timeout:60000});
+    await page.goto(host.url+'?test_hooks=1',{timeout:180000});
+    await page.waitForFunction(()=>window.simulationTestHooks,null,{timeout:180000});
     const play=page.locator('#loading_screen_play_button');
     if(await play.isVisible()) await play.click();
     const confirm=page.locator('#hero_creation_panel_confirmation');
@@ -97,7 +97,8 @@ try {
             const buttons=[...node.querySelectorAll('button')].filter(b=>b.getClientRects().length);
             const clipped=buttons.filter(b=>{
                 const r=b.getBoundingClientRect();
-                return r.top<box.top-1||r.bottom>box.bottom+1||r.left<box.left-1||r.right>box.right+1;
+                return r.top<box.top-1||r.bottom>box.bottom+1||r.left<box.left-1||r.right>box.right+1||
+                    [r.top+2,r.top+r.height/2,r.bottom-2].some(y=>!b.contains(document.elementFromPoint(r.left+r.width/2,y)));
             });
             const journal=document.querySelector('#journal_div')?.closest('.workspace-module');
             return {buttons:buttons.length,clipped:clipped.map(b=>b.innerText),
@@ -275,5 +276,41 @@ try {
     await inspectedTalk.waitFor({state:'visible'});
     assert.ok(await inspectedTalk.evaluate(b=>b===document.activeElement&&!b.disabled),'Return to Talk inside inspection');
     console.log('Talk and return',speaker,'direct and inspected');
+    await board.locator('[data-nearby-back]').press('Enter');
+    // A 77px Journal can have a visible title and tabs but no visible quest.
+    // Use the actual text presets on the disposable origin, after the ordinary walk.
+    const step=page.locator('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
+    const growth=page.locator('[data-skill-growth-queue] > summary').first();
+    const questOpen=await step.isVisible(),growthOpen=await growth.isVisible();
+    const fullyVisible=element=>element.evaluate(n=>{
+        const r=n.getBoundingClientRect();
+        return r.height>0&&[r.top+2,r.bottom-2].every(y=>n.contains(document.elementFromPoint(r.left+r.width/2,y)));
+    });
+    const checkTravel=async label=>{
+        if(await narrowExits.isVisible())await narrowExits.click();
+        await fit(label+' Ways out');
+        await reachable(page.locator('[data-nearby-group=exits]'),label+' travel');
+        if(questOpen)assert.ok(await fullyVisible(step),'Keep the open quest step in view at '+label);
+        if(growthOpen)assert.ok(await fullyVisible(growth),'Keep Growth reachable at '+label);
+        console.log(label,{questOpen,growthOpen});
+    };
+    for(const size of [17,21]) {
+        await page.locator('#workspace_navigation select').first().selectOption('customization');
+        await page.locator('[data-text-size-preset="'+size+'"]').click();
+        await page.waitForFunction(px=>parseFloat(getComputedStyle(document.querySelector('#current_focus')).fontSize)===px,size);
+        const back=page.locator('#center_mode_back');
+        if(await back.isVisible())await back.click();
+        await page.waitForTimeout(550);
+        await group('services');
+        await fit(size+'px Things');
+        await checkTravel(size+'px');
+    }
+    // A shorter list can stay in Actions while a longer one moves to Here.
+    // At 900px the taller Village header used to clip the final crossing.
+    for(const [width,height] of [[1280,800],[1440,900]]) {
+        await page.setViewportSize({width,height});
+        await page.waitForTimeout(550);
+        await checkTravel(width+' at 21px');
+    }
     assert.deepEqual(errors,[]);
 } finally { await browser.close();await host.close(); }

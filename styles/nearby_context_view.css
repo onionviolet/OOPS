@@ -80,7 +80,9 @@
     [data-inspect-nearby]:disabled {cursor:default;}
     .nearby-context-list {grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
     &[data-selected=false] .nearby-context-list {display:grid;}
-    .nearby-context-list > section {min-width:0;grid-area:auto;}
+    /* Reset the ordinary Here layout's two-row station span before placing
+       Ways out across both columns, including while a task is open. */
+    .nearby-context-list > section[data-nearby-group] {min-width:0;grid-area:auto;}
     .nearby-context-list > section > h3 {margin:0 0 var(--ui-space-2);padding:var(--ui-space-2) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
     .nearby-context-list > section > div {gap:var(--ui-space-1);}
     .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-control-md);background:transparent;text-align:left;}
@@ -134,20 +136,36 @@
     }
 }
 @container (width < 28em) {
+    .nearby-context-view[data-village-board=true] .nearby-row > button[data-nearby-kind=exit] {
+        display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--ui-space-2);
+    }
     .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] {
         .nearby-groups {display:flex;gap:var(--ui-space-1);margin-block:var(--ui-space-1);}
-        .nearby-groups button {flex:1;min-width:0;padding:var(--ui-space-1);min-height:var(--ui-target-min);color:var(--p23-text);background:var(--p23-context);border:1px solid var(--p23-line);}
+        .nearby-groups button {flex:1 1 auto;min-width:0;padding:var(--ui-space-1);min-height:var(--ui-target-min);color:var(--p23-text);background:var(--p23-context);border:1px solid var(--p23-line);}
         .nearby-groups button[aria-pressed=true] {color:var(--p23-quantity);border-bottom:2px solid currentColor;}
         .nearby-context-list > section[data-current=false],.nearby-context-list > section > h3 {display:none;}
+        /* A reason for Talk and Open needn't take a row above available exits. */
+        &:not(:has([data-current=true] .nearby-row-verbs button:disabled)) .nearby-context-summary {display:none;}
     }
 }
-/* Match the board's natural height when it fits. On crowded days the existing
-   module body scrolls and the lower half remains available to Journal/Skills. */
+@container (width < 20em) {
+    /* The accessible names keep their counts when three labels barely fit. */
+    .nearby-groups:has([data-board-group=exits]:not([hidden])) button > span {display:none;}
+}
+/* Here, Journal and Skills share this column. Only reserve room for a quest
+   when the player has one open in the same column. */
 @media (min-width:1001px) {
     /* A short trip should leave Go back to Village on screen as well. */
     #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] [data-nearby-verb="go:Village"],.nearby-context-view[data-village-board=true]) {
         flex-shrink:0!important;
-        max-height:50%;
+        /* The shell clears module limits. Leave Journal and Skills room even
+           when a larger roster needs the module's own scroll area. */
+        &:has(.nearby-context-view[data-village-board=true]) {max-height:55%!important;}
+    }
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view[data-village-board=true]) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
+        /* At 1280px and large type the Journal tabs can take four lines
+           before the title and two steps. Leave Growth reachable below. */
+        min-height:min(35dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
     }
 }
 /* On a short display a separate row for Back used to scroll the name and
