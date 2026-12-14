@@ -14,6 +14,7 @@ import {statusCarePresentation} from './status_care_host.js';
 import {auditRemainderPresentation} from './audit_remainder_host.js';
 import {auditRemainderFacts} from './audit_remainder_state.js';
 import {artifactWorkshopPresentation} from './artifact_workshop_host.js';
+import {dryingShelf} from './read_models/drying_shelf.js';
 import {featureObjectPresentation, fittingChoiceRecords} from './feature_expansion_objects_host.js';
 import {societyPresentation} from './feature_expansion_society_host.js';
 import {tidemarkPresentation} from './feature_expansion_destination_host.js';
@@ -45,13 +46,14 @@ export function featureWavePresentation(snapshot,registry) {
     sections.push(...bookCarePresentation(state,registry,context).sections);
     sections.push(...lorePracticePresentation(state,registry,context).sections);
     const objects=featureObjectPresentation(state,registry,context);
+    const shelf=dryingShelf(state,context,objects);
     if(objects.visible) {
         const work=featureWorkControls(state,registry,['feature_objects'],context);
         // Keep old refit IDs registered for exact saved jobs; the new pair is
         // the single visible material choice, without a duplicate guide offer.
         const actions=objects.introduced?projectFeatureCommands(state,registry,context,{groups:['feature_objects']}).filter(a=>!['feature_objects.refit_sharp','feature_objects.refit_dull'].includes(a.id)):[];
         if(objects.canBegin)actions.unshift(button('objects-begin','Meet Eda, the sluice fitter',{type:'objects_begin'}));
-        sections.push({id:'objects',label:'Fitting tools & materials',description:[objects.loan?`${objects.loan.label} remains borrowed from Eda. Return its current physical variant to reclaim the deposit.`:'Use, borrow, maintain and fit actual tools and materials.',objects.earnedTracker?.text].filter(Boolean).join(' '),...work,actions:[...actions,...work.actions],records:[...fittingChoiceRecords(state,context),...featureRecordedKnowledge(state,['feature_objects.'])]});
+        sections.push({id:'objects',shelf,label:'Fitting tools & materials',description:[objects.loan?`${objects.loan.label} remains borrowed from Eda. Return its current physical variant to reclaim the deposit.`:'Use, borrow, maintain and fit actual tools and materials.',objects.earnedTracker?.text].filter(Boolean).join(' '),...work,actions:[...actions,...work.actions],records:[...fittingChoiceRecords(state,context),...featureRecordedKnowledge(state,['feature_objects.'])]});
     }
     const society=societyPresentation(state,registry,context);
     if(society.visible) {
@@ -65,6 +67,10 @@ export function featureWavePresentation(snapshot,registry) {
         sections.push({id:'society',label:'Household work & apprenticeship',description:cursor?`${cursor.label}: ${cursor.status}. ${cursor.reason||''} ${cursor.target.text} ${cursor.holds} ${cursor.lastResult.text}`:'Each accepted job reserves its own funding and willing participants.',...work,actions:[...actions,...work.actions],records});
     }
     const destination=tidemarkPresentation(state,registry,context);
+    if(destination.trip&&(destination.trip.learned||destination.trip.paid)&&context.facts.location==='Village'){
+        if(shelf)destination.trip.shelf=shelf.sealed?'sealed':shelf.braced?'braced':'offered';
+        else if(!context.facts['village.craftsmanMet'])destination.trip.awaitingCraftsman=true;
+    }
     if(destination.visible||context.facts['village.elderMet']&&context.facts.location==='Village') {
         const actions=destination.actions.filter(a=>a.visible).map(a=>({...a,command:{type:'tidemark',id:a.id},terms:a.costText||''}));
         sections.push({id:'destination',label:destination.label,trip:destination.trip,description:destination.description,work:destination.agreement||'',actions,

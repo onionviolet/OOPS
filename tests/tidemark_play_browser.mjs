@@ -73,8 +73,13 @@ try{
  assert.match(await q('#quests_box_div').innerText(),/Lost memory/);
  assert.match(await q('[data-harbor-desk]').innerText(),/floats share a line/);
  await press(action('return_kit'));
+ await press(action('lesson'));
+ await page.waitForFunction(()=>document.querySelector('[data-harbor-action=return]')?.checkVisibility(),null,{timeout:40000});
+ await take('studied',[action('return')]);
  await press(action('return'));
  await take('home',[action('enter')]);
+ assert.match(await q('[data-harbor-desk]').innerText(),/meet the Village craftsman/);
+ assert.equal(await q('[data-visit-shelf]').isVisible(),false);
  assert.deepEqual(errors,[]);
  assert.deepEqual(Object.fromEntries(await Promise.all(loads)),expected);
  passed=true;

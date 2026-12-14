@@ -7,6 +7,7 @@ import {join,resolve} from 'node:path';
 import {Session} from '../scripts/playtest/lib.mjs';
 import {serve} from '../scripts/perf/lib.mjs';
 import {TIDEMARK_KEYS as keys,TIDEMARK_IDS as ids,TIDEMARK_LOCATIONS as places} from '../src/feature_expansion_destination.js';
+import {playShelf,shelfAccount} from './drying_shelf_browser.mjs';
 
 const [source,target,input,mode='calibrate',width='1366',height='768',size='17']=process.argv.slice(2);
 assert.ok(source&&target&&input,'Supply build directory, output directory, and an earned save.');
@@ -58,7 +59,7 @@ function account(s){
         visits:d?.visits?.length||0,receipts:d?.receipts?.map(r=>r.retainedMethods?.map(m=>m.id))||[],
         jobs:t?.jobs?.filter(j=>j.actorId==='player').map(j=>[j.commandId,j.due-e.clock])||[],
         facts,known:Object.keys(t?.knowledge?.player||{}).filter(k=>k.startsWith('tidemark.')).sort(),
-        learned:!!power?.owned,uses:power?.executions||0};
+        learned:!!power?.owned,uses:power?.executions||0,shelf:shelfAccount(s,digest)};
 }
 async function hit(b,label){
     assert.equal(await b.count(),1,label+' appears once');
@@ -80,7 +81,7 @@ async function frame(name,controls={},save=false){
     }
     await game.page.screenshot({path:join(out,name+'.png')});
     const focus=await game.page.evaluate(()=>document.activeElement?.textContent?.trim().slice(0,60));
-    const text=await desk().isVisible()?await desk().innerText():'';
+    const text=await q('[data-drying-shelf]').isVisible()?await q('[data-drying-shelf]').innerText():await desk().isVisible()?await desk().innerText():'';
     const checks={};
     frames.push({name,...row,focus,text,checks});
     console.log(name,row.place,row.money,'logs',row.logs,'kits',row.kits,'loan',row.loan,'elapsed',row.elapsed);
@@ -358,7 +359,8 @@ try{
     game.page.setDefaultTimeout(8500);
     await game.page.evaluate(()=>document.fonts.ready);
     assert.deepEqual(await check(),account(prior));
-    if(mode==='life')await lives();
+    if(mode.startsWith('shelf-'))await playShelf({mode,game,q,nav,press,snap,check,frame,transfer,review,way,run,action,hit,width,height,size});
+    else if(mode==='life')await lives();
     else if(mode==='fit')await fit();
     else{
         assert.ok(['calibrate','timber','loan','worlds'].includes(mode));

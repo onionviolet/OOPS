@@ -56,6 +56,26 @@ const command = d => Object.fromEntries(Object.entries({revision: 1, worldId: I.
 const timed = requires => ({completionRequires: requires, completionFailure: 'refund'});
 const contact = requires => ({...timed(all(requires, lender)), completionCoLocated: true, targetId: I.miri, coLocated: true, participants: ['$target']});
 
+// The Village has no linked floats. The remembered setting informs a local
+// brace. This job neither casts nor advances the harbor power.
+const lineStudy = all(
+    eq('completed.tidemark.lesson', true, 'Learn the counterweight setting from Nessa.'),
+    eq('power.tidemark.counterweight.owned', true, 'You need to remember Nessa’s lesson.'),
+    eq('completed.tidemark.inspect_floats', true, 'Inspect the linked floats at Tidemark.'),
+    eq('knowledge.tidemark.floats.seen', true, 'Examine the shared line in person.'));
+const localFit = all(live, lineStudy, eq('actor.feature_objects.jointInspected', true, 'Inspect the swollen joint with Eda.'),
+    eq('world.feature_objects.joint', 'leaking', 'The joint already has a fitting.'));
+const lineBrace = command({
+    id: 'feature_objects.install_line', label: 'Brace with a survey kit', duration: 5, cancellation: 'refund', siteId: I.site,
+    visibleWhen: all(introduced, eq('actor.feature_objects.jointInspected'), eq('completed.tidemark.lesson'), eq('world.feature_objects.joint', 'leaking')),
+    requires: all(localFit, lender), ...contact(localFit), costs: [item(K.sound, -1), item(K.kit, -1), stamina(-2)],
+    effects: [wf('joint', 'braced'), af('braced'),
+        {type: 'situation', situationId: I.situation, operation: 'advance', expected: ['offered'], phase: 'braced'},
+        know('installed', 'Eda and I used one sound stave and my survey kit. The line holds the drip clear of a strip of shelf. The joint still seeps. A wet stave dries there in four minutes for one stamina.'),
+        know('installation', 'The traveler showed me how a shared line takes the strain. We braced the strip beside the leak with a sound stave and a survey kit.', 'seen', I.miri)],
+    description: 'Adapt the pull of the linked floats to Eda’s shelf. Spend a survey kit instead of sap and leave the joint open for a later seal.'
+});
+
 // The returned variant is explicitly a transformed existing tool, not a found
 // item. Borrowed transformations use only supported custody/item effects, in
 // order: return, transform under actual owner, reloan under the same loan ID.
@@ -167,6 +187,7 @@ export const featureObjectDefinitions = {
             effects: [item(LEVER_PRACTICE_BRACE, 1)],
             description: 'Use Eda\'s one shared fitting slot. Two played minutes bind your owned sound stave and sap into exactly one Lever practice brace, collected automatically on completion. The craftsman consumes it during supervised lever-setting practice. Cancellation or lost support returns inputs and collects nothing. Each fresh batch needs fresh stock; no offline production.'}),
         command(dryingRewardDefinition),
+        lineBrace,
         ...[['shade', 6, 2, null], ['braced', 4, 1, 'braced'], ['shelf', 2, 1, 'sealed']].map(([route, duration, effort, joint]) => command({id: `feature_objects.dry_${route}`, label: `${route === 'shade' ? 'Dry in the ordinary sheltered rack' : route === 'braced' ? 'Dry along your braced clear working strip' : 'Use your sealed drying shelf'} · ${duration} min`,
             duration, cancellation: 'refund', siteId: I.site, visibleWhen: all(introduced, ...(joint ? [eq(`actor.feature_objects.${joint === 'sealed' ? 'sealed' : 'braced'}`)] : [])),
             requires: all(introduced, live, ...(joint ? [eq('world.feature_objects.joint', joint)] : [])), ...timed(live), costs: [item(K.wet, -1), stamina(-effort)],

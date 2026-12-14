@@ -7,6 +7,7 @@ import {renderMethodEditor} from './method_editor.js';
 import {bindMethod} from './method_program.js';
 import {registerWayOut} from './nearby_context_view.js';
 import {createHarborDesk,harborWays} from './ui/tidemark.js';
+import {createDryingShelf} from './ui/drying_shelf.js';
 import {registerWorkTarget} from './ui/status_line.js';
 const node = (tag, text = '', className = '') => {
     const n = document.createElement(tag); n.textContent = text; n.className = className; return n;
@@ -27,15 +28,22 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
     let notice = '';
     const focus = () => {element.open = true; summary.focus();};
     const safeRemove = n => {if(n.contains(document.activeElement)) focus(); n.remove();};
-    const run = action => {
+    const run = (action,local) => {
         try {
             const request=typeof action === 'function' ? action() : action;
             command(request);
-            notice=request.type==='tidemark'?'':'Progress saved.';
+            notice=local?'':'Progress saved.';
         }
         catch(error) {notice = error?.message || String(error);}
         render();
+        if(notice&&local)status.scrollIntoView({block:'nearest'});
     };
+    function choose(entry,id){
+        const current=entry.currentActions.get(id);
+        if(!current?.eligible)return;
+        run(current.command,true);
+        if(document.activeElement===entry.heading)entry.heading.scrollIntoView({block:'start'});
+    }
     function rowFor(section, action) {
         const row = node('section', '', 'expedition_card'), button = node('button'), description = node('p');
         const terms = node('p', '', 'expedition_preview'), reasons = node('p', '', 'expedition_requirements');
@@ -71,28 +79,48 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
                         try {command({...action.command,sequence:action.command.sequence ?? read().state.sequence});} finally {render();}
                     }});
             }
+            entry.currentActions=new Map((section.actions||[]).map(a=>[a.id,{...a,command:{...a.command,sequence:a.command.sequence??snapshot.state.sequence}}]));
             if(section.trip){
                 if(!entry.harbor){
                     entry.tripTitle=node('span');
                     entry.tripTitle.dataset.groupOwnStatus='';
                     entry.heading.append(entry.tripTitle);
-                    entry.harbor=createHarborDesk(entry.heading,id=>{
-                        const current=entry.currentActions.get(id);
-                        if(!current?.eligible)return;
-                        run(current.command);
-                        if(document.activeElement===entry.heading)entry.heading.scrollIntoView({block:'start'});
-                    });
+                    entry.harbor=createHarborDesk(entry.heading,id=>choose(entry,id),visitShelf);
                     entry.card.dataset.tidemark='';
                     entry.card.append(entry.harbor.element);
                     entry.intro.hidden=entry.work.hidden=entry.method.hidden=entry.actions.hidden=entry.records.hidden=true;
                 }
                 const title=section.trip.inside?'Tidemark':section.trip.chart?'Tidemark passage':'The terraced harbor chart';
                 if(entry.tripTitle.textContent!==title)entry.tripTitle.textContent=title;
-                entry.currentActions=new Map(section.actions.map(a=>[a.id,{...a,command:{...a.command,sequence:snapshot.state.sequence}}]));
                 entry.harbor.update(section.trip,section.actions,enabled,section.records);
                 continue;
             }
-            entry.heading.textContent = section.label;
+            if(section.shelf&&!entry.shelf){
+                const title=node('span','Eda’s drying shelf');
+                title.dataset.groupOwnStatus='';
+                entry.heading.replaceChildren(title);
+                entry.shelf=createDryingShelf(entry.heading,id=>choose(entry,id));
+                entry.card.dataset.fitting='';
+                entry.full=node('details');
+                entry.full.dataset.fittingList='';
+                entry.full.append(node('summary','All fitting tools, materials & records'),entry.intro,entry.work,entry.method,entry.actions,entry.records);
+                entry.full.ontoggle=()=>{if(entry.full.open)render();};
+                entry.card.append(entry.shelf.element,entry.full);
+            }
+            if(section.shelf){
+                entry.shelf.update(section.shelf,section.actions,enabled);
+                if(!entry.full.open)continue;
+            }else{
+                if(entry.shelf){
+                    entry.card.append(entry.intro,entry.work,entry.method,entry.actions,entry.records);
+                    entry.full.ontoggle=null;
+                    safeRemove(entry.shelf.element);
+                    safeRemove(entry.full);
+                    entry.shelf=entry.full=null;
+                    delete entry.card.dataset.fitting;
+                }
+                entry.heading.textContent=section.label;
+            }
             entry.intro.textContent = section.description || ''; entry.intro.hidden = !entry.intro.textContent;
             entry.work.textContent = section.work || ''; entry.work.hidden = !entry.work.textContent;
             if(section.craft&&!entry.craft) {
@@ -121,7 +149,6 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
                 entry.method.replaceChildren(node('h3', 'Compose a light formula'), controls, feedback, apply);
             }
             const actionsShown = new Set();
-            entry.currentActions = new Map((section.actions||[]).map(a=>[a.id,{...a,command:{...a.command,sequence:a.command.sequence??snapshot.state.sequence}}]));
             entry.legibility.render({actions:(section.actions||[]).map(a=>a.legibility).filter(Boolean),enabled,notice:snapshot.error||''});
             for(const action of section.actions || []) {
                 if(action.legibility) continue;
@@ -149,22 +176,31 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
         for(const [id, entry] of rows) if(!shown.has(id)) {entry.legibility.destroy();safeRemove(entry.card); rows.delete(id);}
     }
     document.getElementById('location_actions_div')?.append(element);
-    function visitTidemark(){
+    function showPage(id){
         // On the first greeting the Here tab can still be waiting for its
         // first visible frame. Build this requested page before selecting it.
         render(true);
-        const entry=rows.get('destination');
-        if(!entry?.harbor)return false;
+        const entry=rows.get(id);
+        if(!entry?.harbor&&!entry?.shelf)return false;
         if(!openNotebook?.())return false;
         const tab=document.getElementById('notebook_tab_here');
         if(tab && tab.getAttribute('aria-selected')!=='true')tab.click();
         element.open=true;
+        const other=rows.get(id==='destination'?'objects':'destination');
+        if(other)other.card.open=false;
         entry.card.open=true;
         entry.heading.focus({preventScroll:true});
         entry.card.scrollIntoView({block:'start'});
         return true;
     }
+    function visitTidemark(){return showPage('destination');}
+    function visitShelf(){return showPage('objects');}
     registerWayOut({id:'tidemark',rows:frame=>harborWays(frame,visitTidemark)});
-    registerWorkTarget(()=>read().state.simulation?.jobs?.some(j=>j.actorId==='player'&&j.commandId.startsWith('tidemark.'))?visitTidemark:null);
+    registerWorkTarget(()=>{
+        const job=read().state.simulation?.jobs?.find(j=>j.actorId==='player');
+        if(job?.commandId.startsWith('tidemark.'))return visitTidemark;
+        if(job?.commandId.startsWith('feature_objects.'))return visitShelf;
+        return null;
+    });
     render(); return {element, panel:element, render, focus, visitTidemark};
 }

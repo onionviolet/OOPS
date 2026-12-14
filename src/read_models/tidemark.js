@@ -104,7 +104,12 @@ export function harborChoices(d,actions){
         }else{
             lead=d.opened?'The same harbor waits. Time there pauses while you’re away.':'This passage takes you and your belongings. You can come back.';
             add(d.opened?'enter':'open','route');
-            if(d.learned)result='Counterweight setting remembered. It needs Tidemark’s linked floats.';
+            if(d.learned)result='Counterweight setting needs Tidemark’s linked floats.';
+            if(d.shelf==='sealed')result='The joint at Eda’s shelf is sealed.';
+            else if(d.shelf==='braced')result='Your brace at Eda’s shelf leaves a dry strip.';
+            else if(d.shelf&&d.learned)result+=d.inspected?' Could the same pull help at Eda’s shelf?':' Inspect the floats to see how the line works.';
+            else if(d.shelf)result='Ask Eda about her drying shelf in Village.';
+            else if(d.awaitingCraftsman)result=[result,'After you meet the Village craftsman, come back here for fitting work.'].filter(Boolean).join(' ');
             if(d.met)notes.push(d.paid?'Venn has paid you.':d.repaired?'Venn still owes you a kit.':d.accepted?'Nessa is waiting for the repair.':'You have met the sluice keeper.');
         }
     }else{
@@ -156,5 +161,5 @@ export function harborChoices(d,actions){
         if(d.inspected)notes.push('Both floats share a line. The landward weight keeps the mouth clear at high tide.');
         if(d.learned)notes.push('Nessa taught you to set these counterweights. The lesson travels with you, the floats stay here.');
     }
-    return {lead,result,rows,notes,cargo:d.chart?cargo:''};
+    return {lead,result,rows,notes,cargo:d.chart?cargo:'',shelf:!d.inside&&d.shelf};
 }

@@ -263,4 +263,10 @@
 .harbor-routes .harbor-row small { flex-basis: 100%; }
 .harbor-desk > details { padding-block: var(--kit-gap-1); }
 #feature_expansion_panel[open]:has([data-tidemark][open]) > summary [data-group-status],
-#feature_expansion_panel [data-tidemark][open] summary [data-group-status] { display: none; }
+#feature_expansion_panel [data-tidemark][open] summary [data-group-status],
+#feature_expansion_panel[open]:has([data-fitting][open]) > summary [data-group-status],
+#feature_expansion_panel [data-fitting-list] > summary [data-group-status] { display: none; }
+.drying-shelf .harbor-routes { align-items: stretch; }
+.drying-shelf .harbor-routes > .harbor-row { align-content: start; flex-basis: 6em; }
+.drying-shelf .harbor-routes > .harbor-row:nth-child(2) { flex-basis: 9.5em; }
+.drying-shelf + details > summary { color: var(--ui-accent); }
