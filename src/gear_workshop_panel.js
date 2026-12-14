@@ -7,7 +7,11 @@ import {renderReforgePreview,renderReforgeResult} from './ui/reforge_preview.js'
 import {renderBenchNext} from './ui/bench_form.js';
 import {nextRows, workspaceRoutes} from './making_next.js';
 // MKC5: where a worked piece goes next. The bench keeps its own three sections (its layout waits on Weibao's bench answer).
-export function lastBindingLine(previous,kind) {return (kind==='cut'?'Last cut · ':kind==='try'?'Last try · ':'Last kit · ')+previous;}
+export function lastBindingLine(previous,kind) {
+    // Old entries record the outcome in prose only, including failed folds.
+    const label=kind==='cut'?'Last cut':kind==='try'?'Last try':kind==='kit'?'Last kit':'Last result';
+    return label+' · '+previous;
+}
 export const gearNextRoutes = item => item ? [
     {label: 'Wear it', fact: `${item.name} returns to your carried gear; equip it in Inventory`, panel: 'belongings'},
     {label: 'Carve a rune tablet to fight with it', fact: 'a worn tablet or a charged strip adds to the fight', panel: 'rune-bench'},

@@ -91,5 +91,8 @@ test('after a strip cut the bench says Last cut, and a real kit still says Last 
     assert.equal(kind(kit), 'kit', 'a later kit resets the label so a stale cut cannot show');
     assert.match(lastBindingLine('x', 'cut'), /^Last cut · x/);
     assert.match(lastBindingLine('x', 'kit'), /^Last kit · x/);
-    assert.match(lastBindingLine('x', undefined), /^Last kit · x/, 'saves from before the label keep the old wording');
+    assert.equal(lastBindingLine('tore at the fold','try'),'Last try · tore at the fold');
+    // The old save kept the text of a failed fold without a separate kind.
+    const torn='Rat pelt · damaged · quality 75 · Fold whole · tore at the fold (fiber 274, a kit needs 280)';
+    assert.equal(lastBindingLine(torn,undefined),'Last result · '+torn);
 });
