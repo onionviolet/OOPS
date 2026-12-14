@@ -367,14 +367,32 @@ export async function playShelf({mode,game,q,nav,press,check,frame,transfer,revi
         await returnToShelf('result','sealed');
     }else if(mode==='shelf-fit'){
         await game.page.setViewportSize({width:+width,height:+height});
-        await nav('customization');
-        await press(q('[data-text-size-preset="'+size+'"]'));
-        await game.page.waitForFunction(px=>parseFloat(getComputedStyle(document.querySelector('#current_focus')).fontSize)===px,+size);
-        if(await q('#center_mode_back').isVisible())await press(q('#center_mode_back'));
-        await game.page.waitForTimeout(425);
+        async function textSize(px){
+            await nav('customization');
+            await press(q('[data-text-size-preset="'+px+'"]'));
+            await game.page.waitForFunction(value=>parseFloat(getComputedStyle(document.querySelector('#current_focus')).fontSize)===value,+px);
+            if(await q('#center_mode_back').isVisible())await press(q('#center_mode_back'));
+            await game.page.waitForTimeout(425);
+        }
+        await textSize(size);
         await find(true);
         const exits=q('[data-village-board=true] [data-board-group=exits]'),quest=q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
-        const keep=async()=>({quest,exits:await exits.isVisible()?exits:way('visit')});
+        const ways=q('[data-nearby-group=exits]');
+        const names=ways.locator('[data-nearby-kind=exit]'),verbs=ways.locator('[data-nearby-verb]');
+        const keep=async()=>{
+            const controls={quest};
+            if(await exits.isVisible())controls.exits=exits;
+            if(!await ways.isVisible())await press(exits);
+            assert.equal(await names.count(),6);
+            assert.equal(await verbs.count(),6);
+            assert.equal(await names.nth(4).locator('small').innerText(),'Same life');
+            assert.equal(await names.nth(5).locator('small').innerText(),'New life');
+            for(let i=0;i<6;i++){
+                controls['way'+i]=names.nth(i);
+                controls['verb'+i]=verbs.nth(i);
+            }
+            return controls;
+        };
         const capture=async(label,...ids)=>frame(label,{...await keep(),...buttons(...ids)});
         await capture('meet','meet');
         await doWork('meet');
@@ -386,6 +404,16 @@ export async function playShelf({mode,game,q,nav,press,check,frame,transfer,revi
         await capture('paid','install_brace','install_line');
         await doWork('install_line');
         await capture('busy','cancel');
+        if(+width===1366&&+size===21){
+            const before=await check();
+            await textSize(17);
+            await capture('smaller','cancel');
+            await hit(head(),'shelf after reducing type');
+            await textSize(21);
+            await capture('larger','cancel');
+            await hit(head(),'shelf after enlarging type');
+            assert.deepEqual(await check(),before);
+        }
         await step(5);
         await capture('braced','borrow');
         await doWork('borrow');
@@ -406,5 +434,15 @@ export async function playShelf({mode,game,q,nav,press,check,frame,transfer,revi
         await capture('pair','deliver_kits');
         if(await exits.isVisible())await press(exits);
         await hit(way('visit'),'return passage remains reachable');
+        if(+width===1366&&+size===21){
+            const content=q('#center_mode_content'),position=()=>content.evaluate(n=>n.scrollTop);
+            const start=await position();
+            await content.hover();
+            await game.page.mouse.wheel(0,172);
+            await game.page.waitForFunction(y=>document.querySelector('#center_mode_content').scrollTop>y+100,start);
+            const scrolled=await position();
+            await textSize(17);
+            assert.equal(await position(),scrolled,'a deliberate scroll away from the heading stays put');
+        }
     }else throw Error('Unknown shelf route '+mode);
 }

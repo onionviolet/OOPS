@@ -11,7 +11,7 @@ export function harborWays(frame,open) {
     if(frame.inVillage){
         const chart=!!frame.history?.simulation?.knowledge?.player?.['tidemark.chart'];
         if(!chart&&!frame.people?.some(p=>p.id==='villageElder'&&p.met))return [];
-        return [{id:'tidemark-visit',name:chart?'Tidemark':'Harbor chart',role:'Visit · same life',
+        return [{id:'tidemark-visit',name:chart?'Tidemark':'Harbor chart',role:'Visit · same life',boardRole:'Same life',
             act:chart?'Review Tidemark passage':'Open the harbor chart',run:open}];
     }
     if(frame.worldId!==TIDEMARK_IDS.world)return [];

@@ -217,7 +217,7 @@ December 14 · Codex local trial. [Compare the two uses of the first sap](../.lo
 
 **Evidence and limits.** [Candidate](../.local/village-shelf-1214/shelf8-sha) `02e2854845d3` on the shared checkout. [159 focused tests](../.local/village-shelf-1214/shelf8-fast.log), [16 Chrome runs](../tests/drying_shelf_browser.mjs) with 266 frames and 500 control or text checks, [viewer](../.local/village-shelf-1214/viewer1.log) and [15 flow routes](../.local/village-shelf-1214/shelf8-flow.log). The browser compared body, worn gear, method, unaffected inventory including nested leather lot keys, trade stock and jobs after transfer. The optional local command uses existing facts, receipts and reservations. Earlier saves need no migration. No general transfer rule. Guided controls and accelerated clocks leave unaided discovery and balance open.
 
-**Follow-through.** At [1366 × 768 with 21px type](../.local/village-shelf-1214/shelf8-fit-1366x768x21/busy.png), the active work bar left Tingen partly clipped. The six size checks covered the active quest, the group switch, Tidemark and current work. Check every visible exit and its verb against Journal, including the last row.
+**Follow-through.** At [1366 × 768 with 21px type](../.local/village-shelf-1214/shelf8-fit-1366x768x21/busy.png), the active work bar left Tingen partly clipped. The six size checks covered the active quest, the group switch, Tidemark and current work. [B5.11](VILLAGE_BOARD_ROADMAP.md#b511--six-ways-out-during-work) checks all six names and verbs and keeps the active shelf job visible when the type changes. [Compare the layouts](../.local/board-exits-1214/your-ways.html).
 
 ## December 13 plan and subsequent receipts
 

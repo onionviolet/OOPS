@@ -19,6 +19,8 @@ test('the harbor entry reviews a passage without crossing, paying or displacing 
     village.people[0].met=true;
     const [chart]=harborWays(village,open);
     assert.equal(chart.name,'Harbor chart');
+    assert.equal(chart.boardRole,'Same life');
+    assert.equal(chart.role,'Visit · same life');
     assert.deepEqual(harborWays({...village,dialogue:true},open),[]);
     assert.equal(harborWays({...village,history:{simulation:{knowledge:{player:{'tidemark.chart':{}}}}}},open)[0].name,'Tidemark');
     assert.deepEqual(harborWays({worldId:'another.place'},open),[]);

@@ -131,7 +131,9 @@ export function mountHereWayOuts() {
             // The words, without the icon font's ligature name.
             const words = [...c.childNodes].filter(n => !n.classList?.contains('material-icons')).map(n => n.textContent).join('').trim();
             const to = words.replace(/^Cross to another world:\s*/i, '').trim();
-            return {id: `place:${c.id || (c.dataset.lotmDoor !== undefined ? 'lotm-door' : String(i))}`, name: to || words, role: /another world/i.test(words) ? 'Another world · a new life there' : '',
+            const crossing = /another world/i.test(words);
+            return {id: `place:${c.id || (c.dataset.lotmDoor !== undefined ? 'lotm-door' : String(i))}`, name: to || words,
+                role: crossing ? 'Another world · a new life there' : '', boardRole: crossing ? 'New life' : '',
                 act: words, run: () => c.click()};
         });
     }});

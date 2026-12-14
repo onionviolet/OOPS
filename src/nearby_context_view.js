@@ -33,7 +33,8 @@ export function placeExits(location, context, travelTimes = {}, pace = {}) {
 }
 
 // PS107: a way out that is not a walk (a crossing to another world) joins Ways out from its owner. A source returns rows
-// {id, name, role, act, run}; pressing the row's action runs the owner's own control, so the owner stays the authority.
+// {id, name, role, act, run}. Crossings can also name the consequence in
+// boardRole. Inspect keeps the full role and the action runs the owner's control.
 const wayOutSources = new Map();
 export function registerWayOut(source) {
     wayOutSources.set(source.id, source);
@@ -72,7 +73,7 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
     const add = (source, kind) => rows(source).filter(admitted).filter(row => {
         if (row.id === 'projects' || seen.has(row.id)) return false;
         seen.add(row.id); return true;
-    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', title:row.title, pace:row.pace, safe:row.safe,
+    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', boardRole:row.boardRole, title:row.title, pace:row.pace, safe:row.safe,
         traits:row.met === true ? rows(row.traits) : [],
         relationship:row.met === true ? row.relationship : null,
         memory:row.met === true ? storyRecap(frame.history || {}, row.id)?.line : null,
@@ -109,7 +110,7 @@ export function sharedBoardBlock(subjects) {
 // The overview keeps trip cost and danger. Inspection retains the arrival
 // estimate and the full account, including non-travel crossings.
 export function boardHint(subject,shared=null) {
-    if(subject.kind==='exit') return subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · ');
+    if(subject.kind==='exit') return subject.boardRole||subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · ');
     const reason=rows(subject.actions).find(a=>a.disabled&&a.reason)?.reason;
     if(reason&&reason!==shared?.reason)return reason;
     if(subject.kind==='person') return subject.role==='Village neighbor'||(subject.role==='Merchant' && /\btrader$/i.test(subject.name))?'':subject.role;

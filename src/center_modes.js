@@ -77,7 +77,25 @@ export function centerModes() {
     }
     host.append(nav);
     const views=new Map(),positions=new Map(),returnFocus=new Map();let activeMode='local',releasedMode=null;
-    const remember=mode=>{const root=views.get(mode)?.node||content;positions.set(mode,{scroll:[content,root,...root.querySelectorAll('*')].filter(n=>n.scrollHeight>n.clientHeight).map(n=>[n,n.scrollTop,n.scrollLeft]),groups:[...root.querySelectorAll('details')].map(n=>[n,n.open]),dropdowns:[...root.querySelectorAll('.location_choice_dropdown:not([data-choice-key])')].map(n=>[n.className.split(' ').find(c=>c.startsWith('choice_')),n.classList.contains('location_choice_dropdown_expanded')])/* UR148: keyed menus keep their own open state in display.js */});};
+    // A section opened at the sticky heading can move hundreds of pixels when
+    // text is resized in another panel. Only follow a section that was aligned
+    // there. Scrolling into the body of the work keeps the ordinary position.
+    const startLine=()=>content.getBoundingClientRect().top+parseFloat(getComputedStyle(content).scrollPaddingTop);
+    const remember=mode=>{
+        const root=views.get(mode)?.node||content;
+        const groups=[...root.querySelectorAll('details')].map(n=>[n,n.open]);
+        let anchor;
+        if(root!==content&&content.scrollTop>0){
+            const start=startLine();
+            const pinned=groups.find(([n,open])=>open&&Math.abs(n.getBoundingClientRect().top-start)<=1);
+            if(pinned)anchor={node:pinned[0],width:content.clientWidth,font:getComputedStyle(content).fontSize};
+        }
+        positions.set(mode,{groups,anchor,
+            scroll:[content,root,...root.querySelectorAll('*')].filter(n=>n.scrollHeight>n.clientHeight).map(n=>[n,n.scrollTop,n.scrollLeft]),
+            // UR148: keyed menus keep their own open state in display.js.
+            dropdowns:[...root.querySelectorAll('.location_choice_dropdown:not([data-choice-key])')].map(n=>[n.className.split(' ').find(c=>c.startsWith('choice_')),n.classList.contains('location_choice_dropdown_expanded')])
+        });
+    };
     const surfaces = {crafting: 'crafting_window', trade: 'trade_div', storage: 'storage_div', mixing: 'village_mixing_panel'};
     const titles={crafting:'Crafting',trade:'Trade',storage:'Storage',mixing:'Village mixing counter'};
     const nativeHeadings=new Map();
@@ -137,6 +155,11 @@ export function centerModes() {
             const saved=positions.get(mode);
             if(saved) {for(const [n,open]of saved.groups)if(n.isConnected)n.open=open;for(const [cls,open]of saved.dropdowns){const n=cls&&content.querySelector('.'+cls+':not([data-choice-key])');n?.classList.toggle('location_choice_dropdown_expanded',open);}for(const [n,top,left]of saved.scroll)if(n.isConnected){n.scrollTop=top;n.scrollLeft=left;}}
             else content.scrollTop=0;
+            const anchor=saved?.anchor;
+            if(anchor?.node.open&&content.contains(anchor.node)&&anchor.node.getClientRects().length&&
+                (content.clientWidth!==anchor.width||getComputedStyle(content).fontSize!==anchor.font)){
+                content.scrollTop+=anchor.node.getBoundingClientRect().top-startLine();
+            }
             if(depth)host.closest('.workspace-module')?.scrollIntoView({block:'nearest'});
             if(direction==='back'){
                 const origin=returnFocus.get(previousMode);

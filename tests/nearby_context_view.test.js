@@ -112,10 +112,16 @@ test('Village overview keeps route cost, warnings and crossings while inspection
     const {boardHint}=await import('../src/nearby_context_view.js');
     const model=projectNearbyContext({...frame(),exits:[
         {id:'field',name:'Field',role:'18 min away · arrive 08:18 · Not safe'},
-        {id:'crossing',name:'Door',role:'Another world · a new life there'}
+        {id:'crossing',name:'Door',role:'Another world · a new life there',boardRole:'New life'},
+        {id:'dock',name:'Dock',role:'Visit · same life',boardRole:'Same life'},
+        {id:'trail',name:'Trail',role:'Ferry crossing'}
     ]},'field');
     assert.equal(boardHint(model.exits[0]),'18 min away · Not safe');
-    assert.equal(boardHint(model.exits[1]),'Another world · a new life there');
+    assert.equal(boardHint(model.exits[1]),'New life');
+    assert.equal(model.exits[1].role,'Another world · a new life there');
+    assert.equal(boardHint(model.exits[2]),'Same life');
+    assert.equal(model.exits[2].role,'Visit · same life');
+    assert.equal(boardHint(model.exits[3]),'Ferry crossing');
     assert.match(model.subject.role,/arrive 08:18/);
     assert.equal(boardHint(model.services[1]),'Busy');
     assert.equal(model.services[1].role,'Mix ingredients.');
