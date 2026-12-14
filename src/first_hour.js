@@ -6,17 +6,24 @@
 import {sayReason} from './locked_control.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
+// The Village board has Talk on the row. Other layouts use the inspection
+// card, as does a player who already opened that card themselves.
+const elder = {
+    where: 'focus', place: 'Around you', person: 'villageElder',
+    open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]'
+};
+
 // First row whose `when` is true wins. `where` names a workspace module for the Show me button and
 // `place` its player name. `open` is a free inspection Show me performs (the elder's card) and `focus`
 // the control it lands on, so the guide points at the shortest visible route (PX28, UR140).
 export const FIRST_HOUR_STEPS = [
-    {id: 'ask-elder', when: s => !s.tasks[0], where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
+    {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
-        how: 'Choose Old Hesk under People, then "Talk with Old Hesk".'},
+        how: 'Under People, choose Talk beside Old Hesk.'},
     {id: 'ask-to-leave', when: s => !s.tasks[1], where: 'local-actions',
         line: 'Keep talking: say you want to leave.',
         how: 'In the conversation, pick the line about leaving, then "But I want to leave".'},
-    {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.fieldCleared, where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
+    {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.'},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
@@ -26,15 +33,15 @@ export const FIRST_HOUR_STEPS = [
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions', destination: 'Infested field',
         line: 'Clear the wolf rats in the Infested field.',
         how: 'Under Ways out, press the Enter button beside Infested field. Fights run on their own. Watch your health.'},
-    {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
+    {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, ...elder,
         line: 'The field is clear. Tell the elder.',
-        how: 'Back in the village, choose Old Hesk under People, then "Talk with Old Hesk".'},
+        how: 'In the Village, find Old Hesk under People and choose Talk.'},
     {id: 'clear-cave', when: s => !s.tasks[2] && !s.caveCleared, where: 'local-actions', destination: 'Nearby cave',
         line: 'Clear the Nearby cave, then tell the elder.',
         how: 'Under Ways out, press Go beside Nearby cave. Rest first if your health is low.'},
-    {id: 'report-cave', when: s => !s.tasks[2], where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
+    {id: 'report-cave', when: s => !s.tasks[2], ...elder,
         line: 'The cave is clear. Tell the elder.',
-        how: 'Back in the village, choose Old Hesk under People, then "Talk with Old Hesk".'},
+        how: 'In the Village, find Old Hesk under People and choose Talk.'},
     {id: 'journal', when: s => !s.tasks[3], where: 'records',
         line: 'Your next lead is in the Journal.',
         how: 'Open Journal at the top, then read the quest "Lost memory".'},
@@ -45,20 +52,30 @@ export function nextStep(state) {
     return FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
 }
 
-// Ways out can be in Actions or in the Here column beside a live task.
-// Reveal the existing route, leaving travel to the player's next press.
-function pointToExit(doc,destination) {
-    const travel=doc.querySelector(`[data-nearby-verb="go:${destination}"]`);
-    if(!travel||travel.disabled)return false;
-    const here=travel.closest('.nearby-context-view');
-    if(!travel.getClientRects().length&&here?.dataset.selected==='true')here.querySelector('[data-nearby-back]')?.click();
-    if(!travel.getClientRects().length) {
-        const tab=here?.querySelector('[data-board-group="exits"]');
+// Reveal the native button without opening a conversation or starting a trip.
+// Opening an inspector just for guidance would hide the other groups when the
+// player returns to a task that is still using the center.
+function pointToNearby(doc,{person,destination,focus}) {
+    if(!person&&!destination)return false;
+    const verb=person?'talk:'+person:'go:'+destination;
+    const target=doc.querySelector(`[data-nearby-verb="${verb}"]`);
+    if(!target||target.disabled)return false;
+    const here=target.closest('.nearby-context-view');
+    if(person&&here?.dataset.villageBoard!=='true')return false;
+    const inspected=person&&here.querySelector(focus);
+    if(inspected?.getClientRects().length) {
+        inspected.focus();
+        return doc.activeElement===inspected;
+    }
+    if(here?.dataset.selected==='true'&&(person||!target.getClientRects().length))here.querySelector('[data-nearby-back]')?.click();
+    if(!target.getClientRects().length) {
+        const group=person?'people':'exits';
+        const tab=here?.querySelector(`[data-board-group="${group}"]`);
         if(tab?.getClientRects().length)tab.click();
     }
-    if(!travel.getClientRects().length)return false;
-    travel.focus();
-    return doc.activeElement===travel;
+    if(!target.getClientRects().length)return false;
+    target.focus();
+    return doc.activeElement===target;
 }
 
 // Renders into the node it is given (MDL13), and rewrites the DOM only when the step changes.
@@ -75,8 +92,8 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
     button.onclick = () => {
         if (!shown?.where) return;
         const doc = host.ownerDocument;
-        if(shown.destination&&pointToExit(doc,shown.destination)){
-            sayReason(button,`Ways out · ${shown.destination}. ${shown.line}`);
+        if(pointToNearby(doc,shown)){
+            sayReason(button,shown.person?`People · ${shown.line}`:`Ways out · ${shown.destination}. ${shown.line}`);
             return;
         }
         show(shown.where);

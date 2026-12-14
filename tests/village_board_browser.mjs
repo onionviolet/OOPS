@@ -52,6 +52,34 @@ try {
         assert.equal(await page.locator('#gear_workshop').isVisible(),busy,'Keep the current work open');
         console.log('Show me',name,busy?'beside workshop':'in Actions');
     };
+    const showElder=async()=>{
+        // Reports hides the original banner. Press the button the player sees.
+        const guide=page.getByRole('button',{name:/^Show me: (Talk to Old Hesk|The (field|cave) is clear|Ask the elder)/});
+        if(!input)assert.ok(await guide.isVisible(),'A first visit points to the elder');
+        if(!await guide.isVisible())return;
+        await board.locator('[data-board-group=exits]').click();
+        const talk=board.locator('[data-nearby-verb="talk:villageElder"]');
+        const before=await page.evaluate(()=>simulationTestHooks.clock());
+        await guide.press('Enter');
+        assert.equal(await page.evaluate(()=>simulationTestHooks.clock()),before);
+        assert.ok(await talk.evaluate(b=>b===document.activeElement&&!b.disabled),'Show me focuses Talk in People');
+        assert.ok(await page.locator('#gear_workshop').isVisible(),'Keep the current task open');
+        assert.equal(await board.locator('.nearby-context-detail').isVisible(),false,'Guidance leaves the directory open');
+        await reachable(talk.locator('..'),'Talk to the elder');
+        await talk.press('Enter');
+        await page.locator('#talk_view_host button[data-topic-id]:enabled').first().waitFor({state:'visible'});
+        await page.locator('#center_mode_back').press('Enter');
+        await page.locator('#gear_workshop').waitFor({state:'visible'});
+        await reachable(board.locator('.nearby-groups'),'Keep Ways out beside the original task');
+        assert.ok(await board.locator('[data-board-group=exits]').isVisible());
+        // An inspection the player requested should survive a hint.
+        await board.locator('[data-inspect-nearby="villageElder"]').press('Enter');
+        await guide.press('Enter');
+        const inspected=board.locator('[data-focus-action="talk:villageElder"]');
+        assert.ok(await inspected.evaluate(b=>b===document.activeElement),'Respect an open elder inspection');
+        await board.locator('[data-nearby-back]').press('Enter');
+        console.log('Elder guide beside workshop',await guide.getAttribute('aria-label'));
+    };
     const checkReview=async width=>{
         const current=()=>page.evaluate(()=>{
             const h=simulationTestHooks;
@@ -174,6 +202,7 @@ try {
                 }
                 if(width===1366) {
                     await showTravel(true);
+                    await showElder();
                     await group('services');
                 }
                 await page.locator('#center_mode_back').click();
