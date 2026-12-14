@@ -21,6 +21,7 @@ try {
     await board.waitFor({state:'visible'});
     await page.evaluate(async()=>{simulationTestHooks.pause();await document.fonts.ready;});
     const routes=page.locator('#center_mode_content [data-nearby-group=exits]');
+    const artwork=page.locator('.scene-place-head .village-sky'),review=page.locator('.village-work button');
     // Check before interacting. A Playwright click scrolls a hidden return into view.
     const reachable=async (element,label)=>{
         await element.waitFor({state:'visible'});
@@ -36,6 +37,44 @@ try {
         const tab=board.locator('[data-board-group="'+kind+'"]');
         if(await tab.isVisible()) await tab.click();
         await board.locator('[data-nearby-group="'+kind+'"]').waitFor({state:'visible'});
+    };
+    const checkReview=async width=>{
+        const current=()=>page.evaluate(()=>{
+            const h=simulationTestHooks;
+            return JSON.stringify([h.clock(),h.snapshot().inventories.person.main_character]);
+        });
+        await reachable(page.locator('.village-work'),'Return to work');
+        const before=await current();
+        const section=await review.getAttribute('data-review-work');
+        await review.press('Enter');
+        const panel=page.locator('#gear_workshop');
+        await panel.waitFor({state:'visible'});
+        await page.waitForTimeout(400);
+        assert.equal(await artwork.isVisible(),false);
+        const heading=panel.locator('[data-workshop-section="'+section+'"] > :is(summary,h3)').first();
+        assert.ok(await heading.evaluate(n=>{
+            const r=n.getBoundingClientRect();
+            return n===document.activeElement&&n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }),'Workshop opens on the visible review heading');
+        if(section!=='repairer') {
+            assert.ok(await panel.locator('[data-workshop-section=binding]').evaluate(n=>n.open));
+            if(section.startsWith('method-'))assert.ok(await heading.evaluate(n=>n.parentElement.open));
+            const lot=panel.getByLabel('Raw hide for binding');
+            if(width===1366&&await lot.isVisible()&&await lot.locator('option').count()>2) {
+                const initial=await lot.inputValue();
+                const second=await lot.locator('option').nth(2).getAttribute('value');
+                await lot.selectOption({index:2});
+                assert.equal(await lot.inputValue(),second,'The exact second harvest remains selected');
+                assert.ok(await lot.evaluate(n=>n.scrollHeight<=n.clientHeight),'The batch number must fit');
+                await lot.selectOption(initial);
+            }
+        }
+        assert.ok(before===await current(),'Review must not spend time or change the pack');
+        console.log(width,'review',section,await page.locator('#center_mode_content').evaluate(c=>({top:c.scrollTop,range:c.scrollHeight-c.clientHeight})));
+        await page.locator('#center_mode_back').click();
+        await routes.waitFor({state:'visible'});
+        assert.ok(await review.evaluate(b=>b===document.activeElement),'Return to the review button');
+        assert.equal(await page.locator('#center_mode_content').evaluate(c=>c.scrollTop),0);
     };
     const fit=async label=>{
         await page.waitForTimeout(250);
@@ -61,6 +100,9 @@ try {
         await page.waitForTimeout(450);
         await group('exits');
         await reachable(routes,width+' ways out');
+        assert.ok(await artwork.isVisible(),'Show the Village at rest');
+        if(!input)assert.equal(await review.isVisible(),false,'A new life has no work to resume');
+        if(await review.isVisible()&&(width===1366||width===1920))await checkReview(width);
         assert.equal(await page.locator('[data-nearby-group=exits]').count(),1);
         assert.match(await routes.innerText(),/min away · arrive/);
         if(await routes.locator('[data-nearby-verb="go:Infested field"]').count())assert.match(await routes.innerText(),/Not safe/);
@@ -119,6 +161,8 @@ try {
     const toggle=page.locator('.village-board-toggle');
     await toggle.click();
     await page.locator('#current_focus [data-nearby-group=exits]').waitFor({state:'attached'});
+    await artwork.waitFor({state:'hidden'});
+    assert.equal(await review.isVisible(),false);
     await toggle.click();
     await group('exits');
     const walk=async (place,destination)=>{
@@ -136,6 +180,8 @@ try {
     };
     await walk('Village','Wild willow stand');
     assert.equal(await routes.count(),0);
+    assert.equal(await artwork.isVisible(),false);
+    assert.equal(await review.isVisible(),false);
     await walk('Wild willow stand','Village');
     await group('exits');
     assert.match(await routes.innerText(),/min away · arrive/);

@@ -20,6 +20,9 @@ import {upcomingStripNode} from './upcoming_strip_ui.js';
 import {sayReason} from './locked_control.js';
 import {placeInStatus,setStatusText} from './ui/status_line.js';
 import {semanticInk} from './ui/semantic_ink.js';
+import {readVillageLedgerSentence} from './native_view.js';
+import {paintVillageSky} from './ui/village_sky.js';
+import {villageWork} from './ui/village_arrival.js';
 const factHelp=label=>({'Attack':'Damage per connected attack, before your damage reduction.','Defense':'Damage reduction.','Speed':'Attack rate, in attacks per second.','Hit you':'This opponent’s chance to connect against you. Shield block is separate.','Evade you':'This opponent’s chance to evade your attack.','You hit them':'Your native chance to connect against this inspected opponent, before damage reduction or block. Inspection does not select an attack target.','Attack rating':'Native attack points, a rating rather than a percentage.','Evasion rating':'Native evasion points, a rating rather than a percentage.'})[label]||'';
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 
@@ -77,7 +80,15 @@ export function createVillageWorkspace({read,act,placeDetail}) {
     const placeTabs=node('nav');placeTabs.className='scene-local-tabs';placeTabs.setAttribute('aria-label','Location sections');let placeTab='actions',placeChosen=false,shownPlaceTab='actions';for(const [id,label]of [['actions','Actions'],['people','People'],['things','Things'],...HERE_HOMES,['options','Options']]){const b=node('button',label);b.type='button';b.dataset.placeTab=id;b.onclick=()=>{if(shownPlaceTab===id){sayReason(b,`Already showing ${label}.`);return;}placeTab=id;placeChosen=true;render();};placeTabs.append(b);}placeFooter.append(placeTabs);// PS192: with the Here box in column 3, column 2 keeps a compact place head (name, one line, More about this place) over the actions
     // and over a fight card. It reads the same account as Around you (placeAccount) and shows only under that look (styles/ui_tokens.css).
     const placeHead=node('header'),headName=node('strong'),headLead=node('p'),headMore=node('details'),headMoreBody=node('p');placeHead.className='scene-place-head';headLead.className='scene-place-lead';
-    headMore.append(node('summary','More about this place'),headMoreBody);placeHead.append(headName,headLead,headMore);
+    const sky=node('canvas');sky.className='village-sky';sky.width=192;sky.height=76;sky.setAttribute('aria-hidden','true');
+    const work=node('div'),workLine=node('span'),review=node('button');
+    work.className='village-work';review.type='button';work.append(workLine,review);
+    review.onclick=()=>{
+        const next=villageWork(read());
+        if(next&&next.section===review.dataset.reviewWork)domainRegistry.command('gear_workshop','openRepairer')?.(next.section);
+        render();
+    };
+    headMore.append(node('summary','More about this place'),headMoreBody);placeHead.append(headName,headLead,headMore,sky,work);
     scene.append(placeHead,clock,placeFooter,upcomingStripNode(),...(placeDetail?[placeDetail]:[]),people,things,groups);
     const focus=node('section');focus.id='current_focus';focus.setAttribute('aria-live','polite');
     // R20 opponent board: one row per opponent, laid out by count (layout_spec opponentBoard), and
@@ -235,7 +246,6 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         renderPlaceTags(frame.placeTypes||[]);
         const header=sceneClock(frame),{date,season}=header;
         setText(placeName,frame.place);
-        {const account=placeAccount(document.getElementById('location_description_div')?.textContent||'');setText(headName,frame.place);setText(headLead,account.lead);headLead.hidden=!account.lead;setText(headMoreBody,account.rest);headMore.hidden=!account.rest;}
         const conditionRows=[['weather',header.weather],['temperature',header.temperature]].filter(([,value])=>value);
         const temperature=parity&&(!frame.worldId||frame.worldId==='base.frontier')?readTemperature():null;
         const nativeTemperatureState=temperature?.cold?'cold_temperature':'normal_temperature';
@@ -277,6 +287,28 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         // A tab with nothing in it hides; a chosen tab that empties falls back to Actions (PS110: what a world has decides it).
         refreshOptions();const tabCount=id=>hereKinds.tabs[id]??null,hasAction=tabCount('actions')>0;if(['options',...HERE_HOMES.map(([id])=>id)].includes(placeTab)&&!tabCount(placeTab))placeTab='actions';
         const shownTab=placeTab==='actions'&&!placeChosen&&!hasAction?(['options',...HERE_HOMES.map(([id])=>id)].find(id=>tabCount(id))||'actions'):placeTab;shownPlaceTab=shownTab;
+        const arrival=focusOwnsNearby&&frame.inVillage&&home.dataset.hereAt==='column'&&nearbyContext.boardMode&&shownTab==='actions';
+        const description=document.getElementById('location_description_div')?.textContent.trim()||'';
+        const account=placeAccount(description);
+        if(arrival) {
+            const change=readVillageLedgerSentence?.()||'';
+            account.lead=change||'Fields stretch from the northern cliffs to the river.';
+            account.rest=change&&description.endsWith(change)?description.slice(0,-change.length).trim():description;
+        }
+        setText(headName,frame.place);setText(headLead,account.lead);headLead.hidden=!account.lead;
+        setText(headMoreBody,account.rest);headMore.hidden=!account.rest;
+        const {effects,displayContrast}=document.documentElement.dataset;
+        const illustrate=arrival&&effects!=='off'&&displayContrast!=='high'&&!!header.phase;
+        placeHead.classList.toggle('village-arrival',illustrate);
+        sky.hidden=!illustrate;
+        if(illustrate&&!home.dataset.centerTask&&sky.isConnected)paintVillageSky(sky,header);
+        const nextWork=arrival?villageWork(frame):null;
+        work.hidden=!nextWork;
+        if(nextWork) {
+            setText(workLine,nextWork.line);setText(review,nextWork.label);
+            setAttr(review,'data-review-work',nextWork.section);
+            setAttr(review,'aria-label',nextWork.label+' in Gear workshop · '+nextWork.line);
+        }
         if(!parity)setText(clock,view.clockText);setTitle(clock,view.clockText);placeFooter.hidden=!parity;placeTabs.hidden=!parity;people.hidden=!frame.people.length||parity&&placeTab!=='people';things.hidden=!frame.things.length||parity&&placeTab!=='things';for(const b of placeTabs.children){const count=b.dataset.placeTab==='people'?frame.people.length:b.dataset.placeTab==='things'?frame.things.length:null;const home=b.dataset.placeTab==='options'||HERE_HOMES.some(([id])=>id===b.dataset.placeTab);if(home){setText(b,b.dataset.placeTab==='options'?optionsText:HERE_HOMES.find(([id])=>id===b.dataset.placeTab)[1]);b.hidden=!tabCount(b.dataset.placeTab);}else{setText(b,b.dataset.placeTab==='actions'?'Actions':`${b.dataset.placeTab==='people'?'People':'Things'} · ${count}`);if(b.disabled!==(count===0))b.disabled=count===0;b.hidden=count===0||focusOwnsNearby&&count!==null||b.dataset.placeTab==='actions'&&!hasAction&&shownTab!=='actions';}b.setAttribute('aria-pressed',String(b.dataset.placeTab===shownTab));}
         document.getElementById('main_content').dataset.placeTab=parity?shownTab:'actions';groups.hidden=parity;
         scene.dataset.inVillage=String(frame.inVillage);
@@ -328,7 +360,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             const waysAfter=actions?.parentElement?.id==='center_mode_content'&&actions.checkVisibility()&&
                 ![...actions.querySelectorAll('[data-here-chip-open],.location_choice_dropdown_expanded')].some(item=>item.checkVisibility())
                 ? actions : null;
-            const nearby=nearbyContext.update({frame:{...frame,noticed:placeNoticed(frame)},selected,here,heading,waysAfter,description:document.getElementById('location_description_div')?.textContent.trim()||''});
+            const nearby=nearbyContext.update({frame:{...frame,noticed:placeNoticed(frame)},selected,here,heading,waysAfter,description});
             if(selected&&!frame.dialogue)selected=nearby.selectedId;
             if(nearbyContext.node.parentNode!==focus)focus.replaceChildren(nearbyContext.node);
             focus.dataset.nearbySummary=nearby.summary;

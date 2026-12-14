@@ -280,6 +280,9 @@ function withCompare(view,bindingKey,inventory,hides) {
 }
 // PS249: the item sheet's "Reroll at the bench" opens this panel on that item with Reroll chosen.
 function openReroll(key, id) { expandWorkspaceModule('gear-workshop'); panel?.focusReroll(key, id); }
+function openRepairer(section) {
+    if(expandWorkspaceModule('gear-workshop'))panel?.focusRepairer(section);
+}
 export function validateWorkshopEnvelope(envelope) {
     // Native inventories, equipment and NPC inventories all keep the same key.
     // Other domains still validate their own keys. Only inspect our marker.
@@ -303,6 +306,6 @@ export function validateWorkshopEnvelope(envelope) {
 }
 registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
-    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll}, projection: projectWorkshop,
+    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer}, projection: projectWorkshop,
     refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere});}],
 });

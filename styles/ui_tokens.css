@@ -1470,6 +1470,67 @@ body:has(#main_content[data-parity="r3"]) #workspace_navigation > button[hidden]
 .scene-place-head > strong {display:block;font-weight:600;}
 .scene-place-head > p {margin:0!important;color:var(--p23-muted);line-height:1.35;}
 .scene-place-head > details > summary {cursor:pointer;color:var(--p23-muted);}
+/* Still view from the Village. These are paint colours only. All text and
+   controls remain on the player's own background, outside the picture. */
+.village-sky {
+    --sky-light: #4079a1 #9ecad1 #f7dda6 #fff1ba;
+    --sky-hills: #a9bbc0 #6b8898 #47677d #355368 #244753;
+    --sky-field: #8ca167 #657d4d #446452 #284a46 #172f35;
+    --sky-house: #e4c090 #a27a5b #cc7147 #813f3b #463136 #ffcf76;
+}
+.village-sky[data-phase="Dawn"] {
+    --sky-light: #4a6891 #e19b92 #ffd68d #fff1bf;
+    --sky-hills: #d6ada6 #937e95 #6a6886 #4b5677 #37435f;
+}
+.village-sky[data-phase="Dusk"] {
+    --sky-light: #484673 #df795f #ffb864 #ffe393;
+    --sky-hills: #df9383 #986176 #734c65 #4e435e #363755;
+    --sky-field: #ad8456 #7e6549 #574e45 #373c40 #232639;
+    --sky-house: #e19863 #7a4c4c #bb5134 #733037 #382539 #ffda75;
+}
+.village-sky[data-phase="Night"] {
+    --sky-light: #121c39 #2d4269 #6484a1 #ffefbd;
+    --sky-hills: #6d84a0 #445b81 #334765 #263554 #1f2944;
+    --sky-field: #485873 #354763 #243c51 #1c2a43 #101c31;
+    --sky-house: #77758c #484761 #5c4057 #412944 #201d37 #ffbf60;
+}
+.village-sky[data-weather="Rain"]:not([data-phase="Night"]),
+.village-sky[data-weather="Snow"]:not([data-phase="Night"]) {
+    --sky-light: #435365 #778b95 #b9cdd0 #d9e6df;
+    --sky-hills: #a3b9bd #637e89 #4a6575 #3d586b #344a58;
+}
+.village-sky[data-weather="Snow"] {--sky-field: #dce8ec #9db6be #678596 #3f5d69 #203e4c;}
+.scene-place-head > .village-sky {display:none;}
+.scene-place-head > .village-work {display:none;}
+#main_content:not([data-center-task]) .scene-place-head > .village-work:not([hidden]) {
+    display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;
+    gap:var(--ui-space-3);padding:var(--ui-space-2) var(--ui-space-3);
+    border-top:1px solid var(--ui-hairline);text-align:left;
+    > span {overflow-wrap:anywhere;}
+    > button {flex:none;min-height:var(--ui-control-md);color:var(--p23-quantity);}
+}
+@media (min-width:1001px) and (forced-colors:none) {
+    #main_content.workspace-active[data-parity="r3"][data-here-look="column"]:not([data-center-task]) .scene-place-head.village-arrival:not(:has(details[open])) {
+        display:grid;
+        grid-template-columns:minmax(14em,42%) minmax(0,1fr);
+        grid-template-rows:1fr auto 1fr;
+        padding:0;
+        > :is(strong,p,details) {grid-column:1;padding-inline:var(--ui-space-3);text-align:left;}
+        > strong {align-self:end;font-size:var(--ui-type-heading);padding-top:var(--ui-space-2);}
+        > p {color:var(--p23-text);text-wrap:balance;}
+        > details {align-self:start;padding-bottom:var(--ui-space-2);}
+        > .village-sky {
+            display:block;grid-area:1/2/4/3;width:100%;height:5.6em;min-height:100%;
+            object-fit:cover;object-position:65% 54%;image-rendering:pixelated;
+            mask-image:linear-gradient(to right,transparent,black 20%);
+        }
+        @media (min-height:900px) {
+            > .village-sky {height:9em;}
+            > p {padding-block:var(--ui-space-2);}
+            > :is(strong,p,details) {padding-inline:var(--ui-space-5);}
+        }
+    }
+}
 /* PS67-PS70 (proposal): with the Here box in column 3, people and ways out live there only. Column 2 drops the "Talk to someone" and
    "Move somewhere else" groups and the crossing door (the Here box lists the same people, exits and crossing, each with its verb). A resident's
    "Nearby: ..." door stays: in a flat with nothing else to do it is all column 2 holds, and an empty box is worse than a repeat,
@@ -1838,6 +1899,11 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
 .ui-control-field:has(> [hidden]) {display:none;}
 .ui-control-field > span {color:var(--theme-muted,var(--workspace-muted));}
 #main_content.workspace-active .ui-control-field > :is(select,input:not([type="checkbox"],[type="radio"])) {width:100%;min-width:0;min-height:var(--ui-control-md);box-sizing:border-box;}
+/* Two otherwise identical lots can differ only in the last digits of the
+   batch. Let a long selection take a second line without clipping it. */
+#main_content.workspace-active #gear_workshop [data-workshop-section] .ui-control-field > select {
+    field-sizing:content;height:auto;white-space:normal;text-wrap:balance;
+}
 #main_content.workspace-active :is(.ui-quoted-actions,.ui-action-row,.bond-actions) > button {margin:var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) 0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;min-height:var(--ui-control-md);padding:var(--ui-space-2) var(--ui-space-3);line-height:var(--ui-line-body);}
 #main_content.workspace-active .ui-checkbox-field {display:flex;align-items:start;gap:var(--ui-space-2);margin-block:var(--ui-space-3);line-height:var(--ui-line-body);cursor:pointer;}
 #main_content.workspace-active .ui-checkbox-field > input[type="checkbox"] {flex:none;width:1em;height:1em;min-height:0;margin:var(--ui-space-1) 0 0;padding:0;}

@@ -287,5 +287,5 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         return model;
     };
     node.tabIndex=-1;
-    return {node,update,returnToList,resetBoard,destroy:()=>{resetBoard();node.remove();}};
+    return {node,update,returnToList,resetBoard,get boardMode(){return boardMode;},destroy:()=>{resetBoard();node.remove();}};
 }

@@ -103,6 +103,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         run.setAttribute('aria-describedby','gear-workshop-quote');details.id='gear-workshop-quote';
         details.replaceChildren(el('p', q.eligible ? q.summary : q.reason), el('p', 'Reviewing this item changes nothing. Applying the process rechecks this exact item, material and quote.'));
         const local=panelSection('Local repairer',{description:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
+        local.node.dataset.workshopSection='repairer';
         treatments.node.dataset.workshopSection='hides';
         const activate=(rows,fn)=>id=>{try{notice.textContent=fn(rows.find(r=>r.id===id).quote).summary;}catch(e){notice.textContent=e.message;}signature='';render();};
         const restoreLotFocus=document.activeElement===lot;
@@ -238,5 +239,21 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         eligible: () => read().discovered, unavailableReason: () => 'Visit a native forging station to work on gear.'});
     // PS249: the item sheet opens the bench on its item with Reroll chosen.
     const focusReroll=(key,id)=>{signature='';render();items.value=key;action.value='reroll';signature='';render();if(id){affix.value=id;signature='';render();}};
-    render(); return {render,focusReroll};
+    // Leave the selected lot and any draft alone. Open only the disclosures
+    // needed to see the result or method, with its raw-hide selector in view.
+    const focusRepairer=section=>{
+        render();
+        const part=id=>[...hides.querySelectorAll('[data-workshop-section]')].find(n=>n.dataset.workshopSection===id);
+        const binding=part('binding');
+        const target=part(section)||binding||part('repairer');
+        if(!target||!panel.getClientRects().length)return;
+        if(binding?.contains(target))binding.open=true;
+        if(target.tagName==='DETAILS')target.open=true;
+        const heading=target.firstElementChild;
+        if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        (binding?.contains(target)?binding:target).scrollIntoView({block:'start',behavior:'instant'});
+        heading.scrollIntoView({block:'nearest',behavior:'instant'});
+    };
+    render(); return {render,focusReroll,focusRepairer};
 }
