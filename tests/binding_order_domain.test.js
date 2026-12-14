@@ -21,11 +21,11 @@ export {equipmentDurability as durability} from './src/absorb_e2/durability.js';
 export {setToolsState} from './src/tools_domain.js';
 `,{stubs:STANCE_LOCATION_STUBS,logLevel:'error'});
 
-async function bench({hides,reserve,target=10,budget=100}) {
+async function bench({hides,reserve,target=10,budget=100,lot=wolf}) {
     const n=await load();n.durability.load({enabled:true});n.setToolsState(null);
     const items={};
     const give=(key,count)=>{items[key]={item:n.getItemFromKey(key),count};};
-    give(wolf,hides);give(log,40);
+    give(lot,hides);give(log,40);
     const actor={id:'player',getItems:()=>items,getEquipment:()=>({}),
         addToInventory(rows){for(const r of rows){if(items[r.item_key])items[r.item_key].count+=r.count;else give(r.item_key,r.count);}},
         removeFromInventory(rows){for(const r of rows){items[r.item_key].count-=r.item_count;if(!items[r.item_key].count)delete items[r.item_key];}}};
@@ -34,7 +34,7 @@ async function bench({hides,reserve,target=10,budget=100}) {
     root.simulation.people.player={life:'alive',inventory:'native',location:'Village',bornAt:0};
     const facts=root.actors.player.facts;
     Object.assign(facts,{'mender.methodsKnown':true,'mender.practice.fold':1,'mender.lastHide.fold':wolf});
-    const saved=writeBinding(facts,{method:'fold',name:'Winter wraps',allowChange:false,expectedKey:wolf});
+    const saved=writeBinding(facts,{method:'fold',name:'Winter wraps',allowChange:lot!==wolf,expectedKey:wolf});
     facts[saved.key]=saved.value;
     const messages=[];
     n.configureGearWorkshop({actor:()=>actor,templates:n.item_templates,itemFactory:n.getItemFromKey,world:()=> 'base.frontier',location:()=> 'Village',
@@ -48,7 +48,7 @@ async function bench({hides,reserve,target=10,budget=100}) {
             for(const k of Object.keys(items))if(!plan.gameplay.player.inventory[k])delete items[k];
             for(const [k,count] of Object.entries(plan.gameplay.player.inventory)){if(items[k])items[k].count=count;else give(k,count);}
         }});
-    const offer={eligible:true,repeat:'fold',spend:[{key:wolf,count:1}]};
+    const offer={eligible:true,repeat:'fold',spend:[{key:lot,count:1}]};
     root.actors.player.facts[orderFact]=JSON.stringify(startOrder({target,budget,reserve},offer,'Winter wraps'));
     const tick=minutes=>n.domainRegistry.list().find(d=>d.id==='gear_workshop').tick(minutes);
     const order=()=>readOrder(root.actors.player.facts);
@@ -80,4 +80,22 @@ test('a zero reserve may use the whole lot in one tick',async()=>{
     assert.equal(b.items[wolf],undefined);
     assert.equal(b.kits(),4);
     assert.equal(b.order().done,4);
+});
+
+test('a torn substitute spends one attempt without claiming a finished kit',async()=>{
+    const lot=JSON.stringify({id:'Rat pelt',quality:80,completeness:'scraps'});
+    const b=await bench({lot,hides:1,reserve:0,target:1,budget:5});
+    b.tick(2);
+    assert.equal(b.order().partial,2);
+    b.tick(3);
+    assert.equal(b.items[lot],undefined);
+    assert.equal(b.items[log].count,40);
+    assert.equal(b.kits(),0);
+    assert.equal(b.order().done,0);
+    assert.equal(b.order().spent,5);
+    assert.equal(b.order().partial,0);
+    assert.equal(b.order().status,'finished');
+    assert.match(b.messages.at(-1),/0 of 1 kit\. The hide tore/);
+    b.tick(20);
+    assert.equal(b.order().spent,5);
 });

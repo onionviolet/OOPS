@@ -226,6 +226,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     };
     const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
         const previousSpeaker=lastArgs.frame?.dialogue;
+        const fromBoard=node.dataset.villageBoard==='true';
         lastArgs={frame,selected,description,here,heading,waysAfter};node.dataset.here=String(!!here);
         layoutSwitch.hidden=!(here&&frame?.inVillage);
         if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
@@ -238,6 +239,10 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         const speaking=board&&!!frame?.dialogue;
         const shared=board?sharedBoardBlock(model.subjects):null;
         if(!previousSpeaker&&speaking&&node.contains(doc.activeElement))talkOrigin=doc.activeElement;
+        // A side trip removes the focused Go. On a dead end, keep the way
+        // back in reach even if the destination also has local services.
+        const wayBack=fromBoard&&lastPlace!==model.place&&doc.activeElement?.dataset?.nearbyVerb?.startsWith('go:')
+            &&model.exits.length===1&&model.exits[0].id==='go:'+lastPlace;
         if(!board||lastPlace!==model.place)talkOrigin=null;
         if(lastPlace!==model.place){place.open=false;returnId=null;missingNotice=false;lastPlace=model.place;activeGroup='people';list.scrollTop=0;detail.scrollTop=0;}
         if(model.missing)missingNotice=true;
@@ -256,6 +261,11 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         const paths=board&&waysAfter&&model.exits.length&&(model.people.length||model.services.length)
             &&roomForWays(waysAfter,model.exits.length)?waysAfter:null;
         const available=[...tabs.keys()].filter(kind=>model[kind].length&&!(paths&&kind==='exits'));
+        // A focused route must stay in the visible group when Actions runs
+        // out of room. If the tab itself goes away, land on a name, never Go.
+        const exits=groups.get('exits');
+        const leavingTab=paths&&doc.activeElement===tabs.get('exits').tab;
+        if(board&&!paths&&exits?.parentNode!==list&&exits?.contains(doc.activeElement))activeGroup='exits';
         if(board&&previousSpeaker&&!speaking)activeGroup='people';
         activeGroup=(!speaking&&available.find(kind=>model[kind].includes(model.subject))) ||
             (available.includes(activeGroup)?activeGroup:available[0]||'people');
@@ -287,6 +297,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             }
         }
         moveExits(paths);
+        if(leavingTab||wayBack)buttons.get(model.exits[0].id)?.focus({preventScroll:true});
         let removedFocus=false;for(const [id,button] of buttons)if(!model.subjects.some(s=>s.id===id)){removedFocus ||= doc.activeElement===button;rowOf.get(id)?.remove();rowOf.delete(id);for(const key of [...verbButtons.keys()])if(key.startsWith(`${id}\0`))verbButtons.delete(key);button.remove();buttons.delete(id);}
         const subject=model.subject;detail.hidden=!subject||speaking;
         // PX90: the populated Village list already shows what can be inspected.

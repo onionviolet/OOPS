@@ -9,27 +9,54 @@ import {kitElement,kitVerb} from './ui/kit.js';
 export function createHarvestPanel({container,read,act,developer=false,readInspector}){
     const panel=document.createElement('details');panel.id='harvest_panel';
     panel.dataset.surfaceType='place-service';const title=document.createElement('summary');title.textContent='Carcass processing';panel.append(title);
-    const body=document.createElement('div'),work=createWorkStatusView(),routineMeter=createMeterBar();panel.append(body);let signature='';decorateActionComponents(panel);
+    const body=document.createElement('div'),work=createWorkStatusView(),routineMeter=createMeterBar();let signature='';decorateActionComponents(panel);
     // DRC12: name the first cause a disabled harvest control is waiting on.
     const why=(b,reason)=>{if(b.disabled&&reason){b.dataset.disabledReason=reason;b.title||=reason;}return b;};
     const UNWRITABLE='Finish current work in the writable game tab.',BUSY='Finish or cancel the current carcass first.',OCCUPIED='Finish your current activity, conversation, fight, sleep, reading, trade or other occupation first.';
     const inspector=createChainInspector({container,developer,read:readInspector});
     const run=command=>{try{act(command);notice='';}catch(e){notice=e.message;}render(true);};let notice='';const selectedBySpecies=new Map();
+    // Updating the age and yield of each carcass must not interrupt a
+    // checkbox press or replace an unfinished routine target with the default.
+    const controls=document.createElement('div'),text=document.createElement('p');
+    // UIC194: a hint, not a manual (PRS9). The rules live beside each button.
+    text.style.margin='6px 0';
+    const auto=document.createElement('label'),check=document.createElement('input');
+    check.type='checkbox';check.dataset.harvest='auto';
+    check.onchange=()=>run({type:'auto',value:check.checked});
+    auto.append(check,' Butcher whole carcasses as they come in while you fight');
+    const cycles=document.createElement('p');cycles.dataset.harvestCycles='';
+    const routine=document.createElement('section'),progress=document.createElement('div');
+    routine.dataset.harvestRoutine='';routine.append(progress);
+    const label=document.createElement('label'),target=document.createElement('input');
+    target.type='number';target.min='1';target.max='10000';target.value='5';target.dataset.harvestTarget='';
+    label.append('Stop after carcasses: ',target);
+    const start=document.createElement('button');
+    start.textContent='Start finite whole-carcass routine';start.dataset.harvest='routine';
+    start.onclick=()=>run({type:'routine',target:Number(target.value)});
+    controls.append(text,auto,cycles,routine,body);
+    panel.append(controls);
     function render(force=false){inspector.render();const frame=read(),s=frame.state;panel.hidden=!s; if(!panel.isConnected)container.append(panel);if(!s)return;
         const next=JSON.stringify([s,frame.context,frame.ready,frame.writable,frame.automaticReady,frame.traderCanSeePelt]);if(next===signature&&!force)return;signature=next;const active=panel.contains(document.activeElement)?document.activeElement:null;const focus=active?{specimen:active.dataset.harvestSpecimen,choice:active.dataset.harvestChoice,action:active.dataset.harvest}:null;body.replaceChildren();
-        const text=document.createElement('p');text.style.margin='6px 0';// UIC194: a hint, not a manual (PRS9). The rules live in the forecast beside each button.
-        text.textContent=`Butcher a carcass whole for every part, or take one part faster and lose the rest. Fresh carcasses give better parts; they spoil over about four hours.${s.left?` ${s.left} were left where they fell: you can keep ${HARVEST_CAP} of a kind.`:''}`;body.append(text);
-        const auto=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=s.auto;check.disabled=!frame.writable;check.dataset.harvest='auto';check.onchange=()=>run({type:'auto',value:check.checked});auto.append(check,' Butcher whole carcasses as they come in while you fight');body.append(auto);
-        const cycles=document.createElement('p');cycles.dataset.harvestCycles='';cycles.textContent=`Butchered so far: ${s.processed}.${s.auto?' Unticking it stops after the carcass in hand.':''}`;body.append(cycles);
-        const r=s.routine,routine=document.createElement('section');routine.dataset.harvestRoutine='';
+        text.textContent=`Butcher a carcass whole for every part, or take one part faster and lose the rest. Fresh carcasses give better parts; they spoil over about four hours.${s.left?` ${s.left} were left where they fell: you can keep ${HARVEST_CAP} of a kind.`:''}`;
+        check.checked=s.auto;
+        check.disabled=!frame.writable;
+        cycles.textContent=`Butchered so far: ${s.processed}.${s.auto?' Unticking it stops after the carcass in hand.':''}`;
+        const r=s.routine;
+        progress.replaceChildren();
         if(r){
             const status=r.status==='active'?!frame.writable?'paused: player unavailable':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?'waiting for another supported carcass':'active':r.status;
-            routineMeter.update({id:'harvest-routine',label:`Finite routine · ${status}`,kind:'track',value:r.completed,max:r.target,discrete:r.target<=24,note:'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});routine.append(routineMeter.node);
-            const tally=document.createElement('p');tally.textContent='Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');routine.append(tally);
-            for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Cancel routine and return current carcass']]:r.status==='paused'?[['resume-routine','Recheck and resume routine'],['cancel-routine','Cancel routine and return current carcass']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});routine.append(b);}
+            routineMeter.update({id:'harvest-routine',label:`Finite routine · ${status}`,kind:'track',value:r.completed,max:r.target,discrete:r.target<=24,note:'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});progress.append(routineMeter.node);
+            const tally=document.createElement('p');tally.textContent='Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
+            for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Cancel routine and return current carcass']]:r.status==='paused'?[['resume-routine','Recheck and resume routine'],['cancel-routine','Cancel routine and return current carcass']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});progress.append(b);}
         }
-        if(!s.job&&(!r||['complete','cancelled'].includes(r.status))){const label=document.createElement('label');label.textContent='Stop after carcasses: ';const target=document.createElement('input');target.type='number';target.min='1';target.max='10000';target.value='5';target.dataset.harvestTarget='';label.append(target);const start=document.createElement('button');start.textContent='Start finite whole-carcass routine';start.dataset.harvest='routine';start.disabled=!frame.writable;why(start,UNWRITABLE);start.onclick=()=>run({type:'routine',target:Number(target.value)});routine.append(label,start);}
-        body.append(routine);
+        if(!s.job&&(!r||['complete','cancelled'].includes(r.status))){
+            if(!start.parentNode)routine.append(label,start);
+            start.disabled=!frame.writable;
+            if(start.disabled)why(start,UNWRITABLE);
+            else {delete start.dataset.disabledReason;start.removeAttribute('title');}
+        } else {
+            label.remove();start.remove();
+        }
         if(s.job){const job=document.createElement('p');job.id='harvest_job';job.textContent=`${s.job.specimen.species}: ${s.job.choice}, ${formatDuration(Math.ceil(s.job.remaining))} to go${s.job.automatic?' (automatic)':''}.`;const stop=document.createElement('button');stop.dataset.harvest='cancel';stop.textContent='Cancel and return carcass';stop.disabled=!frame.writable;stop.title='Returns this carcass to its lot. Its age keeps following played time.';why(stop,UNWRITABLE);stop.onclick=()=>run({type:'cancel'});job.append(stop);body.append(job);
             if(s.job.total!=null){work.update({subject:s.job.specimen.key,label:`${s.job.specimen.species}: ${s.job.choice}`,total:s.job.total,remaining:s.job.remaining,unit:'min',pausedReason:!frame.writable?'processing unavailable':s.job.automatic&&!frame.automaticReady?'finish the current activity or return to idle fighting':'',cycle:{completed:s.processed,label:'carcasses'},stages:harvestWorkStages(s.job),stage:{index:1,count:1,label:'Processing selected carcass'}});body.append(work.node);}
         }
@@ -58,7 +85,7 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
             body.append(show);
         }
         if(notice){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=notice;body.append(status);}
-        if(focus){const target=(items,key,value)=>Array.from(body.querySelectorAll(items)).find(el=>el.dataset[key]===value);const restored=(focus.specimen&&target('select[data-harvest-specimen]','harvestSpecimen',focus.specimen))||(focus.choice&&target('button[data-harvest-choice]','harvestChoice',focus.choice))||(focus.action&&target('[data-harvest]','harvest',focus.action));(restored||panel.querySelector('summary'))?.focus();}
+        if(focus&&!active.isConnected){const target=(items,key,value)=>Array.from(controls.querySelectorAll(items)).find(el=>el.dataset[key]===value);const restored=(focus.specimen&&target('select[data-harvest-specimen]','harvestSpecimen',focus.specimen))||(focus.choice&&target('button[data-harvest-choice]','harvestChoice',focus.choice))||(focus.action&&target('[data-harvest]','harvest',focus.action));(restored||panel.querySelector('summary'))?.focus();}
     }
     container.append(panel);definePanel({id:'carcass-processing',title:'Carcass processing',role:'actions',node:panel,home:document.getElementById('main_content'),discovered:()=>!!read().state,eligible:()=>!!read().state,unavailableReason:()=> 'Find a supported carcass to process.'});setInterval(()=>render(),500);render();return {render};
 }

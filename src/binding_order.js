@@ -1,6 +1,7 @@
 import {folds} from './hide_binding.js';
 
 export const orderFact='mender.bindingOrder';
+export const orderProgress=({name,done,target})=>`${name} · ${done} of ${target} ${target===1?'kit':'kits'}`;
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 export function readOrder(facts) {
     if(!facts[orderFact]) return null;
@@ -44,9 +45,12 @@ export function workOrder(initial,minutes,{quote,stock,finish,refill}) {
         order.partial+=used;
         minutes-=used;
         if(used<needed) return order;
+        // A permitted substitute can still be untested. Commit the attempt
+        // and its lesson, but count only a fold that produced a kit.
         finish(offer,minutes);
-        order.done++;
         order.partial=0;
+        if(offer.outcome==='fail')return {...order,status:'finished',reason:'The hide tore. No log used.'};
+        order.done++;
     }
     return {...order,status:'finished',reason:'Order filled.'};
 }

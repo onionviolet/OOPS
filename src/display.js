@@ -1994,10 +1994,12 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 // when its quantity did not change. Keys/counts stay untouched.
                 const fieldcraft_view=nativeItemView(character.getItems()[inventory_key].item);
                 if(fieldcraft_view.charge!==null){const label=item_divs[inventory_key].querySelector(".item_name");if(label&&label.textContent!==fieldcraft_view.name)label.textContent=fieldcraft_view.name;}
-                //overwrite tooltip (for displayed prices)
+                // Keep the focused tooltip's ID and position. Only the contents (e.g. price) can change here.
                 const tooltip_div = item_divs[inventory_key].querySelector(".item_tooltip");
                 const next_tooltip = create_item_tooltip(character.getItems()[inventory_key].item, {}, is_trade);
-                if(!tooltip_div.isEqualNode(next_tooltip)) tooltip_div.replaceWith(next_tooltip);
+                if(!tooltip_div.isEqualNode(next_tooltip) && tooltip_div.innerHTML !== next_tooltip.innerHTML) {
+                    tooltip_div.replaceChildren(...next_tooltip.childNodes);
+                }
 
                 //grab and update price div, do it for all as trading can affect prices of multiple items
                 if(!character.getItems()[inventory_key].item.tags.unsellable) {

@@ -52,13 +52,30 @@ export function nextStep(state) {
     return FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
 }
 
+function nearbyButton(doc,{person,destination}) {
+    const verb=person?'talk:'+person:'go:'+destination;
+    return doc.querySelector(`[data-nearby-verb="${verb}"]`);
+}
+
+// A side trip can leave the current goal one walk away. Use only routes
+// already offered here, and keep the original goal in the hint.
+function stepHere(doc,step) {
+    if(!step?.person&&!step?.destination)return step;
+    const home=nearbyButton(doc,{destination:'Village'});
+    if(!home||home.disabled||nearbyButton(doc,step))return step;
+    const place=home.closest('.nearby-context-view')?.dataset.place;
+    if(!place||place===step.destination)return step;
+    return {id:step.id,where:'focus',destination:'Village',line:'Return to the Village.',
+        how:'Under Ways out, choose Go beside Village. '+step.line};
+}
+
 // Reveal the native button without opening a conversation or starting a trip.
 // Opening an inspector just for guidance would hide the other groups when the
 // player returns to a task that is still using the center.
-function pointToNearby(doc,{person,destination,focus}) {
+function pointToNearby(doc,step) {
+    const {person,destination,focus}=step;
     if(!person&&!destination)return false;
-    const verb=person?'talk:'+person:'go:'+destination;
-    const target=doc.querySelector(`[data-nearby-verb="${verb}"]`);
+    const target=nearbyButton(doc,step);
     if(!target||target.disabled)return false;
     const here=target.closest('.nearby-context-view');
     if(person&&here?.dataset.villageBoard!=='true')return false;
@@ -90,6 +107,7 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
     card.append(label, line, how, button);
     let shown = null; card.hidden = true;
     button.onclick = () => {
+        render();
         if (!shown?.where) return;
         const doc = host.ownerDocument;
         if(pointToNearby(doc,shown)){
@@ -106,10 +124,10 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
         // Sit directly under the top strip; the workspace may mount its strip after this card.
         const bar = host.querySelector(':scope > .workspace-context-bar');
         if (bar && card.previousElementSibling !== bar) bar.after(card);
-        const step = enabled() ? nextStep(read()) : null;
+        const step = enabled() ? stepHere(host.ownerDocument,nextStep(read())) : null;
         // CG7: styles hide the optional world door until the elder is met; the attribute is the whole contract.
         if (step?.id === 'ask-elder') host.dataset.firstHourStep = step.id; else delete host.dataset.firstHourStep;
-        if ((step?.id ?? null) === (shown?.id ?? null)) return;
+        if (step?.id === shown?.id && step?.destination === shown?.destination) return;
         shown = step; card.hidden = !step;
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }

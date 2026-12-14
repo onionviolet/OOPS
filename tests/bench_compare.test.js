@@ -37,6 +37,22 @@ test('an untested kind hides its numbers and names the risk; a short batch names
     assert.equal(smoke.act, false); assert.match(smoke.reason, /1 of 3/);
 });
 
+test('a saved fold quotes the selected hide without revealing an untested result',async()=>{
+    const {bindingActionLabel}=await import('../src/gear_workshop_panel.js');
+    const {repeatBinding}=await import('../src/binding_methods.js');
+    const original=rat(80,'damaged'),learned={method:'fold',saved:{key:original,allowChange:true}};
+    const state={actors:{player:{facts:{'mender.methodsKnown':true,'mender.tested.Rat_pelt.raw.damaged':true}}}};
+    const quote=(action,lotKey)=>quoteMender({action,lotKey,inventory:{[lotKey]:1,[log]:1},state,
+        world:'base.frontier',location:'Village',materialClock:5});
+    for(const [lot,kind] of [[rat(80,'scraps'),'scraps'],[rat(75),'whole']]){
+        const offer=repeatBinding(learned,lot,{},quote);
+        assert.ok(offer.substitute&&offer.material.includes(kind));
+        assert.equal(bindingActionLabel('Repeat',offer),'Repeat · 5 min · untested');
+    }
+    const known=repeatBinding(learned,original,{},quote);
+    assert.equal(bindingActionLabel('Repeat',known),'Repeat · 5 min · weak kit quality 40');
+});
+
 test('treated or unknown keys get no comparison', () => {
     assert.equal(compareHide({key: log}), null);
 });

@@ -197,7 +197,14 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
     const full=action('Full item ›',()=>{if(hovered?.isConnected){const row=hovered;row.focus({preventScroll:true});choose(row);expandWorkspaceModule('shell-detail');}});
     previewFooter.append(full,node('span','Inspection is free · Esc closes'));preview.append(previewBody,previewFooter);player.append(preview);
     let hovered=null,previewSignature='',hideTimer=null,returningPreviewFocus=false;
-    function hidePreview(){clearTimeout(hideTimer);if(preview.matches(':popover-open'))preview.hidePopover();preview.hidden=true;hovered?.removeAttribute('aria-describedby');hovered=null;previewSignature='';}
+    function releasePreviewDescription(){
+        if(hovered?.getAttribute('aria-describedby')!==preview.id)return;
+        // A keyboard-focused row has its own description behind the preview.
+        const detailId=hovered.querySelector('.item_tooltip')?.id;
+        if(detailId)hovered.setAttribute('aria-describedby',detailId);
+        else hovered.removeAttribute('aria-describedby');
+    }
+    function hidePreview(){clearTimeout(hideTimer);if(preview.matches(':popover-open'))preview.hidePopover();preview.hidden=true;releasePreviewDescription();hovered=null;previewSignature='';}
     function deferHide(){clearTimeout(hideTimer);hideTimer=setTimeout(hidePreview,180);}
     function showPreview(row){
         // Keep a command being edited intact; another carried row can still be previewed.
@@ -205,7 +212,7 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
         if(itemDetail?.contains(document.activeElement)){hidePreview();return;}
         if(!active()||document.getElementById('main_content').dataset.parity!=='r3')return;
         const tooltip=row.querySelector('.item_tooltip');if(!tooltip)return;hideContext();
-        clearTimeout(hideTimer);if(hovered!==row||previewSignature!==tooltip.innerHTML){hovered?.removeAttribute('aria-describedby');hovered=row;previewSignature=tooltip.innerHTML;previewBody.replaceChildren(descriptionCopy(tooltip));}
+        clearTimeout(hideTimer);if(hovered!==row||previewSignature!==tooltip.innerHTML){releasePreviewDescription();hovered=row;previewSignature=tooltip.innerHTML;previewBody.replaceChildren(descriptionCopy(tooltip));}
         row.setAttribute('aria-describedby',preview.id);
         const source=document.getElementById('inventory_div'),css=getComputedStyle(source);
         for(const [key,value]of Object.entries({'--shell-preview-size':css.fontSize,'--shell-preview-fill':css.getPropertyValue('--custom-background'),'--shell-preview-text':css.getPropertyValue('--custom-text'),'--shell-preview-accent':css.getPropertyValue('--custom-accent')}))preview.style.setProperty(key,value);
@@ -414,13 +421,20 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
         if(!selected)return;
         const row=rowForSelection();
         const comparison=selected.key?compareWorn?.(selected.key):null;
-        const next=JSON.stringify([selected,row?.innerHTML,frame.reason,root.dataset.parity,root.dataset.parityExpanded,comparison]);if(next===signature)return;signature=next;
         const slot=selected.slot&&frame.equipment.find(s=>s.id===selected.slot);
         const occupied=!selected.slot||!!slot?.name&&!row?.classList.contains('equipment_slot_empty');
         const tooltip=occupied?row?.querySelector('.item_tooltip'):null;
-        detail.dataset.itemKind=row?.dataset.item_slot||row?.querySelector('.item_category')?.textContent.replace(/[\[\]]/g,'').trim()||(selected.slot?'Equipped item':'Item');
+        const kind=row?.dataset.item_slot||row?.querySelector('.item_category')?.textContent.replace(/[\[\]]/g,'').trim()||(selected.slot?'Equipped item':'Item');
+        const name=selected.slot&&!occupied?`${slot?.label||selected.slot} slot · empty`:row?.querySelector('.item_name')?.textContent|| (selected.slot?slot?.name:'Item no longer held')||'Empty slot';
+        // Scrolling the pack repositions the source tooltip. Only changes to
+        // the displayed item or available actions should replace its buttons.
+        const commands=row&&[...row.querySelectorAll('.item_fav_div,.equip_item_button,.item_use_button,.item_auto_use_button,.known-item-binding')].map(n=>[n.className,n.textContent]);
+        const next=JSON.stringify([selected,kind,name,occupied,row?.dataset.item_count,tooltip?.innerHTML,commands,frame.reason,root.dataset.parity,root.dataset.parityExpanded,comparison]);
+        if(next===signature)return;
+        signature=next;
+        detail.dataset.itemKind=kind;
         title.className='shell-item-title';
-        title.textContent=selected.slot&&!occupied?`${slot?.label||selected.slot} slot · empty`:row?.querySelector('.item_name')?.textContent|| (selected.slot?slot?.name:'Item no longer held')||'Empty slot';
+        title.textContent=name;
         meta.textContent=selected.slot?`${occupied?'Equipped':'Empty'} · ${selected.slot}`:row?`Carried · ${row.dataset.item_count}`:'This held stack is gone. Choose another item to inspect.';
         meta.title=selected.slot?'Follows the current item in this equipment slot.':'Follows this exact carried stack.';
         body.replaceChildren();

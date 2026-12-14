@@ -23,13 +23,13 @@ try {
     const routes=page.locator('#center_mode_content [data-nearby-group=exits]');
     const artwork=page.locator('.scene-place-head .village-sky'),review=page.locator('.village-work button');
     // Check before interacting. A Playwright click scrolls a hidden return into view.
-    const reachable=async (element,label)=>{
+    const reachable=async (element,label,selector='button')=>{
         await element.waitFor({state:'visible'});
-        const hidden=await element.evaluate(node=>[...node.querySelectorAll('button')].filter(b=>{
+        const hidden=await element.evaluate((node,selector)=>[...node.querySelectorAll(selector)].filter(b=>{
             if(!b.getClientRects().length)return false;
             const r=b.getBoundingClientRect();
             return [r.top+2,r.bottom-2].some(y=>!b.contains(document.elementFromPoint(r.left+r.width/2,y)));
-        }).map(b=>b.textContent));
+        }).map(b=>b.textContent),selector);
         assert.deepEqual(hidden,[],label);
     };
     const group=async kind=>{
@@ -98,20 +98,45 @@ try {
             const r=n.getBoundingClientRect();
             return n===document.activeElement&&n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
         }),'Workshop opens on the visible review heading');
+        assert.ok(before===await current(),'Review must not spend time or change the pack');
         if(section!=='repairer') {
             assert.ok(await panel.locator('[data-workshop-section=binding]').evaluate(n=>n.open));
             if(section.startsWith('method-'))assert.ok(await heading.evaluate(n=>n.parentElement.open));
             const lot=panel.getByLabel('Raw hide for binding');
             if(width===1366&&await lot.isVisible()&&await lot.locator('option').count()>2) {
+                // A live quote refresh replaces the disclosure, even with the same stock.
+                await page.evaluate(()=>advanceTicks(1,{render:true}));
+                assert.ok(await heading.evaluate(n=>n===document.activeElement),'Keep review focus across a tick');
                 const initial=await lot.inputValue();
                 const second=await lot.locator('option').nth(2).getAttribute('value');
+                await lot.focus();
                 await lot.selectOption({index:2});
+                assert.ok(await lot.evaluate(n=>n===document.activeElement),'Keep keyboard focus on the chosen hide');
                 assert.equal(await lot.inputValue(),second,'The exact second harvest remains selected');
                 assert.ok(await lot.evaluate(n=>n.scrollHeight<=n.clientHeight),'The batch number must fit');
+                const firstFold=panel.locator('[data-quoted-action="bind:fold"]');
+                if(section==='binding'&&await firstFold.isVisible()&&!await panel.locator('[data-workshop-section^="method-"]').count()) {
+                    // Choosing a lot adds several rows below the existing picker.
+                    // The loss or blocker must be readable before pressing Fold.
+                    assert.ok(await lot.evaluate(n=>{
+                        const seen=el=>{
+                            const r=el.getBoundingClientRect();
+                            return [r.top+2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+                        };
+                        return seen(n)&&seen(document.getElementById('binding-fold'));
+                    }),'See both the picker and the cost of the first fold above Back');
+                }
+                const repeat=panel.locator('[data-workshop-section="'+section+'"] [data-quoted-action^="repeat-"]');
+                if(section.startsWith('method-')&&await repeat.isVisible()&&await repeat.isEnabled()) {
+                    assert.ok(await repeat.evaluate(b=>{
+                        advanceTicks(1,{render:true});
+                        return b.isConnected;
+                    }),'An unchanged repeat quote keeps its button across a tick');
+                    assert.ok(await lot.evaluate(n=>n===document.activeElement),'A new minute keeps the hide picker active');
+                }
                 await lot.selectOption(initial);
             }
         }
-        assert.ok(before===await current(),'Review must not spend time or change the pack');
         console.log(width,'review',section,await page.locator('#center_mode_content').evaluate(c=>({top:c.scrollTop,range:c.scrollHeight-c.clientHeight})));
         await page.locator('#center_mode_back').click();
         await routes.waitFor({state:'visible'});
@@ -156,6 +181,62 @@ try {
         assert.deepEqual(result.hidden,[],label);
         assert.deepEqual(result.scroll,[0,0],label);
         if(input)assert.ok(result.journal>70,'Journal stays visible during inspection');
+    };
+    const checkProcessing=async()=>{
+        const nav=page.locator('#workspace_navigation select').first();
+        if(!await nav.locator('option[value="carcass-processing"]').count())return;
+        await nav.selectOption('carcass-processing');
+        const panel=page.locator('#harvest_panel');
+        await panel.waitFor();
+        if(!await panel.evaluate(n=>n.open))await panel.locator('summary').first().press('Enter');
+        const auto=panel.locator('[data-harvest=auto]');
+        const target=panel.locator('[data-harvest-target]');
+        const before=await auto.elementHandle();
+        const tick=async()=>{
+            await page.evaluate(()=>advanceTicks(2,{render:true}));
+            await page.waitForTimeout(650);
+        };
+        if(await target.isVisible()) {
+            const initial=await target.inputValue();
+            await target.fill('3');
+            await tick();
+            assert.equal(await target.inputValue(),'3','A forecast update must keep the typed stop count');
+            assert.ok(await target.evaluate(n=>n===document.activeElement),'Keep typing into the same control');
+            await target.fill(initial);
+        }
+        await auto.focus();
+        await tick();
+        assert.ok(await before.evaluate(n=>n.isConnected&&n===document.activeElement),'Keep the processing checkbox through live updates');
+        await fit('Here beside processing');
+        await page.locator('#center_mode_back').press('Enter');
+        await routes.waitFor();
+    };
+    const checkCarriedTool=async()=>{
+        // Wend gives the player a tool before they gather the first log.
+        const axe=page.locator('#inventory_content_div > [data-character_item*="Old axe"]').first();
+        if(!await axe.isVisible())return;
+        await axe.focus();
+        await axe.locator('.item_name').click();
+        const detail=page.locator('#proto23_item_detail');
+        const equip=detail.locator('[data-shell-item-action=equip]');
+        await equip.waitFor();
+        assert.ok(await board.isVisible(),'Inspecting a tool in Actions keeps Here above Journal');
+        const describedBy=await axe.getAttribute('aria-describedby');
+        assert.ok(describedBy&&await axe.evaluate((row,id)=>row.querySelector('.item_tooltip')?.id===id,describedBy),
+            'Closing a preview restores the focused tool description');
+        const button=await equip.elementHandle();
+        await page.evaluate(()=>advanceTicks(2,{render:true}));
+        await page.waitForTimeout(450);
+        assert.equal(await axe.getAttribute('aria-describedby'),describedBy,'Keep the focused item description');
+        assert.ok(await button.evaluate(n=>n.isConnected),'An unchanged item keeps its Equip button');
+        await showTravel(false);
+        if(!await page.locator('[data-nearby-group=exits]').isVisible())await board.locator('[data-board-group=exits]').click();
+        await reachable(page.locator('[data-nearby-group=exits]'),'Ways out with a carried tool open');
+        await fit('Here beside an item');
+        // More actions stays folded. Only the primary commands are on screen.
+        await reachable(equip.locator('..'),'Item controls beside Here',':scope > button');
+        await detail.getByRole('button',{name:'Close item'}).press('Enter');
+        await routes.waitFor({state:'visible'});
     };
     for(const [width,height] of [[1920,1080],[1536,864],[1280,800],[1366,768]]) {
         await page.setViewportSize({width,height});
@@ -233,18 +314,30 @@ try {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(250);
         assert.ok(await people.nth(1).evaluate(b=>b===document.activeElement),'Return to the inspected person');
+        if(width===1366) {
+            await checkProcessing();
+            await checkCarriedTool();
+        }
     }
+    const focusedExit=page.locator('[data-nearby-verb="go:Wild willow stand"]');
+    await focusedExit.focus();
     await page.evaluate(()=>document.documentElement.style.zoom='1.25');
     await page.waitForTimeout(500);
-    await group('services');
-    await fit('125%');
     const narrowExits=board.locator('[data-board-group=exits]');
     if(await narrowExits.isVisible()) {
+        assert.ok(await focusedExit.evaluate(b=>b===document.activeElement&&b.checkVisibility()),'A route moving to Here keeps focus');
+    }
+    await group('services');
+    await fit('125%');
+    const tabShown=await narrowExits.isVisible();
+    if(tabShown) {
         await narrowExits.click();
         await fit('125% exits');
     }
     await reachable(page.locator('[data-nearby-group=exits]'),'125% ways out');
     await page.evaluate(()=>document.documentElement.style.zoom='');
+    await routes.waitFor();
+    if(tabShown)assert.ok(await routes.evaluate(n=>n.contains(document.activeElement)&&!!document.activeElement.dataset.inspectNearby),'A disappearing tab leaves focus on a route name');
     const toggle=page.locator('.village-board-toggle');
     await toggle.click();
     await page.locator('#current_focus [data-nearby-group=exits]').waitFor({state:'attached'});
@@ -265,11 +358,49 @@ try {
         assert.equal(await now()-start,minutes,place+' to '+destination);
         console.log(place,'→',destination,minutes);
     };
+    const needsVillage=await page.getByRole('button',{name:/^Show me: (Talk to Old Hesk|The (field|cave) is clear|Ask the elder|Clear the)/}).isVisible();
+    // Use the same trip with a method open on an earned save. Inspecting a
+    // substitute and walking must leave the chosen batch unspent.
+    const picker=page.locator('#gear_workshop').getByLabel('Raw hide for binding');
+    const method=page.locator('#gear_workshop [data-workshop-section=method-fold]');
+    let chosen;
+    if(await review.isVisible()&&await review.getAttribute('data-review-work')==='method-fold') {
+        await review.press('Enter');
+        await method.waitFor();
+        if(await picker.isVisible()) {
+            const lot=picker.locator('option').filter({hasText:'damaged, 80%'}).first();
+            chosen=await lot.count()?await lot.getAttribute('value'):await picker.locator('option').nth(1).getAttribute('value');
+            await picker.selectOption(chosen);
+        }
+        await narrowExits.press('Enter');
+    }
     await walk('Village','Wild willow stand');
+    assert.ok(await page.locator('[data-inspect-nearby="go:Village"]').evaluate(n=>n===document.activeElement),'Land on the way back');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator('[data-nearby-verb="go:Village"]').evaluate(n=>n===document.activeElement),'One Tab to go home');
     assert.equal(await routes.count(),0);
     assert.equal(await artwork.isVisible(),false);
     assert.equal(await review.isVisible(),false);
+    if(needsVillage) {
+        const home=page.getByRole('button',{name:'Show me: Return to the Village.'});
+        await home.waitFor({state:'visible',timeout:5000});
+        const before=await page.evaluate(()=>simulationTestHooks.clock());
+        await home.press('Enter');
+        assert.ok(await page.locator('[data-nearby-verb="go:Village"]').evaluate(b=>b===document.activeElement),'Point to the available return trip');
+        assert.equal(await page.evaluate(()=>simulationTestHooks.clock()),before);
+    }
     await walk('Wild willow stand','Village');
+    if(needsVillage)await page.getByRole('button',{name:'Show me: Return to the Village.'}).waitFor({state:'hidden'});
+    if(chosen) {
+        assert.equal(await picker.inputValue(),chosen);
+        assert.ok(await method.locator(':scope > summary').evaluate(n=>n===document.activeElement),'Return to the open method');
+        const repeat=method.locator('[data-quoted-action=repeat-fold]');
+        if(await repeat.isVisible()&&await repeat.isEnabled()) {
+            await page.keyboard.press('Tab');
+            assert.ok(await repeat.evaluate(n=>n===document.activeElement),'One Tab from the named method to Repeat');
+        }
+    }
+    if(await page.locator('#gear_workshop').isVisible())await page.locator('#center_mode_back').press('Enter');
     await group('exits');
     assert.match(await routes.innerText(),/min away · arrive/);
     await group('people');

@@ -1,3 +1,5 @@
+import {orderProgress} from '../binding_order.js';
+
 // Choose one thing the player can *review*. Leave eligibility, exact lots,
 // substitutions and all spending to the open workshop's current quote.
 export function villageWork({workshop,actions=[],people=[]}) {
@@ -11,7 +13,7 @@ export function villageWork({workshop,actions=[],people=[]}) {
     const {order,previousKind,trim,raw,methods}=binding;
     if(order&&order.status!=='finished') {
         const state=order.status==='working'?'Working':'Paused';
-        return {line:`${order.name} · ${order.done} of ${order.target} kits · ${state}`,label:'Review order',section:'binding'};
+        return {line:`${orderProgress(order)} · ${state}`,label:'Review order',section:'binding'};
     }
     if(previousKind==='try')return {line:'The last fold tore.',label:'Review result',section:'binding'};
     if(trim)return {line:'Reinforcing strip saved',label:'Review binding',section:'binding'};

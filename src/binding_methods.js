@@ -4,8 +4,9 @@ import {readItemKey} from './inventory_key.js';
 const describe=key=>{
     const item=readItemKey(key);
     const grade=item.lineage?.facts?.quality??item.quality;
+    const condition=item.lineage?.facts?.completeness??item.completeness;
     const at=item.lineage?.history?.at(-1)?.at;
-    return [item.id,grade!=null && grade+'% quality',at!=null && 'batch '+at].filter(Boolean).join(' · ');
+    return [item.id,condition,grade!=null && grade+'% quality',at!=null && 'batch '+at].filter(Boolean).join(' · ');
 };
 const methodFact=method=>'mender.method.'+method;
 export function learnedBinding(facts,method) {

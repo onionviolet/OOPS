@@ -587,9 +587,9 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
 #main_content[data-presentation="proto23-shell"]:not(:has(.workspace-module[data-module="combat"]:not([hidden]))) .workspace-module[data-module="shell-detail"] { max-height: 40dvh; }
 }
 @media (min-width:1001px) {
-/* R22c (FC4): in the parity shell the item detail opens beside the actions, so Around you stays;
-   it still yields where the detail shares its region. */
-#main_content[data-presentation="proto23-shell"]:not(:has(.workspace-module[data-module="combat"]:not([hidden]))):has(.workspace-module[data-module="shell-detail"]:not([hidden])) .workspace-dock:not(:is([data-region="actions"],[data-region="focus"]):not(:has(> [data-module="shell-detail"]:not([hidden])))) > .workspace-module[data-module="focus"] { display: none !important; }
+/* R22c (FC4): Here can also live above Journal. It yields to item details
+   only when both use the same region in the parity shell. */
+#main_content[data-presentation="proto23-shell"]:not(:has(.workspace-module[data-module="combat"]:not([hidden]))):has(.workspace-module[data-module="shell-detail"]:not([hidden])) .workspace-dock:not(:is([data-region="actions"],[data-region="focus"],[data-region="journal"]):not(:has(> [data-module="shell-detail"]:not([hidden])))) > .workspace-module[data-module="focus"] { display: none !important; }
 }
 #main_content[data-presentation="proto23-shell"] #location_actions_div { gap: 0; }
 #main_content[data-presentation="proto23-shell"] #location_actions_div > .location_choice_dropdown { padding: var(--ui-space-1); font-size: var(--custom-size,var(--ui-type-body)); }

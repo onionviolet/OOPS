@@ -1,4 +1,4 @@
-import {orderFact,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from './binding_order.js';
+import {orderFact,orderProgress,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from './binding_order.js';
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
 import {compareHide} from './bench_compare.js';
@@ -195,7 +195,7 @@ function settleOrder(order,minutes) {
         }
     });
     publishOrder(plan,next);
-    if(next.status!=='working') ports.logMessage(`${next.name} · ${next.done} of ${next.target} kits. ${next.reason}`);
+    if(next.status!=='working') ports.logMessage(`${orderProgress(next)}. ${next.reason}`);
 }
 function enrollHere() {
     if(!ports.enrollLocal) throw Error('Open the Craftsman & workshop panel to follow local people.');

@@ -1,4 +1,5 @@
 import {orderEditor,orderStatus} from './ui/binding_order.js';
+import {preparationTerms} from './material_treatment.js';
 import {definePanel} from './panel_kit.js';
 import {GEAR_ACTIONS} from './gear_work.js';
 import {panelSection,labelControl,quotedActionList} from './ui/panel_sections.js';
@@ -12,6 +13,14 @@ export function lastBindingLine(previous,kind) {
     const label=kind==='cut'?'Last cut':kind==='try'?'Last try':kind==='kit'?'Last kit':'Last result';
     return label+' · '+previous;
 }
+// Saving a fold does not teach the player how another kind of hide behaves.
+export function bindingActionLabel(label,offer) {
+    if(!offer.eligible)return label;
+    const result=offer.untested?'untested':offer.outcome==='strip'?'one strip':
+        `${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`;
+    return `${label} · ${offer.minutes} min · ${result}`;
+}
+const bindingCost=offer=>offer.untested?'A tear costs the hide and time, but no log.':offer.waste;
 export const gearNextRoutes = item => item ? [
     {label: 'Wear it', fact: `${item.name} returns to your carried gear; equip it in Inventory`, panel: 'belongings'},
     {label: 'Carve a rune tablet to fight with it', fact: 'a worn tablet or a charged strip adds to the fight', panel: 'rune-bench'},
@@ -64,19 +73,43 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     for(const [id, label] of Object.entries(GEAR_ACTIONS)) action.append(choice(id, label));
     const lot=select('Treated pelt lot');
     const raw=select('Raw hide for binding');
-    raw.onchange=()=>{signature='';render();};
+    raw.onchange=()=>{
+        signature='';render();
+        // The first choice adds the offers below the old end of the panel.
+        // Bring their costs into view without moving focus off the picker.
+        if(raw.value)part('binding')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    };
     const drafts=new Map(),orderDrafts=new Map();
-    let selectedLot;
+    let selectedLot,lastLocation;
     lot.onchange=()=>{selectedLot=lot.value; signature=''; render();};
     let signature = '', q;
     const request = () => ({maker: maker.value||'player',action: action.value, key: items.value, material: material.value, role: role.value, slot: slot.value,affix:affix.value,
         ...(['quench','temper'].includes(action.value) && focus.value ? {focus: true} : {})});
     const fill = (node, rows, empty) => {const value = node.value; node.replaceChildren(choice('', empty), ...rows.map(([id,name]) => choice(id, name))); if(rows.some(([id]) => id === value)) node.value = value;};
+    const part=id=>[...hides.querySelectorAll('[data-workshop-section]')].find(n=>n.dataset.workshopSection===id);
+    const focusHeading=section=>{
+        const heading=section?.firstElementChild;
+        if(!heading)return;
+        if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+    };
+    // Use the same terms as the spend check. A new time for a prospective
+    // output must not replace the button between pointer down and pointer up.
+    const displayTerms=(key,value)=>(key==='quote'||key==='repeat')&&value&&typeof value==='object'
+        ? preparationTerms(value) : value;
     function render() {
         if(!panel.isConnected) return;
-        const view = read({selectedLot,bindingKey:raw.value}), sig = JSON.stringify([view, request()]); if(sig === signature) return; signature = sig;
+        const view = read({selectedLot,bindingKey:raw.value}), sig = JSON.stringify([view, request()],displayTerms);
+        if(sig === signature) return;
+        signature = sig;
+        const returned=lastLocation&&lastLocation!=='Village'&&view.maker.location==='Village'&&view.maker.world==='base.frontier';
+        lastLocation=view.maker.location;
         const openGroups=new Set([...hides.querySelectorAll('details[open]')].map(n=>n.dataset.actionGroup||n.dataset.workshopSection));
-        const focused=panel.contains(document.activeElement)?document.activeElement.dataset.quotedAction:null;
+        const active=hides.contains(document.activeElement)?document.activeElement:null;
+        const heading=active?.matches('summary,h3')&&active.parentElement.dataset.workshopSection;
+        const focused=active?.dataset.quotedAction;
+        const editing=active?.dataset.bindingField;
+        const cursor=editing && active.selectionStart;
         fill(maker,(view.makers||[{id:'player',name:'You',skill:view.maker.skill}]).map(m=>[m.id,`${m.name} · Forging ${m.skill}`]),'Choose maker');
         if(!maker.value)maker.value='player';
         fill(items, view.rows.map(r => [r.key, `${r.name} · ${r.quality}% quality · ${r.count} carried`]), 'Choose carried equipment');
@@ -106,7 +139,6 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         local.node.dataset.workshopSection='repairer';
         treatments.node.dataset.workshopSection='hides';
         const activate=(rows,fn)=>id=>{try{notice.textContent=fn(rows.find(r=>r.id===id).quote).summary;}catch(e){notice.textContent=e.message;}signature='';render();};
-        const restoreLotFocus=document.activeElement===lot;
         if(view.lots?.length) {
             fill(lot,view.lots.map((row,i)=>[row.key,`Lot ${i+1} · ${row.label}`]),'Choose a treated lot');
             lot.value=view.selectedLot||'';
@@ -124,9 +156,6 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         const work=(view.repairer||[]).filter(row=>row.id!=='lesson'||row.quote.eligible);
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
         for(const h of view.hides || []) {const row=el('div');row.className='ui-action-row';row.append(el('p',h.note),quotedActionList([{...h,enabled:h.quote.eligible,reason:h.quote.reason,attributes:{'data-hide-treatment':h.id}}],{id:'gear-hide-'+h.id,activate:activate(view.hides,prepareHide)}));treatments.body.append(row);}
-        const restoreRaw=document.activeElement===raw;
-        const editing=document.activeElement?.dataset?.bindingField;
-        const cursor=editing && document.activeElement.selectionStart;
         const sections=[local.node,treatments.node];
         if(view.binding) {
             const {raw:stock,choices,previous,previousKind,trim}=view.binding;
@@ -150,16 +179,19 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 section.node.dataset.workshopSection='method-'+method.method;
                 section.body.append(el('p',label+' · '+count+' completed · '+(count>=6?'2 min faster':(count>=3?'1 min faster · ':'')+(3-count%3)+' more to save another minute')));
                 if(repeat) {
-                    section.body.append(el('p','Original · '+method.original+(saved.allowChange?' · choose a replacement above':' · exact lot only')));
-                    const use=el('button',repeat.eligible?`Repeat with ${repeat.material}${repeat.substitute?' (substitute)':''} · ${repeat.minutes} min · quality ${repeat.quality}`:'Repeat method');
+                    const policy=!saved.allowChange?' · exact lot only':raw.value?'':' · choose a replacement above';
+                    section.body.append(el('p','Original · '+method.original+policy));
+                    const action=repeat.eligible?`Repeat with ${repeat.material}${repeat.substitute?' (substitute)':''}`:'Repeat method';
+                    const use=el('button',bindingActionLabel(action,repeat));
                     use.type='button';use.disabled=!repeat.eligible;use.dataset.quotedAction='repeat-'+method.method;
                     use.onclick=()=>activate([{id:'repeat',quote:repeat}],repairer)('repeat');
                     section.body.append(use);
+                    const note=repeat.eligible?bindingCost(repeat):repeat.reason;
+                    if(note)section.body.append(el('p',note));
                     if(repeat.eligible && (!order || order.status==='finished')) {
                         if(!orderDrafts.has(method.method)) orderDrafts.set(method.method,{target:2,budget:repeat.minutes*2,reserve:0});
-                        section.body.append(orderEditor(repeat,orderDrafts.get(method.method),control));
+                        section.body.append(orderEditor(repeat,orderDrafts.get(method.method),control,saved.allowChange));
                     }
-                    if(!repeat.eligible||repeat.waste) section.body.append(el('p',repeat.reason||repeat.waste));
                 }
                 const name=el('input'),allow=el('input'),save=el('button',saved?'Update method':'Save method');
                 name.dataset.bindingField='name-'+method.method;allow.dataset.bindingField='allow-'+method.method;
@@ -167,17 +199,23 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 name.value=drafts.get(method.method)?.name??saved?.name??label;
                 allow.checked=drafts.get(method.method)?.allowChange??saved?.allowChange??false;
                 const edit=()=>({method:method.method,expectedKey:method.key,name:name.value,allowChange:allow.checked});
-                name.oninput=allow.onchange=()=>drafts.set(method.method,edit());
+                const error=el('p');error.hidden=true;error.setAttribute('role','alert');
+                name.oninput=allow.onchange=()=>{error.hidden=true;drafts.set(method.method,edit());};
                 const store=rememberLast=>{
-                    try{notice.textContent=rememberBinding({...edit(),rememberLast}).summary;drafts.delete(method.method);}
-                    catch(e){notice.textContent=e.message;}
-                    signature='';render();
+                    try{notice.textContent=rememberBinding({...edit(),rememberLast}).summary;}
+                    catch(e){
+                        error.textContent=e.message;error.hidden=false;
+                        error.scrollIntoView({block:'nearest',behavior:'instant'});
+                        return;
+                    }
+                    drafts.delete(method.method);
+                    signature='';focusRepairer('method-'+method.method);
                 };
                 save.onclick=()=>store(false);
                 const editor=el('details'),permission=el('label');
                 editor.dataset.workshopSection='edit-'+method.method;
                 permission.append(allow,document.createTextNode(' Allow a substitute I select'));
-                const fields=[labelControl(name,'Method name'),permission,save];
+                const fields=[labelControl(name,'Method name'),permission,save,error];
                 if(saved) {
                     editor.append(el('summary','Edit method'),...fields);
                     section.body.append(editor);
@@ -195,9 +233,9 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             else for(const row of choices) {
                 const {quote:offer}=row;
                 const group=el('div');group.className='ui-action-row';
-                const b=el('button',!offer.eligible?row.label:offer.outcome==='strip'?`${row.label} · ${offer.minutes} min · one strip`:offer.untested?`${row.label} · ${offer.minutes} min · untested`:`${row.label} · ${offer.minutes} min · ${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`);
+                const b=el('button',bindingActionLabel(row.label,offer));
                 b.type='button';b.disabled=!offer.eligible;b.dataset.quotedAction=row.id;
-                const detail=el('p',offer.eligible?[offer.fit,offer.waste].filter(Boolean).join('. '):offer.reason);
+                const detail=el('p',offer.eligible?[offer.fit,bindingCost(offer)].filter(Boolean).join('. '):offer.reason);
                 detail.id='binding-'+row.id.split(':')[1];b.setAttribute('aria-describedby',detail.id);
                 b.onclick=()=>activate(choices,repairer)(row.id);
                 group.append(b,detail);trial.body.append(group);
@@ -205,15 +243,25 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             sections.push(trial.node);
         }
         hides.replaceChildren(...sections);
-        if(restoreRaw && raw.isConnected) raw.focus({preventScroll:true});
-        if(restoreLotFocus && lot.isConnected) lot.focus({preventScroll:true});
+        // A clock tick can refresh the quotes. Reopen disclosures before
+        // restoring focus, or the browser drops a hidden picker onto the body.
         for(const n of hides.querySelectorAll('details'))if(openGroups.has(n.dataset.actionGroup||n.dataset.workshopSection))n.open=true;
+        if(heading)focusHeading(part(heading));
+        if((active===raw||active===lot)&&active.isConnected)active.focus({preventScroll:true});
         if(editing) {
             const field=[...hides.querySelectorAll('[data-binding-field]')].find(n=>n.dataset.bindingField===editing);
             field?.focus({preventScroll:true});
             if(field && cursor!=null) field.setSelectionRange(cursor,cursor);
         }
-        if(focused)[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused)?.focus({preventScroll:true});
+        if(focused) {
+            const action=[...hides.querySelectorAll('[data-quoted-action]')].find(n=>n.dataset.quotedAction===focused);
+            if(action&&!action.disabled)action.focus({preventScroll:true});
+            else if(focused.startsWith('bind:')||focused.startsWith('repeat-')) {
+                // A spent lot removes its action. Keep the result and next pick together.
+                if(raw.isConnected)raw.focus({preventScroll:true});
+                else focusHeading(part('binding'));
+            }
+        }
         const costRows=q.eligible?q.spend.slice(1).map(row=>({name:view.materials.find(m => m.key === row.key)?.name || JSON.parse(row.key).id,count:row.count})):[];
         if(q.eligible&&q.preview) details.append(renderReforgePreview(document,q.preview,{cost:costRows}));
         else for(const row of costRows) details.append(el('p', `Consumes ${row.name} ×${row.count}`));
@@ -226,6 +274,16 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 onRevert:()=>{try{const r=execute(back);notice.textContent=r.summary;fresh=null;items.value=r.resultKey;}catch(e){notice.textContent=e.message;}signature='';render();}}));
         } else fresh=null;
         outcome.append(next);
+        // Returning removes Go from the page. Resume a visible, still selected
+        // fold on its heading, one Tab from Repeat. Never focus a spend action.
+        if(returned&&openGroups.has('binding')&&raw.value&&raw.getClientRects().length&&
+            (document.activeElement===document.body||document.activeElement?.dataset?.nearbyVerb==='go:Village')) {
+            const open=hides.querySelectorAll('details[open][data-workshop-section^="method-"]');
+            if(open.length===1)focusHeading(open[0]);
+            else raw.focus({preventScroll:true});
+        }
+        // The result above can grow again when the committed action returns.
+        if(document.activeElement===raw)raw.scrollIntoView({block:'nearest',behavior:'instant'});
     }
     for(const input of [maker, items, action, material, role, slot, focus,affix]) input.onchange = () => {signature = ''; render();};
     run.onclick = () => {
@@ -243,17 +301,14 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     // needed to see the result or method, with its raw-hide selector in view.
     const focusRepairer=section=>{
         render();
-        const part=id=>[...hides.querySelectorAll('[data-workshop-section]')].find(n=>n.dataset.workshopSection===id);
         const binding=part('binding');
         const target=part(section)||binding||part('repairer');
         if(!target||!panel.getClientRects().length)return;
         if(binding?.contains(target))binding.open=true;
         if(target.tagName==='DETAILS')target.open=true;
-        const heading=target.firstElementChild;
-        if(heading.tagName!=='SUMMARY')heading.tabIndex=-1;
-        heading.focus({preventScroll:true});
+        focusHeading(target);
         (binding?.contains(target)?binding:target).scrollIntoView({block:'start',behavior:'instant'});
-        heading.scrollIntoView({block:'nearest',behavior:'instant'});
+        target.firstElementChild.scrollIntoView({block:'nearest',behavior:'instant'});
     };
     render(); return {render,focusReroll,focusRepairer};
 }

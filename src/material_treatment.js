@@ -113,16 +113,15 @@ export function treatedRecipeQuality(base, resultId, allocations) {
 // Review actual preparation terms, not the idle sequence or the timestamp of
 // a product that has not been made yet. Exact parents, output properties and
 // effects still participate; execution uses the freshly quoted production time.
+export function preparationTerms(quote) {
+    const {sequence, ...terms} = quote;
+    if (terms.receive) terms.receive = terms.receive.map(row => {
+        const item = JSON.parse(row.key);
+        if (item.lineage?.history?.length === 1) delete item.lineage.history[0].at;
+        return {...row, key: JSON.stringify(item)};
+    });
+    return terms;
+}
 export function samePreparationQuote(reviewed, current) {
-    const terms = quote => {
-        const value = structuredClone(quote);
-        delete value.sequence;
-        for (const row of value.receive || []) {
-            const item = JSON.parse(row.key);
-            if (item.lineage?.history?.length === 1) delete item.lineage.history[0].at;
-            row.key = JSON.stringify(item);
-        }
-        return JSON.stringify(value);
-    };
-    return terms(reviewed) === terms(current);
+    return JSON.stringify(preparationTerms(reviewed)) === JSON.stringify(preparationTerms(current));
 }
