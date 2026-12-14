@@ -42,6 +42,7 @@ function batchRow(treatmentId, facts, inventory, hideQuote, skillReady) {
     const result = !g || g.quality == null ? (g?.outcome === 'stiff' ? 'too stiff' : 'will not hold')
         : `${planned ? '' : 'up to '}kit ${g.quality}${g.outcome === 'partial' ? ' (weak)' : ''}${planned ? ` (from your best three, ${made})` : ''}`;
     const reason = !skillReady ? `Learn ${t.requires.skill} ${t.requires.level} first.`
+        : g?.quality == null ? 'That batch would be too weak for a kit.'
         : same < HIDE_BATCH ? `You carry ${same} of ${HIDE_BATCH} untreated ${facts.id.toLowerCase()}s.`
         : !supply ? `Needs one ${t.supply}.` : hideQuote?.eligible ? '' : hideQuote?.reason || '';
     return {id: 'batch:' + treatmentId, route: name, result, tone: !skillReady ? 'blocked' : g?.quality == null ? 'blocked' : g.outcome === 'partial' ? 'weak' : 'good',

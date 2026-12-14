@@ -62,3 +62,9 @@ test('scraps become a strip, and the strip lifts a damaged hide from a weak fold
     assert.match(d.rows.find(r => r.id === 'bind:fold').result, /^weak kit/);
     assert.match(d.rows.find(r => r.id === 'bind:brace').result, /^kit \d+$/);
 });
+
+test('a batch too weak for a kit is not offered as a kit route', () => {
+    const key = rat(55, 'damaged'), inventory = {[key]: 2, [rat(60, 'scraps')]: 2, [log]: 2};
+    const smoke = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true}).rows.find(r => r.id === 'batch:smoked');
+    assert.equal(smoke.result, 'will not hold'); assert.equal(smoke.act, false); assert.match(smoke.reason, /too weak/);
+});
