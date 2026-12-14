@@ -1,5 +1,7 @@
 # Game idea index
 
+[Runic language and worlds that can produce their own stories](ideas/RUNIC_LANGUAGE_2026-12-14.md) · RLG1 to RLG5. Long-term pointer for source-derived rules, Asciilands, ASCII MMO presentation and the reading-to-play experiment.
+
 [World Atlas · From a collection to a playable life](audits/ATLAS_TO_PLAY_2026-12-12.md) · ATP1 to ATP9. Find choices, compare sources, make variants, follow play back to the Atlas. ATP7 keeps the radar and card ideas in view.
 
 [Game Idea Bank, ported 2026-11-24](ideas/GAME_IDEA_BANK_2026-11-24.md): Weibao's banked game concepts from the planning vault, ported with his yes. GIB1 progression-fantasy life simulation (continues in OOPS), GIB2 an AI and DNA evolution concept, GIB3 a scale-growing war game with GIB3a-GIB3z. His words verbatim, interpretations labelled apart. Proposal.
