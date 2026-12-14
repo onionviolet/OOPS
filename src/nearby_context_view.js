@@ -250,7 +250,8 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
                 syncVerbs(row.lastChild,subject,here);
-                const compact=board&&!model.subject&&!(paths&&kind==='exits');
+                // Selection adds a detail pane. Keep the directory short beside it.
+                const compact=board&&!(paths&&kind==='exits');
                 const hint=compact?boardHint(subject):subject.role;
                 text(button.firstChild,subject.name);text(button.lastChild,hint);button.lastChild.hidden=!hint;
                 if(kind==='exits')row.classList.toggle('nearby-unsafe',subject.safe===false);

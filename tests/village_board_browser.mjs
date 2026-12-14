@@ -109,6 +109,25 @@ try {
         assert.deepEqual(result.scroll,[0,0,0]);
         if(input) assert.ok(result.journal>70,'Keep the populated Journal visible');
     };
+    const inspect=async (label,subject)=>{
+        const detail=board.locator('.nearby-context-detail');
+        await detail.waitFor({state:'visible'});
+        assert.equal(await detail.locator('h3').innerText(),await subject.locator('strong').textContent());
+        const result=await detail.evaluate(pane=>{
+            const shell=pane.closest('.workspace-module-body');
+            const hidden=[...pane.querySelectorAll('button,h3,p')].filter(el=>{
+                if(!el.getClientRects().length)return false;
+                const b=el.getBoundingClientRect();
+                return [b.top+2,b.bottom-2].some(y=>!el.contains(document.elementFromPoint(b.left+b.width/2,y)));
+            });
+            return {hidden:hidden.map(el=>el.innerText),scroll:[shell.scrollTop,shell.scrollWidth-shell.clientWidth],
+                journal:document.querySelector('#journal_div')?.closest('.workspace-module').clientHeight||0};
+        });
+        console.log(label,result);
+        assert.deepEqual(result.hidden,[],label);
+        assert.deepEqual(result.scroll,[0,0],label);
+        if(input)assert.ok(result.journal>70,'Journal stays visible during inspection');
+    };
     for(const [width,height] of [[1920,1080],[1536,864],[1280,800],[1366,768]]) {
         await page.setViewportSize({width,height});
         await page.waitForTimeout(450);
@@ -142,6 +161,16 @@ try {
                 const busy=await board.boundingBox();
                 assert.equal(busy.x,bounds.x,'Here stays in place during workshop use');
                 assert.equal(busy.width,bounds.width);
+                if(width===1920) {
+                    const elder=board.locator('[data-inspect-nearby="villageElder"]');
+                    const origin=await elder.boundingBox();
+                    await elder.press('Enter');
+                    await inspect('Workshop and inspection',elder);
+                    await fit('Directory beside the workshop');
+                    assert.deepEqual(await elder.boundingBox(),origin,'Keep names in place when inspecting');
+                    await reachable(workshop.locator('..'),'Gear workshop during inspection');
+                    await board.locator('[data-nearby-back]').press('Enter');
+                }
                 if(width===1366) {
                     await showTravel(true);
                     await group('services');
@@ -154,6 +183,7 @@ try {
         assert.ok(await routes.evaluate((n,e)=>n.contains(e),firstExit));
         const exit=routes.locator('[data-nearby-kind=exit]').first();
         await exit.press('Enter');
+        await inspect(width+' inspected exit',exit);
         await board.locator('[data-nearby-back]').click();
         assert.ok(await exit.evaluate(b=>b===document.activeElement),'Exit regains focus');
         await exit.press('ArrowDown');
@@ -161,6 +191,14 @@ try {
         assert.ok(await routes.locator('[data-nearby-kind=exit]').nth(1).evaluate(b=>b===document.activeElement),'Arrow navigation stays among routes');
         await group('people');
         const people=board.locator('[data-nearby-kind=person]');
+        await people.first().press('Enter');
+        await inspect(width+' inspected person',people.first());
+        if(width===1920)await fit('Directory with details');
+        await board.locator('[data-nearby-next]').press('Enter');
+        await inspect(width+' next person',people.nth(1));
+        await board.locator('[data-nearby-previous]').press('Enter');
+        await board.locator('[data-nearby-back]').press('Enter');
+        assert.ok(await people.first().evaluate(b=>b===document.activeElement),'Return to the previous person');
         await people.first().press('ArrowDown');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(250);

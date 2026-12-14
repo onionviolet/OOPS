@@ -75,19 +75,21 @@
 }
 .workspace-module-header > .village-board-toggle[aria-pressed=true] {color:var(--p23-quantity);}
 .workspace-module-header > .village-board-toggle[hidden] {display:none!important;}
-.nearby-context-view[data-village-board=true][data-selected=false] {
-    .nearby-context-list {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
+.nearby-context-view[data-village-board=true] {
+    .nearby-context-list {grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
+    &[data-selected=false] .nearby-context-list {display:grid;}
     .nearby-context-list > section {min-width:0;grid-area:auto;}
     .nearby-context-list > section > h3 {margin:0 0 var(--ui-space-2);padding:var(--ui-space-2) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
     .nearby-context-list > section > div {gap:var(--ui-space-1);}
     .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-control-md);background:transparent;text-align:left;}
 }
 /* A quiet directory. Actions keep their labels and full hit areas. */
-#main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-village-board=true][data-selected=false],#center_mode_content .village-ways) {
+#main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-village-board=true],#center_mode_content .village-ways) {
     .nearby-context-list {gap:var(--ui-space-3) var(--ui-space-5);}
     .nearby-context-list > section {border:0;}
     .nearby-row {background:transparent;border:0;}
     .nearby-row > button {background:transparent;align-content:center;}
+    .nearby-row > button[aria-pressed=true] {background:var(--p23-selected);box-shadow:inset 3px 0 var(--p23-quantity);}
     .nearby-row > button > strong {color:var(--p23-text);}
     .nearby-row-verbs button {display:inline-flex;align-items:center;justify-content:center;min-height:var(--ui-control-md);padding:0 var(--ui-space-2);margin:0;}
     .nearby-row-verbs button:enabled {background:transparent;color:var(--p23-quantity);border-color:transparent;}
@@ -110,23 +112,22 @@
     }
     strong {font-weight:var(--ui-weight-regular);}
     small {color:var(--p23-muted);font-size:var(--ui-type-small);}
-    .nearby-row > button[aria-pressed=true] {background:var(--p23-selected);}
     .nearby-row {border-bottom:1px solid var(--ui-hairline);}
     .nearby-row button {border:0!important;}
     .nearby-row-verbs button {min-width:4.5em;}
-    .nearby-row > button[aria-pressed=true] {box-shadow:inset 3px 0 var(--p23-quantity);}
 }
 @media (min-height:900px) {
     #main_content.workspace-active #location_related_div .village-ways .nearby-row > button {min-height:var(--ui-control-lg);}
 }
 @container (min-width:28em) {
-    .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] .nearby-context-list {
+    .nearby-context-view[data-village-board=true][data-single-group=false] .nearby-context-list {
         grid-template-columns:repeat(2,minmax(0,1fr));
     }
-    .nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list > section[data-nearby-group=exits] {
+    .nearby-context-view[data-village-board=true] .nearby-context-list > section[data-nearby-group=exits],
+    .nearby-context-view[data-village-board=true] [data-nearby-group=exits] .nearby-row:last-child:nth-child(odd) {
         grid-column:1/-1;
     }
-    .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] > div {
+    .nearby-context-view[data-village-board=true] [data-nearby-group=exits] > div {
         grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--ui-space-4);
     }
 }
@@ -142,21 +143,33 @@
    module body scrolls and the lower half remains available to Journal/Skills. */
 @media (min-width:1001px) {
     /* A short trip should leave Go back to Village on screen as well. */
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] [data-nearby-verb="go:Village"],.nearby-context-view[data-village-board=true][data-selected=false]) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] [data-nearby-verb="go:Village"],.nearby-context-view[data-village-board=true]) {
         flex-shrink:0!important;
         max-height:50%;
     }
 }
-@container (min-width:28em) {
-    .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] .nearby-row:last-child:nth-child(odd) {
-        grid-column:1/-1;
-    }
+/* On a short display a separate row for Back used to scroll the name and
+   navigation out of view. Let the two actions share a line when they fit. */
+.nearby-context-view[data-village-board=true] .nearby-context-detail {
+    padding:var(--ui-space-3);
+    .nearby-context-actions {display:inline-flex;max-width:100%;margin:var(--ui-space-1) var(--ui-space-3) 0 0;}
+    .nearby-context-navigation button {min-height:var(--ui-target-min);}
+    [data-nearby-back] {margin-top:var(--ui-space-1);}
 }
-/* Keep the inspector's back button next to the selected subject even when
-   a long directory would otherwise push it beyond the Journal boundary. */
+/* Keep the directory in place on inspection. Only the list needs to scroll
+   when an unusually long group shares the panel with the selected subject. */
 @container (min-width:30em) {
-    .nearby-context-view[data-village-board=true][data-selected=true] .nearby-context-split {
-        max-height:34dvh;
-        grid-template-rows:minmax(0,1fr);
+    .nearby-context-view[data-village-board=true][data-selected=true] {
+        .nearby-context-split {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;max-height:42dvh;}
+        .nearby-context-list {display:grid;}
+        .nearby-context-detail {
+            display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--ui-space-2);
+            border-left:0;border-top:1px solid var(--ui-hairline);
+        }
+        .nearby-context-detail > h3 {grid-column:1;grid-row:1;margin:0;}
+        .nearby-context-detail > p {grid-column:1;margin:0!important;}
+        .nearby-context-navigation {grid-column:2/-1;grid-row:1;justify-content:flex-end;}
+        .nearby-context-actions {grid-column:2;grid-row:2;margin:0;}
+        [data-nearby-back] {grid-column:3;grid-row:2;margin:0;}
     }
 }
