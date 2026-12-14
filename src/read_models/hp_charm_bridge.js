@@ -21,13 +21,16 @@ export function plannedFizzle(mastery = 0) {
  * state: expansion state. calendar: hpSchoolCalendar(state) result or null. rows: hpSpellRows.
  * Returns [{label, value}] status rows.
  */
-export function hpCharmRows(state, calendar, rows) {
+export function hpCharmRows(state, calendar, rows, count) {
     const powers = state.simulation?.powers?.player ?? {};
     return rows.map(r => {
         const p = powers[`${P}.${r.key}`], name = r.label;
         if (!p?.owned) {
-            const when = calendar?.charms
-                ? 'The charms lesson is open now: attend it with Mara.'
+            const when = count && !count('paper') ? 'The lesson needs one sheet of parchment.'
+                : calendar?.charms && calendar.charmsStart === false
+                ? 'There is too little time left for a full lesson with Mara.'
+                : calendar?.charms
+                ? 'The charms lesson is open now with Mara.'
                 : 'Mara teaches it in the charms lesson, on teaching days from 09:00 to 11:00.';
             return {label: name, value: `Not learned yet. ${when}`};
         }
@@ -35,6 +38,11 @@ export function hpCharmRows(state, calendar, rows) {
         if ((p.mastery ?? 0) < MASTERY_NEEDED)
             return {label: name, value: `Taught by Mara. Practised ${done} of ${MASTERY_NEEDED} drills needed before you can cast it. Next: Practice (3 min, 1 stamina, needs your wand).`};
         const used = p.executions ?? 0;
+        if (count && !count(r.input)) {
+            const need = r.key === 'levitation' ? (count(r.output) ? 'Take a feather down from the rack.' : 'You need a practice feather.')
+                : 'You need a complete set of shards.';
+            return {label:name,value:`Practiced · ${used} ${used===1?'cast':'casts'}. ${need}`};
+        }
         return {label: name, value: `Ready to cast (practised ${p.mastery} drill${p.mastery === 1 ? '' : 's'}; ${used} cast${used === 1 ? '' : 's'} so far). A cast uses ${COST[r.key] ?? 'its listed costs'}; on success ${RESULT[r.key] ?? 'it works'}. It does not fizzle yet: a chance of about ${plannedFizzle(p.mastery)}% is planned and not in effect.`};
     });
 }

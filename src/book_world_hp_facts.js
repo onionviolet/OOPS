@@ -17,15 +17,48 @@ import {hpDayFacts} from './book_world_hp_day.js';
 import {hpExamFacts} from './book_world_hp_exams.js';
 import {hpLeadSpellFacts} from './hp_lead_spells.js';
 import {hpCharmRows} from './read_models/hp_charm_bridge.js';
+const morning={period:1440,opens:540,closes:660},afternoon={period:1440,opens:780,closes:900};
+const teachingDay=day=>day<70&&day%7<5;
+// Settlement checks the open window too. Finishing at closing time is late.
+const lastStart=(slot,duration)=>slot.closes-duration-1;
+const startBy={charms:lastStart(morning,30),plants:lastStart(afternoon,30),assessment:lastStart(morning,10)};
 export function hpSchoolCalendar(state){
  const P='book.hp.school',opening=state.simulation?.knowledge?.player?.[P+'.opening'];
  if(state.actors?.player?.worldId!==P+'.world'||!opening)return null;
  const elapsed=Math.max(0,state.clock-opening.at),day=Math.floor((elapsed+540)/1440),minute=(elapsed+540)%1440;
- const teaching=day<70&&day%7<5;
+ const teaching=teachingDay(day);
+ const charms=teaching&&recurringWindow(morning,elapsed+540).open;
+ const plants=teaching&&recurringWindow(afternoon,elapsed+540).open;
  return {day:day+1,minute,hour:Math.floor(minute/60),teaching,
   label:`Term day ${day+1} · ${String(Math.floor(minute/60)).padStart(2,'0')}:${String(minute%60).padStart(2,'0')} · ${day>=70?'term break':day%7>=5?'weekend':'teaching day'}`,
-  charms:teaching&&recurringWindow({period:1440,opens:540,closes:660},elapsed+540).open,
-  plants:teaching&&recurringWindow({period:1440,opens:780,closes:900},elapsed+540).open};
+  charms,plants,charmsStart:charms&&minute<=startBy.charms,plantsStart:plants&&minute<=startBy.plants,
+  assessmentStart:charms&&minute<=startBy.assessment};
+}
+
+// Only project the pupil's posted timetable, own stock and learned methods.
+// Command previews still decide whether a button can run.
+export function hpPupilView(state,context,calendar){
+ if(!calendar)return null;
+ const P='book.hp.school.',known=state.simulation.knowledge.player;
+ if(!known?.[P+'timetable']||!known[P+'tutor_known'])return null;
+ const inv=context.gameplay?.player?.inventory||{},count=n=>inv[JSON.stringify({id:P+n})]||0;
+ const clock=m=>[Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const {day,minute}=calendar;
+ const window=(name,slot)=>{
+  const last=startBy[name];
+  // The visible term day is one based. Don't promise another class after term.
+  let offset=minute<=last?0:1;
+  while(offset<7&&!teachingDay(day-1+offset))offset++;
+  const next=offset===7?null:(offset===0?'Today':offset===1?'Tomorrow':'Day '+(day+offset))+' at '+clock(slot.opens);
+  return {open:calendar[name+'Start'],until:clock(last),next,later:offset===0&&minute<slot.opens?clock(slot.opens):null};
+ };
+ const powers=state.simulation.powers?.player,resources=state.actors.player.resources||{};
+ const method=name=>({learned:!!powers?.[P+name]?.owned,practice:powers?.[P+name]?.mastery||0});
+ return {charms:window('charms',morning),plants:window('plants',afternoon),assessment:window('assessment',morning),
+  timeForBoth:calendar.charmsStart && minute+30<=startBy.charms,
+  allowance:resources[P+'allowance']||0,debt:resources[P+'debt']||0,
+  paper:count('paper'),feathers:count('feather'),rack:count('raised_feather'),sets:count('glass_shards'),panes:count('glass_pane'),
+  levitation:method('levitation'),repair:method('repair_glass'),passed:!!known[P+'assessed_repair.passed'],given:!!known[P+'assessed_repair.contributed']};
 }
 export function hpFacts(state,context={}){
  const world=state.actors?.player?.worldId,trade=world==='book.hp.trade.world',c=hpSchoolCalendar(state);
@@ -36,9 +69,9 @@ export function hpFacts(state,context={}){
  if(!c)return {};
  const inv=context.gameplay?.player?.inventory||{},P='book.hp.school',held=n=>(inv[JSON.stringify({id:P+'.'+n})]||0)>0;
  return {'structured.extension.book.hp.school.assessed_repair.admitted':!!context.structuredNative?.extensions?.some(e=>e.id==='book.hp.school.assessed_repair'&&e.revision===1),
-  'hp.school.assessmentStart':c.charms&&c.minute+10<660,
+  'hp.school.assessmentStart':c.assessmentStart,
   'hp.school.wandReady':held('wand')||held('practice_wand'),'hp.school.charmsOpen':c.charms,'hp.school.plantsOpen':c.plants,
-  'hp.school.charmsStart':c.charms&&c.minute+30<660,'hp.school.plantsStart':c.plants&&c.minute+30<900};
+  'hp.school.charmsStart':c.charmsStart,'hp.school.plantsStart':c.plantsStart};
 }
 
 export function hpLifeStatus(state,context={}){
@@ -52,7 +85,7 @@ export function hpLifeStatus(state,context={}){
  if(contribution&&P.endsWith('school'))rows.push({label:'Classroom contribution',value:contribution.value});
  const inv=context.gameplay?.player?.inventory||{},count=n=>inv[JSON.stringify({id:P+'.'+n})]||0;
  if(P.endsWith('trade'))rows.push({label:'Owned stock',value:`${count('glass_shards')} complete fragment sets · ${count('glass_pane')} repaired panes`});
- if(P.endsWith('school'))rows.push(...hpCharmRows(state,hpSchoolCalendar(state),hpSpellRows));
+ if(P.endsWith('school'))rows.push(...hpCharmRows(state,hpSchoolCalendar(state),hpSpellRows,count));
  else for(const [id,p]of Object.entries(state.simulation.powers.player||{}))if(id.startsWith(P+'.'))rows.push({label:'Glass repair',value:`${p.owned?'learned':'not learned'} · ${p.mastery} practice steps · ${p.executions} executions`});
  return rows;
 }

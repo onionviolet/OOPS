@@ -9,7 +9,7 @@ import {guAnnexationStatus} from './world_packs/book_gu_annexation.js';
 import {keeperHouseView} from './book_world_gu_keeper_domain.js';
 import {shadowCompanyStatus} from './book_world_shadow_company_domain.js';
 import {shadowRiverStatus} from './world_packs/book_shadow_slave_river.js';
-import {hpSchoolCalendar,hpLifeStatus} from './book_world_hp_facts.js';
+import {hpSchoolCalendar,hpLifeStatus,hpPupilView} from './book_world_hp_facts.js';
 import {paradiseLeadTrialStatus,paradiseLeadOpeningStatus} from './world_packs/book_paradise_lead_life.js';
 import {paradiseIntruderStatus} from './paradise_intruder.js';
 import {structuredLadderViews} from './structured_ladder_view.js';
@@ -188,7 +188,7 @@ function structuredCampaignViewIn(state,d,record,context) {
     }
     const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));
-    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description:validateStructuredBootstrap(d,record.startId).description,people,status,actions,jobs,stonePieces:riStoneChoices(state,context),house:keeperHouseView(state,d,record,context)};
+    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description:validateStructuredBootstrap(d,record.startId).description,people,status,actions,jobs,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house:keeperHouseView(state,d,record,context)};
 }
 
 // An item no longer held has no fact, so a missing fact reads as none in hand.

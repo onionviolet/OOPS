@@ -13,6 +13,8 @@ import {riGuTabModel,renderRiGuTab} from './ri_gu_tab.js';
 import {formatDuration} from './number_format.js';
 import {renderFigure} from './ui/figure.js';
 import {mothPrompt,renderGuHouse} from './ui/gu_house_view.js';
+import {assessmentId, pupilResult} from './read_models/hp_pupil.js';
+import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
@@ -26,10 +28,14 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     // where it happened rather than folded under Details. Only note rows count; a changed count or meter is not an outcome.
     const changedNote=(beforeStatus,after)=>after.status.filter(r=>r.note&&r.value&&!beforeStatus.some(b=>b.note&&b.label===r.label&&b.value===r.value)).map(r=>r.value).join(' ');
     const resultLine=(actual,before,after,beforeStatus=[])=>{const label=before?.label||'';
+        if(after.pupil&&actual.type==='adopt-extension'&&actual.id===assessmentId&&
+            after.actions.some(a=>a.id===assessmentId+'.assessment'))return 'Mara can now assess your work. Signing up used no supplies.';
         if(actual.type==='cancel')return 'Stopped. The work is set down where it was.';
         const job=after.jobs.find(j=>j.commandId===actual.id);
         if(job)return `Started: ${label||job.label}. ${formatDuration(job.remaining)} to go.`;
         if(actual.type==='action'&&before){
+            const outcome=pupilResult(after,actual.id);
+            if(outcome && after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return outcome;
             const note=changedNote(beforeStatus,after);
             if(note)return `Done: ${label}. ${note}`;
             if(after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return `Done: ${label}.`;
@@ -44,6 +50,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     // the panel keeps rendering into it and reorders it only while it is still in the panel body.
     const story=document.createElement('section');story.dataset.hereStory='';story.className='life-story';
     const live={info:node('section',body),steps:node('section',story)},work=node('section',body);body.append(story);live.plans=node('section',body);live.renewal=node('section',body);const actions=node('section',body),message=node('p',body);
+    let study;
     const craft=createBookCraftControls(command);body.insertBefore(craft.element,message);
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
@@ -53,7 +60,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     const projected=()=>{const v=read();return {
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),
-        status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,
+        status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
         actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null})),
         stonePieces:v.stonePieces||[],
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
@@ -64,6 +71,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     };
     // One way an act runs, from its button or from the hub on Here (PS57): the command, the result line, the repeat plan.
     const run=request=>{
+            const inStudy=lastView?.pupil&&body.contains(document.activeElement);
             repetition=null;
             if(request.type==='stop-repeat'){notice='Further repetitions stopped. Current work is unchanged.';render(true);return;}
             const actual={...request};delete actual.times;
@@ -76,6 +84,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 if(times>1){const job=projected().jobs.find(j=>j.commandId===actual.id);
                     if(job)repetition={id:actual.id,label:before.label,remaining:times-1,jobId:job.id,completed:before.completed};}
             }catch{noticeError=true;notice=projected().error||'The action could not be saved.';}render(true);
+            if(inStudy && lastView?.pupil){
+                const job=lastView.jobs.find(j=>j.commandId===request.id);
+                if(job)jobRows.get(job.id)?.text.focus();
+                else if(!message.hidden && (!body.contains(document.activeElement) || document.activeElement?.disabled))message.focus();
+            }
     };
     let token=null;
     const moved=()=>{if(!changed)return true;const next=changed();const same=token&&next.length===token.length&&next.every((v,i)=>Object.is(v,token[i]));token=next;return !same;};
@@ -101,10 +114,18 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         }
         // G16 for timed acts: when the work the player started settles, its notice turns from "to go" to what came of it (the life's note).
         if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){const a=view.actions.find(a=>a.id===timed.id),note=changedNote(timed.status,view);
-            if(a?a.completed>timed.completed:note){notice=note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`;}timed=null;}
+            if(a?a.completed>timed.completed:note){notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);}timed=null;}
         const next=JSON.stringify({view,repetition,notice});if(!force&&signature===next)return;signature=next;
         const focused=document.activeElement,focusKey=focused&&body.contains(focused)?Object.entries(focused.dataset||{}).find(([key])=>key.startsWith('structured')):null;
+        const leavingJob=view.pupil && [...jobRows.values()].some(row=>row.card.contains(focused));
         panel.hidden=!view.available&&!view.active;
+        if(view.active && view.pupil && !study)study=createPupilStudy(run);
+        const pupil=view.active && view.pupil ? study.update(view) : null;
+        if(!pupil && study?.element.parentElement){
+            study.element.remove();
+            body.append(message);
+            delete body.dataset.pupil;
+        }
         // Prose, plans and renewal build detached; a live section is replaced only
         // when its own rows (text, controls, disabled state) differ from last time.
         const info=document.createElement('section'),steps=document.createElement('section'),plans=document.createElement('section'),renewal=document.createElement('section');
@@ -151,6 +172,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 for(const l of view.ladders)ladderBlock(info,l);
                 // G15: every continuation you can take now, then only the next one that is still shut.
                 let shut=0;for(const e of view.extensions){
+                    if(e===pupil?.offer)continue;
                     if(!e.eligible&&shut++>=NEXT_SHUT)continue;
                     p(e.description,steps);for(const reason of e.reasons)p(reason,steps);
                     const label=/^choose\b/i.test(e.label)?e.label:'Choose '+e.label;
@@ -192,20 +214,25 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                         const heading=node('h4',card),more=node('details',card),summary=node('summary',more);summary.textContent='Details';more.className='action-legibility__details';
                         const description=node('p',more),state=node('p',more),duration=node('p',more),costs=node('p',more),blockers=node('p',card);
                         const act=button(action.label,{structuredAction:action.id},{type:'action',id:action.id},false),repeatRequest={type:'action',id:action.id,times:3},repeat=button('',{structuredRepeat:action.id},repeatRequest,false),quote=node('small',card);quote.className='action-legibility__quote';card.append(act,quote,repeat,blockers,more); // the button leads; the reason and the folded quote follow
-                        row={card,heading,description,state,duration,costs,blockers,act,repeat,repeatRequest,quote};actionRows.set(action.id,row);}
+                        row={card,heading,description,state,duration,costs,blockers,act,repeat,repeatRequest,quote,summary};actionRows.set(action.id,row);}
                     // UIC191: one row per thing (UR158). The heading only repeated the button's words, so the button is the row's name;
                     // the clock and the inputs sit beside the button, one step away, as upstream's plain rows do (UIC130 human time).
                     setText(row.heading,action.label);row.heading.hidden=true;setText(row.description,action.description||'');
-                    setText(row.quote,`${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}`);
+                    const lesson=pupil?.row(action.id);
+                    if(pupil){
+                        setText(row.summary,lesson?'More':'Details');
+                        row.summary.setAttribute('aria-label',(lesson?'More about ':'Details for ')+(lesson?.label||action.label));
+                    }
+                    setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}`);
                     const pending=view.jobs.find(j=>j.commandId===action.id);setText(row.state,pending?(view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused. ':'Running. ')+formatDuration(pending.remaining)+' to go.':action.completed>0?'Settled completions: '+action.completed+'.':action.eligible?'Available.':'Unavailable.');
                     setText(row.duration,'Takes '+(action.duration>0?`${formatDuration(action.duration)}.`:'no time.'));
                     setText(row.costs,'Inputs: '+(action.costs.length?action.costs.join(', ')+'.':'None quoted.'));
-                    setText(row.blockers,action.reasons.join(' '));row.blockers.hidden=!action.reasons.length;row.blockers.dataset.themeState='warning';
+                    setText(row.blockers,lesson?.gap || action.reasons.join(' '));row.blockers.hidden=!action.reasons.length||!!lesson?.shared;row.blockers.dataset.themeState='warning';
                     // PS103: the shared status word on the row, as in Ready now and Crafting: ready, near (a reason to fetch), blocked.
                     row.card.dataset.uiState=action.eligible&&view.canWrite?'ready':action.reasons.length&&(action.repeatable||action.completed>0&&!action.once)?'near':'blocked';
                     for(const [key,n]of [['duration',row.duration],['costs',row.costs],['blockers',row.blockers]])n.id='structured-'+encodeURIComponent(action.id)+'-'+key;
                     row.act.setAttribute?.('aria-describedby',[row.duration.id,row.costs.id,...(action.reasons.length?[row.blockers.id]:[])].join(' '));
-                    setText(row.act,action.label);row.act.disabled=!view.canWrite||!action.eligible;
+                    setText(row.act,lesson?.label || action.label);row.act.disabled=!view.canWrite||!action.eligible;
                     // A repeat offer never promises more runs than the inputs in hand cover; below two runs there is nothing to repeat.
                     const times=Math.min(3,action.runs??3);row.repeatRequest.times=times;setText(row.repeat,`Repeat ×${times}`);const repeatSays=`Repeat ${action.label} ${times} times`;if(row.repeat.title!==repeatSays){row.repeat.title=repeatSays;row.repeat.setAttribute?.('aria-label',repeatSays);} // PS11: the act's name is on its own button; the repeat says only how many
                     row.repeat.hidden=!action.queueRepeatable||times<2;row.repeat.disabled=row.act.disabled;
@@ -213,8 +240,9 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     const repeatWhy=row.repeat.disabled?(action.reasons[0]||'Not available now.'):'';if((row.repeat.dataset.disabledReason||'')!==repeatWhy){if(repeatWhy)row.repeat.dataset.disabledReason=repeatWhy;else delete row.repeat.dataset.disabledReason;}
                     // PS304: an act that cannot run yet, ordinary or story, folds into the one "Not yet" line with its reason; only story steps are capped (G15).
                     row.done=action.once&&action.completed>0&&!action.eligible&&!pending; // a finished one-off is history, not a thing not yet possible
-                    const home=action.eligible||pending?actions:notYetList;if(home===actions&&row.card.hidden)row.card.hidden=false;
-                    if(home===actions&&row.card.title)row.card.title='';
+                    const home=lesson?.home || (action.eligible||pending?actions:notYetList);
+                    if(home!==notYetList)row.card.hidden=!!(pupil && pending);
+                    if(home!==notYetList&&row.card.title)row.card.title='';
                     if(row.card.parentNode!==home){const had=row.card.contains(document.activeElement);home.append(row.card);if(had)row.act.focus?.();}
                     if(visit?.id===action.id){
                         if(visitNote.parentElement!==row.card)row.card.prepend(visitNote);
@@ -226,7 +254,13 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         for(const [key,fresh] of [['info',info],['steps',steps],['plans',plans],['renewal',renewal]]){const sig=JSON.stringify(rows.get(fresh));if(sectionRows[key]!==sig){sectionRows[key]=sig;live[key].replaceChildren(...fresh.children);}}
         // G10: once a life is under way, what you can do now comes before the opening's account of how it began.
         // A life whose only move is the next story step has nothing else to lead with, so that step comes first.
-        if(view.active&&(view.actions.some(a=>a.completed>0)||view.extensions.some(e=>e.eligible))){
+        if(pupil){
+            body.dataset.pupil='';
+            message.tabIndex=-1;
+            pupil.order(actionRows);
+            const order=[work,live.plans,message,study.element,actions,story].filter(n=>n!==story||story.parentElement===body);
+            if(order.some((n,i)=>body.children[i]!==n))for(const n of [...order].reverse())body.prepend(n);
+        }else if(view.active&&(view.actions.some(a=>a.completed>0)||view.extensions.some(e=>e.eligible))){
             const doNow=view.actions.some(a=>a.eligible)||view.jobs.length>0,want=(doNow?[work,actions,story]:[story,work,actions]).filter(n=>n!==story||story.parentElement===body);
             if(want.some((n,k)=>body.children[k]!==n))for(const n of [...want].reverse())body.prepend(n);}
         trim(actionRows,new Set(view.active?view.actions.map(a=>a.id):[]));
@@ -238,14 +272,16 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
 trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
         // PS55: a result line ends with "Next:" links to the ready or near rows that use what it names (next_steps.js reads the same rows as the hub),
         // and only on a Done line, once the gain is in hand rather than while it runs.
-        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said;
+        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said||!!(pupil&&view.jobs.length&&!view.error&&!noticeError);
         message.dataset.themeState=view.error||noticeError?'error':'status';message.setAttribute('role',view.error||noticeError?'alert':'status');
         if(focusKey){const find=node=>node.dataset?.[focusKey[0]]===focusKey[1]?node:[...node.children].map(find).find(Boolean);find(body)?.focus();}
+        if(leavingJob && !view.jobs.length && !message.hidden)message.focus();
     }
     // PS57: a life's day actions are rows in the hub on Here ("Ready now"), from the panel's own last read: what can be done now
     // runs from there exactly as its button does, and an ordinary act that is blocked shows as near with its reason. This replaces
     // the "Your day" block that sat on Here while the panel was out of view (G10, UIC196). Shut story steps stay in the panel.
     let lastView=null;
+    const releasePupilClock=registerPupilClock(()=>lastView);
     const uses=costs=>costs.map(c=>c.replace(/^Entrust /,'').replace(/ (for this work|to recipient)$/,'').replace(/^\d+(\.\d+)?\s*(× )?/,'').trim()).filter(Boolean);
     const guTab=document.createElement('section');guTab.className='gu-tab-page';let guKey='';
     const releaseGuTab=document.getElementById?.('skills_and_stances_content_div')?registerBoxTab({box:'skills',id:'gu',label:'Gu',node:guTab,when:()=>{
@@ -271,5 +307,5 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
             status?.focus({preventScroll:true});status?.scrollIntoView({block:'nearest'});
         });
     }:null);
-    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
+    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
 }

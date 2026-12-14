@@ -204,3 +204,35 @@
 .pay-ledger tr[data-status="owed"] td {color: var(--ui-state-ready);}
 .pay-ledger tr[data-status="paid"] td {color: var(--ui-muted, inherit);}
 .pay-ledger__head {margin: 0 0 var(--ui-space-2);}
+
+/* The ordinary pupil uses the same lesson rows and work controls as Beginning. */
+#structured_pack_panel [data-pupil] .action-legibility__card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kit-gap-1) var(--kit-gap-2);
+    padding: var(--kit-gap-1) 0;
+    border: 0;
+    border-bottom: 1px solid var(--workspace-border);
+}
+#structured_pack_panel [data-pupil] .action-legibility__card :is(p, summary) { margin: 0; }
+#structured_pack_panel [data-pupil] .action-legibility__card button { max-width: 100%; white-space: normal; }
+#structured_pack_panel [data-pupil] .action-legibility__quote { flex: 1 1 5em; }
+#structured_pack_panel [data-pupil] .action-legibility__details[open],
+#structured_pack_panel [data-pupil] .action-legibility__card > p { flex-basis: 100%; }
+#structured_pack_panel [data-pupil] .action-legibility__details > summary { color: var(--ui-muted); }
+#structured_pack_panel [data-pupil] > p { margin: var(--kit-gap-2) 0; }
+.pupil-study { overflow-wrap: anywhere; }
+.pupil-group { margin: var(--kit-gap-2) 0 var(--kit-gap-3); }
+.pupil-group header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kit-gap-1) var(--kit-gap-2);
+}
+.pupil-group header h4 { margin: 0; color: var(--ui-accent); font-size: var(--ui-type-body); }
+.pupil-group header span, .pupil-next { color: var(--ui-muted); }
+.pupil-group p { margin: var(--kit-gap-1) 0; }
+.pupil-option { display: flex; flex-wrap: wrap; gap: var(--kit-gap-2); align-items: center; margin-top: var(--kit-gap-2); }
+.pupil-offer[open] { flex-basis: 100%; }
