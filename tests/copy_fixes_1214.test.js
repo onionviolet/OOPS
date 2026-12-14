@@ -22,5 +22,7 @@ test('the fitting summary agrees in number for both treatments', () => {
 });
 test('Learning now keeps the skill name at its own width beside a long chip', () => {
     const css = readFileSync(new URL('../styles/ui_extras.css', import.meta.url), 'utf8');
-    assert.match(css, /\.learning-now \.ui-row-label \{min-width: min\(100%, max-content\);\}/);
+    // A percentage min-width resolves against the squeezed grid track, so the label column itself must not shrink below its words.
+    assert.match(css, /\.learning-now \.ui-row \{grid-template-columns: minmax\(min-content, max-content\) minmax\(0, 1fr\);/);
+    assert.match(css, /\.learning-now \.ui-row-chips \{flex-wrap: wrap;/);
 });
