@@ -33,11 +33,11 @@ export function compareTable(compare,{fold,batch}) {
     const body=el('tbody');table.append(el('thead'),body);table.firstChild.append(head);
     for(const row of compare.rows) {
         const tr=el('tr');tr.dataset.compareRow=row.id;
-        const go=el('button',row.act?'Do it':'Not ready');go.type='button';go.disabled=!row.act;go.dataset.quotedAction=row.id;
-        if(row.act)go.onclick=()=>(row.id.startsWith('batch:')?batch:fold)(row.id);
+        const go=row.act?el('button','Do it'):null;
+        if(go){go.type='button';go.dataset.quotedAction=row.id;go.onclick=()=>(row.id.startsWith('batch:')?batch:fold)(row.id);}
         const result=el('td');result.append(el('strong',row.result));
         if(row.reason&&!row.act)result.append(el('div',row.reason));
-        const cell=el('td');cell.append(go);
+        const cell=el('td');if(go)cell.append(go);
         if(row.math){const m=el('details');m.dataset.workshopSection='math-'+row.id;m.append(el('summary','Math'),el('p',row.math));cell.append(m);}
         tr.append(el('td',row.route),result,el('td',row.loss),el('td',row.time),cell);body.append(tr);
     }
@@ -193,7 +193,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             else for(const row of choices) {
                 const {quote:offer}=row;
                 const group=el('div');group.className='ui-action-row';
-                const b=el('button',!offer.eligible?row.label:offer.untested?`${row.label} · ${offer.minutes} min · untested`:`${row.label} · ${offer.minutes} min · ${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`);
+                const b=el('button',!offer.eligible?row.label:offer.outcome==='strip'?`${row.label} · ${offer.minutes} min · one strip`:offer.untested?`${row.label} · ${offer.minutes} min · untested`:`${row.label} · ${offer.minutes} min · ${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`);
                 b.type='button';b.disabled=!offer.eligible;b.dataset.quotedAction=row.id;
                 const detail=el('p',offer.eligible?[offer.fit,offer.waste].filter(Boolean).join('. '):offer.reason);
                 detail.id='binding-'+row.id.split(':')[1];b.setAttribute('aria-describedby',detail.id);

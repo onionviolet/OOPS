@@ -18,8 +18,9 @@ function foldRow(choice) {
         : {id: choice.id, route: choice.label, result: 'not now', tone: 'blocked', loss: '', time: '', reason: q.reason, math: ''};
     if(!q.eligible) {
         const refused = /Too little fiber|Too stiff/.test(q.reason);
+        const short = /Too stiff/.test(q.reason) ? 'too stiff to turn' : /Too little fiber/.test(q.reason) ? 'too little fiber' : q.reason;
         return {id: choice.id, route: choice.label, result: refused ? 'will not hold' : 'not ready', tone: 'blocked',
-            loss: refused ? 'nothing (refused)' : '', time: '', reason: q.reason, math: refused ? q.reason.split('. ')[0] : ''};
+            loss: refused ? 'nothing (refused)' : '', time: '', reason: short, math: refused ? q.reason : ''};
     }
     const loss = q.untested ? 'the hide if it tears' : method === 'thin' ? '1 hide, 1 log (keeps a trim strip)' : method === 'brace' ? '1 hide, 1 log, the strip' : '1 hide, 1 log';
     return {id: choice.id, route: choice.label, result: resultOf(q), tone: q.untested ? 'risk' : q.outcome === 'partial' ? 'weak' : 'good',
