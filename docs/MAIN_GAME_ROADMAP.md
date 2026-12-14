@@ -167,3 +167,48 @@ The regression failed before the fix. All 61 focused checks, the architecture ch
 **Decisions for Weibao (proposals, not adopted).** Turn the comparison on by default, keep it behind the checkbox, or drop it. Group inventory lots by item and grade (50 rows to 32 or 10). The once-per-kind craftsman nod and the scraps strip. Still open from before: bank rate, Dunstan's q60 kits, salvage reach, the lining rule.
 
 **What remains.** Oiled boar hide was not reached from plain PLAY: boars live in the Deep forest beyond the locked Forest road, the Resource trader that sells Boar hide is in the town's Artisans' quarter (not visited), and oil needs Crafting 5. No kit was used yet (salvage needs a Leather vest; linings need oiled pelts). No binding order ran in this life (earlier runs proved orders and banked time). Salvage and linings are still not reached in a fresh life. The table is cramped in the 400 px bench column.
+
+## W-OOPS3 follow-ups after review, December 14 (provisional proposals)
+
+The coordinator reviewed 95173e599..2da0180c7 and ordered five follow-ups, one commit each. Evidence is scripted browser on a real clock unless marked unit. Captures use the asset-checked `shot:` step (it fails on broken images, failed asset requests or unloaded fonts). Builds `game-h` to `game-j` were made from clean worktrees at each commit.
+
+**1. Compact comparison (c0b300573).** *User goal:* compare the routes for a hide before spending it, in fewer words than the old list. *Prior work got wrong:* the table wrapped "will not hold / too / little" one word per line and clipped other columns. *Reference:* the coordinator's suggested shape, one line per route (route · result · loss · time). *Alternative considered:* keeping the table with narrower columns; rejected because the bench column is about 400 px. *Observable improvement:* on the same damaged q55 pelt in the same saved life, the binding section reads 175 words and 4 buttons with the flag off, and 158 words and 1 button with it on (at 1366×768 and again at 1920×1080: `compact-before.png`, `compact-after.png`, `cmp1920-off.png`, `cmp1920-on.png`). The flag stays off. *What remains:* on this pelt every route is refused or too weak, so the one-line rows show only why. A sound pelt was not remeasured after the change.
+
+**2. Silent loss (74ac31a5b).** *User goal:* a chance at the bench should not disappear unseen. *Prior work got wrong:* the shower offer lasted 8 game minutes, about 8 real seconds of live play, and fired at clock 642 during the lesson. Reports later said only "the opportunity has passed". *Alternative considered:* a modal prompt before expiry; rejected because it interrupts idle play. *Observable improvement:* Reports now names what was missed ("the opportunity has passed (you could have chosen: Cover the bench · 1 coin or Let it dry naturally)", seen on `game-i`), and the shower stays open 120 game minutes. *Test:* `tests/missed_offer_report.test.js` fails 2 of 3 on the previous commit and passes now. *Decision for Weibao:* the 120-minute window is a provisional value.
+
+**3. Copy fixes (0593a8365).** The field step now says "press the Enter button beside Infested field". The cave step keeps "Go", because the cave row really shows Go (seen on the saved life). The fitting summary reads "Two smoke-set pieces are consumed". The Learning now label keeps its own width: a long "from Infested field" chip had squeezed it to 16 px wide and 127 px tall. On `game-i`, the real row "Evasion · 103 XP an hour · from Infested field" has a label 104 px wide on one line (`ln-fixed.png`). The ui_contract violation set is identical to the base (23 keys). *Test:* `tests/copy_fixes_1214.test.js`.
+
+**4. Lesson ordering (9a4893f26).** *Prior work got wrong:* the bench lesson needed only the craftsman at his bench, so after the elder heard the field was clear, "Study hide preparation with the craftsman · 5 min" appeared before the player had talked to Wend, who hands over the old tools. *Fix:* the lesson waits for that talk (the `is_crafting_unlocked` flag his first talk sets). *Evidence:* from the same save (`life-switch.json`, clock 579) and the same clicks, the old build offers the lesson and the new build does not (`les3-7734.png`, `les3-7735.png`). Recovery: after "Sure, I'm in no hurry" with Wend, the lesson appears and completes (`les4-7735.png`). *Test (unit):* `tests/bench_lesson_order.test.js` fails 1 of 2 on the previous commit and passes now. The repair shift is not gated.
+
+**Gate at 9a4893f26** (`test_changed --base 2da0180c7`, clean worktree): 476 of 1320 files, 3360 tests, 3331 pass, 23 skipped and 6 fail. The six failures are the same pre-existing ones recorded above: alloy brace, the Fang card, three RI labels and ui_contract. Architecture check exit 0.
+
+### Prior-chat audit of Weibao's corrections (W-OOPS3, December 14)
+
+**Searched.**
+- 770 top-level Claude sessions in the `~/.claude/projects/*idle-rpg*` folders, all dates, topic-filtered. Subagent sidechains were excluded because they hold relayed briefs, not his words.
+- Every planning-vault Claude session since December 1 that mentions the game.
+- 131 December Codex rollouts that touch the repo.
+- All 5,186 October and November Codex rollouts. They are stored as `.jsonl.zst` and were decompressed with `zstd`. 5,161 touch the repo and none were unreadable. Most user turns in them are lane briefs from coordinators.
+
+Relayed briefs ("Background (from the session...") were set aside.
+
+**Already recorded in owners (no change needed).**
+- No casual 2D. Improve representation other ways, and allow glow and effects; the limit did not come from him (USER_VISION, December 9).
+- Word dense, not gameplay dense (USER_VISION line 96).
+- Luminous Gothic (blue) is the one look; the bright style is parked (October 30).
+- Proto23 is the baseline, and desktop comes before mobile (Codex, October 13, asking why chats kept focusing on the mobile version).
+- Coming back should let him explore a new area, discover something or be surprised (USER_VISION_LOG_2026-11 line 1924). The missed-offer line in Reports serves this; a lapsed chance is now named instead of hidden.
+- Question marks instead of mismatched pictures; credited fan art later (USER_VISION_LOG_2026-12).
+
+**Missed in this run, now corrected.** USER_VISION says to lead workspace reviews at 1920×1080 on a populated save and retires the 1366×768 target. Every W-OOPS3 capture before this section was 1366×768. The compact comparison was recaptured at 1920×1080 above. Earlier W-OOPS3 receipts remain 1366×768 and are labelled as secondary-size evidence.
+
+**Tension for Weibao.** "Desktop and laptop first, full screen, not condensed" (USER_VISION) meets the coordinator's "fewer words" ask. The compact rows cut words but do not pack routes into one line of the screen: each route keeps its own row and Math stays one click away. If he reads compact rows as condensing, keep the flag off.
+
+**Not found in owners, found in chats (proposals until he confirms).**
+- "make our inventory look better" (October 16) and "Inventory and the stats should look better ... they look too similar and it might be hard to comprehend" (Codex, November 18). The vision log records the follow-up about wasted space in combat (USER_VISION_LOG_2026-11 line 1708) but not these two lines. Both match the open inventory grouping proposal (50 rows to 32 or 10).
+- "Delegate consumables into inventory?" and "The opponent bar should look more like the thick bars?" (November 20). Outside this run's scope; listed for the owner.
+
+**Unavailable.**
+- claude.ai and ChatGPT web chats: no local transcript.
+- Messages over 3000 characters (Claude) or 1500 characters (Codex) were skipped as pasted material.
+- The topic and correction filters can miss a correction phrased without those words.
