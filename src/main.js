@@ -2281,7 +2281,8 @@ function commandOptionalPack(id,action) {
 
 
 
-function habitatContext(){return {owner:habitatOwner,clock:calendarMinutes(current_game_time),
+const woolPerAttempt=()=>global_flags.is_crafting_unlocked && recipes.crafting.items['Wool cloth'].isUnlocked() ? recipes.crafting.items['Wool cloth'].materials[0].count : 0;
+function habitatContext(){return {owner:habitatOwner,clock:calendarMinutes(current_game_time),woolPerAttempt:woolPerAttempt(),
     money:character.money,inventory:Object.fromEntries(Object.entries(character.getItems()).map(([k,r])=>[k,r.count])),
     location:current_location?.id,world:expansionState.actors.player.worldId,
     ready:harvestReady()&&!nativeActionReasons(expansionState).length,inDialogue:!!current_dialogue,inCombat:!!current_combat};}
@@ -3504,11 +3505,11 @@ function workLedgerContext(extra={}) {
 }
 export function nativeWorkLedgerChance(baseChance,category,subcategory) {return modifyWorkLedgerChance(workLedger,baseChance,workLedgerContext({category,subcategory})).value;}
 export function nativeWorkLedgerQuality(baseQuality,category,subcategory,qualityCap) {return modifyWorkLedgerQuality(workLedger,baseQuality,workLedgerContext({category,subcategory,qualityCap})).value;}
-function componentPractice(skill,request,preview=false) {
+function craftPractice(skill,request,previewRate) {
     const value=get_recipe_xp_value(request)*character.getSkillXPGain(skill.skill_id)*furnitureSkillMultiplier(readFurnitureBonuses(),skill.skill_id);
     const award=Math.min(skill.getXPToNextLvl()*config.crafting_skill_xp_gains_cap,value);
-    if(!preview)return award;
-    return skill.canGainXP(get_context())?Math.round(award*getPacingEffects(homePacingContext()).efficiency*100)/100:0;
+    if(previewRate==null)return award;
+    return skill.canGainXP(get_context())?Math.round(award*previewRate*getPacingEffects(homePacingContext()).efficiency*100)/100:0;
 }
 function workLedgerCanWrite(){return ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!expansionError&&!is_loading_error;}
 function feedbackClockPauseReason() {
@@ -5705,8 +5706,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                 const recipe_skill = skills[selected_recipe.recipe_skill];
 
                 const needed_xp = (recipe_skill.getTotalXPToNextLvl() - recipe_skill.getTotalXP()) || Infinity;
-                //const xp_per_craft = get_recipe_xp_value({category, subcategory, recipe_id});
-                const xp_per_craft = Math.min(recipe_skill.getXPToNextLvl()*config.crafting_skill_xp_gains_cap, get_recipe_xp_value({category, subcategory, recipe_id})*character.getSkillXPGain(recipe_skill.skill_id)*furnitureSkillMultiplier(readFurnitureBonuses(), recipe_skill.skill_id));
+                const xp_per_craft = craftPractice(recipe_skill,{category,subcategory,recipe_id});
                 const estimated_xp_per_craft = xp_per_craft * success_chance;
                 const needed_crafts = Math.ceil(needed_xp/estimated_xp_per_craft);
                 
@@ -5855,7 +5855,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                         all_crafted[quality] = (all_crafted[quality]+1 || 1); rolls?.push(quality);
                         crafted_count++;
 
-                        accumulated_xp += componentPractice(recipe_skill,{category,subcategory,recipe_id,material_count:recipe_material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]});
+                        accumulated_xp += craftPractice(recipe_skill,{category,subcategory,recipe_id,material_count:recipe_material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]});
                         if(accumulated_xp  >= needed_xp) {
                             const qualities = Object.keys(crafted_items).map(x => Number(x)).sort((a,b)=>b-a);
                             const highest_qual = qualities[0];
@@ -9931,12 +9931,12 @@ configureHomes({registry:expeditionRegistry,root:()=>expansionState,locations,re
     playerVitals:()=>nativeGameplay.contexts(expansionState).player.vitals,effects:p00HouseholdEffects,commit:plan=>persistExpansion(plan),setForm:form=>{character.getBioComponent().race=form;},log:text=>log_message(text,'notification')});hostPlaceClock({homes:residenceState,expansion:()=>expansionState,character:()=>character,locationId:()=>current_location?.id,inventory:()=>readInventoryOwner(character.getItems()),gameplaySnapshot,assertSpend:key=>assertNativeItemDisposition(expansionState,key),commit:plan=>persistExpansion(plan),log:text=>log_message(text,'notification')});configureRankGap({settle:({minutes,stamina})=>{const plan=advanceChroniclePlan({state:expansionState,external:{money:character.money},gameplay:gameplaySnapshot()},minutes,true),fs=character.getFullStats();if(plan.state.clock-expansionState.clock!==minutes)throw Error('Finish the current local decision first.');plan.native={...plan.native,staminaToFull:Math.min(fs.max_stamina,(plan.native?.staminaToFull??fs.max_stamina-fs.stamina)+stamina)};plan.state.sequence++;persistExpansion(plan);domainRegistry.tick(minutes);}});
 configureResourceDomains({harvestContext,harvestWritable,harvestReady,harvestAutomaticReady,
     harvestTransaction,grantHarvest,logMessage:log_message,random:key=>gameKeyedRandom(STREAMS.loot,key),marketPelt:key=>current_location?.id==='Village'&&character.getItems()[key]?.count>0&&p23MarketContext('villageTrader').marketKnown,
-    habitatContext,commitHabitatPlan,clock:()=>calendarMinutes(current_game_time),rootClock:()=>expansionState.clock,
+    habitatContext,commitHabitatPlan,openMeadow:()=>{if(!openWorkspaceModule('projects'))return false;openProjects();return true;},clock:()=>calendarMinutes(current_game_time),rootClock:()=>expansionState.clock,
     harvestContainer:()=>document.getElementById('location_actions_div'),careContainer:projectsHome,
     readInspector:()=>({harvest:harvestOwner,mixtures:getMixtureOwner(),ruleTrace:getMixtureOwner()?.ruleLaws?.receipts?.[getMixtureOwner()?.ruleLaws?.lastReceipt]?.trace,expansion:expansionState,inventory:character.getItems(),clock:calendarMinutes(current_game_time),handling:{context:harvestContext(),ready:harvestReady(),automaticReady:harvestWritable()&&harvestAutomaticReady()}}),
     developer:()=>is_on_dev()||new URLSearchParams(location.search).get('harvest-inspector')==='1'});
 domainRegistry.initialize();
-bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeComponentXP:(skill,request)=>componentPractice(skill,request,true), readVillageLedgerSentence, get_current_combat:()=>current_combat});
+bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP:(skill,request,rate=1)=>craftPractice(skill,request,rate), readVillageLedgerSentence, get_current_combat:()=>current_combat});
 bindTranslationReaders(() => character.getBioComponent(), () => character.name);
 await translationManager.init(language);
 translationManager.translateUI(language);

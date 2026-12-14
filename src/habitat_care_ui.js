@@ -21,8 +21,12 @@ export function createHabitatPanel({parent,read,act}){
     const policy=node('details');policy.append(node('summary','Care and away policy'),
         node('p','Policy: one hay bundle feeds the sheep for 12 played minutes, and six fed minutes grow one fleece of 5 Wool. Progress pauses while it is hungry; at most one fleece waits. Brushing does not grow wool: it builds the sheep\'s tie to you and lifts its mood, and both decide how fine the fleece is and whether it comes in dense (2 more Wool). A missed meal costs a short sour spell, never the tie, and an ignored sheep still gives plain wool. Welfare stays safe in the shelter even when routine care lapses.'),
         node('p','Away policy: the open game’s native calendar advances care and production while you work or travel elsewhere. Closed-game wall time adds nothing. No offline feed use, harm, automatic collection or stock. Ready wool remains available when care expires.'));
-    body.append(node('p','A sheltered grass pen with clean water. Feed your ewe for wool; brush her and keep her fed on time for finer wool. Add a stall if you want to raise a lamb.'),status,controls,policy,
-        node('p','Use the wool: after the craftsman teaches Crafting, open Crafting → Tinkering → Wool cloth (5 Wool per attempt). Native skill, station and success chance apply. Fine wool from a grown lamb weaves into more valuable Fine wool cloth.'),notice);
+    const weave=node('button','Review Wool cloth');
+    weave.type='button';
+    weave.dataset.knownRecipe=encodeURIComponent(JSON.stringify({category:'crafting',subcategory:'items',recipe_id:'Wool cloth'}));
+    const lesson=node('p','After the craftsman teaches Crafting, look under Tinkering for Wool cloth.');
+    body.append(node('p','Feed your ewe for wool. Brushing her and feeding her on time improve the fleece. Add a stall to raise a lamb.'),weave,status,controls,policy,lesson,
+        node('p','Fine wool from a grown lamb weaves into more valuable Fine wool cloth.'),notice);
     panel.append(body);parent.append(panel);let message='',signature='';
     const buttons=new Map();
     for(const [action,label]of [['build',`Obtain sheltered pen · ${H.buildCost} coins`],['adopt',`Adopt fleece sheep · ${H.adoptCost} coins`],['buy_feed',`Buy 1 Meadow hay · ${H.feedCost} coins`],['feed','Feed sheep · consume 1 Meadow hay'],['attend','Brush and inspect sheep'],['collect','Collect ready wool'],
@@ -44,8 +48,14 @@ export function createHabitatPanel({parent,read,act}){
         ['collect_driftwood','Collect the terrapin’s driftwood'],['spar_shell','Practice with the reed terrapin'],['check_shell','Check the chamber again'],
         ['survey_copse','Check tracks in the copse'],['hunt_rabbit','Hunt one rabbit · 1 Stale bread for bait']]){
         const b=node('button',label);b.type='button';b.dataset.habitat=action;
-        b.onclick=()=>{try{act(action);message=action==='spar_shell'?'':action==='hunt_rabbit'?'You bring back one Rabbit meat.':
-            action==='survey_copse'?'You check the tracks by the meadow.':'Meadow pen progress saved.';}catch(e){message=e.message;}signature='';render();};
+        b.onclick=e=>{
+            const review=action==='collect' && e.detail===0 && document.activeElement===b;
+            try{act(action);message=action==='spar_shell'?'':action==='hunt_rabbit'?'You bring back one Rabbit meat.':
+            action==='survey_copse'?'You check the tracks by the meadow.':'Meadow pen progress saved.';}
+            catch(e){message=e.message;signature='';render();return;}
+            signature='';render();
+            if(review && !weave.hidden)weave.focus();
+        };
         controls.append(b);buttons.set(action,b);
     }
     function render(){
@@ -54,6 +64,11 @@ export function createHabitatPanel({parent,read,act}){
         if(panel.hidden)return;
         const next=JSON.stringify(r);if(next===signature)return;signature=next;
         const f=habitatFacts(r.owner,r.clock),s=f.state;status.replaceChildren();
+        const wool=carriedWool(r.inventory);
+        lesson.hidden=!!r.woolPerAttempt;
+        weave.hidden=!r.woolPerAttempt || !wool;
+        const label='Review Wool cloth · '+wool+' Wool held · '+r.woolPerAttempt+' per try';
+        if(!weave.hidden && weave.textContent!==label)weave.textContent=label;
         for(const [key,text]of [['ownership',s?`Site: your sheltered meadow pen · ${s.site.capacity} stalls. Animal: ${s.animal?'your fleece sheep, housed here':'none; adoption requires this pen'}.`:'Site: not owned. Animal: none. No inherited animals or materials.'],
             ['welfare',`Welfare: ${f.welfare}.`],['care',`Care: ${f.fed?'fed':'needs hay'}; ${f.attended?'brushed this interval':'not brushed this interval'}. Carried hay: ${r.inventory[HAY_KEY]||0}.`],
             ...(s?.animal?sheepLines(s,r.mood):[]),
@@ -132,5 +147,13 @@ export function createHabitatPanel({parent,read,act}){
         }
         notice.textContent=message;
     }
-    render();setInterval(render,500);return {render};
+    function open(){
+        render();
+        if(panel.hidden)return;
+        panel.open=true;
+        const heading=panel.querySelector('summary');
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'nearest'});
+    }
+    render();setInterval(render,500);return {render,open};
 }

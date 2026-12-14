@@ -244,6 +244,10 @@ function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
         }
     }
     const oilSkill=hides.find(row=>row.id==='oiled')?.quote.needsSkill;
+    // Once fitting is learned, explain the skill gate at the decision to
+    // buy oil. A pen visit or recipe review is never a purchase.
+    const meadow=trained && oilSkill && (!lots.length || selected?.route==='smoked') && domainRegistry.project('meadow_pen','weaving');
+    const practice=meadow?.available ? {...meadow,level:ports.skillLevel('Crafting')||0} : null;
     const repairerStatus=lots.length && !selected
         ? (selectedKey ? 'That lot is gone. Choose another lot to continue.' : 'Choose a lot to see what you can make and what it costs.')
         : !known ? (repairer[0].quote.reason || 'Learn hide preparation from the old craftsman.')
@@ -251,7 +255,8 @@ function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
         : !trained ? 'Demonstrate fitting with two smoked pelts or one oiled pelt from a single lot.'+(oilSkill?' Oil needs '+oilSkill+'.':'')
         : selected?.route==='oiled' && JSON.parse(selected.key).id==='Rat pelt' ?
             (leatherwork?.kit ? 'A lining becomes Processed rat pelt. Higher grades are worth more.' : 'Choose a kit to see the lining grade.')
-        : oilSkill ? 'Lining needs oiled rat pelts. Reach '+oilSkill+' before buying lamp oil.'
+        : oilSkill ? 'Lining needs oiled rat pelts. '+(Object.values(inventory).some(row=>row.item?.id===HIDE_TREATMENTS.oiled.supply && row.count>0)
+            ? 'Keep your lamp oil until '+oilSkill+'.' : 'Reach '+oilSkill+' before buying lamp oil.')
         : 'For a lining, open Prepare hides and dress three rat pelts with lamp oil. Smoke makes them too stiff.';
     const raw=known ? bindingLots(inventory) : [];
     const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
@@ -261,7 +266,7 @@ function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
-    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
+    return {binding,repairer,repairerStatus,practice,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
 }
 
 export function projectWorkshop({selectedLot,bindingKey,kitSelection}={}) {
@@ -316,6 +321,6 @@ registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
     commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer,refreshStock:()=>panel?.render()}, projection: projectWorkshop,
     refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere,
-        inspectGarment:key=>ports.leatherwork.inspect(key),
+        openMeadow:domainRegistry.command('meadow_pen','visit'),inspectGarment:key=>ports.leatherwork.inspect(key),
         reclaim:offer=>ports.leatherwork.make(offer.action.recipe,offer.item.key,offer.kit.key,offer.action.terms)});}],
 });

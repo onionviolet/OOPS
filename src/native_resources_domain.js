@@ -1,6 +1,6 @@
 import {domainRegistry, registerDomain} from './domain_registry.js';
 import {createHarvest,validateHarvest,validateHarvestEnvelope,supportedHarvest,drawSpecimen,addCarcass,beginHarvest,cancelHarvest,advanceHarvest,setHarvestRoutine,pauseHarvestRoutine,resumeHarvestRoutine,cancelHarvestRoutine,observeCarcass,lastHarvestPelt,recordPeltAppraisal} from './harvest.js';
-import {validateHabitat,migrateHabitat,planHabitatAction} from './habitat_care.js';
+import {validateHabitat,migrateHabitat,planHabitatAction,HABITAT as H,HAY_KEY} from './habitat_care.js';
 import {SHEEP_HOLDER} from './fleece_from_care.js';
 import {addMoodThought,readMood} from './mood_thoughts_domain.js';
 import {createHarvestPanel} from './harvest_ui.js';
@@ -64,6 +64,21 @@ function tickHarvest(minutes){
 // written before the commit so its save carries them; a failed commit can leave one keyed row behind (no remove port), harmless.
 // Thought rows run on the root clock (TMR1, expansionState.clock), shared with every other holder; the pen keeps its calendar clock.
 const habitatRead=()=>{const c=ports.habitatContext();return {...c,mood:readMood(SHEEP_HOLDER,ports.rootClock())};};
+// A meeting with the repairer can explain the public pen. Only an actual
+// harvest establishes that this character has sourced Wool there.
+function weavingSource(){
+    const c=ports?.habitatContext?.();
+    if(!c?.woolPerAttempt || c.world!==H.world)return null;
+    const prices=[];
+    if(!c.owner)prices.push('pen '+H.buildCost+'W');
+    if(!c.owner?.animal)prices.push('sheep '+H.adoptCost+'W');
+    if(!c.inventory[HAY_KEY])prices.push('hay '+H.feedCost+'W');
+    return {wool:c.woolPerAttempt,collected:c.owner?.collected>0,minutes:H.batchMinutes,location:H.location,
+        available:c.location===H.location && !c.inDialogue && !c.inCombat,prices};
+}
+function visitMeadow(){
+    if(weavingSource()?.available && ports.openMeadow?.())habitatPanel?.open();
+}
 function actHabitat(action){
     if(action==='spar_shell'){
         const begin=domainRegistry.command('tempo_fight','begin');
@@ -80,7 +95,7 @@ registerDomain({id:'meadow_pen',initialState:()=>null,
     save:()=>habitatOwner?structuredClone(validateHabitat(habitatOwner,ports.clock())):undefined,
     validate:(slice,save)=>{if(slice!=null)validateHabitat(slice,calendarMinutes(save['current time']));},
     migrate:(slice,save)=>migrateHabitat(slice,envelopeClock(save)),load:setHabitatOwner,
-    commands:{act:actHabitat},projection:habitatRead,
+    commands:{act:actHabitat,visit:visitMeadow},projection:kind=>kind==='weaving'?weavingSource():habitatRead(),
     panels:[()=>{habitatPanel=createHabitatPanel({parent:ports.careContainer(),read:()=>{const context=habitatRead();
         const spar=context.owner?.shellAnimal ? domainRegistry.project('tempo_fight')?.openers?.find(o=>o.id==='meadow.terrapin') : null;
         return {...context,spar};},act:actHabitat});}]});

@@ -5,7 +5,7 @@ export let get_context;
 export let canConsumeNativeCraftingItem;
 export let nativeWorkLedgerChance;
 export let nativeWorkLedgerQuality;
-export let nativeComponentXP;
+export let nativeCraftXP;
 export let readVillageLedgerSentence;
 export let get_current_combat;
 export function bindNativeView(readers) {
@@ -15,7 +15,7 @@ export function bindNativeView(readers) {
     canConsumeNativeCraftingItem = readers.canConsumeNativeCraftingItem;
     nativeWorkLedgerChance = readers.nativeWorkLedgerChance;
     nativeWorkLedgerQuality = readers.nativeWorkLedgerQuality;
-    nativeComponentXP = readers.nativeComponentXP;
+    nativeCraftXP = readers.nativeCraftXP;
     readVillageLedgerSentence = readers.readVillageLedgerSentence;
     get_current_combat = readers.get_current_combat;
 }

@@ -49,7 +49,7 @@ import {nativeSkillDiscovery} from './skill_discovery_native.js';
 import {game_options, current_location, active_effects, last_location_with_bed, last_combat_location, faved_stances, selected_stance, global_flags, unlocked_beds, favourite_consumables, travel_times, favourite_items} from "./runtime_state.js";
 import {can_work, enough_time_for_earnings} from "./activity_time.js";
 import {patrolPayText,WATCHCRAFT_PRACTICE} from './village_career.js';
-import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeComponentXP} from "./native_view.js";
+import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP} from "./native_view.js";
 import {translate} from "./native_translation.js";
 import { activities } from "./activities.js";
 import { format_time, current_game_time, seasons, is_night } from "./game_time.js";
@@ -3439,6 +3439,14 @@ function material_type_known(material_type) {
     return material_type === "fuel" || Object.values(item_templates).some(t => t.material_type === material_type && item_log.is_known(t.id));
 }
 
+// The level cap applies before the quarter award for a failed attempt.
+// Quote the next attempt only. A batch can cross a level and change the award.
+function itemPractice(skill,selection,canFail) {
+    const success=nativeCraftXP(skill,selection);
+    if(!success)return 'None at present';
+    return canFail ? `+${success} if made · +${nativeCraftXP(skill,selection,0.25)} on miss` : `+${success}`;
+}
+
 function build_item_recipe_model(selection) {
     const {category, subcategory, recipe_id} = selection;
     const recipe = recipes[category][subcategory][recipe_id];
@@ -3450,15 +3458,18 @@ function build_item_recipe_model(selection) {
         // Unknown ingredients stay unnamed: no item name and no material type (CP2).
         const unknown = m.material_type ? !material_type_known(m.material_type) : !req.known;
         const label = unknown ? UNKNOWN_MATERIAL_LABEL : m.material_type ? `Any ${m.material_type}` : displayItemName(item_templates[m.material_id]);
-        return {label: req.heat ? `${label} (${req.heat.note})` : label, heat_reason: req.heat?.ok === false ? req.heat.reason : "", have: req.have, owned:req.owned, usable:req.usable, blocked:req.blocked, stockKnown:req.stockKnown, stock:find_recipe_material({material:m,ignore_stop:true}).count, variants:req.items.map(e=>({name:displayItemName(e.item),quality:e.item.quality,count:e.count})), need: req.need, missing: req.missing, unknown, held_back: req.held_back, inspect: !unknown && m.material_id ? {id: m.material_id, name: label} : null, makesType: m.material_type ?? null, from: unknown ? [] : [...new Set((m.material_type ? Object.keys(item_log.items).filter(id => item_templates[id]?.material_type === m.material_type) : [m.material_id]).flatMap(id => knownBestiarySources(id, {knownItems: item_log.items, kills: enemy_killcount, enemies: enemy_templates})))].slice(0, 4)}; // PS100: where to get it, from what you have met
+        const pen=!unknown && req.missing && m.material_id==='Wool' && domainRegistry.project('meadow_pen','weaving');
+        const source=pen?.collected ? {name:'Meadow pen',location:pen.location,available:pen.available} : null;
+        return {source,label: req.heat ? `${label} (${req.heat.note})` : label, heat_reason: req.heat?.ok === false ? req.heat.reason : "", have: req.have, owned:req.owned, usable:req.usable, blocked:req.blocked, stockKnown:req.stockKnown, stock:find_recipe_material({material:m,ignore_stop:true}).count, variants:unknown ? [] : req.items.map(({item,count})=>({
+            name:displayItemName(item), quality:item.quality, count, batch:item.lineage?.history.at(-1)?.at,
+        })), need: req.need, missing: req.missing, unknown, held_back: req.held_back, inspect: !unknown && m.material_id ? {id: m.material_id, name: label} : null, makesType: m.material_type ?? null, from: unknown ? [] : [...new Set((m.material_type ? Object.keys(item_log.items).filter(id => item_templates[id]?.material_type === m.material_type) : [m.material_id]).flatMap(id => knownBestiarySources(id, {knownItems: item_log.items, kills: enemy_killcount, enemies: enemy_templates})))].slice(0, 4)}; // PS100: where to get it, from what you have met
     });
     const station_name = document.querySelector(`.crafting_mainpage_button[data-crafting_category="${category}"]`)?.textContent.trim() || category;
-    const chance = Math.round(100*nativeWorkLedgerChance(recipe.get_success_chance(station_tier || 1), category, subcategory));
+    const chanceRate = nativeWorkLedgerChance(recipe.get_success_chance(station_tier || 1), category, subcategory);
+    const chance = Math.round(100*chanceRate);
     const skill = skills[recipe.recipe_skill];
-    // The recipe's XP value (same number the old tooltip showed); the receipt reports the measured gain.
-    const xp_value = Math.round(10*get_recipe_xp_value({category, subcategory, recipe_id}))/10;
-    let xp = `value ${xp_value} per success, a quarter on failure; bonuses and level caps apply`;
-    if(recipe.recipe_level[1] < skill.getCurrentLvl()) xp += ". You are past what this recipe teaches";
+    const practice = itemPractice(skill,selection,chanceRate<1);
+    const xp = practice+(recipe.recipe_level[1]<skill.getCurrentLvl() ? '. You are past what this recipe teaches.' : '');
     const known_ids = state.requirements.filter(req => req.material.material_id && !req.material.material_type && req.known).map(req => req.material.material_id);
     let blocked_reason = "";
     if(!state.available) {
@@ -3478,8 +3489,8 @@ function build_item_recipe_model(selection) {
         effects: item_recipe_result_effects(item_templates[result_id]),
         related: item_recipe_related_uses(selection, known_ids, result_id), back,
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
-        chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant: no game time passes", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
-        xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason, receipt, cue, goal:craftBatchGoal.read()?.key===item_recipe_key(selection)?craftBatchGoal.read():null,
+        chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
+        practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason, receipt, made:last?.made, cue, goal:craftBatchGoal.read()?.key===item_recipe_key(selection)?craftBatchGoal.read():null,
         result_details: create_item_tooltip_content({item: item_templates[result_id], options: {skip_quality: true, anchor_tooltip: true}})};
 }
 
@@ -3536,6 +3547,13 @@ function refresh_crafting_detail() {
         onContinue:()=>commit_selected_item_recipe(null),
         onCancelGoal:()=>{craftBatchGoal.clear();refresh_crafting_detail();},
         onBlocked: focusFirstBlocker,
+        onSource:()=>{
+            if(!domainRegistry.project('meadow_pen','weaving')?.available)return;
+            // Return out of Crafting first so another round of gathering
+            // and weaving does not add another copy of Projects to Back.
+            if(centerModes().mode==='crafting')centerModes().back();
+            domainRegistry.command('meadow_pen','visit')?.();
+        },
         onRelated: recipe_id => follow_related_item_recipe(recipe_id),
         onBack: () => return_from_related_item_recipe(),
     });
@@ -3924,7 +3942,8 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
     let tooltip = "";
 
     if(subcategory === "items") {   //TODO base on result present? class?
-        const success_chance = Math.round(100*nativeWorkLedgerChance(recipe.get_success_chance(station_tier),category,subcategory));
+        const chanceRate = nativeWorkLedgerChance(recipe.get_success_chance(station_tier),category,subcategory);
+        const success_chance = Math.round(100*chanceRate);
         tooltip += `Success rate: <b><span style="color:${success_chance > 74?"lime":success_chance>49?"yellow":success_chance>24?"orange":"red"}">${success_chance}%</span></b><br><br>Materials required:<br>`;
         for (let i = 0; i < recipe.materials.length; i++) {
             const material = find_recipe_material({material: recipe.materials[i], ignore_stop: true});
@@ -3946,8 +3965,7 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
                 tooltip+=`<div class="crafting_tooltip_mat_list">${mat_list}</div>`;
             }
         }
-        const xp_val_1 = get_recipe_xp_value({category, subcategory, recipe_id});
-        tooltip += `<br>XP value: ${xp_val_1}`;
+        tooltip += `<br>Craft 1 · XP ${itemPractice(skills[recipe.recipe_skill],{category,subcategory,recipe_id},chanceRate<1)}`;
         tooltip += `<br>Result: <br><div class="recipe_result">${create_item_tooltip_content({item: item_templates[recipe.getResult().result_id], options: {skip_quality: true, anchor_tooltip: true}})}</div>`;
     } else if(!components) {
         //some component
@@ -3969,7 +3987,7 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         const quality_range = recipe.get_quality_range(station_tier - result_tier).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
 
         const skill=skills[recipe.recipe_skill];
-        const xp=quality_range.map(quality=>nativeComponentXP(skill,{category,subcategory,recipe_id,
+        const xp=quality_range.map(quality=>nativeCraftXP(skill,{category,subcategory,recipe_id,
             material_count:material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]}));
         tooltip += `<br>Craft 1 · +${resultRange(...xp)} XP<br>`;
         tooltip += `<br>Result:<br><div class="recipe_result">${create_item_tooltip_content({item: item_templates[material.result_id], options: {quality: quality_range}})}</div>`;

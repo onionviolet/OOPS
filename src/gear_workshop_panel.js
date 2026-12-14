@@ -56,7 +56,7 @@ export function compareTable(compare,{fold,batch}) {
     }
     return wrap;
 }
-export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll,inspectGarment,reclaim}) {
+export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll,openMeadow,inspectGarment,reclaim}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
     const affix=select('Inscription to reroll');
@@ -158,8 +158,22 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         q = quote(request()); run.disabled = !q.eligible;
         run.setAttribute('aria-describedby','gear-workshop-quote');details.id='gear-workshop-quote';
         details.replaceChildren(el('p', q.eligible ? q.summary : q.reason), el('p', 'Reviewing this item changes nothing. Applying the process rechecks this exact item, material and quote.'));
-        const local=panelSection('Local repairer',{description:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
+        const local=panelSection('Local repairer',{description:view.practice?null:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
         local.node.dataset.workshopSection='repairer';
+        if(view.practice){
+            const help=el('details');
+            help.dataset.workshopSection='cloth-practice';
+            const pen=el('button','Visit Meadow pen'),cloth=el('button','Review Wool cloth');
+            pen.type=cloth.type='button';
+            pen.onclick=openMeadow;
+            cloth.dataset.knownRecipe=encodeURIComponent(JSON.stringify({category:'crafting',subcategory:'items',recipe_id:'Wool cloth'}));
+            const {level,wool,prices,minutes}=view.practice;
+            const costs=prices.length?' · '+prices.join(' · '):'';
+            help.append(el('summary',view.repairerStatus),
+                el('p','Your Tinkering is '+level+'. Reclaim a spare garment for practice, or weave cloth. Weaving costs '+wool+' Wool per try and gives XP even on a miss.'),
+                el('p','One fleece takes '+minutes+' fed minutes'+costs),pen,' ',cloth);
+            local.body.append(help);
+        }
         treatments.node.dataset.workshopSection='hides';
         const activate=(rows,fn)=>id=>{
             // Committing renders the new pack before it returns. Keep the old

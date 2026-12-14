@@ -20,14 +20,15 @@ test('known effect projection is visible before commitment; refresh retains refe
 
 test('batch preview quotes maximum native input use without reserving it or promising outputs',()=>{
     const proposal=craftBatchProposal({requirements:[{label:'ore',need:2},{label:'wood',need:1}],available:3,requested:5});
-    assert.match(proposal,/up to 3 attempts/);assert.match(proposal,/6 ore, 3 wood/);assert.match(proposal,/skill limits can stop earlier/);assert.match(proposal,/reserves nothing/);
+    assert.match(proposal,/up to 3 attempts/);assert.match(proposal,/6 ore, 3 wood/);assert.match(proposal,/Goal 5/);
     assert.equal(craftBatchProposal({requirements:[],available:0,requested:Infinity}),'No attempts are available. This preview reserves nothing.');
 });
 
 test('receipt reports measured attempt and success totals for immediate batches',()=>{
     const text=craftReceiptText({made:2,result_name:'ingots',used:[{name:'ore',count:3}],xp:0,skill_id:'Forging',skill_level:1,attempted:5,successful:2});
-    assert.match(text,/2 of 5 native attempts succeeded/);
-    assert.match(craftReceiptText({made:0,result_name:'ingots',used:[{name:'ore',count:1}],xp:0,attempted:1,successful:0}),/0 of 1 native attempts succeeded/);
+    assert.match(text,/2\/5 succeeded/);
+    assert.match(text,/Spent 3 ore/);
+    assert.equal(craftReceiptText({made:0,result_name:'ingots',used:[{name:'ore',count:1}],xp:0,attempted:1,successful:0}),'Failed. Spent 1 ore.');
 });
 
 import {craftGlance, chanceWord, glanceText, needChips} from '../src/ui/craft_glance.js';
@@ -41,7 +42,7 @@ test('glance states time, cost, result, quality and chance in words, with no inv
     assert.equal(g.status.state, 'ok');
     assert.match(g.status.text, /1 attempt possible now/);
     assert.equal(row('time'), 'Instant');
-    assert.match(row('cost'), /spent on every attempt, including failures/);
+    assert.match(row('cost'), /spent even on failure/);
     assert.equal(g.rows.some(r => r.key === 'quality'), false, 'inapplicable quality is not a fabricated grade');
     assert.equal(row('chance'), '65% · likely');
     const bare = craftGlance({...base, chance: null});
@@ -143,14 +144,37 @@ test('an "Any <type>" input links to the known recipe whose output has that type
     } finally {globalThis.document=previous;}
 });
 
-test('a batch names the material it runs out of before it starts (PS145)',async()=>{
+test('a known and reachable gathering place offers a return, never a purchase or an unknown source',()=>{
+    const previous=globalThis.document,dom=createDom();dom.loadHTML('<html><body><div id="detail"></div></body></html>');globalThis.document=dom.document;
+    try {
+        const root=document.getElementById('detail'),visits=[];
+        const source={name:'Meadow pen',location:'Village',available:true};
+        const wool={label:'Wool',have:0,need:5,missing:true,inspect:{id:'Wool',name:'Wool'},source};
+        const draw=req=>renderCraftingDetail(root,{title:'Wool cloth',requirements:[req],output:{name:'Wool cloth',count:1},available:false},
+            {onSource:r=>visits.push(r)});
+        draw(wool);
+        const link=root.querySelector('[data-craft-source]');
+        assert.equal(link.textContent,'Return to Meadow pen');
+        assert.doesNotMatch(root.textContent,/No source met/);
+        assert.deepEqual(visits,[]);link.click();assert.deepEqual(visits,[wool]);
+        draw({...wool,source:{...source,available:false}});
+        assert.equal(root.querySelector('[data-craft-source]'),null);
+        assert.match(root.textContent,/Meadow pen · Village/);
+        draw({...wool,unknown:true,label:'Unfamiliar material',inspect:null});
+        assert.doesNotMatch(root.textContent,/Meadow pen|Village/);
+        assert.equal(root.querySelector('[data-craft-source]'),null);
+        assert.deepEqual(visits,[wool]);
+    } finally {globalThis.document=previous;}
+});
+
+test('a batch names the limiting material and keeps partial stock visible (PS145)',async()=>{
     const {batchBoundary}=await import('../src/crafting_detail.js');
     const reqs=[{label:'Sinew',need:2,have:7},{label:'Sinew',need:1,have:7},{label:'Wood',need:1,have:9}];
-    assert.equal(batchBoundary(reqs,2),'Makes 2 attempts, then runs out of Sinew. ');
-    assert.match(craftBatchProposal({requirements:reqs,available:2,requested:10}),/^Makes 2 attempts, then runs out of Sinew\. Proposed up to 2/);
-    assert.doesNotMatch(craftBatchProposal({requirements:reqs,available:2,requested:1}),/runs out/,'a request inside the stock names no boundary');
+    assert.equal(batchBoundary(reqs,2),'All ×2 · 1 Sinew left');
+    assert.match(craftBatchProposal({requirements:reqs,available:2,requested:10}),/^Goal 10 · up to 2 attempts.*1 Sinew left/);
+    assert.match(craftBatchProposal({requirements:reqs,available:2,requested:1}),/^Next .*All ×2/);
     assert.equal(batchBoundary(reqs,1),'','a limit set by something else (skill, station) does not blame a material');
-    assert.equal(batchBoundary([{label:'Ore',need:1,stockKnown:true,usable:3,have:8}],3),'Makes 3 attempts, then runs out of Ore. ','reserved stock does not count');
+    assert.equal(batchBoundary([{label:'Ore',need:1,stockKnown:true,usable:3,have:8,stock:8}],3),'All ×3 · 5 Ore left','reserved stock stays in the bag');
 });
 
 test('the success chance opens into its parts: recipe range, your level and station, then charms and ledger (DU1)',async()=>{
@@ -180,5 +204,40 @@ test('an "Any coal" row names its stand-ins on the row, in the order they are us
         assert.equal(root.querySelector('.craft_req_variants').textContent,'Coal 12 · Charcoal 3');
         renderCraftingDetail(root,{title:'X',description:'',requirements:[{...req,variants:[{name:'Coal',count:12}]}],effects:[],output:{name:'X',count:1},available:true,attempts:1},{});
         assert.equal(root.querySelector('.craft_req_variants'),null,'one kind needs no list');
+    } finally {globalThis.document=previous;}
+});
+
+test('the first attempt and All use only their share of the selected grades',()=>{
+    const wool={label:'Wool',need:5,have:22,stock:153,
+        variants:[{name:'Wool (120% quality)',quality:120,count:22}]};
+    const quote=(req,requested)=>craftBatchProposal({requirements:[req],available:Math.floor(req.have/5),requested});
+    assert.equal(quote(wool,1),'Next · 5 Wool (120%). All ×4 · 133 Wool left');
+    assert.equal(quote(wool,Infinity),'All · up to 4 · 20 Wool (120%). 133 Wool left');
+    const joined={...wool,have:40,stock:133,variants:[{name:'Wool',quality:120,count:2},{name:'Wool',quality:125,count:38}]};
+    assert.match(quote(joined,1),/2 Wool 120% \+ 3 Wool 125%/);
+    assert.match(quote(joined,5),/2 Wool 120% \+ 23 Wool 125%/);
+    assert.match(quote(joined,Infinity),/2 Wool 120% \+ 38 Wool 125%.*93 Wool left/);
+    assert.equal(joined.variants[1].count,38);
+    const unknown={...joined,unknown:true,label:'Unfamiliar material'};
+    assert.doesNotMatch(quote(unknown,1),/Wool|120%|125%|93 |133 /);
+});
+
+test('a ready recipe quotes the first choice without a hover and names detailed stock once',()=>{
+    const previous=globalThis.document,dom=createDom();dom.loadHTML('<html><body><div id="detail"></div></body></html>');globalThis.document=dom.document;
+    try {
+        const root=document.getElementById('detail');
+        const wool={label:'Wool',need:5,have:15,stock:25,variants:[{name:'Wool (115% quality)',quality:115,count:15}]};
+        const model={title:'Wool cloth',requirements:[wool],output:{name:'Wool cloth',count:1},available:true,
+            attempts:3,practice:'+10 if made · +2.5 on miss',goal:{target:5,attempted:2,successful:0,made:0}};
+        let commits=0;
+        renderCraftingDetail(root,model,{onCommit:()=>commits++});
+        const preview=root.querySelector('.craft_batch_proposal');
+        assert.match(preview.textContent,/Next · 5 Wool \(115%\)/);
+        assert.equal(root.querySelector('.craft_req_variants').textContent,'Wool (115%) 15');
+        assert.match(root.querySelector('.craft_glance').textContent,/XP.*\+10 if made · \+2.5 on miss/);
+        assert.equal(root.querySelector('[data-craft-commit]').getAttribute('aria-describedby'),preview.id);
+        assert.equal(root.querySelector('[data-craft-continue]').getAttribute('aria-describedby'),preview.id);
+        assert.match(root.querySelector('.craft_detail_about').textContent,/Skill limits.*reserves nothing/);
+        assert.equal(commits,0);
     } finally {globalThis.document=previous;}
 });

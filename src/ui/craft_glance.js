@@ -42,7 +42,7 @@ export function craftGlance(model) {
     const totals = new Map();
     for (const r of reqs) totals.set(r.label, (totals.get(r.label) || 0) + r.need);
     const spend = totals.size ? [...totals].map(([label, n]) => `${n} ${label}`).join(', ') : 'nothing listed';
-    const cost = model.spendsOnFailure ? 'Selected ingredients are spent on every attempt, including failures.' : (model.cost || `Spends ${spend} per attempt`);
+    const cost = model.spendsOnFailure ? 'Inputs spent even on failure.' : (model.cost || `Spends ${spend} per attempt`);
     const q = model.quality?.range;
     // PS144: how many of the output you already hold, so making more is a choice made with the stock in view.
     const result = `${out.name} ×${out.count}${out.scaled ? ' (partial results possible)' : ''}${Number.isFinite(out.owned) ? ` · you have ${out.owned}` : ''}`;
@@ -56,6 +56,7 @@ export function craftGlance(model) {
         {key: 'needs', label: 'Needs', value: chips.map(c => `${c.text} (${c.note})`).join('; ') || 'Nothing', chips, state: chips.some(c => c.state === 'blocked') ? 'blocked' : 'ok'},
         {key: 'time', label: 'Time', value: model.time || 'Not stated'},
         {key: 'cost', label: 'Cost', value: cost},
+        ...(model.practice ? [{key:'practice',label:'XP',value:model.practice}] : []),
         {key: 'result', label: out.uncertain ? 'Possible result' : 'Makes', value: result},
         ...(q || model.qualityUnassessed ? [{key: 'quality', label: 'Quality', value: q ? quality : 'Unassessed'}] : []),
         {key: 'chance', label: model.chance_label || 'Success', value: chance,
