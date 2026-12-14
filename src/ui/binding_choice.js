@@ -5,6 +5,7 @@ import {bindingGradeKey} from '../binding_order.js';
 import {bindingGrade} from '../hide_binding.js';
 import {lotFacts} from '../lot_material.js';
 import {readItemKey} from '../inventory_key.js';
+import {kitElement} from './kit.js';
 
 const pad=n=>String(n).padStart(2,'0');
 export function stamp(at) {
@@ -152,7 +153,7 @@ export function repeatChoice(method,selected,labels) {
     return {...choice,result,cost,note};
 }
 
-const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+const el=(tag,text)=>kitElement(tag,'',text);
 export function showRepeatChoice(method,choice,use,practice,previous,orderLot) {
     const {repeat:offer}=method;
     const view=el('div');view.className='binding-choice';

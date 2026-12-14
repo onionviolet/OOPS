@@ -1,7 +1,8 @@
 import {labelControl} from './panel_sections.js';
 import {orderProgress} from '../binding_order.js';
+import {kitElement} from './kit.js';
 
-const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+const node=(tag,text)=>kitElement(tag,'',text);
 function button(id,label,click) {
     const b=node('button',label);
     b.dataset.bindingField='order-'+id;

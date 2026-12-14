@@ -17,7 +17,7 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
     const run=command=>{try{act(command);notice='';}catch(e){notice=e.message;}render(true);};let notice='';const selectedBySpecies=new Map();
     // Updating the age and yield of each carcass must not interrupt a
     // checkbox press or replace an unfinished routine target with the default.
-    const controls=document.createElement('div'),text=document.createElement('p');
+    const controls=kitElement('div'),text=kitElement('p');
     // UIC194: a hint, not a manual (PRS9). The rules live beside each button.
     text.style.margin='6px 0';
     const auto=document.createElement('label'),check=document.createElement('input');

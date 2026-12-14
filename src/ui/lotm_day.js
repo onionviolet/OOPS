@@ -6,12 +6,9 @@ import {CIRCUS_NOTICE} from '../lotm_circus_notice.js';
 import {TENT_COMMANDS} from '../lotm_tent_incident.js';
 import {TENT_READING,TENT_REFUSAL,TENT_DECLINE} from '../lotm_tent_refusal.js';
 import {tidyReasons} from '../player_reasons.js';
+import {kitElement} from './kit.js';
 
-const el=(tag,text)=>{
-    const n=document.createElement(tag);
-    if(text)n.textContent=text;
-    return n;
-};
+const el=(tag,text)=>kitElement(tag,'',text);
 const put=(n,s)=>{if(n.textContent!==s)n.textContent=s;};
 
 // Some native descriptions double as completion reports. This applies to

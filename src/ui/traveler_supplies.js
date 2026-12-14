@@ -2,8 +2,9 @@
 import {bindingLabels,stamp} from './binding_choice.js';
 import {supplyMatches} from '../traveler_supplies.js';
 import {readMaterialLineage} from '../material_lineage.js';
+import {kitElement} from './kit.js';
 
-const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
+const el=(tag,text='')=>kitElement(tag,'',text);
 
 export function menderStock(goal,{bag,favorites},canSupply){
     const stock=[];

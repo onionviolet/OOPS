@@ -5,12 +5,9 @@ import {stamp} from './binding_choice.js';
 import {folds} from '../hide_binding.js';
 import {moneyText} from '../reveal_chain.js';
 import {SALVAGE} from '../absorb_p23/salvage/salvage.js';
+import {kitElement} from './kit.js';
 
-const el=(tag,text)=>{
-    const n=document.createElement(tag);
-    if(text!=null)n.textContent=text;
-    return n;
-};
+const el=(tag,text)=>kitElement(tag,'',text);
 const number=copy=>copy?.replace(/^e2\./,'');
 const stepOf=item=>item.lineage?.history.at(-1);
 const when=step=>step ? stamp(step.at)+' · batch '+step.at : 'no batch recorded';
