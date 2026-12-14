@@ -16,6 +16,33 @@ const el = (tag, text) => {const n = document.createElement(tag); if(text != nul
 const labels = {attack_points:'Attack precision',cold_tolerance:'Cold tolerance',crit_resistance:'Critical resistance',damage_taken:'Damage taken',min_damage_share:'Minimum share of a hit',stamina_efficiency:'Stamina efficiency',attack_speed:'Attack speed',attack_power:'Attack power'};
 const select = label => {const n = el('select'); n.setAttribute('aria-label', label); return n;};
 const choice = (value, label) => {const n = el('option', label); n.value = value; return n;};
+// OOPS-R2 prototype flag: off by default, so the shipped bench is unchanged until Weibao adopts it.
+const FLAG='yair.benchCompare';
+export const compareOn=()=>{try{return localStorage.getItem(FLAG)==='1'||new URLSearchParams(location.search).has('bench_compare');}catch{return false;}};
+function compareToggle() {
+    const label=el('label'),box=el('input');box.type='checkbox';box.checked=compareOn();box.dataset.benchCompareToggle='';
+    box.onchange=()=>{try{box.checked?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG);}catch{}box.dispatchEvent(new CustomEvent('bench-compare',{bubbles:true}));};
+    label.append(box,document.createTextNode(' Compare routes side by side (prototype)'));return label;
+}
+// One row per known route for this hide: result, loss, time, a button, and the math on demand.
+export function compareTable(compare,{fold,batch}) {
+    const wrap=el('div');wrap.dataset.benchCompare='';
+    wrap.append(el('p','This hide · '+compare.title));
+    const table=el('table');table.className='ui-table';
+    const head=el('tr');for(const h of ['Route','Likely result','You lose','Time',''])head.append(el('th',h));
+    const body=el('tbody');table.append(el('thead'),body);table.firstChild.append(head);
+    for(const row of compare.rows) {
+        const tr=el('tr');tr.dataset.compareRow=row.id;
+        const go=el('button',row.act?'Do it':'Not ready');go.type='button';go.disabled=!row.act;go.dataset.quotedAction=row.id;
+        if(row.act)go.onclick=()=>(row.id.startsWith('batch:')?batch:fold)(row.id);
+        const result=el('td');result.append(el('strong',row.result));
+        if(row.reason&&!row.act)result.append(el('div',row.reason));
+        const cell=el('td');cell.append(go);
+        if(row.math){const m=el('details');m.dataset.workshopSection='math-'+row.id;m.append(el('summary','Math'),el('p',row.math));cell.append(m);}
+        tr.append(el('td',row.route),result,el('td',row.loss),el('td',row.time),cell);body.append(tr);
+    }
+    wrap.append(table);return wrap;
+}
 export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
@@ -24,7 +51,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     focus.append(choice('', 'Work by hand'), choice('focus', 'Use measured focus for precision'));
     const inspect = el('div'), details = el('div'), notice = el('p'), run = el('button', 'Apply quoted process'), hides = el('div'), outcome = el('div');
     let fresh = null; // PS249: the mark just struck, shown old beside new until kept or hammered back
-    panel.classList.add('ui-workbench');
+    panel.classList.add('ui-workbench');panel.addEventListener('bench-compare',()=>{signature='';render();});
     const subject=panelSection('1 · Current item'), process=panelSection('2 · Plan the change'), review=panelSection('3 · Quoted change and cost');
     const subjectFields=el('div'),processFields=el('div');subjectFields.className=processFields.className='ui-field-grid';
     subjectFields.append(labelControl(maker,'Maker'),labelControl(items,'Carried equipment'));
@@ -159,7 +186,11 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 }
                 trial.body.append(section.node);
             }
-            for(const row of choices) {
+            const compare=view.binding.compare;
+            if(stock.length) trial.body.append(compareToggle());
+            if(compare && compareOn()) trial.body.append(compareTable(compare,{fold:id=>activate(choices,repairer)(id),
+                batch:id=>{const h=(view.hides||[]).find(r=>'batch:'+r.id===id);if(h)activate(view.hides,prepareHide)(h.id);}}));
+            else for(const row of choices) {
                 const {quote:offer}=row;
                 const group=el('div');group.className='ui-action-row';
                 const b=el('button',!offer.eligible?row.label:offer.untested?`${row.label} · ${offer.minutes} min · untested`:`${row.label} · ${offer.minutes} min · ${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`);

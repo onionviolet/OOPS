@@ -1,0 +1,42 @@
+// OOPS-R2 prototype: compare the known routes for one hide before spending it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareHide} from '../src/bench_compare.js';
+import {quoteMender} from '../src/material_apprentice.js';
+import {quoteHideTreatment} from '../src/material_treatment.js';
+
+const log = JSON.stringify({id: 'Rough wood log'});
+const rat = (quality, completeness = 'whole') => JSON.stringify({id: 'Rat pelt', quality, completeness});
+const setup = (key, inventory, facts = {}, craftingLevel = 0) => {
+    const state = {actors: {player: {facts: {'mender.methodsKnown': true, ...facts}}}};
+    const choices = ['fold', 'thin', 'brace'].map(m => ({id: 'bind:' + m, label: m, quote: quoteMender({action: 'bind:' + m, lotKey: key, inventory,
+        world: 'base.frontier', location: 'Village', materialClock: 5, state})}));
+    const hides = ['smoked', 'oiled'].map(id => ({id, quote: quoteHideTreatment({treatmentId: id, inventory, skillLevel: craftingLevel, clock: 5, world: 'base.frontier'})}));
+    return compareHide({key, choices, inventory, hides, facts: state.actors.player.facts, craftingLevel});
+};
+
+test('a known damaged pelt shows fold weak, thin refused and smoke-then-frame better, with the math kept', () => {
+    const key = rat(80, 'damaged'), inventory = {[key]: 1, [rat(80)]: 2, [log]: 2};
+    const c = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true});
+    const row = id => c.rows.find(r => r.id === id);
+    assert.equal(c.title, 'Rat pelt · damaged · quality 80');
+    assert.match(row('bind:fold').result, /^weak kit \d+/);
+    assert.equal(row('bind:thin').result, 'will not hold'); assert.equal(row('bind:thin').loss, 'nothing (refused)');
+    assert.equal(row('bind:brace'), undefined, 'no saved strip, no reinforce row');
+    const smoke = row('batch:smoked'), fold = Number(row('bind:fold').result.match(/\d+/)[0]);
+    assert.ok(Number(smoke.result.match(/\d+/)[0]) > fold, 'smoke and frame beat the raw fold on this lot');
+    assert.equal(smoke.act, true); assert.match(smoke.math, /Fiber \d+ .* smoked/);
+    assert.equal(row('batch:oiled').act, false); assert.match(row('batch:oiled').reason, /Crafting 5/);
+});
+
+test('an untested kind hides its numbers and names the risk; a short batch names what is missing', () => {
+    const key = rat(75, 'damaged'), c = setup(key, {[key]: 1, [log]: 1});
+    const fold = c.rows.find(r => r.id === 'bind:fold');
+    assert.equal(fold.result, 'unknown until tried'); assert.equal(fold.loss, 'the hide if it tears'); assert.doesNotMatch(fold.math, /Fiber/);
+    const smoke = c.rows.find(r => r.id === 'batch:smoked');
+    assert.equal(smoke.act, false); assert.match(smoke.reason, /1 of 3/);
+});
+
+test('treated or unknown keys get no comparison', () => {
+    assert.equal(compareHide({key: log}), null);
+});

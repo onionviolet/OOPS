@@ -1,6 +1,7 @@
 import {orderFact,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from './binding_order.js';
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
+import {compareHide} from './bench_compare.js';
 import {FOLLOW_LOCAL_PEOPLE} from './progression_gates.js';
 // A4 (2026-12-13): the step is offered on this bench. The old hint sent players to Notebook → People,
 // while the bottom-bar People button opens a different view.
@@ -257,6 +258,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
 
 export function projectWorkshop({selectedLot,bindingKey}={}) {
     const m = maker(), inventory = actor().getItems();
+    const hides = Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}));
     return {maker: m, discovered: m.world === 'base.frontier' && m.station > 0,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count, quality: r.item.quality,
@@ -266,8 +268,14 @@ export function projectWorkshop({selectedLot,bindingKey}={}) {
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count})),
         makers: [{id:'player',name:'You',skill:m.skill},...(ports.craftsmanHere?.()?[{id:'oldCraftsman',name:'Old craftsman',skill:ports.craftsman().getTotalSkillLevel('Forging')}]:[])],
         roles: Object.keys(GEAR_WORK_LAWS[m.world]?.roles || {}), focusKnown: !!m.focus,
-        ...repairerView(inventory,selectedLot,bindingKey),
-        hides: Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}))};
+        ...withCompare(repairerView(inventory,selectedLot,bindingKey),bindingKey,inventory,hides),
+        hides};
+}
+// OOPS-R2 prototype: the side-by-side routes for the selected hide (panel shows it behind a flag).
+function withCompare(view,bindingKey,inventory,hides) {
+    if(!view.binding || !bindingKey || !view.binding.choices.length) return view;
+    const compare=compareHide({key:bindingKey,choices:view.binding.choices,inventory,hides,facts:ports.root?.()?.actors.player.facts||{},craftingLevel:ports.skillLevel('Crafting')||0});
+    return {...view,binding:{...view.binding,compare}};
 }
 // PS249: the item sheet's "Reroll at the bench" opens this panel on that item with Reroll chosen.
 function openReroll(key, id) { expandWorkspaceModule('gear-workshop'); panel?.focusReroll(key, id); }

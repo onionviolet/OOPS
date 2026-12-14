@@ -43,8 +43,11 @@ export function lotFacts(key) {
 
 // Derived properties with the reasons, in the order they apply.
 export function lotProperties(key, transform = null) {
-    const facts = lotFacts(key);
-    if(!facts) return null;
+    return propertiesFor(lotFacts(key), transform);
+}
+// The same derivation for a lot that does not exist yet (a planned batch).
+export function propertiesFor(facts, transform = null) {
+    if(!facts || !nativeMaterialFor(facts.id)) return null;
     const base = nativeMaterialFor(facts.id);
     let fiber = base.properties.fiber, hardness = base.properties.hardness;
     const steps = [`${facts.id}: fiber ${fiber} · stiffness ${hardness}`];
@@ -72,7 +75,9 @@ export function lotProperties(key, transform = null) {
 
 // The lot as a generated catalogue material, so chain A grades it like any other.
 export function lotMaterial(key, transform = null) {
-    const derived = lotProperties(key, transform);
+    return materialFor(lotProperties(key, transform));
+}
+function materialFor(derived) {
     if(!derived) return null;
     const base = nativeMaterialFor(derived.facts.id);
     const properties = {...base.properties, fiber: derived.fiber, hardness: derived.hardness};
@@ -85,9 +90,15 @@ export const qualityForFit = (profile, permille) => Math.max(5, Math.min(100, Ma
 
 // Outcome: full, partial (made, with a weak point) or fail (nothing usable comes out).
 export function gradeLot(key, profileId, transform = null) {
+    return gradeDerived(lotMaterial(key, transform), profileId);
+}
+// Grade a planned lot from its facts ({id, quality, completeness, treatment}).
+export function gradeFacts(facts, profileId, transform = null) {
+    return gradeDerived(materialFor(propertiesFor(facts ? {graded: facts.quality != null, ...facts} : null, transform)), profileId);
+}
+function gradeDerived(lot, profileId) {
     const profile = LOT_PROFILES[profileId];
     if(!object(profile)) throw Error('Unknown lot profile.');
-    const lot = lotMaterial(key, transform);
     if(!lot) return null;
     const fit = gradeMaterialFit(nativeCatalogue, lot.material, {essential: profile.essential, targets: profile.targets, floor: 1});
     const stiff = fit.status === 'rejected' && fit.permille === 0;
