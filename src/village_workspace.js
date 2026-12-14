@@ -23,6 +23,7 @@ import {semanticInk} from './ui/semantic_ink.js';
 import {readVillageLedgerSentence} from './native_view.js';
 import {paintVillageSky} from './ui/village_sky.js';
 import {villageWork} from './ui/village_arrival.js';
+import {refreshCenterReturnLabel} from './center_modes.js';
 const factHelp=label=>({'Attack':'Damage per connected attack, before your damage reduction.','Defense':'Damage reduction.','Speed':'Attack rate, in attacks per second.','Hit you':'This opponent’s chance to connect against you. Shield block is separate.','Evade you':'This opponent’s chance to evade your attack.','You hit them':'Your native chance to connect against this inspected opponent, before damage reduction or block. Inspection does not select an attack target.','Attack rating':'Native attack points, a rating rather than a percentage.','Evasion rating':'Native evasion points, a rating rather than a percentage.'})[label]||'';
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 
@@ -237,7 +238,10 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         const frame=read();
         const heroNext=document.querySelector('.native-hero-cycle .attack-next');
         if(heroNext && heroNext.hidden===!!frame.heroAttackNext) heroNext.hidden=!frame.heroAttackNext;
-        if(frame.place!==lastPlace){selected=null;selectedEnemy=null;lastInspectedEnemy=null;lastPlace=frame.place;placeTab='actions';}
+        if(frame.place!==lastPlace){
+            selected=null;selectedEnemy=null;lastInspectedEnemy=null;lastPlace=frame.place;placeTab='actions';
+            refreshCenterReturnLabel();
+        }
         const view=projectVillageScene({overview:{title:frame.place,clockText:frame.clock,people:frame.people,things:frame.things,actions:frame.actions}});
         // This adapter reads the existing public native clock projection. It does
         // not compute weather/season or alter their world rules.

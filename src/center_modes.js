@@ -7,6 +7,7 @@ export function createCenterReturnLabel(write, nativePlace) {
         write(`← Back to ${label}${mode === 'reading' ? ' · Stop reading' : mode === 'sleep' ? ' · Wake up' : ''}`);
     };
     return {
+        refresh:sync,
         draw(nextMode, destinationLabel) {
             mode = nextMode;
             namedDestination = destinationLabel || '';
@@ -28,6 +29,7 @@ const returnLabel = createCenterReturnLabel(label => {
     back.setAttribute('aria-label', label);
 }, () => typeof document === 'undefined' ? '' : document.getElementById('location_name_span')?.textContent.trim());
 export const setStructuredCenterPlace = place => returnLabel.setPlace(place);
+export const refreshCenterReturnLabel = returnLabel.refresh;
 
 // Ephemeral navigation only. Native commands still own stopping work and trade.
 export function createCenterModes(paint) {

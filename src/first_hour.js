@@ -23,13 +23,13 @@ export const FIRST_HOUR_STEPS = [
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
         line: 'Hold the weapon the elder gave you before the field.',
         how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
-    {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions',
+    {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions', destination: 'Infested field',
         line: 'Clear the wolf rats in the Infested field.',
         how: 'Under Ways out, press the Enter button beside Infested field. Fights run on their own. Watch your health.'},
     {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
         line: 'The field is clear. Tell the elder.',
         how: 'Back in the village, choose Old Hesk under People, then "Talk with Old Hesk".'},
-    {id: 'clear-cave', when: s => !s.tasks[2] && !s.caveCleared, where: 'local-actions',
+    {id: 'clear-cave', when: s => !s.tasks[2] && !s.caveCleared, where: 'local-actions', destination: 'Nearby cave',
         line: 'Clear the Nearby cave, then tell the elder.',
         how: 'Under Ways out, press Go beside Nearby cave. Rest first if your health is low.'},
     {id: 'report-cave', when: s => !s.tasks[2], where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
@@ -45,6 +45,22 @@ export function nextStep(state) {
     return FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
 }
 
+// Ways out can be in Actions or in the Here column beside a live task.
+// Reveal the existing route, leaving travel to the player's next press.
+function pointToExit(doc,destination) {
+    const travel=doc.querySelector(`[data-nearby-verb="go:${destination}"]`);
+    if(!travel||travel.disabled)return false;
+    const here=travel.closest('.nearby-context-view');
+    if(!travel.getClientRects().length&&here?.dataset.selected==='true')here.querySelector('[data-nearby-back]')?.click();
+    if(!travel.getClientRects().length) {
+        const tab=here?.querySelector('[data-board-group="exits"]');
+        if(tab?.getClientRects().length)tab.click();
+    }
+    if(!travel.getClientRects().length)return false;
+    travel.focus();
+    return doc.activeElement===travel;
+}
+
 // Renders into the node it is given (MDL13), and rewrites the DOM only when the step changes.
 export function createNextStepCard({host, read, show, enabled = () => true}) {
     const card = host.ownerDocument.createElement('section');
@@ -58,8 +74,12 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
     let shown = null; card.hidden = true;
     button.onclick = () => {
         if (!shown?.where) return;
-        show(shown.where);
         const doc = host.ownerDocument;
+        if(shown.destination&&pointToExit(doc,shown.destination)){
+            sayReason(button,`Ways out · ${shown.destination}. ${shown.line}`);
+            return;
+        }
+        show(shown.where);
         if (shown.open) doc.querySelector(shown.open)?.click();
         if (shown.focus) doc.querySelector(shown.focus)?.focus();
         // FBK3: the opened view is a panel the trace may not see, so the press says where it went.

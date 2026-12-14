@@ -71,3 +71,17 @@ test('structured movement updates local return without replacing named panel des
     nav.setPlace(null);
     assert.equal(label, '← Back to Village · Stop reading');
 });
+
+test('an open panel keeps its destination current when a fight returns the player to the Village',()=>{
+    let place='Infested field',label;
+    const nav=createCenterReturnLabel(value=>{label=value;},()=>place);
+    nav.draw('workspace:carcass-processing');
+    assert.equal(label,'← Back to Infested field');
+    place='Village';
+    nav.refresh();
+    assert.equal(label,'← Back to Village');
+    nav.draw('workspace:inventory','Gear workshop');
+    place='Shack';
+    nav.refresh();
+    assert.equal(label,'← Back to Gear workshop');
+});

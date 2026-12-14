@@ -38,6 +38,20 @@ try {
         if(await tab.isVisible()) await tab.click();
         await board.locator('[data-nearby-group="'+kind+'"]').waitFor({state:'visible'});
     };
+    const showTravel=async busy=>{
+        const show=page.getByRole('button',{name:/^Show me: Clear the (wolf rats in the Infested field|Nearby cave)/});
+        if(!await show.isVisible())return;
+        const name=(await show.getAttribute('aria-label')).includes('Infested field')?'Infested field':'Nearby cave';
+        const go=page.locator('[data-nearby-verb="go:'+name+'"]');
+        if(busy)assert.equal(await go.isVisible(),false,'Start with a different group open');
+        const before=await page.evaluate(()=>simulationTestHooks.clock());
+        await show.press('Enter');
+        assert.equal(await page.evaluate(()=>simulationTestHooks.clock()),before);
+        assert.ok(await go.evaluate(b=>b===document.activeElement),'Show me focuses the existing travel control');
+        await reachable(go.locator('..'),'Suggested route');
+        assert.equal(await page.locator('#gear_workshop').isVisible(),busy,'Keep the current work open');
+        console.log('Show me',name,busy?'beside workshop':'in Actions');
+    };
     const checkReview=async width=>{
         const current=()=>page.evaluate(()=>{
             const h=simulationTestHooks;
@@ -100,6 +114,7 @@ try {
         await page.waitForTimeout(450);
         await group('exits');
         await reachable(routes,width+' ways out');
+        if(width===1920)await showTravel(false);
         assert.ok(await artwork.isVisible(),'Show the Village at rest');
         if(!input)assert.equal(await review.isVisible(),false,'A new life has no work to resume');
         if(await review.isVisible()&&(width===1366||width===1920))await checkReview(width);
@@ -127,6 +142,10 @@ try {
                 const busy=await board.boundingBox();
                 assert.equal(busy.x,bounds.x,'Here stays in place during workshop use');
                 assert.equal(busy.width,bounds.width);
+                if(width===1366) {
+                    await showTravel(true);
+                    await group('services');
+                }
                 await page.locator('#center_mode_back').click();
                 await page.waitForTimeout(300);
                 assert.ok(await workshop.evaluate(b=>b===document.activeElement),'Workshop origin regains focus');
@@ -188,6 +207,12 @@ try {
     await group('people');
     const wend=board.locator('[data-nearby-verb="talk:oldCraftsman"]');
     await (await wend.isVisible()?wend:board.locator('[data-nearby-verb="talk:villageElder"]')).click();
-    await page.locator('[data-textline]:visible').first().waitFor();
+    // The native [data-textline] copies keep their boxes even when clipped behind the conversation.
+    const topic=page.locator('#talk_view_host button[data-topic-id]:enabled').first();
+    await topic.waitFor({state:'visible'});
+    assert.ok(await topic.evaluate(b=>{
+        const r=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }),'Talk opens on a reachable conversation choice');
     assert.deepEqual(errors,[]);
 } finally { await browser.close();await host.close(); }
