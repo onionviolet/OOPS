@@ -1,3 +1,4 @@
+import {bakeryReturn,localDay} from './lotm_day.js';
 import {fieldNotes,tentWorkWindow} from './lotm_player_atlas.js';
 import {BE_SEER_ENERGY} from './book_world_lotm_be_seer.js';
 import {tentSequenceView,tentReadingRefused,directGroceriesDone} from './lotm_tent_refusal.js';
@@ -249,7 +250,14 @@ export function createLotmHost(ports){
   const intentions=lotmBe(s)?(getPrivateLotmCast()?.leadLife?.intentions||[]).filter(r=>s.simulation?.knowledge?.player?.[r.knowledge]).map(r=>({label:r.label,known:true,at:s.lotm.initializedAt+r.offset})):[];
   intentions.push(...(tentIncidentView(s,castTentData)?.appointments||[]));
   const next=tentSequenceView(s,getPrivateLotmCast()?.householdActs)?.next;if(next?.readyAt>s.clock)intentions.push({label:next.label,known:true,at:next.readyAt});
-  return castWaitOptions(s,{appointments:[...intentions,...(!lotmBe(s)?ports.knownAppointments?.(s)||[]:[])],reason:waitReason()});
+  const appointments=[...intentions,...(!lotmBe(s)?ports.knownAppointments?.(s)||[]:[])];
+  const visit=bakeryReturn(s,castTentData);
+  if(visit)appointments.push(visit);
+  const choices=castWaitOptions(s,{appointments,reason:waitReason()});
+  // The last visit can coincide with a time of day already on offer.
+  if(!visit)return choices;
+  const remembered=choices.findLast(q=>q.at===visit.at);
+  return remembered?choices.filter(q=>q.at!==visit.at).concat({...remembered,revisit:true}):choices;
  };
  function waitPorts(){return {read:()=>{const s=state();return {clock:s.clock,place:s.simulation.people.player.location,state:s};},options:r=>waits(r.state),advance:minutes=>ports.advanceWaitMinute(minutes),blocked:waitReason,nextBoundary:(r,target)=>nextCastBeatTime(r.state,target,currentCastBeatLedger())};}
  function beginWait(id){writable();assert(!waitReason(),waitReason());return createWaitUntil(id,waitPorts());}
@@ -573,7 +581,13 @@ export function createLotmHost(ports){
    const remembered=s.actors.player.completed[def.id]>0&&def.effects.some(e=>e.type==='knowledge'&&know[e.key]);
    if(actingCrossing&&!actingCrossing.met&&actingKey&&def.effects.some(e=>e.type==='resource'&&e.actor==='player'&&e.key===actingKey&&e.amount>0)&&(p.visible||remembered))
     actingGuidance.push({...action,visible:p.visible,place:def.location,moveId:Object.keys(MOVES).find(id=>MOVES[id]===def.location),here:def.location===at,pending:s.simulation.jobs.some(j=>j.actorId==='player'&&j.commandId===def.id),completed:!!def.once&&!!s.actors.player.completed[def.id],free:p.eligible&&p.costs.length===0});}
-  const moves=Object.entries(lotmCastLife(s)&&!castAvailable&&!districtOfPlace(at)?{}:lotmCastLife(s)?{...MOVES,...castMoves}:MOVES).filter(([,to])=>to!==at&&districtOfPlace(to)).map(([id,to])=>{const dd=districtOfPlace(to),m=lotmWalkMinutes(at,to),busy=s.simulation.jobs.length||ports.sleeping(),unreported=!lotmCastLife(s)&&!s.simulation.situations?.[I.situation];return {id,to,minutes:m,label:`Walk to ${castPlaceLabel(to)} · ${m} min · ${dd.qlabel}: ${dd.q2team}`,eligible:!busy&&!unreported,reasons:busy?['Finish or stop your current work first.']:unreported?[WALK_AFTER_REPORT]:[]};});
+  const day=castAvailable?localDay(s,castTentData):null;
+  const familiar=day?playerAddresses(s):null;
+  const moves=Object.entries(lotmCastLife(s)&&!castAvailable&&!districtOfPlace(at)?{}:lotmCastLife(s)?{...MOVES,...castMoves}:MOVES).filter(([,to])=>to!==at&&districtOfPlace(to)).map(([id,to])=>{
+   const dd=districtOfPlace(to),m=lotmWalkMinutes(at,to),busy=s.simulation.jobs.length||ports.sleeping(),unreported=!lotmCastLife(s)&&!s.simulation.situations?.[I.situation];
+   const destination=castPlaceLabel(to);
+   return {id,to,...(day?{destination,familiar:familiar.has(to)}:{}),minutes:m,label:`Walk to ${destination} · ${m} min · ${dd.qlabel}: ${dd.q2team}`,eligible:!busy&&!unreported,reasons:busy?['Finish or stop your current work first.']:unreported?[WALK_AFTER_REPORT]:[]};
+  });
   // Plain places list (SR rules): every place, its district, which team answers there and how far it is.
   const places=[...Object.values(L),...(lotmCastLife(s)?castPlaces.map(p=>p.id):[])].filter(pl=>districtOfPlace(pl)).map(pl=>{const dd=districtOfPlace(pl);return {place:castPlaceLabel(pl),district:dd.qlabel,team:dd.q2team,church:dd.church,here:pl===at,minutes:pl===at?0:lotmWalkMinutes(at,pl)};});
   if(lotmCastLife(s)&&!castAvailable)actions.push({id:'book.lotm.cast_unavailable',label:'Cast unavailable: private pack absent',eligible:false,reasons:['Restore the private cast pack to resume meetings.'],duration:0});
@@ -607,7 +621,7 @@ export function createLotmHost(ports){
   const publicOffers=objectActs.filter(a=>Object.values(TENT_COMMANDS).includes(a.id)||castTentData?.customer?.acts.some(row=>row.id===a.id));
   const atlas=tentIncident?.local?{local:true,notes:fieldNotes(placeActRecords(s,castTentData),know),offers:publicOffers,
    window:tentWorkWindow(publicOffers,TENT.workClose-(s.clock-s.lotm.initializedAt),TENT_COMMANDS,TENT.workMinutes)}:null;
-  return {enrolled:true,objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:!!(f['lotm.sourceSupported']||[...pathwayRows,...generatedRows].some(r=>f[`lotm.${r.key}Supported`])),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
+  return {enrolled:true,objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:!!(f['lotm.sourceSupported']||[...pathwayRows,...generatedRows].some(r=>f[`lotm.${r.key}Supported`])),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
  }
  function restoreSleep(){const s=state(),job=s.lotm&&sleepJob(s);if(!ports.restoring()||!job||!sleepingCommand(job.commandId))return false;ports.beginSleep();return true;}
  return {beginWait,reviseCommissionEarmark,enroll,cross,resign,signGuard,standWatch,lawRoute,fileExpense,tieAsk,collectGuardPay,startWage,collectWage,shiftRead,workShift,act,cancel,move,wake,tick,view,purseBalance,payDues,payFine,heldGoods,seizeGoods,sentencePlan,startable,discovered,observer,restoreSleep,upcoming:()=>lotmUpcoming({state:ports.state(),days:getPrivateLotmCast()?.bindings?.days||[]}),inspectConstraints:()=>castRevisionReport(state())};

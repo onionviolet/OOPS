@@ -1,3 +1,4 @@
+import {makeDayPanel,dayEntry,dayWait} from './ui/lotm_day.js';
 import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
@@ -91,6 +92,11 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   if(waitBox.parentNode!==panel)status.after(waitBox);
   if(progress){const text=waitProgress(progress);if(waitLine.textContent!==text)waitLine.textContent=text;}
  }
+ function finishWait(){
+  const returnToDay=currentDay&&waitBox.contains(document.activeElement);
+  activeWait=null;syncWait();signature='';render();
+  if(returnToDay&&today.section.getClientRects?.().length)today.focus();
+ }
 
  function startWait(id){
   if(!beginWait){run(()=>{const r=act(id);notice.textContent=r.interrupted?`Wait interrupted after ${r.minutes} min. ${r.reason}`:`You waited ${r.minutes} min here.`;});return;}
@@ -98,10 +104,12 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   try{
    const task={waiting:beginWait(id)};activeWait=task;syncWait(task.waiting.view());
    for(const b of waitButtons.values())b.disabled=true;
-   waitBox.querySelector('button').focus({preventScroll:true});
+   const stop=waitBox.querySelector('button');
+   stop.focus({preventScroll:true});
+   if(currentDay)waitBox.scrollIntoView({block:'nearest'});
    scheduleWaitUntil(task.waiting,{onProgress:p=>{if(activeWait!==task)return;syncWait(p);}})
-    .then(r=>{if(activeWait!==task)return;activeWait=null;syncWait();notice.textContent=r.interrupted?`Wait interrupted after ${r.minutes} min. ${r.reason}`:`You waited ${r.minutes} min here.`;signature='';render();})
-    .catch(e=>{if(activeWait!==task)return;task.waiting.stop(e.message);activeWait=null;syncWait();notice.textContent=e.message;signature='';render();});
+    .then(r=>{if(activeWait!==task)return;notice.textContent=r.interrupted?`Wait interrupted after ${r.minutes} min. ${r.reason}`:`You waited ${r.minutes} min here.`;finishWait();})
+    .catch(e=>{if(activeWait!==task)return;task.waiting.stop(e.message);notice.textContent=e.message;finishWait();});
   }catch(e){notice.textContent=e.message;signature='';render();}
  }
  // COV7 / UR42: a button reads as a short verb phrase. Cost and time ride in a chip after it, a bracketed risk note moves to
@@ -109,9 +117,16 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  // OPN4: before the first report-in the engine refuses with its situation assertion; the player's reason is the report.
 // A reason is a block reason only on a disabled button; on a live one it is hover text, so lock readers and the row menu do not show it as a refusal.
  const button=(label,token,onclick,disabled,reason0,maxWords)=>{const reason=String(reason0||'').split('Knowledge needs its actual situation context.').join('Report in at the workroom first.');const s=shortActionLabel(label,maxWords);const b=node('button',s.text);if(s.chip){const c=node('span',` · ${s.chip}`);c.className='action-chip';b.append(c);}b.type='button';b.dataset.lotm=token;b.disabled=!!disabled;const title=[reason,s.note,s.cut?label:''].filter(Boolean).join(' · ');if(title)b.title=title;if(reason&&b.disabled)b.dataset.disabledReason=reason;b.onclick=onclick;return b;};
- waitBox.append(button('Stop waiting','wait.stop',()=>{stopWait();signature='';render();},false));
+ waitBox.append(button('Stop waiting','wait.stop',()=>{
+  if(!activeWait)return;
+  const result=activeWait.waiting.stop('You stopped waiting.');
+  notice.textContent=`Wait interrupted after ${result.minutes} min. ${result.reason}`;finishWait();
+ },false));
  const row=(...kids)=>{const r=node('div');r.dataset.panelRow='';r.append(...kids);return r;};
  // Navigation only: focus the existing command row, including its disabled reason.
+ const dayWalk=id=>run(()=>move(id),'You walk there.');
+ const today=makeDayPanel({walk:dayWalk,walkButton:m=>button('Walk to '+m.destination+' · '+m.minutes+' min',m.id,()=>dayWalk(m.id),!m.eligible,tidyReasons(m.reasons))});
+ let currentDay=null;
  const playerAtlas=mountPlayerAtlas({meters,run,move,act,cancel,tidyReasons});
  const tabBlocks={scene,actions,walks,path,work,bench,notebook};
  // A control on another workroom tab is brought into view first; focusing a tab-hidden row did nothing.
@@ -123,6 +138,10 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   return id?()=>expandWorkspaceModule('lotm')&&findWork(id):null;
  };
  const restoreControl=id=>{
+  if(currentDay){
+   const running=[...today.here.querySelectorAll('[data-lotm-job-command]')].find(n=>n.dataset.lotmJobCommand===id);
+   if(running){running.focus({preventScroll:true});today.section.scrollIntoView({block:'start'});return true;}
+  }
   // A running scene already shows the job and offers Show current work.
   // Jumping to the duplicate job row leaves the next beat above the viewport.
   const current=scene.querySelector('[data-next-command]');
@@ -131,7 +150,7 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
    return true;
   }
   if(findControl(id,{focusAction:true}))return true;
-  const next=id.startsWith('wait.until.')&&actions.querySelector('button[data-lotm^="wait.until."]');if(next)return findControl(next.dataset.lotm,{focusAction:true});
+  const next=id.startsWith('wait.until.')&&panel.querySelector('button[data-lotm^="wait.until."]');if(next)return findControl(next.dataset.lotm,{focusAction:true});
   const job=[...panel.querySelectorAll('[data-lotm-job-command]')].find(n=>n.dataset.lotmJobCommand===id);if(job){showTabOf(job);job.focus();job.scrollIntoView({block:'nearest'});return true;}
   return false;
  };
@@ -235,6 +254,10 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  // PS305: the nouns the life's own acts here are about (the desk, the wall lamp) are things in Here, each with its verbs. A verb takes the
  // player to the act's own control, as the Nearby door does, and presses nothing itself.
  let hereActs=[],hereAtId=null;
+ registerPlaceNoticed({id:'lotm-day',rows:frame=>dayEntry(frame,currentDay,()=>{
+  if(!currentDay||!expandWorkspaceModule('lotm'))return;
+  tabsUi.select('here');today.focus();
+ })});
  registerPlaceNoticed({id:'lotm-acts',rows:()=>noticedFromPlace(noticedRecordsFor(hereAtId),hereActs,{open:id=>{if(expandWorkspaceModule('lotm')){tabsUi.select('here');findControl(id,{focusAction:true});}}})});
  const localActions=()=>document.getElementById('location_actions_div');
  function syncDoor(v){const place=localActions(),local=v.resident&&currentObserver().sees({capability:'lotm.local-task-entry'}),first=local?v.objectActs?.find(a=>a.eligible):null;
@@ -246,6 +269,8 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  (globalThis.window||globalThis).addEventListener?.(CROSS_FREELY_EVENT,()=>syncDoor(read(selected)));
  function render(){
   const v={...read(selected),duties:duties?.()?.items||[]};
+  const arrived=currentDay&&v.day&&!v.day.walking&&(currentDay.at!==v.day.at||currentDay.walking);
+  currentDay=v.day||null;
   // A click-time notice belongs to its exact native job, not to every later
   // render. Completion or cancellation elsewhere must retire 'Started'.
   if(objectNotice){
@@ -263,18 +288,25 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   // Countdown-only changes update the existing control so pointer/focus stays
   // on it. Eligibility, reasons, target times and the rest of the view still
   // participate in the signature; execution requotes through the host.
-  for(const a of v.waits||[]){const b=waitButtons.get(a.id);if(b&&b.textContent!==a.label)b.textContent=a.label;}
+  for(const a of v.waits||[]){const b=waitButtons.get(a.id),label=v.day?dayWait(a):a.label;if(b&&b.textContent!==label)b.textContent=label;}
   // A resident clock line does not alter the action structure. Update it in
   // place so minute passage retains the controls and their keyboard focus.
   const residentStatus=v.resident?`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':v.runMode?' · canon run':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`:null;
   if(residentStatus!==null&&status.textContent!==residentStatus)status.textContent=residentStatus;
   const signatureView=v.waits?{...v,waits:v.waits.map(({label,duration,...rest})=>rest)}:{...v};
   if(v.resident){delete signatureView.localClock;delete signatureView.sky;}
+  if(v.day){
+   // A clock tick changes the quote in place. Keep the selected walk and focus.
+   const {elapsed,...day}=v.day;
+   signatureView.day=day;
+  }
 
   const owedSource=readOwedRows(),owedRows=owedSource?owedLedgerView({...owedSource}).rows.filter(r=>r.direction==='owe'):[];
   const sh=v.enrolled?shiftRead?.():null;
-  const next=JSON.stringify([signatureView,sh,notice.textContent,selected,choosing,confirmingResign,owedRows.map(r=>[r.id,r.amount,r.dueText,r.quote?.label??null,r.quote?.blocked??null])]);if(next===signature)return;signature=next;
+  const next=JSON.stringify([signatureView,sh,notice.textContent,selected,choosing,confirmingResign,owedRows.map(r=>[r.id,r.amount,r.dueText,r.quote?.label??null,r.quote?.blocked??null])]);
+  if(next===signature){if(v.day)today.update(v);return;}signature=next;
   const focused=document.activeElement,focusId=panel.contains(focused)?focused?.dataset?.lotm||(focused?.hasAttribute?.('data-panel-row')?focused.querySelector('[data-lotm]')?.dataset?.lotm:null):null;
+  const dayFocus=today.section.contains(focused)?focused:null;
   const headingFocused=panel.contains(focused)&&focused?.id==='lotm-current-task-title';
   const handbillFocused=panel.contains(focused)&&focused?.hasAttribute?.('data-lotm-handbill-summary');
   const taskFocus=panel.contains(focused)?['lotmTaskLink','lotmTaskWaitLink','lotmTaskWorkLink','lotmJob'].map(key=>[key,focused?.dataset?.[key]]).find(([,id])=>id):null;
@@ -518,7 +550,9 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const r of owedRows){const quote=r.quote,line=row(node('span',r.effect));line.dataset.lotmOwedRow=r.id;
     if(quote&&settle)line.append(button(quote.label||'Settle',`owed_${r.id}`,()=>{let paid=0;run(()=>{paid=settle(quote);},()=>`Paid ${paid} coins.`);},!!quote.blocked,quote.blocked||''));owe.append(line);}
    work.append(owe);}
-  const jobsHome=resident?actions:work;
+  const dayMoves=v.day?today.render(v):new Set();
+  if(v.day)scene.append(today.section);
+  const jobsHome=v.day?today.here:resident?actions:work;
   if(resident&&v.jobs.length)jobsHome.append(node('h3','In progress'));
   for(const j of v.jobs){
    const refund=j.cancellation==='refund',returns=refund&&j.refundsInputs;
@@ -531,8 +565,13 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   }
   const commonActions=node('section');commonActions.dataset.commonActions='lotm';
   if(v.waits?.length||activeWait){
-   commonActions.append(node('h3','Common actions'),node('p','Wait here while the day continues. A local decision can interrupt the wait.'));
-   for(const a of v.waits||[]){const reasons=activeWait?'Stop waiting before choosing another time.':tidyReasons(a.reasons),b=button(a.label,a.id,()=>startWait(a.id),!!activeWait||!a.eligible,reasons);waitButtons.set(a.id,b);commonActions.append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));}
+   if(!v.day)commonActions.append(node('h3','Common actions'),node('p','Wait here while the day continues. A local decision can interrupt the wait.'));
+   for(const a of v.waits||[]){
+    const reasons=activeWait?'Stop waiting before choosing another time.':tidyReasons(a.reasons);
+    const b=button(v.day?dayWait(a):a.label,a.id,()=>startWait(a.id),!!activeWait||!a.eligible,reasons);
+    waitButtons.set(a.id,b);
+    (v.day&&a.revisit?today.here:commonActions).append(row(b,...(activeWait||!a.eligible?[node('span',reasons)]:[])));
+   }
   }
   // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
   const renderObjectAction=(a,maxWords)=>row(button(a.label,a.id,()=>run(()=>{
@@ -554,11 +593,11 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    actions.prepend(g);
   }
   if(v.arc)scene.append(renderLotmTaskSummary(v,{findControl,findWork,renderAction:renderObjectAction}));
-  if(v.tentIncident){
+  if(v.tentIncident&&!v.day?.walking){
    const tent=node('section');tent.dataset.lotmTentIncident='';
    tent.append(node('h3',v.tentIncident.title),node('p',v.tentIncident.status));
    const handbill=renderCircusHandbill(v.tentIncident.paper,{document:panel.ownerDocument,open:handbillOpen,onToggle:open=>{handbillOpen=open;}});if(handbill)tent.append(handbill);
-   actions.prepend(tent);
+   if(v.day)today.here.append(tent);else actions.prepend(tent);
   }
   for(const stock of v.stockViews||[]){
    const supplies=node('section');supplies.dataset.lotmStock='true';supplies.append(node('h3',stock.title));
@@ -573,9 +612,9 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   const summary=lotmTaskSummary(v);
   // The current command lives beside its quote; in-flight work has its own
   // status/Stop controls. Keep other native object actions in their disclosure.
-  const otherObjectActs=(v.objectActs||[]).filter(a=>summary?.targetId!==a.id&&!v.jobs.some(j=>j.commandId===a.id&&j.id===summary?.workId));
+  const otherObjectActs=(v.day?.walking?[]:v.objectActs||[]).filter(a=>summary?.targetId!==a.id&&!v.jobs.some(j=>j.commandId===a.id&&j.id===summary?.workId));
   if(otherObjectActs.length){
-   const objects=node('details');objects.open=true;objects.dataset.lotmObjectActs='';objects.append(node('summary','Things at hand'));
+   const objects=node('details');objects.open=!(v.day&&v.jobs.length);objects.dataset.lotmObjectActs='';objects.append(node('summary','Things at hand'));
    // A finished once-only act cannot come back; fold it into a closed "Done here" list so the open list holds what can still happen.
    const done=otherObjectActs.filter(a=>!a.eligible&&(a.reasons||[]).includes(ONCE_DONE_REASON));
    for(const a of otherObjectActs){
@@ -583,14 +622,15 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
     // UIV1: the reason sits in the button's row, worded as the page sweeper words it, so the sweeper adds no second copy.
     const reason=playerReasonText(tidyReasons(a.reasons));
     const act=renderObjectAction(a);if(!a.eligible&&reason)act.append(node('span',reason));
-    objects.append(node('p',a.description),act);
+    if(v.day)today.addAction(objects,a,act);else objects.append(node('p',a.description),act);
    }
+   if(v.day)today.finishActions(objects);
    if(done.length){
     const past=node('details');past.dataset.lotmObjectActsDone='';past.append(node('summary',`Done here · ${done.length}`));
     for(const a of done)past.append(node('p',a.label));
     objects.append(past);
    }
-   actions.append(objects);
+   if(v.day&&v.tentIncident)today.here.append(objects);else actions.append(objects);
   }
   if(v.inferences?.length){
    const thoughts=node('details');thoughts.dataset.lotmInferences='';thoughts.dataset.perspective='player';thoughts.append(node('summary','Thoughts and intentions · Your thoughts'));
@@ -676,7 +716,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
     else lib.append(row(button(`${q.question||'Read the city papers in the reading room'} · ${q.minutes||60} min`,'library_study',()=>run(()=>lotmLibraryStudy(),'You read the city papers.'),!q.eligible,q.eligible?'':q.reason||'')));
     actions.append(lib);}
   }
-  if(commonActions.childNodes.length)actions.append(commonActions);
+  if(commonActions.childNodes.length)(v.day?scene:actions).append(commonActions);
   if(v.journeys?.length){
    const journeys=node('details');journeys.dataset.lotmJourneys='';journeys.dataset.perspective='player';journeys.append(node('summary','Journeys · Your journey'));
    for(const a of v.journeys)journeys.append(node('p',`${a.description} ${a.routeText}. ${a.costText}`),row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))),...(!a.eligible?[node('p',tidyReasons(a.reasons))]:[]));
@@ -695,7 +735,7 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
   }
   // OPN2/OPN3: a cast life can know hundreds of addresses. The nearest few stay in view; the rest wait in one
   // disclosure, nearest first (default 8, a dial). Its open state survives re-renders like placesOpen.
-  const others=v.moves.filter(m=>!walkIds.has(m.id)).sort((a,b)=>(a.minutes??1e9)-(b.minutes??1e9));
+  const others=v.moves.filter(m=>!walkIds.has(m.id)&&!dayMoves.has(m.id)).sort((a,b)=>(a.minutes??1e9)-(b.minutes??1e9));
   for(const m of others.slice(0,NEAR_WALKS))walks.append(walkRow(m));
   if(others.length>NEAR_WALKS){
    const more=node('details');more.dataset.lotmMoreWalks='';more.dataset.perspective='player';more.open=placesOpen.get('more-walks')===true;
@@ -716,6 +756,14 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    for(const k of v.skills){const l=node('p',`${k.id}. ${k.power}`);l.dataset.lotmSkill=k.id;sk.append(l);}
    path.append(sk);}
   tabsUi.update(v);
+  if(v.day&&arrived&&today.section.getClientRects?.().length){
+   // A walk can start many screens down the directory. Restore the new
+   // surroundings without taking focus away from a different workspace.
+   if(!focused||panel.contains(focused)||focused===document.body)today.focus();
+   else today.section.scrollIntoView({block:'start'});
+   return;
+  }
+  if(v.day&&dayFocus?.isConnected&&document.activeElement!==dayFocus)dayFocus.focus({preventScroll:true});
   if(focusId&&!focused.isConnected&&!restoreControl(focusId))panel.querySelector('#lotm-current-task-title')?.focus({preventScroll:true});
   if(handbillFocused&&!focused.isConnected)panel.querySelector('[data-lotm-handbill-summary]')?.focus({preventScroll:true});
   // A review link is navigation, not the native command it points at. Retain
@@ -725,6 +773,9 @@ setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);hereActs=v.residen
    const same=taskFocus&&[...panel.querySelectorAll('[data-lotm-task-link],[data-lotm-task-wait-link],[data-lotm-task-work-link],[data-lotm-job]')].find(n=>n.dataset[attr]===id);
    (same||panel.querySelector('#lotm-current-task-title'))?.focus({preventScroll:true});
   }
+  // Finished work can retire the focused command and its job together.
+  // Restore the context without arming a different action on Enter.
+  if(v.day&&dayFocus&&document.activeElement===document.body&&today.section.getClientRects?.().length)today.focus();
  }
  definePanel({id:'lotm',title:'Tingen workroom',role:'actions',node:panel,home,perspective:'book.lotm.tingen',discovered:discovered||(()=>{const v=read();return v.enrolled||v.startable;}),eligible:()=>true,unavailableReason:()=>'Visit the Village to see the Tingen starts here'});
  function openShift(id){render();return findControl(`shift_${id}`,{focusAction:true});}
