@@ -14,6 +14,8 @@ const pinnedWorld = rule => {
     for(const r of rule.all || []) { const w = pinnedWorld(r); if(w) return w; }
     return null;
 };
+// An expired offer says what the player could have done, so it does not vanish unseen (W-OOPS3, Dec 14).
+const missedChoices = e => {const labels = (e.responses || []).map(r => r.label).filter(Boolean); return labels.length ? ` (you could have chosen: ${labels.join(' or ')})` : '';};
 export function eventFeed(state, registry, facts = {}, lifeRecord = null) {
     const leads = [], news = [], actor = state.actors.player, worldId = actor.worldId;
     const destination = (panel, control) => ({view: "people", panel, control});
@@ -61,7 +63,7 @@ export function eventFeed(state, registry, facts = {}, lifeRecord = null) {
             ...(registry.simulation.events.get(e.definitionId)?.group === "field" ? {view:"here",panel:"field_panel",control:`event.${e.responses[0]?.id}`} : e.storylet ? destination("storylet_panel", e.definitionId) : destination("simulation_panel", `event.${e.responses[0]?.id}`))
         });
         else news.push({id:`simulation:news:${e.id}`, at:e.status === "expired" ? e.expiresAt : e.at,
-            text:`${e.label}${e.status === "expired" ? " · the opportunity has passed." : e.mode === "ambient" ? "" : " · resolved."}`});
+            text:`${e.label}${e.status === "expired" ? ` · the opportunity has passed${missedChoices(e)}.` : e.mode === "ambient" ? "" : " · resolved."}`});
     }
     const s = state.simulation;
     for(const [key,record] of Object.entries(s?.knowledge?.player || {})) if(key.startsWith('original_frontier.')) news.push({id:`frontier:news:${key}`,at:record.at,text:record.value});

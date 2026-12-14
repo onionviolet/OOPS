@@ -110,7 +110,7 @@ export const simulationDefinitions = {
         schedule: validateSchedule({actor: "oldCraftsman", slots: [{from: 360, to: 1320, place: "workbench", activity: "work"}, {from: 1320, to: 360, place: "home", activity: "rest"}]})}, ...helperDefinitions.controllers,...fieldDefinitions.controllers],
     events: [...observationDefinitions.events,{id: "village.shower", revision: 1, label: "A short shower reaches the Village workbench", automatic: true, public: true, interval: 12,
         requires: requires("actor.world", "base.frontier"),
-        maxOccurrences: 1, chance: 1, lifetime: 8, mode: "offer", effects: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: true}],
+        maxOccurrences: 1, chance: 1, lifetime: 120 /* proposal Dec 14: 8 game minutes was about 8 real seconds */, mode: "offer", effects: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: true}],
         responses: [{id: "cover", label: "Cover the bench · 1 coin", costs: [money(-1)], effects: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: false},
             {type: "relationship", target: "oldCraftsman", axis: "respect", amount: 1, text: "Covered the bench during the shower."}]},
         {id: "wait", label: "Let it dry naturally", effects: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: false}]}],
