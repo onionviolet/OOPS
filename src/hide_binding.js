@@ -4,52 +4,70 @@ import {nativeMaterialFor} from './native_material_catalogue.js';
 import {planProcessedMaterial} from './material_lineage.js';
 import {treatmentOf} from './material_treatment.js';
 import {readItemKey} from './inventory_key.js';
+import {gradeLot,fitLine,lotFacts} from './lot_material.js';
 
 const LOG='{"id":"Rough wood log"}';
-const minFiber=320, maxHardness=30;
 export const folds = {
     fold:{name:'Fold whole',fiber:0,hardness:0,minutes:5},
     thin:{name:'Thin then fold',fiber:-60,hardness:-15,minutes:8},
     brace:{name:'Reinforce with saved trim',fiber:40,hardness:5,minutes:6}
 };
+// A3 proposal: the lot's own record (quality, completeness, treatment) sets its
+// properties through lot_material.js; each cut is a transform graded by chain A.
 function hide(key) {
     if(!key?.startsWith('{')) return null;
     const material=nativeMaterialFor(readItemKey(key)?.id);
-    return material?.tags.includes('pelt') && !treatmentOf(key) ? material : null;
+    return material?.tags.includes('pelt') ? material : null;
 }
+export const testedKey=key=>{const f=lotFacts(key);return f&&'mender.tested.'+[f.id,f.treatment||'raw',f.completeness||'whole'].map(x=>x.replace(/[^A-Za-z0-9]+/g,'_')).join('.');};
 export function bindingLots(inventory) {
     return Object.entries(inventory).flatMap(([key,row])=>{
         if(row.count<=0 || !row.item || row.item.material_type!=='pelt') return [];
         const material=hide(key);
-        return material ? [{key,label:`${row.item.getName()} ×${row.count}`}] : [];
+        const treated=treatmentOf(key);
+        return material ? [{key,label:`${row.item.getName()}${treated?' · '+treated:''} ×${row.count}`}] : [];
     });
 }
 export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     const method=action.split(':')[1], cut=folds[method], material=hide(key);
     const blocked=reason=>({eligible:false,action,reason});
-    if(!Object.hasOwn(folds,method) || !material || !inventory[key]) return blocked('Choose a carried raw hide.');
-    const fiber=material.properties.fiber+cut.fiber, hardness=Math.max(0,material.properties.hardness+cut.hardness);
-    const fit=`Fiber ${fiber} (need ${minFiber}) · stiffness ${hardness} (limit ${maxHardness})`;
-    if(hardness>maxHardness) return blocked(`${fit}. Too stiff to turn. Try thinning the hide.`);
-    if(fiber<minFiber) return blocked(`${fit}. Too little fiber. ${method==='thin'?'Keep the hide whole.':'Use saved trim or prepare a batch instead.'}`);
+    if(!Object.hasOwn(folds,method) || !material || !inventory[key]) return blocked('Choose a carried hide.');
+    const graded=gradeLot(key,'kit',method==='fold'?null:{name:cut.name.toLowerCase(),fiber:cut.fiber,hardness:cut.hardness});
+    const {fiber,hardness,outcome,need}=graded;
+    const fit=fitLine(graded);
+    const tested=testedKey(key), known=!graded.facts.graded || facts[tested]===true;
+    if(outcome==='stiff') return blocked(`${fit}. Too stiff to turn. Try thinning the hide or oiling it first.`);
+    if(outcome==='fail' && known) return blocked(`${fit}. Too little fiber. ${method==='thin'?'Keep the hide whole.':'Use saved trim, a whole or better-graded hide, or prepare a batch instead.'}`);
     const trim=facts['mender.bindingTrim'];
     if(method==='brace' && !trim) return blocked('Thin a suitable hide to save a reinforcing strip first.');
-    if(!inventory[LOG]) return blocked('Bring a rough wood log for the handle.');
-    const quality=60+Math.floor((fiber-minFiber)/10)*5;
-    const spend=[{key,count:1},{key:LOG,count:1}];
-    const parameters={method,fiber,hardness,...(method==='brace'?{trim}:{})};
-    const product=planProcessedMaterial({stock:inventory,inputs:spend.map(r=>({item_key:r.key,count:r.count})),
-        output:{id:'Portable leatherworking kit',family:'workshop-tool',count:1,quality},
-        process:{id:'mender.bind',revision:1,at:materialClock,world_id:world,parameters}});
-    const fact=(name,value)=>({type:'fact',actor:'player',scope:'actor',key:'mender.'+name,value});
-    const result=`${material.name} · ${cut.name} · quality ${quality}`;
+    if(outcome!=='fail' && !inventory[LOG]) return blocked('Bring a rough wood log for the handle.');
     const practice=facts['mender.practice.'+method] ?? 0;
     if(!Number.isSafeInteger(practice) || practice<0) return blocked('Review your binding practice.');
+    const fact=(name,value)=>({type:'fact',actor:'player',scope:'actor',key:'mender.'+name,value});
+    const lotText=[graded.facts.id,graded.facts.completeness,graded.facts.quality!=null&&'quality '+graded.facts.quality,graded.facts.treatment].filter(Boolean).join(' · ');
+    const record={type:'fact',actor:'player',scope:'actor',key:tested,value:true};
+    if(outcome==='fail') {
+        // An untested kind of hide: the attempt costs the hide and teaches its real numbers.
+        const result=`${lotText} · ${cut.name} · tore at the fold (fiber ${fiber}, a kit needs ${need.partialFiber})`;
+        return {action,eligible:true,spend:[{key,count:1}],receive:[],effects:[fact('lastBinding',result),record],minutes:cut.minutes,
+            fit:'Untested kind of hide: try one to learn how it folds',untested:true,quality:null,outcome,waste:'The hide is spent; the handle log stays with you.',
+            summary:`${result}. You now know how this kind of hide behaves.`};
+    }
+    const quality=graded.quality;
+    const spend=[{key,count:1},{key:LOG,count:1}];
+    const parameters={method,fiber,hardness,fit:graded.permille,outcome,...(method==='brace'?{trim}:{})};
+    const product=planProcessedMaterial({stock:inventory,inputs:spend.map(r=>({item_key:r.key,count:r.count})),
+        output:{id:'Portable leatherworking kit',family:'workshop-tool',count:1,quality},
+        process:{id:'mender.bind',revision:2,at:materialClock,world_id:world,parameters}});
+    const weak=outcome==='partial'?' · weak binding':'';
+    const result=`${lotText} · ${cut.name} · quality ${quality}${weak}`;
     const saved=Math.min(2,Math.floor(practice/3));
-    const effects=[fact('lastBinding',result),fact('lastHide.'+method,key),fact('practice.'+method,practice+1)];
+    const effects=[fact('lastBinding',result),fact('lastHide.'+method,key),fact('practice.'+method,practice+1),record];
     if(method==='thin' && !trim) effects.push(fact('bindingTrim',JSON.stringify({key})));
     if(method==='brace') effects.push(fact('bindingTrim',''));
     const waste=method==='thin'?(trim?'Trim rack full. Extra trim discarded.':'Save one strip at the bench.'):method==='brace'?'Uses the saved strip.':'';
+    const preview=known?`${fit} · ${graded.steps.join(' · ')}`:'Untested kind of hide: try one to learn how it folds';
     return {action,eligible:true,spend,receive:[{key:product.item_key,count:1}],effects,minutes:cut.minutes-saved,
-        fit,quality,waste,summary:`${result}. ${waste} Open Village actions → Books, earned rest and leatherwork to reclaim a carried leather vest.`};
+        fit:preview,untested:!known,quality,outcome,waste,steps:graded.steps,
+        summary:`${result}. ${outcome==='partial'?'The fold holds but the binding is loose: a weaker kit. ':''}${waste} Open Village actions → Books, earned rest and leatherwork to reclaim a carried leather vest.`};
 }

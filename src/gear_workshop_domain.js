@@ -1,7 +1,10 @@
-import {orderFact,readOrder,startOrder,workOrder,pauseOrder} from './binding_order.js';
+import {orderFact,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from './binding_order.js';
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
-import {followLocalPeopleFirst} from './progression_gates.js';
+import {FOLLOW_LOCAL_PEOPLE} from './progression_gates.js';
+// A4 (2026-12-13): the step is offered on this bench. The old hint sent players to Notebook → People,
+// while the bottom-bar People button opens a different view.
+const ENROLL_HERE=`Choose "${FOLLOW_LOCAL_PEOPLE.step}" here first. The old craftsman teaches people who work in the Village.`;
 import {MENDER_ACTIONS,quoteMender,repairerLots,repairerLabel} from './material_apprentice.js';
 import {queryCapabilities} from './capabilities.js';
 import {applySimulationEffects} from './simulation_effects.js';
@@ -124,7 +127,7 @@ export function executeHide(quoted) {
     return q;
 }
 export function quoteRepairer(action,lotKey){
- const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:'Open Notebook → People. '+followLocalPeopleFirst()};
+ const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:ENROLL_HERE};
  const capability=queryCapabilities(state,ports.registry,{actorId:'player'},{} )['frontier.fitted_repair']?.value||0;
  return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
 }
@@ -168,6 +171,7 @@ function settleOrder(order,minutes) {
     let remaining=minutes;
     const next=workOrder(order,minutes,{
         stock:key=>inventory()[key]||0,
+        refill:key=>learnedBinding(facts,order.method)?.saved?.allowChange?sameGradeLot(key,inventory()):null,
         quote:current=>{
             const learned=learnedBinding(facts,current.method);
             if(!learned?.saved||learned.saved.name!==current.name) return {reason:'The saved method changed.'};
@@ -182,7 +186,7 @@ function settleOrder(order,minutes) {
         },
         finish:(offer,left)=>{
             remaining=left;
-            const q=quoteMender({action:offer.action,lotKey:order.key,inventory:inventory(),state:plan.state,
+            const q=quoteMender({action:offer.action,lotKey:offer.spend[0].key,inventory:inventory(),state:plan.state,
                 location:m.location,world:m.world,materialClock:ports.clock()-left});
             if(!q.eligible) throw Error(q.reason);
             stageRepairer(plan,q);
@@ -190,6 +194,11 @@ function settleOrder(order,minutes) {
     });
     publishOrder(plan,next);
     if(next.status!=='working') ports.logMessage(`${next.name} · ${next.done} of ${next.target} kits. ${next.reason}`);
+}
+function enrollHere() {
+    if(!ports.enrollLocal) throw Error('Open the Craftsman & workshop panel to follow local people.');
+    ports.enrollLocal();panel?.render();
+    return {summary:'You now follow local people and their work. The old craftsman can teach you at his bench.'};
 }
 function controlOrder(command,options) {
     if(!ports.writable()) throw Error('Wait for writable saving.');
@@ -226,7 +235,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
     else if(!worked) add('shift',MENDER_ACTIONS.shift);
     if(selected) {
         for(const action of ['tool',...(!trained && worked ? ['advance'] : []),...(trained ? ['fine'] : [])]) {
-            add(action+':'+selected.route,repairerLabel(action,selected.route),selected.key);
+            add(action+':'+selected.route,repairerLabel(action,selected.route,selected.key),selected.key);
         }
     }
     const repairerStatus=lots.length && !selected
@@ -243,7 +252,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
-    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length};
+    return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
 }
 
 export function projectWorkshop({selectedLot,bindingKey}={}) {
@@ -286,5 +295,5 @@ export function validateWorkshopEnvelope(envelope) {
 registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
     commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll}, projection: projectWorkshop,
-    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder});}],
+    refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere});}],
 });

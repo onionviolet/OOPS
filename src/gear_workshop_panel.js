@@ -16,7 +16,7 @@ const el = (tag, text) => {const n = document.createElement(tag); if(text != nul
 const labels = {attack_points:'Attack precision',cold_tolerance:'Cold tolerance',crit_resistance:'Critical resistance',damage_taken:'Damage taken',min_damage_share:'Minimum share of a hit',stamina_efficiency:'Stamina efficiency',attack_speed:'Attack speed',attack_power:'Attack power'};
 const select = label => {const n = el('select'); n.setAttribute('aria-label', label); return n;};
 const choice = (value, label) => {const n = el('option', label); n.value = value; return n;};
-export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder}) {
+export function createGearWorkshopPanel({read, quote, execute, prepareHide,repairer,rememberBinding,controlOrder,enroll}) {
     const panel = el('section'); panel.id = 'gear_workshop'; panel.className = 'expedition_panel';
     const maker = select('Maker'), items = select('Carried gear'), action = select('Gear process'), material = select('Process material'), role = select('Material role'), slot = select('Structural component');
     const affix=select('Inscription to reroll');
@@ -85,7 +85,12 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             local.body.append(labelControl(lot,'Treated pelt lot'));
         } else if(view.needsHides) {
             selectedLot=undefined;
-            local.body.append(el('p','Open Prepare hides below to smoke or oil three rat pelts.'));
+            local.body.append(el('p','Open Prepare hides below to smoke or oil three pelts. Mixed grades work; the weakest sets the batch.'));
+        }
+        if(view.needsEnroll && enroll) {
+            const join=el('button','Follow local people and work');join.type='button';join.dataset.menderAction='enroll';
+            join.addEventListener('click',()=>{try{notice.textContent=enroll().summary;}catch(e){notice.textContent=e.message;}signature='';render();});
+            local.body.append(join);
         }
         const work=(view.repairer||[]).filter(row=>row.id!=='lesson'||row.quote.eligible);
         local.body.append(quotedActionList(work.map(r=>({...r,enabled:r.quote.eligible,reason:r.quote.reason,attributes:{'data-mender-action':r.id}})),{id:'gear-repairer',activate:activate(work,repairer)}));
@@ -157,7 +162,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             for(const row of choices) {
                 const {quote:offer}=row;
                 const group=el('div');group.className='ui-action-row';
-                const b=el('button',offer.eligible?`${row.label} · ${offer.minutes} min · kit quality ${offer.quality}`:row.label);
+                const b=el('button',!offer.eligible?row.label:offer.untested?`${row.label} · ${offer.minutes} min · untested`:`${row.label} · ${offer.minutes} min · ${offer.outcome==='partial'?'weak ':''}kit quality ${offer.quality}`);
                 b.type='button';b.disabled=!offer.eligible;b.dataset.quotedAction=row.id;
                 const detail=el('p',offer.eligible?[offer.fit,offer.waste].filter(Boolean).join('. '):offer.reason);
                 detail.id='binding-'+row.id.split(':')[1];b.setAttribute('aria-describedby',detail.id);

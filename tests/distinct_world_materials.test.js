@@ -19,12 +19,16 @@ test('W1 exact treatments feed real native tool carriers and advancement; altern
   assert.equal(quoteMender({...input,action:'tool'}).eligible,false);
   state.actors.player.facts['mender.methodsKnown']=true;state.actors.player.facts['mender.repairShift']=true;
   const q=quoteMender({...input,action:'tool'});assert.equal(q.eligible,true);const tool=q.receive[0].key;assert.equal(JSON.parse(tool).lineage.history.at(-1).at,1005,'Native material chronology uses its material clock, not elapsed expansion time');
-  assert.equal(native.getItemFromKey(tool).getInventoryKey(),tool);assert.equal(native.getItemFromKey(tool).quality,treatment==='oiled'?80:60);
+  assert.equal(native.getItemFromKey(tool).getInventoryKey(),tool);// A3 proposal: kit quality follows the prepared hide's properties (smoke keeps more fiber).
+  assert.equal(native.getItemFromKey(tool).quality,treatment==='oiled'?65:75);
   const a=quoteMender({...input,action:'advance'});assert.equal(a.spend[0].count,treatment==='oiled'?1:2);
   const plan={state,gameplay:{player:{inventory:{},skills:{},reputation:{}}},external:{money:0},acquisitions:[],unlocks:[]};
   applySimulationEffects(plan,a.effects,{actorId:'player'},registry,'mender:1');assert.ok(state.actors.player.sources[MENDER_SOURCE]);
   const capability=queryCapabilities(state,registry,{actorId:'player'}, {})['frontier.fitted_repair'].value;
-  const fine=quoteMender({...input,inventory:{[prepared]:1,[tool]:1},action:'fine',capability});assert.equal(fine.eligible,true);assert.equal(JSON.parse(fine.receive[0].key).quality,treatment==='oiled'?95:85);
+  const fine=quoteMender({...input,inventory:{[prepared]:1,[tool]:1},action:'fine',capability});
+  // A3 proposal: a lining needs a supple hide. Smoke sets rat pelt at stiffness 20, past the lining limit; oil leaves it at 0.
+  if(treatment==='smoked'){assert.equal(fine.eligible,false);assert.match(fine.reason,/Too stiff for a lining/);continue;}
+  assert.equal(fine.eligible,true);assert.equal(JSON.parse(fine.receive[0].key).quality,85);
   assert.equal(treatmentOf(prepared),treatment);assert.equal(quoteMender({...input,inventory:{[prepared]:1,[tool]:1},action:'fine',capability,toolCondition:()=>0}).eligible,false);
   const saved=JSON.parse(JSON.stringify(state));assert.deepEqual(saved.actors.player.sources,state.actors.player.sources);
  }
@@ -58,7 +62,7 @@ test('repair work spends the selected lot, refusing depleted, short and mismatch
  const input={state,inventory,world:'base.frontier',location:'Village',materialClock:400,lotKey:second};
  const tool=quoteMender({...input,action:'tool:smoked'});
  assert.deepEqual(tool.spend,[{key:second,count:1},{key:log,count:1}]);
- assert.equal(JSON.parse(tool.receive[0].key).quality,60);
+ assert.equal(JSON.parse(tool.receive[0].key).quality,75);
  assert.equal(samePreparationQuote(tool,quoteMender({...input,lotKey:first,action:'tool:smoked'})),false);
  const advance=lotKey=>quoteMender({...input,lotKey,action:'advance:smoked'});
  assert.deepEqual(advance(second).spend,[{key:second,count:2}]);

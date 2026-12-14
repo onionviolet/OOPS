@@ -3,12 +3,13 @@
 // Pure: callers supply inventory counts, skill and played clock.
 import {readItemKey} from './inventory_key.js';
 import {planProcessedMaterial, readMaterialLineage} from './material_lineage.js';
+import {nativeMaterialFor} from './native_material_catalogue.js';
 
 export const HIDE_TREATMENTS = Object.freeze({
-    smoked: {label: 'Smoke three rat pelts over a slow fire', supply: 'Rough wood log', requires: null,
+    smoked: {label: 'Smoke three pelts over a slow fire', supply: 'Rough wood log', requires: null,
         note: 'Smoke sets the fur: processed rat pelts gain 10 quality; dehaired leather loses 5.',
         shift: {'Processed rat pelt': 10, 'Piece of wolf rat leather': -5}},
-    oiled: {label: 'Dress three rat pelts with lamp oil', supply: 'Lamp oil', requires: {skill: 'Crafting', level: 5},
+    oiled: {label: 'Dress three pelts with lamp oil', supply: 'Lamp oil', requires: {skill: 'Crafting', level: 5},
         note: 'Oil loosens hair and softens the hide: wolf rat leather gains 10 quality; fur pelts lose 10.',
         shift: {'Piece of wolf rat leather': 10, 'Processed rat pelt': -10}},
 });
@@ -16,27 +17,41 @@ export const HIDE_BATCH = 3;
 const idOf = key => typeof key !== 'string' ? null : key.startsWith('{') ? readItemKey(key)?.id ?? null : key;
 export const treatmentOf = key => readMaterialLineage(key)?.facts.treatment ?? null;
 
-// Prefer the original single-stack quote. Harvested pelts carry individual
-// specimen keys, so allocate compatible pieces without merging their histories.
+// A3 proposal (2026-12-13): a batch may mix grades of one species from one world.
+// It is only as good as its weakest piece: lowest quality, worst completeness.
+// Every parent stays in the lineage. The earlier rule demanded three identical
+// pelts, which separate harvests almost never produce.
+const WORST = ['whole', 'damaged', 'scraps'];
+const peltSpecies = key => {const id = idOf(key); return nativeMaterialFor(id)?.tags.includes('pelt') ? id : null;};
 function hideBatch(inventory) {
-    const batches = new Map();
-    let complete;
+    const groups = new Map();
     for (const [item_key, available] of Object.entries(inventory)) {
-        if (available < 1 || idOf(item_key) !== 'Rat pelt' || treatmentOf(item_key)) continue;
+        const species = peltSpecies(item_key);
+        if (available < 1 || !species || treatmentOf(item_key)) continue;
         const item = item_key.startsWith('{') ? readItemKey(item_key) : {};
         const facts = readMaterialLineage(item_key)?.facts ?? item;
-        const quality = facts.quality;
-        if (available >= HIDE_BATCH) return {quality, inputs: [{item_key, count: HIDE_BATCH}]};
-        if (complete) continue;
-        const grade = JSON.stringify([quality, facts.completeness, facts.origin_world]);
-        const batch = batches.get(grade) ?? {quality, inputs: [], left: HIDE_BATCH};
-        const count = Math.min(available, batch.left);
-        batch.inputs.push({item_key, count});
-        batch.left -= count;
-        batches.set(grade, batch);
-        if (!batch.left) complete = batch;
+        const group = JSON.stringify([species, facts.origin_world ?? null]);
+        const rows = groups.get(group) ?? [];
+        rows.push({item_key, available, quality: facts.quality ?? null, completeness: facts.completeness ?? null});
+        groups.set(group, rows);
     }
-    return complete;
+    for (const rows of groups.values()) {
+        // Best pieces first, so the batch grade is the best this stock allows.
+        rows.sort((x, y) => (WORST.indexOf(x.completeness ?? 'whole') - WORST.indexOf(y.completeness ?? 'whole')) ||
+            ((y.quality ?? 60) - (x.quality ?? 60)) || x.item_key.localeCompare(y.item_key));
+        const inputs = []; let left = HIDE_BATCH;
+        for (const row of rows) {
+            if (!left) break;
+            const count = Math.min(row.available, left);
+            inputs.push({...row, count}); left -= count;
+        }
+        if (left) continue;
+        const graded = inputs.filter(r => r.quality != null);
+        const quality = graded.length === inputs.length ? Math.min(...graded.map(r => r.quality)) : graded.length ? Math.min(...graded.map(r => r.quality)) : undefined;
+        const completeness = inputs.some(r => r.completeness) ? WORST[Math.max(...inputs.map(r => WORST.indexOf(r.completeness ?? 'whole')))] : undefined;
+        return {species: peltSpecies(inputs[0].item_key), quality, completeness, inputs: inputs.map(({item_key, count}) => ({item_key, count}))};
+    }
+    return null;
 }
 
 export function quoteHideTreatment({treatmentId, inventory, skillLevel, clock, world}) {
@@ -44,16 +59,17 @@ export function quoteHideTreatment({treatmentId, inventory, skillLevel, clock, w
     if (!t) return {eligible: false, reason: 'Choose a supported hide preparation.'};
     if (t.requires && !(skillLevel >= t.requires.level)) return {eligible: false, treatmentId, reason: `Learn ${t.requires.skill} to level ${t.requires.level} to dress hides with oil.`};
     const batch = hideBatch(inventory);
-    if (!batch) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated rat pelts of matching quality, condition and origin.`};
+    if (!batch) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated pelts or hides of one kind. Mixed grades are fine; the batch takes its weakest piece.`};
     const supply = Object.entries(inventory).find(([key, n]) => idOf(key) === t.supply && n >= 1)?.[0];
     if (!supply) return {eligible: false, treatmentId, reason: `Needs one ${t.supply}.`};
-    const {quality, inputs} = batch;
+    const {quality, completeness, species, inputs} = batch;
     const planned = planProcessedMaterial({stock: inventory, inputs,
         supportInputs: [{item_key: supply, count: 1, disposition: 'consumed'}],
-        output: {id: 'Rat pelt', family: 'animal-hide', count: HIDE_BATCH, ...(quality != null ? {quality} : {}), treatment: treatmentId},
+        output: {id: species, family: 'animal-hide', count: HIDE_BATCH, ...(quality != null ? {quality} : {}), ...(completeness ? {completeness} : {}), treatment: treatmentId},
         process: {id: `hide.${treatmentId}`, revision: 2, at: clock, world_id: world, parameters: {supply: t.supply}}});
     return {eligible: true, treatmentId, reason: '', spend: planned.inputs.map(({item_key, count}) => ({key: item_key, count})),
-        receive: [{key: planned.item_key, count: HIDE_BATCH}], summary: `${t.label}. ${t.note}`};
+        receive: [{key: planned.item_key, count: HIDE_BATCH}], batch: {species, quality: quality ?? null, completeness: completeness ?? null, pieces: inputs.length},
+        summary: `${t.label}. Batch: ${[species, completeness, quality != null && 'quality ' + quality].filter(Boolean).join(' · ')}, from ${inputs.length} lot${inputs.length === 1 ? '' : 's'} (the weakest piece sets the grade). ${t.note}`};
 }
 
 // Reader for the existing recipe executor: weighted quality change for the

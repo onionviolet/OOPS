@@ -26,10 +26,13 @@ export function pauseOrder(order,reason) {
 
 // Time has already advanced in the game. Account only for the minutes delivered
 // by this tick. Preview each next unit against the staged stock and practice.
-export function workOrder(initial,minutes,{quote,stock,finish}) {
+export function workOrder(initial,minutes,{quote,stock,finish,refill}) {
     const order={...initial};
     if(order.status!=='working') return order;
     while(order.done<order.target) {
+        // A4/A1 (2026-12-13): a method that allows substitutes moves on to a carried lot of the
+        // same grade when its lot runs out, so a replenished order continues while idle.
+        if(refill && stock(order.key)<=order.reserve) {const next=refill(order.key);if(next && stock(next)>order.reserve) order.key=next;}
         const offer=quote(order);
         if(!offer?.eligible) return pauseOrder(order,offer?.reason||'Review the saved binding.');
         if(offer.spend[0].key!==order.key) return pauseOrder(order,'The method now uses a different lot.');
@@ -46,4 +49,11 @@ export function workOrder(initial,minutes,{quote,stock,finish}) {
         order.partial=0;
     }
     return {...order,status:'finished',reason:'Order filled.'};
+}
+
+// Same kind, quality, completeness and treatment: the next kit comes out the same.
+export function sameGradeLot(key,inventory) {
+    const grade=k=>{try{const i=JSON.parse(k);return JSON.stringify([i.id,i.quality,i.completeness||'',i.lineage?.facts?.treatment||'']);}catch{return null;}};
+    const want=grade(key);
+    return Object.keys(inventory).filter(k=>k!==key&&inventory[k]>0&&grade(k)===want).sort()[0]||null;
 }

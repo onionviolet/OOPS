@@ -10,9 +10,13 @@ import {canonicalDurabilityKey} from '../../absorb_e2/durability.js';
 const key = id => JSON.stringify({id});
 export const SALVAGE = Object.freeze({salvage: 'p23.salvage.vest', craft: 'p23.salvage.survey_kit',
     tool: 'Portable leatherworking kit', material: key('Piece of wolf leather'), log: key('Rough wood log'),
-    output: key('Prepared survey kit'), minimumQuality: 60, skill: 'Crafting', duration: 1,
+    output: key('Prepared survey kit'), minimumQuality: 40, skill: 'Crafting', duration: 1,
+    // A3 proposal (2026-12-13): the kit's own grade reaches the result. Below fullQuality a loose kit
+    // tears one piece; at fineQuality or above a well-bound kit saves one more.
+    fullQuality: 60, fineQuality: 90,
     // CRL44: the quartermaster pays a bounty only for sound issue-grade vests; worn ones are still dismantled.
     bountyCondition: 50, bountyCoin: 5});
+export const kitShift = quality => quality >= SALVAGE.fineQuality ? 1 : quality < SALVAGE.fullQuality ? -1 : 0;
 export const bountyFor = (recipe, wear) => recipe !== SALVAGE.salvage ? {eligible: false, coin: 0, reason: 'The quartermaster pays only for dismantled vests.'}
     : wear >= SALVAGE.bountyCondition ? {eligible: true, coin: SALVAGE.bountyCoin, reason: `Sound issue vest (condition ${wear}, ${SALVAGE.bountyCondition} needed): the quartermaster pays ${SALVAGE.bountyCoin} coin.`}
     : {eligible: false, coin: 0, reason: `Worn vest (condition ${wear}, ${SALVAGE.bountyCondition} needed): no quartermaster bounty.`};
@@ -85,7 +89,7 @@ export function quoteSalvage(c, request) {
     permitted(c, request.toolKey);
     const tool = c.getItem(request.toolKey);
     check(tool?.id === SALVAGE.tool && Number.isFinite(tool.quality) && tool.quality >= SALVAGE.minimumQuality &&
-        condition(c, request.toolKey) > 0, 'A usable portable leatherworking kit of quality 60 is required.');
+        condition(c, request.toolKey) > 0, `A usable portable leatherworking kit of quality ${SALVAGE.minimumQuality} or more is required.`);
     const skill = c.gameplay.player.skills[SALVAGE.skill];
     check(skill?.enabled && Number.isFinite(c.skillLevel) && c.skillLevel >= 0, 'Crafting must be available.');
     if (request.recipe === SALVAGE.craft) {
@@ -94,7 +98,7 @@ export function quoteSalvage(c, request) {
     const quote = {recipe: request.recipe, sequence: c.state.sequence, consumedKey: request.itemKey,
         toolKey: request.toolKey, condition: wear, toolQuality: tool.quality, skillLevel: c.skillLevel,
         outputKey: request.recipe === SALVAGE.salvage ? SALVAGE.material : SALVAGE.output,
-        outputCount: request.recipe === SALVAGE.salvage ? Math.min(4, 1 + Math.floor(wear / 50) + Math.min(1, Math.floor(c.skillLevel / 10))) : 1,
+        outputCount: request.recipe === SALVAGE.salvage ? Math.max(1, Math.min(4, 1 + Math.floor(wear / 50) + Math.min(1, Math.floor(c.skillLevel / 10)) + kitShift(tool.quality))) : 1,
         xp: request.recipe === SALVAGE.salvage ? 2 : 3, duration: SALVAGE.duration, bounty: bountyFor(request.recipe, wear)};
     return {...quote, token: JSON.stringify(quote)};
 }

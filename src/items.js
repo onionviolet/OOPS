@@ -1300,12 +1300,14 @@ function getItemFromKey(key) {
         const forge = family === lineage.family && (family === 'refined-artifact' || family === TINGEN_AMULET_FAMILY || (['axe-head', 'wooden-handle'].includes(family) && item.tags.component)
             || (family === 'assembled-axe' && item.tags.tool) || family === 'forge-offcut' || family === 'reclaimed-iron'
             || family === 'smelted-iron' || family === 'iron-ore' || family === 'iron-slag' || family === 'handle-wood');
-        if(!item || !tool && !forge && (item.tags.equippable || !GRADED_IDS.includes(item.id))) throw Error('Unsupported processed material carrier.');
+        // A3 proposal: prepared wolf pelts and boar hides carry their batch history like rat pelts.
+        const hide=lineage.family==='animal-hide'&&['Wolf pelt','Boar hide'].includes(item?.id);
+        if(!item || !tool && !forge && !hide && (item.tags.equippable || !GRADED_IDS.includes(item.id))) throw Error('Unsupported processed material carrier.');
         item.materialLineage = lineage; item.inventory_key = key;
         const name = item.getName(), view = lineagePresentation(key, lineage.history.at(-1).at);
         item.getName = () => `${name} · batch ${view.at}`;
         const observations = view.observations.map(o => `Source estimate at game minute ${o.at}, Butchering ${o.skill}: age ${o.min} to ${o.max} minutes, ${o.freshness}, ${o.integrity}.`);
-        addDescriptionClauses(item, [{kind: 'history', source: 'lineage', text: `Processed by ${view.process} at game minute ${view.at}. ${view.note} ${observations.join(' ')}`}]);
+        addDescriptionClauses(item, [{kind: 'history', source: 'lineage', text: `Processed by ${view.process} at game minute ${view.at}. ${view.chain?.length?'Path: '+view.chain.join(' → ')+'. ':''}${view.note} ${observations.join(' ')}`}]);
         const heirloomLine = heirloomText(key, calendarMinutes(current_game_time));
         if(heirloomLine) addDescriptionClauses(item, [{kind: 'history', source: 'heirloom', text: heirloomLine}]);
     }

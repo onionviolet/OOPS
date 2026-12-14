@@ -1,6 +1,8 @@
 // W1: original local repair work. Facts, sources and stock use their existing
 // owners; this planner has no save slice or inventory of its own.
 import {quoteBinding} from './hide_binding.js';
+import {gradeLot,fitLine} from './lot_material.js';
+import {nativeMaterialFor} from './native_material_catalogue.js';
 import {check} from './basics.js';
 import {planProcessedMaterial} from './material_lineage.js';
 import {treatmentOf} from './material_treatment.js';
@@ -11,27 +13,36 @@ const LOG='{"id":"Rough wood log"}',KIT='Portable leatherworking kit';
 export const MENDER_ACTIONS=Object.freeze({lesson:'Study hide preparation with the craftsman · 5 min',shift:'Help with local repairs · 5 min'});
 const parsed=k=>{try{return JSON.parse(k);}catch{return {};}};
 const fittingCost = route => route === 'oiled' ? 1 : 2;
-const kitQuality = route => route === 'oiled' ? 80 : 60;
-const liningQuality = route => route === 'oiled' ? 95 : 85;
+// A3 proposal (2026-12-13): the taught kit fits the prepared hide on a wooden frame,
+// which carries part of the load. Quality comes from the lot's own properties
+// (lot_material.js), not from a constant per treatment. The lining reads the hide
+// and the kit that cuts it.
+export const FRAME={name:'fit on a wooden frame',fiber:50,hardness:5};
+const kitGrade = lot => gradeLot(lot,'kit',FRAME);
+const liningGrade = (lot,kitQ) => {const g=gradeLot(lot,'lining');return g&&g.quality!=null?{...g,quality:Math.round((0.75*g.quality+0.25*(kitQ??60))/5)*5}:g;};
+const isPelt = id => !!nativeMaterialFor(id)?.tags.includes('pelt');
 
 export function repairerLots(inventory) {
  return Object.entries(inventory).flatMap(([key, row]) => {
   const item=parsed(key);
-  if(row.count<1 || item.id!=='Rat pelt') return [];
+  if(row.count<1 || !isPelt(item.id)) return [];
   const route=treatmentOf(key);
   if(!['smoked','oiled'].includes(route)) return [];
   const at=item.lineage.history.at(-1).at;
   const quality=item.lineage.facts?.quality ?? item.quality;
-  const detail=quality == null ? "" : ` · pelt quality ${quality}`;
-  return [{key,route,label:`${route==='smoked'?'Smoked':'Oiled'}${detail} · ${row.count} left · batch ${at}`}];
+  const completeness=item.lineage.facts?.completeness;
+  const detail=[item.id!=='Rat pelt'&&item.id,completeness,quality!=null&&`pelt quality ${quality}`].filter(Boolean).join(' · ');
+  return [{key,route,label:`${route==='smoked'?'Smoked':'Oiled'}${detail?' · '+detail:''} · ${row.count} left · batch ${at}`}];
  });
 }
 
-export function repairerLabel(action,route) {
+export function repairerLabel(action,route,lot) {
  const cost=fittingCost(route);
  if(action==='advance') return `Demonstrate fitting · ${cost} ${route} pelt${cost===1?'':'s'}`;
- if(action==='tool') return `Make portable kit · ${kitQuality(route)} quality · 1 ${route} pelt + 1 log`;
- return `Cut lining · ${liningQuality(route)} quality · 1 ${route} pelt + usable kit`;
+ const g=action==='tool'?kitGrade(lot):liningGrade(lot);
+ const grade=!g?'':g.quality==null?' · will not hold':` · quality ${g.quality}${g.outcome==='partial'?' (weak)':''}`;
+ if(action==='tool') return `Make portable kit${grade} · 1 ${route} pelt + 1 log`;
+ return `Cut lining${grade} · 1 ${route} pelt + usable kit`;
 }
 
 export function quoteMender({action,lotKey,state,inventory,world,location,craftsmanHere,blocked,materialClock=state.clock,capability=0,toolCondition=()=>100}){
@@ -50,18 +61,21 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    check(known,'Study the craftsman’s preparation lesson first.');
    if(action==='bind') return quoteBinding({action:requestAction,key:lotKey,inventory,world,materialClock,facts:a.facts});
    const lot=lotKey ?? Object.keys(inventory).find(k=>{
-    if(parsed(k).id!=='Rat pelt') return false;
+    if(!isPelt(parsed(k).id)) return false;
     const kind=treatmentOf(k);
     return kind && (!route||kind===route) && inventory[k]>=(action==='advance'?fittingCost(kind):1);
    });
-   check(lot && inventory[lot]>0 && parsed(lot).id==='Rat pelt' && treatmentOf(lot) &&
-    (!route || treatmentOf(lot)===route),lotKey?'That lot is unavailable. Choose another treated lot.':'Use Prepare hides to smoke or oil three rat pelts.');
+   check(lot && inventory[lot]>0 && isPelt(parsed(lot).id) && treatmentOf(lot) &&
+    (!route || treatmentOf(lot)===route),lotKey?'That lot is unavailable. Choose another treated lot.':'Use Prepare hides to smoke or oil three pelts.');
    const treatment=treatmentOf(lot),oiled=treatment==='oiled';
    if(action==='tool'){
+    const g=kitGrade(lot);
+    check(g.outcome!=='stiff',`${fitLine(g)}. Too stiff for the frame. Oil the hide or choose a suppler lot.`);
+    check(g.outcome!=='fail',`${fitLine(g)}. Too little fiber even on a frame. ${g.steps.slice(1).join(' · ')}. Use whole or better-graded pelts.`);
     check(inventory[LOG]>=1,'Bring one rough wood log for the kit.');
     take(lot,1);take(LOG,1);
-    const product=planProcessedMaterial({stock:inventory,inputs:spend.map(r=>({item_key:r.key,count:r.count})),output:{id:KIT,family:'workshop-tool',count:1,quality:kitQuality(treatment)},process:{id:'mender.fit_tool',revision:1,at:materialClock,world_id:world,parameters:{treatment,waste:'trimmed hide and wood'}}});
-    receive.push({key:product.item_key,count:1});summary=`The ${treatment} lot makes a ${kitQuality(treatment)}-quality portable kit. Either works for supported leather reclamation; practiced fitting lets you cut a lining with either kit.`;
+    const product=planProcessedMaterial({stock:inventory,inputs:spend.map(r=>({item_key:r.key,count:r.count})),output:{id:KIT,family:'workshop-tool',count:1,quality:g.quality},process:{id:'mender.fit_tool',revision:2,at:materialClock,world_id:world,parameters:{treatment,fiber:g.fiber,hardness:g.hardness,fit:g.permille,outcome:g.outcome,waste:'trimmed hide and wood'}}});
+    receive.push({key:product.item_key,count:1});summary=`Quality ${g.quality} kit${g.outcome==='partial'?', loosely bound':''}. ${g.steps.join(' · ')} · ${fitLine(g)}. A kit of 60 or more reclaims leather fully; a weaker one yields less.`;
    }else if(action==='advance'){
     check(worked,'Complete a local repair shift before demonstrating your fitting.');check(!a.sources[MENDER_SOURCE],'You already retain this fitting capability.');
     check(inventory[lot]>=fittingCost(treatment),'Choose a lot with two smoked pelts or one oiled pelt.');
@@ -70,9 +84,13 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
    }else if(action==='fine'){
     check(capability>=1,'Earn and activate practiced fitting before this precision operation.');
     const tool=Object.keys(inventory).find(k=>inventory[k]>0&&parsed(k).id===KIT&&toolCondition(k)>0);check(tool,'Carry a usable portable leatherworking kit; either supported grade works with practiced fitting.');
-    take(lot,1);const quality=liningQuality(treatment);
-    const product=planProcessedMaterial({stock:inventory,inputs:[{item_key:lot,count:1}],output:{id:'Processed rat pelt',family:'animal-hide',count:1,quality},process:{id:'mender.fine_lining',revision:1,at:materialClock,world_id:world,parameters:{tool,treatment,capability:'frontier.fitted_repair'}}});receive.push({key:product.item_key,count:1});
-    summary=`You cut a lining from one ${treatment} pelt. Look for Processed rat pelt (${quality}% quality) in Inventory. You keep the kit.`;
+    check(parsed(lot).id==='Rat pelt','This lining pattern is cut from rat pelt. Other hides go to kits or the binding trial.');
+    const g=liningGrade(lot,parsed(tool).quality);
+    check(g.outcome!=='stiff',`${fitLine(g)}. Too stiff for a lining. Oil the hide first.`);
+    check(g.outcome!=='fail',`${fitLine(g)}. Too little fiber for a lining.`);
+    take(lot,1);const quality=g.quality;
+    const product=planProcessedMaterial({stock:inventory,inputs:[{item_key:lot,count:1}],output:{id:'Processed rat pelt',family:'animal-hide',count:1,quality},process:{id:'mender.fine_lining',revision:1,at:materialClock,world_id:world,parameters:{tool,treatment,capability:'frontier.fitted_repair',fiber:g.fiber,hardness:g.hardness,fit:g.permille}}});receive.push({key:product.item_key,count:1});
+    summary=`You cut a lining from one ${treatment} pelt with a quality ${parsed(tool).quality} kit. Look for Processed rat pelt (${quality}% quality) in Inventory. You keep the kit.`;
    }else throw Error('Choose a known repairer operation.');
   }
   effects.push({type:'knowledge',actor:'player',key:'mender.'+action,stage:'understood',value:summary});

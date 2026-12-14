@@ -141,7 +141,22 @@ export function lineagePresentation(key,clock) {
         }
     }
     visit(l);
-    return {process:process.process_id,at:process.at,parents:process.inputs.length,observations,
+    // A3: the lot's path from harvest to this piece, newest step last, in plain words.
+    const NAMES={'hide.smoked':'smoked','hide.oiled':'oiled','mender.fit_tool':'fitted on a frame','mender.bind':'bound','mender.fine_lining':'cut as lining'};
+    const grade=f=>[f?.completeness,f?.quality!=null&&'q'+f.quality].filter(Boolean).join(' ');
+    const chain=[];
+    const walk=(lineage,depth)=>{
+        if(depth>6)return;
+        for(const e of lineage.history){
+            const pelts=e.inputs.filter(i=>{try{return !['Rough wood log','Lamp oil'].includes(JSON.parse(i.item_key).id);}catch{return false;}});
+            for(const i of pelts){const parent=readMaterialLineage(i.item_key);if(parent&&parent!==lineage)walk(parent,depth+1);}
+            const from=pelts.map(i=>`${i.count}× ${grade(i.facts)||'ungraded'}`).join(', ');
+            const p=e.parameters||{};
+            chain.push(`${NAMES[e.process_id]||e.process_id} from ${from}${p.fit!=null?` (fit ${p.fit}‰, ${p.outcome||'full'})`:''}`);
+        }
+    };
+    walk(l,0);
+    return {process:process.process_id,at:process.at,parents:process.inputs.length,observations,chain:[...new Set(chain)],
         // A mixed output has batch provenance, not an invented exact birth of
         // each unit. Old readings remain observations of their original source.
         note:'One processed cohort. Split units retain this batch history; unlike cohorts remain separately selectable.',

@@ -17,7 +17,11 @@ test('whole and thinned bindings depend on both bend and fiber, not the species 
     assert.equal(whole.quality,75);
     assert.deepEqual(whole.spend,[{key:wolf,count:1},{key:log,count:1}]);
     assert.equal(JSON.parse(whole.receive[0].key).lineage.history[0].inputs[0].item_key,wolf);
-    assert.match(offer(wolf,'thin').reason,/little fiber/);
+    // A3 proposal: thinning wolf leaves 290 fiber, inside the partial band, so it makes a weaker kit.
+    const thinWolf=offer(wolf,'thin');
+    assert.equal(thinWolf.outcome,'partial');
+    assert.ok(thinWolf.quality<60);
+    assert.match(thinWolf.summary,/weak binding/);
     assert.match(offer(boar,'fold').reason,/stiff/);
     assert.equal(offer(boar,'thin').quality,70);
     assert.match(offer(rat,'thin').reason,/stiffness 0 /);

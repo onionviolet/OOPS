@@ -7,7 +7,7 @@ import {persistExpansionPlan} from '../src/expansion_persistence.js';
 import {SALVAGE, loadSalvage, quoteSalvage, stageSalvage, wornSalvageChoices} from '../src/absorb_p23/salvage/salvage.js';
 const worn = JSON.stringify({id: 'Leather vest', quality: 100, e2_instance: 'e2.1'});
 const spare = JSON.stringify({id: 'Leather vest', quality: 100, e2_instance: 'e2.2'});
-const tool = JSON.stringify({id: SALVAGE.tool, quality: 100});
+const tool = JSON.stringify({id: SALVAGE.tool, quality: 80}); // A3: an ordinary kit, neither loose nor fine
 function fixture() {
     return {state: createExpansionState(42), location: 'Village', money: 20, saved: undefined, skillLevel: 10,
         durability: createDurability({schema: 1, enabled: true, condition: {[worn]: 20, [spare]: 100}}),
@@ -33,10 +33,10 @@ test('missing tool blocks preview and commit without output, receipt, XP or sequ
     assert.equal(JSON.stringify({state: c.state, gameplay: c.gameplay, saved: c.saved}), before);
 });
 test('quality gate applies again at commit and permits threshold exactly', () => {
-    const c = fixture(), r = quoted(c); c.getItem = k => ({...JSON.parse(k), ...(k === tool ? {quality: 59} : {})});
-    assert.throws(() => quoteSalvage(c, r), /quality 60/); assert.throws(() => stageSalvage(c, r), /quality 60/);
-    c.getItem = k => ({...JSON.parse(k), ...(k === tool ? {quality: 60} : {})});
-    assert.equal(quoteSalvage(c, r).toolQuality, 60);
+    const c = fixture(), r = quoted(c); c.getItem = k => ({...JSON.parse(k), ...(k === tool ? {quality: 39} : {})});
+    assert.throws(() => quoteSalvage(c, r), /quality 40/); assert.throws(() => stageSalvage(c, r), /quality 40/);
+    c.getItem = k => ({...JSON.parse(k), ...(k === tool ? {quality: 40} : {})});
+    assert.equal(quoteSalvage(c, r).toolQuality, 40);
 });
 test('salvage consumes precisely the selected copy, matches displayed yield and teaches recipe', () => {
     const c = fixture(), before = JSON.stringify(c.gameplay), r = quoted(c), q = quoteSalvage(c, r), p = stageSalvage(c, r);
@@ -135,10 +135,10 @@ test('broken identified tool blocks both operations without spending its copy', 
 });
 test('real graded keys enforce portable tool threshold and remain exact in durable receipt', () => {
     const c = fixture(); delete c.gameplay.player.inventory[tool];
-    for (const quality of [59, 60]) {
+    for (const quality of [39, 40]) {
         const k = JSON.stringify({id: SALVAGE.tool, quality}); c.gameplay.player.inventory[k] = 1;
         const r = {...req(c), toolKey: k};
-        if (quality === 59) assert.throws(() => quoteSalvage(c, r), /quality 60/);
+        if (quality === 39) assert.throws(() => quoteSalvage(c, r), /quality 40/);
         else {
             const p = stageSalvage(c, quoted(c, r)); assert.equal(p.receipt.toolKey, k);
             assert.equal(p.gameplay.player.inventory[k], 1);
@@ -160,4 +160,12 @@ test('quartermaster bounty (CRL44): sound vest is paid, worn vest is not, both l
     assert.equal(r2.bounty, 0); assert.match(r2.bountyReason, /Worn vest.*no quartermaster bounty/);
     assert.ok(poor.acquisitions[0].count >= 1);
     assert.equal(loadSalvage(poor.nativePatch.p23_salvage).receipts[poor.receipt.id].bounty, 0);
+});
+
+test('A3 proposal: the kit grade reaches the yield, a loose kit tears a piece and a fine kit saves one', () => {
+    const yieldWith = quality => {
+        const c = fixture(), k = JSON.stringify({id: SALVAGE.tool, quality}); c.gameplay.player.inventory[k] = 1;
+        return quoteSalvage(c, {...req(c), toolKey: k}).outputCount;
+    };
+    assert.deepEqual([45, 60, 85, 95].map(yieldWith).map((n, i, all) => n - all[1]), [-1, 0, 0, 1]);
 });

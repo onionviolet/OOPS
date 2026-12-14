@@ -27,3 +27,19 @@ test('reserve and time budget protect the next full unit',()=>{
     assert.throws(()=>make(2.2));
     assert.throws(()=>readOrder({[orderFact]:JSON.stringify({...make(),done:5})}));
 });
+
+import {sameGradeLot} from '../src/binding_order.js';
+test('an order that allows substitutes moves to a carried lot of the same grade when its lot runs out',()=>{
+    const lot=(q,batch)=>JSON.stringify({id:'Rat pelt',quality:q,completeness:'damaged',lineage:{batch}});
+    const a=lot(80,1),b=lot(80,2),c=lot(75,3);
+    const stock={[a]:1,[b]:1,[c]:4};
+    assert.equal(sameGradeLot(a,stock),b);
+    assert.equal(sameGradeLot(a,{[a]:0,[c]:4}),null,'a weaker lot is never swapped in');
+    const order=startOrder({target:2,budget:20,reserve:0},{eligible:true,repeat:'fold',spend:[{key:a}]},'Fold');
+    const used=[];
+    const run=refill=>workOrder(order,20,{stock:k=>stock[k]||0,refill,
+        quote:o=>({eligible:(stock[o.key]||0)>0,reason:'Choose a carried hide.',minutes:5,spend:[{key:o.key}]}),
+        finish:offer=>{stock[offer.spend[0].key]--;used.push(offer.spend[0].key);}});
+    const done=run(k=>sameGradeLot(k,stock));
+    assert.equal(done.status,'finished');assert.equal(done.done,2);assert.deepEqual(used,[a,b]);
+});
