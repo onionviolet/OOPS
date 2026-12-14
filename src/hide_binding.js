@@ -10,7 +10,10 @@ const LOG='{"id":"Rough wood log"}';
 export const folds = {
     fold:{name:'Fold whole',fiber:0,hardness:0,minutes:5},
     thin:{name:'Thin then fold',fiber:-60,hardness:-15,minutes:8},
-    brace:{name:'Reinforce with saved trim',fiber:40,hardness:5,minutes:6}
+    brace:{name:'Reinforce with saved trim',fiber:40,hardness:5,minutes:6},
+    // A3 scraps proposal (2026-12-14): a scrap pelt is too short to fold, but it
+    // still yields the reinforcing strip that lifts a damaged hide to a sound kit.
+    strip:{name:'Cut a reinforcing strip from scraps',fiber:0,hardness:0,minutes:2}
 };
 // A3 proposal: the lot's own record (quality, completeness, treatment) sets its
 // properties through lot_material.js; each cut is a transform graded by chain A.
@@ -32,6 +35,16 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     const method=action.split(':')[1], cut=folds[method], material=hide(key);
     const blocked=reason=>({eligible:false,action,reason});
     if(!Object.hasOwn(folds,method) || !material || !inventory[key]) return blocked('Choose a carried hide.');
+    if(method==='strip') {
+        const f=lotFacts(key);
+        if(f?.completeness!=='scraps') return blocked('Only scraps are cut into strips; fold or prepare a larger hide.');
+        if(facts['mender.bindingTrim']) return blocked('One reinforcing strip is already saved at the bench.');
+        const lotText=[f.id,'scraps',f.quality!=null&&'quality '+f.quality].filter(Boolean).join(' · ');
+        return {action,eligible:true,spend:[{key,count:1}],receive:[],minutes:cut.minutes,outcome:'strip',quality:null,
+            effects:[{type:'fact',actor:'player',scope:'actor',key:'mender.bindingTrim',value:JSON.stringify({key})},{type:'fact',actor:'player',scope:'actor',key:'mender.lastBinding',value:lotText+' · cut into a reinforcing strip'}],
+            fit:'Scraps become one reinforcing strip (fiber +40 on the next reinforced fold).',waste:'The scrap pelt is used up.',
+            summary:`${lotText} · cut into a reinforcing strip. Reinforce a damaged hide with it for a stronger fold.`};
+    }
     const graded=gradeLot(key,'kit',method==='fold'?null:{name:cut.name.toLowerCase(),fiber:cut.fiber,hardness:cut.hardness});
     const {fiber,hardness,outcome,need}=graded;
     const fit=fitLine(graded);
@@ -39,7 +52,7 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
     if(outcome==='stiff') return blocked(`${fit}. Too stiff to turn. Try thinning the hide or oiling it first.`);
     if(outcome==='fail' && known) return blocked(`${fit}. Too little fiber. ${method==='thin'?'Keep the hide whole.':'Use saved trim, a whole or better-graded hide, or prepare a batch instead.'}`);
     const trim=facts['mender.bindingTrim'];
-    if(method==='brace' && !trim) return blocked('Thin a suitable hide to save a reinforcing strip first.');
+    if(method==='brace' && !trim) return blocked('Save a reinforcing strip first: cut one from scraps, or thin a suitable hide.');
     if(outcome!=='fail' && !inventory[LOG]) return blocked('Bring a rough wood log for the handle.');
     const practice=facts['mender.practice.'+method] ?? 0;
     if(!Number.isSafeInteger(practice) || practice<0) return blocked('Review your binding practice.');

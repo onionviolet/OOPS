@@ -2,6 +2,7 @@ import {orderFact,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from '
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
 import {bindingLots,folds} from './hide_binding.js';
 import {compareHide} from './bench_compare.js';
+import {lotFacts} from './lot_material.js';
 import {FOLLOW_LOCAL_PEOPLE} from './progression_gates.js';
 // A4 (2026-12-13): the step is offered on this bench. The old hint sent players to Notebook → People,
 // while the bottom-bar People button opens a different view.
@@ -250,7 +251,7 @@ function repairerView(inventory,selectedKey,bindingKey) {
         ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
     })) : [];
     const binding=known && {raw,methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],trim:!!player.facts['mender.bindingTrim'],
-        choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).map(([method,cut])=>({
+        choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
     return {binding,repairer,repairerStatus,lots,selectedLot:selected?.key,needsHides:known && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};

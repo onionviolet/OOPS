@@ -9,7 +9,7 @@ const log = JSON.stringify({id: 'Rough wood log'});
 const rat = (quality, completeness = 'whole') => JSON.stringify({id: 'Rat pelt', quality, completeness});
 const setup = (key, inventory, facts = {}, craftingLevel = 0) => {
     const state = {actors: {player: {facts: {'mender.methodsKnown': true, ...facts}}}};
-    const choices = ['fold', 'thin', 'brace'].map(m => ({id: 'bind:' + m, label: m, quote: quoteMender({action: 'bind:' + m, lotKey: key, inventory,
+    const choices = ['fold', 'thin', 'brace', 'strip'].map(m => ({id: 'bind:' + m, label: m, quote: quoteMender({action: 'bind:' + m, lotKey: key, inventory,
         world: 'base.frontier', location: 'Village', materialClock: 5, state})}));
     const hides = ['smoked', 'oiled'].map(id => ({id, quote: quoteHideTreatment({treatmentId: id, inventory, skillLevel: craftingLevel, clock: 5, world: 'base.frontier'})}));
     return compareHide({key, choices, inventory, hides, facts: state.actors.player.facts, craftingLevel});
@@ -39,4 +39,26 @@ test('an untested kind hides its numbers and names the risk; a short batch names
 
 test('treated or unknown keys get no comparison', () => {
     assert.equal(compareHide({key: log}), null);
+});
+
+test('a makeable batch is graded from the pieces the bench would pick, not the selected hide', () => {
+    const key = rat(80, 'damaged'), inventory = {[key]: 1, [rat(85, 'damaged')]: 3, [log]: 2};
+    const c = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true});
+    const smoke = c.rows.find(r => r.id === 'batch:smoked');
+    assert.match(smoke.result, /^kit 70 \(from your best three, damaged q85\)$/);
+    assert.match(smoke.math, /quality 85/);
+});
+
+test('scraps become a strip, and the strip lifts a damaged hide from a weak fold to a sound kit', () => {
+    const scraps = rat(70, 'scraps'), damaged = rat(80, 'damaged'), known = {'mender.tested.Rat_pelt.raw.damaged': true};
+    const s = setup(scraps, {[scraps]: 1, [log]: 1}), strip = s.rows.find(r => r.id === 'bind:strip');
+    assert.equal(strip.result, 'one reinforcing strip'); assert.equal(strip.act, true);
+    const cut = quoteMender({action: 'bind:strip', lotKey: scraps, inventory: {[scraps]: 1}, world: 'base.frontier', location: 'Village', materialClock: 5,
+        state: {actors: {player: {facts: {'mender.methodsKnown': true}}}}});
+    assert.deepEqual(cut.spend, [{key: scraps, count: 1}]);
+    const trim = cut.effects.find(e => e.key === 'mender.bindingTrim').value;
+    const d = setup(damaged, {[damaged]: 1, [log]: 1}, {...known, 'mender.bindingTrim': trim});
+    assert.equal(d.rows.some(r => r.id === 'bind:strip'), false, 'whole and damaged hides are not cut into strips');
+    assert.match(d.rows.find(r => r.id === 'bind:fold').result, /^weak kit/);
+    assert.match(d.rows.find(r => r.id === 'bind:brace').result, /^kit \d+$/);
 });
