@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {stageSchoolCraftTrial,readSchoolCraftControls} from '../src/book_craft_simulation.js';
+import {bookCraftWorkshops} from '../src/book_craft_workings.js';
+import {validateCraftState} from '../src/craft_state.js';
 import {createHpLifeContent} from '../src/book_world_hp_content.js';
 import {hpSchoolAssessmentExtension as rawExtension} from '../src/world_packs/book_hp_school_extension.js';
 import {createContentRegistry,createExpansionState,loadExpansionState,advanceSimulation} from '../src/expansion_engine.js';
@@ -169,3 +172,60 @@ test('existing local-life UI quotes opt-in and dispatches its exact pin only whe
  v.canWrite=true;v.extensions[0].eligible=false;v.extensions[0].reasons=['Finish your current work.'];tick();assert.equal(find(host,'structuredExtension',E).disabled,true);
  panel.destroy();
 }));
+
+test('repair trials remember paid attempts in order, including the exact wand, independently of saved methods',()=>{
+ const f=setup(),first=prepared(f),world=f.d.world.id,{law}=bookCraftWorkshops[world];
+ const restore=state=>validateCraftState(JSON.parse(JSON.stringify(state)),{
+  laws:{[law.ref]:law},catalogues:{[law.catalogue.ref]:law.catalogue}});
+ const view=(plan,state)=>readSchoolCraftControls(plan.state,f.ctx(plan),state,
+  structuredCampaignView(plan.state,f.d,f.record,f.ctx(plan)).actions,key=>JSON.parse(key).id);
+ function run(plan,craftState,ops,wand='wand',method=null){
+  const slots=[{id:'base',role:'base',select:{material:'glass'}},{id:'tool',role:'catalyst',select:{material:'wand'}}];
+  const working=method||{id:'maker.test-'+plan.state.sequence,revision:1,world,law:law.ref,slots,steps:ops.map(op=>({op,level:1}))};
+  return stageSchoolCraftTrial({state:plan.state,registry:f.registry,context:f.ctx(plan),craftState,working,learn:!method,
+   lots:[{key:K('glass_shards'),qty:1},{key:K(wand),qty:1,role:'catalyst'}]});
+ }
+ const missed=run(first,null,['join']);
+ assert.equal(missed.success,false);
+ const afterMiss=restore(missed.craftState),failed=view(missed.plan,afterMiss);
+ assert.equal(failed.saved.length,0);
+ assert.equal(failed.trials.length,1);
+ assert.equal(failed.trials[0].made,false);
+ assert.equal(missed.plan.gameplay.player.inventory[K('glass_shards')],2);
+ assert.equal(missed.plan.vitals.player.stamina,first.vitals.player.stamina-1);
+ const made=run(missed.plan,afterMiss,['align','join']);
+ const afterPane=restore(made.craftState),ready=view(made.plan,afterPane);
+ assert.equal(ready.saved.length,1);
+ assert.deepEqual(ready.trials.map(t=>t.made),[false,true]);
+ assert.equal(ready.trials[0].at,ready.trials[1].at);
+ assert.deepEqual(ready.trials[1].steps.map(step=>step.op),['align','join']);
+ const prior=structuredClone(afterPane);
+ delete prior.workingTrials;
+ assert.equal(view(made.plan,restore(prior)).saved.length,1);
+ assert.deepEqual(view(made.plan,prior).trials,[]);
+ const rediscovered=run(made.plan,afterPane,['align','join']);
+ assert.equal(rediscovered.success,true);
+ assert.equal(rediscovered.learned,false);
+ assert.deepEqual(rediscovered.craftState.recipes,afterPane.recipes);
+ assert.equal(view(rediscovered.plan,restore(rediscovered.craftState)).trials.length,3);
+ const edited=run(made.plan,afterPane,['align','join','join']);
+ assert.equal(edited.learned,true);
+ assert.equal(view(edited.plan,restore(edited.craftState)).saved.length,2);
+ const borrowed=act(f,made.plan,P+'.borrow_wand');
+ assert.throws(()=>run(borrowed,afterPane,[],'wand',ready.saved[0]),/stock/);
+ const again=run(borrowed,afterPane,[],'practice_wand',ready.saved[0]);
+ const final=restore(again.craftState),done=view(again.plan,final);
+ assert.equal(done.saved.length,1);
+ assert.deepEqual(done.trials.map(t=>t.wand),['wand','wand','practice_wand'].map(id=>P+'.'+id));
+ assert.equal(again.plan.gameplay.player.inventory[K('practice_wand')],1);
+ assert.equal(again.plan.gameplay.player.inventory[K('glass_pane')],2);
+ assert.throws(()=>run(again.plan,final,[],'practice_wand',ready.saved[0]),/stock/);
+ assert.equal(final.workingTrials.player.entries.length,3);
+ const different=structuredClone(final);
+ different.workingTrials.other=different.workingTrials.player;
+ delete different.workingTrials.player;
+ assert.deepEqual(view(again.plan,different).trials,[]);
+ const tampered=structuredClone(final);
+ tampered.workingTrials.player.entries[0].setup.inputs[0].qty=2;
+ assert.throws(()=>restore(tampered),/resolved batch/);
+});

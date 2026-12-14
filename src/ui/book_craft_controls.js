@@ -1,15 +1,24 @@
+import {kitElement} from './kit.js';
+
 export function createBookCraftControls(command) {
-    const element=document.createElement('details');
+    const element=kitElement('details');
     element.dataset.bookCraft='';
-    const summary=document.createElement('summary');
+    const summary=kitElement('summary');
     summary.textContent='Combine parts for glass repair';
-    const form=document.createElement('div');
+    const form=kitElement('div');
     element.append(summary,form);
     let view,canWrite,signature,world,steps=[],keys=new Set(),saved=null,notice='';
-    let aligned=false,stockTouched=false,editorOpen=false;
+    let aligned=false,stockTouched=false,editorOpen=false,justLearned=false;
+    const school='book.hp.school.world';
+    function reveal() {
+        if(view?.world!==school || !element.open)return;
+        requestAnimationFrame(()=>{
+            if(element.open && element.isConnected)element.scrollIntoView({block:'nearest'});
+        });
+    }
+    element.ontoggle=reveal;
     const append=(parent,tag,text)=>{
-        const node=document.createElement(tag);
-        if(text)node.textContent=text;
+        const node=kitElement(tag,'',text);
         parent.append(node);
         return node;
     };
@@ -22,11 +31,34 @@ export function createBookCraftControls(command) {
     function redraw() {
         form.replaceChildren();
         if(!view)return;
-        const glass=view.world==='book.hp.school.world';
-        summary.textContent=glass?'Repair a practice pane':'Combine parts with Nora';
+        const glass=view.world===school;
+        const depleted=glass && !view.stock.some(row=>row.role==='consumed');
+        const sequenceName=steps=>steps.map(step=>view.operations.find(op=>op.id===step.op)?.label).join(' → ');
+        summary.removeAttribute('aria-describedby');
+        summary.textContent=glass?(view.saved.length?'My methods':'Try a method')+' · 1 set · 1 stamina':'Combine parts with Nora';
         let editor=form;
+        let selection,parts=form;
         if(glass) {
-            append(form,'p','Each cast uses one set of shards and one stamina. You keep the wand.');
+            const last=view.trials?.at(-1);
+            if(last){
+                const history=append(form,'details');
+                history.dataset.repairHistory='';
+                const result=attempt=>attempt.made?'1 pane':'No pane';
+                const outcome=last.made?(justLearned?'1 pane · Method saved':'Last try · 1 pane'):'No pane · 1 set spent';
+                const latest=append(history,'summary',`${outcome} · History (${view.trials.length})`);
+                latest.id='school-repair-result';
+                summary.setAttribute('aria-describedby',latest.id);
+                const list=append(history,'ol');
+                list.reversed=true;
+                for(const trial of [...view.trials].reverse()){
+                    const entry=append(list,'li',sequenceName(trial.steps)+' · '+result(trial));
+                    append(entry,'p',`${trial.sets} set · 1 stamina · ${trial.wand} kept`);
+                }
+            }
+            if(!depleted)append(form,'p','You pay even if the cast fails. Success saves your steps.');
+            parts=append(form,'details');
+            parts.hidden=depleted;
+            selection=append(parts,'summary');
             editor=append(form,'details');
             editor.open=editorOpen;
             append(editor,'summary','Experiment with a sequence');
@@ -36,7 +68,7 @@ export function createBookCraftControls(command) {
             const methods=append(editor,'fieldset');
             append(methods,'legend','Saved methods');
             for(const method of view.saved) {
-                const name=method.steps.map(step=>view.operations.find(op=>op.id===step.op)?.label).join(' → ');
+                const name=sequenceName(method.steps);
                 button(methods,name,()=>{
                     saved=method;
                     steps=method.steps.map(step=>({...step,label:view.operations.find(op=>op.id===step.op)?.label}));
@@ -44,7 +76,7 @@ export function createBookCraftControls(command) {
                 });
             }
         }
-        const stock=append(form,'fieldset');
+        const stock=append(parts,'fieldset');
         const picked=()=>view.stock.filter(row=>keys.has(row.key));
         if(glass&&!stockTouched) {
             keys.clear();
@@ -59,7 +91,9 @@ export function createBookCraftControls(command) {
             const box=append(label,'input');
             box.type='checkbox';
             box.checked=keys.has(row.key);
-            append(label,'span',`${row.label} (${row.qty} carried${row.role==='catalyst'?', kept':', used'})`);
+            const cost=glass?(row.role==='catalyst'?'keep':'spend 1 of '+row.qty):
+                row.qty+' carried'+(row.role==='catalyst'?', kept':', used');
+            append(label,'span',row.label+' ('+cost+')');
             box.onchange=()=>{
                 stockTouched=true;
                 aligned=false;
@@ -70,25 +104,24 @@ export function createBookCraftControls(command) {
             append(stock,'br');
         }
         const direct=[];
-        let condition,arrange;
+        let arrange,cast;
         if(glass) {
-            condition=append(form,'p');
-            condition.setAttribute('role','status');
             const actions=append(form,'div');
             actions.className='activable_buttons flex_wrap';
             for(const method of view.saved) {
-                const label=view.saved.length===1?'Repair with learned method':
-                    'Repair with '+method.steps.map(step=>view.operations.find(op=>op.id===step.op)?.label).join(' → ');
-                direct.push(button(actions,label,()=>attempt(method.steps,method)));
+                const repeat=button(actions,'Repeat · '+sequenceName(method.steps),()=>attempt(method.steps,method));
+                repeat.dataset.repairRepeat='';
+                direct.push(repeat);
             }
             arrange=button(actions,'Lay out the shards',()=>{
                 aligned=!aligned;
                 updateTry();
             });
-            const cast=button(actions,'Cast the repair spell',()=>{
+            cast=button(actions,'Cast loose',()=>{
                 const operations=aligned?['align','join']:['join'];
                 attempt(operations.map(op=>({op,level:1})),null);
             });
+            arrange.hidden=cast.hidden=depleted;
             direct.push(cast);
             form.append(editor);
         }
@@ -143,12 +176,15 @@ export function createBookCraftControls(command) {
                 const result=command({type:'craft-trial',working,learn:!method,
                     lots:rows.map(({key,role})=>({key,qty:1,role}))});
                 aligned=false;
-                notice=result.pending?'':result.success?(result.learned?'The fragments rejoined. You saved the method.':'The fragments rejoined.'):'The fragments stayed apart. The shard set was spent.';
+                justLearned=glass && result.learned;
+                // The school result is read from the settled log. A timed
+                // working keeps the host's progress and settlement line.
+                notice='';
             } catch(error) {
                 notice=error.message;
             }
             redraw();
-            if(glass)summary.focus();
+            if(glass){summary.focus();reveal();}
         }
         const submit=button(editor,saved?'Use saved method':'Try and save if it works',()=>attempt(steps,saved));
         const blocker=append(form,'p');
@@ -160,15 +196,18 @@ export function createBookCraftControls(command) {
             let reason='';
             if(!canWrite)reason='Restore saving before starting a trial.';
             else if(view.remaining!=null)reason='Finish the current trial first.';
-            else if(glass&&!view.stock.some(row=>row.role==='consumed'))reason='You need a set of practice-pane shards.';
+            else if(depleted)reason='No sets left for a cast.';
             else if(glass&&!view.stock.some(row=>row.role==='catalyst'))reason='You need a wand for this cast.';
             else if(!view.eligible)reason=view.reasons?.join(' ')||'This trial is unavailable here.';
             else if(!fits)reason=view.timed?'Choose one stone cube and one ink.':'Choose one set of shards and one wand.';
             if(glass) {
+                const stock=rows.find(row=>row.role==='consumed');
+                const wand=rows.find(row=>row.role==='catalyst');
+                selection.textContent=(stock?(stock.qty===1?'Spend last set':'Spend 1 of '+stock.qty+' sets'):'Choose shards')+
+                    ' · '+(wand?wand.label+' kept':'Choose a wand');
                 arrange.textContent=aligned?'Leave the shards loose':'Lay out the shards';
-                condition.textContent=view.stock.some(row=>row.role==='consumed')
-                    ? (aligned?'Prepared for casting: edges laid together. The trial is paid when you cast.':'The shards lie loose on the bench.')
-                    : 'There are no carried shards to lay out.';
+                arrange.setAttribute('aria-pressed',String(aligned));
+                cast.textContent=aligned?'Cast aligned':'Cast loose';
                 for(const control of [arrange,...direct]) {
                     control.disabled=!!reason;
                     if(reason)control.setAttribute('aria-describedby',blocker.id);
@@ -203,6 +242,7 @@ export function createBookCraftControls(command) {
         const token=JSON.stringify([next&&{...next,id:undefined},writable]);
         if(token===signature)return;
         signature=token;
+        justLearned=false;
         redraw();
     }
     return {element,render};

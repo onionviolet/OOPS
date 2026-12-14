@@ -75,6 +75,7 @@ export function createPupilStudy(run) {
         } else if(option.parentElement)option.remove();
         return {
             offer,
+            repairBench:view.pupil.repair.learned ? groups.get('glass')?.section : null,
             row(id){
                 const spec=rows.get(id);
                 return spec && {...spec,home:groups.get(spec.section).list};

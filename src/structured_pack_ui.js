@@ -16,6 +16,7 @@ import {mothPrompt,renderGuHouse} from './ui/gu_house_view.js';
 import {assessmentId, pupilResult} from './read_models/hp_pupil.js';
 import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
+import {kitElement} from './ui/kit.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
 // Optional `changed()` returns the host's cheap change token (an array compared
@@ -45,13 +46,17 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     const summary=document.createElement('summary');summary.textContent='Your beginning';panel.append(summary);
     // AR17: a shared fight panel (tempo openers) renders in the encounter slot; the body re-renders, the slot does not.
     const body=document.createElement('div'),encounterSlot=document.createElement('div');encounterSlot.dataset.sharedSlot='encounter';panel.append(body);body.append(encounterSlot);let signature,notice='',repetition=null,noticeError=false,timed=null;
-    const node=(tag,parent)=>{const n=document.createElement(tag);parent.append(n);return n;};
+    const node=(tag,parent)=>{const n=kitElement(tag);parent.append(n);return n;};
     // UIC278: the story block (the next steps and the shut ones after them) is one node another owner may place elsewhere on Here;
     // the panel keeps rendering into it and reorders it only while it is still in the panel body.
     const story=document.createElement('section');story.dataset.hereStory='';story.className='life-story';
     const live={info:node('section',body),steps:node('section',story)},work=node('section',body);body.append(story);live.plans=node('section',body);live.renewal=node('section',body);const actions=node('section',body),message=node('p',body);
     let study;
-    const craft=createBookCraftControls(command);body.insertBefore(craft.element,message);
+    const craft=createBookCraftControls(request=>{
+        if(lastView?.pupil){notice='';noticeError=false;}
+        return command(request);
+    });
+    body.insertBefore(craft.element,message);
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
@@ -121,6 +126,10 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         panel.hidden=!view.available&&!view.active;
         if(view.active && view.pupil && !study)study=createPupilStudy(run);
         const pupil=view.active && view.pupil ? study.update(view) : null;
+        // Use the one working editor at the object it changes. Other lives
+        // still host it in the Beginning workspace, outside the school desk.
+        const bench=pupil?.repairBench || body;
+        if(craft.element.parentElement!==bench)bench.append(craft.element);
         if(!pupil && study?.element.parentElement){
             study.element.remove();
             body.append(message);

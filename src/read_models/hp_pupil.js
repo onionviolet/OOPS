@@ -71,14 +71,14 @@ export function pupilChoices(view) {
         else if(!d.sets)glass.hint=none;
         else if(reserve && !view.jobs.length) {
             if(d.passed) glass.hint=d.sets===1?'Last set · A pane for you or Mara?':'Mara needs one set for the classroom.';
-            else if(d.sets===1) glass.hint='Last set · A regular repair leaves none for assessment.';
+            else if(d.sets===1) glass.hint='Last set · Save it for assessment or use it now.';
             else glass.hint='One set for assessment, one for class.';
         }
         if(d.repair.practice) {
             if(d.passed) add(glass,give,'Repair for Mara','10 min · 1 set · 1 stamina',none,!d.sets);
             else add(glass,assess,'Show Mara','Keep pane · 10 min · 1 set · 1 sheet · 2 stamina',
                 none || paper,!d.assessment.open || !d.sets);
-            add(glass,'cast_repair_glass','Repair for me','1 set · 1 stamina',none,!d.sets);
+            add(glass,'cast_repair_glass','Repair for me','1 pane · 1 set · 1 stamina',none,!d.sets);
         }
         if(!d.repair.practice)add(glass,'practice_repair_glass','Practice repair','3 min · 1 stamina');
         if(!d.passed && (offer || actions.has(prefix+assess)) && !jobs.has(prefix+assess))glass.next='Assessment · '+timing(d.assessment);

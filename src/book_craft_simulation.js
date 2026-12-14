@@ -7,12 +7,32 @@ import {commitSimulationCommand,previewSimulationCommand} from './simulation.js'
 const school='book.hp.school.world';
 const repair='book.hp.school.cast_repair_glass';
 
+function savedMethods(craftState,world,law) {
+    return Object.keys(craftState?.recipes??{}).map(id=>readCraftWorking(craftState,id,'player'))
+        .filter(method=>method?.world===world&&method.law===law);
+}
+
 export function readSchoolCraftControls(state,context,craftState,actions,nameItem) {
     const world=state.actors.player.worldId;
     if(world!==school)return null;
     const action=actions?.find(row=>row.id===repair);
     if(!action)return null;
-    return readControls(state,context,craftState,action,nameItem);
+    const view=readControls(state,context,craftState,action,nameItem);
+    if(!view)return null;
+    // Only the player's witnessed school attempts, in settlement order. Two
+    // instant repairs can share a timestamp. An older recipe has no trial log.
+    const {materials,result}=bookCraftWorkshops[school];
+    const trials=[];
+    for(const entry of craftState?.workingTrials?.player?.entries??[]) {
+        const {setup,observation,seen,at}=entry;
+        if(setup?.law!==view.law || setup.conditions.world!==school || observation?.route!==result.route)continue;
+        const made=seen.includes(result.route+'.'+result.effect);
+        if(observation.made!==made || setup.inputs.some(i=>materials[i.key]?.id!==i.material))continue;
+        const tool=setup.inputs.find(i=>i.role==='catalyst');
+        trials.push({at,made,wand:tool?nameItem(tool.key):null,sets:setup.conditions.consumedUnits,
+            steps:entry.process.map(([op,level])=>({op,level}))});
+    }
+    return {...view,trials};
 }
 
 function readControls(state,context,craftState,action,nameItem) {
@@ -20,8 +40,7 @@ function readControls(state,context,craftState,action,nameItem) {
     const vocabulary=readBookCraftVocabulary({world,location:context.facts.location,
         inventory:context.gameplay.player.inventory});
     if(!vocabulary)return null;
-    const saved=Object.keys(craftState?.recipes??{}).map(id=>readCraftWorking(craftState,id,'player'))
-        .filter(method=>method?.world===world&&method.law===vocabulary.law);
+    const saved=savedMethods(craftState,world,vocabulary.law);
     return {...vocabulary,world,id:`maker.${world===school?'school':'cyoria'}-${state.sequence}`,eligible:action.eligible,reasons:action.reasons,
         stock:vocabulary.stock.map(row=>({...row,label:nameItem(row.key)})),saved};
 }
@@ -47,9 +66,15 @@ export function stageSchoolCraftTrial({state,registry,context,craftState,working
     const plan=commitSimulationCommand(state,localRegistry,{id:repair},context,state.sequence);
     const witnessed=success?[{route:outcome.route,effect:outcome.effect}]:[];
     let next=recordWorkingTrial(craftState??createCraftState({world:'base.frontier'}),product,
-        {observer:'player',at:plan.state.clock,effects:witnessed});
-    if(success&&learn)next=learnCraftWorking(next,law,result.working,{observer:'player',product:product.id,...witnessed[0]});
-    return {plan,craftState:next,success,learned:success&&learn};
+        {observer:'player',at:plan.state.clock,effects:witnessed,setup:result.setup,
+            observation:{route:outcome.route,made:success}});
+    // The editor gives each fresh draft a new ID. Rebuilding an identical
+    // sequence still pays for another trial, but needs only one Repeat button.
+    const definition=method=>JSON.stringify([method.slots,method.steps]);
+    const learned=success && learn && !savedMethods(craftState,world,law.ref)
+        .some(method=>definition(method)===definition(result.working));
+    if(learned)next=learnCraftWorking(next,law,result.working,{observer:'player',product:product.id,...witnessed[0]});
+    return {plan,craftState:next,success,learned};
 }
 
 const cyoria='book.mol.cyoria';

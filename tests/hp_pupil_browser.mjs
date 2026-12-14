@@ -9,7 +9,7 @@ import {serve} from '../scripts/perf/lib.mjs';
 import {hpSchoolCalendar} from '../src/book_world_hp_facts.js';
 
 const [source,target,mode='life',prior=target]=process.argv.slice(2);
-const routes=['life','late','glass','keep','short','both','fit'];
+const routes=['life','late','glass','keep','short','both','fit','method','sequence','old'];
 assert.ok(source&&target&&routes.includes(mode),'Supply isolated build, output directory and optional route.');
 const root=resolve(source), out=resolve(target), saves=join(out,'saves');
 await mkdir(saves,{recursive:true});
@@ -114,6 +114,8 @@ async function act(id,minutes=0){
     assert.equal(after.clock,before.clock+minutes);
     assert.equal(after.done[id],(before.done[id]||0)+1,id+' settled once');
     assert.deepEqual(after.jobs,[]);
+    // Native stepping can finish the job before the desk's next render.
+    if(minutes)await panel().locator('[data-structured-job]').waitFor({state:'detached',timeout:3000});
     return after;
 }
 async function cancel(){
@@ -124,12 +126,14 @@ async function cancel(){
     assert.deepEqual(stopped.jobs,[]);
     return stopped;
 }
-async function roundTrip(ids){
+async function roundTrip(ids,afterImport){
     const before=await read();
+    const crafting=(await snap()).crafting;
     await q('#save_button').click();
     await game.page.reload();
     await ready();
     assert.deepEqual(await frame('reload',ids),before);
+    assert.deepEqual((await snap()).crafting,crafting);
     const file=join(out,'pupil.txt'),download=game.page.waitForEvent('download');
     await q('#save_to_file_button').click();
     await (await download).saveAs(file);
@@ -145,6 +149,8 @@ async function roundTrip(ids){
         await loaded;
         await ready();
         assert.deepEqual(await frame('import',ids),before);
+        assert.deepEqual((await snap()).crafting,crafting);
+        await afterImport?.();
     }finally{await other.close();}
 }
 const lessons=['lesson_charms','lesson_repair'];
@@ -336,12 +342,145 @@ async function both(){
     const finished=await frame('finish',['cast_levitation']);
     assert.deepEqual([finished.items.feather,finished.items.glass_pane,finished.tutor],[3,2,1]);
 }
+// Continue the unedited practice checkpoint from "glass". "old" takes a
+// previous-build checkpoint with one learned method and no attempt history.
+const bench=()=>study().locator('[data-pupil-group="glass"] [data-book-craft]');
+const header=()=>bench().locator(':scope > summary');
+const history=()=>bench().locator('[data-repair-history]');
+const repeat=()=>bench().locator('[data-repair-repeat]');
+const choice=name=>bench().getByRole('button',{name,exact:true});
+const trialRows=s=>(s.crafting?.workingTrials?.player?.entries||[]).map(entry=>({
+    at:entry.at,made:entry.observation.made,steps:entry.process.map(([op])=>op),
+    inputs:entry.setup.inputs.map(row=>[JSON.parse(row.key).id,row.qty,row.role])
+}));
+async function toggleBench(){
+    await hit(header(),'method disclosure');
+    await press(header());
+    await game.page.waitForTimeout(80);
+}
+async function attempt(control,name,made,steps,wand='wand'){
+    const before=await snap(),a=account(before);
+    await hit(control,name);
+    await press(control);
+    const b=await frame(name,[],true);
+    const after=await snap(),trials=trialRows(after);
+    frames.at(-1).trials=trials;
+    assert.ok(await header().evaluate(n=>n===document.activeElement));
+    assert.equal(b.clock,a.clock);
+    assert.equal(b.spent,a.spent+1);
+    assert.equal(b.items.glass_shards||0,a.items.glass_shards-1);
+    assert.equal(b.items.glass_pane||0,(a.items.glass_pane||0)+Number(made));
+    assert.equal(b.items[wand],1);
+    assert.equal(b.tutor,a.tutor);
+    assert.deepEqual(b.methods.repair_glass,[1,a.methods.repair_glass[1]+1]);
+    assert.deepEqual(trials,[...trialRows(before),{at:b.clock,made,steps,
+        inputs:[[P+'glass_shards',1,'consumed'],[P+wand,1,'catalyst']]}]);
+    assert.equal(Object.keys(after.crafting.recipes).length,made?1:0);
+    assert.match(await history().innerText(),made?/1 pane/:/No pane/);
+}
+async function method(){
+    await resume('practice');
+    const before=await read();
+    await frame('desk',[test,'cast_repair_glass']);
+    await toggleBench();
+    assert.match(await bench().innerText(),/1 set · 1 stamina/);
+    assert.match(await bench().innerText(),/Spend 1 of 3 sets/);
+    await frame('loose',[test,'cast_repair_glass']);
+    assert.deepEqual(await read(),before);
+    await attempt(choice('Cast loose'),'failed-cast',false,['join']);
+    assert.equal(await repeat().count(),0);
+    const paid=await read();
+    await press(choice('Lay out the shards'));
+    await frame('align',[test,'cast_repair_glass']);
+    assert.deepEqual(await read(),paid);
+    await attempt(choice('Cast aligned'),'together',true,['align','join']);
+    assert.match(await history().innerText(),/Method saved/);
+    assert.match(await study().innerText(),/Last set/);
+    await hit(repeat(),'repeat');
+    await toggleBench();
+    await act('borrow_wand');
+    await frame('loan',[test,'cast_repair_glass','return_wand'],true);
+    await roundTrip([test,'cast_repair_glass'],repeatWithLoan);
+}
+async function repeatWithLoan(){
+    await toggleBench();
+    assert.match(await repeat().innerText(),/Align fragments → Rejoin glass/);
+    await press(history().locator('summary'));
+    await frame('compare',[test,'cast_repair_glass']);
+    assert.equal(await history().locator('li').count(),2);
+    assert.match(await history().innerText(),/Fitted school wand/);
+    assert.doesNotMatch(await history().innerText(),/practice wand/i);
+    await press(history().locator('summary'));
+    await frame('ready',[test,'cast_repair_glass']);
+    await attempt(repeat(),'repeat',true,['align','join'],'practice_wand');
+    assert.ok(await repeat().isDisabled());
+    assert.ok(await button(test).isDisabled());
+    assert.doesNotMatch(await bench().innerText(),/Choose shards/);
+    await press(history().locator('summary'));
+    await frame('spent');
+    assert.equal(await history().locator('li').count(),3);
+    assert.match(await history().locator('li').first().innerText(),/practice/i);
+    await q('#save_button').click();
+    const after=await snap();
+    await game.page.reload();
+    await ready();
+    await toggleBench();
+    await frame('returned');
+    assert.deepEqual((await snap()).crafting,after.crafting);
+    assert.deepEqual(await read(),account(after));
+    assert.ok(await repeat().isDisabled());
+}
+async function sequence(){
+    await resume('practice');
+    const initial=await read();
+    await toggleBench();
+    const parts=bench().locator('summary').filter({hasText:'Spend 1 of 3 sets'});
+    await press(parts);
+    const wand=bench().getByRole('checkbox',{name:/Fitted/});
+    await wand.press('Space');
+    assert.ok(await choice('Cast loose').isDisabled());
+    await frame('no-wand');
+    await wand.press('Space');
+    await press(parts);
+    const editor=bench().locator('summary').filter({hasText:'Experiment with a sequence'});
+    await press(editor);
+    await press(choice('Rejoin glass'));
+    await press(choice('Align fragments'));
+    await frame('reverse');
+    await press(choice('Move up: step 2, Align fragments'));
+    assert.match(await bench().locator('ol li').first().innerText(),/Align fragments/);
+    await frame('prepare');
+    await press(editor);
+    await toggleBench();
+    assert.deepEqual(await read(),initial);
+    await toggleBench();
+    await press(editor);
+    await attempt(choice('Try and save if it works'),'made',true,['align','join']);
+    await toggleBench();
+    await act(test,10);
+    await frame('assessed',[give,'cast_repair_glass']);
+    await act(give,10);
+    const result=await frame('for-class',[],true);
+    assert.deepEqual([result.items.glass_pane,result.items.glass_shards,result.items.paper,result.tutor],[2,undefined,4,1]);
+    assert.equal(trialRows(await snap()).length,1);
+    await roundTrip([]);
+}
+async function old(){
+    await resume('together');
+    assert.equal((await snap()).crafting.workingTrials,undefined);
+    await toggleBench();
+    await frame('legacy');
+    assert.equal(await history().count(),0);
+    await attempt(repeat(),'first-record',true,['align','join']);
+    await roundTrip([]);
+}
 async function fit(){
     // Use a route's own earned checkpoints and real text-size control.
     const which=process.argv[6]||'life';
     const cases={
         life:{first:[...lessons,'study_notes','wait_hour'],last:lessons,rack:['retrieve_feather','cast_levitation']},
         glass:{repair:['practice_repair_glass','offer'],last:[test,'cast_repair_glass'],choice:[give,'cast_repair_glass']},
+        method:{'failed-cast':[test,'cast_repair_glass'],loan:[test,'cast_repair_glass'],repeat:[]},
         both:{learned:['retrieve_feather','practice_repair_glass','offer'],two:['retrieve_feather',test,'cast_repair_glass'],
             choice:['retrieve_feather','cast_levitation',give,'cast_repair_glass']}
     };
@@ -358,14 +497,19 @@ async function fit(){
             for(const [width,height] of [[1920,1080],[1366,768],[1280,800]]){
                 await game.page.setViewportSize({width,height});
                 const label=name+'-'+size+'-'+width;
+                if(which==='method')await toggleBench();
                 const state=await frame(label);
                 assert.deepEqual(state,expected);
-                for(const id of [...ids,'back']){
+                const extra=which==='method'?{bench:header(),history:history().locator('summary'),
+                    ...(name!=='repeat'?{prepare:choice('Lay out the shards'),cast:choice('Cast loose')}:{}),
+                    ...(name!=='failed-cast'?{repeat:repeat()}:{})}:{};
+                for(const id of [...ids,'back',...Object.keys(extra)]){
                     try {
-                        const b=id==='offer'?offer():id==='back'?q('#center_mode_back'):button(id);
+                        const b=extra[id]||(id==='offer'?offer():id==='back'?q('#center_mode_back'):button(id));
                         frames.at(-1).controls[id]=await hit(b,label+' '+id);
                     }catch(e){misses.push(e.message);console.log('miss',e.message);}
                 }
+                if(which==='method')await press(header());
             }
         }
     }
@@ -373,7 +517,7 @@ async function fit(){
 }
 try{
     await game.start();
-    await ({life,late,glass,keep,short,both,fit})[mode]();
+    await ({life,late,glass,keep,short,both,fit,method,sequence,old})[mode]();
     const loaded=await Promise.all(loads);
     for(const [file,value] of loaded)assert.equal(value,expected[file],file);
     assert.deepEqual(Object.fromEntries(loaded),expected);

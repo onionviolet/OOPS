@@ -236,3 +236,10 @@
 .pupil-group p { margin: var(--kit-gap-1) 0; }
 .pupil-option { display: flex; flex-wrap: wrap; gap: var(--kit-gap-2); align-items: center; margin-top: var(--kit-gap-2); }
 .pupil-offer[open] { flex-basis: 100%; }
+.pupil-group [data-book-craft] { margin-block: var(--kit-gap-2); }
+.pupil-group [data-book-craft] > summary { color: var(--ui-accent); }
+.pupil-group [data-book-craft] fieldset { min-width: 0; }
+.pupil-group [data-book-craft] button { max-width: 100%; white-space: normal; }
+.pupil-group [data-repair-repeat] { flex-basis: 100%; }
+.pupil-group [data-repair-history] ol { padding-left: var(--kit-gap-5); }
+.pupil-group [data-repair-history] p { color: var(--ui-muted); }
