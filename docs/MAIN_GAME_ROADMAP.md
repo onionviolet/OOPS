@@ -132,3 +132,33 @@ Codex, December 13. Use the later successful replay below as the current fixture
 **December 13, Codex follow-up on provisional A3.** Smoking three quality 70 pelts used to take a quality 85 pelt when one was available, with no improvement in the batch. Within a species and world, the bench now selects the best attainable condition and minimum quality, then spends the lowest grades that meet both. An ungraded piece counts as the reference 60 in a graded batch. A changed set of parents still invalidates a reviewed quote. The two older workshop checks now cover the three-piece minimum and mixed harvests.
 
 The regression failed before the fix. All 61 focused checks, the architecture check and the local build passed. In a browser with prepared stock, both a single stack and three separate harvests produced three smoked pieces at quality 70 and kept the 85 through save and reload (bundle SHA-256 prefix `e74efeec2762`, local logs in `.local/coord-1214/relay/`). These checks start with stock already earned. The earlier full selection still has six other failures to revisit. All 23 CSS violations in that run also occur at `2f7b77120`, before A3.
+
+## A3 and OOPS-R2 · W-OOPS3 fresh life, December 14 (provisional proposals)
+
+**User goal.** "Discover something, understand it, create something from it, use it and experience consequences in a living world." Before a pelt is spent, the player should see the routes they know for it side by side, with the math one click away, and the people around the bench should notice what gets made.
+
+**What prior work got wrong.** The bench listed each route as a sentence button and printed the whole equation, so comparing fold, thin and smoke meant reading three paragraphs. Scraps had no use. Nothing made at the bench reached any person. Earlier receipts used prepared saves.
+
+**Reference examined.** The bench's own quotes (`hide_binding.js`, `material_apprentice.js`, `material_treatment.js`), the person-memory route (`simulation_effects.js` relationship effect, `person_memory_effects.js` reactionLine) and the coordinator's Dec 14 lead (compare learned options by outcome, loss and cost before spending).
+
+**Alternative considered.** Inline numbers on every existing button (no flag): rejected because the buttons were already sentence-long. A Wend reaction on every kit: rejected because it farms favour; it fires once per kind of hide, only while he is at the bench.
+
+**What changed (commits 95173e599, 810df9c1c, 8e9fc1a46, 3e80cc30c, cb3756e82).**
+- `src/bench_compare.js` and a table in the bench, behind a flag (off by default: the bench checkbox "Compare routes side by side (prototype)", `localStorage yair.benchCompare=1` or `?bench_compare=1`). Each row shows a route the character knows for the selected hide: likely result, what is lost, time, a Do it button and Math on demand. An untested kind shows "unknown until tried" and "the hide if it tears". A batch route grades the three pieces the bench would actually pick.
+- The old craftsman notices the first sound kit from each kind of hide (respect +1, memory topic "he watched you make a sound kit at his bench").
+- Scrap pelts can be cut into the reinforcing strip, so a damaged hide folds into a sound kit instead of a weak one.
+
+**Plain PLAY evidence (fresh life, no prepared save, real clock, visible controls; builds game-c to game-f from the commits above; logs `.local/coord-1214/drive-772{0,1,2,3}.log`).**
+- Opening to field cleared in about 7 real minutes (clock 544, two entries). Auto-butcher needs All panels, Carcass processing, expand, then the checkbox label.
+- Tools come from talking to Wend ("Sure, I'm in no hurry"), not the elder. The bench lesson was available before meeting him. Four logs from about 3 real minutes of woodcutting.
+- Failure, then learning: an untested damaged q75 fold tore (fiber 274 of 280), hide spent. The comparison for a damaged q80 pelt then read: fold weak kit 40, thin will not hold (221), smoke then frame kit 70 from the best three (q85).
+- Smoke then frame made a kit 70, and the craftsman nodded. The People panel then showed "Warmer toward you since he watched you make a sound kit at his bench". It still showed about 10 game hours later, after two save-and-reopen cycles.
+- Scraps: a scrap q70 pelt became a strip; the damaged q80 pelt then compared fold weak 40 against reinforce kit 60; reinforce made kit 60 and a second nod (new kind).
+- Reload: in-game Save, Export, reopen on the next build kept kits, smoked lots, the strip state and the clock.
+- A shower event at the bench expired while the hero was woodcutting ("the opportunity has passed"): the world moved on, but the chance to cover the bench was lost without a prompt.
+
+**Before and after (first 30 minutes, same life).** Before: `life-bench-before.png`, `final-before.png` (sentence buttons, "untested" with no comparison). After: `life-bench-after.png`, `life-brace-compare.png`, `final-after.png` (table; the right column shows the craftsman's warmer manner). Density through the first 30 minutes (`measure.js`): 15 to 23 navigation tabs, 71 to 171 visible buttons, Reports badge "61 new" then "89 new" by minute 8, 45 inventory rows by minute 7 and 50 to 52 by minute 25. In the saved life the 50 rows collapse to 32 if lots of the same item, condition and grade merge, and to 10 if grouped by item. Inventory grouping is a proposal only; nothing was built for it.
+
+**Decisions for Weibao (proposals, not adopted).** Turn the comparison on by default, keep it behind the checkbox, or drop it. Group inventory lots by item and grade (50 rows to 32 or 10). The once-per-kind craftsman nod and the scraps strip. Still open from before: bank rate, Dunstan's q60 kits, salvage reach, the lining rule.
+
+**What remains.** No next-day manner check: the live clock slowed to about 0.3 game minutes per second under load, so reaching day 3 would have taken about an hour. Oiled boar hide was not reached from plain PLAY: boars live in the Deep forest beyond the Forest road, which was still locked, and oil needs Crafting 5. Salvage and linings are still not reached in a fresh life. The table is cramped in the 400 px bench column.
