@@ -118,6 +118,7 @@ button[data-new-count]::after {
 /* Learning now: one line per skill. The rate and source read as quiet text after the name, not boxed chips, so the section stays as light as the skill rows above it. */
 .learning-now .ui-row {grid-template-columns: minmax(0, 1fr) auto; padding: var(--ui-space-1) 0;}
 .learning-now .ui-row-chips {flex-wrap: nowrap; justify-content: flex-end; gap: 0;}
+.learning-now .ui-row-label {min-width: min(100%, max-content);}
 .learning-now .ui-chip {border: 0; padding: 0; color: var(--ui-muted); font-variant-numeric: tabular-nums;}
 .learning-now .ui-chip + .ui-chip::before {content: " · ";}
 .learning-now .ui-chip[data-guess] {border: 0;}

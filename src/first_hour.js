@@ -25,7 +25,7 @@ export const FIRST_HOUR_STEPS = [
         how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions',
         line: 'Clear the wolf rats in the Infested field.',
-        how: 'In Here, press Go beside Infested field. Fights run on their own; watch your health.'},
+        how: 'In Here, press the Enter button beside Infested field. Fights run on their own; watch your health.'},
     {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, where: 'focus', place: 'Around you', open: '[data-inspect-nearby="villageElder"]', focus: '[data-focus-action="talk:villageElder"]',
         line: 'The field is clear. Tell the elder.',
         how: 'Back in the village: Old Hesk in Around you, then "Talk with Old Hesk".'},
