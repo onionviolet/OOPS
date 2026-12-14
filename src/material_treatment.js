@@ -23,6 +23,29 @@ export const treatmentOf = key => readMaterialLineage(key)?.facts.treatment ?? n
 // pelts, which separate harvests almost never produce.
 const WORST = ['whole', 'damaged', 'scraps'];
 const peltSpecies = key => {const id = idOf(key); return nativeMaterialFor(id)?.tags.includes('pelt') ? id : null;};
+const condition = row => WORST.indexOf(row.completeness ?? 'whole');
+const grade = row => row.quality ?? 60;
+
+// The last piece needed sets the batch floor. Count stacks without expanding them.
+function batchThreshold(rows, compare) {
+    let needed = HIDE_BATCH;
+    for (const row of rows.sort(compare)) {
+        needed -= row.available;
+        if (needed <= 0) return row;
+    }
+}
+
+function batchCandidates(rows) {
+    // Keep the best attainable condition, then maximize the minimum grade.
+    // Use the least valuable pieces that achieve both so better ones stay available.
+    const limit = batchThreshold(rows, (a, b) => condition(a) - condition(b));
+    if (!limit) return [];
+    const pool = rows.filter(row => condition(row) <= condition(limit));
+    const floor = batchThreshold(pool, (a, b) => grade(b) - grade(a));
+    return pool.filter(row => grade(row) >= grade(floor))
+        .sort((a, b) => grade(a) - grade(b) || condition(b) - condition(a) || a.item_key.localeCompare(b.item_key));
+}
+
 function hideBatch(inventory) {
     const groups = new Map();
     for (const [item_key, available] of Object.entries(inventory)) {
@@ -36,18 +59,17 @@ function hideBatch(inventory) {
         groups.set(group, rows);
     }
     for (const rows of groups.values()) {
-        // Best pieces first, so the batch grade is the best this stock allows.
-        rows.sort((x, y) => (WORST.indexOf(x.completeness ?? 'whole') - WORST.indexOf(y.completeness ?? 'whole')) ||
-            ((y.quality ?? 60) - (x.quality ?? 60)) || x.item_key.localeCompare(y.item_key));
+        const suitable = batchCandidates(rows);
         const inputs = []; let left = HIDE_BATCH;
-        for (const row of rows) {
+        for (const row of suitable) {
             if (!left) break;
             const count = Math.min(row.available, left);
             inputs.push({...row, count}); left -= count;
         }
         if (left) continue;
-        const graded = inputs.filter(r => r.quality != null);
-        const quality = graded.length === inputs.length ? Math.min(...graded.map(r => r.quality)) : graded.length ? Math.min(...graded.map(r => r.quality)) : undefined;
+        // Keep parent ordering stable for lineage, summaries and quote equality.
+        inputs.sort((a, b) => condition(a) - condition(b) || grade(b) - grade(a) || a.item_key.localeCompare(b.item_key));
+        const quality = inputs.some(r => r.quality != null) ? Math.min(...inputs.map(grade)) : undefined;
         const completeness = inputs.some(r => r.completeness) ? WORST[Math.max(...inputs.map(r => WORST.indexOf(r.completeness ?? 'whole')))] : undefined;
         return {species: peltSpecies(inputs[0].item_key), quality, completeness, inputs: inputs.map(({item_key, count}) => ({item_key, count}))};
     }

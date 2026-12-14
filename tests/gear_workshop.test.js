@@ -177,7 +177,7 @@ test('native hide preparation accepts idle elapsed time, stamps current chronolo
  assert.equal(items[key('Rat pelt')].count,3);
  const stale=n.quoteHide('smoked');delete items[key('Rat pelt')];
  const before=JSON.stringify(items);
- assert.throws(()=>n.executeHide(stale),/untreated rat pelts/);
+ assert.throws(()=>n.executeHide(stale),/Needs 3 untreated pelts or hides of one kind/);
  assert.equal(JSON.stringify(items),before,'rejected quote spends nothing');
 });
 
@@ -326,11 +326,21 @@ test('three separate harvests supply a batch without merging identities or subst
   const [a,b,c,d,other]=[harvest(10),harvest(20),harvest(30),harvest(40),harvest(50,100)];
   const give=k=>actor.addToInventory([{item_key:k,count:1}]);
   delete items[key(supply)];
-  [key(supply),a,other,b].forEach(give);
-  assert.equal(n.quoteHide(route).eligible,false);
+  [key(supply),a,other].forEach(give);
+  assert.equal(n.quoteHide(route).eligible,false,'two pelts cannot supply a batch');
+  give(b);
+  const mixed=n.quoteHide(route);
+  assert.equal(mixed.eligible,true,mixed.reason);
+  assert.equal(mixed.batch.quality,70,'the weakest pelt sets the grade');
+  assert.ok(mixed.spend.some(row=>row.key===other),'the better pelt is necessary with only three available');
   give(c);
   const reviewed=n.quoteHide(route);
   assert.equal(reviewed.eligible,true,reviewed.reason);
+  assert.equal(reviewed.batch.quality,mixed.batch.quality);
+  assert.deepEqual(reviewed.spend.map(row=>row.key).sort(),[a,b,c,key(supply)].sort(),'spare the quality-85 pelt when it adds nothing');
+  const before=JSON.stringify(items);
+  assert.throws(()=>n.executeHide(mixed),/quote changed/);
+  assert.equal(JSON.stringify(items),before,'same grade but different parents requires a new review');
   give(d);
   delete items[a];
   assert.throws(()=>n.executeHide(reviewed),/quote changed/);

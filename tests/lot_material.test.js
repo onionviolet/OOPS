@@ -60,3 +60,16 @@ test('a kit tells its path from the harvested pelts to the bench', () => {
     assert.deepEqual(lineagePresentation(kit, 20).chain,
         ['smoked from 1× whole q80, 2× damaged q80', 'fitted on a frame from 1× damaged q80 (fit 827‰, full)']);
 });
+
+test('a batch spares surplus grades without lowering the best available result', () => {
+    const quote = inventory => quoteHideTreatment({treatmentId: 'smoked', inventory: {...inventory, [log]: 1}, skillLevel: 0, clock: 10, world: 'base.frontier'});
+    const stock = {[rat(95)]: 1, [rat(80)]: 3, [rat(60)]: 4, [rat(100, 'damaged')]: 4};
+    const q = quote(stock);
+    assert.deepEqual(q.spend, [{key: rat(80), count: 3}, {key: log, count: 1}]);
+    assert.deepEqual(quote(Object.fromEntries(Object.entries(stock).reverse())), q);
+    assert.equal(q.batch.quality, 80);
+    assert.equal(q.batch.completeness, 'whole');
+    const legacy = JSON.stringify({id: 'Rat pelt'});
+    assert.equal(quote({[legacy]: 2, [rat(90)]: 1}).batch.quality, 60);
+    assert.equal(quote({[legacy]: 3}).batch.quality, null);
+});
