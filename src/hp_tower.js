@@ -24,26 +24,39 @@ export function towerFacts(state, context = {}) {
 
 export function towerView(state) {
     const here = at(state), upstairs = here===top;
-    const stamp = state.simulation?.knowledge?.player?.[receipt]?.at;
     const minute = hpLeadMinute(state);
     if (minute==null || (!upstairs && here!==hall)) return null;
     const ready = towerFacts(state)[facts.climb];
     const current = minute%slot.period;
-    const closed = current>cutoff && current<slot.closes;
-    let response, today;
-    if (Number.isFinite(stamp)) {
-        const reached = hpLeadMinute({...state,clock:stamp});
-        const arrival = reached%slot.period;
-        if (Math.floor(reached/1440)===Math.floor(minute/1440) && arrival>cutoff)
-            today = 'Astronomy missed · arrived at '+time(arrival);
-        const result = arrival>cutoff ? 'The teacher closed the door. You missed the lesson.' :
-            arrival===slot.opens ? 'The teacher waved you in as the lesson began.' :
-            'The teacher let you in after the start.';
-        response = 'Last climb · '+time(arrival)+' · '+result;
-    }
-    if (!ready && !upstairs && !response) return null;
-    const last = state.simulation.knowledge.player[HP_LEAD_DAY+'.last_lesson'];
-    const lesson = last?.at > stamp && last.value?.startsWith('Astronomy:') ? last.value : null;
+    // The first possible departure starts a fresh visit each week. An old
+    // receipt only proves arrival. Admission requires a job or its result.
+    const week = minute-current-(current+walk<slot.opens ? slot.period : 0);
+    const records = state.simulation.knowledge?.player;
+    const stamp = records?.[receipt]?.at;
+    const arrival = Number.isFinite(stamp) && stamp<=state.clock ? hpLeadMinute({...state,clock:stamp})-week : -1;
+    const climbed = arrival>=slot.opens && arrival<slot.closes;
+    if (!ready && !upstairs && !climbed) return null;
+    const attending = upstairs && state.simulation.jobs?.some(job=>job.actorId==='player' &&
+        job.commandId===TOWER+'.attend' && job.due>state.clock);
+    const last = records?.[HP_LEAD_DAY+'.last_lesson'];
+    const started = last?.at<=state.clock && last.value?.startsWith('Astronomy:') ?
+        hpLeadMinute({...state,clock:last.at})-week-HP_DAY_DIALS.lessonMinutes.value : -1;
+    const lesson = started>=(climbed ? arrival : slot.opens) && started<=cutoff ? last.value : null;
+    // A late start can still be interrupted after midnight. Keep the reason
+    // by the door through that lesson, without marking Thursday as missed.
+    const missed = current>cutoff && current<slot.closes;
+    const closed = !attending && !lesson && (missed || (climbed && current>=slot.closes &&
+        current<=cutoff+HP_DAY_DIALS.lessonMinutes.value && !(last?.at>stamp)));
+    let result, today;
+    if (attending) result = 'Astronomy in progress.';
+    else if (lesson) result = 'You finished Astronomy.';
+    else if (climbed && arrival>cutoff) result = 'The teacher closed the door. You missed the lesson.';
+    else if (closed) result = 'Entry closed at '+time(cutoff)+'.';
+    else if (upstairs && current>=slot.opens && current<=cutoff && hpInTerm(state))
+        result = current===cutoff ? 'Last minute to join.' : 'Join by '+time(cutoff)+'.';
+    if (closed && missed && climbed) today = 'Astronomy missed · '+(arrival>cutoff ?
+        'arrived at '+time(arrival) : 'entry closed at '+time(cutoff));
+    const response = [climbed && 'Last climb · '+time(arrival),result].filter(Boolean).join(' · ') || undefined;
     return {upstairs, ready, closed, response, today, lesson,
         forecast:ready ? 'Leave now and arrive at '+time(minute+walk)+'. '+(current+walk>cutoff ?
             'The door will be closed.' : 'You can still enter.') : '',

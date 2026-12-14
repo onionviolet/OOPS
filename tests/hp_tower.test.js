@@ -28,18 +28,72 @@ test('only an adopted walk replaces direct admission and the tower uses the exis
     assert.equal(facts(term(-840,hall,68))[hpDayFact('herbology','startable')],true);
 });
 
-test('the arrival receipt, not the current time, preserves the response and never fabricates schoolwork',()=>{
-    for(const [minute,response] of [[0,/waved/],[15,/let you in/],[16,/closed the door/]]) {
-        const back=term(85);
-        const records=back.simulation.knowledge.player;
-        records[TOWER+'.arrival']={at:term(minute).clock};
-        records[HP_LEAD_DAY+'.last_lesson']={at:term(-60).clock,value:'Astronomy: older work'};
-        const returned=towerView(JSON.parse(JSON.stringify(back)));
-        assert.match(returned.response,response);
-        assert.equal(returned.lesson,null);
-        assert.equal(returned.ready,false);
+function visit(now, arrival=0, location=top) {
+    const state=term(now,location);
+    state.simulation.knowledge.player[TOWER+'.arrival']={at:term(arrival).clock};
+    return state;
+}
+
+test('a punctual climb still requires joining, even when the player waits upstairs or goes back',()=>{
+    assert.match(towerView(visit(0)).response,/23:00.*Join by 23:15/);
+    assert.match(towerView(visit(15)).response,/Last minute to join/);
+    assert.match(towerView(visit(15,15)).response,/Last minute to join/);
+    for(const location of [top,hall]) {
+        const late=JSON.parse(JSON.stringify(visit(16,0,location)));
+        const missed=towerView(late);
+        assert.match(missed.response,/23:00.*Entry closed at 23:15/);
+        assert.equal(missed.today,'Astronomy missed · entry closed at 23:15');
+        assert.equal(missed.lesson,null);
     }
+    const back=towerView(visit(10,0,hall));
+    assert.equal(back.response,'Last climb · 23:00');
+    assert.match(back.forecast,/23:20.*closed/);
+    assert.match(towerView(visit(85,16,hall)).response,/23:16.*closed the door/);
     assert.equal(towerView(term(85)),null);
+});
+
+test('a real lesson runs after cutoff, stopping releases it and finishing after midnight proves the work',()=>{
+    const s=visit(16);
+    const job={actorId:'player',commandId:TOWER+'.attend',due:term(75).clock};
+    s.simulation.jobs=[job];
+    assert.match(towerView(s).response,/Astronomy in progress/);
+    assert.equal(towerView(s).today,undefined);
+    for (const change of [{actorId:'friend'},{commandId:TOWER+'.descend'},{due:s.clock}]) {
+        s.simulation.jobs=[{...job,...change}];
+        assert.match(towerView(s).response,/Entry closed/);
+    }
+    s.simulation.jobs=[];
+    assert.equal(towerView(s).lesson,null);
+    s.clock=term(65).clock;
+    assert.equal(towerView(s).closed,true);
+    assert.equal(towerView(s).today,undefined);
+    const stamp=s.simulation.knowledge.player[HP_LEAD_DAY+'.last_lesson']={at:job.due,value:'Astronomy: notes'};
+    assert.equal(towerView(s).lesson,null);
+    s.clock=job.due;
+    assert.equal(towerView(s).lesson,stamp.value);
+    s.simulation.people.player.location=hall;
+    assert.match(towerView(s).response,/You finished Astronomy/);
+    stamp.value='Herbology: other notes';
+    assert.equal(towerView(s).response,'Last climb · 23:00');
+    assert.equal(towerView(s).closed,false);
+    stamp.value='Astronomy: older work';
+    stamp.at=term(-60).clock;
+    assert.equal(towerView(s).lesson,null);
+});
+
+test('a new Wednesday does not inherit an old invitation, missed entry or completed class',()=>{
+    const week=7*1440;
+    for(const old of [0,16]) {
+        const s=visit(week-10,old,hall);
+        if(!old) s.simulation.knowledge.player[HP_LEAD_DAY+'.last_lesson']={at:term(60).clock,value:'Astronomy: notes'};
+        assert.equal(towerView(s).lesson,null);
+        assert.equal(towerView(s).response,undefined);
+        assert.match(towerView(s).forecast,/23:00.*still enter/);
+        s.clock+=10;
+        s.simulation.people.player.location=top;
+        assert.match(towerView(s).response,/Join by 23:15/);
+        assert.equal(towerView(s).lesson,null);
+    }
 });
 
 test('the physical lesson uses the timetable rewards and can always be left after the cutoff',()=>{

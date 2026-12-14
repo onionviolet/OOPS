@@ -27,7 +27,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         return section;
     };
 
-    function control(action, detail, {lesson, cast = false, library = false} = {}) {
+    function control(action, detail, {lesson, cast = false, library = false, explained = false} = {}) {
         const job = jobs.get(action.id);
         const reason = !campaign.canWrite ? campaign.pauseReason || 'Saving is paused.' :
             !job && !action.eligible ? tidyReasons(action.reasons || []) : '';
@@ -37,7 +37,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         const request = job ? {type: 'cancel', jobId: job.id} : {type: 'action', id: action.id};
         const invoke = !job || job.cancellable ? {disabled: !enabled, title: quote, run: () => run(request, !job && !!lesson)} : null;
         const label = job?.cancellable ? 'Stop work' : action.label;
-        const row = kitRow({label, action: invoke, fact, from: library ? '' : reason,
+        const row = kitRow({label, action: invoke, fact, from: library || (explained && campaign.canWrite) ? '' : reason,
             state: job ? 'running' : enabled ? 'ready' : 'near', data: {hpDayAction: action.id}});
         if (invoke && !library) kitControl(row.firstChild, action.id);
         if (invoke && lesson) row.firstChild.dataset.hpLesson = lesson;
@@ -55,7 +55,7 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
         if (tower.response) line(tower.response);
         const walking = [...jobs.keys()].some(id=>id.startsWith(TOWER+'.'));
         if (!tower.upstairs && tower.ready && !walking) {
-            line(tower.deadline);
+            if (!tower.closed || !tower.response) line(tower.deadline);
             line(tower.forecast);
         }
         if (offer) {
@@ -68,13 +68,14 @@ export function renderHpSchoolDay(view, campaign, {run, study, studyRun, history
             for (const key of travel) {
                 const id = TOWER+'.'+key;
                 if (!actions.has(id) || (!tower.upstairs && !tower.ready && !jobs.has(id))) continue;
-                section.append(control(actions.get(id)));
+                const explained = key==='attend' && !walking && (tower.closed || !!tower.lesson);
+                section.append(control(actions.get(id), '', {explained}));
             }
         }
         if (tower.upstairs) {
             if (tower.lesson) line(tower.lesson);
             else if (!walking && tower.closed) line('No class notes or homework this time. Try again next Wednesday in term.');
-            else if (!walking && tower.ready) line(tower.deadline);
+            else if (!walking && tower.ready && !tower.response) line(tower.deadline);
             return day;
         }
     }
