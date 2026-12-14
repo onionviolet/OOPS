@@ -20,7 +20,19 @@ try {
     const board=page.locator('[data-village-board=true]');
     await board.waitFor({state:'visible'});
     await page.evaluate(async()=>{simulationTestHooks.pause();await document.fonts.ready;});
+    const routes=page.locator('#center_mode_content [data-nearby-group=exits]');
+    // Check before interacting. A Playwright click scrolls a hidden return into view.
+    const reachable=async (element,label)=>{
+        await element.waitFor({state:'visible'});
+        const hidden=await element.evaluate(node=>[...node.querySelectorAll('button')].filter(b=>{
+            if(!b.getClientRects().length)return false;
+            const r=b.getBoundingClientRect();
+            return [r.top+2,r.bottom-2].some(y=>!b.contains(document.elementFromPoint(r.left+r.width/2,y)));
+        }).map(b=>b.textContent));
+        assert.deepEqual(hidden,[],label);
+    };
     const group=async kind=>{
+        if(kind==='exits') {await routes.waitFor({state:'visible',timeout:3000});return;}
         const tab=board.locator('[data-board-group="'+kind+'"]');
         if(await tab.isVisible()) await tab.click();
         await board.locator('[data-nearby-group="'+kind+'"]').waitFor({state:'visible'});
@@ -44,9 +56,16 @@ try {
         assert.deepEqual(result.scroll,[0,0,0]);
         if(input) assert.ok(result.journal>70,'Keep the populated Journal visible');
     };
-    for(const [width,height] of [[1920,1080],[1366,768]]) {
+    for(const [width,height] of [[1920,1080],[1536,864],[1280,800],[1366,768]]) {
         await page.setViewportSize({width,height});
         await page.waitForTimeout(450);
+        await group('exits');
+        await reachable(routes,width+' ways out');
+        assert.equal(await page.locator('[data-nearby-group=exits]').count(),1);
+        assert.match(await routes.innerText(),/min away · arrive/);
+        if(await routes.locator('[data-nearby-verb="go:Infested field"]').count())assert.match(await routes.innerText(),/Not safe/);
+        assert.equal(await board.locator('[data-nearby-group=exits]').count(),0);
+        const firstExit=await routes.locator('[data-nearby-kind=exit]').first().elementHandle();
         for(const kind of ['people','services','exits']) {
             await group(kind);
             await fit(width+' '+kind);
@@ -60,6 +79,8 @@ try {
                 }
                 await workshop.press('Enter');
                 await page.locator('#gear_workshop').waitFor({state:'visible'});
+                await board.locator('[data-nearby-group=exits]').waitFor({state:'attached'});
+                assert.ok(await board.evaluate((b,e)=>b.contains(e),firstExit),'Keep the same exits while the center is in use');
                 await fit(width+' workshop');
                 const busy=await board.boundingBox();
                 assert.equal(busy.x,bounds.x,'Here stays in place during workshop use');
@@ -69,10 +90,14 @@ try {
                 assert.ok(await workshop.evaluate(b=>b===document.activeElement),'Workshop origin regains focus');
             }
         }
-        const exit=board.locator('[data-nearby-kind=exit]').first();
+        assert.ok(await routes.evaluate((n,e)=>n.contains(e),firstExit));
+        const exit=routes.locator('[data-nearby-kind=exit]').first();
         await exit.press('Enter');
         await board.locator('[data-nearby-back]').click();
         assert.ok(await exit.evaluate(b=>b===document.activeElement),'Exit regains focus');
+        await exit.press('ArrowDown');
+        await page.keyboard.press('Escape');
+        assert.ok(await routes.locator('[data-nearby-kind=exit]').nth(1).evaluate(b=>b===document.activeElement),'Arrow navigation stays among routes');
         await group('people');
         const people=board.locator('[data-nearby-kind=person]');
         await people.first().press('ArrowDown');
@@ -84,7 +109,36 @@ try {
     await page.waitForTimeout(500);
     await group('services');
     await fit('125%');
+    const narrowExits=board.locator('[data-board-group=exits]');
+    if(await narrowExits.isVisible()) {
+        await narrowExits.click();
+        await fit('125% exits');
+    }
+    await reachable(page.locator('[data-nearby-group=exits]'),'125% ways out');
     await page.evaluate(()=>document.documentElement.style.zoom='');
+    const toggle=page.locator('.village-board-toggle');
+    await toggle.click();
+    await page.locator('#current_focus [data-nearby-group=exits]').waitFor({state:'attached'});
+    await toggle.click();
+    await group('exits');
+    const walk=async (place,destination)=>{
+        const row=page.locator('[data-inspect-nearby="go:'+destination+'"]').locator('..');
+        await reachable(row,'Walk to '+destination);
+        const quote=await row.innerText();
+        const minutes=Number(quote.match(/(\d+) min away/)?.[1]);
+        assert.ok(minutes>0,quote);
+        const now=()=>page.evaluate(()=>simulationTestHooks.clock());
+        const start=await now();
+        await row.locator('[data-nearby-verb]').press('Enter');
+        await page.locator('.nearby-context-view[data-place="'+destination+'"]').waitFor();
+        assert.equal(await now()-start,minutes,place+' to '+destination);
+        console.log(place,'→',destination,minutes);
+    };
+    await walk('Village','Wild willow stand');
+    assert.equal(await routes.count(),0);
+    await walk('Wild willow stand','Village');
+    await group('exits');
+    assert.match(await routes.innerText(),/min away · arrive/);
     await group('people');
     const wend=board.locator('[data-nearby-verb="talk:oldCraftsman"]');
     await (await wend.isVisible()?wend:board.locator('[data-nearby-verb="talk:villageElder"]')).click();

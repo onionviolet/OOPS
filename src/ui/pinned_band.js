@@ -47,7 +47,7 @@ export function mountPinnedBand({status = () => document.getElementById('game_st
     readyHead.setAttribute('popovertarget', list.id);
     ready.append(readyHead, readyFirst);
     const place = el('button', 'pinned-band__place'); place.type = 'button'; place.dataset.statusSlot = 'band-place'; place.dataset.bandPart = 'place';
-    place.title = 'This place. Opens Here, with the people, services and ways out.';
+    place.title = 'Return to Here to inspect people and services.';
     place.onclick = () => { try { centerModes().showHere(); } catch { /* Here is already open */ } };
     const pinMenu = el('details', 'pinned-band__pins'); pinMenu.dataset.statusSlot = 'band-pins';
     const pinSummary = el('summary', '', 'Pin'); pinSummary.title = 'Choose what stays on every page';

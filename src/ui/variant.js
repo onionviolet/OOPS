@@ -41,7 +41,7 @@ export const LOOK_OPTIONS = Object.freeze([
     Object.freeze({id: 'here', label: 'Here box', default: 'column3',
         choices: Object.freeze([['column3', 'In the third column'], ['place', 'Above the actions']]),
         sheets: Object.freeze({column3: '', place: ''}),
-        description: 'The third column opens with Here, the people, things and ways out of this place, over the Journal and Skills; column 2 keeps a short place head over the actions. Above the actions puts the full list back at the top of column 2, as before.'}),
+        description: 'Here sits above Journal and Skills. The Village board shows Ways out under Actions while the center is free. Above the actions puts the full list at the top of the second column.'}),
     // PS206, PS222, PS289 (combat lane): where the fight tells what just happened. Reports (classic, default) carries every line;
     // the box can also keep its last six lines, or each card its own latest line with the whole fight folded in the box.
     // PS289 (Weibao 2026-11-16: "the old combat UI was better and more coherent"): Reports is the classic default.

@@ -29,7 +29,7 @@ const WORLDS = freeze([
         key: 'frontier', match: id => id === 'base.frontier',
         title: 'A name earned out here on the frontier.',
         places: freeze({
-            'Village': row('Rooftops at the foot of the mountains, rocks closing off the north.', 'Here lists the people and ways out, and Find work is in Actions.', 'local-actions'),
+            'Village': row('Rooftops at the foot of the mountains, rocks closing off the north.', 'Talk to people in Here. Find work under Actions and check travel times under Ways out.', 'local-actions'),
             'Shack': row('The only spare building in the village, and a roof of your own.', 'Sleep here to recover; it is the short walk back from the Village.'),
             'Eastern mill': row('Flour dust in the corners of a tidy mill run by a young pair.', 'Ask the millers with Talk in Here; work offered here shows under Find work.', 'local-actions'),
             'Forest road': row('Trees close in around the road out of the village.', 'Wolves hunt this road: a fight starts on arrival and shows under Combat; moving away ends it.'),
@@ -39,7 +39,7 @@ const WORLDS = freeze([
         general: freeze({
             day: freeze(['Mountain air and the village road behind you.', 'Wind off the northern rocks.', 'Village rooftops below the mountains.', 'Dust on the path and birds in the hedges.']),
             night: freeze(['Stars over the mountains and a lamp or two in the village.', 'Cold air off the rocks and owls in the trees.']),
-            useful: 'Ways out in Here lists every route from here, the way back included.',
+            useful: 'Check Ways out for the route back.',
             panel: 'local-actions',
         }),
     }),

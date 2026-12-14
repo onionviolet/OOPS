@@ -69,14 +69,55 @@
 /* Here shares its vertical space with Journal. Keep the overview compact
    and let the existing inspection view own the long descriptions. */
 .nearby-groups {display:none;}
+.workspace-module-header > .village-board-toggle {
+    font:inherit;cursor:pointer;padding:0 var(--ui-space-3);
+    color:var(--p23-muted);background:transparent;border:0;
+}
+.workspace-module-header > .village-board-toggle[aria-pressed=true] {color:var(--p23-quantity);}
+.workspace-module-header > .village-board-toggle[hidden] {display:none!important;}
 .nearby-context-view[data-village-board=true][data-selected=false] {
-    .nearby-context-list {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-2) var(--ui-space-4);align-content:start;align-items:start;}
+    .nearby-context-list {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
     .nearby-context-list > section {min-width:0;grid-area:auto;}
-    .nearby-context-list > section > h3 {margin:0;padding:var(--ui-space-1) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
-    .nearby-context-list > section > div {gap:0;}
-    .nearby-row {border-bottom:1px solid var(--p23-line);}
-    .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-target-min);}
-    .nearby-row-verbs button {min-height:var(--ui-target-min);padding:0 var(--ui-space-2);}
+    .nearby-context-list > section > h3 {margin:0 0 var(--ui-space-2);padding:var(--ui-space-2) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
+    .nearby-context-list > section > div {gap:var(--ui-space-1);}
+    .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-control-md);background:transparent;text-align:left;}
+}
+/* A quiet directory. Actions keep their labels and full hit areas. */
+#main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-village-board=true][data-selected=false],#center_mode_content .village-ways) {
+    .nearby-context-list {gap:var(--ui-space-3) var(--ui-space-5);}
+    .nearby-context-list > section {border:0;}
+    .nearby-row {background:transparent;border:0;}
+    .nearby-row > button {background:transparent;align-content:center;}
+    .nearby-row > button > strong {color:var(--p23-text);}
+    .nearby-row-verbs button {display:inline-flex;align-items:center;justify-content:center;min-height:var(--ui-control-md);padding:0 var(--ui-space-2);margin:0;}
+    .nearby-row-verbs button:enabled {background:transparent;color:var(--p23-quantity);border-color:transparent;}
+    .nearby-row:is(:hover,:focus-within) {background:var(--p23-hover-fill);}
+    .nearby-row-verbs button:enabled:is(:hover,:focus-visible) {background:var(--p23-blue);text-decoration:underline;}
+    .nearby-row button:focus-visible {outline:2px solid var(--p23-quantity);outline-offset:-2px;}
+    .nearby-unsafe > button > small {color:var(--p23-value);}
+}
+/* The native action list owns its own children. Routes sit next to that list
+   until a task borrows the center. Never cover an incoming task during a tick. */
+#location_related_div.center-mode-open .village-ways,.village-ways[hidden] {display:none!important;}
+#main_content.workspace-active #location_related_div .village-ways {
+    margin-top:var(--ui-space-6);color:var(--p23-text);text-align:left;
+    h3 {margin:0;padding:var(--ui-space-3) var(--ui-space-2);font:inherit;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
+    .nearby-row > button {
+        display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+        gap:var(--ui-space-1) var(--ui-space-3);min-height:var(--ui-control-md);
+        padding:var(--ui-space-2);border:0;background:transparent;color:inherit;font:inherit;
+        text-align:left;cursor:pointer;overflow-wrap:anywhere;
+    }
+    strong {font-weight:var(--ui-weight-regular);}
+    small {color:var(--p23-muted);font-size:var(--ui-type-small);}
+    .nearby-row > button[aria-pressed=true] {background:var(--p23-selected);}
+    .nearby-row {border-bottom:1px solid var(--ui-hairline);}
+    .nearby-row button {border:0!important;}
+    .nearby-row-verbs button {min-width:4.5em;}
+    .nearby-row > button[aria-pressed=true] {box-shadow:inset 3px 0 var(--p23-quantity);}
+}
+@media (min-height:900px) {
+    #main_content.workspace-active #location_related_div .village-ways .nearby-row > button {min-height:var(--ui-control-lg);}
 }
 @container (min-width:28em) {
     .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] .nearby-context-list {
@@ -100,7 +141,8 @@
 /* Match the board's natural height when it fits. On crowded days the existing
    module body scrolls and the lower half remains available to Journal/Skills. */
 @media (min-width:1001px) {
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-village-board=true][data-selected=false]) {
+    /* A short trip should leave Go back to Village on screen as well. */
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] [data-nearby-verb="go:Village"],.nearby-context-view[data-village-board=true][data-selected=false]) {
         flex-shrink:0!important;
         max-height:50%;
     }

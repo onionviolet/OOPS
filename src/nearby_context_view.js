@@ -72,7 +72,7 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
     const add = (source, kind) => rows(source).filter(admitted).filter(row => {
         if (row.id === 'projects' || seen.has(row.id)) return false;
         seen.add(row.id); return true;
-    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', title:row.title, pace:row.pace,
+    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', title:row.title, pace:row.pace, safe:row.safe,
         traits:row.met === true ? rows(row.traits) : [],
         relationship:row.met === true ? row.relationship : null,
         memory:row.met === true ? storyRecap(frame.history || {}, row.id)?.line : null,
@@ -99,9 +99,23 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
 // estimate and the full account, including non-travel crossings.
 export function boardHint(subject) {
     if(subject.kind==='exit') return subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · ');
-    if(subject.kind==='person') return subject.role==='Village neighbor'?'':subject.role;
-    if(subject.kind==='service' && !subject.actions.length) return subject.role;
+    if(subject.kind==='person') return subject.role==='Village neighbor'||(subject.role==='Merchant' && /\btrader$/i.test(subject.name))?'':subject.role;
+    if(subject.kind==='service' && !subject.actions.length) {
+        return subject.name.toLowerCase().endsWith(subject.role.toLowerCase())?'':subject.role;
+    }
     return subject.actions.find(a=>a.disabled && a.reason)?.reason || '';
+}
+
+// Leave room for both navigation strips and the section heading. Estimate
+// from the native list, whose position is independent of where the exits sit.
+// Measuring the relocated group itself would cause it to switch back and forth.
+function roomForWays(list,count) {
+    const view=list.ownerDocument.defaultView;
+    const scale=list.currentCSSZoom||1;
+    const line=parseFloat(view.getComputedStyle(list).fontSize)*scale;
+    const space=view.innerHeight-view.scrollY-list.getBoundingClientRect().bottom;
+    const rows=view.matchMedia('(min-height:900px)').matches?3:2.5;
+    return space>=line*(8+count*rows);
 }
 
 export function createNearbyContextView({choose,act,document:doc=globalThis.document} = {}) {
@@ -129,12 +143,12 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     for(const [kind,selector] of [['people','.choice_dialogue'],['services',null],['exits','.choice_travel']]){const b=kitChip({label:'',run:()=>openKind(kind,selector)});b.dataset.hereLink=kind;hereLinks[kind]=b;}
     const showAll=kitChip({label:'',run:()=>{expanded=!expanded;update(lastArgs);}});showAll.dataset.hereLink='all';
     hereLine.append(el('span','Here:'),hereLinks.people,hereLinks.services,hereLinks.exits,showAll);
-    const layoutSwitch=el('button','Village board');layoutSwitch.type='button';
+    const layoutSwitch=el('button','Village board');layoutSwitch.type='button';layoutSwitch.className='village-board-toggle';
     let boardMode=true,activeGroup='people';
     const shortcuts=el('div');shortcuts.className='nearby-groups';shortcuts.setAttribute('role','group');
     shortcuts.setAttribute('aria-label','Village board sections');
     const tabs=new Map();
-    for(const [kind,label] of [['people','People'],['services','Things'],['exits','Exits']]) {
+    for(const [kind,label] of [['people','People'],['services','Things'],['exits','Ways out']]) {
         const tab=el('button',label);tab.type='button';tab.dataset.boardGroup=kind;
         tab.onclick=()=>{activeGroup=kind;update(lastArgs);};
         tabs.set(kind,{tab,label});shortcuts.append(tab);
@@ -148,15 +162,37 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
     const returnToList=()=>{select(null);buttons.get(returnId)?.focus();};
     back.onclick=returnToList;
     // Keyboard navigation is local and ignores inputs, commands and modified keys.
-    list.addEventListener('keydown',event=>{if(event.altKey||event.ctrlKey||event.metaKey||!event.target.dataset.inspectNearby)return;
+    const navigate=event=>{if(event.altKey||event.ctrlKey||event.metaKey||!event.target.dataset.inspectNearby)return;
         const delta={ArrowDown:1,j:1,ArrowUp:-1,k:-1}[event.key];if(!delta)return;
         event.preventDefault();
         if(!model.selectedId) {
-            const visible=[...list.querySelectorAll('[data-inspect-nearby]')].filter(b=>b.getClientRects().length);
+            const visible=[...event.currentTarget.querySelectorAll('[data-inspect-nearby]')].filter(b=>b.getClientRects().length);
             const index=visible.indexOf(event.target);
             if(index>=0) select(visible[(index+delta+visible.length)%visible.length].dataset.inspectNearby);
         } else move(delta);
-        buttons.get(returnId)?.focus();});
+        buttons.get(returnId)?.focus();};
+    list.addEventListener('keydown',navigate);
+    // One set of travel controls. Only the idle Village lends them to Actions.
+    // Keep the original buttons, handlers and inspection return target across moves.
+    const moveExits=after=>{
+        const group=groups.get('exits');
+        if(!group || (after ? group.previousElementSibling===after : group.parentNode===list))return;
+        const focused=group.contains(doc.activeElement)?doc.activeElement:null;
+        if(after) {
+            after.after(group);
+            group.addEventListener('keydown',navigate);
+        } else {
+            list.append(group);
+            group.removeEventListener('keydown',navigate);
+        }
+        group.classList.toggle('village-ways',!!after);
+        focused?.focus({preventScroll:true});
+    };
+    const resetBoard=()=>{
+        moveExits(null);
+        if(layoutSwitch.parentNode!==node)shortcuts.before(layoutSwitch);
+        layoutSwitch.hidden=true;
+    };
     // PS192: in the Here box each row carries its own verbs (Talk, Go, Open), so the box is the one list of who and what is here.
     const syncVerbs=(box,subject,here)=>{
         const wanted=here?subject.actions:[],keys=new Set(wanted.map(a=>`${subject.id}\0${a.id}`));
@@ -170,9 +206,10 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             b.setAttribute('aria-label',a.label||subject.name);
         }
     };
-    const update=({frame,selected=null,description='',here=false}={})=>{
-        lastArgs={frame,selected,description,here};node.dataset.here=String(!!here);
+    const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
+        lastArgs={frame,selected,description,here,heading,waysAfter};node.dataset.here=String(!!here);
         layoutSwitch.hidden=!(here&&frame?.inVillage);
+        if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
         node.dataset.villageBoard=String(!layoutSwitch.hidden&&boardMode);
         layoutSwitch.setAttribute('aria-pressed',node.dataset.villageBoard);
         const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts()]},selected,description);
@@ -190,16 +227,19 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         // The frame re-measures when what this view holds changes shape (the centre split sizes the region to it).
         if(node.dataset.place!==model.place||node.dataset.placeSummary!==model.summary){node.dataset.place=model.place;node.dataset.placeSummary=model.summary;if(typeof CustomEvent==='function')doc.dispatchEvent?.(new CustomEvent('shell-content-change',{detail:{part:'around-you'}}));}
         node.dataset.selected=String(!!model.subject);node.dataset.selectionMissing=String(model.missing);
-        const available=[...tabs.keys()].filter(kind=>model[kind].length);
+        const board=node.dataset.villageBoard==='true';
+        const paths=board&&waysAfter&&model.exits.length&&(model.people.length||model.services.length)
+            &&roomForWays(waysAfter,model.exits.length)?waysAfter:null;
+        const available=[...tabs.keys()].filter(kind=>model[kind].length&&!(paths&&kind==='exits'));
         activeGroup=available.find(kind=>model[kind].includes(model.subject)) ||
             (available.includes(activeGroup)?activeGroup:available[0]||'people');
         shortcuts.hidden=available.length<2;
         node.dataset.singleGroup=String(available.length===1);
-        for(const [kind,label,subjects] of [['people',here?'People here':'People here',model.people],['services',here?'Things here':'Services & stations',model.services],['exits','Ways out',model.exits]]){
+        for(const [kind,label,subjects] of [['people',board?'People':'People here',model.people],['services',board?'Things':here?'Things here':'Services & stations',model.services],['exits','Ways out',model.exits]]){
             let group=groups.get(kind);if(!group){group=el('section');group.dataset.nearbyGroup=kind;const heading=el('h3'),body=el('div');group.append(heading,body);groups.set(kind,group);list.append(group);}
             group.hidden=!subjects.length;text(group.firstChild,`${label} · ${subjects.length}`);
             const {tab,label:shortLabel}=tabs.get(kind);
-            tab.hidden=!subjects.length;
+            tab.hidden=!available.includes(kind);
             tab.setAttribute('aria-pressed',String(kind===activeGroup));
             text(tab,`${shortLabel} · ${subjects.length}`);
             group.dataset.current=String(kind===activeGroup);
@@ -210,12 +250,14 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
                 syncVerbs(row.lastChild,subject,here);
-                const compact=node.dataset.villageBoard==='true'&&!model.subject;
+                const compact=board&&!model.subject&&!(paths&&kind==='exits');
                 const hint=compact?boardHint(subject):subject.role;
                 text(button.firstChild,subject.name);text(button.lastChild,hint);button.lastChild.hidden=!hint;
+                if(kind==='exits')row.classList.toggle('nearby-unsafe',subject.safe===false);
                 button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
             }
         }
+        moveExits(paths);
         let removedFocus=false;for(const [id,button] of buttons)if(!model.subjects.some(s=>s.id===id)){removedFocus ||= doc.activeElement===button;rowOf.get(id)?.remove();rowOf.delete(id);for(const key of [...verbButtons.keys()])if(key.startsWith(`${id}\0`))verbButtons.delete(key);button.remove();buttons.delete(id);}
         const subject=model.subject;detail.hidden=!subject;
         // PX90: the populated Village list already shows what can be inspected.
@@ -245,5 +287,5 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         return model;
     };
     node.tabIndex=-1;
-    return {node,update,returnToList,destroy:()=>node.remove()};
+    return {node,update,returnToList,resetBoard,destroy:()=>{resetBoard();node.remove();}};
 }

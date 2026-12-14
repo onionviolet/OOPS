@@ -98,3 +98,14 @@ test('Village overview keeps route cost, warnings and crossings while inspection
     assert.equal(boardHint(model.services[1]),'Busy');
     assert.equal(model.services[1].role,'Mix ingredients.');
 });
+
+test('Village overview drops repeated labels and keeps useful roles and blocked reasons',async()=>{
+    const {boardHint}=await import('../src/nearby_context_view.js');
+    const person={kind:'person',name:'Dunstan, the village trader',role:'Merchant'};
+    const clerk={kind:'service',name:'Waypost supply clerk',role:'Clerk',actions:[]};
+    assert.equal(boardHint(person),'');
+    assert.equal(boardHint({...person,name:'Dunstan'}),'Merchant');
+    assert.equal(boardHint(clerk),'');
+    assert.equal(boardHint({...clerk,role:'Back tomorrow'}),'Back tomorrow');
+    assert.equal(boardHint({...clerk,actions:[{disabled:true,reason:'Closed'}]}),'Closed');
+});

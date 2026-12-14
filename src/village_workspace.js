@@ -316,13 +316,19 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         const nativeEncounter=target?.kind==='enemy'&&shell;if(nativeEncounter)renderEnemy(target,board);const groupHeading=nativeEncounter,enemyCount=board.opponents.length;
         // The shell's place view below sets its own heading; only other views use this one.
         if(heading&&(!shell||nativeEncounter)){setText(heading,groupHeading?(target?.ended?'Inspection ended':enemyCount>1&&listShown()?'Inspecting':enemyCount>1?`Opponents · ${enemyCount}`:'Opponent'):shell?(target?.name||'Around you'): 'Focus');setTitle(heading,groupHeading?`${enemyCount} opponent${enemyCount===1?'':'s'}. Select a name to inspect; inspection does not change attack targeting.`:target?.name||'Inspect a known person, place or opponent');heading.removeAttribute('data-effect-anchor');heading.removeAttribute('tabindex');}
-        if(!shell||nativeEncounter)focus.dataset.subjectHeading=String(shell&&!!target);
+        if(!shell||nativeEncounter){nearbyContext.resetBoard();focus.dataset.subjectHeading=String(shell&&!!target);}
         if(nativeEncounter){delete focus.dataset.nearbySummary;focusSignature=next;return;}
         {const root=document.getElementById('main_content');if(root.dataset.enemyCards==='true')root.dataset.enemyCards='false';if(root.dataset.opponentBoard)delete root.dataset.opponentBoard;}
         // A2: one observer-safe place list/detail surface, over the same native action owner.
         if(shell){
             const here=document.getElementById('main_content').dataset.hereAt==='column';
-            const nearby=nearbyContext.update({frame:{...frame,noticed:placeNoticed(frame)},selected,here,description:document.getElementById('location_description_div')?.textContent.trim()||''});
+            const actions=here&&frame.inVillage&&shownTab==='actions'&&!home.dataset.centerTask&&!frame.dialogue
+                ? document.getElementById('location_actions_div') : null;
+            // The native travel menu can remember being open while Here hides it.
+            const waysAfter=actions?.parentElement?.id==='center_mode_content'&&actions.checkVisibility()&&
+                ![...actions.querySelectorAll('[data-here-chip-open],.location_choice_dropdown_expanded')].some(item=>item.checkVisibility())
+                ? actions : null;
+            const nearby=nearbyContext.update({frame:{...frame,noticed:placeNoticed(frame)},selected,here,heading,waysAfter,description:document.getElementById('location_description_div')?.textContent.trim()||''});
             if(selected&&!frame.dialogue)selected=nearby.selectedId;
             if(nearbyContext.node.parentNode!==focus)focus.replaceChildren(nearbyContext.node);
             focus.dataset.nearbySummary=nearby.summary;
