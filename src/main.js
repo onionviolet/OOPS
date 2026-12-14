@@ -9332,6 +9332,7 @@ function simulateTick() {
                                     quality = Math.round(gameRandomRange(STREAMS.gather, `activity:${current_activity.activity_id}:${i}:quality`,quality_range[0], quality_range[1]) / 4) * 4;
                                 }
 
+                                items.push({item_id: gained_resources[i].name, quality: quality, count: count});
 
                                 game_stats.gathered_materials[gained_resources[i].name] = (game_stats.gathered_materials[gained_resources[i].name] || 0) + count;
                                 current_activity.gathered_materials[gained_resources[i].name] = (current_activity.gathered_materials[gained_resources[i].name] || 0) + count;
