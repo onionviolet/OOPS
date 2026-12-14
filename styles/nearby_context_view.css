@@ -80,7 +80,7 @@
 }
 @container (min-width:28em) {
     .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] .nearby-context-list {
-        grid-template-columns:minmax(0,45fr) minmax(0,55fr);
+        grid-template-columns:repeat(2,minmax(0,1fr));
     }
     .nearby-context-view[data-village-board=true][data-selected=false] .nearby-context-list > section[data-nearby-group=exits] {
         grid-column:1/-1;

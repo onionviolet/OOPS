@@ -316,3 +316,15 @@ test('PS192: the Here look puts Around you in the Journal column and column 2 sp
         assert.equal(regionFor('focus', {context: 'idle'}), 'focus');
     } finally { setHereLook(false); }
 });
+
+test('Village board shares the two middle columns on wide desktops only', () => {
+    const grid = (width, villageBoard, here = true) => gridTemplate({atLeast: px => width >= px, here, villageBoard});
+    const wide = grid(1920, true), normal = grid(1920, false);
+    assert.equal(wide.columns, 'minmax(0,372fr) minmax(0,550fr) minmax(0,560fr) minmax(0,374fr)');
+    assert.equal(wide.areas, normal.areas);
+    assert.equal(wide.shares[0], normal.shares[0]);
+    assert.equal(wide.shares[3], normal.shares[3]);
+    assert.ok(parseFloat(wide.shares[2]) > parseFloat(normal.shares[2]));
+    for (const width of [1366, 1699, 2800]) assert.deepEqual(grid(width, true), grid(width, false));
+    assert.deepEqual(grid(1920, true, false), grid(1920, false, false));
+});

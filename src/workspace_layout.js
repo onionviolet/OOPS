@@ -327,11 +327,13 @@ export function updateWorkspace() {
     setHereLook(getDisplaySetting('panel.look.here')!=='place'&&getDisplaySetting('panel.look.layout')!=='grows');
     const hereAt=hereInColumn(placementContext())&&!currentPlacement()?.boxes?.around;
     // A Here box with nothing in it folds away, so the Journal column counts as empty under the fold rules (PS99) instead of showing a blank box.
-    const hereBare=hereAt&&document.querySelector('.nearby-context-view')?.dataset.placeSummary==='';
+    const nearby=hereAt?document.querySelector('.nearby-context-view'):null;
+    const hereBare=nearby?.dataset.placeSummary==='';
+    const villageBoard=nearby?.dataset.villageBoard==='true'&&!!owner.placement&&isDefault(owner.placement,placementContext());
     setData(owner.root,'hereLook',hereLookOn()?'column':'place');setData(owner.root,'hereAt',hereAt?'column':'place');
     // UM8: the parity grid's areas and column shares come from the spec; CSS has one generic rule.
     const empty=Object.entries(owner.regions||{}).filter(([,region])=>![...region.children].some(n=>n.classList?.contains('workspace-module')&&!n.hidden)).map(([id])=>id);
-    const grid=gridTemplate({context:placementContext(),atLeast:px=>window.matchMedia(`(min-width:${px}px)`).matches,empty:growEmpty(empty),here:hereAt});
+    const grid=gridTemplate({context:placementContext(),atLeast:px=>window.matchMedia(`(min-width:${px}px)`).matches,empty:growEmpty(empty),here:hereAt,villageBoard});
     setStyle(owner.board,'--shell-areas',grid.areas);setStyle(owner.board,'--shell-columns',grid.columns);
     setStyle(owner.board,'--shell-lend-columns',centerLendColumns());
     grid.shares.forEach((share,i)=>setStyle(owner.board,`--shell-share-${i+1}`,share));

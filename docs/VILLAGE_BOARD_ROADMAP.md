@@ -23,3 +23,15 @@ Local candidate built over `219028c5b`, bundle `42505b35cf8c`. The old section r
 Build, architecture, rule checks and 41 focused tests passed. Adding the UI contract suite yielded 45 passes and one failure in [unchanged styling](../.local/board-1214/tests2.log) in style.css, styles/combat_page.css and styles/ui_extras.css. No board finding remains. No save changes. The ignored proof folder holds captures, builds and logs.
 
 The [wider flow walk](../.local/board-1214/flow.log) returned zero findings across 14 routes and four additional states on the pass before the final spacing-token adjustment. The focused browser checks above ran on the final build.
+
+## B4 · December 14, 2026 · Village screen balance
+
+Codex local implementation for OOPS-BALANCE-0317. The [original screen](../.local/board-balance-1214/before-1920-home.png) gave Actions 661px while Here had 485px. Two names wrapped and Journal’s tabs used two lines. On the default Village board between 1700 and 2799px, share the middle tracks almost equally. Keep the split stable through inspection and workshop use. The two side tracks and custom placement widths stay intact. People and Things now take equal space on the two-column board.
+
+The [rebuilt home screen](../.local/board-balance-1214/trial-1920-home.png) at 1920 × 1080 gives Actions 568px and Here 578px. All four names fit beside Talk. Merchant remains a separate role. The tabs use 24px instead of 48px. Journal retains 211px. The [workshop](../.local/board-balance-1214/trial-1920-busy.png) still takes 820px. A wider Here made that 841px. Idle Actions still has room below the list. Moving Here into that space would displace it during workshop use.
+
+The [expanded binding form](../.local/board-balance-1214/trial-1920-expanded.png) needs 176px of center scrolling versus [134px before](../.local/board-balance-1214/before-1920-expanded.png). [Intermediate widths](../.local/board-balance-1214/track.log) brought back tab wrapping before reducing that scroll. At 1700 × 1080 the tabs still wrap and the default workshop grows from 820 to 883px. The [lower edge](../.local/board-balance-1214/trial-1700-busy.png) keeps both disclosures visible.
+
+Local Chrome on disposable origins, baseline 42505b35cf8c and candidate 55ea75330f4c. [Populated](../.local/board-balance-1214/check.log) and [fresh](../.local/board-balance-1214/fresh.log) runs passed at 1920 × 1080 and 1366 × 768, including keyboard return, Talk, exits and a separate 125% Things check. Here had zero clipped buttons and zero scroll. A fresh life has no visible Journal yet. [55 focused tests](../.local/board-balance-1214/tests.log), architecture and rule checks passed. Browser evidence covers these saves and dimensions. No save format or Atlas changes.
+
+The [flow check](../.local/board-balance-1214/flow.log) covered 14 routes and four additional home states with zero findings and two existing registry exceptions.

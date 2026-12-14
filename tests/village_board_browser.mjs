@@ -52,8 +52,18 @@ try {
             await fit(width+' '+kind);
             if(kind==='services') {
                 const workshop=board.locator('[data-nearby-verb="gear-workshop"]');
+                const bounds=await board.boundingBox();
+                if(width===1920) {
+                    const wrapped=await board.locator('[data-nearby-kind=person] strong').evaluateAll(names=>
+                        names.filter(n=>n.offsetHeight>1.5*parseFloat(getComputedStyle(n).lineHeight)).map(n=>n.textContent));
+                    assert.deepEqual(wrapped,[],'Village names fit beside Talk at desktop width');
+                }
                 await workshop.press('Enter');
                 await page.locator('#gear_workshop').waitFor({state:'visible'});
+                await fit(width+' workshop');
+                const busy=await board.boundingBox();
+                assert.equal(busy.x,bounds.x,'Here stays in place during workshop use');
+                assert.equal(busy.width,bounds.width);
                 await page.locator('#center_mode_back').click();
                 await page.waitForTimeout(300);
                 assert.ok(await workshop.evaluate(b=>b===document.activeElement),'Workshop origin regains focus');

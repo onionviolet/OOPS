@@ -110,7 +110,7 @@ export const LAYOUT_SPEC = Object.freeze({
         // top to bottom. `focus` is in no cell here: its region is hidden (styles/ui_tokens.css, the UR144 block) and its panel lives in `journal`.
         here: Object.freeze([
             Object.freeze({minWidth: 1001, hidden: Object.freeze(['focus']), areas: Object.freeze(['player actions journal log', 'inventory actions journal log']), columns: Object.freeze([300, 440, 320, 300])}),
-            Object.freeze({minWidth: 1700, hidden: Object.freeze(['focus']), areas: Object.freeze(['player actions journal log', 'inventory actions journal log']), columns: Object.freeze([372, 640, 470, 374])}),
+            Object.freeze({minWidth: 1700, hidden: Object.freeze(['focus']), areas: Object.freeze(['player actions journal log', 'inventory actions journal log']), columns: Object.freeze([372, 640, 470, 374]), villageColumns: Object.freeze([372, 550, 560, 374])}),
             Object.freeze({minWidth: 2800, hidden: Object.freeze(['focus']), areas: Object.freeze(['player actions journal log', 'inventory actions journal log']), columns: Object.freeze([420, 900, 620, 460])}),
         ]),
     }),
@@ -349,17 +349,18 @@ export const contextLabel = (context, spec = LAYOUT_SPEC) => spec.contexts[conte
 // sizes against the default tracks (inventory composition).
 // `empty` names regions with nothing to show (round 14, PS99): a column held only by them gives its width to the
 // column before it, so a life with no Journal yet has no blank third column.
-export function gridTemplate({context = 'idle', atLeast, empty = [], here = false}, spec = LAYOUT_SPEC) {
+export function gridTemplate({context = 'idle', atLeast, empty = [], here = false, villageBoard = false}, spec = LAYOUT_SPEC) {
     const bands = spec.grids[here ? 'here' : spec.contexts[context]?.grid || 'standard'];
     const band = bands.filter(b => atLeast(b.minWidth)).at(-1) || bands[0];
-    const total = band.columns.reduce((a, b) => a + b, 0);
-    const widths = [...band.columns], rows = band.areas.map(row => row.split(/\s+/));
+    const columns = villageBoard && band.villageColumns ? band.villageColumns : band.columns;
+    const total = columns.reduce((a, b) => a + b, 0);
+    const widths = [...columns], rows = band.areas.map(row => row.split(/\s+/));
     // A folded column's width goes to the nearest open column before it, so two empty columns side by side both fold.
     for (let i = 1; i < widths.length; i++) if (rows.every(row => empty.includes(row[i]))) { let j = i - 1; while (j > 0 && widths[j] === 0) j--; widths[j] += widths[i]; widths[i] = 0; }
     return {
         areas: band.areas.map(row => `"${row}"`).join(' '),
         columns: widths.map(c => `minmax(0,${c}fr)`).join(' '),
-        shares: band.columns.map(c => `${(c / total * 100).toFixed(7)}%`),
+        shares: columns.map(c => `${(c / total * 100).toFixed(7)}%`),
     };
 }
 
