@@ -127,3 +127,30 @@ test('H8 price causes: pity, fear, shortage tag the quote, a crew street closes,
     const {causes, ...old} = saved; assert.deepEqual(s.migrateStanding(old).causes, []);
     assert.throws(() => s.validateStanding({...saved, causes: [{kind: 'bogus', region: 'x', sell: 1, buy: 1, until: 1, since: 0}]}), /price cause/);
 });
+
+test('arriving keeps the return quote and invalidates routes that can use the worn leg', async () => {
+    const {setStandingState, standingState, tickStanding} = await import('../src/economy_standing_domain.js');
+    const runtime = await import('../src/runtime_state.js');
+    const {current_location, travel_times} = runtime, before = standingState();
+    try {
+        runtime.setTravelTimes({});
+        setStandingState(s.fresh());
+        runtime.setCurrentLocation({id:'Village'});
+        tickStanding();
+        const back = {Village:7, 'Wild willow stand':0};
+        runtime.setTravelTimes({Village:{'Wild willow stand':7}, 'Wild willow stand':back, Shack:{'Wild willow stand':20}});
+        runtime.setCurrentLocation({id:'Wild willow stand'});
+        tickStanding();
+        assert.equal(runtime.travel_times['Wild willow stand'], back);
+        assert.equal(runtime.travel_times.Village, undefined);
+        assert.equal(runtime.travel_times.Shack, undefined);
+        assert.ok(runtime.pathWear.factor('Village','Wild willow stand') < 1);
+        assert.equal(runtime.pathWear.factor('Wild willow stand','Village'),1);
+        setStandingState(before);
+        assert.deepEqual(runtime.travel_times, {}, 'loading a life still clears every cached place');
+    } finally {
+        setStandingState(before);
+        runtime.setCurrentLocation(current_location);
+        runtime.setTravelTimes(travel_times);
+    }
+});

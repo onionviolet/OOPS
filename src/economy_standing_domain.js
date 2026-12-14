@@ -83,7 +83,12 @@ function arrived(to, from) {
     const key = legKey(from, to), before = routeSpeedGain(state.traffic[key] ?? 0);
     if(!(key in state.traffic) && Object.keys(state.traffic).length >= rules.LIMITS.traffic) return;
     state = {...state, traffic: {...state.traffic, [key]: (state.traffic[key] ?? 0) + 1}};
-    if(routeSpeedGain(state.traffic[key]) !== before) for(const k of Object.keys(travel_times)) delete travel_times[k];
+    // Wear changes only from → to. A shortest walk starting at to cannot
+    // use that incoming leg (it would revisit its start at positive cost).
+    // Keep the arrival's quotes available until the next move.
+    if(routeSpeedGain(state.traffic[key]) !== before) {
+        for(const origin of Object.keys(travel_times)) if(origin !== to) delete travel_times[origin];
+    }
 }
 // The loss event a policy pays on: a road mishap on arrival (see rules.rollMishap). Everyone can
 // suffer it; only an insured traveller files a claim, which the broker owes through the ledger.
