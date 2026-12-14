@@ -58,7 +58,7 @@ export function repairerLabel(action,route,lot) {
  return `Cut lining${grade} · 1 ${route} pelt + usable kit`;
 }
 
-export function quoteMender({action,lotKey,state,inventory,world,location,craftsmanHere,blocked,materialClock=state.clock,capability=0,toolCondition=()=>100}){
+export function quoteMender({action,lotKey,state,inventory,world,location,craftsmanHere,craftsmanTaught,blocked,materialClock=state.clock,capability=0,toolCondition=()=>100}){
  try{
   check(!blocked,blocked);check(world==='base.frontier'&&location==='Village','Use this local repair bench in Village.');
   const requestAction=action,[operation,route]=action.split(':');action=operation;
@@ -68,6 +68,8 @@ export function quoteMender({action,lotKey,state,inventory,world,location,crafts
   let minutes=0,summary='';
   if(action==='lesson'||action==='shift'){
    check(craftsmanHere,'Meet the living available old craftsman at his Village bench.');
+   // W-OOPS3 (Dec 14): his bench lesson follows his first talk, where he hands over the old tools. Unknown (undefined) stays open for callers without the flag.
+   check(action!=='lesson'||craftsmanTaught!==false,'Talk with the old craftsman first: he hands you the old tools before teaching at his bench.');
    check(action==='lesson'?!known:known&&!worked,action==='lesson'?'You already recorded this preparation lesson.':'Study the preparation lesson before this repair shift, or continue ordinary workshop work.');
    minutes=5;fact(action==='lesson'?'methodsKnown':'repairShift');summary=action==='lesson'?'You compare smoke-set fur with oil-softened hide. The recorded preparation methods explain their later uses.':'You help fit and inspect the craftsman’s repair pieces. This completed local shift prepares your own fitting demonstration.';
   }else{

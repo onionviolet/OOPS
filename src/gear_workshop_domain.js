@@ -131,7 +131,7 @@ export function executeHide(quoted) {
 export function quoteRepairer(action,lotKey){
  const m=maker(),state=ports.root?.();if(!state?.simulation?.people.player)return {eligible:false,action,reason:ENROLL_HERE};
  const capability=queryCapabilities(state,ports.registry,{actorId:'player'},{} )['frontier.fitted_repair']?.value||0;
- return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
+ return quoteMender({action,lotKey,state,inventory:Object.fromEntries(Object.entries(actor().getItems()).map(([k,r])=>[k,r.count])),world:m.world,location:m.location,craftsmanHere:ports.craftsmanHere?.(),craftsmanTaught:ports.craftsmanTaught?.(),blocked:m.blocked,materialClock:ports.clock(),capability,toolCondition:durability.condition});
 }
 function rememberBinding(edit) {
  const m=maker(),state=ports.root();
