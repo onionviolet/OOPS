@@ -10284,6 +10284,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         busy:!!(nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade())}),
         save:create_save,persist:serialized=>{const saved=JSON.parse(serialized);validateSaveEnvelope(saved,game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,serialized);expansionState=saved.expansion;simulationPanel?.render();},
         authoredNames:[...expeditionRegistry.simulation.people.values()].map(p=>p.label||p.name||p.id),
+        supplyStock:()=>({bag:character.getItems(),favorites:favourite_items}),
         itemKey:id=>item_templates[id].getInventoryKey(),canSupply:(key,quantity=1)=>canConsumeNativeCraftingItem(key)&&character.getItems()[key]?.count>=quantity,
         publishSupply:(key,quantity=1)=>{character.removeFromInventory([{item_key:key,item_count:quantity}]);update_displayed_character_inventory();},publishReward:add_money_to_character,publishMint:key=>{character.addToInventory([{item_key:key,count:1}]);update_displayed_character_inventory();},publishCost:(cost,source)=>add_money_to_character(-cost,source)});
     registerQuestBoard({read:()=>({world:expansionState.lotm?'lotm':null,seed:generatedPeopleSeed(),day:Math.floor(calendarMinutes(current_game_time)/1440)})});
@@ -10437,7 +10438,19 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         const station=current_location?.stations?.find(s=>s.id===id);if(station||['homes','herbal-experiments','gear-workshop'].includes(id)){expandWorkspaceModule(station?.module||id);return;}
         if(id==='projects'){openWorkspaceModule('projects');openProjects();return;}
         if(id.startsWith('go:')){window.change_location({location_id:id.slice(3)});return;} const person=id.slice(5);
-        if(person.startsWith('traveler_')){openWorkspaceModule('village-travelers');const panel=document.getElementById('generated_people_panel');panel.open=true;const row=panel.querySelector(`[data-generated-person="${person}"]`);if(row){row.open=true;row.scrollIntoView({block:'nearest'});row.querySelector('button')?.focus();}return;}
+        if(person.startsWith('traveler_')){
+            openWorkspaceModule('village-travelers');
+            const panel=document.getElementById('generated_people_panel');
+            panel.open=true;
+            const row=panel.querySelector(`[data-generated-person="${person}"]`);
+            if(row){
+                row.open=true;
+                const target=row.querySelector('[data-pelt-handover] select:not(:disabled),[data-generated-action="meet"]:not(:disabled)')||
+                    (row.querySelector('[data-tool-roll],[data-pelt-handover]')?row.querySelector('summary'):row.querySelector('button:not(:disabled)'));
+                (target||row.querySelector('summary'))?.focus();
+            }
+            return;
+        }
         window.start_dialogue(person);
     }});
     createWorkspaceViews({read:()=>({inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',

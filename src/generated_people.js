@@ -1,6 +1,7 @@
 import {natural} from './basics.js';
 import {drawVillageAsk,validateVillageGoal} from './village_traveler_asks.js';
 import {validateStoryRequests} from './story_requests.js';
+import {onRoad,packToolRoll,patchRequest,receiveSupply,supplied,validToolRoll,nextVisit} from './traveler_supplies.js';
 import {drawUnit,scopedStream,xorshift32} from './seeded_streams.js';
 import {deriveSimulationSeed} from './simulation_resolution.js';
 import {generatePersonName} from './name_grammar.js';
@@ -46,7 +47,8 @@ export function validateGeneratedPeople(s) {
         check(natural(p.possessions?.coins)&&p.possessions.coins<=(revision===1?20:p.goal.reward+20)&&typeof p.possessions.keepsake==='string'&&p.possessions.keepsake.length<=40&&p.possessions.supplies&&Object.keys(p.possessions.supplies).every(k=>k===p.goal.item&&p.possessions.supplies[k]===quantity),'possessions');
         check(p.origin==null||p.origin.faction&&typeof p.origin.faction==='string'&&p.origin.faction.length<=40&&['wayfarer','refugee'].includes(p.origin.kind)&&(p.origin.war==null||typeof p.origin.war==='string'),'origin');
         check(natural(p.arrivedAt)&&p.arrivedAt>=s.enrolledAt&&['visiting','on_road','resident'].includes(p.status)&&typeof p.resident==='boolean'&&(!p.resident||p.goal.fulfilled)&&['arriving','resting','talking','planning','browsing','traveling'].includes(p.action)&&[null,'helped with supplies'].includes(p.relationship),'routine');
-        check(!p.goal.fulfilled||(p.met&&p.relationship==='helped with supplies'&&p.possessions.supplies[p.goal.item]===quantity),'settlement');
+        check(validToolRoll(p,s.lastMinute),'tool roll');
+        check(!p.goal.fulfilled||(p.met&&p.relationship==='helped with supplies'&&supplied(p)),'settlement');
     }validateStoryRequests(s);return s;
 }
 // Pure hourly projection: no random draws, no offline wall time, no preview mutation.
@@ -56,8 +58,9 @@ export function advanceGeneratedPeople(state,at) {
     const s=structuredClone(state);s.lastMinute=at;
     for(const p of s.people) {
         if(at<p.arrivedAt)continue;
-        const hours=Math.floor((at-p.arrivedAt)/60),day=Math.floor(hours/24);
-        p.status=p.resident?'resident':day%5<3?'visiting':'on_road';
+        const hours=Math.floor((at-p.arrivedAt)/60);
+        p.status=p.resident?'resident':onRoad(p,at)?'on_road':'visiting';
+        packToolRoll(p,at);
         const pressure=100-p.need.initial+(hours%6)*12;
         const satisfying={rest:'resting',belonging:'talking',purpose:'planning'}[p.need.id];
         const choices=[{id:satisfying,score:pressure+(p.traits.includes('patient')?8:0)},
@@ -72,17 +75,24 @@ export function generatedPeopleView(s) {
     if(!s)return [];validateGeneratedPeople(s);
     return s.people.filter(p=>p.arrivedAt<=s.lastMinute&&(p.met||p.status!=='on_road')).map(p=>({id:p.id,name:p.met?p.name:'Unmet traveler',role:p.role,status:p.status,action:p.action,met:p.met,
         traits:p.knownTraits,undiscovered:p.met?p.traits.length-p.knownTraits.length:null,need:p.met?p.need.id:null,
-        goal:p.met?structuredClone(p.goal):null,relationship:p.relationship,...(p.met&&p.origin?{origin:structuredClone(p.origin)}:{})}));
+        goal:p.met?structuredClone(p.goal):null,relationship:p.relationship,...(p.met&&p.origin?{origin:structuredClone(p.origin)}:{}),
+        ...(p.met&&patchRequest(p.goal)&&p.status==='on_road'?{returnAt:nextVisit(p,s.lastMinute)}:{}),
+        ...(p.met&&p.status!=='on_road'&&p.possessions.toolRoll?{toolRoll:structuredClone(p.possessions.toolRoll)}:{})}));
 }
-export function interactGeneratedPerson(state,id,action,{inVillage=true,suppliedItem=null,suppliedQuantity=1}={}) {
+export function interactGeneratedPerson(state,id,action,{inVillage=true,suppliedItem=null,suppliedQuantity=1,supplyKey=null}={}) {
     validateGeneratedPeople(state);check(inVillage,'meet them in Village');const s=structuredClone(state),p=s.people.find(p=>p.id===id);
     check(p&&p.arrivedAt<=s.lastMinute&&p.status!=='on_road','person is away');let reward=0;
     if(action==='meet'){check(!p.met,'already met');p.met=true;}
     else {
         check(p.met,'meet first');
         if(action==='talk'){const next=p.traits.find(t=>!p.knownTraits.includes(t));check(next,'nothing new to share');p.knownTraits.push(next);}
-        else if(action==='help') {check(!s.storyRequests?.requests.some(r=>r.issuer===id&&['offered','accepted'].includes(r.status)),'use the reserved request');check(!p.goal.fulfilled&&suppliedItem===p.goal.item&&suppliedQuantity===((s.generationRevision??1)===1?1:p.goal.quantity)&&p.possessions.coins>=p.goal.reward,'request needs its actual supply');p.goal.fulfilled=true;p.possessions.supplies[suppliedItem]=suppliedQuantity;reward=p.goal.reward;p.possessions.coins-=reward;p.relationship='helped with supplies';}
-        else if(action==='settle'){check(p.goal.fulfilled&&!p.resident,'help before offering a place');p.resident=true;p.status='resident';}
+        else if(action==='help') {
+            check(!s.storyRequests?.requests.some(r=>r.issuer===id&&['offered','accepted'].includes(r.status)),'use the reserved request');
+            check(!p.goal.fulfilled&&suppliedItem===p.goal.item&&suppliedQuantity===((s.generationRevision??1)===1?1:p.goal.quantity)&&p.possessions.coins>=p.goal.reward,'request needs its actual supply');
+            receiveSupply(p,s.lastMinute,supplyKey??JSON.stringify({id:suppliedItem}));
+            reward=p.goal.reward;p.possessions.coins-=reward;
+        }
+        else if(action==='settle'){check(p.goal.fulfilled&&!p.resident,'help before offering a place');p.resident=true;p.status='resident';packToolRoll(p,s.lastMinute);}
         else throw Error('Unknown generated person interaction.');
     }
     return {state:validateGeneratedPeople(s),reward};

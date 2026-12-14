@@ -1,6 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectNearbyContext,canOpenCurrentWorkStation} from '../src/nearby_context_view.js';
+import {projectNearbyContext,canOpenCurrentWorkStation,villageIntroduction} from '../src/nearby_context_view.js';
+
+test('the Village list keeps the name and job on one line without abbreviating a warning or an unfamiliar name',()=>{
+    for(const [name,title,role] of [['Old Hesk','village elder','elder'],['Wend','old craftsman','craftsman'],['Dunstan','village trader','trader']]){
+        const subject={name:name+', the '+title,kind:'person'};
+        assert.deepEqual(villageIntroduction(subject,''),{name,role});
+        assert.equal(villageIntroduction(subject,'Finish talking.'),null);
+        assert.equal(villageIntroduction({...subject,kind:'service'},''),null);
+        assert.equal(subject.name,name+', the '+title);
+    }
+    assert.equal(villageIntroduction({kind:'person',name:'Dessa Harrow, the traveling mender'},''),null);
+});
+
+test('only present, unintroduced people of the same public role share a numbered Meet label',()=>{
+    const first={kind:'person',id:'traveler_3',name:'Unmet traveler',role:'hill courier'};
+    const other={...first,id:'traveler_4'},named={...first,id:'traveler_1',name:'Mira'};
+    const people=[named,first,other];
+    assert.equal(villageIntroduction(first,first.role,people).meet,'Meet hill courier 1');
+    assert.equal(villageIntroduction(other,other.role,people).name,'Hill courier 2');
+    assert.equal(villageIntroduction(other,other.role,[named,other]).name,'Hill courier');
+    assert.equal(villageIntroduction(named,named.role,people).full,'Mira, hill courier');
+    assert.equal(villageIntroduction(first,'Finish talking.',people),null);
+});
 
 test('a resumed ordinary work station opens its own panel without freeing occupied travel, dialogue or other stations',()=>{
  const commandId='book.lotm.merit_case_file_copy',location='Tingen supervised workroom';

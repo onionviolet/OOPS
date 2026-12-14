@@ -119,6 +119,26 @@ export function boardHint(subject,shared=null) {
     return '';
 }
 
+// The Village's authored introductions carry the occupation inside the
+// name. Keep the whole introduction in inspection and the accessible name.
+// Meet already says a visitor is new. Distinguish equal public roles by
+// position in the visible list, without looking up names or absent people.
+export function villageIntroduction(subject,hint,people=[]) {
+    if(subject.kind!=='person')return null;
+    if(subject.id?.startsWith('traveler_')&&hint&&hint===subject.role){
+        if(subject.name==='Unmet traveler'){
+            const peers=people.filter(p=>p.name===subject.name&&p.role===hint);
+            const count=peers.length>1?' '+(peers.indexOf(subject)+1):'';
+            const name=hint[0].toUpperCase()+hint.slice(1)+count;
+            return {name,role:'',meet:'Meet '+hint+count,full:subject.name+', '+hint+count};
+        }
+        return {name:subject.name,role:hint.split(' ').at(-1),full:subject.name+', '+hint};
+    }
+    if(hint)return null;
+    const match=/^([^,]+), the (?:village (elder|trader)|old (craftsman))$/.exec(subject.name);
+    return match?{name:match[1],role:match[2]||match[3]}:null;
+}
+
 // Leave room for both navigation strips and the section heading. Estimate
 // from the native list, whose position is independent of where the exits sit.
 // Measuring the relocated group itself would cause it to switch back and forth.
@@ -212,7 +232,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         layoutSwitch.hidden=true;
     };
     // PS192: in the Here box each row carries its own verbs (Talk, Go, Open), so the box is the one list of who and what is here.
-    const syncVerbs=(box,subject,here)=>{
+    const syncVerbs=(box,subject,here,introduction)=>{
         const wanted=here?subject.actions:[],keys=new Set(wanted.map(a=>`${subject.id}\0${a.id}`));
         for(const b of [...box.children])if(!keys.has(b.dataset.verbKey)){verbButtons.delete(b.dataset.verbKey);b.remove();}
         for(const [i,a] of wanted.entries()){
@@ -221,7 +241,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 b.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id)?.actions.find(x=>x.id===a.id);if(now&&!now.disabled){if(now.run)now.run();else act?.(now.id);}};}
             if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null);
             text(b,shortVerb(subject,a));if(b.disabled!==!!a.disabled)b.disabled=!!a.disabled;b.title=a.reason||a.label;
-            b.setAttribute('aria-label',a.label||subject.name);
+            b.setAttribute('aria-label',introduction?.meet||a.label||subject.name);
         }
     };
     const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
@@ -286,12 +306,21 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                     const made=el('div');made.className='nearby-row';const verbBox=el('span');verbBox.className='nearby-row-verbs';made.append(button,verbBox);rowOf.set(subject.id,made);}
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
-                syncVerbs(row.lastChild,subject,here);
                 // Selection adds a detail pane. Keep the directory short beside it.
                 const compact=board&&!(paths&&kind==='exits');
                 const hint=compact?boardHint(subject,shared):subject.role;
+                const introduction=compact&&villageIntroduction(subject,hint,model.people);
+                syncVerbs(row.lastChild,subject,here,introduction);
                 if(button.disabled!==speaking)button.disabled=speaking;
-                text(button.firstChild,subject.name);text(button.lastChild,hint);button.lastChild.hidden=!hint;
+                text(button.firstChild,introduction?.name||subject.name);
+                const subline=introduction?introduction.role:hint;
+                text(button.lastChild,subline);button.lastChild.hidden=!subline;
+                if(introduction){
+                    button.dataset.villageIntroduction='true';
+                    button.setAttribute('aria-label',introduction.full||subject.name);
+                }else if(button.dataset.villageIntroduction){
+                    delete button.dataset.villageIntroduction;button.removeAttribute('aria-label');
+                }
                 if(kind==='exits')row.classList.toggle('nearby-unsafe',subject.safe===false);
                 button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (speaking?subject.name:subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
             }

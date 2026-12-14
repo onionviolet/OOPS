@@ -86,6 +86,9 @@
     .nearby-context-list > section > h3 {margin:0 0 var(--ui-space-2);padding:var(--ui-space-2) 0;color:var(--p23-quantity);border-bottom:1px solid var(--ui-hairline);}
     .nearby-context-list > section > div {gap:var(--ui-space-1);}
     .nearby-row > button {padding:var(--ui-space-1);min-height:var(--ui-control-md);background:transparent;text-align:left;}
+    .nearby-row > button[data-village-introduction] {
+        display:flex;flex-wrap:wrap;align-items:baseline;column-gap:var(--ui-space-3);
+    }
 }
 /* A quiet directory. Actions keep their labels and full hit areas. */
 #main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-village-board=true],#center_mode_content .village-ways) {

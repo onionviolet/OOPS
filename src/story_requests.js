@@ -2,6 +2,7 @@ import {natural as nat} from './basics.js';
 import {addSavedPurse} from './money.js';
 import {VILLAGE_ASKS,validateVillageGoal} from './village_traveler_asks.js';
 import {readMaterialLineage} from './material_lineage.js';
+import {patchRef,patchRequest,receiveSupply,supplied,supplyMatches,validToolRoll} from './traveler_supplies.js';
 import {heirloomKey} from './heirloom_items.js';
 import {appendStoryOutcome,queryStoryOutcomes,validateLoreHistory} from './lore_history_state.js';
 export const LEGACY_REQUEST_CONTRACT=Object.freeze({revision:1,place:'Village',routes:['take','deliver','decline'],items:['Stale bread','Rat pelt','Rat tail'],expiry:'played-time defer; no absence penalty'});
@@ -36,25 +37,33 @@ export function validateStoryRequests(people,expansion=null) {
   check(r.needRevision===(revision===1?1:p.goal.needRevision)&&r.quantity===quantity&&(revision===1||validateVillageGoal(p.goal,p.templateId))&&r.item===p.goal.item&&(revision===1?LEGACY_REQUEST_CONTRACT:REQUEST_CONTRACT).items.includes(r.item)&&(revision===1||r.grade===p.goal.grade)&&r.reward===p.goal.reward&&nat(r.held)&&r.held===(pending(r)?r.reward:0));
   check(['offered','accepted','delivered','declined'].includes(r.status)&&nat(r.at)&&(!expansion||r.at<=expansion.clock)&&r.expiryPolicy===REQUEST_CONTRACT.expiry);
   check(!pending(r)||!p.goal.fulfilled&&!(p.possessions.supplies[r.item]||0));
-  check(r.status!=='delivered'||p.goal.fulfilled&&p.possessions.supplies[r.item]===quantity);
+  check(validToolRoll(p,people.lastMinute));
+  check(r.status!=='delivered'||p.goal.fulfilled&&supplied(p));
   check(pending(r)?r.receiptId===null:typeof r.receiptId==='string');
   if(expansion&&!pending(r)) {
    const receipt=queryStoryOutcomes(expansion,{id:r.receiptId})[0];
    check(receipt&&receipt.issuer===p.id&&receipt.targetObject===r.item&&receipt.result===r.status&&receipt.causeRefs.includes(r.id));
+   const roll=p.possessions.toolRoll;
+   if(r.status==='delivered'&&(roll||receipt.applied.some(d=>d.key.startsWith('patch:')))){
+    check(roll?.requestId===r.id);
+    const key=patchRef(r.id,roll.key),items=receipt.applied.filter(d=>d.kind==='item');
+    check(items.length===2&&items.some(d=>d.key===key&&d.owner==='player'&&d.delta===-1)&&items.some(d=>d.key===key&&d.owner===p.id&&d.delta===1));
+   }
    if(expansion.loreHistory.consumerPins!=null)check(expansion.loreHistory.consumerPins[`p4.request:${r.id}`]?.includes(r.receiptId));
   }
  }
  if(expansion)validateLoreHistory(expansion);
 }
-export function salientRequestPerson(people,expansion) {
+export function salientRequestPerson(people,expansion,issuer=null) {
  if(!people?.storyRequests)return null;
  return people.people.filter(p=>p.met&&p.status!=='on_road'&&p.arrivedAt<=people.lastMinute&&!p.goal.fulfilled&&!(p.possessions.supplies[p.goal.item]||0)&&p.possessions.coins>=p.goal.reward&&!people.storyRequests.requests.some(r=>r.issuer===p.id&&pending(r)))
+ .filter(p=>issuer===null||p.id===issuer)
  .map(p=>({p,score:queryStoryOutcomes(expansion,{targetPerson:p.id}).filter(r=>r.audience.includes('player')).length}))
  .sort((a,b)=>b.score-a.score||a.p.id.localeCompare(b.p.id))[0]?.p||null;
 }
 // One detached full envelope: P4 keeps person stock/purse and reservation;
 // D8 stores actual history. Native publication occurs only after durable saving.
-export function planStoryRequest(envelope,{action,id=null,itemKey=null,cause=null,expectedSequence=envelope.expansion?.sequence}) {
+export function planStoryRequest(envelope,{action,id=null,itemKey=null,cause=null,issuer=null,canSupply,expectedSequence=envelope.expansion?.sequence}) {
  const save=structuredClone(envelope),s=save.generated_people,state=save.expansion;
  check(s&&state&&state.sequence===expectedSequence,'This request changed. Read the current terms again.');validateStoryRequests(s,state);
  check(save['current location']==='Village'&&state.actors.player.worldId==='base.frontier','Meet the traveler in Village.');
@@ -73,7 +82,7 @@ export function planStoryRequest(envelope,{action,id=null,itemKey=null,cause=nul
    p.possessions.coins-=reward;
    s.storyRequests.requests.push({id,revision:s.generationRevision??1,kind:'unique',issuer:p.id,needRef:`unique:${p.id}:${uid}`,needRevision:1,item:name,quantity:1,reward,held:reward,at:state.clock,status:'offered',expiryPolicy:REQUEST_CONTRACT.expiry,receiptId:null,unique:{uid,name,key:heirloomKey({uid,name,born:state.clock}),state:'extant',credit:null,cause:null,reclaims:0}});
   } else {
-  const p=salientRequestPerson(s,state);check(p,'Meet a traveler with an unmet supply need and a funded fee.');
+  const p=salientRequestPerson(s,state,issuer);check(p,'Meet a traveler with an unmet supply need and a funded fee.');
   p.possessions.coins-=p.goal.reward;
   s.storyRequests.requests.push({id:`request:${s.storyRequests.nextId++}`,revision:s.generationRevision??1,issuer:p.id,needRef:`supply:${p.id}:${p.goal.item}`,needRevision:p.goal.needRevision??1,item:p.goal.item,quantity:p.goal.quantity??1,...((s.generationRevision??1)===2?{grade:p.goal.grade}: {}),reward:p.goal.reward,held:p.goal.reward,at:state.clock,status:'offered',expiryPolicy:REQUEST_CONTRACT.expiry,receiptId:null});
   }
@@ -103,13 +112,21 @@ export function planStoryRequest(envelope,{action,id=null,itemKey=null,cause=nul
     supplyKey=u.key;reward=r.held;addSavedPurse(save,reward,'story request: deliver');r.status='delivered';u.state='delivered';
    } else if(action==='deliver') {
     check(r.status==='accepted','Take the request before delivering.');
-    check(itemKey===JSON.stringify({id:r.item}),'Bring the requested ordinary supply.');
+    check(supplyMatches(p.goal,itemKey),'Bring the requested ordinary supply.');
+    if(patchRequest(p.goal)){
+     check(!save.favourite_items?.[itemKey],'That pelt is a favorite. Choose another.');
+     // Native custody, locks and availability belong to the same host check
+     // as Give. Plain legacy supply plans predate this port.
+     if(canSupply||itemKey!==JSON.stringify({id:r.item}))check(canSupply?.(itemKey,r.quantity),'That pelt is unavailable. Review the remaining pelts.');
+    }
     const stock=save.inventories?.person?.main_character;check(stock?.[itemKey]?.count>=r.quantity,`Bring ${r.quantity===1?'one':r.quantity} ${r.item} from your own inventory.`);
     stock[itemKey].count-=r.quantity;if(stock[itemKey].count===0)delete stock[itemKey];
-    p.possessions.supplies[r.item]=r.quantity;p.goal.fulfilled=true;p.relationship='helped with supplies';reward=r.held;supplyKey=itemKey;addSavedPurse(save,reward,'story request: deliver');r.status='delivered';
+    receiveSupply(p,s.lastMinute,itemKey,r.id);
+    reward=r.held;supplyKey=itemKey;addSavedPurse(save,reward,'story request: deliver');r.status='delivered';
    } else {p.possessions.coins+=r.held;r.status=fails?'failed':'declined';}
    const fee=r.held;r.held=0;
-   const receipt=appendStoryOutcome(state,{operation:`${r.id}:settled`,worldId:'base.frontier',actor:'player',issuer:p.id,targetPerson:p.id,targetObject:r.item,targetPlace:'Village',action:action==='deliver'?'request.deliver':'request.decline',result:r.status,at:state.clock,producer:'P4.request',causeRefs:[r.needRef,r.id],historyCauses:[],audience:['player',p.id],known:{person:p.name,item:r.item,need:r.revision===1?'one missing journey supply':`${r.quantity} missing journey supplies`},applied:action==='deliver'?[{kind:'item',owner:'player',key:u?`heirloom:${u.uid}`:itemKey,delta:-r.quantity},{kind:'item',owner:p.id,key:u?`heirloom:${u.uid}`:itemKey,delta:r.quantity},{kind:'coin',owner:'player',key:'wood',delta:fee},{kind:'coin',owner:`escrow:${r.id}`,key:'wood',delta:-fee}]:[{kind:'coin',owner:p.id,key:'wood',delta:fee},{kind:'coin',owner:`escrow:${r.id}`,key:'wood',delta:-fee}]});
+   const receiptKey=u?`heirloom:${u.uid}`:p.possessions.toolRoll?.requestId===r.id?patchRef(r.id,itemKey):itemKey;
+   const receipt=appendStoryOutcome(state,{operation:`${r.id}:settled`,worldId:'base.frontier',actor:'player',issuer:p.id,targetPerson:p.id,targetObject:r.item,targetPlace:'Village',action:action==='deliver'?'request.deliver':'request.decline',result:r.status,at:state.clock,producer:'P4.request',causeRefs:[r.needRef,r.id],historyCauses:[],audience:['player',p.id],known:{person:p.name,item:r.item,need:r.revision===1?'one missing journey supply':`${r.quantity} missing journey supplies`},applied:action==='deliver'?[{kind:'item',owner:'player',key:receiptKey,delta:-r.quantity},{kind:'item',owner:p.id,key:receiptKey,delta:r.quantity},{kind:'coin',owner:'player',key:'wood',delta:fee},{kind:'coin',owner:`escrow:${r.id}`,key:'wood',delta:-fee}]:[{kind:'coin',owner:p.id,key:'wood',delta:fee},{kind:'coin',owner:`escrow:${r.id}`,key:'wood',delta:-fee}]});
    r.receiptId=receipt.id;
   }
  }

@@ -166,7 +166,18 @@ try {
     const inspect=async (label,subject)=>{
         const detail=board.locator('.nearby-context-detail');
         await detail.waitFor({state:'visible'});
-        assert.equal(await detail.locator('h3').innerText(),await subject.locator('strong').textContent());
+        const name=await subject.locator('strong').textContent();
+        const introduction=new Map([
+            ['villageElder',['Old Hesk','elder','Old Hesk, the village elder']],
+            ['oldCraftsman',['Wend','craftsman','Wend, the old craftsman']],
+            ['villageTrader',['Dunstan','trader','Dunstan, the village trader']]
+        ]).get(await subject.getAttribute('data-inspect-nearby'));
+        if(introduction&&await subject.getAttribute('data-village-introduction')){
+            assert.equal(name,introduction[0]);
+            assert.equal(await subject.locator('small').textContent(),introduction[1]);
+            assert.equal(await subject.getAttribute('aria-label'),introduction[2]);
+            assert.equal(await detail.locator('h3').innerText(),introduction[2]);
+        }else assert.equal(await detail.locator('h3').innerText(),name);
         const result=await detail.evaluate(pane=>{
             const shell=pane.closest('.workspace-module-body');
             const hidden=[...pane.querySelectorAll('button,h3,p')].filter(el=>{

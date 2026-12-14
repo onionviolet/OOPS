@@ -1904,6 +1904,27 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
 #main_content.workspace-active #gear_workshop [data-workshop-section] .ui-control-field > select {
     field-sizing:content;height:auto;white-space:normal;text-wrap:balance;
 }
+/* The traveler reviews the same harvest as the workshop. */
+#generated_people_panel [data-patch-lead] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-2) var(--ui-space-3);
+}
+#generated_people_panel :is([data-pelt-handover],[data-tool-roll]) {
+    margin-block: var(--ui-space-3);
+    padding-inline-start: var(--ui-space-3);
+    border-inline-start: var(--ui-space-hairline) solid var(--ui-accent);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-2);
+}
+#generated_people_panel :is([data-pelt-handover],[data-tool-roll]) p {margin: 0;}
+#generated_people_panel [data-pelt-handover] select {width: 100%; min-width: 0;}
+#generated_people_panel [data-pelt-handover] button {justify-self: start;}
+#generated_people_panel [data-tool-roll="patched"] strong {color: var(--sem-gain);}
+#generated_people_panel > div > small {display: block; margin-block: var(--ui-space-2);}
+
 /* Keep the method, its one spend button and the exact lot in the same
    reading order. The controls wrap underneath in smaller workshop docks. */
 #gear_workshop .binding-picker {
