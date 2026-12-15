@@ -4,6 +4,7 @@ import {pupilChoices,assessmentId,pupilToday} from '../read_models/hp_pupil.js';
 import {registerLocalClockSource} from '../today_strip.js';
 import {formatCalendar,resolveWorldCalendar} from '../world_calendar.js';
 import {readPort} from '../ui_ports.js';
+import {observerView} from '../observer_view.js';
 import {RACK_DRILL} from '../hp_rack_drill.js';
 
 export function registerPupilClock(read) {
@@ -11,7 +12,7 @@ export function registerPupilClock(read) {
         const view=read();
         if(!view?.pupil)return null;
         const state=readPort('expansion');
-        if(state?.actors?.player?.worldId!=='book.hp.school.world')return null;
+        if(observerView(state).worldId!=='book.hp.school.world')return null;
         const day=resolveWorldCalendar(state);
         return day?{clock:formatCalendar(day,{time:true}),date:day.label,commitment:pupilToday(view)}:null;
     });

@@ -1,6 +1,7 @@
 // Read-only projection. The sole host builds quotes and commits through the
 // existing durable publisher; this panel owns only focus and transient notices.
 import {isFeatureBattleSchema} from './feature_expansion_battle.js';
+import {observerView} from './observer_view.js';
 import {createActionLegibilityList} from './action_legibility_ui.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {renderMethodEditor} from './method_editor.js';
@@ -56,7 +57,9 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
         // In an unrendered container nothing shows; compute when it is revealed.
         if(requested!==true&&!shownOrDeferred(render, () => rendered(element.parentElement))) return;
         const snapshot = read(), view = present(snapshot), enabled = snapshot.canWrite && !snapshot.error;
-        battle.hidden=snapshot.state.simulation?.sessions.player?.nativeBattle?.schema===6||!isFeatureBattleSchema(snapshot.state.simulation?.sessions.player?.nativeBattle?.schema);
+        const {actorId}=observerView(snapshot.state);
+        const schema=snapshot.state.simulation?.sessions?.[actorId]?.nativeBattle?.schema;
+        battle.hidden=schema===6||!isFeatureBattleSchema(schema);
         if(!view.visible && !element.hidden && element.contains(document.activeElement)) focus();
         element.hidden = !view.visible;
         status.textContent = snapshot.error || snapshot.notice || notice; status.hidden = !status.textContent;
@@ -197,7 +200,8 @@ export function createFeatureExpansionPanel({read, command, present, openNoteboo
     function visitShelf(){return showPage('objects');}
     registerWayOut({id:'tidemark',rows:frame=>harborWays(frame,visitTidemark)});
     registerWorkTarget(()=>{
-        const job=read().state.simulation?.jobs?.find(j=>j.actorId==='player');
+        const {state}=read(), {actorId}=observerView(state);
+        const job=state.simulation?.jobs?.find(j=>j.actorId===actorId);
         if(job?.commandId.startsWith('tidemark.'))return visitTidemark;
         if(job?.commandId.startsWith('feature_objects.'))return visitShelf;
         return null;

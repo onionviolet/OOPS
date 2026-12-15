@@ -103,7 +103,6 @@ const ALLOW_HARD_PLAYER = {
     'src/exchange_ui.js': 3,
     'src/expedition_ui.js': 3,
     'src/feature_expansion_nested_ink_ui.js': 2,
-    'src/feature_expansion_ui.js': 1,
     'src/field_ui.js': 9,
     'src/field_works_ui.js': 4,
     'src/frontier_campaign_ui.js': 2,
@@ -149,7 +148,8 @@ test('UI modules do not hard-code the controlled actor as "player" (ratchet)', (
 });
 
 test('the migrated sites read through the seam', () => {
-    for (const file of ['src/book_world_lotm_ui.js', 'src/workspace_navigation.js', 'src/observation_ui.js', 'src/pocket_realm_ui.js']) {
+    for (const file of ['src/book_world_lotm_ui.js', 'src/workspace_navigation.js', 'src/observation_ui.js', 'src/pocket_realm_ui.js',
+        'src/feature_expansion_ui.js', 'src/ui/hp_pupil.js', 'src/ui/tidemark.js']) {
         assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /observer_view\.js/, file);
     }
 });

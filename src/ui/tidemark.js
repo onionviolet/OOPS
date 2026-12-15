@@ -2,6 +2,7 @@ import {kitElement as el,kitControl} from './kit.js';
 import {localWorkRows,optionalLine as line} from './local_work_rows.js';
 import {setText} from '../dom_sync.js';
 import {harborChoices} from '../read_models/tidemark.js';
+import {observerView} from '../observer_view.js';
 import {TIDEMARK_IDS,TIDEMARK_LOCATIONS} from '../feature_expansion_destination.js';
 
 // These are directions to the existing Notebook. They cannot read the chart,
@@ -9,7 +10,7 @@ import {TIDEMARK_IDS,TIDEMARK_LOCATIONS} from '../feature_expansion_destination.
 export function harborWays(frame,open) {
     if(!frame || frame.dialogue)return [];
     if(frame.inVillage){
-        const chart=!!frame.history?.simulation?.knowledge?.player?.['tidemark.chart'];
+        const chart=!!observerView(frame.history).knows('tidemark.chart');
         if(!chart&&!frame.people?.some(p=>p.id==='villageElder'&&p.met))return [];
         return [{id:'tidemark-visit',name:chart?'Tidemark':'Harbor chart',role:'Visit · same life',boardRole:'Same life',
             act:chart?'Review Tidemark passage':'Open the harbor chart',run:open}];
