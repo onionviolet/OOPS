@@ -186,6 +186,10 @@ export function fixtureSetup(name, smeltingXP, craftingXP, field) {
 `,resolveDir:dirname(a.path)};
             });
             b.onLoad({filter:/[\\/]src[\\/](display|.*_ui)\.js$/},async a=>{
+                // save_files imports the visits owner here for its registration.
+                // Only its panel callback needs the browser, and the fixture
+                // stops before panels mount. Keep the real save/load commands.
+                if(a.path===join(root,'src/fronts_visit_ui.js'))return;
                 const source=await readFile(a.path,'utf8');
                 return {contents:[...new Set(exportsOf(source))].map(s=>`export const ${s} = ${s==='capitalize_first_letter'?'s=>s[0].toUpperCase()+s.slice(1)':s==='skill_list'?'globalThis.document.getElementById("skill_list")':'()=>{}'};`).join('\n')};
             });

@@ -64,6 +64,10 @@ The diagnostic uses the same Import/preflight/native loader, the actual `run()` 
 The generator also retains ten ticks in Shack, road-offer/location checks, baseline job completion and native equipment-change rejection while occupied. No gameplay source was changed.
 
 
+## December 14, 2026 · Saved visit replay
+
+The headless fixture now loads the visit module so it registers the commands used by native save and load. The broad UI stub had removed those commands before the equipped brace could be tested. The storage guard still runs. The replay failed on both `30d854b7e` and the working checkout before the fix and passed on both with it applied. All eight equipment and visit checks passed together. The supplied saves are unchanged.
+
 ## Content reconciliation B489: later authority and exact remaining proof
 
 Historical synthetic fixture and startup correction under AD36/AD42/AD43. Preserve the level9 threshold-minus-one and level10 deliberately-locked saved availability cases: native loading/earning reconstructs a milestone rather than seeding the finished ingot/brace/kits. Supplied XP, stock, access, mastery/energy and facility setup are generated test history, not a naturally played campaign or balance acceptance. The iron-smelt attempt, failed roll possibility, earned milestone and later actual equipped quote are different consumers. Finite drive reserve and unrelated focus quote remain useful controlled comparisons.
