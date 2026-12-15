@@ -226,6 +226,13 @@ function tickOrder(minutes) {
     const order=readOrder(ports.root().actors.player.facts);
     if(order?.status==='working') settleOrder(order,minutes);
 }
+function bindingSummary(player,bindingKey) {
+    const methods=Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
+        ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
+    }));
+    return {methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],
+        previousKind:player.facts['mender.lastBindingKind'],trim:!!player.facts['mender.bindingTrim']};
+}
 function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
     const player=ports.root?.().actors.player;
     const known=player?.facts['mender.methodsKnown'], worked=player?.facts['mender.repairShift'];
@@ -259,21 +266,28 @@ function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
             ? 'Keep your lamp oil until '+oilSkill+'.' : 'Reach '+oilSkill+' before buying lamp oil.')
         : 'For a lining, open Prepare hides and dress three rat pelts with lamp oil. Smoke makes them too stiff.';
     const raw=known ? bindingLots(inventory) : [];
-    const methods=known ? Object.keys(folds).map(id=>learnedBinding(player.facts,id)).filter(Boolean).map(learned=>({
-        ...learned,repeat:repeatBinding(learned,bindingKey,ports.favorites,quoteRepairer)
-    })) : [];
-    const binding=known && {raw,methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],previousKind:player.facts['mender.lastBindingKind'],trim:!!player.facts['mender.bindingTrim'],
+    const binding=known && {raw,...bindingSummary(player,bindingKey),
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
     return {binding,repairer,repairerStatus,practice,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
 }
 
-export function projectWorkshop({selectedLot,bindingKey,kitSelection}={}) {
-    const m = maker(), inventory = actor().getItems();
+export function projectWorkshop({selectedLot,bindingKey,kitSelection,arrivalOnly=false,discoveryOnly=false}={}) {
+    const m = maker(), discovered = m.world === 'base.frontier' && m.station > 0;
+    if(discoveryOnly) return {discovered};
+    const inventory = actor().getItems();
+    // Village's review button uses the same methods and lesson. It never
+    // needs a quote for equipping, lining or preparing every kind of hide.
+    if(arrivalOnly){
+        const player=ports.root?.()?.actors.player;
+        if(!player?.facts['mender.methodsKnown'])
+            return {discovered,repairer:[{id:'lesson',quote:quoteRepairer('lesson')}]};
+        return {discovered,binding:{...bindingSummary(player,bindingKey),get raw(){return bindingLots(inventory);}}};
+    }
     const leatherwork = kitSelection && leatherworkView(inventory,ports.leatherwork,durability,m,kitSelection);
     const hides = Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}));
-    return {maker: m, discovered: m.world === 'base.frontier' && m.station > 0,
+    return {maker: m, discovered,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)
             .map(([key,r]) => ({key, name: r.item.getName(), count: r.count, quality: r.item.quality,
                 components: r.item.components, condition: durability.condition(key), max: maxCondition(key), uses: durability.uses(key),

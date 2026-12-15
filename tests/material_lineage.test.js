@@ -6,6 +6,21 @@ import {planMaterialMerge, planMaterialPartition, planMaterialSplit, planProcess
 const process = {id: 'drying', revision: 1, at: 40, world_id: 'base.frontier', parameters: {method: 'rack'}};
 const stock = (...rows) => Object.fromEntries(rows);
 
+test('reading one cut parses its key once and gives each caller a separate history', t => {
+    const pelt = gradedKey('Rat pelt', 85, 'damaged');
+    const {item_key} = planProcessedMaterial({
+        stock: stock([pelt, 2]), inputs: [{item_key:pelt, count:2}],
+        output: {id:'Dried rat hide', family:'animal-hide', count:1}, process,
+    });
+    const parse = t.mock.method(JSON, 'parse');
+    const a = readMaterialLineage(item_key);
+    assert.equal(parse.mock.calls.filter(c => c.arguments[0] === item_key).length, 1);
+    a.history[0].inputs[0].count = 99;
+    assert.equal(readMaterialLineage(item_key).history[0].inputs[0].count, 2);
+    assert.throws(() => readMaterialLineage(item_key + ' '), /Non-canonical/);
+    assert.equal(readMaterialLineage('{ "id": "old" }'), null);
+});
+
 test('processed output retains exact parent key, birth, origin, grade and completeness through later processing', () => {
     const harvested = gradedKey('Rat pelt', 85, 'damaged');
     const first = planProcessedMaterial({

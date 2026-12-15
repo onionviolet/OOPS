@@ -4,6 +4,25 @@ import {defaultCustomizationState, validateCustomizationState, createLuminousGot
 
 const clone = value => structuredClone(value);
 
+test('unchanged profile refresh leaves a populated inventory alone and still applies a changed size',()=>{
+    const state=defaultCustomizationState(),classes=new Set(),vars=new Map(),writes=[];
+    const node={
+        classList:{contains:k=>classes.has(k),add(k){writes.push(k);classes.add(k);}},
+        dataset:new Proxy({},{set(target,k,v){writes.push(k);target[k]=String(v);return true;}}),
+        style:{getPropertyValue:k=>vars.get(k),setProperty(k,v){writes.push(k);vars.set(k,String(v));}}
+    };
+    const refresh=()=>applyCustomizationProfile(state,{moduleNodes:{belongings:node}});
+    refresh();
+    assert.ok(writes.length>0);
+    writes.length=0;
+    refresh();
+    assert.deepEqual(writes,[]);
+    state.profiles.Default.settings.typography.size=21;
+    refresh();
+    assert.equal(vars.get('--custom-size'),'21px');
+    assert.ok(writes.includes('--custom-size'));
+});
+
 test('Luminous Gothic draft is isolated, preserves profiles and copies explicit module choices', () => {
     const state = defaultCustomizationState();
     state.profiles.Default.settings.typography.size = 21;

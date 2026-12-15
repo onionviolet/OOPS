@@ -5,6 +5,16 @@ import {natural} from './basics.js';
 export const HARVEST_CAP = 24;
 export const HARVEST_SPECIES = Object.freeze(['Starving wolf rat','Wolf rat','Elite wolf rat','Elite wolf rat guardian','Wall rat']);
 export const HARVEST_PARTS = Object.freeze({pelt:{id:'Rat pelt',count:1,minutes:2},tail:{id:'Rat tail',count:1,minutes:1},fang:{id:'Rat fang',count:2,minutes:1}});
+
+// A processed descendant can carry the same harvest in its history. Only
+// the unworked output belongs in that part's inventory and trade totals.
+export function rawHarvestGrade(item) {
+    const process=item.materialLineage?.history.at(-1)?.process_id;
+    if(!process?.startsWith('harvest.'))return null;
+    const part=process.slice('harvest.'.length);
+    if(HARVEST_PARTS[part]?.id!==item.id||!Number.isFinite(item.quality))return null;
+    return item.quality+'%'+(item.completeness?' '+item.completeness:'');
+}
 // Wool joins as a quality-only key (FRC56): pen fleece grade rides on the stack key, as ITM1 and ITM13 default.
 export const GRADED_IDS = Object.freeze(['Rat pelt','Rat tail','Rat fang','Piece of wolf rat leather','Processed rat pelt','Rat meat chunks','Wool']);
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));

@@ -314,8 +314,8 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             setAttr(review,'aria-label',nextWork.label+' in Gear workshop · '+nextWork.line);
         }
         if(!parity)setText(clock,view.clockText);setTitle(clock,view.clockText);placeFooter.hidden=!parity;placeTabs.hidden=!parity;people.hidden=!frame.people.length||parity&&placeTab!=='people';things.hidden=!frame.things.length||parity&&placeTab!=='things';for(const b of placeTabs.children){const count=b.dataset.placeTab==='people'?frame.people.length:b.dataset.placeTab==='things'?frame.things.length:null;const home=b.dataset.placeTab==='options'||HERE_HOMES.some(([id])=>id===b.dataset.placeTab);if(home){setText(b,b.dataset.placeTab==='options'?optionsText:HERE_HOMES.find(([id])=>id===b.dataset.placeTab)[1]);b.hidden=!tabCount(b.dataset.placeTab);}else{setText(b,b.dataset.placeTab==='actions'?'Actions':`${b.dataset.placeTab==='people'?'People':'Things'} · ${count}`);if(b.disabled!==(count===0))b.disabled=count===0;b.hidden=count===0||focusOwnsNearby&&count!==null||b.dataset.placeTab==='actions'&&!hasAction&&shownTab!=='actions';}b.setAttribute('aria-pressed',String(b.dataset.placeTab===shownTab));}
-        document.getElementById('main_content').dataset.placeTab=parity?shownTab:'actions';groups.hidden=parity;
-        scene.dataset.inVillage=String(frame.inVillage);
+        setAttr(home,'data-place-tab',parity?shownTab:'actions');groups.hidden=parity;
+        setAttr(scene,'data-in-village',frame.inVillage);
         const signature=JSON.stringify([frame.inVillage,frame.people,frame.things,frame.actions]);
         if(sceneSignature!==signature){sceneSignature=signature;
             people.replaceChildren(node('span','People here: '),...frame.people.map(p=>chip(p,'person')));

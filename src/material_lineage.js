@@ -22,6 +22,10 @@ function parseKey(itemKey) {
     if (!itemKey.startsWith('{')) return {id: itemKey};
     let value;
     try { value = JSON.parse(itemKey); } catch { fail('Unsupported inventory key.'); }
+    return requireCanonical(itemKey, value);
+}
+
+function requireCanonical(itemKey, value) {
     if (!object(value) || canonical(value) !== itemKey) fail('Non-canonical inventory key.');
     return value;
 }
@@ -52,9 +56,9 @@ function validateFacts(facts) {
 
 export function readMaterialLineage(itemKey) {
     if(typeof itemKey !== 'string' || !itemKey.startsWith('{')) return null;
-    const ordinary = JSON.parse(itemKey);
-    if(ordinary.lineage == null) return null;
-    const value = parseKey(itemKey);
+    const value = JSON.parse(itemKey);
+    if(value.lineage == null) return null;
+    requireCanonical(itemKey, value);
     const lineage = value.lineage;
     if (!object(lineage) || lineage.schema !== MATERIAL_LINEAGE_SCHEMA || lineage.revision !== MATERIAL_LINEAGE_REVISION ||
         Object.keys(lineage).some(k => !['schema', 'revision', 'family', 'facts', 'history', 'deeds'].includes(k))) fail('Invalid or unsupported material lineage.');
@@ -64,7 +68,8 @@ export function readMaterialLineage(itemKey) {
     if (!Array.isArray(lineage.history) || lineage.history.length < 1 || lineage.history.length > 64) fail('Invalid material history.');
     lineage.history.forEach(validateProcessEvent);
     if (lineage.deeds != null) validateDeeds(lineage.deeds);
-    return clone(lineage);
+    // The parse above already gave this caller its own copy, including every parent.
+    return lineage;
 }
 
 // Heirloom biography (IM12, modeled on Kinfolks' passing lines, 2026-10-23).

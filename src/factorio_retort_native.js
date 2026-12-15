@@ -14,6 +14,9 @@ function mentionsRetort(value, seen = new Set(), depth = 0) {
     if(depth > 32) return false;
     if(typeof value === 'string') {
         if(byId.has(value) || byKey.has(value)) return true;
+        // Only a string, array or object can decode to a nested stock id.
+        // Ordinary species, grades and event labels need no JSON parser.
+        if(!/^\s*[{"\[]/.test(value)) return false;
         try {return mentionsRetort(JSON.parse(value), seen, depth + 1);} catch {return false;}
     }
     if(!value || typeof value !== 'object' || seen.has(value)) return false;

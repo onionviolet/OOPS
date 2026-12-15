@@ -6,6 +6,23 @@ import {coalescedInterval} from '../src/timer_coalesce.js';
 import {managementWorldHere} from '../src/management/host.js';
 import {I} from '../src/management/shared.js';
 
+test('queued worker polls do not cascade when other panels take longer than a whole interval',()=>{
+    const replies=[],seen=[];
+    let fire,now=0;
+    const set=coalescedInterval(cb=>{fire=cb;return 42;},()=>now,cb=>replies.push(cb));
+    const owner={panel:'Village'};
+    assert.equal(set(function(value){seen.push([this,value]);},250),42);
+    for(let i=0;i<6;i++){
+        fire.call(owner,i);
+        now+=310; // other work between stale messages
+    }
+    assert.deepEqual(seen,[[owner,0]]);
+    assert.equal(replies.length,1);
+    replies.shift()();
+    fire.call(owner,6);
+    assert.deepEqual(seen,[[owner,0],[owner,6]]);
+});
+
 test('interval ticks that queued while the page was busy run once', () => {
     let fire, now = 0, runs = 0;
     const set = coalescedInterval((tick) => {fire = tick; return 7;}, () => now);

@@ -40,6 +40,30 @@
 #main_content.workspace-active[data-parity="r3"] #inventory_content_div[data-inventory-category="other"] > .inventory_item_control:not(.character_item_other):not(.character_item_loot):not(.character_item_material):not(.character_item_component),
 #main_content.workspace-active[data-parity="r3"] #inventory_content_div[data-inventory-category="favorites"] > .inventory_item_control:not(.character_item_faved) {display:none!important;}
 
+/* The full list remains available for individual trading and chest commands. */
+#inventory_content_div > [data-harvest-group] { display:none; }
+#main_content[data-parity="r3"]:not([data-center-task="trade"],[data-center-task="storage"]) #inventory_content_div {
+    > [data-harvest-folded] { display:none !important; }
+    > [data-harvest-group] {
+        display:flex;
+        flex-wrap:wrap;
+        gap:var(--ui-space-2);
+        padding:var(--ui-space-1) 0;
+        border-bottom:1px solid var(--p23-line);
+    }
+    > [data-harvest-group] > button {
+        flex:1 1 auto;
+        text-align:start;
+        font:inherit;
+        color:var(--p23-text);
+        background:var(--p23-context);
+        padding:var(--ui-space-3) var(--ui-space-2);
+    }
+    > [data-harvest-group] > button::before {content:"▸ ";color:var(--p23-quantity);}
+    > [data-harvest-group] > button[aria-expanded="true"]::before {content:"▾ ";}
+    > [data-harvest-group] > select {font:inherit;max-width:100%;}
+}
+
 /* R22c (FC5): each category tab carries its items' kind hue (the item name tokens), as a top rule
    when idle and a tinted fill when chosen; the label stays the cue (UR37). */
 @media (min-width:1001px) {

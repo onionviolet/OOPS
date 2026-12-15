@@ -71,9 +71,14 @@ function builtInSources({navigation, openPanel}) {
         .filter(option => option.value && !option.disabled)
         .map(option => ({label: option.textContent.replace(/\s*•$/, ''), group: 'Panels', run: () => openPanel(option.value)})));
     registerPaletteSource('items', () => [...document.querySelectorAll('#inventory_content_div > .inventory_item_control')]
-        .filter(visible).map(row => {
+        .filter(row=>visible(row)||row.hasAttribute('data-harvest-folded')&&visible(row.parentNode)).map(row => {
             const name = row.querySelector('.item_name, .inventory_item_name');
-            return name && {label: labelOf(name), group: 'Items', detail: 'show in Inventory', run: () => { row.scrollIntoView({block: 'nearest'}); (row.querySelector('button') || row).focus?.(); }};
+            return name && {label: labelOf(name), group: 'Items', detail: 'show in Inventory', run: () => {
+                row.parentNode?.harvestPack?.reveal(row);
+                // The first button can be a hidden trade quantity. The row
+                // itself is always the keyboard target for inspecting a lot.
+                row.scrollIntoView({block:'nearest'});row.focus({preventScroll:true});
+            }};
         }).filter(Boolean));
     // Here lists the actions the Here panel offers. Most are styled divs with an onclick, so they
     // are found by their classes as well as by button; a disabled one is left out.

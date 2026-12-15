@@ -8,10 +8,11 @@ import {livesFigure,livesFromView} from './ui/lives_figure.js';
 const node=(tag,text='',className='')=>{const n=document.createElement(tag);n.textContent=text;if(className)n.className=className;return n;};
 const date=t=>t?`Y${t.year} · ${t.month}/${t.day} · ${String(t.hour).padStart(2,'0')}:${String(t.minute).padStart(2,'0')}`:'Not established';
 export function createContinuationUI({read,command}) {
+    const created=()=>read({summaryOnly:true}).created;
     const home=node('section');home.id='continuation_panel';
     const status=node('p'),open=node('button','Open your connection','action_button');open.type='button';open.id='continuation_open';home.append(status,open);
     definePanel({id:'continuation',title:'Continuing connection',role:'character',node:home,home:document.getElementById('main_content'),defaultDock:'left',
-        discovered:()=>read().created,eligible:()=>read().created});
+        discovered:created,eligible:created});
     const view=node('section');view.id='continuation_view';view.className='center-mode-hidden';
     const title=node('h2','Your continuing connection','expanded-panel-heading');title.tabIndex=-1;
     const summary=node('p'),message=node('p');
@@ -42,7 +43,12 @@ export function createContinuationUI({read,command}) {
         };return b;
     };
     function render(force=false) {
-        const s=read();home.hidden=!s.created;status.textContent=s.available?`${s.life} · ${s.research.checkpoint?'later checkpoint learned':'investigating possible return points'}`:'Quiet faculty · mark your starting point';
+        const summaryOnly=!force&&centerModes().mode!=='continuation';
+        const s=read({summaryOnly});
+        if(home.hidden!==!s.created)home.hidden=!s.created;
+        const line=s.available?`${s.life} · ${s.research.checkpoint?'later checkpoint learned':'investigating possible return points'}`:'Quiet faculty · mark your starting point';
+        if(status.textContent!==line)status.textContent=line;
+        if(summaryOnly)return;
         const key=JSON.stringify(s);if(!force&&key===signature)return;signature=key;
         // Do not replace a review confirmation while game time advances.
         if(pending?.isConnected&&!force)return;

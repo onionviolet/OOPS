@@ -14,21 +14,28 @@
 // global), so node tests keep their own timers.
 const clock = () => globalThis.performance?.now?.() ?? 0;
 
-export function coalescedInterval(setIntervalFn, now = clock) {
+export function coalescedInterval(setIntervalFn, now = clock, afterQueue) {
     return function setInterval(callback, period, ...rest) {
         if (typeof callback !== 'function' || !(period > 0)) return setIntervalFn.call(this, callback, period, ...rest);
-        let last = -Infinity;
+        let last = -Infinity, draining = false;
         return setIntervalFn.call(this, function tick(...args) {
+            if (draining) return;
             const at = now();
             if (at - last < period / 2) return undefined;
             last = at;
-            return callback.apply(this, args);
+            // Other panels can take a whole interval between two stale
+            // messages. A reply on the same worker marks the end of the
+            // backlog even when the timestamps no longer look adjacent.
+            if (!afterQueue) return callback.apply(this, args);
+            draining = true;
+            try {return callback.apply(this, args);}
+            finally {afterQueue(() => {draining = false;});}
         }, period, ...rest);
     };
 }
 
 if (typeof window !== 'undefined' && globalThis.window === globalThis && !globalThis.setInterval.coalesced) {
-    const wrapped = coalescedInterval(globalThis.setInterval);
+    const wrapped = coalescedInterval(globalThis.setInterval, clock, done => globalThis.setTimeout(done, 0));
     wrapped.coalesced = true;
     globalThis.setInterval = wrapped;
 }

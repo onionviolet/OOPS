@@ -427,9 +427,10 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             signature = ''; render(); if(result.resultKey) {items.value = result.resultKey; signature=''; render();}}
         catch(error) {notice.textContent = error.message; signature = ''; render();}
     };
+    const atWorkshop=()=>read({discoveryOnly:true}).discovered;
     definePanel({id: 'gear-workshop', title: 'Gear workshop', role: 'actions', node: panel,
-        home: document.getElementById('main_content'), defaultDock: 'center', discovered: () => read().discovered,
-        eligible: () => read().discovered, unavailableReason: () => 'Visit a native forging station to work on gear.'});
+        home: document.getElementById('main_content'), defaultDock: 'center', discovered: atWorkshop,
+        eligible: atWorkshop, unavailableReason: () => 'Visit a native forging station to work on gear.'});
     // PS249: the item sheet opens the bench on its item with Reroll chosen.
     const focusReroll=(key,id)=>{reviewingBinding=false;signature='';render();items.value=key;action.value='reroll';signature='';render();if(id){affix.value=id;signature='';render();}};
     // Leave the selected lot and any draft alone. Open only the disclosures

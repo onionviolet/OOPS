@@ -155,6 +155,15 @@
     /* The accessible names keep their counts when three labels barely fit. */
     .nearby-groups:has([data-board-group=exits]:not([hidden])) button > span {display:none;}
 }
+/* Eastern mill and Forest road can put eight routes above the open quest.
+   Keep room for a second line on the warning and the longest destination. */
+@media (max-height:899px) {
+    @container (width < 28em) {
+        #main_content[data-parity="r3"] #current_focus .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] > div:has(> :nth-child(7)) {
+            .nearby-row > button[data-nearby-kind=exit] {padding-block:0;min-height:var(--ui-control-md);}
+        }
+    }
+}
 /* Here, Journal and Skills share this column. Only reserve room for a quest
    when the player has one open in the same column. */
 @media (min-width:1001px) {

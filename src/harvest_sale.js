@@ -1,6 +1,6 @@
 // Trade view over the harvest owner's actual output. Neither stock nor prices
 // live here. Each request is still a list of native keys and exact counts.
-import {HARVEST_PARTS} from './harvest.js';
+import {rawHarvestGrade} from './harvest.js';
 
 function bucket(label) {
     return {label,available:0,offered:0,individual:0,held:0,lots:[]};
@@ -10,11 +10,8 @@ export function harvestGroups(inventory, selling, grouped, canOffer) {
     const orders=new Map(selling.map(row=>[row.item_key,row.count]));
     const groups=new Map();
     for(const [key,{item,count}] of Object.entries(inventory)){
-        const event=item.materialLineage?.history.at(-1);
-        if(!event?.process_id.startsWith('harvest.'))continue;
-        const part=event.process_id.slice('harvest.'.length);
-        if(HARVEST_PARTS[part]?.id!==item.id||!Number.isFinite(item.quality)||count<=0)continue;
-        const label=item.quality+'%'+(item.completeness?' '+item.completeness:'');
+        const label=rawHarvestGrade(item);
+        if(!label||count<=0)continue;
         const group=groups.get(item.id)??{...bucket(item.id),grades:new Map()};
         const grade=group.grades.get(label)??bucket(label);
         const picked=orders.get(key)??0;

@@ -33,6 +33,18 @@ async function fixture() {
  return {n,items,actor,ports,run,setClock:v=>clock=v,setStation:v=>station=v,setSkill:v=>skill=v,setWorld:v=>world=v,setFail:v=>fail=v,blocked,saves:()=>saves};
 }
 
+test('checking the Gear workshop door does not appraise every item in the pack',async()=>{
+ const {n,actor,setWorld,setStation}=await fixture();
+ const getItems=actor.getItems;
+ let reads=0;
+ actor.getItems=()=>{reads++;return getItems();};
+ for(const [world,station,expected] of [['base.frontier',1,true],['base.frontier',0,false],['other',1,false]]){
+   setWorld(world);setStation(station);
+   assert.deepEqual(n.projectWorkshop({discoveryOnly:true}),{discovered:expected});
+ }
+ assert.equal(reads,0);
+});
+
 test('workshop native journey: process, source effects, field repair, swap, preserved identity and material custody',async()=>{
  const f=await fixture(),{n,items,run}=f;
  let k=run('attach',basicKey,{role:'grip',material:partKey('Simple wooden short handle')});

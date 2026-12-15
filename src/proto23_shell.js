@@ -100,7 +100,7 @@ function mountAttributeInspector(){
 }
 // Presentation only: authoritative values come from the supplied native reader;
 // item commands delegate to the original row control, with its native guards.
-export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard}) {
+export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,readItemCard}) {
     const player=node('section',null,'shell-character');player.id='proto23_character';
     const statline=node('div',null,'shell-statline shell-core-stats'),equipment=node('div',null,'shell-equipment');
     const secondary=node('section',null,'shell-secondary-stats'),secondaryHeading=node('div',null,'shell-secondary-heading'),secondaryGrid=node('div',null,'shell-secondary-grid');secondary.hidden=true;secondary.setAttribute('aria-label','Secondary attributes');secondary.append(secondaryHeading,secondaryGrid);
@@ -247,7 +247,8 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
     let listToolsNode=null;const listTools=()=>{if(!listToolsNode){const n=inventoryList.previousElementSibling;if(n?.classList.contains('ui-list-tools'))listToolsNode=n;}return listToolsNode;};
     const tabs=createInventoryTabs({list:inventoryList,search:()=>listTools()?.querySelector('input[type=search]'),stored:()=>getDisplaySetting('panel.belongings.category'),store:id=>setDisplaySettings({'panel.belongings.category':id})});
     const inventoryComposition=mountInventoryComposition({list:inventoryList,tabs:tabs.node,detail});
-    const storageComparison=mountStorageComparison({host:document.getElementById('storage_comparison'),carried:inventoryList,chest:document.getElementById('storage_inventory_div'),transfer:transferStorage});
+    const storageComparison=mountStorageComparison({host:document.getElementById('storage_comparison'),carried:inventoryList,chest:document.getElementById('storage_inventory_div'),transfer:transferStorage,active:storageOpen});
+    const renderChest=()=>storageComparison.open(selected?.key);
     tabs.node.title='Item colors: gold equipment, green usable, blue components, violet books. Quality keeps its native percentage and color; color does not imply rarity of other items.';
     compact.append(tabs.node);
     // R22c (FC17): a fight opens Inventory on Usable (when you hold any) and leaving it returns the
@@ -295,6 +296,7 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
     function chooseSlot(id){selected={slot:id};signature='';render();updateWorkspace();showDetailsIfHidden();}
     function choose(row){
         hidePreview();
+        inventoryList.harvestPack?.reveal(row);
         selected=row.classList.contains('equipment_slot_div')?{slot:row.id.replace(/_slot$/,'')}:{key:row.dataset.character_item};
         signature='';render();updateWorkspace();
         if(['workspace:gear-workshop','crafting'].includes(centerModes().mode))showDetailsIfHidden();
@@ -503,5 +505,5 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
     // runs no frames, so nothing repaints unseen; the pending refresh runs on the first
     // visible frame. Direct render() calls from events stay synchronous.
     let frameRequest=0;const refreshSoon=()=>{if(typeof requestAnimationFrame!=='function'){render();return;}if(!frameRequest)frameRequest=requestAnimationFrame(()=>{frameRequest=0;render();});};
-    const timer=setInterval(refreshSoon,400);return{render,destroy:()=>{if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;document.removeEventListener('pointerdown',resizeDismiss);hidePreview();attributeInspector.destroy();statsObserver?.disconnect();condition.destroy();clearInterval(timer);document.removeEventListener('mouseover',hover);document.removeEventListener('mouseout',leave);document.removeEventListener('keydown',dismiss,true);document.removeEventListener('click',dismissClick);window.removeEventListener('blur',hidePreview);document.removeEventListener('click',inspect);document.removeEventListener('focusin',previewFocus);}};
+    const timer=setInterval(refreshSoon,400);return{render,renderChest,destroy:()=>{if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;document.removeEventListener('pointerdown',resizeDismiss);hidePreview();attributeInspector.destroy();statsObserver?.disconnect();condition.destroy();clearInterval(timer);document.removeEventListener('mouseover',hover);document.removeEventListener('mouseout',leave);document.removeEventListener('keydown',dismiss,true);document.removeEventListener('click',dismissClick);window.removeEventListener('blur',hidePreview);document.removeEventListener('click',inspect);document.removeEventListener('focusin',previewFocus);}};
 }

@@ -124,6 +124,7 @@ async function run(p){
     let star=null;
     if(mode==='guard'){
         const row=q(carried).first();
+        if(!await row.isVisible())await key(q('[data-harvest-group="Rat fang"] button'));
         star=await row.getAttribute('data-character_item');
         await row.click();
         await q('#proto23_item_detail .shell-item-more summary').click();

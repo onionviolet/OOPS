@@ -177,8 +177,10 @@ function qualifyNativeTabs(node) {
     for (const bar of bars) {
         for (const control of bar.children) {
             if (control.tagName !== 'DIV' || !control.hasAttribute?.('onclick')) continue;
-            control.setAttribute('role','button'); control.tabIndex = 0;
-            control.setAttribute('aria-pressed',String(control.classList.contains('active_selection_button')));
+            if(control.getAttribute('role')!=='button')control.setAttribute('role','button');
+            if(control.tabIndex!==0)control.tabIndex=0;
+            const pressed=String(control.classList.contains('active_selection_button'));
+            if(control.getAttribute('aria-pressed')!==pressed)control.setAttribute('aria-pressed',pressed);
         }
         if (!keyboardTabBars.has(bar)) {
             keyboardTabBars.add(bar);
@@ -194,16 +196,19 @@ function qualifyNativeTabs(node) {
 function gothicFamily(size) {
     return size >= 10 && size <= 22 ? `"OOPS Gothic Bitmap ${size}", var(--ui-font-gothic)` : 'var(--ui-gothic-outline)';
 }
+function setProfileData(node,key,value){
+    if(node.dataset[key]!==String(value))node.dataset[key]=value;
+}
 export function applyCustomizationProfile(state, {season, moduleNodes = {}} = {}) {
     const valid = validateCustomizationState(state);
     const entries = moduleNodes instanceof Map ? moduleNodes.entries() : Object.entries(moduleNodes);
     for (const [id, nodes] of entries) for (const node of (Array.isArray(nodes) ? nodes : [nodes])) {
         if (!node?.style) continue;
         const settings = getCustomizationSettings(valid, id, {season});
-        node.classList.add('customization-module');
+        if(!node.classList.contains?.('customization-module'))node.classList.add('customization-module');
         qualifyNativeTabs(node);
-        node.dataset.componentTheme = settings.componentTheme || 'neutral';
-        node.dataset.customizationSeason = settings.resolvedSeason || 'off';
+        setProfileData(node,'componentTheme',settings.componentTheme || 'neutral');
+        setProfileData(node,'customizationSeason',settings.resolvedSeason || 'off');
         const font = settings.typography.font;
         const family = {system: 'var(--ui-font-system)', serif: 'Georgia, serif', mono: 'monospace', gothic: gothicFamily(settings.typography.size)}[font];
         // Small Gothic labels need their own native strike, rather than a
@@ -211,14 +216,16 @@ export function applyCustomizationProfile(state, {season, moduleNodes = {}} = {}
         const smallSize = Math.round(settings.typography.size * .85);
         const smallFamily = font === 'gothic' ? gothicFamily(smallSize) : family;
         const vars = {'--custom-font': family, '--custom-prose-font': family, '--custom-size': `${settings.typography.size}px`, '--custom-small-font': smallFamily, '--custom-small-size': `${smallSize}px`, '--custom-spacing': `${settings.spacing}px`, '--custom-background': settings.palette.background, '--custom-text': settings.palette.text, '--custom-accent': settings.palette.accent};
-        node.dataset.typographyFont = font;
+        setProfileData(node,'typographyFont',font);
         Object.assign(vars, componentThemeTokens(settings));
-        node.dataset.contrastRecovered = vars['--theme-contrast-recovered'];
+        setProfileData(node,'contrastRecovered',vars['--theme-contrast-recovered']);
         // A player-chosen or seasonal palette stays authoritative over display schemes such as Vivid.
         // A theme's own preset palette is not a player choice, so Luminous keeps the pastel vitals.
         const base = THEME_PALETTES[settings.componentTheme] || neutralPresentationSettings().palette;
-        node.dataset.customPalette = String(['background','text','accent'].some(key => settings.palette[key] !== base[key]));
-        for (const [name, value] of Object.entries(vars)) node.style.setProperty(name, value);
+        setProfileData(node,'customPalette',String(['background','text','accent'].some(key => settings.palette[key] !== base[key])));
+        for (const [name, value] of Object.entries(vars)) {
+            if(node.style.getPropertyValue?.(name)!==String(value))node.style.setProperty(name, value);
+        }
     }
     return valid;
 }

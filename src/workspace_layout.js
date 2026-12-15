@@ -368,7 +368,8 @@ export function updateWorkspace() {
     }
     owner.layout.modules.forEach(state => {
         const module = registry.get(state.id); if (module.critical) { state.hidden = false; state.collapsed = false; } makeShell(module);
-        module.node.classList.remove('workspace-user-hidden','workspace-discovery-hidden');
+        if(module.node.classList.contains('workspace-user-hidden')||module.node.classList.contains('workspace-discovery-hidden'))
+            module.node.classList.remove('workspace-user-hidden','workspace-discovery-hidden');
         if(module.expanded){module.shell.hidden=true;syncPanelHeader(module,state,module.eligible()!==false);return;}
         if(module.hosted){module.shell.hidden=true;return;}
         if (module.node.parentNode !== module.body) module.body.append(module.node);

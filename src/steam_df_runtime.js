@@ -12,6 +12,7 @@ export function sameSteamDFData(a, b) {
     return steamDFRecord(a) && steamDFRecord(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && sameSteamDFData(a[k], b[k]));
 }
 export function decodeSteamDFJSON(value) {
+    if(typeof value !== 'string' || !value.startsWith('{')) return null;
     try {const parsed = JSON.parse(value); return steamDFRecord(parsed) && JSON.stringify(parsed) === value ? parsed : null;} catch {return null;}
 }
 export const steamDFStockCount = state => state.simulation?.owners?.[I.owner]?.[I.item] ?? 0;

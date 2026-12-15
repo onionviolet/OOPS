@@ -21,7 +21,7 @@ import {centerModes} from './center_modes.js';
 import {expandWorkspaceModule,openWorkspaceModule} from './workspace_layout.js';
 let nativeObservedDropReader;
 export function setNativeObservedDropReader(read){nativeObservedDropReader=read;}
-import {GRADED_IDS} from './harvest.js';
+import {GRADED_IDS,rawHarvestGrade} from './harvest.js';
 import {deferSimulationRender} from './simulation_render.js';
 import {knownBestiarySources, knownLootValue} from './fork_discovery_views.js';
 import {vendorState, conditionText} from './ui_polish.js'; import {vendorRefusal} from './trade_notice.js';
@@ -550,7 +550,9 @@ function clear_action_div() {
 function create_item_tooltip(item, options = {}, is_trade = false) {
     let item_tooltip = document.createElement("span");
     item_tooltip.classList.add(options?.class_name || "item_tooltip");
-    insert_HTML(item_tooltip, create_item_tooltip_content({item, options, is_trade}));
+    const html = create_item_tooltip_content({item, options, is_trade});
+    insert_HTML(item_tooltip, html);
+    item_tooltip.__item_tooltip_html = html;
     return item_tooltip;
 }
 
@@ -1549,7 +1551,7 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
         return;
     }
 
-    [...target.children].sort((a,b) => {
+    const ordered=[...target.children].filter(row=>!row.hasAttribute('data-harvest-group')).sort((a,b) => {
         //equipped items on top
         if(a.classList.contains("equipped_item_control") && !b.classList.contains("equipped_item_control")) {
             return -1;
@@ -1661,8 +1663,8 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
         }
 
         if(sort_by === "name" || sort_by === "type") {
-            const name_a = a.querySelector(".item_name").innerText.toLowerCase().replaceAll('"',"");
-            const name_b = b.querySelector(".item_name").innerText.toLowerCase().replaceAll('"',"");
+            const name_a = a.querySelector(".item_name").textContent.toLowerCase().replaceAll('"',"");
+            const name_b = b.querySelector(".item_name").textContent.toLowerCase().replaceAll('"',"");
             if(name_a > name_b) {
                 return plus;
             } else if(name_a < name_b) {
@@ -1690,8 +1692,8 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
                 return shown_a ? -1 : 1;
             }
             const name_order = () => {
-                const name_a = a.querySelector(".item_name")?.innerText.toLowerCase().replaceAll('"',"") || "";
-                const name_b = b.querySelector(".item_name")?.innerText.toLowerCase().replaceAll('"',"") || "";
+                const name_a = a.querySelector(".item_name")?.textContent.toLowerCase().replaceAll('"',"") || "";
+                const name_b = b.querySelector(".item_name")?.textContent.toLowerCase().replaceAll('"',"") || "";
                 return name_a === name_b ? 0 : (name_a > name_b ? 1 : -1);
             };
             if(!shown_a) {
@@ -1707,7 +1709,16 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
             }
             return name_order() * plus;
         }
-    }).forEach(node => target.appendChild(node));
+    });
+    // A single new lot should not detach hundreds of retained rows or lose focus.
+    let next=target.firstElementChild;
+    for(const row of ordered){
+        while(next?.hasAttribute('data-harvest-group'))next=next.nextElementSibling;
+        if(row===next)next=row.nextElementSibling;
+        else if(target.moveBefore)target.moveBefore(row,next);
+        else target.insertBefore(row,next);
+    }
+    target.harvestPack?.refresh();
 }
 
 // Counts can change on either side of a trade, including a partial pick
@@ -1966,9 +1977,11 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 if(fieldcraft_view.charge!==null){const label=item_divs[inventory_key].querySelector(".item_name");if(label&&label.textContent!==fieldcraft_view.name)label.textContent=fieldcraft_view.name;}
                 // Keep the focused tooltip's ID and position. Only the contents (e.g. price) can change here.
                 const tooltip_div = item_divs[inventory_key].querySelector(".item_tooltip");
-                const next_tooltip = create_item_tooltip(character.getItems()[inventory_key].item, {}, is_trade);
-                if(!tooltip_div.isEqualNode(next_tooltip) && tooltip_div.innerHTML !== next_tooltip.innerHTML) {
-                    tooltip_div.replaceChildren(...next_tooltip.childNodes);
+                // Reprice every lot, but only parse and mount HTML when the description changed.
+                const html = create_item_tooltip_content({item:character.getItems()[inventory_key].item, is_trade});
+                if(tooltip_div.__item_tooltip_html !== html) {
+                    set_HTML(tooltip_div, html);
+                    tooltip_div.__item_tooltip_html = html;
                 }
 
                 //grab and update price div, do it for all as trading can affect prices of multiple items
@@ -2230,6 +2243,13 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
     item_control_div.classList.add(`${item_class}_control`, `${target_class_name}_control`, `${target_class_name}_${target_item.item_type.toLowerCase()}`);
     item_control_div.setAttribute(`data-${target_class_name}`, `${target_item.getInventoryKey()}`);
     item_control_div.setAttribute("data-item_count", `${item_count}`);
+    if(target==='character'&&!is_equipped&&trade_index===undefined){
+        const grade=rawHarvestGrade(target_item);
+        if(grade){
+            item_control_div.dataset.harvestPart=target_item.id;
+            item_control_div.dataset.harvestGrade=grade;
+        }
+    }
     item_control_div.setAttribute("data-item_value", `${target_item.getBaseValue()}`); //is only used as sorting param
     item_control_div.appendChild(item_div);
 

@@ -113,7 +113,12 @@ function ingredient(c, k, recipe = SALVAGE.salvage) {
 export function wornSalvageChoices(c) {
     preflight(c);
     return Object.keys(c.gameplay.player.inventory).flatMap(k => {
-        try {return [{key: k, condition: ingredient(c, k)}];} catch {return [];}
+        // A normal bag contains many separate harvests. Only a vest is a
+        // candidate for this pattern. Keep all checks on the actual copy.
+        try {
+            if(JSON.parse(k).id !== 'Leather vest') return [];
+            return [{key: k, condition: ingredient(c, k)}];
+        } catch {return [];}
     }).sort((a, b) => a.condition - b.condition || a.key.localeCompare(b.key));
 }
 

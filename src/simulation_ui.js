@@ -9,6 +9,7 @@ import {splitReasons, playerReasonText} from "./player_reasons.js";
 import {workshopHome} from "./workshop_placement.js";
 import {summarizeGroups} from "./ui_components.js";
 import {config} from "./config.js";
+import {withDisplayFactsFrame} from './facts_frame.js';
 const node = (tag, text) => {const n = document.createElement(tag); if(text) n.textContent = text; return n;};
 export function createSimulationPanel({registry, read, command}) {
     const panel = node("details"); panel.id = "simulation_panel"; panel.className = "expedition_panel";
@@ -39,7 +40,13 @@ export function createSimulationPanel({registry, read, command}) {
     const cancel = button("Cancel your current work · refund reserved inputs", "cancel", {type: "cancel"}); buttons.append(cancel);
     const participantRows = new Map();
     function render() {
-        const snapshot = read(), {state, context, enabled, error} = snapshot, s = state.simulation;
+        const snapshot = read();
+        // Initial mount and explicit refresh also preview the whole list.
+        // Share its facts only for this synchronous read, just like a clock tick.
+        return withDisplayFactsFrame(snapshot.state,()=>renderSnapshot(snapshot));
+    }
+    function renderSnapshot(snapshot) {
+        const {state, context, enabled, error} = snapshot, s = state.simulation;
         const records = knownPeopleView(state, context.facts);
         panel.hidden = !["Village", "Shack"].includes(context.facts.location) || !records.some(r => r.id === "oldCraftsman") || snapshot.inDialogue;
         if(panel.hidden)return;

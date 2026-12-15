@@ -57,8 +57,9 @@ function paintDaylight() {
     const {level, sky} = daylightOf({light, raining, roofed});
     const r = root();
     if (r.dataset.feelSky !== sky) r.dataset.feelSky = sky;
-    r.style.setProperty('--feel-daylight', String(level));
-    r.dataset.feelHour = String(current_game_time?.hour ?? '');
+    if (r.style.getPropertyValue('--feel-daylight') !== String(level)) r.style.setProperty('--feel-daylight', String(level));
+    const hour = String(current_game_time?.hour ?? '');
+    if (r.dataset.feelHour !== hour) r.dataset.feelHour = hour;
 }
 
 // PS153: copy the meaning an item row already carries (its quality span's rarity, the favourite icon,

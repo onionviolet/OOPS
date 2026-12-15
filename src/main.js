@@ -3491,7 +3491,8 @@ function customizationFromSave(save) {
 function refreshCustomization() {
     if(deferSimulationRender(refreshCustomization, refreshCustomization)) return;
     if(!customization)return;
-    document.documentElement.dataset.effects=customization.profiles?.[customization.active]?.settings?.effects||'full'; // settings pass S3: save-level Effects caps per-browser motion
+    const effects=customization.profiles?.[customization.active]?.settings?.effects||'full';
+    if(document.documentElement.dataset.effects!==effects)document.documentElement.dataset.effects=effects;
     applyCustomizationProfile(customization,{season:current_game_time.getSeason(),moduleNodes:{ledger:document.getElementById('work_ledger_panel'),crafting:[document.getElementById('crafting_window'),document.getElementById('crafting_engine_home')],'local-actions':[document.getElementById('location_related_div'),...['p23_mistglass_panel','root_retuning_panel','vessel_thread_panel','cultivation_intents_panel','drainage_site_panel','home_panel','cohort_battle_panel'].map(id=>document.getElementById(id))],vitals:document.getElementById('basic_character_info_div'),preparation:[document.getElementById('character_div'),document.getElementById('proto23_character')],belongings:[document.getElementById('proto23_item_detail'),document.getElementById('inventory_div'),document.getElementById('inventory_combat_switch_selection')],records:[document.getElementById('journal_div'),document.getElementById('personal_journal_panel'),document.getElementById('combat_review_panel')],time:document.getElementById('time_and_location'),location:document.getElementById('location_div'),skills:document.getElementById('skills_and_stances_div'),messages:document.getElementById('message_log_div'),notebook:document.getElementById('adventure_notebook'),'status-window':document.getElementById('status_window_panel'),customization:[document.getElementById('customization_host'),document.getElementById('customization_effects_host'),document.getElementById('customization_rules_host')]}});
     customizationPanel?.refresh();workLedgerAuthor?.refresh();
 }
@@ -6145,11 +6146,12 @@ function installKnownItemHotkeys(){
         for(const host of document.querySelectorAll('#inventory_content_div [data-character_item]')){
             const key=host.dataset.character_item,row=character.getItems()[key];if(!row||!item_log.is_known(row.item.id))continue;
             const mounted=rows.get(host);if(mounted?.key===key&&mounted.holder.parentNode===host){mounted.binding?.render();continue;}if(mounted){mounted.holder.remove();rows.delete(host);}
+            if(!row.item.tags.usable&&!row.item.tags.equippable)continue;
             const holder=document.createElement('details');holder.className='known-item-binding';
             const summary=document.createElement('summary');summary.textContent='Hotkey';holder.append(summary);
             holder.addEventListener('click',event=>event.stopPropagation());holder.addEventListener('submit',event=>event.stopPropagation());
             if(row.item.tags.equippable&&!JSON.parse(key).e2_instance){const button=document.createElement('button');button.type='button';button.textContent='Identify this copy for a hotkey';button.addEventListener('click',()=>{try{identifyKnownHotkeyCopy(key);}catch(error){log_message(error.message,'notification');}});holder.append(button);rows.set(host,{key,holder,binding:null});}
-            else if(row.item.tags.usable||row.item.tags.equippable)rows.set(host,{key,holder,binding:mountKnownItemBinding(holder,key,controller)});else {rows.set(host,{key,holder,binding:null});continue;}
+            else rows.set(host,{key,holder,binding:mountKnownItemBinding(holder,key,controller)});
             host.append(holder);
         }list.render();
     };const observer=new MutationObserver(refresh);observer.observe(document.getElementById('inventory_content_div'),{childList:true,subtree:true});refresh();
@@ -6626,7 +6628,10 @@ function observeContinuationLearning() {
     observeContinuation({'current time':current_game_time,continuation:continuationState,expansion:expansionState,life_record:lifeRecord,levels:{person:{main_character:{skill_xp}}}},
         {canStudy:continuationCanWrite()&&!continuationOccupied()&&!continuationState.arrivalPaused&&character.getBio().race==='human'&&character.getBio().age==='adult',knownSkills:Object.keys(skill_xp).filter(id=>skills[id]&&nativeSkillDiscovery(skills[id],character))});
 }
-function readContinuationUI() {
+function readContinuationUI({summaryOnly=false}={}) {
+    // The menu and closed panel only need the current life's name and research status.
+    if(summaryOnly) return {created:!!global_flags.is_hero_created,available:!!continuationState,
+        life:continuationState?.lives[continuationState.active]?.label,research:continuationState?.research};
     const partial={inventories:{person:{main_character:readInventoryOwner(character.getItems())}},observedCraftEffects:domainRegistry.command('crafting','observedEffects')?.()||[],pledges:domainRegistry.project('pledges')?.state,continuation:continuationState,expansion:expansionState,content_packs:optionalPackState,character:{bio:character.getBio(),money:character.money},'current time':current_game_time};
     return {...continuationView(partial),created:!!global_flags.is_hero_created,legacy:hasLoadedNativeSave,
         canWrite:continuationCanWrite()&&!authorityOperationBusy,busy:continuationOccupied()};
@@ -9775,7 +9780,8 @@ window.accept_trade = () => {
 window.is_in_trade = is_in_trade;
 window.update_displayed_total_price = update_displayed_total_price;
 
-window.open_storage = (...args) => {open_storage(...args); update_displayed_character_inventory(); stampStorageRequests();};
+let refreshChest;
+window.open_storage = (...args) => {open_storage(...args); update_displayed_character_inventory(); stampStorageRequests(); refreshChest?.();};
 window.exit_storage = close_storage;
 window.move_item_to_storage = move_item_to_storage;
 window.remove_item_from_storage = remove_item_from_storage;
@@ -10270,7 +10276,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const rulesHost=document.createElement('div');rulesHost.id='customization_rules_host';
     const previewHost=document.createElement('div');previewHost.id='customization_preview_host';
     document.getElementById('location_actions_div').append(customizationHost,effectsHost,rulesHost,previewHost);
-    customizationPanel=createCustomizationUI({container:customizationHost,effectsContainer:effectsHost,previewContainer:previewHost,readPreview:()=>[{label:'Known place',value:document.getElementById('location_name_span')?.innerText.trim()||'Unavailable'},{label:'Level',value:document.getElementById('character_level_div')?.innerText.trim()||'Unavailable'}],read:()=>customization,save:saveCustomization,season:()=>current_game_time.getSeason(),canWrite:workLedgerCanWrite,moduleIds:['ledger','crafting','local-actions','vitals','preparation','belongings','records','time','location','skills','messages','notebook','customization']});
+    customizationPanel=createCustomizationUI({container:customizationHost,effectsContainer:effectsHost,previewContainer:previewHost,readPreview:()=>[{label:'Known place',value:document.getElementById('location_name_span')?.textContent.trim()||'Unavailable'},{label:'Level',value:document.getElementById('character_level_div')?.textContent.trim()||'Unavailable'}],read:()=>customization,save:saveCustomization,season:()=>current_game_time.getSeason(),canWrite:workLedgerCanWrite,moduleIds:['ledger','crafting','local-actions','vitals','preparation','belongings','records','time','location','skills','messages','notebook','customization']});
     workLedgerAuthor=createWorkLedgerAuthorUI({container:rulesHost,read:()=>createWorkLedgerRulesDraft(workLedger),apply:draft=>publishWorkLedger(applyWorkLedgerRulesDraft(workLedger,draft,workLedgerContext(),{sequence:workLedger.sequence+1})),reset:()=>publishWorkLedger(resetWorkLedgerRules(workLedger,workLedgerContext(),{sequence:workLedger.sequence+1})),canWrite:()=>workLedgerCanWrite()&&workLedgerContext().alive&&!workLedgerContext().busy&&workLedgerContext().locationId==='Village'});
     const quietPlaceDetail=createQuietPlaceDetail({container:document.getElementById('location_div'),before:document.getElementById('location_description_div'),readSettings:()=>getCustomizationSettings(customization,'location',{season:current_game_time.getSeason()}),read:()=>({placeId:current_location?.id,worldId:expansionState.actors.player.worldId,
         roofed:!!current_location?.is_under_roof,raining:is_raining(),daylight:current_game_time.getTimeOfDaySimple(),now:current_game_time.day_count*1440+current_game_time.hour*60+current_game_time.minute,
@@ -10425,14 +10431,14 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         if(base?.type!=='JOB')return label;
         return enough_time_for_earnings(activity)?`${label} · next full-round pay in ${format_working_time(activity.gathering_time_needed-activity.gathering_time%activity.gathering_time_needed)}`:`${label} · no time for another full paid round`;
     };
-    mountProto23Shell({transferStorage:commitNativeStorage,compareWorn:key=>structuredEquipmentView(key),readItemCard:makeItemCardReader({getItemFromKey,getItemRarity,equipmentOf:()=>character.getEquipment(),durability}),read:()=>{
+    ({renderChest:refreshChest}=mountProto23Shell({storageOpen:is_storage_open,transferStorage:commitNativeStorage,compareWorn:key=>structuredEquipmentView(key),readItemCard:makeItemCardReader({getItemFromKey,getItemRarity,equipmentOf:()=>character.getEquipment(),durability}),read:()=>{
         const stats=character.getFullStats();
         return {stats:[['STR',stats.strength],['AGL',stats.agility],['DEX',stats.dexterity],['INT',stats.intuition],['Attack',character.getAttackPower()],['Defense',stats.defense]].map(([label,value])=>[label,Number.isFinite(value)?Number(value.toFixed(1)):'???']),
             equipment:[...document.querySelectorAll('#character_equipment_div .equipment_slot_div, #character_tools_div .equipment_slot_div')].map(slot=>{const id=slot.id.replace(/_slot$/,'');const item=character.getEquipment()[id==='fishing'?'fishing_pole':id];return {id,label:id.replaceAll('_',' '),name:item?displayItemName(item):null};}),
             reason:nativeActionReasons(expansionState).join(' ')};
-    }});
+    }}));
     createVillageWorkspace({placeDetail:quietPlaceDetail.node,read:()=>{
-        const inVillage=current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',workshop=inVillage?domainRegistry.project('gear_workshop'):null;
+        const inVillage=current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',workshop=inVillage?domainRegistry.project('gear_workshop',{arrivalOnly:true}):null;
         const travelers=inVillage?generatedPeopleView(generatedPeopleSnapshot(calendarMinutes(current_game_time))).filter(p=>p.status!=='on_road'):[];
         const authored=(current_location?.npcs||[]).filter(id=>{const p=NPCRegistry.get(id);return p.canBeDisplayed(get_context())&&p.getDialogueComponent().canBeDisplayed(get_context())&&(inVillage||Object.keys(p.getAvailableTextlines(get_context())).length+Object.keys(p.getAvailableActions(get_context())).length>0);}).map(id=>({id,name:inVillage?NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}):heardName(NPCRegistry.get(id).getDialogueComponent().getStartingText({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}))||NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:NPCRegistry.get(id).tags.trader?'Merchant':inVillage?'Village neighbor':'',met:id==='villageElder'?metVillageElder():true,traits:[],relationship:null}));
         const dealing=current_trader?{id:current_trader,name:NPCRegistry.get(current_trader).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:'Merchant',met:true,traits:[],relationship:null}:null;
