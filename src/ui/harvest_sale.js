@@ -1,6 +1,108 @@
 import {kitElement as el,kitVerb} from './kit.js';
 
-export function showTradeSummary(summary,price,groups,{buy,sell,total,purchase,delivery,short}){
+// The normal Undo rows sort below the opposite inventory. Keep the same
+// choice beside the quote, even when either inventory is filtered or folded.
+export function showTradeReview(summary,{buy,sell,describe,undo}){
+    const doc=summary.ownerDocument;
+    const bar=doc.getElementById('trader_cost_mult'),catalog=doc.querySelector('#trade_div .trade-catalog');
+    if(!bar||!catalog)return;
+    let edit=doc.getElementById('trade_edit_pick'),list=doc.getElementById('trade_pick_list');
+    if(!edit){
+        edit=kitVerb({label:'Review'});
+        edit.id='trade_edit_pick';
+        list=el('section');
+        list.id='trade_pick_list';
+        list.setAttribute('aria-label','Pending trade');
+        list.hidden=true;
+        bar.append(edit);
+        catalog.before(list);
+        const keys=event=>{
+            if(event.repeat&&['Enter',' '].includes(event.key))event.preventDefault();
+            if(event.key==='Escape'&&!list.hidden){
+                event.preventDefault();
+                event.stopPropagation();
+                edit.click();
+            }
+        };
+        edit.addEventListener('keydown',keys);
+        list.addEventListener('keydown',keys);
+    }
+    const pending=buy.length+sell.length;
+    const update=review=>{
+        const held=doc.activeElement===edit||list.contains(doc.activeElement);
+        const open=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.group));
+        const scroll=list.hidden?0:list.scrollTop;
+        list.hidden=!review;
+        list.replaceChildren();
+        edit.hidden=!pending;
+        const single=pending===1&&!review;
+        const label=review?'Back':single?'Undo 1':'Review';
+        edit.querySelector('.kit-verb__label').textContent=label;
+        edit.removeAttribute('aria-label');
+        if(single){
+            edit.removeAttribute('aria-expanded');
+            edit.removeAttribute('aria-controls');
+            const buying=buy.length===1,row=buy[0]||sell[0],{count}=row,info=describe(row);
+            edit.setAttribute('aria-label',['Undo 1',buying?'Buy':'Offer',info.name,info.grade,info.when].filter(Boolean).join(' · '));
+            edit.onclick=()=>undo(buying,row,count);
+        }else{
+            edit.setAttribute('aria-expanded',String(review));
+            edit.setAttribute('aria-controls',list.id);
+            edit.setAttribute('aria-label',review?'Back to stock':'Review pending trade');
+            edit.onclick=pending?()=>{update(!review);if(review)edit.focus({preventScroll:true});}:null;
+        }
+        if(review){
+            writePicks(list,buy,true,open,describe,undo);
+            writePicks(list,sell,false,open,describe,undo);
+            if(scroll)list.scrollTop=scroll;
+        }
+        if(held){
+            if(!pending){
+                bar.tabIndex=-1;
+                bar.focus({preventScroll:true});
+            }else if(review&&doc.activeElement===edit){
+                list.querySelector('button,summary')?.focus({preventScroll:true});
+            }else edit.focus({preventScroll:true});
+        }
+    };
+    update(!!pending&&!list.hidden);
+}
+
+function writePicks(list,items,buying,open,describe,undo){
+    const side=buying?'Buy':'Offer',groups=new Map();
+    for(const row of items){
+        const info=describe(row),name=[side+' '+info.name,info.grade].filter(Boolean).join(' · ');
+        if(!groups.has(name))groups.set(name,[]);
+        groups.get(name).push({row,...info});
+    }
+    for(const [name,rows] of groups){
+        const many=rows.length>1;
+        const target=many?el('details'):list;
+        if(many){
+            target.dataset.group=name;
+            target.open=open.has(name);
+            const units=rows.reduce((sum,line)=>sum+line.row.count,0);
+            const summary=el('summary',null,name+' ×'+units);
+            summary.title=rows.length+' lots';
+            summary.setAttribute('aria-label',summary.textContent+' · '+summary.title);
+            target.append(summary);
+            list.append(target);
+        }
+        for(const [index,{row,when,full}] of rows.entries()){
+            const {count}=row;
+            const line=el('div','trade-pick');
+            const label=[many?'#'+(index+1):name,when].filter(Boolean).join(' · ')+' ×'+count;
+            const button=kitVerb({label:'Undo 1',run:()=>undo(buying,row,count)});
+            button.setAttribute('aria-label','Undo 1 · '+(many?name+' · ':'')+label);
+            const description=el('span',null,label);
+            description.title=full;
+            line.append(description,button);
+            target.append(line);
+        }
+    }
+}
+
+export function showTradeSummary(summary,price,groups,{buy,sell,total,purchase,offer,delivery,short}){
     price.textContent=short?'You pay · '+short+' short':total>0?'You receive':total<0?'You pay':'Purse change';
     summary.replaceChildren();
     summary.hidden=!buy&&!sell;
@@ -10,7 +112,9 @@ export function showTradeSummary(summary,price,groups,{buy,sell,total,purchase,d
     const words=delivery?[
         [sell?'Offer '+sell:'',buy?'Buy '+buy:''].filter(Boolean).join(' · '),
         'Bonemeal '+delivery.have+' → '+delivery.after+'/'+delivery.need
-    ]:onlyHarvest?['Offer',...picks.map(g=>g.label+' ×'+(g.offered+g.individual))]:
+    ]:purchase&&!sell?['Buy',purchase+' ×'+buy]:
+        offer&&!buy?['Offer',offer+' ×'+sell]:
+        onlyHarvest?['Offer',...picks.map(g=>g.label+' ×'+(g.offered+g.individual))]:
         purchase&&picks.length?['Offer '+sell,'Buy '+purchase+' ×'+buy]:
         ['Pending',sell?'Offer '+sell:'',buy?'Buy '+buy:''];
     for(const word of words.filter(Boolean))summary.append(el('span',null,word));

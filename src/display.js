@@ -111,6 +111,7 @@ const inventory_div = document.getElementById("inventory_content_div");
 let item_divs = {};
 inventory_div?.addEventListener("mouseover", event => clear_inventory_new_marker(event));
 inventory_div?.addEventListener("focusin", event => clear_inventory_new_marker(event));
+// One row per stock key for this visit, including empty and in-basket items.
 let trader_item_divs = {};
 let storage_item_divs = {};
 let item_buying_divs = {};
@@ -136,8 +137,6 @@ let itemDetailId = 0;
 document.addEventListener('focusin', positionFocusedItemDetail);
 window.addEventListener('resize', positionFocusedItemDetail);
 document.addEventListener('scroll', positionFocusedItemDetail, true);
-// Empty stock rows are retained only for this trade visit, never saved.
-const seenVendorRows = new Map();
 trader_inventory_div.addEventListener('click', event => {
     const row = event.target.closest('[data-vendor-state="sold-out"], [data-vendor-state="in-basket"]'), notice = document.getElementById('trade_stock_notice');
     if(row) { event.stopImmediatePropagation(); event.preventDefault(); } // FBK3: the press also says why
@@ -159,9 +158,6 @@ function refreshVendorStates() {
         if(clear.disabled!==empty)clear.disabled=empty;
     }
     for(const [key, row] of Object.entries(trader_item_divs)) {
-        seenVendorRows.set(key, row);
-    }
-    for(const [key, row] of seenVendorRows) {
         const entry = inventory[key];
         if(!row.isConnected) trader_inventory_div.append(row);
         const price = entry ? (regionalUnit(entry.item, 'buy') ?? round_item_price(entry.item.getValue({region: current_location.market_region,
@@ -1484,8 +1480,7 @@ function start_activity_animation(settings) {
 }
 
 function update_displayed_trader() {
-    for(const row of seenVendorRows.values()) row.remove();
-    seenVendorRows.clear();
+    for(const row of Object.values(trader_item_divs))row.remove();
     trader_item_divs = {};
     centerModes().open('trade', () => (window.exitTrade ?? window.exit_trade)()); // exitTrade also clears the page's in_trade and button display
     document.getElementById("trader_cost_mult_value").textContent = `${Math.round(100 * (NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region)))}% of worth`
@@ -1781,99 +1776,37 @@ function update_displayed_trader_inventory({item_key, trader_sorting="name", sor
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const inventory = trader.getTradeInventory();
 
-    //removal of unneeded divs
-    if(!item_key){
-        Object.keys(trader_item_divs).forEach(div_key => {
-            if(!inventory[div_key]) {
-                trader_item_divs[div_key].remove();
-                delete trader_item_divs[div_key];
-            }
-        });
-        Object.keys(item_selling_divs).forEach(div_key => {
-            if(to_sell.items.filter(x => x.item_key === div_key).length === 0){
-                //not in trade list - remove
-                item_selling_divs[div_key].remove();
-                delete item_selling_divs[div_key];
-            }
-        });
+    // A pick can empty a shelf temporarily. Keep that exact row through
+    // Undo, Cancel, purchase and resale so its count and status stay together.
+    const buying=new Map(to_buy.items.map(row=>[row.item_key,row.count]));
+    for(const inventory_key of item_key?[item_key]:Object.keys(inventory)) {
+        const entry=inventory[inventory_key];
+        if(!entry)continue;
+        const {item}=entry;
+        const item_count=entry.count-(buying.get(inventory_key)||0);
+        if(item_count<0)throw new Error("Something is wrong with trader item count");
+        const row=trader_item_divs[inventory_key];
+        if(!row) {
+            trader_item_divs[inventory_key] = create_inventory_item_div({key: inventory_key, item_count, target: "trader", is_trade: true});
+            trader_inventory_div.appendChild(trader_item_divs[inventory_key]);
+            was_anything_new_added = true;
+        } else {
+            updateInventoryCount(row,item_count);
+            updateInventoryTooltip(row,{item,options:{trader:true},is_trade:true});
+            const price=regionalUnit(item,'buy') ?? round_item_price(item.getValue({
+                region:current_location.market_region,multiplier:trader.getProfitMargin(current_location.market_region)||1
+            }));
+            updateInventoryPrice(row.querySelector('.item_value'),format_money(price,true));
+        }
     }
 
-    //creation of missing divs and updating of others
-
-    if(item_key) {
-        //key passed -> deal only with this singular item
-        let item_count = inventory[item_key].count;
-
-        //find if item is in to_buy, if so then grab the count and subtract it
-        for(let i = 0; i < to_buy.items.length; i++) {
-                if(item_key === to_buy.items[i].item_key) {
-                    item_count -= Number(to_buy.items[i].count);
-
-                    if(item_count == 0) {
-                        trader_item_divs[item_key]?.remove();
-                        delete trader_item_divs[item_key];
-                        return;
-                    }
-                    if(item_count < 0) {
-                        //shouldn't be possible to reach but who knows
-                        throw new Error('Something is wrong with trader item count');
-                    }
-                    break;
-                }
+    if(!item_key){
+        const selling=new Set(to_sell.items.map(row=>row.item_key));
+        for(const key of Object.keys(item_selling_divs)){
+            if(selling.has(key))continue;
+            item_selling_divs[key].remove();
+            delete item_selling_divs[key];
         }
-
-        was_anything_new_added = trader_item_divs[item_key];
-        const item_div = create_inventory_item_div({key: item_key, item_count, target: "trader", is_trade: true});
-
-        if(trader_item_divs[item_key]) {
-            trader_item_divs[item_key].replaceWith(item_div);
-            trader_item_divs[item_key] = item_div;
-        } else {
-            trader_item_divs[item_key] = item_div;
-            trader_inventory_div.appendChild(item_div);
-        }
-    } else {
-        //no key passed - go through all items
-
-        //go through inventory items
-        Object.keys(inventory).forEach(inventory_key => {
-            let item_count = inventory[inventory_key].count;
-
-            //find if item is in to_buy, if so then grab the count and subtract it
-            for(let i = 0; i < to_buy.items.length; i++) {
-                if(inventory_key === to_buy.items[i].item_key) {
-                    item_count -= Number(to_buy.items[i].count);
-
-                    if(item_count == 0) {
-                        trader_item_divs[inventory_key]?.remove();
-                        delete trader_item_divs[inventory_key];
-                        return;
-                    }
-                    if(item_count < 0) {
-                        //shouldn't be possible to reach but who knows
-                        throw new Error('Something is wrong with trader item count');
-                    }
-                    break;
-                }
-            }
-
-            if(!trader_item_divs[inventory_key]) {
-                //item is not present in display, create a new one
-                trader_item_divs[inventory_key] = create_inventory_item_div({key: inventory_key, item_count, target: "trader", is_trade: true});
-                trader_inventory_div.appendChild(trader_item_divs[inventory_key]);
-                was_anything_new_added = true;
-            } else {
-                const row=trader_item_divs[inventory_key],item=inventory[inventory_key].item;
-                updateInventoryCount(row,item_count);
-                updateInventoryTooltip(row,{item,options:{trader:true},is_trade:true});
-                const price=regionalUnit(item,'buy') ?? round_item_price(item.getValue({
-                    region:current_location.market_region,multiplier:trader.getProfitMargin(current_location.market_region)||1
-                }));
-                updateInventoryPrice(row.querySelector('.item_value'),format_money(price,true));
-            }
-        });
-
-        //go through to_sell items
         for(let i = 0; i < to_sell.items.length; i++) {
             const key = to_sell.items[i].item_key;
             if(!item_selling_divs[key]) {

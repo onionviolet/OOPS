@@ -12,7 +12,7 @@ The [Atlas trials](audits/ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) 
 
 **What can I do with separate harvests?** [Cut and fit a vest](#p12c--a-vest-from-separate-harvests) from the next cave return. [Compare the seven pieces](../.local/village-hide-1214/your-cuts.html) and open the worn garment after importing it. [Take the rest to Dunstan](#p12d--trading-two-hauls) and see how much of a hat this haul will cover. [Bring 904 lots home](#p12e--returning-with-a-full-pack) and store one fang from a pair.
 
-**Keep or sell?** [Follow one order](#p12i--keep-or-sell-the-next-pack) from the recipe to Dunstan and Hesper. [Compare the offers](../.local/village-order-1214/your-order.html) before paying.
+**Keep or sell?** [Follow one order](#p12i--keep-or-sell-the-next-pack) from the recipe to Dunstan and Hesper. [Compare the offers](../.local/village-order-1214/your-order.html) before paying. [Undo one pick](#p12k--change-one-pick) beside the quote or [review a mixed offer](../.local/village-undo-1214/your-counter.html) on the same counter.
 
 ## P1.2 follow-through · Using the kit
 
@@ -187,6 +187,18 @@ December 14, 2026 · Codex local check. The ten tries after [the next cave retur
 **Still awkward.** The prior keyboard check focused the selected row directly. On the [actual screen](../.local/village-basket-1214/reach-before-offer.png) the offer's Undo was [row 621 at y 46,009](../.local/village-basket-1214/reach-before.log). The [repurchase](../.local/village-basket-1214/reach-before-purchase.png) had Undo at y 7,524. Check whether a player can reverse one line and leave the rest in place without searching either list.
 
 **Proof.** [Candidate](../.local/village-basket-1214/shelf2-sha) `4b05fd56a749` passed [300 focused checks](../.local/village-basket-1214/shelf2-fast.log), [four shop routes](../.local/village-basket-1214/shelf2-trade.status), [five more visits](../.local/village-basket-1214/shelf2-guard.status) including [unpaused crafting](../.local/village-basket-1214/shelf2-live.log) and [15 flow routes](../.local/village-basket-1214/shelf2-flow.log) with the two existing exceptions. [A held lot](../.local/village-basket-1214/shelf2-guard.log), [a sale by grade](../.local/village-basket-1214/shelf2-grade.log) and [the short offer](../.local/village-basket-1214/shelf2-last.log) went through reload and file return. The [23 UI keys](../.local/village-basket-1214/shelf2-contract.log) and [four markup counts](../.local/village-basket-1214/shelf2-style.log) still fail as before.
+
+### P1.2k · Change one pick
+
+December 14, 2026 · Codex local check. [Compare 34 screens](../.local/village-undo-1214/your-counter.html) with C. The [original Undo row](../.local/village-basket-1214/reach-before.log) was 621st. Now [a single line](../.local/village-undo-1214/edit3-bid-offer.png) offers **Undo 1** next to the quote. Both stock lists stay put. A mixed trade offers [Review](../.local/village-undo-1214/edit3-barter-mixed.png) in the same space. The list replaces the shelf until Back or Escape. It groups by what the player can see. Each row still removes one unit of its own exact pick. No new state in saves.
+
+**What could go wrong?** [Two 75% damaged pairs](../.local/village-undo-1214/edit3-grade-two-lots.png) shared a grade. [Keeping one at 05:57](../.local/village-undo-1214/edit3-grade-one-back.png) left both from 20:11 on offer. [Removing the hat](../.local/village-undo-1214/edit3-barter-keep-sale.png) preserved 198 selling units and switched the quote to money coming in. Back reopened equipment. Choosing the hat again and accepting once left [188W](../.local/village-undo-1214/edit3-barter.log), including after file return.
+
+**The second press mattered.** Undoing a last purchase produced [two shelf rows for the same pack](../.local/village-undo-1214/edit1-undobid.log). [Coal did it too](../.local/village-undo-1214/stock-red.log). [One row per key](../src/display.js) now carries the empty, pending and available states of a visit. [The whole line in the basket](../.local/village-undo-1214/edit3-last-bid.png) shows the live quote. [Undo](../.local/village-undo-1214/edit3-last-unbid.png) restores the list price. The [76W shortfall](../.local/village-undo-1214/edit3-last.log) still prevents payment. The [feedback test](../tests/headless/feedback_controls.test.js) checks the unavailable state, the explanation from a native press and the unchanged purse. The headless action helper skips controls marked unavailable.
+
+**Proof.** [Build](../.local/village-undo-1214/edit3-sha) `86ba306084ee`, [style](../.local/village-undo-1214/edit3-css-sha), [three desktop and laptop visits](../.local/village-undo-1214/edit3-desk.status) and [three more visits](../.local/village-undo-1214/edit3-short.status) passed with the quest, exits, file and saved inventory checks. [All comparison controls passed](../.local/village-undo-1214/viewer1.log). [306 of 307 focused checks passed](../.local/village-undo-1214/edit3-fast.log). The [lamp trip before the counter edits](../.local/village-undo-1214/base-journey3.log) and [the trip after](../.local/village-undo-1214/now-journey.log) both shifted Reports on an extra manual save. The file and imported tail matched. Follow that difference through another return.
+
+**Earned order.** [Seven more attempts](../.local/village-order-1214/full6.log) brought the player to 33 packs. [Seventeen more](../.local/village-order-1214/full7.log) reached 42. The handover checks above 49 still used comparison copies at this checkpoint.
 
 ## P2.1 · A Tingen day
 

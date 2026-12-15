@@ -1,11 +1,12 @@
 import {registerDomain} from './domain_registry.js';
 import {recoverTradeRequests} from './shop_restock.js';
 import {harvestGroups,harvestChange} from './harvest_sale.js';
-import {showHarvestOffers,showTradeSummary} from './ui/harvest_sale.js';
+import {showHarvestOffers,showTradeSummary,showTradeReview} from './ui/harvest_sale.js';
+import {rawHarvestGrade} from './harvest.js';
 "use strict";
 
 import { update_displayed_trader, update_displayed_trader_inventory, 
-         update_displayed_character_inventory, exit_displayed_trade, update_displayed_money, update_displayed_total_price, log_message, pending_farm_trade } from "./display.js";
+         update_displayed_character_inventory, exit_displayed_trade, update_displayed_money, update_displayed_total_price, log_message, pending_farm_trade, displayItemName } from "./display.js";
 import { character } from "./data/character.js";
 import { skills } from "./data/skills.js";
 import { getItemFromKey, item_templates } from "./items.js";
@@ -29,7 +30,7 @@ import {renderStandingTerms} from "./economy_standing_ui.js";
 import {addPurse} from "./economy_domain.js";
 import {socialContest, scaleByMargin} from "./social_contest.js";
 import {gamePeekRoot, STREAMS, gameKeyedRandom} from "./seeded_streams.js";
-import {current_game_time} from "./game_time.js";
+import {current_game_time, materialStamp} from "./game_time.js";
 import {moneyText} from './reveal_chain.js';
 
 let current_trader = null;
@@ -56,8 +57,34 @@ function refreshHarvestOffers(){
     showTradeSummary(summary,price,groups,current_trader?{
         delivery:pending_farm_trade(),
         buy:tradeUnits(to_buy.items),sell:tradeUnits(to_sell.items),total,short,
-        purchase:to_buy.items.length===1?getItemFromKey(to_buy.items[0].item_key).name:null
+        purchase:to_buy.items.length===1?describeTradePick(to_buy.items[0]).name:null,
+        offer:to_sell.items.length===1?describeTradePick(to_sell.items[0]).name:null
     }:{});
+    showTradeReview(summary,{
+        buy:current_trader?to_buy.items:[],sell:current_trader?to_sell.items:[],
+        describe:describeTradePick,undo:undoTradePick
+    });
+}
+function describeTradePick(row){
+    const item=getItemFromKey(row.item_key);
+    const name=displayItemName(item),grade=rawHarvestGrade(item);
+    const at=item.materialLineage?.history.at(-1)?.at;
+    const batch=' · batch '+at;
+    const stamped=Number.isSafeInteger(at)&&name.endsWith(batch);
+    return {
+        name:grade?displayItemName(item_templates[item.id]):stamped?name.slice(0,-batch.length):name,
+        grade:grade||(item.use_quality&&item.quality?item.quality+'%':''),
+        when:stamped?materialStamp(at):'',full:name
+    };
+}
+function undoTradePick(buying,row,count){
+    // A sold-out, cancelled or replaced line must never hit a different lot
+    // at the same position. Use the ordinary one-unit removal and reprice.
+    if(!current_trader||!(buying?to_buy:to_sell).items.includes(row)||row.count!==count)return;
+    const remove=buying?remove_from_buying_list:remove_from_selling_list;
+    remove({item_key:row.item_key,count:1});
+    update_displayed_trader_inventory();
+    update_displayed_character_inventory({is_trade:true});
 }
 function changeHarvestOffer(kind,grade,shown){
     if(!current_trader)return;

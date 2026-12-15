@@ -61,6 +61,26 @@
     overflow:auto;
 }
 #trade_div .trade-catalog > * {flex:none;}
+#trade_div #trade_pick_list:not([hidden]) + .trade-catalog {display:none;}
+#trade_div #trade_pick_list:not([hidden]) {
+    flex:1 1 0;
+    min-height:0;
+    overflow:auto;
+}
+#trade_pick_list .trade-pick {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:var(--kit-gap-1);
+    padding-block:var(--ui-space-1);
+    border-bottom:var(--kit-border) solid var(--ui-hairline);
+}
+#trade_pick_list summary {cursor:pointer;padding-block:var(--kit-gap-2);}
+#trade_div #trade_edit_pick:not([hidden]) {margin-inline-start:auto;}
+#trade_div #trade_edit_pick[hidden] {display:none;}
+/* Once the entire shelf line has been picked, the live quote below
+   includes the player's terms. Keep the status in place of a second price. */
+#trader_inventory_div [data-vendor-state="in-basket"] :is(.item_value,.item_count) {display:none;}
 #trade_div .trade-catalog > #trader_inventory_div {
     flex:1 0 4em;
     height:auto;

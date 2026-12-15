@@ -176,6 +176,8 @@ async function deal(){
     const stall=q('#trader_inventory_div > [data-trader_item*="Bonemeal"]');
     const accept=q('#accept_trade_button'),cancel=q('#cancel_trade_button'),exit=q('#exit_trade_button');
     const pending=q('#trade_pending_counts');
+    const edit=q('#trade_edit_pick');
+    const counterScroll=()=>p.evaluate(()=>['trader_inventory_div','inventory_content_div'].map(id=>document.getElementById(id).scrollTop));
     async function open(){
         const who=q('[data-nearby-verb="talk:villageTrader"]');
         if(!await who.isVisible()&&await q('[data-board-group=people]').isVisible())await key('[data-board-group=people]');
@@ -183,8 +185,13 @@ async function deal(){
     }
     async function view(have,after){
         assert.equal(await farm().textContent(),'Bonemeal delivery · '+have+'/50','Journal only counts owned packs');
-        if(after==null)assert.ok(!await pending.isVisible());
+        if(after==null){
+            assert.ok(!await pending.isVisible());
+            assert.ok(!await edit.isVisible());
+        }
         else {
+            assert.ok(await hit(edit),'Undo beside the quote, before any focus or scrolling');
+            assert.equal(await edit.innerText(),'Undo 1');
             assert.equal((await pending.innerText()).replace(/\s+/g,' '),(after<have?'Offer':'Buy')+' 1 Bonemeal '+have+' → '+after+'/50');
             assert.ok(await hit(pending),'both edges of a quote');
             const row=q((after<have?'#trader_inventory_div':'#inventory_content_div')+' > .item_to_trade');
@@ -203,8 +210,11 @@ async function deal(){
     assert.ok(credit>0);
     assert.deepEqual(await proof('staged'),before);
     await snap('offer');
-    await key(stall);await view(have);
+    const scroll=await counterScroll();
+    await key(edit);await view(have);
+    assert.deepEqual(await counterScroll(),scroll,'undo sale in place');
     assert.deepEqual(await proof('undone'),before);
+    await snap('undone');
     await held.locator('.item_name').click();
     await p.waitForTimeout(300);
     await view(have,have-1);
@@ -225,9 +235,20 @@ async function deal(){
     await view(have-1,have);
     assert.ok(await pending.evaluate(n=>n===document.activeElement),'review the offer when a row sells out');
     const cost=await quote();
+    assert.equal(await stall.getAttribute('data-vendor-state'),'in-basket');
+    assert.ok(!await stall.locator('.item_value').isVisible(),'only the active price when all are in the basket');
     assert.ok(cost>credit);
     assert.deepEqual(await proof('bid'),sold);
     await snap('bid');
+    const buying=await counterScroll();
+    await edit.click();await view(have-1);
+    assert.equal(await stall.count(),1,'Undo restores exactly one shelf row');
+    assert.ok(await stall.locator('.item_value').isVisible(),'the stock price returns');
+    assert.deepEqual(await counterScroll(),buying,'undo purchase in place');
+    assert.deepEqual(await proof('unbid'),sold);
+    await snap('unbid');
+    await key(stall);await view(have-1,have);
+    assert.equal(await quote(),cost);
     console.log('prices',credit,cost);
     const afford=cost<=sold.money;
     if(afford)await key(accept);

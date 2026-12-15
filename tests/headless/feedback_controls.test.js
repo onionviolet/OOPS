@@ -42,8 +42,20 @@ test('trade: a sold-out press and an unaffordable accept say why', async () => {
         assert.equal(g.$(row).getAttribute('aria-disabled'), 'true');
         g.$(row).click(); await g.settle(10);
         assert.match(text(notice()), /^Your basket already holds all .+ has of bread kwas\.$/);
-        await g.click('#accept_trade_button');
+        const accept=g.$('#accept_trade_button'),money=g.internals.character.money;
+        assert.equal(accept.getAttribute('aria-disabled'),'true');
+        assert.equal(accept.getAttribute('aria-describedby'),'trade_price_text');
+        assert.match(text(g.$('#trade_price_text')),/short/);
+        // Like the empty row above, the unavailable action still explains
+        // a native press. The headless action helper skips aria-disabled.
+        accept.click(); await g.settle(10);
         assert.match(text(notice()), /^You are .+ short\./);
+        assert.equal(g.internals.character.money,money);
+        assert.equal(g.$(row).dataset.vendorState,'in-basket');
+        await g.click('#cancel_trade_button');
+        assert.equal(accept.getAttribute('aria-disabled'),'false');
+        assert.equal(accept.getAttribute('aria-describedby'),null);
+        assert.equal(g.$$(row).length,1);
     } finally {g.close();}
 });
 
