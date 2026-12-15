@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import * as h from '../src/harvest.js';
 import {createStreams,keyedUnit} from '../src/seeded_streams.js';
 const ctx={clock:0,skill:0,tool:100};
+test('the shortage hint and the whole or partial harvest agree on both sides of the yield change',()=>{
+    for(const skill of [24,25])for(const choice of ['whole','fang']){
+        const {outputs}=h.planHarvest(specimen(),choice,{...ctx,skill});
+        const count=h.harvestPartCount('fang',skill);
+        assert.equal(count,skill===25?3:2);
+        assert.equal(outputs.find(row=>row.part==='fang').count,count);
+        assert.equal(h.harvestPartCount('pelt',skill),1);
+    }
+});
 const specimen=(damage={hits:1,crits:0,overkill:0,type:'physical'})=>h.drawSpecimen({species:'Wolf rat',key:'kill1',clock:0,damage},()=>.5);
 test('species partition replaces only supported drops, wall body plan is distinct',()=>{assert.equal(h.replacedHarvestDrop('Wolf rat','Rat pelt'),true);assert.equal(h.replacedHarvestDrop('Elite wolf rat guardian','Weak monster bone'),false);assert.equal(h.replacedHarvestDrop('Wolf','Wolf pelt'),false);assert.deepEqual(h.partNames('Wall rat'),['tail','fang']);});
 test('same saved seed and kill key replay specimen without mutable cursor',()=>{const a={rng:1,streams:createStreams(12)},b=structuredClone(a);const draw=s=>h.drawSpecimen({species:'Wolf rat',key:'k123',clock:6},k=>keyedUnit(s,'loot@base.frontier',k));assert.deepEqual(draw(a),draw(b));assert.deepEqual(a,b);assert.equal(a.streams.cells['loot@base.frontier'],undefined);});

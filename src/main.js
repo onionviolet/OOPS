@@ -3534,7 +3534,13 @@ function publishWorkLedger(plan,anchor,onDurable) {
     lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,JSON.stringify(save),onDurable);
     for(const event of plan.events) {
         log_message(event.text,'crafting');
-        if(anchor&&document.getElementById('crafting_window')?.contains(anchor))workLedgerCraftEffects?.present(event,{anchor});
+        if(anchor&&document.getElementById('crafting_window')?.contains(anchor)) {
+            // The selected item already has its own result line. Keep the
+            // pulse and sound without putting a duplicate over Continue.
+            const inDetail=anchor.getAttribute('aria-selected')==='true' &&
+                (event.type==='native-craft'||event.type==='native-craft-failed');
+            workLedgerCraftEffects?.present(event,{anchor,caption:!inDetail});
+        }
         else workLedgerPanel?.present(event,{anchor:workLedgerPanel.panel.querySelector('.work-ledger-status')});
     }
 }
@@ -5752,7 +5758,9 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
 
                 const harvestQuality = category==='butchering' && GRADED_IDS.includes(result_id) ? consumedHarvestQuality(materials,selected_recipe.materials,attempted_crafting_ammount) : null;
                 const lineageInputs = allocatedRecipeInputs(materials,selected_recipe.materials,attempted_crafting_ammount);
-                for(const row of lineageInputs) character.removeFromInventory([{item_key:row.item_key,item_count:row.count}]);
+                // These allocations are already checked and grouped by exact key.
+                // Publish one inventory change for the attempt, as for components.
+                if(lineageInputs.length)character.removeFromInventory(lineageInputs.map(({item_key,count})=>({item_key,item_count:count})));
 
                 const final_result_count =  count * successful_crafting_ammount; 
                 //recipe is either full success or full fail

@@ -21,7 +21,7 @@ import {centerModes} from './center_modes.js';
 import {expandWorkspaceModule,openWorkspaceModule} from './workspace_layout.js';
 let nativeObservedDropReader;
 export function setNativeObservedDropReader(read){nativeObservedDropReader=read;}
-import {GRADED_IDS,rawHarvestGrade} from './harvest.js';
+import {GRADED_IDS,rawHarvestGrade,HARVEST_PARTS,harvestPartCount,replacedHarvestDrop} from './harvest.js';
 import {deferSimulationRender} from './simulation_render.js';
 import {knownBestiarySources, knownLootValue} from './fork_discovery_views.js';
 import {vendorState, conditionText} from './ui_polish.js'; import {vendorRefusal} from './trade_notice.js';
@@ -427,6 +427,7 @@ let crafting_filter_applied = false;
 let selected_item_recipe = null; // {category, subcategory, recipe_id}
 let item_recipe_return = null; // R12: {selection, title, scroll} while following a related recipe on the same station
 let crafting_receipt = null; // {key, text}
+let item_detail_signature = null;
 
 const loading_progress_div = document.getElementById("loading_screen_loading_progress");
 
@@ -3172,6 +3173,12 @@ function open_crafting_window() {
     }
 
     update_displayed_crafting_recipes();
+    // A replenished recipe can move back under Ready while the station is
+    // closed. Bring its row into the list viewport without stealing focus.
+    if(selected_crafting_subcategory==="items"){
+        const page=crafting_pages[selected_crafting_category]?.items;
+        page?.querySelector('.recipe_div[aria-selected="true"]')?.scrollIntoView?.({block:"nearest",inline:"nearest"});
+    }
 }
 
 function close_crafting_window() {
@@ -3416,6 +3423,29 @@ function material_type_known(material_type) {
     return material_type === "fuel" || Object.values(item_templates).some(t => t.material_type === material_type && item_log.is_known(t.id));
 }
 
+// PS100: the bestiary lists both direct drops and parts now obtained by
+// processing. Only point at a species and a material this life has met.
+function knownInputSources(material) {
+    const ids=material.material_type
+        ? Object.keys(item_log.items).filter(id=>item_templates[id]?.material_type===material.material_type)
+        : [material.material_id];
+    const from=new Set(),harvests=[];
+    for(const id of ids){
+        const sources=knownBestiarySources(id,{knownItems:item_log.items,kills:enemy_killcount,enemies:enemy_templates});
+        const species=[];
+        for(const name of sources){
+            if(replacedHarvestDrop(name,id))species.push(name);
+            else from.add(name);
+        }
+        if(species.length){
+            const part=Object.keys(HARVEST_PARTS).find(p=>HARVEST_PARTS[p].id===id);
+            harvests.push({name:displayItemName(item_templates[id]),species:species.slice(0,4),
+                count:harvestPartCount(part,character.getTotalSkillLevel('Butchering'))});
+        }
+    }
+    return {from:[...from].slice(0,4),harvests};
+}
+
 // The level cap applies before the quarter award for a failed attempt.
 // Quote the next attempt only. A batch can cross a level and change the award.
 function itemPractice(skill,selection,canFail) {
@@ -3437,9 +3467,19 @@ function build_item_recipe_model(selection) {
         const label = unknown ? UNKNOWN_MATERIAL_LABEL : m.material_type ? `Any ${m.material_type}` : displayItemName(item_templates[m.material_id]);
         const pen=!unknown && req.missing && m.material_id==='Wool' && domainRegistry.project('meadow_pen','weaving');
         const source=pen?.collected ? {name:'Meadow pen',location:pen.location,available:pen.available} : null;
-        return {source,label: req.heat ? `${label} (${req.heat.note})` : label, heat_reason: req.heat?.ok === false ? req.heat.reason : "", have: req.have, owned:req.owned, usable:req.usable, blocked:req.blocked, stockKnown:req.stockKnown, stock:find_recipe_material({material:m,ignore_stop:true}).count, variants:unknown ? [] : req.items.map(({item,count})=>({
+        // Availability is the native material-stop group. Only the selected
+        // recipe needs the whole-pack count and its public name.
+        const all=unknown?null:find_recipe_material({material:m,ignore_stop:true});
+        const first=all?.items[0]?.item;
+        const common=first&&m.material_type&&all.items.every(row=>row.item.id===first.id)&&item_log.is_known(first.id)
+            ? displayItemName(item_templates[first.id]) : null;
+        return {source,label: req.heat ? `${label} (${req.heat.note})` : label, heat_reason: req.heat?.ok === false ? req.heat.reason : "",
+            have:req.have,owned:all?.count??req.owned,usable:req.usable,blocked:req.blocked,stockKnown:req.stockKnown,
+            stock:all?.count,common,variants:unknown ? [] : req.items.map(({item,count})=>({
             name:displayItemName(item), quality:item.quality, count, batch:item.lineage?.history.at(-1)?.at,
-        })), need: req.need, missing: req.missing, unknown, held_back: req.held_back, inspect: !unknown && m.material_id ? {id: m.material_id, name: label} : null, makesType: m.material_type ?? null, from: unknown ? [] : [...new Set((m.material_type ? Object.keys(item_log.items).filter(id => item_templates[id]?.material_type === m.material_type) : [m.material_id]).flatMap(id => knownBestiarySources(id, {knownItems: item_log.items, kills: enemy_killcount, enemies: enemy_templates})))].slice(0, 4)}; // PS100: where to get it, from what you have met
+        })), need:req.need, missing:req.missing, unknown, held_back:req.held_back,
+            inspect:!unknown && m.material_id ? {id:m.material_id,name:label} : null, makesType:m.material_type ?? null,
+            ...(!unknown && req.missing ? knownInputSources(m) : {})};
     });
     const station_name = document.querySelector(`.crafting_mainpage_button[data-crafting_category="${category}"]`)?.textContent.trim() || category;
     const chanceRate = nativeWorkLedgerChance(recipe.get_success_chance(station_tier || 1), category, subcategory);
@@ -3448,11 +3488,15 @@ function build_item_recipe_model(selection) {
     const practice = itemPractice(skill,selection,chanceRate<1);
     const xp = practice+(recipe.recipe_level[1]<skill.getCurrentLvl() ? '. You are past what this recipe teaches.' : '');
     const known_ids = state.requirements.filter(req => req.material.material_id && !req.material.material_type && req.known).map(req => req.material.material_id);
+    const intent=craftBatchGoal.read();
+    const goal=intent?.key===item_recipe_key(selection)?intent:null;
     let blocked_reason = "";
     if(!state.available) {
         const missing = requirements.filter(r => r.missing);
         if(!(station_tier > 0)) blocked_reason = `Can't craft here: no ${station_name.toLowerCase()} station.`;
         else if(requirements.some(r => r.heat_reason)) blocked_reason = `Can't craft yet: ${requirements.find(r => r.heat_reason).heat_reason}`;
+        else if(goal && goal.attempted<goal.target && missing.length===1 && missing[0].makesType && !missing[0].unknown)
+            blocked_reason = `${missing[0].label} · missing ${missing[0].need - missing[0].have}`;
         else if(missing.length) blocked_reason = `Can't craft yet: missing ${missing.map(r => `${r.need - r.have} ${r.label}`).join(", ")}.`;
         else if(requirements.some(r => r.held_back)) blocked_reason = "Can't craft now: a material is reserved, or you are busy elsewhere.";
         else blocked_reason = "Can't craft this right now.";
@@ -3467,7 +3511,8 @@ function build_item_recipe_model(selection) {
         related: item_recipe_related_uses(selection, known_ids, result_id), back,
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
         chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
-        practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason, receipt, made:last?.made, cue, goal:craftBatchGoal.read()?.key===item_recipe_key(selection)?craftBatchGoal.read():null,
+        practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason,
+        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal,
         result_details: create_item_tooltip_content({item: item_templates[result_id], options: {skip_quality: true, anchor_tooltip: true}})};
 }
 
@@ -3484,12 +3529,15 @@ function update_item_recipe_row_status(row, category, recipe) {
         row.append(summary);
     }
     const {short, explanation} = recipeRowSummary(state);
-    summary.textContent = short;
-    summary.title = explanation;
-    summary.dataset.ready = String(state.available); row.dataset.craftState = recipeStateWord(state); // PS103: one status word
-    summary.setAttribute("aria-hidden", "true");
+    if(summary.textContent!==short)summary.textContent=short;
+    if(summary.title!==explanation)summary.title=explanation;
+    const ready=String(state.available),word=recipeStateWord(state);
+    if(summary.dataset.ready!==ready)summary.dataset.ready=ready;
+    if(row.dataset.craftState!==word)row.dataset.craftState=word;
+    if(!summary.hasAttribute("aria-hidden"))summary.setAttribute("aria-hidden", "true");
     const count = recipe.getResult().count;
-    row.setAttribute("aria-label", `${recipe.name}${count > 1 ? `; output ×${count}` : ""}; ${explanation}`);
+    const label=`${recipe.name}${count > 1 ? `; output ×${count}` : ""}; ${explanation}`;
+    if(row.getAttribute("aria-label")!==label)row.setAttribute("aria-label",label);
     paintRecipeTabCounts(document);
 }
 
@@ -3498,9 +3546,11 @@ function refresh_crafting_detail() {
     const win = document.getElementById("crafting_window");
     if(!root || !win) return;
     const items_page = selected_crafting_subcategory === "items";
-    win.dataset.craftView = items_page ? "items" : "other";
-    root.hidden = false;
+    const view=items_page?"items":"other";
+    if(win.dataset.craftView!==view)win.dataset.craftView=view;
+    if(root.hidden)root.hidden=false;
     if(!items_page) {
+        item_detail_signature=null;
         const selection = selected_item_recipe?.category === selected_crafting_category && selected_item_recipe?.subcategory === selected_crafting_subcategory ? selected_item_recipe : null;
         const page = crafting_pages[selected_crafting_category]?.[selected_crafting_subcategory];
         const products=selection?.products?.filter(p=>character.getItems()[p.key]?.count>0);
@@ -3511,16 +3561,34 @@ function refresh_crafting_detail() {
     }
     const page = crafting_pages[selected_crafting_category]?.items;
     if(page) {
+        let selectedRow=null;
         for(const row of page.querySelectorAll(".recipe_div[data-recipe_id]")) {
             const recipe = recipes[selected_crafting_category].items[row.dataset.recipe_id];
             update_item_recipe_row_status(row, selected_crafting_category, recipe);
-            row.setAttribute("aria-selected", String(is_selected_item_recipe(selected_crafting_category, "items", row.dataset.recipe_id)));
+            const selected=is_selected_item_recipe(selected_crafting_category, "items", row.dataset.recipe_id);
+            if(selected)selectedRow=row;
+            if(row.getAttribute("aria-selected")!==String(selected))row.setAttribute("aria-selected",String(selected));
         }
-        // PS100/PS101: rows grouped Ready / One short / Far off, and with nothing chosen the first row is selected so the detail is never empty.
-        const first = groupRecipeRows(page); if(first && !(selected_item_recipe?.category === selected_crafting_category && selected_item_recipe?.subcategory === "items" && page.querySelector(`[data-recipe_id="${CSS.escape(selected_item_recipe.recipe_id)}"]`)?.checkVisibility?.() !== false)) { selected_item_recipe = {category: selected_crafting_category, subcategory: "items", recipe_id: first.dataset.recipe_id}; first.setAttribute("aria-selected", "true"); } sync_item_recipe_tabstops(page); }
+        // Travel hides the whole station, even as new stock reorders its rows.
+        // Only the row's own filter or a missing selection calls for a fallback.
+        const first=groupRecipeRows(page);
+        if(first && (!selectedRow||selectedRow.hidden||selectedRow.style.display==='none')){
+            selectedRow?.setAttribute("aria-selected","false");
+            selected_item_recipe={category:selected_crafting_category,subcategory:"items",recipe_id:first.dataset.recipe_id};
+            first.setAttribute("aria-selected","true");
+            first.removeAttribute("data-craft-folded");
+        }
+        sync_item_recipe_tabstops(page);
+    }
     const visible = selected_item_recipe && selected_item_recipe.category === selected_crafting_category
         && selected_item_recipe.subcategory === "items" && page?.querySelector(`[data-recipe_id="${selected_item_recipe.recipe_id}"]`);
-    renderCraftingDetail(root, visible ? build_item_recipe_model(selected_item_recipe) : null, {
+    // A clock tick can republish an unchanged inventory. Keep the actual
+    // focused button, preview and open lot list until the quote changes.
+    // The handlers below read the current selection and recheck before paying.
+    const model=visible?build_item_recipe_model(selected_item_recipe):null;
+    const signature=JSON.stringify([visible?item_recipe_key(selected_item_recipe):null,model]);
+    if(root.firstElementChild && item_detail_signature===signature)return;
+    renderCraftingDetail(root, model, {
         onCommit: amount => commit_selected_item_recipe(amount),
         onContinue:()=>commit_selected_item_recipe(null),
         onCancelGoal:()=>{craftBatchGoal.clear();refresh_crafting_detail();},
@@ -3535,6 +3603,7 @@ function refresh_crafting_detail() {
         onRelated: recipe_id => follow_related_item_recipe(recipe_id),
         onBack: () => return_from_related_item_recipe(),
     });
+    item_detail_signature=signature;
 }
 
 // Crafts the selected recipe through the existing native path, then reports measured changes.
@@ -3555,7 +3624,7 @@ function commit_selected_item_recipe(amount) {
     const inputs = {};
     for(const material of recipe.materials) {
         for(const entry of find_recipe_material({material, ignore_stop: true}).items) {
-            inputs[entry.item.getInventoryKey()] = {name: displayItemName(entry.item), before: entry.count};
+            inputs[entry.item.getInventoryKey()] = {id:entry.item.id, name: displayItemName(entry.item), before: entry.count};
         }
     }
     const skill = skills[recipe.recipe_skill];
@@ -3563,17 +3632,22 @@ function commit_selected_item_recipe(amount) {
     const made_before = resultCount(), xp_before = skill.getTotalXP();
     const attempts_before = readPort('gameStats')?.total_crafting_attempts, successes_before = readPort('gameStats')?.total_crafting_successes;
     const list = row.parentNode, scroll = list.scrollTop;
+    const bounds=list.getBoundingClientRect?.(), place=row.getBoundingClientRect?.();
+    const inView=bounds && place && place.top>=bounds.top-1 && place.bottom<=bounds.bottom+1;
     window.useRecipe(row.querySelector(".recipe_item_name"), amount);
     const items = character.getItems();
-    const used = Object.entries(inputs).map(([key, v]) => ({name: v.name, count: v.before - (items[key]?.count || 0)})).filter(u => u.count > 0);
+    const used = Object.entries(inputs).map(([key, v]) => ({id:v.id, name: v.name, count: v.before - (items[key]?.count || 0)})).filter(u => u.count > 0);
     const made = resultCount() - made_before;
     const attempted = readPort('gameStats')?.total_crafting_attempts - attempts_before, successful = readPort('gameStats')?.total_crafting_successes - successes_before;
     craftBatchGoal.settle(goalKey,{attempted,successful,made});
-    crafting_receipt = {key: item_recipe_key(selection), skill_id: recipe.recipe_skill, skill_level, made, text: craftReceiptText({
+    const xp=skill.getTotalXP()-xp_before;
+    crafting_receipt = {key: item_recipe_key(selection), skill_id: recipe.recipe_skill, skill_level, made,
+        spentLots:used.length>3?{used,xp,attempted,successful}:null, text: craftReceiptText({
         skill_id: recipe.recipe_skill, skill_level, made, result_name: displayItemName(item_templates[recipe.getResult().result_id]),
-        used, xp: skill.getTotalXP() - xp_before, attempted, successful})};
+        used, xp, attempted, successful})};
     refresh_crafting_detail();
     list.scrollTop = scroll;
+    if(inView)row.scrollIntoView?.({block:"nearest",inline:"nearest"});
 }
 
 function get_recipe_page(category, subcategory) {

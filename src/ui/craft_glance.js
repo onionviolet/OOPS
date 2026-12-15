@@ -22,6 +22,8 @@ export function needChips(requirements = []) {
         const short = Math.max(0, req.need - have);
         const state = short || req.held_back || req.heat_reason ? 'blocked' : 'ok';
         const note = short ? `short ${short}` : req.held_back ? 'reserved' : req.heat_reason ? 'wrong heat' : 'enough';
+        if(!req.unknown && Number.isFinite(req.stock) && req.stock>req.have && state==='ok')
+            return {state,text:`${req.label} ×${req.need}`,note:`${req.stock} in pack`};
         return {state, text: `${req.label} ${have}/${req.need}`, note};
     });
 }

@@ -21,6 +21,7 @@ const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 export const supportedHarvest = species => HARVEST_SPECIES.includes(species);
 export const partNames = species => species==='Wall rat'?['tail','fang']:['pelt','tail','fang'];
 export const replacedHarvestDrop = (species,id) => supportedHarvest(species)&&partNames(species).some(p=>HARVEST_PARTS[p].id===id);
+export const harvestPartCount = (part,skill) => HARVEST_PARTS[part].count+(part==='fang'&&skill>=25?1:0);
 export function createHarvest(){return {schema:1,revision:1,sequence:0,auto:false,lots:{},job:null,left:0,processed:0,last:null};}
 export function damageRecord(previous,{health,maxHealth,damage,critical=false,type='physical',hits=1}){
     const p=previous??{hits:0,crits:0,overkill:0,type:'physical'};
@@ -56,7 +57,7 @@ export function validateGradedKey(key){
 export function planHarvest(specimen,choice,context){
     const parts=choice==='whole'?partNames(specimen.species):[choice];
     if(!parts.length||parts.some(p=>!partNames(specimen.species).includes(p)))throw Error('Unavailable carcass part.');
-    const outputs=parts.map(p=>{const grade=harvestGrade(specimen,context,p);return {part:p,item_key:gradedKey(HARVEST_PARTS[p].id,grade.quality,grade.completeness),count:HARVEST_PARTS[p].count+(p==='fang'&&context.skill>=25?1:0),...grade};});
+    const outputs=parts.map(p=>{const grade=harvestGrade(specimen,context,p);return {part:p,item_key:gradedKey(HARVEST_PARTS[p].id,grade.quality,grade.completeness),count:harvestPartCount(p,context.skill),...grade};});
     const minutes=parts.reduce((n,p)=>n+HARVEST_PARTS[p].minutes,0)*(context.tool>0?1:2);
     return {outputs,minutes,xp:parts.reduce((n,p)=>n+HARVEST_PARTS[p].minutes,0)*2,choice};
 }

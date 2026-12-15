@@ -72,11 +72,25 @@
 }
 .crafting_detail .craft_goal summary {cursor: pointer; line-height: var(--ui-line-body);}
 .crafting_detail .craft_goal details[open] {flex-basis: 100%;}
+.crafting_detail .craft_goal_short {display:none;}
 .crafting_detail .craft_goal p {margin: var(--ui-space-2) 0;}
-.crafting_detail .craft_detail_actions {min-height: 0; max-height: 80%; overflow-y: auto;}
+.crafting_detail .craft_detail_actions {container-type:inline-size; min-height: 0; max-height: 80%; overflow-y: auto;}
 .craft_receipt {margin: var(--ui-space-2) 0 0; color: var(--theme-surface-text, var(--ui-swatch-102));}
 .crafting_detail .craft_receipt[data-made] {border-left: 3px solid var(--sem-gain, var(--ui-swatch-001)); padding-left: var(--ui-space-3);}
 .crafting_detail .craft_receipt[data-made="false"] {border-color: var(--sem-blocked, var(--ui-swatch-004));}
+.crafting_detail .craft_receipt summary {cursor:pointer;}
+/* Keep the last marker and its focus ring inside the scroll area. */
+.crafting_detail .craft_receipt:has(.craft_spent_lots) {padding-bottom:var(--ui-space-2);}
+.crafting_detail:has(.craft_spent_lots) {padding-bottom:var(--ui-space-1);}
+.crafting_detail .craft_detail_actions summary:focus-visible {
+    outline:2px solid var(--theme-focus, var(--workspace-focus));
+    outline-offset:-2px;
+}
+.crafting_detail .craft_spent_lots {
+    margin:var(--ui-space-2) 0;
+    padding-inline-start:var(--ui-space-7);
+    overflow-wrap:anywhere;
+}
 
 /* Layout > Crafting detail: below the list (AJ8). */
 :root[data-craft-detail-place="below"] #crafting_window .crafting_body {grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(90px, 1fr) fit-content(62%);}
@@ -170,6 +184,23 @@
         grid-template-rows: minmax(3.2em, 21%) minmax(0, 1fr);
         gap: var(--ui-space-2);
     }
+    #crafting_window .craft_goal {margin-top:var(--ui-space-1);}
+    #crafting_window .craft_batch_proposal {margin-bottom:var(--ui-space-1);}
+    #crafting_window .craft_goal > button {padding-inline:var(--ui-space-2);}
+}
+@container (max-width: 29em) {
+    #crafting_window .craft_goal_short {display:inline;}
+    #crafting_window .craft_goal_long {display:none;}
+}
+@container (max-width: 25em) {
+    #crafting_window .craft_detail_actions {margin-top:var(--ui-space-1);padding-top:var(--ui-space-1);}
+    #crafting_window .craft_receipt {margin-top:var(--ui-space-1);}
+    #crafting_window .craft_glance:has(> .craft_detail_odds) {display:flex;flex-direction:column;}
+    #crafting_window .craft_glance > .craft_detail_odds {order:-2;}
+    #crafting_window .craft_glance:has(> .craft_detail_odds) > .craft_glance_grid {display:contents;}
+    #crafting_window .craft_glance_grid [data-glance="cost"] {order:-1;}
+    #crafting_window .craft_glance_grid [data-glance="cost"] .craft_detail_label {display:none;}
+    #crafting_window .craft_detail_title {margin-bottom:0;}
 }
 
 /* R14: names and native attempt readiness share each item row, never a second control. */

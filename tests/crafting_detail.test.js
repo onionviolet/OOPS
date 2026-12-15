@@ -222,6 +222,64 @@ test('the first attempt and All use only their share of the selected grades',()=
     assert.doesNotMatch(quote(unknown,1),/Wool|120%|125%|93 |133 /);
 });
 
+test('a type with one known material quotes only the lots reached, even on a partial last pair',()=>{
+    const variants=[1,2,2,2,2,2].map((count,batch)=>({name:'Rat fang',quality:85,batch,count}));
+    const slot={label:'Any animal tooth',common:'Rat fang',need:6,have:11,stock:44,variants};
+    const show=(req,requested,available=1,continuing=false)=>craftBatchProposal({requirements:[req],available,requested,continuing});
+    assert.equal(show(slot,5),'Goal 5 · 1 now · Rat fang ×6 from 4 lots · 44 → 38');
+    assert.equal(show(slot,4,1,true),'1 try · Rat fang ×6 from 4 lots · 44 → 38');
+    assert.equal(show(slot,Infinity),'All ×1 · Rat fang ×6 from 4 lots · 44 → 38');
+    assert.equal(variants[3].count,2,'preview leaves the pair whole');
+    const joined={...slot,stock:11,need:4,variants};
+    assert.match(show(joined,2,2),/Rat fang ×8 from 5 lots · 11 → 3/);
+    assert.match(show(joined,1,2),/1 Rat fang 85% \+ 2 Rat fang 85% \+ 1 Rat fang 85%/);
+    assert.match(show({...slot,common:null},1),/6 Any animal tooth from 4 lots/);
+    const secret={...slot,label:'Unfamiliar material',unknown:true};
+    assert.doesNotMatch(show(secret,5),/Rat fang|85%|44|38|lots/);
+    assert.deepEqual(needChips([slot]),[{state:'ok',text:'Any animal tooth ×6',note:'44 in pack'}]);
+    assert.equal(needChips([{...slot,held_back:true}])[0].note,'reserved');
+    assert.doesNotMatch(needChips([secret])[0].note,/44/);
+});
+
+test('miss, continuation and finish keep stock distinct from spent lots and never repeat on inspection',()=>{
+    const previous=globalThis.document,dom=createDom();
+    dom.loadHTML('<html><body><div id="detail"></div></body></html>');globalThis.document=dom.document;
+    try{
+        const root=document.getElementById('detail'),q=s=>root.querySelector(s);
+        const variants=Array.from({length:10},(_,i)=>({name:'Rat fang',quality:85,batch:500+i,count:2}));
+        const stock={label:'Any animal tooth',common:'Rat fang',need:20,have:20,stock:508,owned:508,usable:20,
+            blocked:0,stockKnown:true,variants};
+        const used=variants.map(row=>({...row,id:'Rat fang',batch:row.batch-10}));
+        const model={title:'Bonemeal',requirements:[stock],output:{name:'Bonemeal',count:1},available:true,
+            attempts:1,goal:{target:5,attempted:1,successful:0,made:0},made:0,receipt:'Failed.',
+            spentLots:{used,xp:7.895,attempted:1,successful:0}};
+        let charges=0;
+        const draw=m=>renderCraftingDetail(root,m,{onCommit:()=>charges++,onContinue:()=>charges++});
+        draw(model);
+        assert.match(q('.craft_req_count').textContent,/508 carried · 20 per attempt · 20 usable in this group/);
+        assert.match(q('.craft_req_variants').textContent,/batch 500.*batch 509/);
+        assert.equal(q('[data-craft-continue]').textContent,'Continue ×1');
+        assert.match(q('[data-craft-continue]').getAttribute('aria-label'),/4 remaining/);
+        assert.equal(q('[data-craft-spent-summary]').textContent,'Failed · 20 spent · +7.9 XP');
+        assert.equal(root.querySelectorAll('.craft_spent_lots li').length,10);
+        assert.match(q('.craft_spent_lots').textContent,/batch 490 ×2.*batch 499 ×2/);
+        q('[data-craft-receipt]').open=true;
+        q('[data-craft-spent-summary]').focus();
+        draw(model);
+        assert.ok(q('[data-craft-receipt]').open);
+        assert.ok(q('[data-craft-spent-summary]')===document.activeElement);
+        q('[data-craft-continue]').focus();
+        draw({...model,goal:{...model.goal,attempted:5,successful:1,made:1},made:1,receipt:'Made 1.',
+            spentLots:{used:variants,xp:31.59,attempted:1,successful:1}});
+        assert.ok(!q('[data-craft-receipt]').open);
+        assert.ok(q('[data-craft-goal-summary]')===document.activeElement);
+        assert.match(q('[data-craft-goal-summary]').getAttribute('aria-label'),/5 of 5 attempts · 1 made/);
+        assert.equal(q('[data-craft-spent-summary]').textContent,'Made 1 · 20 spent · +31.59 XP');
+        assert.equal(q('[data-craft-continue]'),null);
+        assert.equal(charges,0);
+    }finally{globalThis.document=previous;}
+});
+
 test('a ready recipe quotes the first choice without a hover and names detailed stock once',()=>{
     const previous=globalThis.document,dom=createDom();dom.loadHTML('<html><body><div id="detail"></div></body></html>');globalThis.document=dom.document;
     try {

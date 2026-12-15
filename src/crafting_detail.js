@@ -21,7 +21,10 @@ function renderGlance(model) {
     wrap.setAttribute('aria-label', 'Before you craft');
     const status = el('p', 'craft_glance_status', '');
     status.dataset.state = glance.status.state;
-    status.append(el('span', 'craft_mark', mark(glance.status.state)), el('span', '', glance.status.text));
+    const paused=!model.available && model.goal && model.goal.attempted<model.goal.target;
+    const missing=paused && model.requirements.find(req=>req.missing && !req.unknown);
+    const stateText=missing?`Paused · ${missing.have}/${missing.need} in pack`:glance.status.text;
+    status.append(el('span', 'craft_mark', mark(glance.status.state)), el('span', '', stateText));
     if(!model.available) {
         status.classList.add('craft_blocked_reason');
         status.setAttribute('data-craft-blocked-reason', '');
@@ -100,7 +103,16 @@ function renderSources(model, handlers = {}) {
         const from = req.unknown ? 'Not found yet; it turns up as you explore and fight.'
             : req.from?.length ? `Dropped by ${req.from.join(', ')}.`
             : 'No source met yet; try a trader, the wilds or a recipe below.';
-        if(req.unknown||!req.source||req.from?.length)row.append(el('span', 'craft_source_from', from));
+        if(!req.unknown && req.harvests?.length){
+            row.tabIndex=-1;
+            row.dataset.craftRecovery='';
+            for(const {name,species,count} of req.harvests){
+                const n=Math.ceil((req.need-req.have)/count);
+                const how=`Process ${n} carcass${n===1?'':'es'} for ${name} ×${count} each.`;
+                row.append(el('span','craft_source_from',how+' '+species.join(' or ')+'.'));
+            }
+        }
+        if(req.unknown||(!req.source&&!req.harvests?.length)||req.from?.length)row.append(el('span', 'craft_source_from', from));
         // PS144: a known recipe that makes this input opens straight from the row; the recipe's Back returns here.
         // PS167: an "Any <type>" input finds its maker by the output's material type.
         const maker = !req.unknown && model.related?.find(r => r.via === 'Produces an input' && (req.inspect ? r.outputId === req.inspect.id : req.makesType && r.outputMaterialType === req.makesType));
@@ -120,6 +132,20 @@ function el(tag, className, text) {
     if(className) node.className = className;
     if(text != null) node.textContent = text;
     return node;
+}
+
+// A native disclosure at the foot of a short pane can open entirely
+// below its edge. Reveal it inside this pane, without moving the board.
+function revealInPane(section,pane) {
+    const summary=section.querySelector('summary');
+    section.addEventListener('toggle',()=>{
+        if(document.activeElement!==summary)return;
+        if(section.open){
+            pane.scrollTop+=summary.getBoundingClientRect().top-pane.getBoundingClientRect().top;
+        }else if(pane.classList.contains('craft_detail_actions')){
+            pane.scrollTop=0;
+        }
+    });
 }
 
 function fact(label, value, attr) {
@@ -144,10 +170,12 @@ export function renderCraftingDetail(root, model, handlers) {
     const scroll = sameSubject ? root.querySelector('.craft_detail_body')?.scrollTop || 0 : 0;
     const open = selector => sameSubject && !!root.querySelector(selector)?.open;
     const goalOpen = open('.craft_goal details'), stockOpen = open('.craft_detail_stock'), aboutOpen = open('.craft_detail_about'), resultOpen = open('.craft_detail_more');
+    const previousReceipt = root.querySelector('[data-craft-receipt]');
+    const sameReceipt = sameSubject && !!model?.spentLots && previousReceipt?.spentLots === model.spentLots;
     detailSubjects.set(root, model?.title);
     const focused = root.contains(document.activeElement) ? document.activeElement : null;
     // Re-renders keep focus on the equivalent control (button, requirement row or reason).
-    const kind = focused && ['data-craft-commit', 'data-craft-amount', 'data-craft-req', 'data-craft-blocked-reason', 'data-craft-related', 'data-craft-back','data-craft-continue','data-craft-cancel-goal','data-craft-goal-summary','data-craft-source'].find(a => focused.hasAttribute(a));
+    const kind = focused && ['data-craft-commit', 'data-craft-amount', 'data-craft-req', 'data-craft-blocked-reason', 'data-craft-related', 'data-craft-back','data-craft-continue','data-craft-cancel-goal','data-craft-goal-summary','data-craft-source','data-craft-stock-summary','data-craft-spent-summary','data-craft-recovery'].find(a => focused.hasAttribute(a));
     const focusIndex = kind ? [...root.querySelectorAll(`[${kind}]`)].indexOf(focused) : -1;
     root.replaceChildren();
     root.dataset.state = model ? (model.available ? 'ready' : 'blocked') : 'empty';
@@ -193,20 +221,26 @@ export function renderCraftingDetail(root, model, handlers) {
     if(model.description && model.practice)body.append(el('p','craft_detail_description',model.description));
     const uses = el('details', 'craft_detail_section craft_detail_stock');
     uses.open = stockOpen || model.requirements.some(req => req.held_back);
-    uses.append(el('summary', '', 'Input stock'));
-    uses.append(el('div', 'craft_detail_label', model.requirements.every(req=>req.stockKnown) ? 'owned / unblocked / blocked' : 'carried / needed'));
+    const stockSummary=el('summary', '', 'Input stock');
+    stockSummary.dataset.craftStockSummary='';
+    uses.append(stockSummary);
+    revealInPane(uses,body);
     for(const req of model.requirements) {
         const row = el('div', 'craft_req');
         row.setAttribute('data-craft-req', '');
-        const owned=req.owned??req.have,usable=req.stockKnown?req.usable:undefined,blocked=req.stockKnown?req.blocked:undefined;
-        row.setAttribute('aria-label', req.stockKnown ? `${req.label}: owned ${owned}, unblocked ${usable}, blocked ${blocked}, need ${req.need} per attempt${req.held_back?', selected material group blocked':''}` : `${req.label}: ${owned} carried, need ${req.need}`);
+        const owned=req.owned??req.have;
+        const counts=req.stockKnown
+            ? [`${owned} carried`, `${req.need} per attempt`, req.blocked||owned!==req.have ? `${req.usable} usable in this group` : '',
+                req.blocked ? `${req.blocked} blocked in this group` : ''].filter(Boolean).join(' · ')
+            : `${owned} carried · ${req.need} selected`;
+        row.setAttribute('aria-label', req.label+' · '+counts+(req.held_back?' · selected material group blocked':''));
         row.tabIndex = -1;
         if(req.missing) row.setAttribute('data-missing', '');
         if(req.unknown) row.setAttribute('data-unknown', '');
-        row.append(el('span', 'craft_req_name', req.label), el('span', 'craft_req_count', req.stockKnown ? `${usable} unblocked · ${blocked} blocked · ${req.need} per attempt (owned ${owned})` : `${owned} carried · ${req.need} selected`));
+        row.append(el('span', 'craft_req_name', req.label), el('span', 'craft_req_count', counts));
         if(req.missing) row.append(el('span', 'craft_req_short', `missing ${req.need - req.have}`));
         else if(req.held_back) row.append(el('span', 'craft_req_short', 'selected material group blocked; release its commitments or finish the current activity'));
-        if(!req.unknown && Number.isFinite(req.stock) && req.stock !== req.have) row.append(el('small', '', `${req.stock} carried in all material groups`));
+        if(!req.unknown && req.stock>req.have)row.append(el('small','','Material stop is on. Recheck before using the next group.'));
         // PS165: an "Any coal" row names what will stand in for it on the row itself, in the order it is used ("Coal 12 · Charcoal 3").
         if(!req.unknown && req.variants?.length) {
             const order = req.variants.map(v=>`${lotName(v,true)} ${v.count}`).join(' · ');
@@ -264,20 +298,22 @@ export function renderCraftingDetail(root, model, handlers) {
     const preview=el('p','craft_batch_proposal');
     preview.id=`craft_batch_${++reasonIds}`;
     preview.hidden = !!model.singleAttempt || !model.available;
-    const show = requested => {
-        preview.textContent=craftBatchProposal({requirements:model.requirements,available:model.attempts??0,requested});
+    const show = (requested,continuing=false) => {
+        preview.textContent=craftBatchProposal({requirements:model.requirements,available:model.attempts??0,requested,continuing});
     };
+    const showFirst=()=>show(1);
     const amounts = new Map();
     const quote = (button,amount) => {
         if(preview.hidden)return;
-        amounts.set(button,amount);
+        const update=()=>show(amount,button.hasAttribute('data-craft-continue'));
+        amounts.set(button,update);
         button.setAttribute('aria-describedby',preview.id);
-        button.addEventListener('mouseenter',()=>show(amount));
-        button.addEventListener('focus',()=>show(amount));
-        button.addEventListener('mouseleave',()=>show(amounts.get(document.activeElement)??1));
-        button.addEventListener('blur',()=>show(1));
+        button.addEventListener('mouseenter',update);
+        button.addEventListener('focus',update);
+        button.addEventListener('mouseleave',()=> (amounts.get(document.activeElement)||showFirst)());
+        button.addEventListener('blur',showFirst);
     };
-    if(!preview.hidden)show(1);
+    if(!preview.hidden)showFirst();
     actions.append(preview);
     // Outcome and time on the label (UR102, UR10): "Craft 1 · instant", "Start brazier hold · 6 min".
     const commit = el('button', 'craft_commit', `${model.commitLabel || 'Craft 1'}${model.when ? ` · ${model.when}` : ''}`);
@@ -298,6 +334,10 @@ export function renderCraftingDetail(root, model, handlers) {
         bindSubjectGesture(b, ()=>model.subject || model.title, () => {
             if(!model.available) { handlers.onBlocked(root); return; }
             handlers.onCommit(b.dataset.craftAmount ? Number(b.dataset.craftAmount) : 1);
+            // A partially filled goal takes one Tab to continue. Avoid
+            // starting a second five by pressing Enter on the old quantity.
+            if(b.dataset.craftAmount && root.querySelector('[data-craft-continue]'))
+                root.querySelector('[data-craft-goal-summary]')?.focus({preventScroll:true});
         });
     }
     actions.append(buttons);
@@ -311,16 +351,37 @@ export function renderCraftingDetail(root, model, handlers) {
     }
     if(model.goal){
         const g=model.goal,remaining=g.target-g.attempted,goal=el('section','craft_goal');goal.dataset.craftGoal='';
-        const details=el('details'), summary=el('summary','',`${g.attempted} of ${g.target} attempt${g.target===1?'':'s'}`);
+        const progress=`${g.attempted} of ${g.target} attempt${g.target===1?'':'s'}`;
+        const details=el('details'), summary=el('summary');
+        summary.setAttribute('aria-label',progress+' · '+g.made+' made');
+        const made=' · '+g.made+' made';
+        summary.append(el('span','craft_goal_long',progress+made),el('span','craft_goal_short',g.attempted+'/'+g.target+(remaining?'':made)));
         summary.dataset.craftGoalSummary='';
         details.open=goalOpen;
         const status=remaining?'You can resume until you load a save. Nothing is reserved.':'Goal finished.';
         details.append(summary,el('p','',`${g.successful} succeeded · ${g.made} made. ${status}`));
+        revealInPane(details,actions);
         goal.append(details);
-        if(remaining){const resume=el('button','',`Recheck and continue ${remaining} attempt${remaining===1?'':'s'}`);resume.type='button';resume.dataset.craftContinue='';quote(resume,remaining);resume.disabled=!model.available;resume.title=model.blocked_reason||'Native material, station and skill limits are checked again on each click.';resume.onclick=()=>handlers.onContinue?.();goal.append(resume);}
-        const cancel=el('button','',remaining?'Cancel remaining goal':'Clear goal');cancel.type='button';cancel.dataset.craftCancelGoal='';cancel.onclick=()=>handlers.onCancelGoal?.();goal.append(cancel);actions.append(goal);
+        if(remaining){
+            const limit=Math.min(remaining,model.attempts??remaining);
+            const resume=el('button','',limit?'Continue ×'+limit:'Continue');
+            resume.type='button';resume.dataset.craftContinue='';quote(resume,remaining);
+            resume.disabled=!model.available;
+            resume.title=model.blocked_reason||`Recheck and try up to ${limit} now. ${remaining} remaining in this goal.`;
+            resume.setAttribute('aria-label',resume.textContent+' · '+resume.title);
+            if(resume.disabled)resume.setAttribute('aria-describedby',commit.getAttribute('aria-describedby'));
+            resume.onclick=()=>handlers.onContinue?.();
+            goal.append(resume);
+        }
+        const cancel=el('button','',remaining?'Cancel':'Clear');
+        cancel.type='button';cancel.dataset.craftCancelGoal='';
+        cancel.setAttribute('aria-label',remaining?'Cancel remaining goal':'Clear goal');
+        cancel.onclick=()=>handlers.onCancelGoal?.();
+        goal.append(cancel);actions.append(goal);
     }
-    const receipt = el('p', 'craft_receipt', model.receipt || '');
+    const receipt = model.spentLots ? lotReceipt(model) : el('p', 'craft_receipt', model.receipt || '');
+    if(sameReceipt)receipt.open=!!previousReceipt.open;
+    if(model.spentLots)revealInPane(receipt,actions);
     receipt.setAttribute('data-craft-receipt', '');
     if(model.made!=null)receipt.dataset.made=String(model.made>0);
     receipt.setAttribute('aria-live', 'polite');
@@ -329,15 +390,46 @@ export function renderCraftingDetail(root, model, handlers) {
     root.append(actions);
     body.scrollTop = scroll;
 
-    if(kind) (root.querySelectorAll(`[${kind}]`)[focusIndex] || commit).focus({preventScroll: true});
+    if(kind){
+        // A completed goal replaces Continue. Focus its result, so another
+        // Enter cannot start paying for a new goal by accident.
+        const landed=kind==='data-craft-continue' && (!model.available||model.goal?.attempted===model.goal?.target);
+        const target=landed ? root.querySelector('[data-craft-goal-summary]') : root.querySelectorAll(`[${kind}]`)[focusIndex];
+        const fallback=kind==='data-craft-cancel-goal' ? receipt.querySelector('summary')||stockSummary : commit;
+        (target||fallback).focus({preventScroll:!!target});
+    }
+}
+
+function lotReceipt(model) {
+    const {used,xp,attempted,successful}=model.spentLots;
+    const receipt=el('details','craft_receipt');
+    receipt.spentLots=model.spentLots;
+    const result=model.made ? 'Made '+model.made : 'Failed';
+    const quantity=used.reduce((n,row)=>n+row.count,0);
+    const spent=used.every(row=>row.id===used[0].id)?quantity+' spent':used.length+' lots used';
+    const label=[result,attempted>1?successful+'/'+attempted+' succeeded':'',spent,
+        xp>0?'+'+Math.round(xp*100)/100+' XP':''].filter(Boolean).join(' · ');
+    const summary=el('summary','',label);
+    summary.dataset.craftSpentSummary='';
+    summary.setAttribute('aria-label',label+' · Show '+used.length+' spent lots');
+    const list=el('ol','craft_spent_lots');
+    for(const row of used)list.append(el('li','',lotName(row,true)+' ×'+row.count));
+    receipt.append(summary,list);
+    return receipt;
 }
 
 // Focus the first missing requirement (or the reason when nothing is missing). Changes nothing.
 export function focusFirstBlocker(root) {
-    const target = root.querySelector('[data-craft-req][data-missing]') || root.querySelector('[data-craft-blocked-reason]');
+    const firstSource=root.querySelector('.craft_source_row');
+    const target=firstSource?.hasAttribute('data-craft-recovery')?firstSource:
+        root.querySelector('[data-craft-req][data-missing]') || root.querySelector('[data-craft-blocked-reason]');
     const disclosure = target?.closest('details');
     if(disclosure) disclosure.open = true;
     target?.focus();
+    if(target===firstSource && target?.getBoundingClientRect){
+        const pane=target.closest('.craft_detail_body');
+        pane.scrollTop+=target.getBoundingClientRect().top-pane.getBoundingClientRect().top;
+    }
 }
 
 /**
@@ -364,9 +456,10 @@ function lotName(v,full=false) {
 // The native allocator consumes these rows in order, stopping partway
 // through the last stack. Never name an input the character hasn't seen.
 function projectedSpend(req,limit) {
-    let remaining=Math.max(0,Math.floor(req.need*limit));
-    const plain=`${remaining} ${req.label}`;
+    const quantity=Math.max(0,Math.floor(req.need*limit));
+    const plain={text:`${quantity} ${req.label}`};
     if(req.unknown||!req.variants?.length)return plain;
+    let remaining=quantity;
     const portions=[];
     for(const v of req.variants) {
         const units=Math.min(remaining,v.count);
@@ -374,16 +467,27 @@ function projectedSpend(req,limit) {
         remaining-=units;
         if(remaining<=0)break;
     }
-    return remaining>0 ? plain : portions.length>3 ? `${plain} from ${portions.length} lots (see Input stock)` : portions.join(' + ');
+    if(remaining>0)return plain;
+    return {quantity,lots:portions.length,text:portions.length>3
+        ? `${plain.text} from ${portions.length} lots (see Input stock)` : portions.join(' + ')};
 }
 
-export function craftBatchProposal({requirements, available, requested}) {
+export function craftBatchProposal({requirements, available, requested, continuing=false}) {
     const request=Number.isFinite(requested)?Math.max(0,Math.floor(requested)):Infinity;
     const limit=Math.max(0,Math.floor(Math.min(Number.isFinite(available)?available:0,request)));
     if(!limit)return 'No attempts are available. This preview reserves nothing.';
-    const heading=request===1?'Next':request===Infinity?`All · up to ${limit}`:
+    // A single known kind can fill a type slot from many distinct lots.
+    // Count only those actually reached by this quantity, including a partial last lot.
+    const spend=requirements.map(req=>projectedSpend(req,limit));
+    const req=requirements[0];
+    if(spend.length===1 && req.common && spend[0].lots>3 && req.stock>=spend[0].quantity){
+        const {lots,quantity}=spend[0];
+        const goal=request===Infinity?'All ×'+limit:request>limit&&!continuing?'Goal '+request+' · '+limit+' now':limit+(limit===1?' try':' tries');
+        return `${goal} · ${req.common} ×${quantity} from ${lots} lots · ${req.stock} → ${req.stock-quantity}`;
+    }
+    const heading=continuing?`Continue ×${limit}`:request===1?'Next':request===Infinity?`All · up to ${limit}`:
         `Goal ${request} · up to ${limit} attempt${limit===1?'':'s'}`;
-    const uses=requirements.map(req=>projectedSpend(req,limit)).join(', ');
+    const uses=spend.map(row=>row.text).join(', ');
     const stop=request===1||request>=available?batchBoundary(requirements,available,request===1):'';
     return [`${heading} · ${uses}`,stop].filter(Boolean).join('. ');
 }
