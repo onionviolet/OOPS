@@ -1,4 +1,4 @@
-// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver|trade] [width height px]
+// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver|trade|road|local] [width height px]
 // Input is an isolated copy. This replay never changes the starting count.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -89,6 +89,91 @@ const give=n=>q('[data-location_action=bonemeal'+n+']');
 const title=qid=>q('#quest_list [data-quest_id="'+qid+'"] .quest_name_div');
 const current=()=>q('#journal_div [data-quest_id="Lost memory"] .quest_task_div:not(.task_finished)').first();
 const farm=()=>title('Bonemeal delivery');
+const verb=action=>q('[data-nearby-verb="'+action+'"]');
+const lead=()=>q('#reports_dock [data-dock-row=next]');
+async function inReach(name){
+    const links=q('[data-nearby-verb],[data-inspect-nearby]');
+    for(const b of await links.all())assert.ok(await hit(b),name+' '+(await b.innerText()).split('\n')[0]);
+    const growth=q('[data-skill-growth-queue] > summary').first();
+    if(await growth.isVisible())assert.ok(await hit(growth),name+' Growth');
+    assert.ok(await hit(current()),name+' current task');
+    const dims=await q('#current_focus').evaluate(n=>[n.parentElement.scrollTop,n.clientHeight,n.scrollHeight]);
+    assert.equal(dims[0],0,name+' stays at the start');
+    console.log(name,await links.count(),'controls in reach',dims.join('/'));
+}
+async function point(name,hint,target){
+    const show=p.getByRole('button',{name:/^Show me: Deliver 50 Bonemeal for 6S/});
+    await lead().filter({hasText:hint}).waitFor({timeout:15000});
+    await show.waitFor({timeout:15000});
+    await snap(name+'-before');
+    if(name!=='village')await inReach(name);
+    assert.ok(await hit(show),name+' Show me');
+    const before=await snapshot();
+    await key(show);
+    await snap(name);
+    assert.ok(await hit(target)&&await target.evaluate(n=>n===document.activeElement&&!n.disabled),name+' visible focus');
+    const after=await snapshot();
+    assert.deepEqual(state(after),state(before),name+' only points');
+    assert.deepEqual(after['current time'],before['current time'],name+' free to inspect');
+    assert.ok(await hit(current()),name+' current task');
+    console.log(name,(await lead().innerText()).replaceAll('\n',' '),await target.getAttribute('aria-label')||await target.innerText());
+}
+// A dropdown or a speaker can take over Actions. Keep the same native Go
+// with its time, title and handler, then hand it back without taking a trip.
+async function local(){
+    const before=await snapshot();
+    const town=before['current location']==='Town outskirts';
+    assert.ok(town||before['current location']==='Slums');
+    const route=verb(town?'go:Town farms':'go:Town outskirts');
+    const button=await route.elementHandle();
+    const toggle=p.getByRole('button',{name:'Road board',exact:true});
+    const center=q('#center_mode_content [data-nearby-group=exits]');
+    const here=q('#current_focus [data-nearby-group=exits]');
+    const travel=q('[data-choice-key="Fast travel"]');
+    const same=async(name,at)=>{
+        await at.waitFor({timeout:12000});
+        await snap(name);await inReach(name);
+        assert.ok(await route.evaluate((el,original)=>el===original,button),name+' native control');
+        assert.equal(await q('[data-nearby-group=exits]').count(),1);
+        const after=await snapshot();
+        assert.deepEqual(state(after),state(before));
+        assert.deepEqual(after['current time'],before['current time']);
+    };
+    await same('idle',center);
+    await key(toggle);await snap('list');
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+    await key(toggle);await same('restored',center);
+    await key(travel);await same('fast',here);
+    await key(travel);await same('closed',center);
+    if(town){
+        const talk=verb('talk:gateGuard');
+        await key(talk);await same('speaker',here);
+        assert.equal(await talk.innerText(),'Talking');
+        assert.ok(await hit(q('#center_mode_back')));
+        await p.keyboard.press('Escape');await same('back',center);
+        assert.ok(await talk.evaluate(n=>n===document.activeElement&&!n.disabled));
+    }
+}
+async function road(){
+    const start=await proof('ready');
+    assert.equal(start.where,'Village');
+    assert.ok(start.order.is_active&&start.packs>=50);
+    if(!await verb('crafting').isVisible())await key('[data-board-group=services]');
+    await key(verb('crafting'));
+    await q('#crafting_detail [data-craft-order]').waitFor();
+    assert.equal(await q('#crafting_detail [data-craft-order]').innerText(),'Town farms '+start.packs+'/50');
+    assert.ok(await hit(q('#crafting_detail [data-craft-order]')),'the workshop shows where to go');
+    for(const [name,to] of [['village','Forest road'],['road','Town outskirts'],['outskirts','Town farms']]){
+        const target=verb('go:'+to);
+        await point(name,to,target);
+        await p.keyboard.press('Enter');
+        await p.waitForFunction(place=>document.querySelector('#current_focus [data-place]')?.dataset.place===place,to);
+        const reached=await proof(name+'-arrived');
+        assert.equal(reached.where,to);
+        for(const k of ['packs','money','order','method','receipts','wear','attempts'])assert.deepEqual(reached[k],start[k],k);
+    }
+    await handoff(true);
+}
 async function farmOverview(){
     for(const verb of ['talk:farmSupervisor','go:Town outskirts'])
         assert.ok(await hit(q('[data-nearby-verb="'+verb+'"]')),verb+' without scrolling');
@@ -117,14 +202,16 @@ const talk=async()=>{
     if(!await who.isVisible()&&await q('[data-board-group=people]').isVisible())await key('[data-board-group=people]');
     await key(who);
 };
-async function handoff(){
+async function handoff(guided=false){
     const before=await proof('before');
     assert.equal(before.where,'Town farms');
     assert.ok(before.order.is_active);
     await farmOverview();
+    if(guided)await point('hesper','Talk to Hesper',verb('talk:farmSupervisor'));
     await talk();await snap('talk');
     await terms(1,before.packs);
     assert.equal(await farm().innerText(),'Bonemeal delivery · '+before.packs+'/50');
+    if(guided)await point('hand-over',before.packs===50?'This uses all':'You’ll keep',give(1));
     await key(give(1));await snap('first');
     const first=await proof('first');
     if(before.packs<50){
@@ -138,6 +225,7 @@ async function handoff(){
     assert.equal(first.town,before.town+40);
     assert.ok(first.xp>before.xp);
     assert.ok(first.order.is_finished&&!first.order.is_active);
+    if(guided)await lead().filter({hasText:'Journal'}).waitFor({timeout:15000});
     for(const k of ['other','wear','method','skill','attempts','receipts'])assert.deepEqual(first[k],before[k],k);
     assert.equal(await give(1).count(),0,'first order is settled');
     await key('[data-topic-id="more bonemeal"]');await snap('repeat');
@@ -285,6 +373,8 @@ async function deal(){
 try{
     await start(raw);await snap('start');
     if(mode==='deliver')await handoff();
+    else if(mode==='road')await road();
+    else if(mode==='local')await local();
     else if(mode==='trade')await deal();
     else throw Error('Unknown mode '+mode);
     assert.deepEqual(errors,[]);

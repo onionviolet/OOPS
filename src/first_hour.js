@@ -4,6 +4,8 @@
 // `state.tasks` is the opening quest's per-task finished flags; the rest are plain facts read from the
 // elder's own conversation lines, so the line never asks for a report the elder cannot take.
 import {sayReason} from './locked_control.js';
+import {FARM_ORDER} from './quest_delivery.js';
+import {moneyText} from './reveal_chain.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
 // The Village board has Talk on the row. Other layouts use the inspection
@@ -50,6 +52,7 @@ export const FIRST_HOUR_STEPS = [
 export function nextStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
     const step = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
+    if (step?.id === 'journal') return deliveryStep(state) || step;
     if (step?.id !== 'clear-cave' || !state.cave) return step;
     const {name, cleared, total} = state.cave;
     const progress = name+' · '+cleared+'/'+total+(total-cleared===1 ? ' groups. One left.' : ' groups cleared.');
@@ -61,6 +64,19 @@ export function nextStep(state) {
     return cleared ? {...step, line:'Clear the Nearby cave. '+progress} : step;
 }
 
+// Hesper gave this order in person. Point back along the known road only
+// while the player actually carries enough to hand over the whole order.
+const farmRoad = new Map([['Village','Forest road'],['Forest road','Town outskirts'],['Town outskirts','Town farms']]);
+function deliveryStep({location,order}) {
+    if(!order || order.have < order.need)return null;
+    const line='Deliver '+order.need+' '+FARM_ORDER.item+' for '+moneyText(order.pay)+'.';
+    const step={id:'farm-order',where:'focus',line};
+    if(location==='Town farms')return {...step,person:FARM_ORDER.giver,how:'Talk to Hesper Ayles, the farm supervisor.'};
+    const destination=farmRoad.get(location);
+    if(!destination)return null;
+    return {...step,destination,how:destination==='Town farms'?'Find Hesper at Town farms.':'Take '+destination+' toward Town farms.'};
+}
+
 function nearbyButton(doc,{person,destination}) {
     const verb=person?'talk:'+person:'go:'+destination;
     return doc.querySelector(`[data-nearby-verb="${verb}"]`);
@@ -69,12 +85,24 @@ function nearbyButton(doc,{person,destination}) {
 // A side trip can leave the current goal one walk away. Use only routes
 // already offered here, and keep the original goal in the hint.
 function stepHere(doc,state) {
-    const step=nextStep(state);
+    let step=nextStep(state);
+    if(step?.id==='farm-order'){
+        const reply='#talk_view_host [data-farm-delivery="'+FARM_ORDER.first+'"]:enabled';
+        if(step.person && doc.querySelector(reply)?.getClientRects().length){
+            const left=state.order.have-state.order.need;
+            const how=left?'You’ll keep '+left+' '+(left===1?'pack.':'packs.'):'This uses all '+state.order.need+' packs.';
+            return {...step,reply,speaker:'Hesper',how};
+        }
+        const target=nearbyButton(doc,step);
+        if(target && !target.disabled)return step;
+        // A closed road or another conversation can remove the local control.
+        step=nextStep({...state,order:null});
+    }
     if(step?.id==='report-cave'){
         const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="cleared cave"]';
         const option=doc.querySelector(reply+':enabled');
         if(option?.getClientRects().length)
-            return {...step,reply,how:'Choose “'+option.textContent.trim()+'”.'};
+            return {...step,reply,speaker:'Old Hesk',how:'Choose “'+option.textContent.trim()+'”.'};
     }
     // The elder offers a way onward and optional advice. Only point to a
     // public exit on this board. Away from the Village keep the journal lead.
@@ -104,8 +132,8 @@ function pointToNearby(doc,step) {
     const target=nearbyButton(doc,step);
     if(!target||target.disabled)return false;
     const here=target.closest('.nearby-context-view');
-    if(person&&here?.dataset.villageBoard!=='true')return false;
-    const inspected=person&&here.querySelector(focus);
+    if(step.open&&here?.dataset.villageBoard!=='true')return false;
+    const inspected=focus&&here?.querySelector(focus);
     if(inspected?.getClientRects().length) {
         inspected.focus();
         return doc.activeElement===inspected;
@@ -140,7 +168,7 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
             const reply=doc.querySelector(shown.reply);
             reply?.focus();
             if(doc.activeElement===reply){
-                sayReason(button,'Old Hesk · '+reply.textContent.trim());
+                sayReason(button,shown.speaker+' · '+reply.textContent.trim());
                 return;
             }
         }

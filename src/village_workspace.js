@@ -358,13 +358,14 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         // A2: one observer-safe place list/detail surface, over the same native action owner.
         if(shell){
             const here=document.getElementById('main_content').dataset.hereAt==='column';
-            const actions=here&&frame.inVillage&&shownTab==='actions'&&!home.dataset.centerTask&&!frame.dialogue
+            const road=frame.worldId==='base.frontier'&&['Forest road','Town outskirts','Town farms','Slums'].includes(frame.place);
+            const actions=here&&(frame.inVillage||road)&&shownTab==='actions'&&!home.dataset.centerTask&&!frame.dialogue
                 ? document.getElementById('location_actions_div') : null;
             // The native travel menu can remember being open while Here hides it.
             const waysAfter=actions?.parentElement?.id==='center_mode_content'&&actions.checkVisibility()&&
                 ![...actions.querySelectorAll('[data-here-chip-open],.location_choice_dropdown_expanded')].some(item=>item.checkVisibility())
                 ? actions : null;
-            const nearby=nearbyContext.update({frame:{...frame,noticed:placeNoticed(frame)},selected,here,heading,waysAfter,description});
+            const nearby=nearbyContext.update({frame:{...frame,road,noticed:placeNoticed(frame)},selected,here,heading,waysAfter,description});
             if(selected&&!frame.dialogue)selected=nearby.selectedId;
             if(nearbyContext.node.parentNode!==focus)focus.replaceChildren(nearbyContext.node);
             focus.dataset.nearbySummary=nearby.summary;

@@ -198,9 +198,9 @@ export function renderCraftingDetail(root, model, handlers) {
     if(model.delivery){
         const heading=el('div','craft_order_heading');
         const {have,need}=model.delivery;
-        const order=el('span','craft_order_stock','Farm order '+have+'/'+need);
+        const order=el('span','craft_order_stock',(have>=need?'Town farms ':'Farm order ')+have+'/'+need);
         order.dataset.craftOrder='';
-        order.title=have+' in your pack. Bring all '+need+' to the farm supervisor at once.';
+        order.title=have+' in your pack. Bring all '+need+' to Hesper at Town farms at once.';
         heading.append(title,order);
         body.append(heading);
     }else body.append(title);

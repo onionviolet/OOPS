@@ -43,6 +43,22 @@ test('each revealed cave room uses its own count, including after an interrupted
     assert.equal(nextStep({...state,cave,tasks:[true,true,true],caveCleared:true}).id,'journal');
     assert.equal(nextStep({...state,cave:first}).destination,'Cave room','steps are independent across saves');
 });
+test('a whole farm order can supply a concrete lead after the cave, only on the known road', () => {
+    const order=Object.freeze({need:50,have:50,pay:6000});
+    const ready={tasks:[true,true,true,false],location:'Village',order};
+    assert.equal(nextStep(ready).destination,'Forest road');
+    assert.match(nextStep(ready).line,/Deliver 50 Bonemeal for (6S|6000 coins)/);
+    assert.equal(nextStep({...ready,location:'Forest road'}).destination,'Town outskirts');
+    assert.equal(nextStep({...ready,location:'Town outskirts'}).destination,'Town farms');
+    assert.equal(nextStep({...ready,location:'Town farms'}).person,'farmSupervisor');
+    assert.equal(nextStep({...ready,location:'Slums'}).id,'journal');
+    assert.equal(nextStep({...ready,order:{...order,have:49}}).id,'journal');
+    assert.equal(nextStep({...ready,order:null}).id,'journal');
+    assert.equal(nextStep({...ready,order:{...order,have:51}}).id,'farm-order');
+    assert.match(nextStep({...ready,order:{have:30,need:30,pay:3000}}).line,/Deliver 30 Bonemeal for (3S|3000 coins)/);
+    assert.equal(nextStep({...ready,tasks:[true,true,false],fieldCleared:true,fieldReported:true,caveCleared:true}).id,'report-cave');
+    assert.equal(nextStep({...ready,tasks:[true,true,true,true]}),null);
+});
 test('every step names its place in words and a known module', () => {
     for (const row of FIRST_HOUR_STEPS) {
         assert.ok(row.line.length > 5 && row.how.length > 10, row.id);

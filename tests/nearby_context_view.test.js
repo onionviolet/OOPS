@@ -127,6 +127,16 @@ test('Village overview keeps route cost, warnings and crossings while inspection
     assert.equal(model.services[1].role,'Mix ingredients.');
 });
 
+test('a road walk keeps its time when a conversation takes the center and gives it back',async()=>{
+    const {roadWalkHint}=await import('../src/nearby_context_view.js');
+    const exit=Object.freeze({kind:'exit',role:'1 h 14 min away · arrive 11:18'});
+    assert.equal(roadWalkHint(exit,false),'1 h 14 min');
+    assert.equal(roadWalkHint(exit,true),'1 h 14 min · arrive 11:18');
+    assert.equal(exit.role,'1 h 14 min away · arrive 11:18');
+    assert.equal(roadWalkHint({kind:'exit',role:'1 h away'},false),'1 h');
+    assert.equal(roadWalkHint({kind:'exit',role:'38 min away · arrive 05:48 · Not safe'},false),'38 min away · Not safe');
+});
+
 test('Village overview drops repeated labels and keeps useful roles and blocked reasons',async()=>{
     const {boardHint}=await import('../src/nearby_context_view.js');
     const person={kind:'person',name:'Dunstan, the village trader',role:'Merchant'};

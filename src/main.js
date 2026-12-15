@@ -325,7 +325,7 @@ import { end_activity_animation,
          skill_list,
          update_booklist_entry,
          update_displayed_temperature,
-         update_displayed_quest, add_quest_to_display,
+         update_displayed_quest, add_quest_to_display, current_farm_order,
          start_rain_animation,
          start_snow_animation,
          stop_background_animation,
@@ -10409,6 +10409,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
             const room=depths.getAvailabilityComponent().getStatus().is_unlocked?depths:locations['Cave room'];
             return {
                 location:current_location?.id,
+                order:current_farm_order(),
                 cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),

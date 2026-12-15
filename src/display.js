@@ -7162,7 +7162,7 @@ export {
     update_location_icon, update_location_kill_count,
     skill_list,
     update_booklist_entry, booklist_entry_divs,
-    add_quest_to_display, update_displayed_quest, update_displayed_quest_task, change_completed_quest_visibility, pending_farm_trade,
+    add_quest_to_display, update_displayed_quest, update_displayed_quest_task, change_completed_quest_visibility, current_farm_order, pending_farm_trade,
     start_rain_animation, start_snow_animation, start_stars_animation, stop_background_animation,
     update_displayed_total_price,
     skill_category_order,

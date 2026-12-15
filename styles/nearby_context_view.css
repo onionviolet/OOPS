@@ -75,7 +75,7 @@
 }
 .workspace-module-header > .village-board-toggle[aria-pressed=true] {color:var(--p23-quantity);}
 .workspace-module-header > .village-board-toggle[hidden] {display:none!important;}
-.nearby-context-view[data-village-board=true] {
+.nearby-context-view[data-place-board=true] {
     .nearby-context-summary {padding:var(--ui-space-2) var(--ui-space-3);margin:0!important;line-height:var(--ui-line-small);}
     [data-inspect-nearby]:disabled {cursor:default;}
     .nearby-context-list {grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3) var(--ui-space-5);align-content:start;align-items:start;padding:var(--ui-space-2) var(--ui-space-3) var(--ui-space-4);}
@@ -91,7 +91,7 @@
     }
 }
 /* A quiet directory. Actions keep their labels and full hit areas. */
-#main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-village-board=true],#center_mode_content .village-ways) {
+#main_content.workspace-active[data-parity="r3"] :is(#current_focus .nearby-context-view[data-place-board=true],#center_mode_content .village-ways) {
     .nearby-context-list {gap:var(--ui-space-3) var(--ui-space-5);}
     .nearby-context-list > section {border:0;}
     .nearby-row {background:transparent;border:0;}
@@ -127,19 +127,19 @@
     #main_content.workspace-active #location_related_div .village-ways .nearby-row > button {min-height:var(--ui-control-lg);}
 }
 @container (min-width:28em) {
-    .nearby-context-view[data-village-board=true][data-single-group=false] .nearby-context-list {
+    .nearby-context-view[data-place-board=true][data-single-group=false] .nearby-context-list {
         grid-template-columns:repeat(2,minmax(0,1fr));
     }
-    .nearby-context-view[data-village-board=true] .nearby-context-list > section[data-nearby-group=exits],
-    .nearby-context-view[data-village-board=true] [data-nearby-group=exits] .nearby-row:last-child:nth-child(odd) {
+    .nearby-context-view[data-place-board=true] .nearby-context-list > section[data-nearby-group=exits],
+    .nearby-context-view[data-place-board=true] [data-nearby-group=exits] .nearby-row:last-child:nth-child(odd) {
         grid-column:1/-1;
     }
-    .nearby-context-view[data-village-board=true] [data-nearby-group=exits] > div {
+    .nearby-context-view[data-place-board=true] [data-nearby-group=exits] > div {
         grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--ui-space-4);
     }
 }
 @container (width < 28em) {
-    .nearby-context-view[data-village-board=true] .nearby-row > button[data-nearby-kind=exit] {
+    .nearby-context-view[data-place-board=true] .nearby-row > button[data-nearby-kind=exit] {
         display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--ui-space-2);
     }
     .nearby-context-view[data-village-board=true][data-selected=false][data-single-group=false] {
@@ -159,7 +159,7 @@
    Keep room for a second line on the warning and the longest destination. */
 @media (max-height:899px) {
     @container (width < 28em) {
-        #main_content[data-parity="r3"] #current_focus .nearby-context-view[data-village-board=true][data-selected=false] [data-nearby-group=exits] > div:has(> :nth-child(7)) {
+        #main_content[data-parity="r3"] #current_focus .nearby-context-view[data-place-board=true][data-selected=false] [data-nearby-group=exits] > div:has(> :nth-child(7)) {
             .nearby-row > button[data-nearby-kind=exit] {padding-block:0;min-height:var(--ui-control-md);}
         }
     }
@@ -180,14 +180,22 @@
         #journal_content_div {flex:1 1 auto;min-height:0;}
         #quests_box_div {height:100%;overflow-y:auto;}
     }
+    /* Keep the panel name legible beside its filter at large text sizes.
+       Preserve the space for Expand when the pointer leaves the column. */
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view[data-place-board=true]) .workspace-module-header:has(> .control-box:not([hidden])) {
+        > strong {min-width:7ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        > [data-workspace-action=expand] {padding-inline:var(--ui-space-1);}
+        > .control-box {min-width:0;flex-shrink:1;}
+        .control-box-button {gap:var(--ui-space-1);padding-inline:var(--ui-space-1);}
+    }
     /* A short trip should leave Go back to Village on screen as well. */
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] :is([data-nearby-verb="go:Village"],[data-nearby-verb="way:tidemark-home"]),.nearby-context-view:is([data-village-board=true],[data-place="Town farms"])) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] :is([data-nearby-verb="go:Village"],[data-nearby-verb="way:tidemark-home"]),.nearby-context-view:is([data-place-board=true],[data-place="Town farms"])) {
         flex-shrink:0!important;
         /* The shell clears module limits. Leave Journal and Skills room even
            when a larger roster needs the module's own scroll area. */
-        &:has(.nearby-context-view[data-village-board=true]) {max-height:55%!important;}
+        &:has(.nearby-context-view[data-place-board=true]) {max-height:55%!important;}
     }
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view:is([data-village-board=true],[data-place="Town farms"])) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view:is([data-place-board=true],[data-place="Town farms"])) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
         /* At 1280 × 720 and large type, unlocking Catalogue can add a
            fourth line above a two-line task. Keep Growth reachable below. */
         min-height:min(39dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
@@ -210,7 +218,7 @@
 }
 /* On a short display a separate row for Back used to scroll the name and
    navigation out of view. Let the two actions share a line when they fit. */
-.nearby-context-view[data-village-board=true] .nearby-context-detail {
+.nearby-context-view[data-place-board=true] .nearby-context-detail {
     padding:var(--ui-space-3);
     .nearby-context-actions {display:inline-flex;max-width:100%;margin:var(--ui-space-1) var(--ui-space-3) 0 0;}
     .nearby-context-navigation button {min-height:var(--ui-target-min);}
@@ -219,7 +227,7 @@
 /* Keep the directory in place on inspection. Only the list needs to scroll
    when an unusually long group shares the panel with the selected subject. */
 @container (min-width:30em) {
-    .nearby-context-view[data-village-board=true][data-selected=true] {
+    .nearby-context-view[data-place-board=true][data-selected=true] {
         .nearby-context-split {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0;max-height:42dvh;}
         .nearby-context-list {display:grid;}
         .nearby-context-detail {

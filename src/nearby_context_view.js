@@ -120,6 +120,13 @@ export function boardHint(subject,shared=null) {
     return '';
 }
 
+// The same trip can move between two columns. The wide view keeps the
+// arrival time. The duration stays visible in both, with details on Inspect.
+export function roadWalkHint(subject,inActions) {
+    const words=inActions?subject.role:boardHint(subject);
+    return words.replace(/ away(?= · arrive |$)/,'');
+}
+
 // The Village's authored introductions carry the occupation inside the
 // name. Keep the whole introduction in inspection and the accessible name.
 // Meet already says a visitor is new. Distinguish equal public roles by
@@ -143,7 +150,7 @@ export function villageIntroduction(subject,hint,people=[]) {
 // Leave room for both navigation strips and the section heading. Estimate
 // from the native list, whose position is independent of where the exits sit.
 // Measuring the relocated group itself would cause it to switch back and forth.
-function roomForWays(list,count) {
+function roomForWays(list,count,shortWalks) {
     const view=list.ownerDocument.defaultView;
     const scale=list.currentCSSZoom||1;
     const line=parseFloat(view.getComputedStyle(list).fontSize)*scale;
@@ -151,7 +158,7 @@ function roomForWays(list,count) {
     const space=view.innerHeight-view.scrollY-bounds.bottom;
     // In a narrow Actions column the estimate drops below the place name.
     // At the largest type even the warning or crossing can wrap again.
-    const rows=bounds.width<22*line?5:bounds.width<27*line?4:
+    const rows=bounds.width<(shortWalks?17:22)*line?5:bounds.width<27*line?4:
         view.matchMedia('(min-height:900px)').matches?3:2.5;
     return space>=line*(8+count*rows);
 }
@@ -211,7 +218,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         } else move(delta);
         buttons.get(returnId)?.focus();};
     list.addEventListener('keydown',navigate);
-    // One set of travel controls. Only the idle Village lends them to Actions.
+    // One set of travel controls. Only an idle board lends them to Actions.
     // Keep the original buttons, handlers and inspection return target across moves.
     const moveExits=after=>{
         const group=groups.get('exits');
@@ -233,7 +240,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         layoutSwitch.hidden=true;
     };
     // PS192: in the Here box each row carries its own verbs (Talk, Go, Open), so the box is the one list of who and what is here.
-    const syncVerbs=(box,subject,here,introduction)=>{
+    const syncVerbs=(box,subject,here,introduction,talking)=>{
         const wanted=here?subject.actions:[],keys=new Set(wanted.map(a=>`${subject.id}\0${a.id}`));
         for(const b of [...box.children])if(!keys.has(b.dataset.verbKey)){verbButtons.delete(b.dataset.verbKey);b.remove();}
         for(const [i,a] of wanted.entries()){
@@ -241,20 +248,23 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             if(!b){b=el('button');b.type='button';b.dataset.nearbyVerb=a.id;b.dataset.verbKey=key;verbButtons.set(key,b);
                 b.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id)?.actions.find(x=>x.id===a.id);if(now&&!now.disabled){if(now.run)now.run();else act?.(now.id);}};}
             if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null);
-            text(b,shortVerb(subject,a));if(b.disabled!==!!a.disabled)b.disabled=!!a.disabled;b.title=a.reason||a.label;
-            b.setAttribute('aria-label',introduction?.meet||a.label||subject.name);
+            const current=talking&&a.disabled&&a.id==='talk:'+subject.id;
+            text(b,current?'Talking':shortVerb(subject,a));if(b.disabled!==!!a.disabled)b.disabled=!!a.disabled;b.title=a.reason||a.label;
+            b.setAttribute('aria-label',current?'Talking with '+subject.name:introduction?.meet||a.label||subject.name);
         }
     };
     const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
         const previousSpeaker=lastArgs.frame?.dialogue;
-        const fromBoard=node.dataset.villageBoard==='true';
+        const fromBoard=node.dataset.placeBoard==='true';
         lastArgs={frame,selected,description,here,heading,waysAfter};node.dataset.here=String(!!here);
-        layoutSwitch.hidden=!(here&&frame?.inVillage);
+        layoutSwitch.hidden=!(here&&(frame?.inVillage||frame?.road));
+        text(layoutSwitch,frame?.road?'Road board':'Village board');
         if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
-        node.dataset.villageBoard=String(!layoutSwitch.hidden&&boardMode);
-        layoutSwitch.setAttribute('aria-pressed',node.dataset.villageBoard);
+        const board=!layoutSwitch.hidden&&boardMode;
+        node.dataset.placeBoard=String(board);
+        node.dataset.villageBoard=String(board&&!!frame?.inVillage);
+        layoutSwitch.setAttribute('aria-pressed',node.dataset.placeBoard);
         const previousModel=model;model=projectNearbyContext({...frame,exits:[...rows(frame?.exits),...extraWayOuts(frame)]},selected,description);
-        const board=node.dataset.villageBoard==='true';
         // An active conversation owns the selection. Show the directory and the
         // speaker without offering inspector navigation that cannot change it.
         const speaking=board&&!!frame?.dialogue;
@@ -279,8 +289,11 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         // The frame re-measures when what this view holds changes shape (the centre split sizes the region to it).
         if(node.dataset.place!==model.place||node.dataset.placeSummary!==model.summary){node.dataset.place=model.place;node.dataset.placeSummary=model.summary;if(typeof CustomEvent==='function')doc.dispatchEvent?.(new CustomEvent('shell-content-change',{detail:{part:'around-you'}}));}
         node.dataset.selected=String(!!model.subject&&!speaking);node.dataset.selectionMissing=String(model.missing);
+        // Nearby town walks have a short name and no danger warning. Leave
+        // more space for a crossing, an unsafe area or a long place name.
+        const shortWalks=frame?.road&&model.exits.every(row=>row.safe&&row.id.startsWith('go:')&&row.name.length<=15);
         const paths=board&&waysAfter&&model.exits.length&&(model.people.length||model.services.length)
-            &&roomForWays(waysAfter,model.exits.length)?waysAfter:null;
+            &&roomForWays(waysAfter,model.exits.length,shortWalks)?waysAfter:null;
         const available=[...tabs.keys()].filter(kind=>model[kind].length&&!(paths&&kind==='exits'));
         // A focused route must stay in the visible group when Actions runs
         // out of room. If the tab itself goes away, land on a name, never Go.
@@ -309,9 +322,12 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
                 // Selection adds a detail pane. Keep the directory short beside it.
                 const compact=board&&!(paths&&kind==='exits');
-                const hint=compact?boardHint(subject,shared):subject.role;
-                const introduction=compact&&villageIntroduction(subject,hint,model.people);
-                syncVerbs(row.lastChild,subject,here,introduction);
+                let hint=compact?boardHint(subject,shared):subject.role;
+                if(board&&shortWalks&&kind==='exits')hint=roadWalkHint(subject,!!paths);
+                const talking=speaking&&frame.road&&subject.kind==='person'&&subject.id===frame.dialogue;
+                if(talking)hint='';
+                const introduction=compact&&frame.inVillage&&villageIntroduction(subject,hint,model.people);
+                syncVerbs(row.lastChild,subject,here,introduction,talking);
                 if(button.disabled!==speaking)button.disabled=speaking;
                 text(button.firstChild,introduction?.name||subject.name);
                 const subline=introduction?introduction.role:hint;

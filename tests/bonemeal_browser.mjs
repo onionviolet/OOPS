@@ -89,7 +89,7 @@ async function orderStock(s) {
     }
     const stock=count(s,'Bonemeal')+'/50';
     assert.ok(await hit(badge),'delivery progress fits beside the recipe');
-    assert.equal(await badge.innerText(),'Farm order '+stock);
+    assert.equal(await badge.innerText(),(count(s,'Bonemeal')>=50?'Town farms ':'Farm order ')+stock);
     assert.equal(await q('[data-quest_id="Bonemeal delivery"] .quest_name_div').textContent(),'Bonemeal delivery · '+stock);
 }
 async function board(name){
