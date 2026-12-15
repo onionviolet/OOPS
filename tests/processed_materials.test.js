@@ -6,7 +6,69 @@ import {FORGE_OFFCUT,IRON_SLAG,allocateComponentLots,componentCraftEntries,compo
 import {readMaterialLineage} from '../src/material_lineage.js';
 import {validateMaterialLineageEnvelope} from '../src/material_lineage_domain.js';
 import {garmentSources,reclaimedLot,ratGarments,ratLeather,wolfGarments,wolfLeather} from '../src/absorb_p23/salvage/garments.js';
+import {recipeMakeableNow} from '../src/crafting_visibility.js';
+import {componentChoices} from '../src/processed_materials.js';
 let native;
+function cutPiece(id,quality=80){
+ const pelt=source(id,10,60).out.outputs.find(o=>JSON.parse(o.item_key).id==='Rat pelt');
+ return recipeMaterialOutput({resultId:ratLeather,count:1,quality,allocations:[{item_key:pelt.item_key,count:6}],
+     recipeId:ratLeather,clock:70,world:'base.frontier'});
+}
+test('the pattern keeps grade, held cuts, reclaimed pieces and plain leather distinct',async()=>{
+ const {getItemFromKey}=await n(),world='base.frontier',pattern=ratGarments.Shirt;
+ const ordinary=JSON.stringify({id:ratLeather});
+ const reclaimed=reclaimedLot({id:'p23.salvage:4',consumedKey:JSON.stringify({id:'Cheap leather pants',quality:40,e2_instance:'e2.7'}),
+     toolKey:JSON.stringify({id:'Portable leatherworking kit',quality:45}),outputCount:1},201);
+ const [held,retained,other]=[1,2,3].map(i=>cutPiece('test'+i)),weak=cutPiece('weak',75);
+ const entries=[held,other,weak,retained,reclaimed,ordinary].map(key=>({item:getItemFromKey(key),count:1}));
+ const choices=componentChoices(entries,pattern.result_id,world,k=>k!==held,retained);
+ assert.equal(choices.length,4);
+ assert.equal(choices[0].held,1);
+ assert.equal(choices[0].entry.item.getInventoryKey(),retained);
+ assert.deepEqual(choices[0].cuts.map(c=>c.item_key),[retained,other].sort());
+ assert.deepEqual(choices[1].cuts,[{item_key:weak,count:1}]);
+ assert.deepEqual(choices.slice(2),entries.slice(-2).map(entry=>({entry})));
+ const unavailable=componentChoices(entries,pattern.result_id,world,()=>false,held);
+ assert.deepEqual(unavailable[0].cuts,[]);
+ assert.equal(unavailable[0].held,3);
+ assert.equal(componentChoices(entries,pattern.result_id,'elsewhere',()=>true).length,entries.length);
+});
+test('seven separate cuts can fund one vest at 80% without taking two 75% pieces',async()=>{
+ const {getItemFromKey}=await n(),world='base.frontier',pattern=ratGarments.Shirt;
+ const pieces=Array.from({length:5},(_,i)=>cutPiece('cut'+i)),others=[cutPiece('low1',75),cutPiece('low2',75)];
+ const inventory=Object.fromEntries([...others,...pieces].map(key=>[key,{item:getItemFromKey(key),count:1}]));
+ const chosen=pieces[3],rest=pieces.filter(key=>key!==chosen).sort(),order=[chosen,...rest];
+ const lots=canSpend=>componentInputLots(inventory,chosen,pattern.result_id,world,canSpend);
+ const stock=lots(()=>true);
+ assert.equal(stock.length,5);
+ assert.deepEqual(stock.map(r=>r.item_key),order);
+ assert.equal(lots(k=>k!==rest[0]).length,4);
+ assert.equal(lots(k=>k!==chosen).length,0);
+ assert.equal(componentInputLots(inventory,others[0],pattern.result_id,world,()=>true).length,2);
+ const ready=canConsume=>recipeMakeableNow({recipe:{isUnlocked:()=>true,recipe_type:'component',materials:[pattern]},
+     stationTier:1,inventory,world,isMaterialKnown:()=>true,canConsume});
+ assert.equal(ready(()=>true),true);
+ assert.equal(ready(k=>k!==rest[0]),false);
+ const entries=componentCraftEntries({parsedKey:{id:pattern.result_id},world,allocations:stock,clock:90,crafted:{72:1}});
+ assert.equal(entries.length,1);
+ const key=entries[0].item_key,record=readMaterialLineage(key);
+ assert.equal(record.family,'leather-clothing');
+ assert.deepEqual(record.history.at(-1).inputs.map(row=>row.item_key),order);
+ assert.equal(getItemFromKey(key).getInventoryKey(),key);
+ assert.deepEqual(garmentSources(record),[]);
+ validateMaterialLineageEnvelope({inventories:{player:{[key]:1}}});
+});
+test('each pair from a batch of processed leather keeps only its own exact cuts',async()=>{
+ const world='base.frontier',pattern=ratGarments.Shoes;
+ const allocations=[1,2,3,4].map(i=>({item_key:cutPiece('batch'+i),count:1}));
+ const pairs=componentCraftEntries({parsedKey:{id:pattern.result_id},world,allocations,clock:100,crafted:{73:2},rolls:[73,73]});
+ assert.equal(pairs.length,2);
+ for(const [i,pair] of pairs.entries()){
+     assert.equal(pair.count,1);
+     const used=readMaterialLineage(pair.item_key).history.at(-1).inputs;
+     assert.deepEqual(used.map(r=>r.item_key),allocations.slice(i*2,i*2+2).map(r=>r.item_key));
+ }
+});
 test('the real vest has its own recovered material, native carrier and fitted product',async()=>{
  const {getItemFromKey}=await n(),world='base.frontier';
  const used={id:'p23.salvage:8',consumedKey:JSON.stringify({id:'Leather vest',quality:72,e2_instance:'e2.5'}),

@@ -54,7 +54,7 @@ export const VILLAGE_FABRICATION = {
         ...Object.entries(ratGarments).map(([name,pattern])=>({
             id:'tinkering.'+name.toLowerCase(),revision:1,route:'component',pool:true,unit:'leather piece',
             yields:{[pattern.material_id]:pattern.result_id,...(wolfGarments[name]?{[wolfLeather]:wolfGarments[name].result_id}:{})},
-            unitsPerInput:1,trackInput:'mender.reclaim',
+            unitsPerInput:1,trackInput:'mender.reclaim',poolProcessed:true,
             product:{family:'leather-clothing',unitsPerItem:pattern.count},
         })),
         {id: 'forge.axe_head', revision: 1, route: 'component', pool: true, unit: 'forge material unit',

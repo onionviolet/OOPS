@@ -11,8 +11,8 @@ import {keptShopKeys} from './shop_locks.js';
 import {gearItemFactsHtml} from './gear_item_facts.js';
 import {craftBatchGoal} from './craft_batch_goal.js';
 import {knownRecipeVariants, relatedKnownRecipes, knownUsesHTML, installKnownRecipeLinks, renderRecipeConnections, materialPolicyText, bindSubjectGesture} from './recipe_connections.js';
-import {componentInputLots,allocateComponentLots} from './processed_materials.js';
-import {leatherOrigin} from './absorb_p23/salvage/garments.js';
+import {componentInputLots,componentChoices,allocateComponentLots} from './processed_materials.js';
+import {cutHistory,leatherOrigin} from './absorb_p23/salvage/garments.js';
 import {mountMaterialChoice} from './material_choice_view.js';
 import {renderCraftingSelection,resultRange} from './crafting_selection_detail.js';
 import {fastTravelMapBlock, bestiaryRateTitle, bestiaryRateNote} from './ui/discord_surfaces.js'; import {renderRecentLearning, notePractice} from './recent_learning.js'; const learning_readers = {practiceFacts: p => ({wearingArmor: character.isWearingArmor?.(), usingShield: character.hasShield?.(), fight: !!p?.node?.fight}), visible: id => nativeSkillDiscovery(skills[id], character), name: id => skills[id].getName(), now: () => current_game_time.day_count*1440 + current_game_time.hour*60 + current_game_time.minute, capped: id => skills[id].getCurrentLvl?.() >= skills[id].max_level, level: id => skills[id].getCurrentLvl?.()};
@@ -3288,7 +3288,7 @@ function apply_crafting_filter() {
                 const makeable = !filtered || (subcategory === "items"
                     ? item_recipe_state(category, recipe).available
                     : recipeMakeableNow({recipe,
-                    stationTier: tiers[category], inventory,
+                    stationTier: tiers[category], inventory, world:get_context().worldId,
                     itemTemplates: item_templates, isMaterialKnown: id => item_log.is_known(id),
                     canConsume: canConsumeNativeCraftingItem}));
                 if(makeable && category === selected_crafting_category && subcategory === selected_crafting_subcategory) {
@@ -3414,7 +3414,7 @@ function item_recipe_result_effects(item) {
 // Built only from rows the list already shows; unknown or "any type" materials never create links.
 function item_recipe_related_uses(selection) {
     return relatedKnownRecipes(selection, known_recipe_variants(), item_templates).map(v=>({...v,outputMaterialType:item_templates[v.outputId]?.material_type??null,target:{category:v.category,subcategory:v.subcategory,recipe_id:v.recipe_id,material_id:v.material_id},
-        available: recipeMakeableNow({recipe:recipes[v.category][v.subcategory][v.recipe_id],stationTier:accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[v.category],inventory:character.getItems(),itemTemplates:item_templates,isMaterialKnown:id=>item_log.is_known(id),canConsume:canConsumeNativeCraftingItem})}));
+        available: recipeMakeableNow({recipe:recipes[v.category][v.subcategory][v.recipe_id],stationTier:accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[v.category],inventory:character.getItems(),world:get_context().worldId,itemTemplates:item_templates,isMaterialKnown:id=>item_log.is_known(id),canConsume:canConsumeNativeCraftingItem})}));
 }
 
 function handle_item_recipe_key(event, recipe_div, selection) {
@@ -3526,7 +3526,8 @@ function refresh_crafting_detail() {
     if(!items_page) {
         const selection = selected_item_recipe?.category === selected_crafting_category && selected_item_recipe?.subcategory === selected_crafting_subcategory ? selected_item_recipe : null;
         const page = crafting_pages[selected_crafting_category]?.[selected_crafting_subcategory];
-        renderCraftingSelection(root, {selection, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
+        const products=selection?.products?.filter(p=>character.getItems()[p.key]?.count>0);
+        renderCraftingSelection(root, {selection, products, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
         if(selection && page) renderRecipeConnections(page, {selection, links:item_recipe_related_uses(selection), back:item_recipe_return?.title,
             follow:follow_related_item_recipe,goBack:return_from_related_item_recipe,policy:selection.material_id?'':'Select a material or part to inspect. Craft buttons commit; quality ranges describe possible outcomes.'});
         return;
@@ -3923,7 +3924,7 @@ function update_recipe_tooltip({category, subcategory, recipe_id, components}) {
             const {id} = JSON.parse(material_key);
             const material_recipe = recipe.materials.filter(material => material.material_id === id);
             
-            set_HTML(tooltip, create_recipe_tooltip_content({category, subcategory, recipe_id, material: material_recipe[0]}));
+            set_HTML(tooltip, create_recipe_tooltip_content({category, subcategory, recipe_id, material: {...material_recipe[0],item_key:material_key}}));
         }
     } else if(subcategory === "equipment") {
         const tooltip = crafting_pages[category][subcategory].querySelector(`[data-recipe_id="${recipe_id}"]`)?.querySelector(`.${subcategory}_recipe_tooltip`);
@@ -3974,14 +3975,19 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         const selectedKey=material.item_key || item_templates[material.material_id].getInventoryKey();
         const lots=componentInputLots(character.getItems(),selectedKey,material.result_id,get_context().worldId,canConsumeNativeCraftingItem);
         const count=lots.reduce((sum,row)=>sum+row.count,0);
-        tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span><br>`;
+        const cut=cutHistory(selectedKey);
+        if(cut){
+            const grade=Number.isFinite(cut.quality)?cut.quality+'% ':'';
+            tooltip+=count>=material.count?`Use ${material.count} pieces of ${grade}leather · ${count-material.count} left.<br>`:
+                `Need ${material.count-count} more pieces of ${grade}leather.<br>`;
+        }else tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span><br>`;
         if(lots.length && leatherOrigin(selectedKey)) {
             const inputs=allocateComponentLots(lots,Math.min(count,material.count)).map(row=>{
                 const source=leatherOrigin(row.item_key);
                 return row.count+' from '+(source?source.id+' · copy '+source.copy:'other stock');
             });
             tooltip+=inputs.join('<br>')+'<br>';
-        } else if(lots.length>1) tooltip += 'Uses the selected lot first, then other available lots of the same grade.<br>';
+        } else if(!cut&&lots.length>1) tooltip += 'Uses the selected lot first, then other available lots of the same grade.<br>';
 
         const result_tier = item_templates[material.result_id].component_tier ?? item_templates[material.result_id].item_tier;
         const quality_range = recipe.get_quality_range(station_tier - result_tier).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
@@ -3989,8 +3995,8 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         const skill=skills[recipe.recipe_skill];
         const xp=quality_range.map(quality=>nativeCraftXP(skill,{category,subcategory,recipe_id,
             material_count:material.count,result_tier,rarity_multiplier:rarity_multipliers[getItemRarity(quality)]}));
-        tooltip += `<br>Craft 1 · +${resultRange(...xp)} XP<br>`;
-        tooltip += `<br>Result:<br><div class="recipe_result">${create_item_tooltip_content({item: item_templates[material.result_id], options: {quality: quality_range}})}</div>`;
+        tooltip += `${cut?'':'<br>'}Craft 1 · +${resultRange(...xp)} XP<br>`;
+        tooltip += `${cut?'':'<br>Result:<br>'}<div class="recipe_result">${create_item_tooltip_content({item: item_templates[material.result_id], options: {quality: quality_range}})}</div>`;
     } else {
         if (components.length < recipe.components.length) {
             tooltip += `Result:<br><div class="recipe_result">Select one component from each category</div>`;
@@ -4146,20 +4152,55 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
         if(!item_log.is_known(material_recipe.material_id)) continue;
         const entries = Object.values(character.getItems()).filter(e=>e.item.id===material_recipe.material_id).sort((a,b)=>b.item.quality-a.item.quality || a.item.getInventoryKey().localeCompare(b.item.getInventoryKey()));
         if(!entries.length) entries.push({item:item_templates[material_recipe.material_id],count:0});
-        for(const entry of entries) {
+        const world=get_context().worldId;
+        const choices=componentChoices(entries,material_recipe.result_id,world,canConsumeNativeCraftingItem,retained_key);
+        for(const {entry,cuts,held} of choices) {
             const item_div=document.createElement('div'), name_span=document.createElement('span');
-            name_span.textContent=`${displayItemName(item_templates[material_recipe.result_id])}${Number.isFinite(entry.item.quality)?` · input ${entry.item.quality}%`:''}`;
+            const name=displayItemName(item_templates[material_recipe.result_id]);
+            const variant=name+(Number.isFinite(entry.item.quality)?` · input ${entry.item.quality}%`:'');
+            name_span.textContent=cuts?name:variant;
             const origin=leatherOrigin(entry.item.getInventoryKey());
             if(origin && entries.length>1)name_span.textContent+=' · '+origin.id+' #'+origin.copy;
             name_span.classList.add('recipe_comp_name');item_div.append(name_span);item_div.classList.add('selectable_material');
             item_div.dataset.item_key=entry.item.getInventoryKey();
             const available=canConsumeNativeCraftingItem(item_div.dataset.item_key) && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;
-            const count=componentInputLots(character.getItems(),item_div.dataset.item_key,material_recipe.result_id,get_context().worldId,canConsumeNativeCraftingItem).reduce((sum,row)=>sum+row.count,0);
+            const liveLots=()=>componentInputLots(character.getItems(),item_div.dataset.item_key,material_recipe.result_id,world,canConsumeNativeCraftingItem);
+            const count=liveLots().reduce((sum,row)=>sum+row.count,0);
             if(count<material_recipe.count||!available)item_div.classList.add('recipe_unavailable');
-            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,need:material_recipe.count,name:name_span.textContent,allowed:available,
-                select:()=>{for(const other of material_selections_div.children)other.classList.remove('selected_material');selected_item_recipe={category,subcategory,recipe_id,material_id:material_recipe.material_id,material_key:item_div.dataset.item_key};refresh_crafting_detail();},
-                commit:amount=>window.useRecipe(material_selections_div,amount)});
-            item_div.append(create_recipe_tooltip({category,subcategory,recipe_id,material:{...material_recipe,item_key:item_div.dataset.item_key}}));
+            const tip=()=>create_recipe_tooltip({category,subcategory,recipe_id,material:{...material_recipe,item_key:item_div.dataset.item_key}});
+            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,need:material_recipe.count,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
+                select:key=>{
+                    for(const other of material_selections_div.children)other.classList.remove('selected_material');
+                    if(item_div.dataset.item_key!==key){
+                        item_div.dataset.item_key=key;
+                        item_div.querySelector('.recipe_tooltip').replaceWith(tip());
+                    }
+                    selected_item_recipe={category,subcategory,recipe_id,material_id:material_recipe.material_id,material_key:key};
+                    refresh_crafting_detail();
+                },
+                commit:amount=>{
+                    if(cuts){
+                        const live=liveLots(),keys=new Map(cuts.map(r=>[r.item_key,r.count]));
+                        if(live.length!==keys.size||live.some(r=>r.count!==keys.get(r.item_key))){
+                            update_displayed_material_choice({category,subcategory,recipe_id,refreshing:true});
+                            selected_item_recipe.stockChanged=true;
+                            refresh_crafting_detail();
+                            return;
+                        }
+                    }
+                    const made=window.useRecipe(material_selections_div,amount);
+                    if(!Array.isArray(made))return;
+                    const products=made.flatMap(({item_key:key,count})=>{
+                        const item=character.getItems()[key]?.item;
+                        return item?.materialLineage?.family==='leather-clothing'?[{key,count,name:item.id,quality:item.quality}]:[];
+                    });
+                    if(products.length){
+                        selected_item_recipe.products=products;
+                        refresh_crafting_detail();
+                        document.querySelector('#crafting_detail [data-inspect-carried]')?.focus();
+                    }
+                }});
+            item_div.append(tip());
             if(item_div.dataset.item_key===retained_key)item_div.classList.add('selected_material');
             material_selections_div.append(item_div);
         }

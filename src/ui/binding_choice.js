@@ -1,19 +1,13 @@
 // Read-only view of an earned method. The workshop still commits its live
 // quote. Neither a matching grade nor a display time identifies inventory.
-import {Game_Time} from '../game_time.js';
+import {materialStamp as stamp} from '../game_time.js';
 import {bindingGradeKey} from '../binding_order.js';
 import {bindingGrade} from '../hide_binding.js';
 import {lotFacts} from '../lot_material.js';
 import {readItemKey} from '../inventory_key.js';
 import {kitElement} from './kit.js';
 
-const pad=n=>String(n).padStart(2,'0');
-export function stamp(at) {
-    if(!Number.isSafeInteger(at)||at<0)return '';
-    // Lineage uses calendarMinutes, starting at midnight on 01/01/0.
-    const t=new Game_Time({year:0,month:1,day:1,hour:0,minute:at});
-    return pad(t.day)+'/'+pad(t.month)+' '+pad(t.hour)+':'+pad(t.minute);
-}
+export {stamp};
 
 export function bindingLabels(stock,methods,prior=new Map()) {
     const carried=new Map(stock.map(row=>[row.key,row]));

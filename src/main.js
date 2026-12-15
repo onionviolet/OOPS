@@ -5903,6 +5903,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                     material_div.classList.remove("selected_material");
                     update_displayed_material_choice({category, subcategory, recipe_id, refreshing: true});
                     update_displayed_crafting_recipes();
+                    return to_add;
                 } else {
                     console.log("Tried to create an item without having necessary materials");
                 }

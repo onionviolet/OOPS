@@ -5,6 +5,14 @@ const night_time = {
     end: 4,
 }
 
+// A material's calendar minute starts at midnight on 01/01/0.
+export function materialStamp(at) {
+    if(!Number.isSafeInteger(at)||at<0)return '';
+    const pad=n=>String(n).padStart(2,'0');
+    const t=new Game_Time({year:0,month:1,day:1,hour:0,minute:at});
+    return pad(t.day)+'/'+pad(t.month)+' '+pad(t.hour)+':'+pad(t.minute);
+}
+
 function Game_Time(new_time) {
     this.year = new_time.year;
     this.month = new_time.month;

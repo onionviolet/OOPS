@@ -1,6 +1,8 @@
 // Independently adapted from Kuroiteiken/yairp's makeable-recipe filter (3b43025).
 // Projection only: no result creation, quality roll, XP, stock or unlock changes.
-export function recipeMakeableNow({recipe, stationTier, inventory, itemTemplates,
+import {componentInputLots} from './processed_materials.js';
+
+export function recipeMakeableNow({recipe, stationTier, inventory, itemTemplates, world,
     isMaterialKnown, canConsume}) {
     if(!recipe.isUnlocked() || !(stationTier > 0)) return false;
 
@@ -20,10 +22,13 @@ export function recipeMakeableNow({recipe, stationTier, inventory, itemTemplates
     }
 
     if(recipe.recipe_type === "component" || recipe.recipe_type === "componentless") {
-        // Native material choices require the known material's exact inventory key.
+        // Use the pattern's actual allocation. A traced material can span
+        // several compatible lots even when no single row is large enough.
         return recipe.materials.some(material => {
             if(!isMaterialKnown(material.material_id)) return false;
-            return Object.entries(inventory).some(([key,entry]) => entry.item.id === material.material_id && entry.count >= material.count && canConsume(key));
+            return Object.entries(inventory).some(([key,entry]) => entry.item.id === material.material_id &&
+                componentInputLots(inventory,key,material.result_id,world,canConsume)
+                    .reduce((n,row)=>n+row.count,0)>=material.count);
         });
     }
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {itemCardModel} from '../src/item_card_model.js';
+import {makeItemCardReader} from '../src/item_card_reader.js';
 import {renderItemCard} from '../src/ui/item_card.js';
 import {ITEM_CARD_FIXTURES} from '../src/ui/preview/item_card_fixtures.js';
 
@@ -15,6 +16,26 @@ test('an empty slot compares through the same readers, with words for direction'
     assert.equal(defense.delta, 2); assert.match(defense.words, /gained/);
     const text = draw(m).textContent;
     assert.match(text, /Nothing worn in torso/); assert.match(text, /trash · 40%/i);
+});
+
+test('cut history needs provenance, and the equipped card follows that slot without suggesting Wear',()=>{
+    const source=JSON.stringify({id:'Rat pelt',quality:65,lineage:{history:[{at:61}]}});
+    const id='Piece of wolf rat leather';
+    const cut=JSON.stringify({id,quality:80,lineage:{history:[{process_id:id,at:104,inputs:[{item_key:source,count:6}]}]}});
+    const item={...fx('first-gear').item,materialLineage:{family:'leather-clothing',history:[{at:120,inputs:[{item_key:cut,count:1}]}]}};
+    const hidden=itemCardModel(item,null,{level:'AP3'});
+    assert.equal(hidden.trailRecorded,false);
+    assert.doesNotMatch(draw(hidden).textContent,/Rat pelt|01:01|leather and harvests/i);
+    const slots={torso:item};
+    const reader=makeItemCardReader({getItemFromKey:()=>item,equipmentOf:()=>slots,getItemRarity:()=>'common'});
+    const worn=reader(null,'torso');
+    const text=draw(worn).textContent;
+    assert.match(text,/first pelt 01\/01 01:01/);
+    assert.match(text,/Rat pelt ×6 · 65% · 01\/01 01:01/);
+    assert.doesNotMatch(text,/Wear it|Compared with|Nothing worn|gained/i);
+    slots.torso=null;
+    assert.equal(reader(null,'torso'),null);
+    assert.match(draw(reader('held')).textContent,/Nothing worn in torso/);
 });
 
 test('lower-is-better stats read as better when they fall, and say so', () => {

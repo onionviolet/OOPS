@@ -14,7 +14,13 @@ function reforgeOf(key, item, known) {
         cost: q.eligible ? q.spend.slice(1).map(r => ({name: JSON.parse(r.key).id, count: r.count})) : [], open: open ? () => open(key, id) : null};
 }
 export function makeItemCardReader({getItemFromKey, getItemRarity, equipmentOf, durability}) {
-    return key => {
+    return (key,slot) => {
+        if(slot){
+            const item=equipmentOf()[slot];
+            if(item?.materialLineage?.family!=='leather-clothing')return null;
+            const model=itemCardModel(item,null,{rarity:getItemRarity(item.quality),wearFactor:durability?.enabled?durability.factor(item):null});
+            return {...model,equipped:true,verbs:[]};
+        }
         let item; try { item = getItemFromKey(key); } catch { return null; }
         if (!item?.equip_slot) return null;
         const worn = equipmentOf()[item.equip_slot] || null;

@@ -20,6 +20,13 @@
 .item-card-row[data-direction="same"] .item-card-delta {color:var(--p23-muted, inherit);}
 .item-card-trail h4 {margin:0 0 var(--ui-space-1);font-size:var(--ui-type-small);color:var(--p23-muted, inherit);font-weight:normal;}
 .item-card-trail ol {margin:0;padding-left:var(--ui-space-6);}
+.item-card-trail summary {cursor:pointer;}
+.item-card-trail details p {margin:var(--ui-space-1) 0;padding-left:var(--ui-space-3);}
+/* On a laptop the expanded inventory can still be a single narrow column. */
+#proto23_item_detail .item-card-row > :is(.kit-row__label,.item-card-value,.item-card-delta) {
+    padding-inline:var(--ui-space-1);
+}
+#proto23_item_detail .item-card-row {padding-block:var(--ui-space-1);}
 [data-effects="off"] .item-card *,[data-effects="reduced"] .item-card * {transition:none;animation:none;}
 /* PS249: the reroll gamble (before you pay) and the old and new marks side by side. Rows are kit rows (src/ui/kit.js);
    only the grouping and the pair are drawn here, in the kit vocabulary. Shared by the sheet and the Gear workshop. */

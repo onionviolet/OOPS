@@ -3,7 +3,8 @@
 // nothing here parses display text (AD6-AD8). Every row carries words for its direction (UR37).
 import {equipmentComparison} from './equipment_comparison.js';
 import {getAffix, affixRange, isReductionAffix} from './gear_affixes.js';
-import {garmentSources} from './absorb_p23/salvage/garments.js';
+import {cutHistory,garmentSources} from './absorb_p23/salvage/garments.js';
+import {materialStamp} from './game_time.js';
 
 // Neutral stand-in for an empty slot, so "nothing worn" compares through the same readers.
 const emptySlot = slot => ({equip_slot: slot, name: 'Empty slot', quality: undefined, getName: () => 'Empty slot',
@@ -77,6 +78,24 @@ export function itemCardModel(item, worn = null, info = {}) {
     if(sees.has('provenance'))for(const source of garmentSources(item.materialLineage)) {
         trail.push({kind:'work',text:`${source.count} ${source.count===1?'piece':'pieces'} from ${source.id} · copy ${source.copy}`+
             (source.quality!=null?' · quality '+source.quality+' kit':'')});
+    }
+    if(sees.has('provenance')&&item.materialLineage?.family==='leather-clothing'){
+        const work=item.materialLineage.history.at(-1);
+        const cuts=work.inputs.flatMap(({item_key,count})=>{
+            const piece=cutHistory(item_key);
+            return piece?[{...piece,count}]:[];
+        });
+        if(cuts.length){
+            const count=cuts.reduce((n,c)=>n+c.count,0);
+            const parts=cuts.map(c=>{
+                const grade=Number.isFinite(c.quality)?' · '+c.quality+'%':'';
+                const start=materialStamp(c.inputs.find(p=>Number.isSafeInteger(p.at))?.at);
+                const label=c.id+(c.count>1?' ×'+c.count:'')+grade;
+                return {text:label+(start?' · first pelt '+start:''),inputs:c.inputs.map(p=>
+                    [p.id+' ×'+p.count,Number.isFinite(p.quality)?p.quality+'%':'',materialStamp(p.at)].filter(Boolean).join(' · '))};
+            });
+            trail.push({kind:'work',text:`Made ${materialStamp(work.at)} from ${count} cut leather ${count===1?'piece':'pieces'}`,parts});
+        }
     }
     for (const h of gw?.history || []) trail.push({kind: 'work', text: `${pretty(h.action)}${h.maker ? ` by ${h.maker === 'oldCraftsman' ? 'old craftsman' : h.maker}` : ''}${h.location ? `, ${h.location}` : ''}`});
     for (const [role, part] of Object.entries(gw?.roles || {})) trail.push({kind: 'part', text: `${role}: ${part.name}${part.grade != null ? `, lot grade ${part.grade}` : ''}`});

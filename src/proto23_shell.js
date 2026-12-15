@@ -446,7 +446,7 @@ export function mountProto23Shell({read,transferStorage,compareWorn,readItemCard
         meta.textContent=selected.slot?`${occupied?'Equipped':'Empty'} · ${selected.slot}`:row?`Carried · ${row.dataset.item_count}`:'This held stack is gone. Choose another item to inspect.';
         meta.title=selected.slot?'Follows the current item in this equipment slot.':'Follows this exact carried stack.';
         body.replaceChildren();
-        const card=!selected.slot&&selected.key&&tooltip?readItemCard?.(selected.key):null;
+        const card=tooltip?readItemCard?.(selected.key,selected.slot):null;
         if(card){const holder=node('div');renderItemCard(holder,card);body.append(holder);const full=node('details',null,'shell-item-fulltext');full.append(node('summary','Full description'),descriptionCopy(tooltip));body.append(full);}
         else if(tooltip)body.append(descriptionCopy(tooltip));
         else if(selected.slot&&!occupied){

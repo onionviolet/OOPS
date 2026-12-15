@@ -91,6 +91,32 @@
 .craft_detail_effects .active_effect_tooltip {position: static; display: block; width: auto; max-width: 100%; border: 0; background: transparent; color: inherit;}
 .craft_detail_effects .active_effect_name_and_duration {display: flex; flex-wrap: wrap; gap: var(--ui-space-3);}
 .craft_selection_facts p {margin: var(--ui-space-2) 0;}
+
+/* One pattern per grade. Keep the spend button and the lot disclosure
+   on distinct lines even at large type. */
+#crafting_window [data-cut-grade] {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:var(--ui-space-1) var(--ui-space-2);
+    line-height:var(--ui-line-body);
+}
+#crafting_window [data-cut-grade] > .recipe_comp_name {
+    width:auto;
+    padding-bottom:0;
+    overflow-wrap:anywhere;
+}
+#crafting_window [data-cut-grade] > .material-craft-actions {
+    grid-row:1 / 3;
+    grid-column:2;
+    display:grid;
+    gap:var(--ui-space-1);
+}
+#crafting_window [data-cut-lots] {grid-column:1 / -1;}
+#crafting_window [data-cut-lots] summary {cursor:pointer;}
+#crafting_window [data-cut-lots] p {margin:var(--ui-space-1) 0;}
+#crafting_window [data-cut-lots] button {margin:var(--ui-space-1);}
+#crafting_window [data-cut-lots] button[aria-pressed="true"] {outline:var(--ui-focus-ring, 2px solid currentColor);}
 .craft_detail_result {overflow-wrap: anywhere;}
 #crafting_window .selected_material > .recipe_tooltip,
 #crafting_window .recipe_creation_button > .recipe_tooltip {display: none !important;}

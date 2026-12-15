@@ -54,6 +54,26 @@
 #main_content[data-parity="r3"] [data-region="actions"] #proto23_item_detail {display:block;overflow:auto;}
 #main_content[data-parity="r3"] [data-region="actions"] #proto23_item_detail .shell-item-description {overflow:visible;}
 #main_content[data-parity="r3"] [data-region="actions"] #proto23_item_detail .shell-item-actions {position:sticky;bottom:0;background:var(--p23-detail-fill);}
+/* In the expanded center, the item history can be many pages long.
+   Keep the title and controls in place while the description scrolls. */
+#main_content[data-parity="r3"] #center_mode_content > .expanded-panel-view:has(> #proto23_item_detail) {
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    min-height:0;
+}
+#main_content[data-parity="r3"] #center_mode_content .expanded-panel-view > #proto23_item_detail {
+    display:flex;
+    flex:1 1 0;
+    min-height:0;
+    height:auto;
+}
+#main_content[data-parity="r3"] #center_mode_content #proto23_item_detail .shell-item-description {
+    overflow:auto;
+}
+#main_content[data-parity="r3"] #center_mode_content #proto23_item_detail .shell-item-actions {
+    flex-wrap:wrap;
+}
 /* IO1: use the existing expanded Inventory as a list/inspection workbench. */
 #main_content .inventory-workbench {display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:round(.35em, 1px);min-height:0;overflow:hidden;}
 #main_content .inventory-workbench > #inventory_content_div {grid-column:1;grid-row:2;min-height:0;height:auto!important;overflow:auto;}

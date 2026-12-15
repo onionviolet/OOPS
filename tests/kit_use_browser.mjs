@@ -1,4 +1,4 @@
-// node tests/kit_use_browser.mjs BUILD SAVE SCREENSHOT_PREFIX [loose|sound|transfer|vest|lining|practice|grades|sale]
+// node tests/kit_use_browser.mjs BUILD SAVE SCREENSHOT_PREFIX [loose|sound|transfer|vest|lining|practice|grades|sale|cuts|pelts|rollback] [width height px]
 // Continue the named Village life on an isolated origin. Use the game's own
 // purchases, receipts, inventory, equipment, travel, Save, Export and Import.
 // Vest needs the day-five trader branch. Lining needs the separate Tinkering
@@ -9,9 +9,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {serve,launchChrome} from '../scripts/perf/lib.mjs';
+import {playGarments,inspectWornGarment} from './garment_browser.mjs';
 
 const [build,input,prefix,mode='sound']=process.argv.slice(2);
-assert.ok(build&&input&&prefix&&['loose','sound','transfer','vest','lining','practice','grades','sale'].includes(mode),'Pass a build, save, prefix and mode');
+const clothing=['cuts','pelts','rollback'].includes(mode);
+assert.ok(build&&input&&prefix&&(clothing||['loose','sound','transfer','vest','lining','practice','grades','sale'].includes(mode)),'Pass a build, save, prefix and mode');
 const base=await serve(build),browser=await launchChrome();
 const errors=[],bad=[],timeout=300000;
 const vest=mode==='vest',tool='Portable leatherworking kit';
@@ -68,6 +70,8 @@ async function screen(page,name,{desk=false,check=true}={}) {
 function checkpoint(s) {
     const ids=[tool,'Leather vest','Cheap leather pants','Prepared survey kit',shoes,leather,'Lamp oil','Processed rat pelt','Rat pelt','Rough wood log','Wool','Wool cloth'];
     return {
+        ...(clothing?{bag:createHash('sha256').update(JSON.stringify(Object.entries(stock(s)).map(([k,v])=>[k,v.count]).sort())).digest('hex'),
+            torso:s.character.equipment.torso?.inventory_key,stats:s.character.equipment.torso?.stats}:{}),
         inventory:ids.flatMap(id=>keys(s,id).map(k=>[k,stock(s)[k].count])),
         money:s.character.money,method:method(s),work:s.p23_salvage,feet:s.character.equipment.feet?.inventory_key,
         bonuses:s.character.equipment.feet?.stats,xp:xp(s),attempts:s.total_crafting_attempts,successes:s.total_crafting_successes,
@@ -88,7 +92,7 @@ async function persist(page,earned) {
     await page.reload({timeout});await enter(page);
     await same(page,'reload');await screen(page,'reload');
     if(vest)await resumeMethod(page);
-    if(mode!=='transfer'&&mode!=='sale')return;
+    if(!clothing&&mode!=='transfer'&&mode!=='sale')return;
     const pending=page.waitForEvent('download',{timeout});
     await page.locator('#save_to_file_button').click();
     const file=prefix+'-export.txt';await (await pending).saveAs(file);
@@ -104,6 +108,7 @@ async function persist(page,earned) {
         await other.locator('#saved_file_input').setInputFiles(file);
         await nav;await enter(other);await same(other,'import');
         await screen(other,'import');
+        if(clothing)return await inspectWornGarment(other,{screen,press,visible});
         if(mode==='sale')return await sellLining(other);
         await press(other.locator('.village-work button'));
         await press(other.locator('[data-workshop-section=kit-use]>summary'));
@@ -366,6 +371,7 @@ async function sellLining(other){
 }
 
 async function run(page) {
+    if(clothing)return playGarments(page,{mode,read,keys,step,stock,press,screen,persist,controls,visible,active,xp,checkpoint});
     if(mode==='practice')return practice(page);
     if(mode==='grades')return grades(page);
     if(mode==='lining'||mode==='sale')return lining(page);

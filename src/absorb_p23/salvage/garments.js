@@ -49,3 +49,16 @@ export function garmentSources(lineage) {
         return origin?[{count:input.count,...origin}]:[];
     });
 }
+
+// Several cuts can share a work minute. Their individual harvests still
+// distinguish them. Reveal only the material, grade and recorded times.
+export function cutHistory(key) {
+    const {id,quality,lineage}=JSON.parse(key);
+    const cut=lineage?.history.at(-1);
+    if(![ratLeather,wolfLeather].includes(id)||cut?.process_id!==id)return null;
+    const inputs=cut.inputs.map(input=>{
+        const parent=JSON.parse(input.item_key);
+        return {id:parent.id,count:input.count,at:parent.lineage?.history.at(-1)?.at,quality:parent.quality};
+    });
+    return {id,quality,at:cut.at,inputs};
+}

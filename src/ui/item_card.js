@@ -34,9 +34,9 @@ function drawItemCard(host, model, {idPrefix = 'item-card'} = {}) {
     const versus = el(doc, 'p', 'item-card-versus');
     versus.textContent = model.worn
         ? `Compared with your ${model.worn.name}${model.worn.quality != null ? ` (${model.worn.quality}%)` : ''}.`
-        : `Nothing worn in ${model.slot.replaceAll('_', ' ')}: this would be your first.`;
+        : `Nothing worn in ${model.slot.replaceAll('_', ' ')}.`;
     versus.dataset.worn = String(!!model.worn);
-    if (model.facets.stats === 'known') root.append(versus);
+    if (model.facets.stats === 'known'&&!model.equipped) root.append(versus);
 
     if (model.facets.stats === 'unknown') {
         root.append(el(doc, 'p', 'item-card-unknown', 'Unknown to you: its numbers are beyond what you can read from here.'));
@@ -44,7 +44,7 @@ function drawItemCard(host, model, {idPrefix = 'item-card'} = {}) {
         const list = el(doc, 'div', 'item-card-rows');
         list.setAttribute('role', 'list'); list.setAttribute('aria-label', 'What this item contributes');
         for (const r of model.rows) {
-            const row = kitRow({label: r.label, fact: `${r.unit || ''}${r.value}`, from: `${GLYPH[r.direction]} ${r.words}`, className: 'item-card-row',
+            const row = kitRow({label: r.label, fact: `${r.unit || ''}${r.value}`, from: model.equipped?'':`${GLYPH[r.direction]} ${r.words}`, className: 'item-card-row',
                 factClass: 'item-card-value', fromClass: 'item-card-delta', data: {direction: r.direction}});
             row.setAttribute('role', 'listitem'); list.append(row);
         }
@@ -63,7 +63,26 @@ function drawItemCard(host, model, {idPrefix = 'item-card'} = {}) {
     if (model.facets.provenance === 'known') {
         const trail = el(doc, 'section', 'item-card-trail'); trail.dataset.role = 'provenance';
         trail.append(el(doc, 'h4', null, 'Where it has been'));
-        if (model.trailRecorded) { const ol = el(doc, 'ol'); for (const t of model.trail) { const li = el(doc, 'li', null, t.text); li.dataset.kind = t.kind; ol.append(li); } trail.append(ol); }
+        if (model.trailRecorded) {
+            const ol = el(doc, 'ol');
+            for (const t of model.trail) {
+                const li = el(doc, 'li', null, t.text);
+                li.dataset.kind = t.kind;
+                if(t.parts){
+                    const more=el(doc,'details');
+                    more.append(el(doc,'summary',null,'Leather and harvests'));
+                    for(const [i,part] of t.parts.entries()){
+                        const cut=el(doc,'details');
+                        cut.append(el(doc,'summary',null,(i+1)+'. '+part.text));
+                        for(const input of part.inputs)cut.append(el(doc,'p',null,input));
+                        more.append(cut);
+                    }
+                    li.append(more);
+                }
+                ol.append(li);
+            }
+            trail.append(ol);
+        }
         else trail.append(el(doc, 'p', 'item-card-note', 'No maker or past is recorded for this one.'));
         root.append(trail);
     } else root.append(el(doc, 'p', 'item-card-unknown', 'Unknown to you: where it came from.'));

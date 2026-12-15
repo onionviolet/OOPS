@@ -12,6 +12,43 @@ const idOf = key => JSON.parse(key).id;
 export const nativeLineageFamily = id => knownFabricationFamily(id);
 const familiesOf = world => fabricationPack(world)?.families ?? {};
 
+// The native preparation is named for its product. A newly cut piece
+// and a reclaimed one can share a grade without sharing a source.
+function processedInput(process,key) {
+    if(!process?.poolProcessed)return false;
+    const value=JSON.parse(key);
+    return value.lineage?.history.at(-1)?.process_id===value.id;
+}
+function trackedInput(process,key) {
+    return processedInput(process,key)||readMaterialLineage(key)?.history.at(-1).process_id===process.trackInput;
+}
+
+// One row per grade of prepared stock. Preserve the selected piece, and
+// keep ordinary stacks and recovered garments individually addressable.
+export function componentChoices(entries,resultId,world,canSpend,retained) {
+    const process=findProcess(world,'component',resultId);
+    const groups=new Map(),choices=[];
+    for(const entry of entries){
+        const key=entry.item.getInventoryKey();
+        if(!processedInput(process,key)||processYield(process,entry.item.id)!==resultId){
+            choices.push({entry});
+            continue;
+        }
+        const group=entry.item.id+'@'+entry.item.quality;
+        let choice=groups.get(group);
+        if(!choice){
+            choice={entry,cuts:[],held:0};
+            choices.push(choice);
+            groups.set(group,choice);
+        }
+        if(!canSpend(key)){choice.held+=entry.count;continue;}
+        if(!choice.cuts.length||key===retained)choice.entry=entry;
+        choice.cuts.push({item_key:key,count:entry.count});
+    }
+    for(const choice of groups.values())choice.cuts.sort((a,b)=>a.item_key<b.item_key?-1:a.item_key>b.item_key?1:0);
+    return choices;
+}
+
 // Component stock pools compatible lots: the selected lot goes first, then
 // other spendable lots of the same item in stable key order, when the
 // world's process for this component pools its inputs.
@@ -23,10 +60,13 @@ export function componentInputLots(inventory, selectedKey, resultId, world, canS
     if (!process?.pool || processYield(process, selected.item.id) !== resultId) return rows;
     // A marked lot opts into this process. Choosing an ordinary stack
     // keeps the original single-stack spend, even with reclaimed stock.
-    if (process.trackInput && readMaterialLineage(selectedKey)?.history.at(-1).process_id !== process.trackInput) return rows;
+    if (process.trackInput && !trackedInput(process,selectedKey)) return rows;
+    const cut=processedInput(process,selectedKey);
     for (const key of Object.keys(inventory).sort()) {
-        if (key !== selectedKey && inventory[key].item.id === selected.item.id && inventory[key].count && canSpend(key)) {
+        if (key !== selectedKey && inventory[key].item.id === selected.item.id && inventory[key].count) {
             if (process.trackInput && inventory[key].item.quality !== selected.item.quality) continue;
+            if (cut && !processedInput(process,key)) continue;
+            if (!canSpend(key)) continue;
             rows.push({item_key: key, count: inventory[key].count});
         }
     }
@@ -60,7 +100,7 @@ export function componentCraftEntries({parsedKey, allocations, crafted, rolls, c
     const process = findProcess(world, 'component', parsedKey.id);
     // A process may record a particular origin while leaving older stock
     // and ordinary purchases stackable exactly as before.
-    if (process?.trackInput && allocations.some(row=>readMaterialLineage(row.item_key)?.history.at(-1).process_id===process.trackInput)) {
+    if (process?.trackInput && allocations.some(row=>trackedInput(process,row.item_key))) {
         // Match each roll to just its share of stock. A second pair made
         // from plain leather must not inherit the first pair's receipt.
         const remaining=allocations.map(row=>({...row}));
@@ -71,7 +111,7 @@ export function componentCraftEntries({parsedKey, allocations, crafted, rolls, c
                 remaining[0].count-=row.count;
                 if(!remaining[0].count)remaining.shift();
             }
-            const tracked=taken.some(row=>readMaterialLineage(row.item_key)?.history.at(-1).process_id===process.trackInput);
+            const tracked=taken.some(row=>trackedInput(process,row.item_key));
             const key=tracked?planPartitionProcess(process,{resultId:parsedKey.id,allocations:taken,
                 crafted:{[quality]:1},clock,world,families:familiesOf(world)}).outputs[0].item_key:
                 JSON.stringify({...parsedKey,quality});

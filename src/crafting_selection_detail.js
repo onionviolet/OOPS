@@ -5,7 +5,7 @@ import {descriptionCopy} from './shell_item_description.js';
 
 export const resultRange = (low,high) => low===high ? String(low) : low+' - '+high;
 
-export function renderCraftingSelection(root, {selection, row}) {
+export function renderCraftingSelection(root, {selection, row, products}) {
     const identity = selection ? `${selection.category}/${selection.subcategory}/${selection.recipe_id}` : '';
     const scroll = root.dataset.selectionIdentity === identity ? root.querySelector('.craft_detail_body')?.scrollTop || 0 : 0;
     root.dataset.selectionIdentity = identity;
@@ -40,13 +40,33 @@ export function renderCraftingSelection(root, {selection, row}) {
             }
         }
         const material = selection.material_key ? [...row.querySelectorAll('.selectable_material')].find(n => n.dataset.item_key === selection.material_key) : row.querySelector('.selected_material');
-        body.append(el('p', assembly ? 'Choose a part for each role. Create spends the selected parts.' :
+        if(selection.stockChanged){
+            const note=el('p','The available lots changed. Review them again. Nothing was spent.');
+            note.setAttribute('role','status');
+            body.append(note);
+        }
+        if(products?.length){
+            body.append(el('p','Made and added to your bag.'));
+            for(const product of products){
+                const inspect=el('button',`Inspect ${product.name} · ${product.quality}%`+(product.count>1?' ×'+product.count:''));
+                inspect.type='button';
+                inspect.dataset.inspectCarried=product.key;
+                body.append(inspect);
+            }
+            if(!material){
+                root.append(body);
+                return;
+            }
+        }
+        const cut=material?.dataset.cutGrade!=null;
+        if(cut)body.firstElementChild.textContent=material.querySelector('.recipe_comp_name').textContent;
+        else body.append(el('p', assembly ? 'Choose a part for each role. Create spends the selected parts.' :
             material ? 'Reviewing costs nothing. Craft 1 spends the material shown below.' : 'Select a material to review the result and its quality.'));
         const selected = assembly ? [...row.querySelectorAll('.selected_component')] : material ? [material] : [];
         const facts = el('div', '', 'craft_selection_facts');
         facts.dataset.craftSelectedInputs = '';
         for(const part of selected) facts.append(el('p', part.querySelector('.recipe_comp_name')?.textContent || [...part.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()));
-        body.append(facts);
+        if(!cut)body.append(facts);
         const source = assembly ? row.querySelector('.recipe_creation_button > .recipe_tooltip') : material?.querySelector('.recipe_tooltip');
         const result = el('div', '', 'craft_detail_result');
         result.dataset.craftSelectionResult = '';
