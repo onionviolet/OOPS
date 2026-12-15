@@ -10,7 +10,7 @@ December 14, 2026 · Current checkpoint. The P1.4 pause below is historical. The
 
 The [Atlas trials](audits/ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) ask a related question. Can a player use an earlier observation to change a later outcome? Compare the earned action, cost and consequence across lives. The Village example does not establish an original-life replay or teach the character anything from an author’s notes.
 
-**What can I do with separate harvests?** [Cut and fit a vest](#p12c--a-vest-from-separate-harvests) from the next cave return. [Compare the seven pieces](../.local/village-hide-1214/your-cuts.html) and open the worn garment after importing it.
+**What can I do with separate harvests?** [Cut and fit a vest](#p12c--a-vest-from-separate-harvests) from the next cave return. [Compare the seven pieces](../.local/village-hide-1214/your-cuts.html) and open the worn garment after importing it. [Take the rest to Dunstan](#p12d--trading-two-hauls) and see how much of a hat this haul will cover.
 
 ## P1.2 follow-through · Using the kit
 
@@ -81,7 +81,19 @@ December 14, 2026 · Codex local trial over `fc5410102`. Follow the same life wi
 
 **Shared checks.** [Flow](../.local/village-hide-1214/grade5-flow.log) passed 15 routes with two existing strays. [Architecture, rules and routing](../.local/village-hide-1214/grade5-checks.log) passed. [Docs](../.local/village-hide-1214/grade5-docs.log) still fail with the same 27 findings, [UI contracts](../.local/village-hide-1214/grade5-contract.log) with the same 23 keys and [style](../.local/village-hide-1214/grade5-style.log) with the same four modules as before. No full push gate or delivery.
 
-**Next observed cost.** [Trading 66 lots of fangs and 66 of tails](../.local/village-hide-1214/sellproof.log) took 132 separate selections before Accept. Keep the quote, the exact pelts, both tools, the ability to change a choice and a safe way out. Check the next offer after the merchant has already bought one batch.
+### P1.2d · Trading two hauls
+
+December 14, 2026 · Codex local trial over `0f08daef9`. [Compare 39 screens](../.local/village-trade-1214/your-trade.html) with C. [The first sale](../.local/village-hide-1214/sellproof.log) originally took 132 separate selections before Accept. After [the next trip](../.local/village-hide-1214/trade2.log), the merchant had those lots too. At 1366 × 768 with 21px text, compare [where the stock began](../.local/village-trade-1214/before-large-type.png) with [the same visit](../.local/village-trade-1214/offer10-next-goods.png).
+
+**The choice.** Talk to Dunstan → Trade → Harvests. Offer 132 fangs and 66 tails, leaving all the pelts. Open a name to limit the offer to one grade and condition, or use Show lots to pick one. [A starred pair](../.local/village-trade-1214/offer10-keeper.log) stayed out of the offer and cost 4W in forgone sales. Undo left the single fang picked by hand. Cancel cleared the whole basket. Exit and Back moved nothing. Ordinary visits keep the regular list.
+
+**What changed hands.** [The first offer](../.local/village-trade-1214/offer10-first.log) brought 682W. [The second](../.local/village-trade-1214/offer10-next.log) brought 466W for the same counts. Both matched the separate manual runs on exact keys and quantities for both owners, purse, market history and Haggling XP. Re-offering the tails took [7.81 seconds](../.local/village-trade-1214/offer3.log) in one local sample and [0.30 seconds](../.local/village-trade-1214/offer4.log) after dropping forced layout reads on unchanged inventory rows. Timing varies with stock and load.
+
+**What the haul bought.** [The 112% leather hat](../.local/village-trade-1214/offer10-barter.log) cost 1,030W. The player had 752W. A refused Accept kept the hat pending and the money untouched. Adding the second haul let one trade go through. [The first receipt](../.local/village-trade-1214/offer9-barter-settled.png) only said 466W earned. [The correction](../.local/village-trade-1214/offer10-barter-settled.png) shows 198 sold, one bought and 564W paid. The hat, 188W, all 100 pelts and both kits survived save, reload, export and import. No new save fields. The later cave run started from the separate sale and purchase.
+
+**Local evidence.** [Bundle](../.local/village-trade-1214/offer10-sha) `b21c9b594dff`, [styles](../.local/village-trade-1214/offer10-styles-sha), [121 focused tests](../.local/village-trade-1214/offer10-fast.log), [five guided Chrome replays](../tests/harvest_sale_browser.mjs) including [1280 × 720 at 21px](../.local/village-trade-1214/offer10-tight.log) and [one fresh unpaused PLAY visit](../.local/village-trade-1214/offer10-plain.log) with no test hooks. 62 captures. [Viewer](../.local/village-trade-1214/viewer2.log) checked, including the 720px captures. An earlier build with the same board styles also passed the six-exit shelf route at [1280](../.local/village-trade-1214/offer9-fit-1280x720x21.log), [1366](../.local/village-trade-1214/offer9-fit-1366x768x21.log) and [1920](../.local/village-trade-1214/offer9-fit-1920x1080x21.log) at 21px and [1920 at 17px](../.local/village-trade-1214/offer9-fit-1920x1080x17.log). Human discovery and taste remain open.
+
+**Shared checks.** [Flow](../.local/village-trade-1214/offer10-flow.log) walked 15 routes with two existing strays and no findings. [Architecture, rules and routing](../.local/village-trade-1214/offer10-checks.log) passed. [Docs](../.local/village-trade-1214/offer10-docs.log), [UI contracts](../.local/village-trade-1214/offer10-contract.log) and [style](../.local/village-trade-1214/offer10-style.log) retain the same 27 findings, 23 keys and four modules respectively. No full push gate or delivery.
 
 ## P2.1 · A Tingen day
 

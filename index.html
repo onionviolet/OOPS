@@ -23,6 +23,7 @@
         <link rel="stylesheet" href="styles/shell_chrome.css?version=1a9eca751459">
         <link rel="stylesheet" href="styles/inventory_composition.css?version=772faa654fd9">
         <link rel="stylesheet" href="styles/item_card.css?version=0529e6bd880b">
+        <link rel="stylesheet" href="styles/harvest_sale.css?version=fdaad20a528c">
         <link rel="stylesheet" href="styles/nearby_context_view.css?version=8c1ae2634d8b">
         <link rel="stylesheet" href="styles/ui_extras.css?version=a43dae3482ce">
         <link rel="stylesheet" href="styles/scene_card.css?version=80d7a6d95feb">
@@ -283,7 +284,11 @@
 
                 <!-- inventory list -->
                 <div id = "inventory_div" class = "box_div"> 
-                    <h3 class="trade-pane-heading trade-carried-heading">Your goods</h3>
+                    <div class="trade-carried-heading">
+                        <h3 class="trade-pane-heading">Your goods</h3>
+                        <button type="button" class="ui-native-control" id="trade_harvest_toggle" aria-controls="trade_harvest_list" aria-expanded="false" hidden>Harvests</button>
+                    </div>
+                    <section id="trade_harvest_list" aria-label="Offer carried harvests" hidden></section>
                     <div id = "money_div">  </div>
                     <div id = "inventory_content_div"> </div>
 
@@ -355,17 +360,22 @@
                     </div>
 
                     <div id = "trade_div">
+                        <div class="trade-workspace">
+                        <div class="trade-catalog">
                         <h3 class="trade-pane-heading">Merchant's goods</h3>
-                        <p class="trade-pending-help">Choose goods on either side. Tinted rows are pending until you Accept.</p>
                         <p id="trade_greeting" class="trade_greeting" hidden></p>
                         <p id="trade_stock_notice" role="status" hidden></p>
-                        <ul id="trade_price_notes" class="trade_price_notes" aria-label="Prices here and why" hidden></ul>
+                        <details id="trade_stock_options">
+                        <summary><span data-group-own-status>Sort · Local prices · Kept stock</span></summary>
                         <div id = "trader_sorting_buttons" class="activable_buttons flex_wrap"> 
                             <button type="button" id="shop_lock_clear">Release kept stock</button> 
                             <button type="button" id = "trader_sort_by_name" class = "trader_sorting_button active_selection_button" onclick='sortTraderInventory("name")' data-translation="ui sort name"></button>
                             <button type="button" id = "trader_sort_by_price" class = "trader_sorting_button" onclick='sortTraderInventory("price")' data-translation="ui sort value"></button>
                             <button type="button" id = "trader_sort_by_type" class = "trader_sorting_button" onclick='sortTraderInventory("type")' data-translation="ui sort type"></button>
                         </div>
+                        <ul id="trade_price_notes" class="trade_price_notes" aria-label="Prices here and why" hidden></ul>
+                        <p id="trade_choice_help" class="trade-pending-help">Choose goods on either side. Tinted rows are pending until you Accept. Cancel clears your picks. Exit leaves without trading.</p>
+                        </details>
                         <div id = "trader_category_buttons" class="activable_buttons flex_wrap">
                             <button type="button" id = "trader_category_all" class = "trader_category_button active_selection_button" onclick='showAllTraderItems()'>
                                 all
@@ -385,6 +395,7 @@
                         <div id = "trader_inventory_div">
 
                         </div>
+                        </div>
                         <div id = "trade_control_div">
 
                             <div id = "trader_cost_mult">
@@ -396,7 +407,7 @@
                                 <div id = "trade_price_text"> Purse change: </div>
                                 <div id = "trade_price_value"> 0C </div>
                             </div>
-                            <p id="trade_choice_help" class="trade-pending-help">− You pay. + You receive. Cancel clears your picks; Exit leaves without trading.</p>
+                            <div id="trade_pending_counts" role="status" hidden></div>
 
                             <button type="button" id = "accept_trade_button" onclick = "acceptTrade()">
                                 Accept
@@ -407,6 +418,7 @@
                             <button type="button" id = "exit_trade_button" onclick = "exitTrade()" aria-describedby="trade_choice_help">
                                 Exit
                             </button>
+                        </div>
                         </div>
                     </div>
 

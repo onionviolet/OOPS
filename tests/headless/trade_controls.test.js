@@ -17,14 +17,28 @@ test('ordinary trade distinguishes pending picks, Cancel, Exit and native settle
     assert.equal(doc.querySelectorAll('#inventory_div').length,1,'one native carried stock');
     assert.equal(doc.querySelectorAll('#trader_inventory_div').length,1,'one native merchant stock');
     assert.match(doc.getElementById('trade_price_text').textContent,/Purse change/);
+    assert.equal(doc.getElementById('trade_harvest_toggle').hidden,true,'an ordinary visit needs no grouping control');
+    const zero=game.text('#trade_price_value');
     for(const id of ['accept_trade_button','cancel_trade_button','exit_trade_button']) {
         const control=doc.getElementById(id);assert.equal(control.tagName,'BUTTON');assert.equal(game.hiddenReason(control),null);assert.equal(control.disabled,false);
     }
     await game.click(buy);assert.ok(pending()>0);assert.equal(money(),initial);assert.match(game.text('#trade_price_value'),/^-/);
+    const shelf=game.$(buy),remaining=Number(shelf.dataset.item_count);
+    assert.ok(remaining>0);
+    await game.click(buy);
+    const basket=game.$('#inventory_content_div > .item_to_trade');
+    assert.equal(shelf.dataset.item_count,String(remaining-1));
+    assert.equal(basket.dataset.item_count,'2');
+    assert.match(basket.querySelector('.item_count').textContent,/×2/);
+    await game.click(basket);
+    assert.equal(basket.dataset.item_count,'1');
+    assert.equal(shelf.dataset.item_count,String(remaining));
+    assert.equal(basket.querySelector('.item_count').textContent,'');
     await game.click('#cancel_trade_button');assert.equal(pending(),0);assert.equal(money(),initial);assert.equal(game.hiddenReason(trade),null);
     await game.click(buy);await game.click('#exit_trade_button');assert.equal(pending(),0);assert.equal(money(),initial);assert.ok(game.hiddenReason(trade));assert.ok(game.hiddenReason(doc.querySelector('.trade-carried-heading')));
     assert.equal(doc.getElementById('inventory_div'),inventory,'stock is neither cloned nor replaced');
     await open();await game.click(buy);await game.click('#accept_trade_button');const bought=money();assert.ok(bought<initial);assert.equal(pending(),0);
+    assert.equal(game.text('#trade_price_value'),zero,'a completed trade leaves no second charge on the empty basket');
     await game.click(sell);assert.doesNotMatch(game.text('#trade_price_value'),/^-/);await game.click('#accept_trade_button');assert.ok(money()>bought);assert.equal(pending(),0);
     const settled=money();await game.click(buy);await game.click('#center_mode_back');assert.equal(pending(),0);assert.equal(money(),settled);assert.ok(game.hiddenReason(trade));
     assert.deepEqual(game.errors,[]);

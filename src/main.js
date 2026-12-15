@@ -268,8 +268,12 @@ installTrainingLink(skills);
 import { which_skills_affect_skill } from "./models/skill.js";
 import { Enemy, enemy_killcount, enemy_templates, tags_for_droprate_modifier_skills } from "./enemies.js";
 import { current_trader,is_in_trade, start_trade, cancel_trade, accept_trade, exit_trade,
-         add_to_buying_list, remove_from_buying_list, add_to_selling_list, remove_from_selling_list, bindTradeHost} from "./trade.js";
-bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork});
+         add_to_buying_list, remove_from_buying_list, add_to_selling_list, remove_from_selling_list, bindTradeHost, sayTradeReason} from "./trade.js";
+bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,
+    canOfferHarvest(key){
+        if(favourite_items[key])return false;
+        try {assertNativeItemDisposition(expansionState,key);return true;} catch {return false;}
+    }});
 import { character, 
          time_until_wet,
          cold_status_temperatures,
@@ -9762,6 +9766,7 @@ window.cancel_trade = cancel_trade;
 window.accept_trade = () => {
     try {accept_trade();}
     catch(error) {
+        sayTradeReason(error.message);
         log_message("Trade not completed: " + error.message, "message_critical");
         update_displayed_trader_inventory();
         update_displayed_character_inventory({is_trade: true});

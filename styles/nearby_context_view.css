@@ -166,9 +166,9 @@
         &:has(.nearby-context-view[data-village-board=true]) {max-height:55%!important;}
     }
     #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view[data-village-board=true]) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
-        /* At 1280px and large type the Journal tabs can take four lines
-           before the title and two steps. Leave Growth reachable below. */
-        min-height:min(35dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
+        /* At 1280 × 720 and large type, unlocking Catalogue can add a
+           fourth line above a two-line task. Keep Growth reachable below. */
+        min-height:min(39dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
     }
     /* A round trip leaves the same quest open. The harbor has its own
        two-row Here controls, and the task needs space below the quest title. */

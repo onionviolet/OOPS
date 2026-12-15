@@ -1,5 +1,7 @@
 import {registerDomain} from './domain_registry.js';
 import {recoverTradeRequests} from './shop_restock.js';
+import {harvestGroups,harvestChange} from './harvest_sale.js';
+import {showHarvestOffers,showTradeSummary} from './ui/harvest_sale.js';
 "use strict";
 
 import { update_displayed_trader, update_displayed_trader_inventory, 
@@ -32,6 +34,44 @@ import {moneyText} from './reveal_chain.js';
 
 let current_trader = null;
 let current_quote = null;
+// A subset of to_sell, solely to undo the grouped picks without touching
+// goods a player picked by hand. Nothing here transfers or persists stock.
+const harvestPicks=new Map();
+const availableHarvests=()=>harvestGroups(character.getItems(),to_sell.items,harvestPicks,host.canOfferHarvest);
+const tradeUnits=rows=>rows.reduce((n,row)=>n+row.count,0);
+
+function refreshHarvestOffers(){
+    const list=document.getElementById('trade_harvest_list'),toggle=document.getElementById('trade_harvest_toggle');
+    const summary=document.getElementById('trade_pending_counts'),price=document.getElementById('trade_price_text');
+    if(!list||!toggle||!summary||!price)return;
+    const groups=current_trader?availableHarvests():new Map();
+    showHarvestOffers(list,toggle,groups,changeHarvestOffer);
+    showTradeSummary(summary,price,groups,current_trader?{
+        buy:tradeUnits(to_buy.items),sell:tradeUnits(to_sell.items),total:to_sell.value-(current_quote?.marketLife.quote.total??0),
+        purchase:to_buy.items.length===1?getItemFromKey(to_buy.items[0].item_key).name:null
+    }:{});
+}
+function changeHarvestOffer(kind,grade,shown){
+    if(!current_trader)return;
+    const current=availableHarvests().get(kind);
+    const request=harvestChange(shown,grade?current?.grades.get(grade):current);
+    if(!request){
+        refreshHarvestOffers();
+        sayTradeReason('Those harvests changed. Check the new counts. Your picks stayed the same.');
+        return;
+    }
+    for(const row of request.items){
+        if(request.undo)unstageSale(row);
+        else{
+            stageSale(row);
+            harvestPicks.set(row.item_key,row.count);
+        }
+    }
+    sayTradeReason();
+    calculate_total_values();
+    update_displayed_trader_inventory();
+    update_displayed_character_inventory({is_trade:true});
+}
 let restockReview = false;
 let current_bread_subtotal=0, use_market_coupon=false;
 // Standing terms for the open vendor (G41). Part of the quote, so a change before accept reads as stale.
@@ -126,6 +166,7 @@ function start_trade(trader_key) {
 }
 
 function cancel_trade() {
+    harvestPicks.clear();
     restockReview=false;setRestockNotice();
     current_quote = null;use_market_coupon=false;current_bread_subtotal=0;
     document.getElementById("p23_market_trade_quote")?.remove();document.getElementById('economy_standing_terms')?.remove();
@@ -140,6 +181,10 @@ function cancel_trade() {
     update_displayed_character_inventory({is_trade: true});
     update_displayed_trader_inventory();
     renderPriceNotes();
+    refreshHarvestOffers();
+    // Accept reprices once before settlement. Clear that final quote along
+    // with the basket, including the page's affordability check.
+    window.dispatchEvent(new CustomEvent("native-trade-total",{detail:0}));
 }
 
 // ---- regional staples (XWR17, ECR3-ECR5): one price function for a staple on a regional shelf ----------------
@@ -211,6 +256,10 @@ function accept_trade() {
     if(!current_trader || !to_buy.items.length && !to_sell.items.length) return;
     const quoted = current_quote;
     calculate_total_values();
+    if([...harvestPicks.keys()].some(k=>!host.canOfferHarvest(k))){
+        sayTradeReason('A selected harvest is now protected. Undo its offer or cancel your picks. Nothing traded.');
+        return;
+    }
     // Repricing is read-only. Keep selections and the new quote on a stale or
     // failed command so the player can review and retry it.
     if(!quoted || tradeQuoteFingerprint(quoted) !== tradeQuoteFingerprint(current_quote)) {
@@ -223,14 +272,27 @@ function accept_trade() {
     recordTrade({region,vendorId:quoted.vendorId,sellValue:quoted.sellValue,buyValue:quoted.buyValue,bought:top?getItemFromKey(top.item_key).name:null,
         seen:[...quoted.sell,...quoted.buy].map(({item_key})=>{const item=getItemFromKey(item_key);
             return {key:item_key,label:item.name||item_key,price:regionalUnit(item,'sell')??item.getValue({region})};})});
+    const grouped=harvestPicks.size>0;
     cancel_trade();
+    if(grouped){
+        const sold=tradeUnits(quoted.sell),bought=tradeUnits(quoted.buy),net=character.money-quoted.money;
+        const change=net<0?'Paid '+moneyText(-net):net>0?'Received '+moneyText(net):'Even trade';
+        sayTradeReason(bought?`Sold ${sold} · Bought ${bought} · ${change}.`:
+            `Sold ${sold} ${sold===1?'item':'goods'} for ${moneyText(quoted.sellValue)}.`);
+    }
     update_displayed_money();
 }
 
 function exit_trade() {
+    harvestPicks.clear();
     restockReview=false;setRestockNotice();document.getElementById('trade_price_notes')?.setAttribute('hidden','');
     current_quote = null;
     current_trader = null;
+    refreshHarvestOffers();
+    for(const id of ['trade_stock_options','trade_quote_details']){
+        const detail=document.getElementById(id);
+        if(detail)detail.open=false;
+    }
     to_buy.items = [];
     to_buy.groups = {};
     to_buy.value = 0;
@@ -343,6 +405,10 @@ function is_in_trade() {
 }
 
 function add_to_selling_list(selected_item) {
+    stageSale(selected_item);
+    return calculate_total_values();
+}
+function stageSale(selected_item) {
     selected_item = {...selected_item};
     const item = getItemFromKey(selected_item.item_key);
     const {group_key, group_tier} = item.getMarketSaturationGroup();
@@ -388,10 +454,13 @@ function add_to_selling_list(selected_item) {
         to_sell.groups[group_key].count[group_tier] += selected_item.count;
         to_sell.groups[group_key].needs_resort = true;
     }
-    return calculate_total_values();
 }
 
 function remove_from_selling_list(selected_item) {
+    unstageSale(selected_item);
+    return calculate_total_values();
+}
+function unstageSale(selected_item) {
     const item = getItemFromKey(selected_item.item_key);
     const {group_key, group_tier} = item.getMarketSaturationGroup();
 
@@ -425,8 +494,9 @@ function remove_from_selling_list(selected_item) {
     }
 
     to_sell.groups[group_key].count[group_tier] -= actual_number_to_remove;
-
-    return calculate_total_values();
+    const left=(harvestPicks.get(selected_item.item_key)??0)-actual_number_to_remove;
+    if(left>0)harvestPicks.set(selected_item.item_key,left);
+    else harvestPicks.delete(selected_item.item_key);
 }
 
 function add_to_trader_inventory(trader_key, items) {
@@ -607,6 +677,7 @@ function calculate_total_values() {
 
     current_quote = readTradeQuote();
     renderP23MarketQuote();renderStandingBox();renderPriceNotes();
+    refreshHarvestOffers();
     const total=to_sell.value-current_quote.marketLife.quote.total;
     window.dispatchEvent(new CustomEvent("native-trade-total",{detail:total}));
     return total;
@@ -716,9 +787,14 @@ export function refreshOpenShop() {
     if(!trader.refresh(host.get_context())) return false;
     const recoveredBuy=recoverTradeRequests(buy,npc.getTraderInventory());
     const recoveredSell=recoverTradeRequests(sell,character.getItems());
+    const grouped=new Map(harvestPicks);
     cancel_trade();use_market_coupon=coupon;
     for(const row of recoveredBuy)add_to_buying_list(row);
-    for(const row of recoveredSell)add_to_selling_list(row);
+    for(const row of recoveredSell){
+        stageSale(row);
+        const manual=sell.find(s=>s.item_key===row.item_key).count-(grouped.get(row.item_key)??0);
+        if(row.count>manual)harvestPicks.set(row.item_key,row.count-manual);
+    }
     calculate_total_values();restockReview=buy.length>0 || sell.length>0;
     update_displayed_character_inventory({is_trade:true});update_displayed_trader_inventory();
     setRestockNotice('The shop restocked. Available selections were kept, with quantities reduced to current stock where needed. Review the updated selection and prices before accepting.');

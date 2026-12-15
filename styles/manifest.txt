@@ -21,6 +21,7 @@ styles/oops_branding.css
 styles/shell_chrome.css
 styles/inventory_composition.css
 styles/item_card.css
+styles/harvest_sale.css
 styles/nearby_context_view.css
 styles/ui_extras.css
 styles/scene_card.css

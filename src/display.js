@@ -164,7 +164,7 @@ function refreshVendorStates() {
         let label = row.querySelector('[data-vendor-status]');
         if(!label) { label = document.createElement('span'); label.dataset.vendorStatus = ''; row.querySelector('.item_additional_content').append(label); }
         label.textContent = status.label;
-        if(status.state === 'sold-out' || status.state === 'in-basket') row.querySelector('.item_count').textContent = ' x0';
+        if(status.state === 'sold-out' || status.state === 'in-basket')updateInventoryCount(row,0);
     }
 }
 function refreshConditionRows() {
@@ -1710,6 +1710,16 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
     }).forEach(node => target.appendChild(node));
 }
 
+// Counts can change on either side of a trade, including a partial pick
+// of a key already on the shelf. Never force a fresh layout per row.
+function updateInventoryCount(row,count) {
+    const value=String(count);
+    if(row.dataset.item_count!==value)row.dataset.item_count=value;
+    const span=row.getElementsByClassName("item_count")[0];
+    const text=count===1?'':count===0?' x0':' ×'+count;
+    if(span.textContent!==text)span.textContent=text;
+}
+
 function update_displayed_trader_inventory({item_key, trader_sorting="name", sorting_direction="asc", was_anything_new_added=false} = {}) {
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const inventory = trader.getTradeInventory();
@@ -1796,21 +1806,7 @@ function update_displayed_trader_inventory({item_key, trader_sorting="name", sor
                 trader_inventory_div.appendChild(trader_item_divs[inventory_key]);
                 was_anything_new_added = true;
             } else {
-                //item is present
-                
-                //grab the displayed count
-                let div_count = Number.parseInt(trader_item_divs[inventory_key].getElementsByClassName("item_count")[0].innerText.replace(/[x×]/,""));
-                if(Number.isNaN(div_count)) {
-                    div_count = 0;
-                }
-                //compare displayed count with actual count, update display to proper value if they differ
-                if(div_count != item_count) {
-                    if(item_count > 1) {
-                        trader_item_divs[inventory_key].getElementsByClassName("item_count")[0].innerText = ` ×${item_count}`;
-                    } else {
-                        trader_item_divs[inventory_key].getElementsByClassName("item_count")[0].innerText = ``;
-                    }
-                }
+                updateInventoryCount(trader_item_divs[inventory_key],item_count);
 
                 //overwrite tooltip (for displayed prices)
                 const tooltip_div = trader_item_divs[inventory_key].querySelector(".item_tooltip");
@@ -1829,18 +1825,7 @@ function update_displayed_trader_inventory({item_key, trader_sorting="name", sor
                 item_selling_divs[key] = create_inventory_item_div({target: "trader", trade_index: i, is_trade: true});
                 trader_inventory_div.appendChild(item_selling_divs[key]);
             } else {
-                //verify and update count
-                
-                let div_count = trader_item_divs[key]?.dataset.item_count ?? 0;
-
-                let item_count = to_sell.items[i].count;
-                if(div_count !== item_count) {
-                    if(item_count > 1) {
-                        item_selling_divs[key].getElementsByClassName("item_count")[0].innerText = ` ×${item_count}`;
-                    } else {
-                        item_selling_divs[key].getElementsByClassName("item_count")[0].innerText = ``;
-                    }
-                }
+                updateInventoryCount(item_selling_divs[key],to_sell.items[i].count);
             }
         }
     }
@@ -1973,24 +1958,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 inventory_div.appendChild(item_divs[inventory_key]);
                 was_anything_new_added = true;
             } else {
-                //in display, just update it
-                // textContent, not innerText: reading innerText after the previous
-                // row's writes forced a layout per row. Rows are written only where
-                // their count, name, tooltip or price actually changed.
-                const count_span = item_divs[inventory_key].getElementsByClassName("item_count")[0];
-                let div_count = Number.parseInt(count_span.textContent.replace(/[x×]/,""));
-                if(Number.isNaN(div_count)) {
-                    div_count = 0;
-                }
-                if(div_count != item_count) {
-                    if(item_count > 1) {
-                        count_span.textContent = ` ×${item_count}`;
-                    } else {
-                        count_span.textContent = ``;
-                    }
-                }
-
-                item_divs[inventory_key].dataset.item_count = String(item_count);
+                updateInventoryCount(item_divs[inventory_key],item_count);
 
                 // A newly learned identity can change a retained vial row even
                 // when its quantity did not change. Keys/counts stay untouched.
@@ -2039,18 +2007,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 item_buying_divs[key] = create_inventory_item_div({target: "character", trade_index: i,is_trade});
                 inventory_div.appendChild(item_buying_divs[key]);
             } else {
-                //verify and update count
-                
-                let div_count = item_divs[key]?.dataset.item_count ?? 0;
-
-                let item_count = to_buy.items[i].count;
-                if(div_count !== item_count) {
-                    if(item_count > 1) {
-                        item_buying_divs[key].getElementsByClassName("item_count")[0].innerText = ` ×${item_count}`;
-                    } else {
-                        item_buying_divs[key].getElementsByClassName("item_count")[0].innerText = ``;
-                    }
-                }
+                updateInventoryCount(item_buying_divs[key],to_buy.items[i].count);
             }
         }
     }
