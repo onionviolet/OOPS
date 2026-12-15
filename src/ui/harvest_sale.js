@@ -1,13 +1,16 @@
 import {kitElement as el,kitVerb} from './kit.js';
 
-export function showTradeSummary(summary,price,groups,{buy,sell,total,purchase}){
-    price.textContent=total>0?'You receive':total<0?'You pay':'Purse change';
+export function showTradeSummary(summary,price,groups,{buy,sell,total,purchase,delivery,short}){
+    price.textContent=short?'You pay · '+short+' short':total>0?'You receive':total<0?'You pay':'Purse change';
     summary.replaceChildren();
     summary.hidden=!buy&&!sell;
     if(summary.hidden)return;
     const picks=[...groups.values()].filter(g=>g.offered||g.individual).sort((a,b)=>a.label.localeCompare(b.label));
     const onlyHarvest=!buy&&picks.length<=2&&picks.reduce((n,g)=>n+g.offered+g.individual,0)===sell;
-    const words=onlyHarvest?['Offer',...picks.map(g=>g.label+' ×'+(g.offered+g.individual))]:
+    const words=delivery?[
+        [sell?'Offer '+sell:'',buy?'Buy '+buy:''].filter(Boolean).join(' · '),
+        'Bonemeal '+delivery.have+' → '+delivery.after+'/'+delivery.need
+    ]:onlyHarvest?['Offer',...picks.map(g=>g.label+' ×'+(g.offered+g.individual))]:
         purchase&&picks.length?['Offer '+sell,'Buy '+purchase+' ×'+buy]:
         ['Pending',sell?'Offer '+sell:'',buy?'Buy '+buy:''];
     for(const word of words.filter(Boolean))summary.append(el('span',null,word));

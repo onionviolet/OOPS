@@ -167,14 +167,27 @@
 /* Here, Journal and Skills share this column. Only reserve room for a quest
    when the player has one open in the same column. */
 @media (min-width:1001px) {
+    /* Let the quest list occupy the remainder of its dock. The old fixed
+       list height scrolled the Journal's own tabs away on a short screen. */
+    #main_content.workspace-active[data-parity="r3"] [data-region="journal"] [data-module="records"] > .workspace-module-body:has(#journal_show_quests.active_selection_button) {
+        flex:1 1 auto!important;
+        #journal_div {
+            display:flex;
+            flex-direction:column;
+            height:100%!important;
+        }
+        #journal_control_div {flex:none;}
+        #journal_content_div {flex:1 1 auto;min-height:0;}
+        #quests_box_div {height:100%;overflow-y:auto;}
+    }
     /* A short trip should leave Go back to Village on screen as well. */
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] :is([data-nearby-verb="go:Village"],[data-nearby-verb="way:tidemark-home"]),.nearby-context-view[data-village-board=true]) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"] > .workspace-module[data-module="focus"]:has(.nearby-context-view[data-selected=false] :is([data-nearby-verb="go:Village"],[data-nearby-verb="way:tidemark-home"]),.nearby-context-view:is([data-village-board=true],[data-place="Town farms"])) {
         flex-shrink:0!important;
         /* The shell clears module limits. Leave Journal and Skills room even
            when a larger roster needs the module's own scroll area. */
         &:has(.nearby-context-view[data-village-board=true]) {max-height:55%!important;}
     }
-    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view[data-village-board=true]) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
+    #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has(.nearby-context-view:is([data-village-board=true],[data-place="Town farms"])) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
         /* At 1280 × 720 and large type, unlocking Catalogue can add a
            fourth line above a two-line task. Keep Growth reachable below. */
         min-height:min(39dvh,calc(13 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
@@ -184,6 +197,16 @@
     #main_content.workspace-active[data-parity="r3"][data-here-at="column"] [data-region="journal"]:has([data-nearby-verb="way:tidemark-home"]) > .workspace-module[data-module="records"]:has(#journal_show_quests.active_selection_button):has(.quest_div_expanded) {
         min-height:min(39dvh,calc(14 * var(--shell-context-size,var(--ui-type-body)) + var(--ui-space-2)))!important;
     }
+}
+#main_content.workspace-active #quest_list .quest_div > button.quest_name_div {
+    min-height:var(--ui-control-target);
+    padding:0 var(--ui-space-1);
+    line-height:var(--ui-line-body);
+    border:0;
+    background:transparent;
+    text-align:start;
+    white-space:normal;
+    &:hover {background:var(--active_button_color);}
 }
 /* On a short display a separate row for Back used to scroll the name and
    navigation out of view. Let the two actions share a line when they fit. */

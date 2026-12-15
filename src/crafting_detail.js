@@ -195,7 +195,15 @@ export function renderCraftingDetail(root, model, handlers) {
     }
     const title = el('h3', 'craft_detail_title', model.title);
     title.setAttribute('data-craft-title', '');
-    body.append(title);
+    if(model.delivery){
+        const heading=el('div','craft_order_heading');
+        const {have,need}=model.delivery;
+        const order=el('span','craft_order_stock','Farm order '+have+'/'+need);
+        order.dataset.craftOrder='';
+        order.title=have+' in your pack. Bring all '+need+' to the farm supervisor at once.';
+        heading.append(title,order);
+        body.append(heading);
+    }else body.append(title);
 
     if(model.description && !model.practice)body.append(el('p', 'craft_detail_description', model.description));
     if(model.effects?.length) {

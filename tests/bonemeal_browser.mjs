@@ -81,6 +81,17 @@ async function workshop(expected='Bonemeal'){
 const amounts=['.craft_batch_proposal','[data-craft-commit]','[data-craft-amount="5"]','[data-craft-amount="10"]','[data-craft-amount=Infinity]'];
 const goals=['[data-craft-goal-summary]','[data-craft-continue]','[data-craft-cancel-goal]','[data-craft-spent-summary]'];
 const goal=()=>detail(goals[0]),resume=()=>detail(goals[1]),cancel=()=>detail(goals[2]),spent=()=>detail(goals[3]);
+async function orderStock(s) {
+    const badge=detail('[data-craft-order]');
+    if(!s.quests['Bonemeal delivery']?.is_active){
+        assert.equal(await badge.count(),0,'no hint before learning about the order');
+        return;
+    }
+    const stock=count(s,'Bonemeal')+'/50';
+    assert.ok(await hit(badge),'delivery progress fits beside the recipe');
+    assert.equal(await badge.innerText(),'Farm order '+stock);
+    assert.equal(await q('[data-quest_id="Bonemeal delivery"] .quest_name_div').textContent(),'Bonemeal delivery · '+stock);
+}
 async function board(name){
     const route=q('[data-nearby-verb="go:'+(short?'Nearby cave':'Forest road')+'"]');
     const ways=await route.isVisible()?route:q('#current_focus [data-board-group=exits]');
@@ -204,6 +215,7 @@ async function refill(start){
 async function run(){
     await start(raw);await snap('home');await workshop();
     const before=live?JSON.parse(raw):await snapshot(),initial=count(before,'Rat fang');
+    await orderStock(before);
     if(!short)assert.ok(before.quests['Bonemeal delivery'].is_active);
     assert.equal(before.options.stop_crafting_on_material_change,true);
     assert.match(await detail('[data-glance=needs]').innerText(),new RegExp('Any animal tooth ×20 · '+initial+' in pack'));
@@ -258,6 +270,7 @@ async function run(){
         assert.deepEqual(shown,offered);
         if(!live){
             const after=await snapshot();
+            await orderStock(after);
             paid(last,after,offered,shown);
             const made=count(after,'Bonemeal')-count(last,'Bonemeal');
             const gain=Math.round((xp(after)-xp(last))*100)/100;

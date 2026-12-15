@@ -1,5 +1,10 @@
 /* Conversation view (src/ui/talk_view.js): tokens only, so it follows display settings, themes, 14-21 px text and effects. */
 .talk-view-host {container-type:inline-size;}
+#talk_view_host button[data-farm-delivery] {
+  display:block;width:100%;white-space:pre-line!important;text-align:start;
+  padding:var(--ui-space-2) var(--ui-space-3);font:inherit;
+  border-inline-start:var(--ui-space-1) solid var(--ui-accent);
+}
 .talk-view {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:var(--ui-space-3);align-items:start;min-width:0;color:var(--ui-text);font-size:var(--ui-type-body);line-height:var(--ui-line-body);}
 .talk-view h3,.talk-view h4 {margin:0 0 var(--ui-space-2);font-size:var(--ui-type-small);line-height:var(--ui-line-small);color:var(--ui-accent);font-weight:var(--ui-weight-strong);}
 .talk-covered,.talk-knows {display:grid;gap:var(--ui-space-2);padding:var(--ui-space-3);border:var(--ui-space-hairline) solid var(--ui-hairline);min-width:0;overflow-wrap:anywhere;}

@@ -5,7 +5,7 @@ import {showHarvestOffers,showTradeSummary} from './ui/harvest_sale.js';
 "use strict";
 
 import { update_displayed_trader, update_displayed_trader_inventory, 
-         update_displayed_character_inventory, exit_displayed_trade, update_displayed_money, update_displayed_total_price, log_message } from "./display.js";
+         update_displayed_character_inventory, exit_displayed_trade, update_displayed_money, update_displayed_total_price, log_message, pending_farm_trade } from "./display.js";
 import { character } from "./data/character.js";
 import { skills } from "./data/skills.js";
 import { getItemFromKey, item_templates } from "./items.js";
@@ -45,9 +45,17 @@ function refreshHarvestOffers(){
     const summary=document.getElementById('trade_pending_counts'),price=document.getElementById('trade_price_text');
     if(!list||!toggle||!summary||!price)return;
     const groups=current_trader?availableHarvests():new Map();
+    const total=to_sell.value-(current_quote?.marketLife.quote.total??0);
+    const short=current_trader&&total+character.money<0 ? moneyText(-total-character.money) : '';
+    const accept=document.getElementById('accept_trade_button');
+    // Keep the native refusal reachable. A short offer can be repaired in place.
+    accept?.setAttribute('aria-disabled',String(!!short));
+    if(short)accept?.setAttribute('aria-describedby',price.id);
+    else accept?.removeAttribute('aria-describedby');
     showHarvestOffers(list,toggle,groups,changeHarvestOffer);
     showTradeSummary(summary,price,groups,current_trader?{
-        buy:tradeUnits(to_buy.items),sell:tradeUnits(to_sell.items),total:to_sell.value-(current_quote?.marketLife.quote.total??0),
+        delivery:pending_farm_trade(),
+        buy:tradeUnits(to_buy.items),sell:tradeUnits(to_sell.items),total,short,
         purchase:to_buy.items.length===1?getItemFromKey(to_buy.items[0].item_key).name:null
     }:{});
 }

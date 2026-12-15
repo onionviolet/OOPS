@@ -40,6 +40,8 @@
 .crafting_detail[hidden] {display: none;}
 .craft_detail_empty {margin: var(--ui-space-2) 0; color: var(--theme-surface-text, var(--ui-swatch-102));}
 .craft_detail_body {flex: 1 1 auto; min-height: 0; overflow-y: auto;}
+.craft_order_heading {display:flex;align-items:baseline;justify-content:space-between;gap:var(--ui-space-2);flex-wrap:wrap;}
+.craft_order_stock {color:var(--ui-muted);font-variant-numeric:tabular-nums;}
 .crafting_detail .craft_detail_title {margin: 0 0 var(--ui-space-2); font-size: var(--ui-type-heading); color: var(--theme-surface-text, var(--ui-swatch-102));}
 .craft_detail_section {margin-bottom: var(--ui-space-2);}
 .craft_detail_label {font-weight: var(--ui-weight-strong); margin-right: var(--ui-space-3);}
@@ -200,6 +202,8 @@
     #crafting_window .craft_glance:has(> .craft_detail_odds) > .craft_glance_grid {display:contents;}
     #crafting_window .craft_glance_grid [data-glance="cost"] {order:-1;}
     #crafting_window .craft_glance_grid [data-glance="cost"] .craft_detail_label {display:none;}
+    #crafting_window .craft_glance_row[data-glance="practice"] {display:block;}
+    #crafting_window [data-glance="practice"] .craft_detail_value {margin-inline-start:var(--ui-space-2);}
     #crafting_window .craft_detail_title {margin-bottom:0;}
 }
 

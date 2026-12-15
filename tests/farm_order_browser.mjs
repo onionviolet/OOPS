@@ -1,4 +1,4 @@
-// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver] [width height px]
+// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver|trade] [width height px]
 // Input is an isolated copy. This replay never changes the starting count.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -86,6 +86,32 @@ async function returned(expected){
     await snap('import');
 }
 const give=n=>q('[data-location_action=bonemeal'+n+']');
+const title=qid=>q('#quest_list [data-quest_id="'+qid+'"] .quest_name_div');
+const current=()=>q('#journal_div [data-quest_id="Lost memory"] .quest_task_div:not(.task_finished)').first();
+const farm=()=>title('Bonemeal delivery');
+async function farmOverview(){
+    for(const verb of ['talk:farmSupervisor','go:Town outskirts'])
+        assert.ok(await hit(q('[data-nearby-verb="'+verb+'"]')),verb+' without scrolling');
+    assert.ok(await hit(current()),'current task beside the route');
+}
+async function terms(n,have){
+    const b=give(n),fee=n===1?'6S':'2S 50C';
+    assert.equal(await b.evaluate(el=>el.tagName),'BUTTON');
+    const receipt=have<50?(50-have)+' short':'→ '+(have-50)+' left';
+    assert.equal(await b.innerText(),'Deliver 50 Bonemeal for '+fee+'\n'+have+' in pack'+(have<50?' · ':' ')+receipt);
+    assert.ok(await hit(b),'both edges of handover '+n);
+    assert.ok(await hit(q('#center_mode_back')),'Back to Town farms');
+    assert.match(await q('#center_mode_back').innerText(),/Back to Town farms/);
+    assert.ok(await hit(current()),'active quest during handover');
+}
+async function leaveFarm(){
+    await key('#center_mode_back');
+    await snap('back');
+    assert.ok(!await q('#center_mode_back').isVisible(),'one Back leaves the conversation');
+    assert.ok(!await q('#talk_view_host').isVisible());
+    assert.equal((await snapshot())['current location'],'Town farms');
+    await farmOverview();
+}
 const talk=async()=>{
     const who=q('[data-nearby-verb="talk:farmSupervisor"]');
     if(!await who.isVisible()&&await q('[data-board-group=people]').isVisible())await key('[data-board-group=people]');
@@ -95,14 +121,16 @@ async function handoff(){
     const before=await proof('before');
     assert.equal(before.where,'Town farms');
     assert.ok(before.order.is_active);
+    await farmOverview();
     await talk();await snap('talk');
-    assert.ok(await hit(q('#center_mode_back')),'Back to Town farms');
-    console.log('first offer in view',await hit(give(1)));
+    await terms(1,before.packs);
+    assert.equal(await farm().innerText(),'Bonemeal delivery · '+before.packs+'/50');
     await key(give(1));await snap('first');
     const first=await proof('first');
     if(before.packs<50){
         assert.deepEqual(first,before,'a short order leaves everything in hand');
-        assert.ok(await give(1).isVisible());
+        await terms(1,first.packs);
+        await leaveFarm();
         return;
     }
     assert.equal(first.packs,before.packs-50);
@@ -116,6 +144,7 @@ async function handoff(){
     let last=await proof('asked');
     assert.equal(last.packs,first.packs);
     assert.equal(last.money,first.money);
+    await terms(2,last.packs);
     if(last.packs>=50){
         await key(give(2));await snap('second');
         const second=await proof('second');
@@ -123,17 +152,119 @@ async function handoff(){
         last=second;
     }
     assert.ok(last.packs<50);
+    await terms(2,last.packs);
     await key(give(2));await snap('short');
     assert.deepEqual(await proof('short'),last,'a repeat needs a fresh fifty');
+    await leaveFarm();
     await returned(last);
     await talk();await snap('revisit');
     assert.equal(await give(1).count(),0,'no initial reward replay');
+    await terms(2,last.packs);
     await key(give(2));
     assert.deepEqual(await proof('revisit'),last,'cannot pay with the spent packs after return');
+}
+const merchant=s=>s.inventories.trader.villageTrader[JSON.stringify({id:'Bonemeal'})]?.count||0;
+const quote=async()=>{
+    const value=await q('#trade_price_value').innerText();
+    return [...value.matchAll(/(\d+)\s*([SCW])/g)].reduce((n,[,amount,coin])=>n+amount*({S:1000,C:10,W:1}[coin]),0);
+};
+async function deal(){
+    const start=await snapshot(),before=await proof('before');
+    assert.ok(before.packs>0&&before.order.is_active&&before.where==='Village');
+    assert.equal(merchant(start),0);
+    const held=q('#inventory_content_div > [data-character_item*="Bonemeal"]:not(.item_to_trade)');
+    const stall=q('#trader_inventory_div > [data-trader_item*="Bonemeal"]');
+    const accept=q('#accept_trade_button'),cancel=q('#cancel_trade_button'),exit=q('#exit_trade_button');
+    const pending=q('#trade_pending_counts');
+    async function open(){
+        const who=q('[data-nearby-verb="talk:villageTrader"]');
+        if(!await who.isVisible()&&await q('[data-board-group=people]').isVisible())await key('[data-board-group=people]');
+        await key(who);await key('[data-trader=villageTrader]');
+    }
+    async function view(have,after){
+        assert.equal(await farm().textContent(),'Bonemeal delivery · '+have+'/50','Journal only counts owned packs');
+        if(after==null)assert.ok(!await pending.isVisible());
+        else {
+            assert.equal((await pending.innerText()).replace(/\s+/g,' '),(after<have?'Offer':'Buy')+' 1 Bonemeal '+have+' → '+after+'/50');
+            assert.ok(await hit(pending),'both edges of a quote');
+            const row=q((after<have?'#trader_inventory_div':'#inventory_content_div')+' > .item_to_trade');
+            assert.equal(await row.locator('.item_value').innerText(),'Undo');
+            assert.match(await row.locator('.item_tooltip').textContent(),after<have?/Pending sale/:/Pending purchase/);
+        }
+        for(const b of [accept,cancel,exit])assert.ok(await hit(b),String(b));
+        assert.ok(!await q('#proto23_item_detail').isVisible(),'trade does not open an inspection');
+    }
+    const have=before.packs;
+    assert.ok(await hit(current()),'first active task');
+    await open();
+    await key(held);
+    await view(have,have-1);
+    const credit=await quote();
+    assert.ok(credit>0);
+    assert.deepEqual(await proof('staged'),before);
+    await snap('offer');
+    await key(stall);await view(have);
+    assert.deepEqual(await proof('undone'),before);
+    await held.locator('.item_name').click();
+    await p.waitForTimeout(300);
+    await view(have,have-1);
+    assert.ok(!await q('#shell_item_preview').isVisible(),'moving stock does not preview a different item');
+    await p.screenshot({path:out+'-pointer.png'});
+    await key(cancel);await view(have);
+    assert.deepEqual(await proof('cancel'),before);
+    await key(held);await key(exit);
+    assert.deepEqual(await proof('exit'),before);
+    if(await q('#center_mode_back').isVisible())await key('#center_mode_back');
+    await open();await view(have);
+    await key(held);await key(accept);await view(have-1);
+    const sold=await proof('sold');
+    assert.deepEqual(sold,{...before,packs:have-1,money:before.money+credit});
+    assert.equal(merchant(await snapshot()),1);
+    await snap('sold');
+    await key(stall);
+    await view(have-1,have);
+    assert.ok(await pending.evaluate(n=>n===document.activeElement),'review the offer when a row sells out');
+    const cost=await quote();
+    assert.ok(cost>credit);
+    assert.deepEqual(await proof('bid'),sold);
+    await snap('bid');
+    console.log('prices',credit,cost);
+    const afford=cost<=sold.money;
+    if(afford)await key(accept);
+    else {
+        assert.equal(await accept.getAttribute('aria-disabled'),'true','cannot afford the pack');
+        assert.equal(cost-sold.money,76);
+        assert.equal(await q('#trade_price_text').innerText(),'You pay · 7C 6W short');
+        await key(accept);
+        await snap('refused');
+        assert.deepEqual(await proof('refused'),sold);
+        assert.equal(merchant(await snapshot()),1);
+        await key(cancel);
+        assert.equal(await accept.getAttribute('aria-disabled'),'false');
+        assert.doesNotMatch(await q('#trade_price_text').innerText(),/short/);
+    }
+    const final=await proof('done');
+    assert.deepEqual(final,afford?{...before,money:sold.money-cost}:sold);
+    await view(final.packs);
+    await key(exit);
+    if(await q('#center_mode_back').isVisible())await key('#center_mode_back');
+    assert.ok(await hit(current()));
+    assert.ok(await hit(q('[data-board-group=exits]')));
+    await snap('home');
+    await returned(final);
+    assert.equal(merchant(await snapshot()),afford?0:1);
+    assert.equal(await farm().textContent(),'Bonemeal delivery · '+final.packs+'/50');
+    await key(farm());await snap('journal');
+    assert.equal(await farm().getAttribute('aria-expanded'),'true');
+    assert.ok(await hit(farm())&&await hit(q('#journal_show_quests')),'list scroll leaves title and tabs in view');
+    await key(farm());
+    assert.equal(await farm().getAttribute('aria-expanded'),'false');
+    assert.ok(await hit(farm())&&await hit(q('#journal_show_quests')));
 }
 try{
     await start(raw);await snap('start');
     if(mode==='deliver')await handoff();
+    else if(mode==='trade')await deal();
     else throw Error('Unknown mode '+mode);
     assert.deepEqual(errors,[]);
     console.log('PASS',mode);

@@ -220,11 +220,20 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         const region=document.querySelector('.parity-region[data-main-box="inventory"]')||row,box=region.getBoundingClientRect(),expanded=!!row.closest('#center_mode_content');
         preview.style.setProperty('--shell-preview-width',expanded?Math.max(280,box.width-8)+'px':'28em');
         preview.style.setProperty('--shell-preview-left',(expanded?box.left+4:Math.min(box.right+6,innerWidth-480))+'px');
-        preview.style.setProperty('--shell-preview-top',Math.max(48,Math.min(box.top,innerHeight-300))+'px');
-        preview.style.setProperty('--shell-preview-height',Math.max(160,innerHeight-Math.max(48,Math.min(box.top,innerHeight-300))-54)+'px');
+        // A pack row can move under the pointer as the offer changes. Keep
+        // that row's preview above the price and the three trade controls.
+        const offer=centerModes().mode==='trade'&&document.getElementById('trade_control_div');
+        const bottom=offer ? offer.getBoundingClientRect().top-8 : innerHeight-54;
+        const top=Math.max(48,Math.min(box.top,bottom-246));
+        if(bottom-top<160){hidePreview();return;}
+        preview.style.setProperty('--shell-preview-top',top+'px');
+        preview.style.setProperty('--shell-preview-height',(bottom-top)+'px');
         preview.hidden=false;if(!preview.matches(':popover-open'))preview.showPopover();
     }
-    const hover=event=>{const row=event.target.closest('#inventory_content_div > [data-character_item]');if(row&&!row.contains(event.relatedTarget))showPreview(row);};
+    const hover=event=>{
+        const row=event.target.closest('#inventory_content_div > [data-character_item]');
+        if(row&&!row.contains(event.relatedTarget)&&centerModes().mode!=='trade')showPreview(row);
+    };
     const leave=event=>{if(event.target.closest('#inventory_content_div > [data-character_item]')&&!event.target.closest('#inventory_content_div > [data-character_item]').contains(event.relatedTarget))deferHide();};
     document.addEventListener('mouseover',hover);document.addEventListener('mouseout',leave);
     preview.addEventListener('mouseenter',()=>clearTimeout(hideTimer));preview.addEventListener('mouseleave',deferHide);
@@ -243,6 +252,14 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     // R18: native categories as tabs with counts; the choice is a browser-local panel setting (NX2).
     registerPanelSettings({id:'belongings',title:'Inventory',settings:[{key:'category',label:'Inventory category',description:'Which native inventory category the shell shows. Stored in this browser only.',options:INVENTORY_CATEGORIES.map(c=>[c.id,c.label]),default:'all'},{key:'controls',label:'Inventory view choices',description:'R21 control box: open search and sort on demand, or keep them open under the box. Stored in this browser only.',options:[['popover','Open on demand'],['kept','Keep open']],default:'popover'}]});
     const inventoryList=document.getElementById('inventory_content_div');
+    // A trade can replace the item under a stationary pointer. Preview only
+    // deliberate movement over the new row, or explicit keyboard focus.
+    const tradeHover=event=>{
+        if(centerModes().mode!=='trade')return;
+        const row=event.target.closest('#inventory_content_div > [data-character_item]');
+        if(row&&row!==hovered)showPreview(row);
+    };
+    inventoryList.addEventListener('mousemove',tradeHover);
     // R21: the shared list tools may move into the Inventory control box, so they are found once by reference.
     let listToolsNode=null;const listTools=()=>{if(!listToolsNode){const n=inventoryList.previousElementSibling;if(n?.classList.contains('ui-list-tools'))listToolsNode=n;}return listToolsNode;};
     const tabs=createInventoryTabs({list:inventoryList,search:()=>listTools()?.querySelector('input[type=search]'),stored:()=>getDisplaySetting('panel.belongings.category'),store:id=>setDisplaySettings({'panel.belongings.category':id})});
@@ -309,6 +326,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
             if(held)choose(held);
             return;
         }
+        if(centerModes().mode==='trade')return;
         const row=event.target.closest('#inventory_content_div > [data-character_item]');
         if(!row||event.target.closest('.item_controls,.item_use_button,.item_auto_use_button,.item_fav_div,.known-item-binding'))return;
         choose(row);
@@ -316,7 +334,28 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     document.addEventListener('click',inspect);
     const previewFocus=event=>{if(returningPreviewFocus)return;const row=event.target.closest('#inventory_content_div > [data-character_item]');if(row)showPreview(row);};
     document.addEventListener('focusin',previewFocus);
-    document.addEventListener('keydown',event=>{if(active()&&['Enter',' '].includes(event.key)&&event.target.matches('#inventory_content_div > [data-character_item]')){event.preventDefault();choose(event.target);}});
+    const useRow=event=>{
+        if(!active()||event.defaultPrevented||!['Enter',' '].includes(event.key))return;
+        const row=event.target;
+        const carried=row.matches('#inventory_content_div > [data-character_item]');
+        if(centerModes().mode==='trade'&&(carried||row.matches('#trader_inventory_div > [data-trader_item]'))){
+            event.preventDefault();
+            if(event.repeat)return;
+            hidePreview();
+            // Use the same one-unit offer or undo and vendor checks as a
+            // pointer. Never transfer focus to Accept when a row disappears.
+            row.click();
+            if(!row.isConnected||row.getAttribute('aria-disabled')==='true'){
+                const pending=document.getElementById('trade_pending_counts');
+                if(pending&&!pending.hidden){pending.tabIndex=-1;pending.focus({preventScroll:true});}
+                else document.getElementById('cancel_trade_button')?.focus({preventScroll:true});
+            }else if(document.activeElement===document.body)row.focus({preventScroll:true});
+        }else if(carried){
+            event.preventDefault();
+            choose(row);
+        }
+    };
+    document.addEventListener('keydown',useRow);
     // Avoid queuing page-wide reveal observers for unchanged presentation values.
     const hiddenWhen=(element,value)=>{if(element.hidden!==value)element.hidden=value;};
     const attributeWhen=(element,key,value)=>{if(element.getAttribute(key)!==value)element.setAttribute(key,value);};
@@ -505,5 +544,5 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     // runs no frames, so nothing repaints unseen; the pending refresh runs on the first
     // visible frame. Direct render() calls from events stay synchronous.
     let frameRequest=0;const refreshSoon=()=>{if(typeof requestAnimationFrame!=='function'){render();return;}if(!frameRequest)frameRequest=requestAnimationFrame(()=>{frameRequest=0;render();});};
-    const timer=setInterval(refreshSoon,400);return{render,renderChest,destroy:()=>{if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;document.removeEventListener('pointerdown',resizeDismiss);hidePreview();attributeInspector.destroy();statsObserver?.disconnect();condition.destroy();clearInterval(timer);document.removeEventListener('mouseover',hover);document.removeEventListener('mouseout',leave);document.removeEventListener('keydown',dismiss,true);document.removeEventListener('click',dismissClick);window.removeEventListener('blur',hidePreview);document.removeEventListener('click',inspect);document.removeEventListener('focusin',previewFocus);}};
+    const timer=setInterval(refreshSoon,400);return{render,renderChest,destroy:()=>{if(frameRequest)cancelAnimationFrame(frameRequest);frameRequest=0;document.removeEventListener('pointerdown',resizeDismiss);hidePreview();attributeInspector.destroy();statsObserver?.disconnect();condition.destroy();clearInterval(timer);document.removeEventListener('mouseover',hover);document.removeEventListener('mouseout',leave);document.removeEventListener('keydown',dismiss,true);document.removeEventListener('click',dismissClick);window.removeEventListener('blur',hidePreview);document.removeEventListener('click',inspect);document.removeEventListener('focusin',previewFocus);inventoryList.removeEventListener('mousemove',tradeHover);document.removeEventListener('keydown',useRow);}};
 }

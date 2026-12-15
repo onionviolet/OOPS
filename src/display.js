@@ -31,7 +31,7 @@ import {ownHoldingsView} from './own_holdings.js';
 import {reportVoice} from './world_report_voice.js';
 import {combatLogKey, renderCombatLine, addCombatOccurrence, occurrenceLabel, hostileSlot, hostileSubject} from './combat_log.js';
 import {equipmentDurability} from './absorb_e2/durability.js';
-import {denominationsKnown} from './reveal_chain.js';
+import {denominationsKnown, moneyText} from './reveal_chain.js';
 import {foodPacingDescription} from './absorb_e1/panel.js';
 import {rarityColor} from './rarity_palette.js';
 import {getDisplaySetting} from './display_settings.js';
@@ -76,7 +76,8 @@ import {craftCue} from "./craft_cues.js";
 import {renderCraftingDetail, focusFirstBlocker, craftReceiptText, UNKNOWN_MATERIAL_LABEL} from "./crafting_detail.js";
 import { effect_templates } from "./active_effects.js";
 import { player_storage } from "./data/storage.js";
-import { quests } from "./quests.js";
+import { quests, questManager } from "./quests.js";
+import {FARM_ORDER, farmDelivery, farmTrade} from './quest_delivery.js';
 import { get_current_light_level, get_current_light_level_for_roofed_location, get_current_temperature_smoothed, is_raining } from "./weather.js";
 import { PointyStarParticle, RainParticle, SnowParticle } from "./particles.js";
 import { get_game_version } from "./game_version.js";
@@ -797,7 +798,9 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
     if(!options.skip_inventory_count && !(options.quality?.length>1)) item_tooltip += `<br><br>Carried, exact variant: ${character.getItems()[item.getInventoryKey()]?.count || 0}`;
     if(!options.skip_known_uses) item_tooltip += knownUsesHTML(item, known_recipe_variants());
 
-    if(!item.tags.unique && item.getBaseValue()) {
+    if(options.pending) {
+        item_tooltip += '<br><br>Pending '+options.pending+'. Select to undo one. The offer shows the total after prices and discounts.';
+    } else if(!item.tags.unique && item.getBaseValue()) {
         if(!options.skip_quality && options?.quality?.length == 2) { 
             //ignore quality, instead use quality passed as param
             item_tooltip += `<br><br>Value: ${format_money(
@@ -1487,26 +1490,26 @@ function update_displayed_total_price(total_price) {
  * 
  * @returns {HTMLElement}
  */
-function create_trade_buttons() {
+function create_trade_buttons(undo=false) {
 
     const trade_buttons = document.createElement("div");
     trade_buttons.classList.add("trade_ammount_buttons");
 
     const trade_button_5 = document.createElement("div");
     trade_button_5.classList.add("trade_ammount_button");
-    trade_button_5.innerText = "5"; trade_button_5.title = "Move 5 into the deal";
+    trade_button_5.innerText = "5"; trade_button_5.title = undo ? "Remove 5 from the deal" : "Move 5 into the deal";
     trade_button_5.setAttribute("data-trade_ammount", 5);
     trade_buttons.appendChild(trade_button_5);
 
     const trade_button_10 = document.createElement("div");
     trade_button_10.classList.add("trade_ammount_button");
-    trade_button_10.innerText = "10"; trade_button_10.title = "Move 10 into the deal";
+    trade_button_10.innerText = "10"; trade_button_10.title = undo ? "Remove 10 from the deal" : "Move 10 into the deal";
     trade_button_10.setAttribute("data-trade_ammount", 10);
     trade_buttons.appendChild(trade_button_10);
 
     const trade_button_max = document.createElement("div");
     trade_button_max.classList.add("trade_ammount_button");
-    trade_button_max.innerText = "all"; trade_button_max.title = "Move all of them into the deal";
+    trade_button_max.innerText = "all"; trade_button_max.title = undo ? "Remove all of these from the deal" : "Move all of them into the deal";
     trade_button_max.setAttribute("data-trade_ammount", Infinity);
     trade_buttons.appendChild(trade_button_max);
     
@@ -1864,6 +1867,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
     if(!ports()) whenPortsReady(update_displayed_character_inventory);
     if(deferSimulationRender(update_displayed_character_inventory, () => update_displayed_character_inventory({character_sorting, sorting_direction, is_trade}))) return;
     inventory_display_revision++; if(!coinPricesHere(currentWorldId())) update_displayed_money(); // PS31: a purse of held stones changes with the pack
+    if(quest_entry_divs[FARM_ORDER.quest]) refresh_farm_order();
     if(document.getElementById("crafting_window").style.display === "block") apply_crafting_filter();
     //removal of unneeded divs
 
@@ -2239,6 +2243,9 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
 
     item_div.classList.add(`${item_class}`, `${target_class_name}`, `item_${target_item.item_type.toLowerCase()}`);
 
+    // A pending row is displayed on the opposite side. Its destination's
+    // list price would contradict the basket's actual, possibly mixed quote.
+    if(trade_index!==undefined)options.pending=target==="trader"?"sale":"purchase";
     item_div.appendChild(create_item_tooltip(target_item, options, is_trade));
 
     item_control_div.classList.add(`${item_class}_control`, `${target_class_name}_control`, `${target_class_name}_${target_item.item_type.toLowerCase()}`);
@@ -2268,9 +2275,14 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
     item_value_span.classList.add("item_value", "item_controls");
 
     if(!target_item.tags.unsellable) {
-        item_additional.appendChild(create_trade_buttons());
-        const shown_value = regionalUnit(target_item, (target === "trader") === (typeof trade_index === "undefined") ? 'buy' : 'sell') ?? round_item_price(target_item.getValue({region: current_location?.market_region, multiplier: price_multiplier}));
-        if(shown_value > 0 && coinPricesHere(currentWorldId())) insert_HTML(item_value_span, `${format_money(shown_value, true)}`); // PS31: a thing with no known worth here shows no price
+        item_additional.appendChild(create_trade_buttons(!!options.pending));
+        if(options.pending){
+            item_value_span.textContent="Undo";
+            item_value_span.title="Remove one from this "+options.pending;
+        }else{
+            const shown_value = regionalUnit(target_item, target === "trader" ? 'buy' : 'sell') ?? round_item_price(target_item.getValue({region: current_location?.market_region, multiplier: price_multiplier}));
+            if(shown_value > 0 && coinPricesHere(currentWorldId())) insert_HTML(item_value_span, `${format_money(shown_value, true)}`); // PS31: a thing with no known worth here shows no price
+        }
     } else {
         item_control_div.setAttribute("data-unsellable", "true");
         clear_HTML_content(item_value_span);
@@ -3507,6 +3519,7 @@ function build_item_recipe_model(selection) {
         : craftCue(recipe.recipe_skill, skill.getCurrentLvl(), {count});
     const back = item_recipe_return && item_recipe_key(item_recipe_return.selection) !== item_recipe_key(selection) ? item_recipe_return.title : "";
     return {title: recipe.name, description: nativeItemView(item_templates[result_id]).description, requirements, attempts: state.amount,
+        delivery: result_id===FARM_ORDER.item ? current_farm_order() : null,
         effects: item_recipe_result_effects(item_templates[result_id]),
         related: item_recipe_related_uses(selection, known_ids, result_id), back,
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
@@ -5098,6 +5111,9 @@ function update_displayed_item_log() {
  * @param {String} origin - the key of textline that created a dialogue branch, ignored if textlines is not passed
  */
 function update_displayed_dialogue({npc_id, textlines, origin}) {
+    // Native dialogue actions return directly to the conversation. Their
+    // consumed result screen must not become its next Back destination.
+    if(centerModes().mode==='action')centerModes().close('action');
     centerModes().open('dialogue', () => window.end_dialogue());
     const npc = NPCRegistry.get(npc_id);
     const dialogue = npc.getDialogueComponent();
@@ -5148,8 +5164,13 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
 
         Object.keys(dialogue.actions).forEach(key => { //add buttons for actions
             if(dialogue.actions[key].canBeDisplayed(get_context())) { 
-                const dialogue_action_div = document.createElement("div");
-                insert_HTML(dialogue_action_div, `${translate(dialogue.actions[key].starting_text)}`);
+                const order=npc_id===FARM_ORDER.giver ? current_farm_order(key) : null;
+                const dialogue_action_div = document.createElement(order?"button":"div");
+                if(order){
+                    dialogue_action_div.type="button";
+                    dialogue_action_div.dataset.farmDelivery=key;
+                    show_farm_delivery(dialogue_action_div,order);
+                } else insert_HTML(dialogue_action_div, `${translate(dialogue.actions[key].starting_text)}`);
                 dialogue_action_div.classList.add("dialogue_textline");
                 dialogue_action_div.setAttribute("data-location_action", key);
                 dialogue_action_div.setAttribute("onclick", `start_game_action(this.getAttribute('data-location_action'), event)`);
@@ -5178,6 +5199,10 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
 
         action_div.appendChild(end_dialogue_div);
         mountTalkView({actionDiv: action_div, npcId: npc_id, name: capitalize_first_letter(npc.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})), place: current_location?.name, dialogue, translate, choose: key => window.start_textline(key)});
+        // Keep the native action and its eligibility. Only move the current
+        // handover beside the answer, ahead of topics and recalled history.
+        const handover=action_div.querySelector('[data-farm-delivery]');
+        if(handover)action_div.querySelector('.talk-answer')?.after(handover);
     } else {
         //textlines are passed, use only them instead of all the dialogue has (minus branches)
         for(let i = 0; i < textlines.length; i++) {
@@ -6390,6 +6415,38 @@ function clear_skill_list(){
     //remove skill bars from display
 }
 
+function current_farm_order(actionId=FARM_ORDER.first) {
+    const active=questManager.isQuestActive(FARM_ORDER.quest);
+    if(!active && actionId!==FARM_ORDER.repeat)return null;
+    const action=NPCRegistry.get(FARM_ORDER.giver).getDialogueComponent().actions[actionId];
+    return farmDelivery({action,active,quest:quests[FARM_ORDER.quest],
+        items:character.getItems(),key:item_templates[FARM_ORDER.item].getInventoryKey()});
+}
+
+function pending_farm_trade() {
+    return farmTrade(current_farm_order(),to_buy.items,to_sell.items);
+}
+
+function show_farm_delivery(button,{have,need,pay}) {
+    const stock=have<need ? have+' in pack · '+(need-have)+' short' : have+' in pack → '+(have-need)+' left';
+    const label='Deliver '+need+' '+FARM_ORDER.item+' for '+moneyText(pay)+'\n'+stock;
+    if(button.textContent!==label)button.textContent=label;
+}
+
+function refresh_farm_order() {
+    const title=quest_entry_divs[FARM_ORDER.quest]?.querySelector('.quest_name_div');
+    const order=current_farm_order();
+    if(title && order) {
+        const label=quests[FARM_ORDER.quest].getQuestName()+' · '+order.have+'/'+order.need;
+        if(title.textContent!==label)title.textContent=label;
+    }
+    const handover=document.getElementById('talk_view_host')?.querySelector('[data-farm-delivery]');
+    if(handover){
+        const shown=current_farm_order(handover.dataset.farmDelivery);
+        if(shown)show_farm_delivery(handover,shown);
+    }
+}
+
 /**
  * Adds quest to display
  * @param {String} quest_id 
@@ -6410,6 +6467,7 @@ function add_quest_to_display(quest_id) {
     const quest_div = create_displayed_quest_content(quest_id);
     quest_entry_divs[quest_id] = quest_div;
     quest_list.appendChild(quest_div);
+    if(quest_id===FARM_ORDER.quest)refresh_farm_order();
 
     if(quest.isFinished()) {
         quest_div.classList.add("quest_finished");
@@ -6439,6 +6497,7 @@ function update_displayed_quest(quest_id) {
     const quest_div = document.querySelector(`[data-quest_id="${quest_id}"]`);
     const quest_name_div = quest_div.querySelector(".quest_name_div");
     quest_name_div.innerText = quest.getQuestName();
+    if(quest_id===FARM_ORDER.quest)refresh_farm_order();
 
     const quest_description_div = quest_div.querySelector(".quest_description_div");
     quest_description_div.innerText = quest.getQuestDescription() ?? "";
@@ -6474,7 +6533,11 @@ function sort_displayed_quests() {
     
         }).forEach(node=>quest_list.appendChild(node));
     // R5: the Journal opens on the current quest's steps, not on a list of closed titles.
-    if(!quest_list.querySelector(".quest_div_expanded")) quest_list.querySelector(".quest_div:not(.quest_finished)")?.classList.add("quest_div_expanded");
+    if(!quest_list.querySelector(".quest_div_expanded")) {
+        const first=quest_list.querySelector(".quest_div:not(.quest_finished)");
+        first?.classList.add("quest_div_expanded");
+        first?.querySelector(".quest_name_div")?.setAttribute("aria-expanded","true");
+    }
 }
 
 /**
@@ -6489,13 +6552,15 @@ function create_displayed_quest_content(quest_id) {
     const quest_div = document.createElement("div");
     quest_div.dataset.quest_id = quest_id;
     const quest_description_div = document.createElement("div");
-    const quest_name_div = document.createElement("div");
+    const quest_name_div = document.createElement("button");
+    quest_name_div.type="button";
+    quest_name_div.setAttribute("aria-expanded","false");
     quest_div.classList.add("quest_div");
     //add an icon to show whether finished or active
     //add a dropdown icon
 
     quest_name_div.innerText = quest.getQuestName();
-    quest_name_div.classList.add("quest_name_div");
+    quest_name_div.classList.add("quest_name_div","expansion_quest_name");
 
     quest_description_div.innerText = quest.getQuestDescription();
     quest_description_div.classList.add("quest_description_div");
@@ -6504,9 +6569,15 @@ function create_displayed_quest_content(quest_id) {
     quest_div.appendChild(quest_description_div);
     quest_div.appendChild(create_displayed_quest_tasks_content(quest_id));
 
-    quest_div.addEventListener("click", (event) => {
-        if(event.target.classList.contains("quest_name_div")) {
-            quest_div.classList.toggle("quest_div_expanded");
+    quest_name_div.addEventListener("click", () => {
+        const open=quest_div.classList.toggle("quest_div_expanded");
+        quest_name_div.setAttribute("aria-expanded",String(open));
+        // Only move the Journal's list. Leave the surrounding workspace,
+        // tabs and the focused title in view, even for a multi-page quest.
+        const box=quest_list.parentElement;
+        if(open && box.scrollHeight>box.clientHeight){
+            const bounds=box.getBoundingClientRect(),entry=quest_div.getBoundingClientRect();
+            box.scrollTop+=Math.min(entry.top-bounds.top,Math.max(0,entry.bottom-bounds.bottom));
         }
     });
 
@@ -7128,7 +7199,7 @@ export {
     update_location_icon, update_location_kill_count,
     skill_list,
     update_booklist_entry, booklist_entry_divs,
-    add_quest_to_display, update_displayed_quest, update_displayed_quest_task, change_completed_quest_visibility,
+    add_quest_to_display, update_displayed_quest, update_displayed_quest_task, change_completed_quest_visibility, pending_farm_trade,
     start_rain_animation, start_snow_animation, start_stars_animation, stop_background_animation,
     update_displayed_total_price,
     skill_category_order,
