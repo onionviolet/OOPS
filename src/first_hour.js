@@ -49,7 +49,16 @@ export const FIRST_HOUR_STEPS = [
 
 export function nextStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
-    return FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
+    const step = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
+    if (step?.id !== 'clear-cave' || !state.cave) return step;
+    const {name, cleared, total} = state.cave;
+    const progress = name+' · '+cleared+'/'+total+(total-cleared===1 ? ' groups. One left.' : ' groups cleared.');
+    if (state.location === step.destination) {
+        return {...step, destination:name, line:progress,
+            how:'Recover here if needed. Press Enter under Ways out.'};
+    }
+    // Only name a room outside the cave once the player has made progress there.
+    return cleared ? {...step, line:'Clear the Nearby cave. '+progress} : step;
 }
 
 function nearbyButton(doc,{person,destination}) {
@@ -59,7 +68,24 @@ function nearbyButton(doc,{person,destination}) {
 
 // A side trip can leave the current goal one walk away. Use only routes
 // already offered here, and keep the original goal in the hint.
-function stepHere(doc,step) {
+function stepHere(doc,state) {
+    const step=nextStep(state);
+    if(step?.id==='report-cave'){
+        const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="cleared cave"]';
+        const option=doc.querySelector(reply+':enabled');
+        if(option?.getClientRects().length)
+            return {...step,reply,how:'Choose “'+option.textContent.trim()+'”.'};
+    }
+    // The elder offers a way onward and optional advice. Only point to a
+    // public exit on this board. Away from the Village keep the journal lead.
+    if(step?.id==='journal' && state.location==='Village'){
+        const road=nearbyButton(doc,{destination:'Forest road'});
+        if(road && !road.disabled){
+            const guard=nearbyButton(doc,{person:'villageGuard'});
+            return {...step,where:'focus',destination:'Forest road',line:'Forest road is open.',
+                how:'Under Ways out, press Go to explore.'+(guard&&!guard.disabled?' You can ask the village guard for advice first.':'')};
+        }
+    }
     if(!step?.person&&!step?.destination)return step;
     const home=nearbyButton(doc,{destination:'Village'});
     if(!home||home.disabled||nearbyButton(doc,step))return step;
@@ -110,8 +136,17 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
         render();
         if (!shown?.where) return;
         const doc = host.ownerDocument;
+        if(shown.reply){
+            const reply=doc.querySelector(shown.reply);
+            reply?.focus();
+            if(doc.activeElement===reply){
+                sayReason(button,'Old Hesk · '+reply.textContent.trim());
+                return;
+            }
+        }
         if(pointToNearby(doc,shown)){
-            sayReason(button,shown.person?`People · ${shown.line}`:`Ways out · ${shown.destination}. ${shown.line}`);
+            const label=doc.activeElement.getAttribute('aria-label')||shown.destination;
+            sayReason(button,shown.person?`People · ${shown.line}`:`Ways out · ${label}`);
             return;
         }
         show(shown.where);
@@ -124,10 +159,11 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
         // Sit directly under the top strip; the workspace may mount its strip after this card.
         const bar = host.querySelector(':scope > .workspace-context-bar');
         if (bar && card.previousElementSibling !== bar) bar.after(card);
-        const step = enabled() ? stepHere(host.ownerDocument,nextStep(read())) : null;
+        const step = enabled() ? stepHere(host.ownerDocument,read()) : null;
         // CG7: styles hide the optional world door until the elder is met; the attribute is the whole contract.
         if (step?.id === 'ask-elder') host.dataset.firstHourStep = step.id; else delete host.dataset.firstHourStep;
-        if (step?.id === shown?.id && step?.destination === shown?.destination) return;
+        if (step?.id === shown?.id && step?.destination === shown?.destination &&
+            step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }

@@ -21,6 +21,28 @@ test('opening line follows the quest task flags and the elder\'s own lines', () 
 test('a cleared field never sends the player back for a weapon or to the field', () => {
     assert.equal(at([true, true, false, false, false], {fieldCleared: true}), 'report-field');
 });
+test('each revealed cave room uses its own count, including after an interrupted visit',()=>{
+    const state={tasks:[true,true,false],fieldCleared:true,fieldReported:true,location:'Nearby cave'};
+    const first={name:'Cave room',cleared:3,total:25};
+    const room=nextStep({...state,cave:first});
+    assert.equal(room.destination,'Cave room');
+    assert.match(room.line,/3\/25/);
+    assert.match(room.how,/Enter/);
+    assert.doesNotMatch(room.line+room.how,/Cave depths|Go beside Nearby cave/);
+    const cave={name:'Cave depths',cleared:39,total:40};
+    const depths=nextStep({...state,cave});
+    assert.equal(depths.destination,'Cave depths');
+    assert.match(depths.line,/39\/40.*One left/);
+    assert.equal(nextStep({...state,cave:{...cave,cleared:0}}).destination,'Cave depths');
+    const village=nextStep({...state,cave,location:'Village'});
+    assert.equal(village.destination,'Nearby cave');
+    assert.match(village.how,/Go beside Nearby cave/);
+    assert.match(village.line,/39\/40/);
+    assert.doesNotMatch(nextStep({...state,location:'Village',cave:{...first,cleared:0}}).line,/Cave room/);
+    assert.equal(nextStep({...state,cave,caveCleared:true}).id,'report-cave');
+    assert.equal(nextStep({...state,cave,tasks:[true,true,true],caveCleared:true}).id,'journal');
+    assert.equal(nextStep({...state,cave:first}).destination,'Cave room','steps are independent across saves');
+});
 test('every step names its place in words and a known module', () => {
     for (const row of FIRST_HOUR_STEPS) {
         assert.ok(row.line.length > 5 && row.how.length > 10, row.id);

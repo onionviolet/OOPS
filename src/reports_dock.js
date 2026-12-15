@@ -1,7 +1,7 @@
 import {registerDomain} from './domain_registry.js';
 import {todayDigest} from './today_strip.js';
 import {minutesText, plural} from './reference_kit.js';
-import {sayReason} from './locked_control.js';
+import {sayReason,clearReasonWithin} from './locked_control.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
 
 // COV11 / UR11: the Reports column is 500 px wide and held three lines for the first hour. Until the log
@@ -117,6 +117,7 @@ function mount() {
         else if (!log.dataset.fightNavigation) log.dataset.fightNavigation = 'quiet';
         const key = JSON.stringify([rows, hasNavigation]);
         if (key === signature) return;
+        clearReasonWithin(card);
         signature = key; card.hidden = !rows.length; card.replaceChildren();
         if (!rows.length) return;
         const title = document.createElement('strong'); title.textContent = fight ? 'Combat' : 'Right now'; card.append(title);

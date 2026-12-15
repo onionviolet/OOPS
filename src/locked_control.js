@@ -44,7 +44,12 @@ export function sayReason(anchor, text) {
 }
 
 /** Hide the line when focus leaves a locked control. */
-export function clearReason() { clearTimeout(timer); if (line) line.hidden = true; }
+export function clearReason() { clearTimeout(timer); if (line) line.hidden = true; anchorNow = null; }
+
+// A replaced control cannot anchor a fixed confirmation over its successor.
+export function clearReasonWithin(host) {
+    if (anchorNow && host.contains(anchorNow)) clearReason();
+}
 
 /** Lock or unlock a button. A truthy `reason` locks it. Writes only a change. */
 export function setLocked(button, reason) {

@@ -6456,9 +6456,10 @@ function create_displayed_quest_tasks_content(quest_id) {
     }
 
     if(unfinished_index !== quest.quest_tasks.length) {
-        //there should still be an unfinished task left, add it do display as well
+        // Keep the current objective under the title even when another
+        // completed step would push it below the Journal. History stays in order.
         if(!quest.quest_tasks[unfinished_index].is_hidden) {
-            quest_tasks_div.appendChild(create_displayed_quest_task(quest_id, unfinished_index));
+            quest_tasks_div.prepend(create_displayed_quest_task(quest_id, unfinished_index));
         }
     }
 
