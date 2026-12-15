@@ -3865,6 +3865,11 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
     
     let result_message = 'If you see this, Miktaew screwed something up. Whoops!';
 
+    // Starting timed work does not reserve goods. A required item may
+    // have left the pack before the result is rolled.
+    if(action.attempt_duration > 0 && Object.values(action.getStartItems()).some(r => r.remove_on_success || r.remove_on_fail)
+        && !action.canBeStarted(get_context())) conditions_status = -1;
+
     if(conditions_status == -1) {
         //not meeting requirements to begin
         result_message = action.failure_texts.unable_to_begin[Math.floor(action.failure_texts.unable_to_begin.length * Math.random())];
@@ -3899,24 +3904,16 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
         }
 
         const success_conditions = action.getAvailabilityComponent().success_conditions;
-        const start_conditions = action.getAvailabilityComponent().start_conditions;
         const heldKeyById = (id, n) => Object.keys(character.getItems()).find(k => JSON.parse(k).id === id && character.getItems()[k].count >= n) ?? item_templates[id].getInventoryKey();
 
         if(success_conditions[0]?.money?.remove) {
             add_money_to_character(-success_conditions[0].money.number, "action");
         }
-        Object.keys(success_conditions[0]?.items_by_id || {}).forEach(item_id => {
-            //the stack that met the condition (process_conditions accepts any quality of the id, e.g. graded Wool), else the plain key
-            if(success_conditions[0].items_by_id[item_id].remove) {
-                character.removeFromInventory([{item_key: heldKeyById(item_id, success_conditions[0].items_by_id[item_id].count), item_count: success_conditions[0].items_by_id[item_id].count}]);
-            }
-        });
-        Object.keys(start_conditions.items_by_id || {}).forEach(item_id => {
-            //again no need to check
-            if(start_conditions.items_by_id[item_id].remove_on_success && is_won || start_conditions.items_by_id[item_id].remove_on_fail && !is_won) {
-                character.removeFromInventory([{item_key: heldKeyById(item_id, start_conditions.items_by_id[item_id].count), item_count: start_conditions.items_by_id[item_id].count}]);
-            }
-        });
+        // Use the same qualifying stack as process_conditions, including graded goods.
+        const payment = action.getItemCosts(is_won).map(([id, {count}]) => ({
+            item_key: heldKeyById(id, count), item_count: count
+        }));
+        if(payment.length) character.removeFromInventory(payment);
     }
 
     update_game_action_finish_button();

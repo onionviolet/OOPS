@@ -143,6 +143,23 @@ December 14, 2026 · Codex local trial over `10543ad7a`. [Replay the day nine Vi
 
 **Next.** [Dunstan offered 106W](../.local/village-meal-1214/route-offer.png) for the first pack. [After accepting](../.local/village-meal-1214/route-sold.png), the purse held 294W. Buying it back cost 390W. The [journal](../.local/village-meal-1214/route-read.png) said to bring 50 with no count in hand. Check this choice before paying. [Forest road](../.local/village-hide-1214/woodGate.log) opened, but four visits earned no Forest groups. [Town](../.local/village-hide-1214/townAgain.log) remains closed. Boar hide from this life is still open.
 
+### P1.2h · What does Hesper actually take?
+
+December 14, 2026 · Codex correction over `7922bbdfd`. [The earned return](../.local/village-order-1214/start.log) went through Forest road and Town outskirts to Town farms at 21:45. [Hesper refused one pack](../.local/village-order-1214/debit2-short.log). Stock, 188W, XP and Town reputation stayed put.
+
+**Where the payment failed.** For the boundary check only, start a disposable copy of that visit with 51 packs. [The first payment](../.local/village-order-1214/old-turnin-paid.png) brought the purse to 6,188W. [The next](../.local/village-order-1214/old-turnin.log) brought it to 8,688W, with all 51 packs still carried. [The regression test](../.local/village-order-1214/before.log) reproduced the same error with 101. The [native eligibility check](../src/components/availability_component.js) reads a one-element list of starting conditions. [Settlement](../src/main.js) read the list itself as a condition and skipped every declared payment in it.
+
+**Now.** [The action](../src/models/game_action.js) reads that one condition, separates costs per attempt from costs on success or failure, and leaves checks alone. Timed handovers recheck availability at completion. The pack takes the matching keys in one update. No migration or retrospective charge. The existing quantities, one-stack check, rewards and shop terms stand.
+
+| Copied stock | First delivery | Second offer | Return |
+| --- | --- | --- | --- |
+| [51](../.local/village-order-1214/debit2-single.log) | 1 left, 6,188W, Town +40 | Short, no change | Reload, file import and a second visit kept 1 |
+| [101](../.local/village-order-1214/debit2-pair.log) | 51 left, 6,188W, Town +40 | 1 left, 8,688W, no second XP or standing award | Same return, further sale refused |
+
+**Proof.** [Build](../.local/village-order-1214/debit2-sha) `94c6f0b949a1`. [Sixteen focused checks](../.local/village-order-1214/debit2-fast.log) include [the native payment](../tests/headless/farm_delivery.test.js) and [cost declarations](../tests/action_items.test.js) for five other dialogue handovers, the bridge, two climbs and the grain cart. [The three Chrome runs](../tests/farm_order_browser.mjs) cover the farm. Other givers have declaration coverage only. The checks at 51 and 101 do not prove earning those amounts. [The unaltered life](../.local/village-order-1214/earn1.log) reached nine packs after 21 further attempts.
+
+**Next.** All three Chrome openings left [Deliver below the conversation](../.local/village-order-1214/debit2-pair-talk.png) with Back over its lower edge. Put the current terms by Hesper's answer. Show the active farm order at the bench, in Journal and before selling a pack. Keep ordinary trade available. Follow the earned life through replenishment.
+
 ## P2.1 · A Tingen day
 
 December 14, 2026 · Codex working check. [The earlier comparison](audits/PROTAGONIST_RUN_DECISION_2026-12-12.md#d2--spend-the-next-substantial-effort-on-one-life-across-two-days) aligned two clocks. Now play the intervening day. Use a fresh ordinary local, watch the public exchange, earn the introduction, meet Wendy, leave, stop a wait and return for work. Compare the two options at 16:25, a late arrival, recovery and a reload. Keep the clock, walking, admission, price and deadlines with their current owners. Use existing knowledge, with no imported observations or new promises.

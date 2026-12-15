@@ -79,6 +79,23 @@ class GameAction{
         return this.#availability;
     }
 
+    // Availability stores one set of starting conditions, unlike the
+    // optional lower and upper thresholds for a successful outcome.
+    getStartItems() {
+        return this.#availability.start_conditions[0]?.items_by_id ?? {};
+    }
+
+    // A requirement without an explicit removal flag is only a check.
+    // Starting work reserves nothing. Charge the declared outcome once.
+    getItemCosts(won) {
+        const onAttempt = this.#availability.success_conditions[0]?.items_by_id ?? {};
+        const costs = Object.entries(onAttempt).filter(([,term]) => term.remove);
+        for(const [id, term] of Object.entries(this.getStartItems())) {
+            if(won ? term.remove_on_success : term.remove_on_fail) costs.push([id, term]);
+        }
+        return costs;
+    }
+
     getStatus() {
         return this.getAvailabilityComponent().getStatus();
     }
