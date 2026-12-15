@@ -105,6 +105,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     const statline=node('div',null,'shell-statline shell-core-stats'),equipment=node('div',null,'shell-equipment');
     const secondary=node('section',null,'shell-secondary-stats'),secondaryHeading=node('div',null,'shell-secondary-heading'),secondaryGrid=node('div',null,'shell-secondary-grid');secondary.hidden=true;secondary.setAttribute('aria-label','Secondary attributes');secondary.append(secondaryHeading,secondaryGrid);
     const secondaryRecords=new Map();
+    let secondaryMeasure;
     const secondaryOrder=SECONDARY_STATS;
     registerPanelSettings({id:'shell-character',title:'You · pinned rows',settings:secondaryOrder.map(([id,label])=>({key:'pin.'+id,label,default:'off',options:[['off','Automatic'],['on','Pinned']],description:'This browser; reset with display settings. Rates live in Condition; other secondary rows live in You.'}))});
     const rateSection=node('section',null,'shell-secondary-stats condition-rates'),rateGrid=node('div',null,'shell-secondary-grid');rateSection.append(rateGrid);rateSection.hidden=true;
@@ -369,17 +370,16 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         // Keep keyed nodes and focused/inspected rows through a tick that makes them neutral.
         for(const[id,record]of secondaryRecords){
             const held=record.button===document.activeElement||contextSource===record.button;
-            hiddenWhen(record.button,!shown.has(id)&&!held);
+            if(held||!shown.has(id))hiddenWhen(record.button,!held);
         }
         for(const[id,label]of candidates){const row=byId.get(id);let record=secondaryRecords.get(id);
             if(!record){const button=node('button',null,'shell-secondary-stat');button.type='button';button.dataset.attributePreview=id;button.append(node('span',label),node('strong'));(isRate(id)?rateGrid:secondaryGrid).append(button);record={button,value:button.lastChild};secondaryRecords.set(id,record);}
-            hiddenWhen(record.button,false);
+            if(isRate(id))hiddenWhen(record.button,false);
             const text=(isRate(id)&&row.value>0?'+':'')+row.formatted.replace('°C difference','°C Δ').replace(/% max (stamina|hp|mana)\/s/,'% /s').replace('stamina/s','/s').replace('mana/s','/s').replace(' damage','');
             if(isRate(id)){const sign=row.value>0?'gain':row.value<0?'loss':'zero';if(record.button.dataset.rateSign!==sign)record.button.dataset.rateSign=sign;attributeWhen(record.button,'title','Regeneration contribution around zero, in the named native unit. Other simultaneous effects can change the net result.');}
             if(record.value.textContent!==text)record.value.textContent=text;
             attributeWhen(record.button,'aria-label',row.label+': '+row.formatted);
         }
-        hiddenWhen(secondary,![...secondaryGrid.children].some(n=>!n.hidden));
         // At constrained sizes, whole secondary rows yield to core, controls and status effects.
         // Attributes remains the complete home; explicit pins are first in the available rows.
         if(fitBody){
@@ -393,13 +393,26 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         const region=player.closest('.parity-region'),shell=player.closest('.workspace-module');
         const siblings=region?[...region.children]:[],following=siblings.slice(siblings.indexOf(shell)+1).filter(rendered).reduce((sum,n)=>sum+(parseFloat(getComputedStyle(n).minHeight)||n.getBoundingClientRect().height),0);
         const available=region&&fitBody?region.getBoundingClientRect().bottom-fitBody.getBoundingClientRect().top-following-statline.getBoundingClientRect().height-characterTools.getBoundingClientRect().height-wornSummary.getBoundingClientRect().height:Infinity;
-        const first=secondaryGrid.querySelector('button:not([hidden])'),rowHeight=first?.getBoundingClientRect().height||0;
-        const cols=parseInt(getComputedStyle(secondaryGrid).gridTemplateColumns.split(' ').length)||2;
-        const capacity=rowHeight?Math.max(0,Math.floor((available-8)/rowHeight))*cols:Infinity;
         const ordered=candidates.filter(([id])=>!isRate(id)).sort(([a],[b])=>Number(getDisplaySetting(pinKey(b))==='on')-Number(getDisplaySetting(pinKey(a))==='on'));
+        // Measure a visible row. When none fit, keep the last measurement until
+        // space or type changes instead of showing and hiding every row on a tick.
+        const layout=[player.clientWidth,available,getComputedStyle(player).font,secondaryGrid.dataset.columns].join('|');
+        let first=secondaryGrid.querySelector('button:not([hidden])');
+        if(!first&&ordered.length&&secondaryMeasure?.layout!==layout){
+            first=secondaryRecords.get(ordered[0][0]).button;
+            hiddenWhen(first,false);
+        }
+        if(first){
+            hiddenWhen(secondary,false);
+            const height=first.getBoundingClientRect().height;
+            const columns=getComputedStyle(secondaryGrid).gridTemplateColumns.split(' ').length;
+            secondaryMeasure=height?{height,columns,layout}:null;
+        }
+        const rowHeight=secondaryMeasure?.height||0,cols=secondaryMeasure?.columns||2;
+        const capacity=rowHeight?Math.max(0,Math.floor((available-8)/rowHeight))*cols:Infinity;
         const wanted=String(Math.ceil(rowHeight*Math.ceil(ordered.length/cols)+8));if(secondary.dataset.fitWant!==wanted)secondary.dataset.fitWant=wanted;
         const fitted=new Set(ordered.slice(0,capacity).map(([id])=>id));
-        for(const[id,record]of secondaryRecords)if(!isRate(id)&&!fitted.has(id)&&record.button!==document.activeElement&&contextSource!==record.button)hiddenWhen(record.button,true);
+        for(const[id,record]of secondaryRecords)if(!isRate(id)&&record.button!==document.activeElement&&contextSource!==record.button)hiddenWhen(record.button,!fitted.has(id));
         hiddenWhen(secondary,![...secondaryGrid.children].some(n=>!n.hidden));
         const omitted=ordered.length-fitted.size;const detailsText='Attributes ›';if(details.textContent!==detailsText)details.textContent=detailsText;
         attributeWhen(details,'title',omitted>0?`All attributes · ${omitted} additional rows available`:'All attributes');

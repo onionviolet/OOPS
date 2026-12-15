@@ -147,7 +147,17 @@ function refreshVendorStates() {
     if(!current_trader) return;
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const inventory = trader.getTradeInventory();
-    const clear=document.getElementById('shop_lock_clear');if(clear){clear.onclick=()=>{try{domainRegistry.command('shopLocks','clear')();}catch(e){log_message(e.message,'notification');}};clear.disabled=!keptShopKeys(current_trader).length;clear.title='Release this merchant’s keep plan so ordinary future refreshes can replace its stock.';}
+    const keptKeys=new Set(keptShopKeys(current_trader));
+    const selectedCounts=new Map(to_buy.items.map(row=>[row.item_key,row.count]));
+    const clear=document.getElementById('shop_lock_clear');
+    if(clear){
+        if(!clear.onclick){
+            clear.onclick=()=>{try{domainRegistry.command('shopLocks','clear')();}catch(e){log_message(e.message,'notification');}};
+            clear.title='Release this merchant’s keep plan so ordinary future refreshes can replace its stock.';
+        }
+        const empty=keptKeys.size===0;
+        if(clear.disabled!==empty)clear.disabled=empty;
+    }
     for(const [key, row] of Object.entries(trader_item_divs)) {
         seenVendorRows.set(key, row);
     }
@@ -156,16 +166,31 @@ function refreshVendorStates() {
         if(!row.isConnected) trader_inventory_div.append(row);
         const price = entry ? (regionalUnit(entry.item, 'buy') ?? round_item_price(entry.item.getValue({region: current_location.market_region,
             multiplier: trader.getProfitMargin(current_location.market_region) || 1}))) : 0;
-        const selected = to_buy.items.find(x => x.item_key === key)?.count || 0;
+        const selected = selectedCounts.get(key) || 0;
         const status = vendorState({stock: entry?.count || 0, selected, price,
             money: character.money, buying: to_buy.value, selling: to_sell.value});
-        let keep=row.querySelector('[data-shop-lock-key]');if(!keep){keep=document.createElement('button');keep.type='button';keep.dataset.shopLockKey=key;keep.onclick=e=>{e.stopPropagation();try{domainRegistry.command('shopLocks','toggle')(key);}catch(err){log_message(err.message,'notification');}};row.append(keep);}const kept=keptShopKeys(current_trader).includes(key);keep.textContent=kept?'Release':'Keep';keep.setAttribute('aria-pressed',String(kept));keep.title='Keep exactly the remaining units through this merchant’s stock refresh, including zero after purchase. Release this plan to receive ordinary future stock. No copy or free goods are created.';keep.disabled=!entry?.count&&!kept;
-        row.dataset.vendorState = status.state;
-        row.setAttribute('aria-disabled', String(['sold-out', 'in-basket'].includes(status.state)));
+        let keep=row.querySelector('[data-shop-lock-key]');
+        if(!keep){
+            keep=document.createElement('button');
+            keep.type='button';
+            keep.dataset.shopLockKey=key;
+            keep.onclick=e=>{e.stopPropagation();try{domainRegistry.command('shopLocks','toggle')(key);}catch(err){log_message(err.message,'notification');}};
+            keep.title='Keep exactly the remaining units through this merchant’s stock refresh, including zero after purchase. Release this plan to receive ordinary future stock. No copy or free goods are created.';
+            row.append(keep);
+        }
+        const kept=keptKeys.has(key),disabled=!entry?.count&&!kept;
+        if(keep.getAttribute('aria-pressed')!==String(kept)){
+            keep.textContent=kept?'Release':'Keep';
+            keep.setAttribute('aria-pressed',String(kept));
+        }
+        if(keep.disabled!==disabled)keep.disabled=disabled;
+        const empty=status.state==='sold-out'||status.state==='in-basket';
+        if(row.dataset.vendorState!==status.state)row.dataset.vendorState=status.state;
+        if(row.getAttribute('aria-disabled')!==String(empty))row.setAttribute('aria-disabled',String(empty));
         let label = row.querySelector('[data-vendor-status]');
         if(!label) { label = document.createElement('span'); label.dataset.vendorStatus = ''; row.querySelector('.item_additional_content').append(label); }
-        label.textContent = status.label;
-        if(status.state === 'sold-out' || status.state === 'in-basket')updateInventoryCount(row,0);
+        if(label.textContent!==status.label)label.textContent=status.label;
+        if(empty)updateInventoryCount(row,0);
     }
 }
 function refreshConditionRows() {
@@ -1735,6 +1760,23 @@ function updateInventoryCount(row,count) {
     if(span.textContent!==text)span.textContent=text;
 }
 
+// A pick can reprice several kinds of goods. Recompute both sides, but
+// preserve a focused description and avoid touching unchanged shelf rows.
+function updateInventoryTooltip(row,params) {
+    const tooltip=row.querySelector(".item_tooltip");
+    const html=create_item_tooltip_content(params);
+    if(tooltip.__item_tooltip_html===html)return;
+    set_HTML(tooltip,html);
+    tooltip.__item_tooltip_html=html;
+}
+
+function updateInventoryPrice(span,html) {
+    if(span.__item_value_html===html && span.innerHTML===span.__item_value_rendered)return;
+    set_HTML(span,html);
+    span.__item_value_html=html;
+    span.__item_value_rendered=span.innerHTML;
+}
+
 function update_displayed_trader_inventory({item_key, trader_sorting="name", sorting_direction="asc", was_anything_new_added=false} = {}) {
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const inventory = trader.getTradeInventory();
@@ -1821,14 +1863,13 @@ function update_displayed_trader_inventory({item_key, trader_sorting="name", sor
                 trader_inventory_div.appendChild(trader_item_divs[inventory_key]);
                 was_anything_new_added = true;
             } else {
-                updateInventoryCount(trader_item_divs[inventory_key],item_count);
-
-                //overwrite tooltip (for displayed prices)
-                const tooltip_div = trader_item_divs[inventory_key].querySelector(".item_tooltip");
-                tooltip_div.replaceWith(create_item_tooltip(inventory[inventory_key].item, {trader: true}, true));
-
-                const price_span = trader_item_divs[inventory_key].getElementsByClassName("item_value")[0];
-                set_HTML(price_span, `${format_money(regionalUnit(inventory[inventory_key].item, 'buy') ?? round_item_price(inventory[inventory_key].item.getValue({region: current_location.market_region, multiplier: (trader.getProfitMargin(current_location.market_region) || 1)})), true)}`);
+                const row=trader_item_divs[inventory_key],item=inventory[inventory_key].item;
+                updateInventoryCount(row,item_count);
+                updateInventoryTooltip(row,{item,options:{trader:true},is_trade:true});
+                const price=regionalUnit(item,'buy') ?? round_item_price(item.getValue({
+                    region:current_location.market_region,multiplier:trader.getProfitMargin(current_location.market_region)||1
+                }));
+                updateInventoryPrice(row.querySelector('.item_value'),format_money(price,true));
             }
         });
 
@@ -1980,14 +2021,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 // when its quantity did not change. Keys/counts stay untouched.
                 const fieldcraft_view=nativeItemView(character.getItems()[inventory_key].item);
                 if(fieldcraft_view.charge!==null){const label=item_divs[inventory_key].querySelector(".item_name");if(label&&label.textContent!==fieldcraft_view.name)label.textContent=fieldcraft_view.name;}
-                // Keep the focused tooltip's ID and position. Only the contents (e.g. price) can change here.
-                const tooltip_div = item_divs[inventory_key].querySelector(".item_tooltip");
-                // Reprice every lot, but only parse and mount HTML when the description changed.
-                const html = create_item_tooltip_content({item:character.getItems()[inventory_key].item, is_trade});
-                if(tooltip_div.__item_tooltip_html !== html) {
-                    set_HTML(tooltip_div, html);
-                    tooltip_div.__item_tooltip_html = html;
-                }
+                updateInventoryTooltip(item_divs[inventory_key],{item:character.getItems()[inventory_key].item,is_trade});
 
                 //grab and update price div, do it for all as trading can affect prices of multiple items
                 if(!character.getItems()[inventory_key].item.tags.unsellable) {
@@ -1995,11 +2029,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                     const price_html = is_trade
                         ? `${format_money(regionalUnit(character.getItems()[inventory_key].item, 'sell') ?? round_item_price(character.getItems()[inventory_key].item.getValue({region: current_location.market_region})), true)}`
                         : (v => v > 0 && coinPricesHere(currentWorldId()) ? `${format_money(v, true)}` : '')(round_item_price(character.getItems()[inventory_key].item.getBaseValue())); // PS31: no known worth, no price
-                    if(price_span.__item_value_html !== price_html || price_span.innerHTML !== price_span.__item_value_rendered) {
-                        set_HTML(price_span, price_html);
-                        price_span.__item_value_html = price_html;
-                        price_span.__item_value_rendered = price_span.innerHTML;
-                    }
+                    updateInventoryPrice(price_span,price_html);
                 }
             }
         });
@@ -2281,7 +2311,7 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
             item_value_span.title="Remove one from this "+options.pending;
         }else{
             const shown_value = regionalUnit(target_item, target === "trader" ? 'buy' : 'sell') ?? round_item_price(target_item.getValue({region: current_location?.market_region, multiplier: price_multiplier}));
-            if(shown_value > 0 && coinPricesHere(currentWorldId())) insert_HTML(item_value_span, `${format_money(shown_value, true)}`); // PS31: a thing with no known worth here shows no price
+            if(shown_value > 0 && coinPricesHere(currentWorldId()))updateInventoryPrice(item_value_span,format_money(shown_value,true)); // PS31: a thing with no known worth here shows no price
         }
     } else {
         item_control_div.setAttribute("data-unsellable", "true");

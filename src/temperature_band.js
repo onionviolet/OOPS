@@ -15,7 +15,9 @@ export function createTemperatureBand(doc = document) {
     marker.className = 'temperature-band-regions';
     node.append(name, marker, note);
     return {node, update(reading) {
-        const view = temperatureBand(reading); node.hidden = !view; if (!view) return;
+        const view = temperatureBand(reading);
+        if (node.hidden !== !view) node.hidden = !view;
+        if (!view || name.textContent === view.text && node.dataset.reading === view.position) return;
         node.dataset.reading = view.position;
         name.textContent = view.text;
         marker.textContent = `${view.position === 'below' ? '● ' : ''}Cold ← ${view.position === 'at' ? '● ' : ''}threshold → No cold exposure${view.position === 'above' ? ' ●' : ''}`;

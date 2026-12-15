@@ -28,7 +28,7 @@ export function showHarvestOffers(list,toggle,groups,change){
     const wasOpen=!list.hidden;
     const focused=list.ownerDocument.activeElement?.dataset?.harvestPick;
     const opened=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.harvestKind));
-    const scroll=list.scrollTop;
+    const scroll=wasOpen?list.scrollTop:0;
     list.replaceChildren();
     toggle.hidden=![...groups.values()].some(g=>g.lots.length>1||g.offered>0)&&!(wasOpen&&groups.size);
     toggle.onclick=()=>open(list.hidden);
@@ -61,7 +61,7 @@ export function showHarvestOffers(list,toggle,groups,change){
     }
     const held=[...groups.values()].reduce((n,g)=>n+g.held,0);
     list.append(el('p','harvest-hint','Open a name for grades.'+(held?' '+held+' protected.':'')));
-    list.scrollTop=scroll;
+    if(scroll&&!list.hidden)list.scrollTop=scroll;
     if(focused&&!list.hidden){
         const target=[...list.querySelectorAll('button')].find(b=>b.dataset.harvestPick===focused&&!b.disabled);
         (target||toggle).focus({preventScroll:true});

@@ -22,7 +22,10 @@ test('ordinary trade distinguishes pending picks, Cancel, Exit and native settle
     for(const id of ['accept_trade_button','cancel_trade_button','exit_trade_button']) {
         const control=doc.getElementById(id);assert.equal(control.tagName,'BUTTON');assert.equal(game.hiddenReason(control),null);assert.equal(control.disabled,false);
     }
+    const coal=game.$(buy),tip=coal.querySelector('.item_tooltip'),value=coal.querySelector('.item_value').firstChild;
     await game.click(buy);assert.ok(pending()>0);assert.equal(money(),initial);assert.match(game.text('#trade_price_value'),/^-/);
+    assert.ok(tip===coal.querySelector('.item_tooltip'),'offering unchanged stock preserves its focused description');
+    assert.ok(value&&value===coal.querySelector('.item_value').firstChild,'the same price stays in place');
     const shelf=game.$(buy),remaining=Number(shelf.dataset.item_count);
     assert.ok(remaining>0);
     await game.click(buy);
@@ -35,6 +38,18 @@ test('ordinary trade distinguishes pending picks, Cancel, Exit and native settle
     assert.equal(shelf.dataset.item_count,String(remaining));
     assert.equal(basket.querySelector('.item_count').textContent,'');
     await game.click('#cancel_trade_button');assert.equal(pending(),0);assert.equal(money(),initial);assert.equal(game.hiddenReason(trade),null);
+    const trader=game.internals.NPCRegistry.get('villageTrader').getTraderComponent(),margin=trader.profit_margin;
+    const phial=game.$('[data-trader_item*="Glass phial"]');
+    const quote=()=>phial.querySelector('.item_value').textContent;
+    const description=()=>phial.querySelector('.item_tooltip').textContent;
+    const prior=[quote(),description()];
+    trader.profit_margin=margin*2;
+    await game.click(buy);
+    assert.notEqual(quote(),prior[0],'a changed quote must reach the other shelf rows');
+    assert.notEqual(description(),prior[1],'the inspected quote follows a changed margin');
+    trader.profit_margin=margin;
+    await game.click('#cancel_trade_button');
+    assert.deepEqual([quote(),description()],prior);
     await game.click(buy);await game.click('#exit_trade_button');assert.equal(pending(),0);assert.equal(money(),initial);assert.ok(game.hiddenReason(trade));assert.ok(game.hiddenReason(doc.querySelector('.trade-carried-heading')));
     assert.equal(doc.getElementById('inventory_div'),inventory,'stock is neither cloned nor replaced');
     await open();await game.click(buy);await game.click('#accept_trade_button');const bought=money();assert.ok(bought<initial);assert.equal(pending(),0);
