@@ -52,6 +52,7 @@
     flex-direction:column;
     height:100%;
     min-height:0;
+    container-type:size;
 }
 #trade_div .trade-catalog {
     display:flex;
@@ -87,6 +88,21 @@
     overflow:auto;
 }
 #trade_div :is(#trade_greeting,#trade_stock_notice) {margin:var(--kit-gap-1) 0;}
+/* Let the open terms use the welcome's space. The current shelf and
+   the settlement controls remain visible at laptop height. */
+#trade_div:has(#trade_quote_details[open]) .trade-catalog > :is(.trade-pane-heading,#trade_greeting) {display:none;}
+#main_content.workspace-active #trade_div #trade_quote_details[open] {
+    /* Reserve room for the categories, a shelf row, the pending picks
+       and the buttons. Scale the reservation with the player's type. */
+    max-height:clamp(6em,calc(100cqh - 17em),30vh);
+}
+#trade_div #trade_quote_details[open] > summary {
+    position:sticky;
+    top:0;
+    z-index:var(--ui-layer-sticky);
+    background:var(--ui-reading-fill);
+}
+#trade_div #trade_quote_details :is(input,button,[data-talk-result]) {scroll-margin-block-start:var(--ui-control-md);}
 #trade_stock_options > summary {
     cursor:pointer;
     min-height:var(--ui-control-sm);

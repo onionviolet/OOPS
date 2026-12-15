@@ -26,7 +26,7 @@ import {memoryNote} from './regional_prices.js';
 import {termsFor, recordTrade, bindStandingHost, noteShopVisit, shopMemory} from "./economy_standing_domain.js";
 import {shopGreeting, pickStockNews} from "./shop_greeting.js";
 import {address, drawU32, indexFromU32} from "./gen_kit.js";
-import {renderStandingTerms} from "./economy_standing_ui.js";
+import {createPriceDetails} from "./economy_standing_ui.js";
 import {addPurse} from "./economy_domain.js";
 import {socialContest, scaleByMargin} from "./social_contest.js";
 import {gamePeekRoot, STREAMS, gameKeyedRandom} from "./seeded_streams.js";
@@ -125,6 +125,9 @@ function talkTerms(terms){
     const cut=talkCut(r),part={id:'talk',label:r.won?'You talked the price down':'You tried to talk the price down',sell:1,buy:round4(1-cut),why:r.won?'Your case landed this visit.':'They would not move; asking again today will not change it.'};
     return {...terms,parts:[...terms.parts,part],buy:round4(terms.buy*(1-cut))};
 }
+function shopTerms(){
+    return talkTerms(termsFor(current_location.market_region,current_trader,character.reputation));
+}
 function talkOffer(){
     if(!current_trader||current_terms?.closed)return null;
     const done=talks.get(talkKey());if(done)return {done};
@@ -137,13 +140,7 @@ function talkPrice(){
     const result=socialContest({streams:{root:gamePeekRoot()},period:current_game_time.day_count},{actor:offer.actor,target:offer.target,channel:'sway',stakes:offer.stakes});
     talks.set(talkKey(),result);log_message(result.won?`${result.text} You shave ${Math.round(talkCut(result)*1000)/10}% off the price.`:result.text,'message_critical');
     update_displayed_total_price(calculate_total_values());
-}
-function renderTalkBox(into){
-    const offer=talkOffer();if(!offer)return;
-    into.hidden=false;
-    if(offer.done){const p=document.createElement('p');p.dataset.talkResult='';p.textContent=offer.done.won?`You talked the price down (${Math.round(talkCut(offer.done)*1000)/10}% off).`:'You asked; they would not move today.';into.append(p);return;}
-    const b=document.createElement('button');b.type='button';b.id='talk_price_down';b.textContent='Talk the price down';
-    b.title='One try per vendor per day. Your Haggling skill and how this vendor already treats you tilt it; a bigger basket is a harder ask.';b.onclick=talkPrice;into.append(b);
+    update_displayed_trader_inventory();
 }
 bindStandingHost({addCoins:(n,source)=>{addPurse(character,n,source);update_displayed_money();},coins:()=>character.money,log:text=>log_message(text,'message_critical')});
 const to_sell = {value: 0, items: [], groups: {}};
@@ -177,6 +174,7 @@ class TradeGroupContent {
 
 function set_current_trader(trader_key) {
     current_trader = trader_key;
+    current_terms = null;
 }
 
 /**
@@ -192,6 +190,7 @@ function start_trade(trader_key) {
     NPCRegistry.get(trader_key).refreshTraderInventory(host.get_context());
     current_trader = trader_key;
     noteShopVisit(trader_key);
+    current_terms=shopTerms();
     sayGreeting(trader_key, host.get_context());
     seeShelfPrices();
     
@@ -204,7 +203,8 @@ function cancel_trade() {
     harvestPicks.clear();
     restockReview=false;setRestockNotice();
     current_quote = null;use_market_coupon=false;current_bread_subtotal=0;
-    document.getElementById("p23_market_trade_quote")?.remove();document.getElementById('economy_standing_terms')?.remove();
+    const details=document.getElementById('trade_quote_details');
+    if(details)details.open=false;
 
     to_buy.items = [];
     to_buy.groups = {};
@@ -213,13 +213,10 @@ function cancel_trade() {
     to_sell.groups = {};
     to_sell.value = 0;
 
+    // A settled trade may have changed standing before the next pick.
+    if(current_trader)calculate_total_values();
     update_displayed_character_inventory({is_trade: true});
     update_displayed_trader_inventory();
-    renderPriceNotes();
-    refreshHarvestOffers();
-    // Accept reprices once before settlement. Clear that final quote along
-    // with the basket, including the page's affordability check.
-    window.dispatchEvent(new CustomEvent("native-trade-total",{detail:0}));
 }
 
 // ---- regional staples (XWR17, ECR3-ECR5): one price function for a staple on a regional shelf ----------------
@@ -229,13 +226,34 @@ const withoutShortage = terms => { const p = terms.parts.find(x => x.cause === '
 function regionalCtx(item) {
     if(!current_trader || !isStaple(current_trader, item.id) || item.getInventoryKey?.() !== JSON.stringify({id: item.id})) return null;
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
-    const terms = current_terms ?? talkTerms(termsFor(current_location.market_region, current_trader, character.reputation));
+    const terms = current_terms ?? shopTerms();
     const haggle = trader.profit_margin > 1 ? (trader.getProfitMargin(current_location.market_region) - 1) / (trader.profit_margin - 1) : 1;
     return {vendorId: current_trader, goodId: item.id, base: item.getBaseValue(), stock: trader.getTradeInventory()[item.getInventoryKey()]?.count ?? 0,
         day: current_game_time.day_count, season: current_game_time.getSeason(), draw: regionalDraw, haggle, terms: withoutShortage(terms)};
 }
-/** Total for `count` units of a regional staple, or null when the good is not one here. */
-function regionalLine(item, side, count) { const ctx = regionalCtx(item); return ctx ? lineValue({...ctx, side, count}).total : null; }
+// ECR4. A shelf price is a one-unit line before basket discounts. Use the
+// same rounding order and standing as the actual offer, including for gear.
+function lineMultiplier(side){
+    const terms=current_terms??shopTerms();
+    return side==='sell'?terms.sell:
+        NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region)*terms.buy;
+}
+function tradeLine(item,side,count,sold=0,bought=0){
+    const ctx=regionalCtx(item);
+    if(ctx)return lineValue({...ctx,side,count}).total;
+    const sell=side==='sell';
+    return item.getValueOfMultiple({
+        additional_traded_count:sell?sold:-bought,
+        stop_multiplier_at:Math.max(0,sold-bought+(sell?count:-count)),
+        count,region:current_location.market_region,price_multiplier:lineMultiplier(side),is_selling:sell,
+    });
+}
+export function tradeUnit(item,side){
+    return tradeLine(item,side,1);
+}
+export function unsaturatedUnit(item,side){
+    return item.saturates_market&&!regionalCtx(item)?round_item_price(item.getBaseValue()*lineMultiplier(side)):null;
+}
 /** Unit price the stall quotes now for a regional staple, or null (lists and tooltips call this). */
 export function regionalUnit(item, side) { const ctx = regionalCtx(item); return ctx ? unitPrice({...ctx, side}).price : null; }
 const OTHER_PLACE = {Village: 'Slums', Slums: 'Village'};
@@ -323,6 +341,7 @@ function exit_trade() {
     restockReview=false;setRestockNotice();document.getElementById('trade_price_notes')?.setAttribute('hidden','');
     current_quote = null;
     current_trader = null;
+    current_terms = null;
     refreshHarvestOffers();
     for(const id of ['trade_stock_options','trade_quote_details']){
         const detail=document.getElementById(id);
@@ -569,12 +588,11 @@ function calculate_total_values() {
             }
         }
     */
-    const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const traded_groups = {buying_precalculated: {}, selling: {}, buying: {}};
     to_buy.value = 0;
     to_sell.value = 0;
     current_bread_subtotal=0;
-    current_terms=talkTerms(termsFor(current_location.market_region,current_trader,character.reputation));
+    current_terms=shopTerms();
 
 
     ///////////////////////////////////////////////
@@ -634,14 +652,8 @@ function calculate_total_values() {
             additional traded count: what's being sold from same group (and is already processed)
             stop_multiplier_at: difference in counts, as only count over that difference should be subject to saturation
             */
-            to_sell.groups[traded_group_key].group_value 
-                                    += regionalLine(item, 'sell', to_sell.groups[traded_group_key].sorted[i].count) ?? item.getValueOfMultiple({
-                                        additional_traded_count: sold_saturation,
-                                        stop_multiplier_at: Math.max(0,sold_saturation-bought_saturation+to_sell.groups[traded_group_key].sorted[i].count),
-                                        count: to_sell.groups[traded_group_key].sorted[i].count,
-                                        region: current_location.market_region,
-                                        price_multiplier: current_terms.sell,
-                                    });
+            const count=to_sell.groups[traded_group_key].sorted[i].count;
+            to_sell.groups[traded_group_key].group_value+=tradeLine(item,'sell',count,sold_saturation,bought_saturation);
 
             //array too short compared to tier: push a spreaded array with the length of how much is missing, filled with zeroes                        
             if(traded_groups.selling[traded_group_key].length < group_tier + 1) {
@@ -687,14 +699,8 @@ function calculate_total_values() {
             stop_multiplier_at: difference in counts, as only count over that difference should be subject to saturation
             */
             
-            const line_value=regionalLine(item, 'buy', to_buy.groups[traded_group_key].sorted[i].count) ?? item.getValueOfMultiple({
-                                        additional_traded_count: -bought_saturation,
-                                        stop_multiplier_at: Math.max(0,sold_saturation-bought_saturation-to_buy.groups[traded_group_key].sorted[i].count),
-                                        count: to_buy.groups[traded_group_key].sorted[i].count,
-                                        region: current_location.market_region,
-                                        price_multiplier: trader.getProfitMargin(current_location.market_region)*current_terms.buy,
-                                        is_selling: false,
-                                    });
+            const count=to_buy.groups[traded_group_key].sorted[i].count;
+            const line_value=tradeLine(item,'buy',count,sold_saturation,bought_saturation);
             to_buy.groups[group_key].group_value+=line_value;
             if(item.id==='Stale bread')current_bread_subtotal+=line_value;
 
@@ -711,56 +717,37 @@ function calculate_total_values() {
     });
 
     current_quote = readTradeQuote();
-    renderP23MarketQuote();renderStandingBox();renderPriceNotes();
+    renderPriceDetails();renderPriceNotes();
     refreshHarvestOffers();
     const total=to_sell.value-current_quote.marketLife.quote.total;
     window.dispatchEvent(new CustomEvent("native-trade-total",{detail:total}));
     return total;
 }
 
-/**
- * @description calculates item value based on current trader, does not take market saturation into account
- * @param {*} selected_item {item, count}
- * @param {Boolean} is_stackable
- * @returns total value of items, including character haggling skill and trader profit margin
- */
-// Stable presentation home: settlement totals stay visible while optional
-// coupon/standing explanations open in one disclosure. No quote is recomputed.
-function tradeQuoteDetails(anchor) {
-    const existing=document.getElementById('trade_quote_details');if(existing)return existing;
-    const details=document.createElement('details');details.id='trade_quote_details';const title=document.createElement('summary');title.textContent='Price details and coupon';details.append(title);anchor.after(details);
-    return details;
-}
-function renderP23MarketQuote() {
-    const preview=current_quote?.marketLife,context=preview?.context;
-    const eligible=current_trader==='villageTrader'&&context?.worldId==='base.frontier'&&context.location==='Village';
-    if(!eligible){document.getElementById('p23_market_trade_quote')?.remove();return;}
-    const total=document.getElementById('trade_price_value');if(!total)return;
-    let box=document.getElementById('p23_market_trade_quote');
-    if(!box){box=document.createElement('div');box.id='p23_market_trade_quote';tradeQuoteDetails(total).append(box);}
-    box.replaceChildren();
-    const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=use_market_coupon;
-    input.dataset.p23MarketCoupon='true';input.disabled=preview.state.couponsIssued<=preview.state.couponsUsed;
-    label.append(input,document.createTextNode(' Use one earned customer coupon (up to 5 coins; minimum payment 1 coin)'));
-    input.onchange=()=>{use_market_coupon=input.checked;const net=calculate_total_values();update_displayed_total_price(net);};
-    const explanation=document.createElement('p');explanation.textContent=preview.quote.explanation;box.append(label,explanation);
-}
-
-function renderStandingBox() {
-    const anchor=document.getElementById('trade_price_value');if(!anchor)return;
-    let box=document.getElementById('economy_standing_terms');
-    if(!box){box=document.createElement('div');box.id='economy_standing_terms';box.setAttribute('role','group');tradeQuoteDetails(anchor).append(box);}
-    renderStandingTerms(box,current_terms);renderTalkBox(box);
+// One disclosure beside the total. A redraw reads the quoted amounts
+// and keeps the coupon input, the keyboard focus and the open state.
+let priceDetails;
+function renderPriceDetails(){
+    const anchor=document.getElementById('trade_price_value');
+    if(!anchor)return;
+    if(!priceDetails?.element.isConnected){
+        priceDetails=createPriceDetails({ask:talkPrice,money:moneyText,toggleCoupon:checked=>{
+            use_market_coupon=checked;
+            update_displayed_total_price(calculate_total_values());
+        }});
+        anchor.after(priceDetails.element);
+        const stock=document.getElementById('trade_stock_options');
+        if(stock)stock.name=priceDetails.element.name;
+    }
+    const {marketLife,margin,standing,sellValue}=current_quote, context=marketLife?.context;
+    const village=current_trader==='villageTrader'&&context?.worldId==='base.frontier'&&context.location==='Village';
+    const offer=talkOffer();
+    priceDetails.render({standing,margin,canAsk:!!offer&&!offer.done,
+        preview:village?marketLife:null,sellValue,useCoupon:use_market_coupon});
 }
 
 function get_item_value(selected_item) {
-    const profit_margin = NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region);
-
-    const item = getItemFromKey(selected_item.item_key);
-
-    const regional = regionalLine(item, 'buy', selected_item.count);
-    if(regional !== null) return regional;
-    return round_item_price(profit_margin * item.getValue({quality: item.quality, region: current_location.market_region})) * selected_item.count;
+    return tradeLine(getItemFromKey(selected_item.item_key),'buy',selected_item.count);
 }
 
 /**

@@ -39,7 +39,7 @@ import {accessoryCraftingTiers} from './absorb_c1/accessories.js';
 import {projectItemView} from './item_views.js';
 "use strict";
 
-import { current_trader, to_buy, to_sell, regionalUnit } from "./trade.js";
+import { current_trader, to_buy, to_sell, tradeUnit, unsaturatedUnit } from "./trade.js";
 import { skills } from "./data/skills.js";
 import { get_next_skill_milestone, get_unlocked_skill_rewards } from "./models/skill.js";
 import { character, cold_status_temperatures, lowest_tolerable_temperature } from "./data/character.js";
@@ -160,8 +160,7 @@ function refreshVendorStates() {
     for(const [key, row] of Object.entries(trader_item_divs)) {
         const entry = inventory[key];
         if(!row.isConnected) trader_inventory_div.append(row);
-        const price = entry ? (regionalUnit(entry.item, 'buy') ?? round_item_price(entry.item.getValue({region: current_location.market_region,
-            multiplier: trader.getProfitMargin(current_location.market_region) || 1}))) : 0;
+        const price = entry ? tradeUnit(entry.item,'buy') : 0;
         const selected = selectedCounts.get(key) || 0;
         const status = vendorState({stock: entry?.count || 0, selected, price,
             money: character.money, buying: to_buy.value, selling: to_sell.value});
@@ -828,11 +827,13 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             round_item_price(
                 item[value_function]({quality:options.quality[0], region:current_location?.market_region})))} - ${format_money(round_item_price(item.getBaseValue({quality:options.quality[1]})
             ))}`;
-        } else { const regional = regionalUnit(item, options?.trader ? 'buy' : 'sell');
-            item_tooltip += `<br><br>Value: ${format_money(regional ?? round_item_price(item[value_function]({quality, region:current_location?.market_region, multiplier: ((options && options.trader) ? NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region) : 1)})))}`;
-            if(item.saturates_market && regional === null) {
-                item_tooltip += ` [originally ${format_money(round_item_price(item.getBaseValue({quality, region:current_location?.market_region}) * ((options && options.trader) ? NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region) : 1) || 1))}]`
-            }
+        } else if(is_trade&&current_trader) {
+            const side=options.trader?'buy':'sell';
+            const unit=tradeUnit(item,side), original=unsaturatedUnit(item,side);
+            item_tooltip += `<br><br>First unit: ${format_money(unit)}`;
+            if(original!==null&&original!==unit)item_tooltip += ` [originally ${format_money(original)}]`;
+        } else {
+            item_tooltip += `<br><br>Value: ${format_money(round_item_price(item.getBaseValue({quality})))}`;
         }
     }
 
@@ -1483,7 +1484,8 @@ function update_displayed_trader() {
     for(const row of Object.values(trader_item_divs))row.remove();
     trader_item_divs = {};
     centerModes().open('trade', () => (window.exitTrade ?? window.exit_trade)()); // exitTrade also clears the page's in_trade and button display
-    document.getElementById("trader_cost_mult_value").textContent = `${Math.round(100 * (NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region)))}% of worth`
+    document.getElementById("trader_cost_mult_text").title="The first unit includes your terms. Check the total for larger orders and discounts.";
+    document.getElementById("trader_cost_mult_value").textContent="first unit";
     update_displayed_trader_inventory();
 }
 
@@ -1793,9 +1795,7 @@ function update_displayed_trader_inventory({item_key, trader_sorting="name", sor
         } else {
             updateInventoryCount(row,item_count);
             updateInventoryTooltip(row,{item,options:{trader:true},is_trade:true});
-            const price=regionalUnit(item,'buy') ?? round_item_price(item.getValue({
-                region:current_location.market_region,multiplier:trader.getProfitMargin(current_location.market_region)||1
-            }));
+            const price=tradeUnit(item,'buy');
             updateInventoryPrice(row.querySelector('.item_value'),format_money(price,true));
         }
     }
@@ -1960,7 +1960,7 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
                 if(!character.getItems()[inventory_key].item.tags.unsellable) {
                     const price_span = item_divs[inventory_key].getElementsByClassName("item_value")[0];
                     const price_html = is_trade
-                        ? `${format_money(regionalUnit(character.getItems()[inventory_key].item, 'sell') ?? round_item_price(character.getItems()[inventory_key].item.getValue({region: current_location.market_region})), true)}`
+                        ? format_money(tradeUnit(character.getItems()[inventory_key].item,'sell'),true)
                         : (v => v > 0 && coinPricesHere(currentWorldId()) ? `${format_money(v, true)}` : '')(round_item_price(character.getItems()[inventory_key].item.getBaseValue())); // PS31: no known worth, no price
                     updateInventoryPrice(price_span,price_html);
                 }
@@ -2083,10 +2083,8 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
     let target_class_name;
     let item_class;
     let options = {};
-    let price_multiplier = 1;
     if(target === "trader") {
         options.trader = true;
-        price_multiplier = NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region) || price_multiplier;
     } else if(target === "storage") {
         options.storage = true;
     }
@@ -2243,7 +2241,8 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
             item_value_span.textContent="Undo";
             item_value_span.title="Remove one from this "+options.pending;
         }else{
-            const shown_value = regionalUnit(target_item, target === "trader" ? 'buy' : 'sell') ?? round_item_price(target_item.getValue({region: current_location?.market_region, multiplier: price_multiplier}));
+            const shown_value = is_trade&&current_trader ? tradeUnit(target_item,options.trader?'buy':'sell') :
+                round_item_price(target_item.getBaseValue());
             if(shown_value > 0 && coinPricesHere(currentWorldId()))updateInventoryPrice(item_value_span,format_money(shown_value,true)); // PS31: a thing with no known worth here shows no price
         }
     } else {

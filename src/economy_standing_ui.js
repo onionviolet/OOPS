@@ -1,5 +1,6 @@
 import {definePanel} from './panel_kit.js';
 import {chip, infoRow, reasonLine, panelSection} from './ui/panel_sections.js';
+import {MARKET_LIFE} from './absorb_p23/market_life/market_life.js';
 // Desktop-first (UI target 1536/1920; mobile deferred, AD/standing UI priority). Surface type:
 // records panel in the main workspace (UR1). Read-only except the Borrow/Repay buttons, which
 // call the domain and report its refusal text in place.
@@ -12,19 +13,67 @@ const node = (tag, text = '', className = '') => {
 const pct = m => `${m >= 1 ? '+' : '−'}${Math.abs(Math.round((m - 1) * 1000) / 10)}%`;
 const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
 
+// The trade page mounts this beside the net price. All amounts come from
+// the live basket. No currency, coupon or bargaining outcome is written here.
+export function createPriceDetails({ask,toggleCoupon,money}) {
+    const element=node('details'),title=node('summary'),terms=node('div');
+    element.id='trade_quote_details';element.name='shop-details';
+    terms.id='economy_standing_terms';terms.setAttribute('role','group');
+    const talk=node('button','Talk the price down');
+    talk.type='button';talk.id='talk_price_down';
+    talk.title='Ask once per merchant each day. Haggling and a good reputation help. Larger orders are harder to negotiate.';
+    talk.onclick=ask;
+    const market=node('div'),label=node('label'),input=node('input'),caption=node('span'),line=node('p');
+    market.id='p23_market_trade_quote';
+    input.type='checkbox';input.dataset.p23MarketCoupon='true';
+    input.onchange=()=>toggleCoupon(input.checked);
+    label.append(input,caption);market.append(label,line);
+    element.append(title,market,talk,terms);
+    function render({standing,margin,canAsk,preview,sellValue,useCoupon}){
+        const asked=document.activeElement===talk;
+        title.textContent=preview?'Price details and coupon':'Price details';
+        talk.hidden=!canAsk;
+        renderStandingTerms(terms,standing,margin);
+        if(asked&&!canAsk){
+            const notice=terms.querySelector('[data-talk-result]')||title;
+            if(notice!==title)notice.tabIndex=-1;
+            notice.focus();
+        }
+        market.hidden=!preview;
+        if(!preview)return;
+        const remaining=preview.state.couponsIssued-preview.state.couponsUsed;
+        input.checked=useCoupon;input.disabled=!remaining;
+        caption.textContent=remaining?
+            ` Coupon · up to ${money(MARKET_LIFE.couponCoins)} off · ${remaining} left`:
+            ` Earn a coupon for every ${MARKET_LIFE.unitsPerCoupon} items bought here.`;
+        const {nativeSubtotal,supplyDiscount,couponDiscount,total}=preview.quote;
+        line.hidden=!nativeSubtotal;
+        line.textContent=[`Goods ${money(nativeSubtotal)}`,supplyDiscount&&`Mill −${money(supplyDiscount)}`,
+            couponDiscount&&`Coupon −${money(couponDiscount)}`,sellValue&&`Sold −${money(sellValue)}`,
+            useCoupon&&total===1?'Minimum purchase '+money(1):''].filter(Boolean).join(' · ');
+    }
+    return {element,render};
+}
+
 // The per-part breakdown shown beside the trade total (one line per term).
-export function renderStandingTerms(box, terms) {
+export function renderStandingTerms(box, terms, margin) {
     box.replaceChildren();
-    if(!terms || !terms.parts.length) { box.hidden = true; return; }
+    if(!terms) { box.hidden = true; return; }
     box.hidden = false;
-    box.append(node('strong', 'Standing in this price'));
+    box.append(node('p', `General stock starts at ${Math.round(100*margin)}% of base value. Local staples follow supply.`));
+    if(!terms.parts.length)return;
+    const total = node('p', `Already included for general stock · Sell ${pct(terms.sell)} · Buy ${pct(terms.buy)}`);
+    total.dataset.standingTotal = ''; box.append(total);
     for(const part of terms.parts) {
-        const row = node('p', `${part.label}: selling ${pct(part.sell)}, buying ${pct(part.buy)}`);
-        row.append(node('span', ` Why: ${part.why}`, 'standing_why')); row.dataset.standingPart = part.id;
+        if(part.id==='talk'){
+            const result=node('p',part.buy<1?`You talked the price down by ${pct(part.buy).slice(1)}.`:'No discount. Try again tomorrow.');
+            result.dataset.talkResult='';result.dataset.standingPart=part.id;
+            box.prepend(result);continue;
+        }
+        const row = node('p', `${part.label} · Sell ${pct(part.sell)} · Buy ${pct(part.buy)}`);
+        row.append(node('span', ' · '+part.why, 'standing_why')); row.dataset.standingPart = part.id;
         box.append(row);
     }
-    const total = node('p', `Together: selling ${pct(terms.sell)}, buying ${pct(terms.buy)}. Item prices listed above are before standing.`);
-    total.dataset.standingTotal = ''; box.append(total);
 }
 
 export function createEconomyStandingPanel({read, borrow, repay, insure}) {

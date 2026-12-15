@@ -1,9 +1,10 @@
-// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver|trade|road|local] [width height px]
+// node tests/farm_order_browser.mjs BUILD SAVE PREFIX [deliver|trade|road|local|quill|bargain|dunstan|coupon] [width height px]
 // Input is an isolated copy. This replay never changes the starting count.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {launchChrome,serve} from '../scripts/perf/lib.mjs';
+import {purchaseVest} from './vest_passage_browser.mjs';
 
 const [build,input,out,mode='deliver',width='1920',height='1080',px]=process.argv.slice(2);
 assert.ok(build&&input&&out);
@@ -376,6 +377,9 @@ try{
     else if(mode==='road')await road();
     else if(mode==='local')await local();
     else if(mode==='trade')await deal();
+    else if(['quill','bargain','dunstan','coupon'].includes(mode)){
+        await purchaseVest({mode,q,key,hit,snapshot,snap,proof,quote,returned,bag});
+    }
     else throw Error('Unknown mode '+mode);
     assert.deepEqual(errors,[]);
     console.log('PASS',mode);
