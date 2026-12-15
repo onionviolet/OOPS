@@ -35,7 +35,10 @@ export const isDivider = text => /^\[ .* \]$/.test(String(text || '').replace(/\
 const saveTail = () => {
     const stream = typeof document === 'undefined' ? null : document.getElementById('message_box_div');
     if(!stream) return undefined;
-    const lines = [...stream.children].filter(n => !n.classList.contains('report-earlier-head') && !n.hasAttribute('data-report-session-only'))
+    // Local save and export acknowledge a completed write. Keep that feedback
+    // visible here without evicting an event from the next save's history.
+    const lines = [...stream.children].filter(n => !n.classList.contains('report-earlier-head') &&
+            !n.hasAttribute('data-report-session-only') && n.dataset.logKind !== 'save_confirmation')
         .map(visibleLine).filter(text => !isDivider(text));
     return tailOf(lines, worldNow());
 };

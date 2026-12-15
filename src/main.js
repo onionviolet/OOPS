@@ -7001,7 +7001,7 @@ function save_to_file() {
         catch(error) {log_message(error.message + " Your exported file can still be kept.", "message_critical"); return encoded;}
         if(authorityEnrolled()){const root=nativeAuthority.read();encoded=encodeSaveFile(JSON.stringify({p23_native_authority_export:1,release:root.release,current:root.current,previous:root.previous}));}
         save_counter = 0;
-        log_message("Saved the game manually");
+        log_message("Saved the game manually", "save_confirmation");
         return encoded;
     } catch(error) {
         log_message("Export canceled: no valid save file could be created. " + error.message, "message_critical");
@@ -7045,7 +7045,7 @@ function save_to_localStorage({key, is_manual}) {
         try {lifeSaveStorage.setItem(key, save, undefined, {force:is_manual===true});}
         catch(error) {log_message(error.message, "message_critical");return undefined;}
         if(is_manual) {
-            log_message("Saved the game manually");
+            log_message("Saved the game manually", "save_confirmation");
             save_counter = 0;
         }
     }

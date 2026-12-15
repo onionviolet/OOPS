@@ -66,8 +66,15 @@ test('lamplight: buy, light, reveal the Cave depths wall, persist through reload
     assert.ok(game.text('#message_log_div').includes('loose mortar'));
     assert.equal(save.lamplight.noticed['Cave depths'], 20);
 
+    const tail=save.reports_dock;
+    assert.equal(tail.lines.length,24,'exercise a full history');
+    assert.ok(!tail.lines.includes('Saved the game manually'));
+    assert.ok(game.text('#message_box_div [data-log-kind="save_confirmation"]').includes('Saved the game manually'));
+    assert.deepEqual((await game.save()).reports_dock,tail,'another save preserves even the oldest event');
+
     const encoded = await game.exportFile();
     const exported = await game.save();
+    assert.deepEqual(exported.reports_dock,tail,'export confirmation does not push a gameplay report out');
     await game.importFile(encoded);
     const imported = await game.save();
     assert.deepEqual(diffSaves(canonicalSave(imported), canonicalSave(exported)), []);

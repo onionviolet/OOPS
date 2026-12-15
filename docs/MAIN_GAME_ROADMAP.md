@@ -200,6 +200,14 @@ December 14, 2026 · Codex local check. [Compare 34 screens](../.local/village-u
 
 **Earned order.** [Seven more attempts](../.local/village-order-1214/full6.log) brought the player to 33 packs. [Seventeen more](../.local/village-order-1214/full7.log) reached 42. The handover checks above 49 still used comparison copies at this checkpoint.
 
+### P1.2l · Keep the last report
+
+December 14, 2026 · Codex local check on `0c138d35b`. An extra save after export used to drop the oldest event from a full history. The [live acknowledgement](../.local/village-reports-1214/log1-both-two.png) still counts consecutive presses. [Reports](../src/reports_dock.js) now leave those confirmations out when writing the last 24 entries. Old plain text, including earlier saves, survives. The save format is unchanged.
+
+**Two returns.** [In the Village](../.local/village-reports-1214/log1-both.log) and [during an encounter](../.local/village-reports-1214/log1-fight.log), pressing Save twice and reloading preserved all 24 lines. Export earned its own reward. Another save and a same-profile import preserved that new history. An empty profile recognized the two eligible title achievements once, then [kept that history](../.local/village-reports-1214/log1-fight-again.png) on reload. This distinction follows the [earlier profile check](gm/WEEKEND_RUN_2026-12-04.md) and [save ownership](SAVES.md).
+
+**Proof.** [Build](../.local/village-reports-1214/log1-sha) `73a6f2338168`, [340 focused checks](../.local/village-reports-1214/log1-combo.log), [repeated saves](../tests/headless/lamplight_journey.test.js) and [the two specific messages on first recognition](../tests/headless/lamplight_continuity.test.js). The original Lamp failure in P1.2k is resolved. The separate [UI contract](../.local/village-reports-1214/log1-contract.log) and [style](../.local/village-reports-1214/log1-style.log) failures still match the earlier 23 keys and four files.
+
 ## P2.1 · A Tingen day
 
 December 14, 2026 · Codex working check. [The earlier comparison](audits/PROTAGONIST_RUN_DECISION_2026-12-12.md#d2--spend-the-next-substantial-effort-on-one-life-across-two-days) aligned two clocks. Now play the intervening day. Use a fresh ordinary local, watch the public exchange, earn the introduction, meet Wendy, leave, stop a wait and return for work. Compare the two options at 16:25, a late arrival, recovery and a reload. Keep the clock, walking, admission, price and deadlines with their current owners. Use existing knowledge, with no imported observations or new promises.

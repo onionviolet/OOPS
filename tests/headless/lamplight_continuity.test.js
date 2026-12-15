@@ -88,7 +88,14 @@ test('native completion coincides with expiry and rewards/XP settle once through
     assert.equal(xp(restored), xp(finished));
     assert.equal(restored.is_reading, finished.is_reading);
     assert.equal(game.internals.character.getLevelableComponent().xp_bonuses.multiplier.books.all, 1.2);
-    const delta = diffSaves(canonicalSave(restored), canonicalSave(finished));
+    // The title backfill and this profile's first title each have one real
+    // receipt. Keep the entire prior tail and reject any unrelated changes.
+    const expected=structuredClone(finished);
+    expected.reports_dock.lines.push(
+        'Titles recognized from your past: Reader.',
+        'Achievement unlocked: Recognised. Hold your first title.'
+    );
+    const delta = diffSaves(canonicalSave(restored), canonicalSave(expected));
     assert.deepEqual(delta.map(d => d.path), ['/character/titles/reader']);
     await roundTrip(game);
     const settledXP = xp(await game.save());
