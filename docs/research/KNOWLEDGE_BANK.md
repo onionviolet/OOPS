@@ -2,6 +2,8 @@
 
 Use this bank to answer design questions across books. Each case keeps one source locator and evidence status. A case can support several mechanics. Start with the question, follow the case IDs, and reopen the relevant text before implementing a rule. [Source library](LIBRARY_INDEX.md), [scenario reading runs and edition coverage](SCENARIO_SOURCE_SHELVES_AND_BATCHES_2026-11-19.md).
 
+For writing and lore, [when the reader can put something down](READING_PACE_2026-12-15.md) compares a meal, a two-minute deadline and a price clue in *Life Instance Game* with three ways to end Edwin's errand.
+
 ## Find a mechanism
 
 | ID | Question | Compare these cases | Design use |
