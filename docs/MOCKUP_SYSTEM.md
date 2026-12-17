@@ -150,7 +150,7 @@ checks belong to the eventual native change, not this workbench delivery.
 
 ## Recovered Corc round 5, 2026-10-21: comparison without changing the experiment
 
-**Candidate study details**, from [CRL35/CRL38/CRL39](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-5-2026-10-21-subtle-interactions-folded-into-the-plans). This is a proposal under existing MW/UR59–UR64, not a change to the standing mockup protocol. Target 1920×1080 at actual 14/21px text; mobile optimization stays deferred.
+**Candidate study details**, from CRL35/CRL38/CRL39 (local note). This is a proposal under existing MW/UR59–UR64, not a change to the standing mockup protocol. Target 1920×1080 at actual 14/21px text; mobile optimization stays deferred.
 
 For a selected effect-chip/relationship study, capture one public fixture/projection and use it for both candidates. Keep cosmetic state separate from action/learning state. Fixture restore, hover/focus and font/theme changes default to observational operations; the recovered source's XP-on-hover behavior is not copied accidentally. A deliberate gameplay examination has its own action and receipt.
 

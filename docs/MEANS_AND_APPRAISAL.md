@@ -492,7 +492,7 @@ fighting anyone.
 
 ## Corc reference round, 2026-10-20: actionable uncertainty
 
-**Proposals**, from [CRL1, CRL6–CRL7 and CRL12](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md).
+**Proposals**, from CRL1, CRL6–CRL7 and CRL12 (local note).
 Extends AA1–AA8; AD6–AD8, AD38, MR1/MR31, SR5–SR9 and UR40/UR47–UR48 apply.
 The reference debates do not establish a universal exact-number or vague-number
 policy. Our means decide the available information.
@@ -538,7 +538,7 @@ can change the explanation. No new appraisal implementation selected.
 
 ## Recovered Corc round 5, 2026-10-21: observation has a lifecycle
 
-**Proposal applications**, folded from [CRL35–CRL41](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-5-2026-10-21-subtle-interactions-folded-into-the-plans). AD6–AD8, AD15–AD17, AD38, UR59–UR64 and AA9–AA12 retain authority. This adds no standing rule or new implementation selection.
+**Proposal applications**, folded from CRL35–CRL41 (local note). AD6–AD8, AD15–AD17, AD38, UR59–UR64 and AA9–AA12 retain authority. This adds no standing rule or new implementation selection.
 
 | Reference | Addition to the existing appraisal plan | Cost and selected-slice check |
 | --- | --- | --- |

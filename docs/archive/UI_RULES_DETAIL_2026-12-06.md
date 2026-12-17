@@ -125,7 +125,7 @@ and other tasks; they do not impose one form or new mechanics.
 
 Crafting examples and source/adoption boundaries live in the
 [comparison round 2](../reviews/crafting-reference-2026-11-04/REPORT.md#round-2-source-adoption-ui-layers-and-other-making-2026-11-04),
-with current implementation evidence in its [checkpoint](../gm/dispatch/crafting-layers-2026-11-04/CHECKPOINT.md).
+with current implementation evidence in its checkpoint (local note).
 
 **Workstations with growing history (UR81/96/154/157, adjustable under AD56).**
 Keep the current setup, usable outputs, repeat controls and the latest relevant
@@ -335,7 +335,7 @@ remain proposals, not an accepted grouped default.
 ## Discord-derived reference guide, 2026-10-21
 
 Weibao requested absorbing the design guide into the UI reference rules after
-the [Discord absorption check](../audits/DISCORD_ABSORPTION_CHECK_2026-10-21.md).
+the Discord absorption check (local note).
 [Direction](../USER_VISION.md#discord-design-guide-and-missing-media-recovery-2026-10-21).
 UR59–UR64 make the reusable guidance standing; source-specific mechanics and
 unresolved interpretations retain their recorded status. Apply these alongside
@@ -356,10 +356,10 @@ and actual mechanism, with their reason and cost stated in the task record.
 
 This table routes the whole design guide into standing rules and existing detail
 owners; it does not select every illustrated mechanic for implementation.
-The [fine-grained comparison](../research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md)
+The fine-grained comparison (local note)
 retains PFA001–PFA090, PFY comparisons and unresolved source cases.
-The [UI/playful report](../research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md)
-and [YAIR review](../research/yair-upstream/DISCORD_RESEARCH_2026-10-20.md) preserve
+The UI/playful report (local note)
+and YAIR review (local note) preserve
 independent findings and chronology. Use their later execution receipts for
 implementation status, not an older Candidate/Partial label alone.
 
@@ -371,7 +371,7 @@ implementation status, not an older Candidate/Partial label alone.
 | CRL9, CRL22: composition, typography and labels | UR6/12/34/37/39/43/46/49/60 | [Panel kit](../PANEL_KIT.md), [typography/style receipt](../THEMATIC_UI_AND_INFORMATION_DESIGN_2026-10-12.md#tsg-implementation-receipt-2026-10-20): current shell, legible compact rhythm, full known identity |
 | CRL10, CRL19, CRL21: cadence, local reactions and recent changes | UR38/44/48/52/56/58/61/62/64 | [Presentation](../PRESENTATION_AND_FOURTH_WALL.md), UI palette: receipt-bound effects, new versus changed, honest aggregation and return |
 | CRL11, CRL12, CRL13: home, flavor and connected outings | UR4/35/49/57/59/62/63 | Granular systems and presentation: real-state home/return loops; flavor/claims are distinct from an implemented property |
-| CRL14: choose a complete playable question | UR16/18/45/57/59; AD33/36 | [Original guide](../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md): bounded journey through aftermath, source/build/native/taste proof kept separate |
+| CRL14: choose a complete playable question | UR16/18/45/57/59; AD33/36 | Original guide (local note): bounded journey through aftermath, source/build/native/taste proof kept separate |
 | CRL15–CRL18: spatial progress, slips, impact and aftermath | UR35/38/49/57/61/62; AD19/38 | Presentation and original guide: scene responds to actual state; spatial climbing remains a specific content proposal, not a completed palette feature |
 | CRL20, CRL23–CRL26: personality, little actors, competence, sound and familiarity | UR37/38/45/52/58/62/64; AD6/16/38 | Presentation and original guide: caused, optional, observer-safe expression; existing history/clock owners, tone and human judgment |
 
