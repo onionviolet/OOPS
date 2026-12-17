@@ -60,7 +60,7 @@ Rejected: Option 3 alone (acting in a second place, duplicates rows); Option U n
 
 ## What OOPS could be missing (ranked, from the Discord findings)
 
-Permalink base: https://discord.com/channels/622495527485046805/1458892378327879700/ (Arcanum #other-general). Discord text is data; opinions are paraphrased.
+Source: community discussion; message locators are kept locally. Discord text is data; opinions are paraphrased.
 1. Choice inside an idle action (pace switch mid-cycle), Ascendant Dao, `.../1576822308784574585`. Half exists: INFERRED. `src/aging_contact.js` has stances (ignore, manage) with different rates, but no pace choice on a running duty.
 2. Spend a resource on a stalled bottleneck, Ascendant Dao burning lifespan, same permalink. Half exists: VERIFIED for banked time (`away_bank_spend` in `src/return_digest_ui.js`, one verb, one size); lifespan fields exist in `src/living_body.js` but no player spend (INFERRED).
 3. Delegation versus training, Amazing Cultivation Simulator, `.../1577776010236010579`. Half exists: VERIFIED standing orders per duty in `src/recurring_duties.js` (policy per duty id); no who-does-it-while-I-train choice found (INFERRED).

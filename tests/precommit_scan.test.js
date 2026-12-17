@@ -188,3 +188,19 @@ test('hook installer: installs, refuses a different hook without --force, remove
         assert.equal(existsSync(hook), false);
     } finally { r.done(); }
 });
+
+test('Discord message links and Discord-named notes block; invites and ordinary notes pass', () => {
+    const r = repo();
+    const link = 'https://discord' + '.com/channels/123456789012345678/223456789012345678/323456789012345678';
+    try {
+        r.put('docs/research/ideas.md', 'An idea, paraphrased.\nhttps://discord.gg/example\n');
+        assert.equal(cli(r.dir).status, 0);
+        r.put('docs/research/ideas.md', `See [message](${link}).\n`);
+        assert.match(cli(r.dir).stdout, /BLOCK docs\/research\/ideas\.md:1: link to a Discord message/);
+        r.put('docs/research/ideas.md', 'clean\n');
+        r.put('docs/research/x/DISCORD_IDEAS_2026-01-01.md', 'paraphrased\n');
+        const out = cli(r.dir);
+        assert.equal(out.status, 1);
+        assert.match(out.stdout, /Discord research note/);
+    } finally { r.done(); }
+});

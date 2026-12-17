@@ -264,3 +264,15 @@ tests/fixtures/visual/*.new.png
 
 # Local builds, candidates and scratch kept inside the project
 .local/
+
+# Local-only: community research drawn from Discord and similar (public repo).
+# These files keep their paths on disk; backups are in .local/private-docs/.
+/docs/**/*[Dd][Ii][Ss][Cc][Oo][Rr][Dd]*.md
+/docs/**/*[Dd][Ii][Ss][Cc][Oo][Rr][Dd]*.html
+/docs/gm/dispatch/corc-missing-media-2026-10-21/
+/docs/research/CULTIVATION_IDLE_GAMES_DOSSIER_2026-12-06.md
+/docs/research/proto23/CORC_MEDIA_AND_DESIGN_2026-10-20.md
+/docs/research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md
+/docs/research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md
+/docs/research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md
+/docs/research/yair-upstream/DEEP_MEDIA_REVIEW_BRIEF_2026-10-20.md
