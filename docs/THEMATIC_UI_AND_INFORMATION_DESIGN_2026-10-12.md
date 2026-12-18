@@ -966,10 +966,10 @@ Menlo fallback proof is superseded for this candidate. The private binary is
 not public source or a licensed redistribution claim. A checkout lacking that
 optional private font falls back honestly; no public packaging of it was done.
 
-**Corc's direct rationale considered:** [lighter border iteration](https://discord.com/channels/622495527485046805/811370601129705483/1515294580164264016),
-[text-fit tradeoff](https://discord.com/channels/622495527485046805/811370601129705483/1523786295556702389),
-[unused alternate/glow context](https://discord.com/channels/622495527485046805/811370601129705483/1556108309105344552),
-and [his font post](https://discord.com/channels/622495527485046805/811370601129705483/1176824068851388426).
+**Corc's direct rationale considered:** lighter border iteration,
+text-fit tradeoff,
+unused alternate/glow context,
+and his font post.
 These are saved attributed comments, not a claim of fresh complete Discord
 review. Community HP-readability feedback and Corc's subsequent lighter-border
 comment are distinct speakers. His stated glow intent does not make that unused

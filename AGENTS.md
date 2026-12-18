@@ -42,6 +42,10 @@ Run work in the background. Native computer control requires Weibao's say-so.
 Use the [scratch and cleanup procedure](docs/gm/AGENT_WORKFLOWS.md#safety) for
 runs and merges.
 
+## Notes stay local
+
+This repository is public, and players, users and contributors don't need working notes. Keep new research, audits, agent briefs, prompts and handoffs in `.local/`, which Git ignores. Track only what someone needs to use, build or contribute to the project, plus the current status and accepted decisions. Never publish Discord message links, or say what a community member said. Research routes and the exact ignored paths: [research rule](.claude/rules/research-and-agents.md).
+
 ## Sealed secrets
 
 Seal world truths in play. Use IDs in reports and chat for concealed

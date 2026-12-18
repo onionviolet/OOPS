@@ -35,6 +35,9 @@ const ENV_SECRET_LINE = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*(?:SECRET|TOKEN|KEY|P
 const ENV_PLACEHOLDER = /^(?:changeme|change[-_]me|your[-_].*|xxx+|\*+|<.*>|\$\{.*\}|\$\(.*\)|todo|none|null|undefined|test|dummy|example.*)$/i;
 const CONFLICT_OPEN = '<'.repeat(7) + ' ', CONFLICT_CLOSE = '>'.repeat(7) + ' ', CONFLICT_MID = '='.repeat(7);
 const HOME_PATH = /\/Users\/[A-Za-z0-9._-]+\//; // precommit-scan: allow
+// This repository is public. Links to other people's Discord messages, and notes drawn from them, stay local.
+const DISCORD_MESSAGE = /discord(?:app)?\.com\/channels\/\d+\/\d+/; // precommit-scan: allow
+const DISCORD_NOTE = /^docs\/(?:.*\/)?[^/]*discord[^/]*\.(?:md|html)$/i;
 const JS_FILE = /\.(?:m?js|cjs)$/;
 const DEBUG_CALL = /(?<![\w.$])console\.log\(|(?<![\w.$])debugger\b/; // precommit-scan: allow
 const TODO_MARK = /\b(?:TODO|FIXME)\b/; // precommit-scan: allow
@@ -73,6 +76,7 @@ export function scanLines(added) {
         }
         if (text.startsWith(CONFLICT_OPEN) || text.startsWith(CONFLICT_CLOSE)) { blocks.push({file, line, msg: 'git conflict marker'}); conflictFiles.add(file); }
         else if (text === CONFLICT_MID) mids.push({file, line});
+        if (DISCORD_MESSAGE.test(text)) blocks.push({file, line, msg: 'link to a Discord message (keep community research local)'});
         if (HOME_PATH.test(text)) warns.push({file, line, msg: 'absolute /Users/ home path'}); // precommit-scan: allow
         if (/^(?:src|scripts)\//.test(file) && JS_FILE.test(file) && !/^\s*(?:\/\/|\/?\*)/.test(text) && DEBUG_CALL.test(text)) warns.push({file, line, msg: 'new console.log or debugger'}); // precommit-scan: allow
         if (TODO_MARK.test(text)) warns.push({file, line, msg: 'new TODO or FIXME'}); // precommit-scan: allow
@@ -86,6 +90,7 @@ export function scanFiles(files) {
     const blocks = [];
     for (const {path: p, size} of files) {
         if (/(^|\/)\.local\//.test(p)) blocks.push({file: p, line: 0, msg: 'path under .local/ (scratch stays untracked)'});
+        if (DISCORD_NOTE.test(p)) blocks.push({file: p, line: 0, msg: 'Discord research note (keep it local, this repository is public)'});
         if (size > MAX_BYTES && !SIZE_EXEMPT.test(p)) blocks.push({file: p, line: 0, msg: `${(size / 1048576).toFixed(1)} MB, over the ${MAX_BYTES / 1048576} MB limit`});
         if (ENV_FILE.test(p) && !ENV_TEMPLATE.test(p)) blocks.push({file: p, line: 0, msg: 'env file staged (only .env.example-style templates belong in git)'});
     }

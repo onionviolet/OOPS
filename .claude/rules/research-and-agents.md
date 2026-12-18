@@ -24,6 +24,13 @@ flows and native notes. Store them in gitignored
 `~/.codex/research/<source>/`). Committed docs still paraphrase and link
 there; gameplay stays original unless a direct adaptation is requested.
 
+This repository is public. Research drawn from Discord or other member communities
+stays local: write it under its normal `docs/` path only when `.gitignore` covers that
+path, otherwise in `.local/`. Tracked files get only the resulting decision, with no
+message links, usernames, account IDs or accounts of what a member said. Moved notes
+missing from a checkout are in `.local/private-docs/` or in Git history before 2026-12-17.
+`scripts/precommit_scan.mjs` blocks message links and Discord-named notes.
+
 Audits and research use the unbiased lens: report what a source actually does,
 including contradictions with project ideas; label claims shown, stated or
 inferred; do not rank sources or turn one source into a general rule. Standing
