@@ -12,7 +12,7 @@ Stories/Endless Path screening](PROTOLIKE_AND_CULTIVATION_DISCOVERY_2026-10-22.m
 [Proto23 source mechanisms](proto23/SOURCE_MECHANISMS_AND_ADOPTION_2026-10-13.md),
 [the Xeus24 mod audit](proto23/xeus24-mod-2026-10-10/XEUS24_MOD_AUDIT_2026-10-10.md),
 [the general idle-game list](../RESEARCH_IDLE_GAMES.md) and the
-[Discord protolike sweep](PROTOLIKE_DISCORD_SWEEP_2026-10-24.md). The 46 forks of
+Discord protolike sweep (local note). The 46 forks of
 `miktaew/yet-another-idle-rpg` and `-dev` were scanned earlier today in chat and are
 not rescanned (Kuroiteiken/yairp, SchokoKaramel, OneMoreGuy, ArturLange/suraimu stay
 as recorded there).

@@ -14,7 +14,7 @@ Codex, December 12, 2026. Weibao chose equal weight for the three outcomes below
 
 ## What changed locally
 
-**December 13 · [Five-layer reconciliation](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md).** The December 12 proposal for a Reverend Insanity pilot has now run. Earlier inventory and credit scenarios below describe the pre-submission position. Use the newer receipt inventory for coverage.
+**December 13 · Five-layer reconciliation (local note).** The December 12 proposal for a Reverend Insanity pilot has now run. Earlier inventory and credit scenarios below describe the pre-submission position. Use the newer receipt inventory for coverage.
 
 **Reading depth.** A search now covers selected observations from scenes, people, rules, story and texture, including competing trial readings. Inspect a source and choose **Same passage** or **Same subject**. Exact locator and ID filters stay inside the chosen book. A passage can yield multiple readings of the same event. The desk and Classic now find all 545 LOTM and 194 Harry Potter scenes in the checked generation that had choices but no options. Uncertain alternatives stay uncertain. Local plan counts separate missing receipts, receipts without summary and summaries. Searchable observations are counted separately. Use **What has been read?** to inspect outputs or flag a gap even with zero matches. A cached summary cannot establish the provider's state.
 
@@ -107,13 +107,13 @@ If fresh coverage is desired, the RI8 ch. 704–706 proposal (`BATCH_FOLLOWUP_20
 
 ## Representations worth trying
 
-**D5 · Match the display to the question.** Put a dated custody and knowledge strip beside the mask. Give relationships direction, a reason and an as-of point. Derive a Canvas from the same evidence when several people’s options branch or rejoin. Keep exact values and brief prose on a person’s sheet. [ATQ6](WORLD_ATLAS_ROADMAP_2026-12-10.md#card-look-ideaboard-seed-his-open-questions) keeps radar, layered cards and effects open. Compare radar with aligned values on known common scales, leave unknowns blank, and ask which makes the next choice easier to predict.
+**D5 · Match the display to the question.** Put a dated custody and knowledge strip beside the mask. Give relationships direction, a reason and an as-of point. Derive a Canvas from the same evidence when several people’s options branch or rejoin. Keep exact values and brief prose on a person’s sheet. ATQ6 (local note) keeps radar, layered cards and effects open. Compare radar with aligned values on known common scales, leave unknowns blank, and ask which makes the next choice easier to predict.
 
 For abilities show the current holder, target, condition, cost, tell, interruption and residue where known. Keep learning and practice history accessible. Take persistence from the [bending reference](https://www.youtube.com/watch?v=863RiE3EwVM&t=511s), using the existing frame review (`PROCEDURAL_ABILITIES_AND_LIVING_ATLAS_2026-12-12.md`, shared checkout) and material proposal (`MATERIAL_BENDING_2026-12-12.md`, shared checkout). Move the same clay wet and dry, then let another actor try the changed crossing. Test a small spatial view if text leaves the obstruction hard to predict. Training agents and a full physics engine answer different questions.
 
 ## Canvas and “technically extravagant”
 
-Weibao raised both together on December 12. Codex proposal, same day. I would bring [ATR10](WORLD_ATLAS_ROADMAP_2026-12-10.md#cards-stat-sheets-a-canvas-and-slides-proposal) forward as a candidate for the main creator workspace. The earlier one-year placement was a suggestion. The existing [canvas](../../prototypes/world-atlas/canvas.mjs) handles navigation and inspection of supplied layouts. A persistent board that people can compose, connect and experiment on is a separate capability.
+Weibao raised both together on December 12. Codex proposal, same day. I would bring ATR10 (local note) forward as a candidate for the main creator workspace. The earlier one-year placement was a suggestion. The existing [canvas](../../prototypes/world-atlas/canvas.mjs) handles navigation and inspection of supplied layouts. A persistent board that people can compose, connect and experiment on is a separate capability.
 
 **D6 · Open close enough to read.** Start on the study at ¶64. Zoom out one step and the page becomes one moment on a thread of custody through the chapter. Pull the diary beside it from search. Fold both histories at the moment someone learns the danger, even though the books use different clocks. Keep user-placed cards fixed while nearby links expand. Zoom back into the same sentence. Save framing, selected passage, notes and the comparison point with the board. A focused reading view and a guided sequence of saved views can use the same material.
 

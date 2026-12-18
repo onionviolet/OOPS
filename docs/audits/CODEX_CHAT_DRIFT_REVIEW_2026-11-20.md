@@ -50,7 +50,7 @@ Contributing factor on Weibao's side: turns 8 and 12 used the words "dropdown" a
 ## Across the five chats (added 2026-11-20)
 
 Per-chat reviews: [Improve combat and game UI](CODEX_CHAT_DRIFT_REVIEW_IMPROVE_COMBAT_UI_2026-11-20.md) (CG),
-[Scout Discord pictures](CODEX_CHAT_DRIFT_REVIEW_DISCORD_PICTURES_2026-11-20.md) (DP),
+Scout Discord pictures (local note) (DP),
 [Sol potion](CODEX_CHAT_DRIFT_REVIEW_SOL_POTION_2026-11-20.md) (SP) and
 [Sol combat](CODEX_CHAT_DRIFT_REVIEW_SOL_COMBAT_2026-11-20.md) (SC). Codes below use XC.
 

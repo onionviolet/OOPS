@@ -208,7 +208,7 @@ Playable gate: consult/read, understand the lead, perform the application, then 
 ## Corc reference round, 2026-10-20: connected routines
 
 **Proposal extension**, not a refresh of every 2026-10-02 source absence/defect
-claim above. [Current synthesis and seam map](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md)
+claim above. Current synthesis and seam map (local note)
 (CRL1–CRL14) checked that tools, harvest freshness/completeness, chest transfers,
 furniture benefits, pacing and compact logs already have source owners. Their
 presence does not close current rebuilt gameplay or human acceptance gates.
@@ -234,7 +234,7 @@ whole-game foundation is a prerequisite. No implementation or acceptance here.
 ## Corc reference round 2, 2026-10-20: slips, returns and playful competence
 
 **Proposals**, extending the prior round through
-[CRL15–CRL26](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-2-2026-10-20-falling-little-ui-reactions-and-fun).
+CRL15–CRL26 (local note).
 OOPS already declares climbing training, up/down travel and mountain shelter/noise
 in `src/data/locations.js`; this is not proof of fall/catch mechanics. BHR10–BHR18,
 AD16/AD19/AD28/AD38, SR15–SR24 and UR35/UR38 apply.
@@ -285,7 +285,7 @@ persistence and human feel remain separate gates.
 
 ## Recovered Corc round 8, 2026-10-21: investigation responds to changing means
 
-[CRL52](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-8-2026-10-21-useful-mechanics-beyond-titles), under AD6–AD8/AD38, SR1–SR24, AR3 and UR62/UR63, is now part of the user's requested useful recovered-26 implementation coverage. The source's investigation can begin with a vague cue, then rechecks darkness/sight while active and stops when sight is no longer supported. That is a historical source path, not proof of an OOPS detector or exact source formula.
+CRL52 (local note), under AD6–AD8/AD38, SR1–SR24, AR3 and UR62/UR63, is now part of the user's requested useful recovered-26 implementation coverage. The source's investigation can begin with a vague cue, then rechecks darkness/sight while active and stops when sight is no longer supported. That is a historical source path, not proof of an OOPS detector or exact source formula.
 
 For a selected native place, distinguish “I can investigate,” a supported vague cue, progress toward learning something and the learned fact itself. A hint has its own public meaning; it does not need a hidden name/count in a tooltip. Check the relevant sensing means during work, not just at entry: light loss, changed support or another actual obstacle can alter available methods. A different working sense/tool/power may let the investigation continue. Progress retained or lost follows the actual examination and target, with a useful next move rather than an unexplained grey button.
 

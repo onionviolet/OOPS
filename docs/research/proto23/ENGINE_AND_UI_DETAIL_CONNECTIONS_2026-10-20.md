@@ -1,6 +1,6 @@
 # Actual UI comparison and the engine behind the little details
 
-2026-10-20. Follow-up to the [90-feature audit](FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md).
+2026-10-20. Follow-up to the 90-feature audit (local note).
 Weibao asked to show the actual UIs side by side, point out small and playful
 details, then added: “Consider engine level stuff and more? I liek all the ideas”.
 Keep the full idea palette. This records interest in the ideas and requested
@@ -39,12 +39,12 @@ The original candidate's verification and human-acceptance limits still apply.
 | SBS4–SBS6 | Compact resources and equipment, alongside OOPS's named player/opponent comparisons | Protect exact resource text during effects; name comparison subjects; show the condition of the particular tool or slot. |
 | SBS7–SBS9 | Category tabs, names/counts and compact numerical notation | Keep full known identity available, exact selection stable and units/quality/condition distinguishable. |
 | SBS10–SBS12 | A recipe's actual selected dagger, ingredient search and nearby means/output; OOPS's adjacent holds/cost/work/blocker | Retain the commitment and a return path. Improve density by removing repeated wording before shrinking text. |
-| SBS16 | An expandable actual YAIR crafting frame distinguishes conditional success chance from material availability | Keep the quoted chance, exact material boundary and native eligibility distinct. See the [YAIR owner F25](../yair-upstream/DISCORD_RESEARCH_2026-10-20.md#new-findings-with-source-and-interpretation-kept-separate); the ratio is test data. |
+| SBS16 | An expandable actual YAIR crafting frame distinguishes conditional success chance from material availability | Keep the quoted chance, exact material boundary and native eligibility distinct. See the YAIR owner F25 (local note); the ratio is test data. |
 | SBS13 | A base, summit, character, debris/fall and a stable return strip | One small activity scene can express the body in space. A real response choice remains a different mechanic from cosmetic playback. |
 | SBS14 | A fire has capacity, descriptive intensity and concrete feeding actions | Feed a meaningful current state into warmth, light and presentation; do not create compulsory tending chores. |
 | SBS15 | Text-art cat beside Rename/Pet controls | A small actor can have specific presence and an occasional fitting reaction while commands stay still. |
 
-The [independent UI report](UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md)
+The independent UI report (local note)
 retains its more detailed comparison-baseline, transfer-orientation, label and
 effect-lifetime reasoning. None of these rows selects one final visual treatment.
 

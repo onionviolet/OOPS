@@ -2269,7 +2269,7 @@ in it.
 
 ## Corc reference round 2, 2026-10-20: small physical delight
 
-**Proposal palette additions.** The [Corc synthesis, CRL15–CRL26](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-2-2026-10-20-falling-little-ui-reactions-and-fun)
+**Proposal palette additions.** The Corc synthesis, CRL15–CRL26 (local note)
 qualifies the saved source images/captions. Existing X1–X7 restraint, P1–P7,
 UR38, AD6–AD8/AD16/AD19/AD28/AD34/AD38 and the
 [humor lifecycle owner](gm/dispatch/procgen-2026-10-13/p26/HUMOR_AND_NOVELTY.md#z12-running-gag-lifecycle)
@@ -2344,7 +2344,7 @@ Current credit refinement, 2026-10-21: the exact user-edited `goated pig.png` so
 
 ## Recovered Corc round 5, 2026-10-21: truthful change after reflow and return
 
-**Proposal extensions**, from [CRL38–CRL41](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-5-2026-10-21-subtle-interactions-folded-into-the-plans). UR60–UR64 and existing PFE/CRL expression owners retain authority. Desktop target: 1920×1080, actual 14/21px text; mobile work deferred.
+**Proposal extensions**, from CRL38–CRL41 (local note). UR60–UR64 and existing PFE/CRL expression owners retain authority. Desktop target: 1920×1080, actual 14/21px text; mobile work deferred.
 
 | Reference | Addition | Default, dial and reason/cost |
 | --- | --- | --- |
@@ -2357,7 +2357,7 @@ Current credit refinement, 2026-10-21: the exact user-edited `goated pig.png` so
 
 ## Recovered Corc round 6, 2026-10-21: titles that say what they do
 
-**Proposal additions**, following [CRL42–CRL47](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-6-2026-10-21-title-benefits-and-small-opportunities), UR59–UR64 and the [existing title palette](SKILLS_AND_TALENTS.md#recovered-corc-round-6-2026-10-21-title-benefits-by-mechanism). Desktop target 1920×1080 at actual 14/21px text; mobile deferred.
+**Proposal additions**, following CRL42–CRL47 (local note), UR59–UR64 and the [existing title palette](SKILLS_AND_TALENTS.md#recovered-corc-round-6-2026-10-21-title-benefits-by-mechanism). Desktop target 1920×1080 at actual 14/21px text; mobile deferred.
 
 The source marks talent-bearing titles with a star, and newly earned titles also replace its displayed selection. OOPS can keep the pleasant discovery beat while preserving a player's chosen display/worn identity by default. Its existing worn-title mode has explicit selection; a new earned title need not silently activate that payoff. A fitting world's investiture or transformation could deliberately change the presented identity through its actual mechanism.
 

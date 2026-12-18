@@ -14,7 +14,7 @@
 
 Weibao asked to keep reading, authoring and playable lives moving together while the batches finish. The active local goal tests what a person can learn, change, play and revisit across works.
 
-The five requested layers cover decisions and their costs, relationships and information, setups and payoffs, writing craft, and continuity with transferable design lessons. They support the [three equal outcomes](#atlas-equal-goals). The choice of reader schema, sampling strategy, game comparisons and recommendations for later work are Codex implementation decisions or proposals. The separate grant authorization is scoped to this campaign and its expiries. See the [December 13 reconciliation](../research/reader-audit-2026-12-11/FIVE_LAYERS_2026-12-13.md).
+The five requested layers cover decisions and their costs, relationships and information, setups and payoffs, writing craft, and continuity with transferable design lessons. They support the [three equal outcomes](#atlas-equal-goals). The choice of reader schema, sampling strategy, game comparisons and recommendations for later work are Codex implementation decisions or proposals. The separate grant authorization is scoped to this campaign and its expiries. See the December 13 reconciliation (local note).
 
 ## 2026-12-12 · World Atlas and protagonist runs
 
@@ -27,8 +27,8 @@ Codex interpretation, December 12
 - **Status:** active request, exploratory design.
 - **Current interpretation:** Begin improving the Atlas, keep visual and gameplay ideas discoverable, and connect reading to playable lives.
 - **Open questions:** Which representations earn their space in use? Compare the same subject and task before adopting a visual direction.
-- **Planning effect:** [Atlas implementation roadmap](../audits/ATLAS_TO_PLAY_2026-12-12.md). No new batch spend or publication.
-- **Relationship to earlier entries:** Extends [ATQ1–9](../audits/WORLD_ATLAS_ROADMAP_2026-12-10.md). ATQ6 remains open.
+- **Planning effect:** Atlas implementation roadmap (local note). No new batch spend or publication.
+- **Relationship to earlier entries:** Extends ATQ1–9 (local note). ATQ6 remains open.
 
 <a id="atlas-equal-goals"></a>
 
@@ -59,5 +59,5 @@ Codex interpretation, December 12
 - **Status:** exploratory.
 - **Current interpretation:** Keep the wordmark and make a first visit inviting and navigable.
 - **Open questions:** Does starting with one world help people find a first action and still discover the wider archive?
-- **Planning effect:** [ATP6 preview](../audits/ATLAS_TO_PLAY_2026-12-12.md#atp6-visual-study). No new default.
+- **Planning effect:** ATP6 preview (local note). No new default.
 - **Relationship to earlier entries:** Extends the Atlas roadmap. The skyline, palette and menu are proposed examples.

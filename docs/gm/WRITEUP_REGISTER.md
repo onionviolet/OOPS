@@ -1,6 +1,6 @@
 # Writeup register and follow-up workflow (2026-10-27)
 
-[World Atlas roadmap, 2026-12-10](../audits/WORLD_ATLAS_ROADMAP_2026-12-10.md) (proposal): near, three-month, one-year and long bands for four roles (dev tool, exploring, digitizing hard material, adding content), foundation wiring ATR1-ATR3 first, statements as the unit, decisions ATQ1-ATQ5.
+World Atlas roadmap, 2026-12-10 (local note) (proposal): near, three-month, one-year and long bands for four roles (dev tool, exploring, digitizing hard material, adding content), foundation wiring ATR1-ATR3 first, statements as the unit, decisions ATQ1-ATQ5.
 
 [Vision alignment, 2026-12-08](../audits/VISION_ALIGNMENT_2026-12-08.md): why the protagonist walkthroughs exist (accepted, coverage plus transfer), drift F1-F6, missed vision MV1-MV11, baselines B1-B3 measured only ("None yet"), and a two-track Now/Next/Later proposal. Next: N1, a Tingen local walking to the North quarter.
 
@@ -356,7 +356,7 @@ The carry-out also holds [tie-in considerations](../PROCEDURAL_CARRY_OUT.md#tie-
 [Codex chat drift review](../audits/CODEX_CHAT_DRIFT_REVIEW_2026-11-20.md) (CD1-CD9, P1-P7, proposals): how the "Assess procedural systems readiness" Codex chat misread directions; visual references treated as data questions, easiest target picked over stated priorities, demo pages instead of game, dropped sub-questions, role split eroded. Next: Weibao picks which proposals to send to that chat. Cross-chat section (XC1-XC8, UG1-UG10, XP1-XP5) added the same day.
 [Codex chat drift review: Improve combat and game UI](../audits/CODEX_CHAT_DRIFT_REVIEW_IMPROVE_COMBAT_UI_2026-11-20.md) (CG1-CG10, CGP1-CGP5, proposals): Weibao's nine turns quoted; label and focus fixes landed while forge, potion and combat identity did not; glass work came from a relayed instruction he never gave; forge picker orphaned. Next: Weibao picks proposals.
 
-[Codex chat drift review: Scout Discord pictures](../audits/CODEX_CHAT_DRIFT_REVIEW_DISCORD_PICTURES_2026-11-20.md) (DP1-DP6, DPP1-DPP4, proposals): 18-card picture sheet, six rules rewritten from questions, research-only chat edited household runtime code and was interrupted before proof. Next: Weibao rules on the six rules and the unfinished slice.
+Codex chat drift review: Scout Discord pictures (local note) (DP1-DP6, DPP1-DPP4, proposals): 18-card picture sheet, six rules rewritten from questions, research-only chat edited household runtime code and was interrupted before proof. Next: Weibao rules on the six rules and the unfinished slice.
 
 [Codex chat drift review: Sol potion](../audits/CODEX_CHAT_DRIFT_REVIEW_SOL_POTION_2026-11-20.md) (SP1-SP3, SPP1-SPP2, proposals): route and stirring fixes verified by the agent, panel look unchanged, "Goal complete" overstated. Next: accept or reject the uncommitted fixes.
 
@@ -380,4 +380,4 @@ External forces and attachment, 2026-11-22: [EXF1-EXF22](../research/GAMEPLAY_LO
 
 Identity generation, 2026-11-22: [IDG1-IDG8](../research/GAMEPLAY_LOOPS_AND_WORLD_IDEAS_2026-10-26.md#new-identities-in-the-same-world-and-timeline-without-endless-authoring-2026-11-22): author the world, promote people, grow by verbs.
 
-Three foundations, 2026-12-09: [reach audit and blank-slate pass](../audits/FOUNDATIONS_BLANK_SLATE_2026-12-09.md) on stable IDs, rights-labelled packs and the headless seam. F2 rights reader landed; open Q1 (rename table or rekey) and Q2 (canon-reference in a public build).
+Three foundations, 2026-12-09: reach audit and blank-slate pass (local note) on stable IDs, rights-labelled packs and the headless seam. F2 rights reader landed; open Q1 (rename table or rekey) and Q2 (canon-reference in a public build).

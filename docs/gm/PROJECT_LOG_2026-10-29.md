@@ -233,7 +233,7 @@ This is navigation and status reconciliation, not a new feature dispatch.
 | Homes and household life | Home, construction/weather/staffed starts and household-life releases are included in the published combined app. | [Home checkpoint](dispatch/home-system-2026-10-21/CHECKPOINT.md); [household-life report](dispatch/home-system-2026-10-21/household-life/REPORT.md). Human household feel/pacing remains open. |
 | Minecraft-fit mechanisms | Selected seven-family adaptations and MF26–MF34 freight/drying/worker-home continuation are included in the published combined app. | [MF checkpoint](dispatch/minecraft-fit-2026-10-21/CHECKPOINT.md). These are bounded native mechanisms, not complete imports of the reference mods. |
 | Recovered reference mechanics | Later title, recipe, restock, search, perishable observation, lineage and widget/preview deliveries supersede the early open labels at their named scopes. | [Current coverage](dispatch/title-rules-implementation-2026-10-21/COVERAGE.md). Conditional salvage/spatial situations, general deterioration and broader mechanism coverage remain unfinished. |
-| Corc media and research tooling | Exact missing-media request reports 26/26 recovered, unresolved 0; the old creation/startup-only summary below is historical. Tool registry/launchers and headless visibility fixes are published. | [Recovery report](dispatch/corc-missing-media-2026-10-21/REPORT.md); [tool registry](../TOOL_REGISTRY.md). Acquisition, reading, gameplay absorption and per-chat tool availability remain separate states. |
+| Corc media and research tooling | Exact missing-media request reports 26/26 recovered, unresolved 0; the old creation/startup-only summary below is historical. Tool registry/launchers and headless visibility fixes are published. | Recovery report (local note); [tool registry](../TOOL_REGISTRY.md). Acquisition, reading, gameplay absorption and per-chat tool availability remain separate states. |
 | Different book-world lives and specialties | BF28–BF94 design work is saved, including 41 life/profile cards, 14 shared-engine gap rows and specialty composition. These are proposals and bounded diagnostic evidence, not new playable worlds or a runtime dispatch. | [Round 4 owner](../worlds/BOOK_WORLD_FEATURE_GAPS_2026-10-15.md#round-4-shared-engine-gaps-and-specialties-across-lives-2026-10-21); [implementation workflow](../DEEP_WORLD_WORKFLOW_2026-10-19.md). Existing source qualification, world pauses and scope deferrals remain. |
 | October 23 local candidate and reconciliation | Complementary O1–O5 completed at their bounded scope: recorded 2,727/2,727 tests, build/architecture/rules and native browser/persistence/desktop checks. R2/R3/R45 reports are complete; identified runtime defects remain with their incumbent owners. | [Frozen complementary inputs](dispatch/complementary-journeys-2026-10-23/FINAL_INPUTS.json); [consolidated reconciliation](dispatch/overarching-reconciliation-2026-10-23/CHECKPOINT.md#consolidated-results-2026-10-23). Workshop/style inputs still match the receipt; bundle/HTML have drifted. No current combined-build, normal-app adoption, publication or human acceptance is inferred. |
 
@@ -488,7 +488,7 @@ now route source context, typography, meter meaning, subject-bound reactions,
 visible work intent and meaningful summaries through the existing UI owners.
 CRL1–CRL26 and the fine-grained reference matrices remain available as examples;
 source-specific mechanics and human taste retain their separate status.
-[Recovery packet](dispatch/corc-missing-media-2026-10-21/BRIEF.md):
+Recovery packet (local note):
 chat `01a15e92-c962-7e92-aa2d-28415eb47c16` owns the exact missing-ID pass;
 creation and observed start do not establish recovered attachments.
 
@@ -569,7 +569,7 @@ corrections using Luna leaves and Sol integration. Loot delta identity, meter
 semantics/readable inspection, bounded repeat detail and a browser-owned
 Detailed/Stack choice are implemented in an isolated rebuilt candidate. Full
 tests and scoped native/browser checks pass; visual/play acceptance remains
-open. [Execution receipt](../research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#ig-execution-receipt-implemented-candidate-2026-10-20)
+open. Execution receipt (local note)
 owns exact inputs, seed/producer proof limits and the remaining gate.
 
 Connected interaction-system execution, 2026-10-20: Weibao requested a new chat

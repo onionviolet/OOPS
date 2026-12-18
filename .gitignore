@@ -276,3 +276,14 @@ tests/fixtures/visual/*.new.png
 /docs/research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md
 /docs/research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md
 /docs/research/yair-upstream/DEEP_MEDIA_REVIEW_BRIEF_2026-10-20.md
+
+# Local-only: agent audits, research and ideas from Dec 9 to 15 (public repo, notes stay local).
+# These files keep their paths on disk; backups are in .local/private-docs/.
+/docs/audits/FOUNDATIONS_BLANK_SLATE_2026-12-09.md
+/docs/audits/SOURCE_WALK_WORKFLOW_IDEABOARD_2026-12-09.md
+/docs/audits/THREE_FRONTS_VISIT_2026-12-13.md
+/docs/audits/WORLD_ATLAS_ROADMAP_2026-12-10.md
+/docs/audits/ATLAS_TO_PLAY_2026-12-12.md
+/docs/research/READING_PACE_2026-12-15.md
+/docs/research/reader-audit-2026-12-11/
+/docs/ideas/RUNIC_LANGUAGE_2026-12-14.md

@@ -8,7 +8,7 @@ December 14, 2026 · Current checkpoint. The P1.4 pause below is historical. The
 
 **Which hide will Repeat spend?** [B5.10](VILLAGE_BOARD_ROADMAP.md#b510--choosing-a-hide-for-repeat) follows the same earned method through a failed substitute, a reload and two more kits. [Compare the screens](../.local/village-choice-1214/choose-a-hide.html) or switch **Focus on Repeat** in the workshop. The local trial keeps the selection and exact batch records. The next human check is whether a player can predict the cost, spot a stronger hide and recognize a risky fold without someone explaining the controls.
 
-The [Atlas trials](audits/ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) ask a related question. Can a player use an earlier observation to change a later outcome? Compare the earned action, cost and consequence across lives. The Village example does not establish an original-life replay or teach the character anything from an author’s notes.
+The Atlas trials (local note) ask a related question. Can a player use an earlier observation to change a later outcome? Compare the earned action, cost and consequence across lives. The Village example does not establish an original-life replay or teach the character anything from an author’s notes.
 
 **What can I do with separate harvests?** [Cut and fit a vest](#p12c--a-vest-from-separate-harvests) from the next cave return. [Compare the seven pieces](../.local/village-hide-1214/your-cuts.html) and open the worn garment after importing it. [Take the rest to Dunstan](#p12d--trading-two-hauls) and see how much of a hat this haul will cover. [Bring 904 lots home](#p12e--returning-with-a-full-pack) and store one fang from a pair.
 

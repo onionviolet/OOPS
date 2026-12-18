@@ -40,7 +40,7 @@ Agent synthesis already on file, still proposals: the core loop is a shape (choo
 | GF1 | **VL4 is stale.** Round 7 says the Proto23 loops are "mostly proposals". | The [p23-life-loops report](../absorb-all-2026-10-14/reports/p23-life-loops.md) opens "implemented and verified at the controlled native scope"; the fresh-life MCP walk confirms play. | Correct VL4 in round 7: the loops are playable; their outputs lack consumers. |
 | GF2 | **CL25 is partly stale.** "Nothing imports" `away_ledger.js`. | `src/absorb_p23/world_adaptation/techniques.js` imports it now. | Real away-time progress for Village routines is still unproven; VC6 checks it before building. |
 | GF3 | **Home base has three answers.** PROJECT.md:1812 lists home world `base.frontier`; TL4 makes the Village the default home; USER_VISION:2674 and :3581 keep the Village a chosen start, not the first-life opening. | Cited lines. | LD2: home is the life's start place by default; the Village is the first test bed and the home for lives that start there. |
-| GF4 | **First-milestone gate lines linger.** Removed 2026-10-24 (USER_VISION:6131-6136, PROJECT.md:1691-1694), still asserted at USER_VISION:1403, :1691, :1977, :5994, PROJECT.md:1190 and in the [Proto23 design lessons](../../../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#what-seems-most-useful). | Cited lines. | Dated history under USER_VISION:6135; no slice treats them as a gate. |
+| GF4 | **First-milestone gate lines linger.** Removed 2026-10-24 (USER_VISION:6131-6136, PROJECT.md:1691-1694), still asserted at USER_VISION:1403, :1691, :1977, :5994, PROJECT.md:1190 and in the Proto23 design lessons (local note). | Cited lines. | Dated history under USER_VISION:6135; no slice treats them as a gate. |
 | GF5 | **No PROJECT.md summary for the 2026-10-27 Village-loop request.** The three-worlds entry now exists (PROJECT.md:3, commit `d0734c983`). | Grep of PROJECT.md. | Hunk H1 below covers the Village loop only. |
 | GF6 | **Viewport drift.** The 1366×768 floor was retired 2026-10-19 (USER_VISION:222), yet PROJECT.md:991 and the [Proto23 loops doc](../../../PROTO23_VILLAGE_LIFE_LOOPS_2026-10-14.md) target it. | Cited lines. | Village UI evidence uses 1920×1080 and 1536×864 at 14 and 21 px (COMMON). |
 | GF7 | **LOTM ordinary entrance.** PROJECT.md:79-81 calls it reconciled and published; USER_VISION:6527 says the Village LOTM entrance fields and the BGP24 crossing remain proposed. | Cited lines. | Both true at different layers: the entrance plays, its later fields are open. VC7 depends only on the playing part. |
@@ -64,7 +64,7 @@ The advisor was consulted once before planning. Its points, all adopted: fix the
 
 ## 4. Proto23 base gameplay: what transfers and what is missing
 
-Sources: the [full source audit](../../../research/proto23/PROTO23_VS_YAIRPG_2026-10-10.md), [design lessons](../../../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md), [feature side-by-side](../../../research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md) and the [loops proposal](../../../PROTO23_VILLAGE_LIFE_LOOPS_2026-10-14.md). This table was written under the no-copy rule (PW3), now dated history: the faithful Proto23 world (VC9) ports rules and data from the pinned source, while the Village rows below stay the variant's own versions (WV2).
+Sources: the [full source audit](../../../research/proto23/PROTO23_VS_YAIRPG_2026-10-10.md), design lessons (local note), feature side-by-side (local note) and the [loops proposal](../../../PROTO23_VILLAGE_LIFE_LOOPS_2026-10-14.md). This table was written under the no-copy rule (PW3), now dated history: the faithful Proto23 world (VC9) ports rules and data from the pinned source, while the Village rows below stay the variant's own versions (WV2).
 
 **Its core loop, as our reading of those reports:** a small hub you return to between short outings; skills train by doing and pay out in discrete milestone perks; food and condition shape how well you work; gear wears and gets repaired; small facts about a tree, a tool or the weather change what you do next; and lifetime counters turn ordinary habits into titles. The pull is "this ordinary activity is a particular situation" (design lessons, What seems most useful), with home as the buffer between outings (CRL11).
 
@@ -171,7 +171,7 @@ Q18 P02-P10 are UI rows owned by backlog-ui; P11-P20 belong to book-world lanes.
 
 ## 10. Lessons from saved Discord research (no new collection)
 
-From the [YAIR upstream research](../../../research/yair-upstream/DISCORD_RESEARCH_2026-10-20.md#additional-context-backed-findings) and the [Corc/Proto23 lessons](../../../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md):
+From the YAIR upstream research (local note) and the Corc/Proto23 lessons (local note):
 
 - **Say what an interruption costs before the player starts** (F18, P5). Leaving the watch forfeits its pay; the row should say so. Used in VC3.
 - **Let places show what you changed** (F20, P7; CRL13 "a changed reason to revisit a place"). Used in VC3.

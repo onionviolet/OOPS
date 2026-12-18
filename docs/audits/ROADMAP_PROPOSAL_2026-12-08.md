@@ -1,6 +1,6 @@
 # OOPS roadmap proposal: now, three months, a year and beyond, 2026-12-08
 
-**December 14 working routes.** Follow [Village arrival and return](../MAIN_GAME_ROADMAP.md#village-arrival-and-return) for the unresolved balance question and [three Atlas trials](ATLAS_TO_PLAY_2026-12-12.md#three-december-14-trials) for exploration, an original life and review of existing readings. The comparisons are proposals. The dated horizons below remain historical context.
+**December 14 working routes.** Follow [Village arrival and return](../MAIN_GAME_ROADMAP.md#village-arrival-and-return) for the unresolved balance question and three Atlas trials (local note) for exploration, an original life and review of existing readings. The comparisons are proposals. The dated horizons below remain historical context.
 
 Status: a proposal by Claude, 2026-12-08. Each item is a proposal unless its row says **Accepted** and links his words. The goal and horizon come from his answers to the scoping questions on 2026-12-08. The near term carries his "accept all the defaults" answer to the provenance review that day ([D1 to D7](../USER_VISION.md#provenance-decisions-d1-to-d7-2026-12-08)). [END_GOAL](../END_GOAL.md) stays the milestone owner, and this doc does not edit it or USER_VISION; the edits it would need are listed at the end. Bands are sizes, not promises: his weekly budget is blank, so the order follows dependencies.
 
@@ -283,7 +283,7 @@ Solid edges are required dependencies. Dotted edges are helpful, not required.
 
 ## World Atlas (added 2026-12-10)
 
-The [World Atlas roadmap](WORLD_ATLAS_ROADMAP_2026-12-10.md#december-14-working-priorities) records the four roles and subsequent answers. Eight questions have decisions. ATQ6, the look of cards, remains deferred.
+The World Atlas roadmap (local note) records the four roles and subsequent answers. Eight questions have decisions. ATQ6, the look of cards, remains deferred.
 
 ## Decisions only he can make (at most seven)
 

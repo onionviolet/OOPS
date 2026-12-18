@@ -754,7 +754,7 @@ See also (2026-10-19): [World rule grammars and derived detail](WORLD_RULE_GRAMM
 
 ## Corc reference round, 2026-10-20: commitments and material history
 
-**Proposal additions**, following [CRL2–CRL5 and CRL13](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md).
+**Proposal additions**, following CRL2–CRL5 and CRL13 (local note).
 The source evidence, tradeoffs and candidate journeys live there. Applies MR1,
 MR4–MR5, MR10, MR16–MR23, MR27–MR32, AD6–AD8, AD15–AD17 and AD38.
 No new rulebook, runtime work or build order is selected.
@@ -824,7 +824,7 @@ save/reload/import for changed persistent facts. Human usefulness remains open.
 
 ## Recovered Corc round 5, 2026-10-21: stock identity, estimates and commitment
 
-**Proposed additions** to CRL3/CRL4 and the existing native making owners, from [CRL36–CRL38](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-5-2026-10-21-subtle-interactions-folded-into-the-plans). Applies MR1/MR4/MR5/MR30/MR31, AD6–AD8/AD38 and UR61/UR63. General spoilage remains deferred until a selected process needs it; none is implemented by this fold.
+**Proposed additions** to CRL3/CRL4 and the existing native making owners, from CRL36–CRL38 (local note). Applies MR1/MR4/MR5/MR30/MR31, AD6–AD8/AD38 and UR61/UR63. General spoilage remains deferred until a selected process needs it; none is implemented by this fold.
 
 | Reference | Proposed application | Observable check when selected |
 | --- | --- | --- |
@@ -837,7 +837,7 @@ save/reload/import for changed persistent facts. Human usefulness remains open.
 
 ## Recovered Corc round 6, 2026-10-21: materials can suggest a next experiment
 
-**Proposal application of CRL45**, from [the recovered-code round](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-6-2026-10-21-title-benefits-and-small-opportunities), under MR21–MR23, AD6–AD8/AD38 and UR59/UR63. Recovered quill and ink acquisition handlers each check the complementary item's `have` flag before granting a recipe. The paired handlers support either arrival order at the predicate level; this inspection does not establish the full lifecycle semantics of that flag or load-time discovery.
+**Proposal application of CRL45**, from the recovered-code round (local note), under MR21–MR23, AD6–AD8/AD38 and UR59/UR63. Recovered quill and ink acquisition handlers each check the complementary item's `have` flag before granting a recipe. The paired handlers support either arrival order at the predicate level; this inspection does not establish the full lifecycle semantics of that flag or load-time discovery.
 
 For a selected OOPS process, encountering compatible materials can suggest “these might work together” through the existing discovery/recipe owner. Keep heard-of, previously handled, currently owned, carried, equipped and consumable quantities distinct where needed. A combination idea need not consume the ingredients or certify success. Learning the recipe can persist after the sample is sold; eligibility to make it still depends on the real stock, tool and method. A meaningful newly understood interaction can receive a small one-time note, while already-known combinations remain quiet.
 

@@ -4,7 +4,7 @@
 
 | Field | Scope |
 |---|---|
-| Reading and authority | Implement the visual review following Weibao's November 20 instruction, “start working on changing the code accordingly to address all those failings”. [Review and complete disposition](../research/DISCORD_VISUAL_REFERENCE_SHEET_2026-11-20.md#implementation-disposition). |
+| Reading and authority | Implement the visual review following Weibao's November 20 instruction, “start working on changing the code accordingly to address all those failings”. Review and complete disposition (local note). |
 | Player sentence | “Moss follows the cloth.” / “Give Moss five played minutes between visits.” Existing action quotes and authoritative refusal remain visible. |
 | Ordinary route and mechanism | Native household actions commit through the existing owner before a local reaction; shared control acknowledgement describes activation, never success. No new gameplay clock or saved state. |
 | Fit and ring | Existing `settled_text_effects.js`, household scene and native panel. UI and failure feedback; existing producer/consumer/persistence unchanged. |

@@ -1479,7 +1479,7 @@ environment switch and the checks.
 
 ## Recovered Corc round 5, 2026-10-21: outcome order during catch-up
 
-**Proposal application** of [CRL30/CRL40/CRL41](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-5-2026-10-21-subtle-interactions-folded-into-the-plans), under AD15–AD18, AR3/AR6/AR16 and UR62/UR64. Existing EL/runtime direction is unchanged. The recovered patch modifies battle handling as well as elapsed-time accumulation; no source execution or OOPS timing defect is established.
+**Proposal application** of CRL30/CRL40/CRL41 (local note), under AD15–AD18, AR3/AR6/AR16 and UR62/UR64. Existing EL/runtime direction is unchanged. The recovered patch modifies battle handling as well as elapsed-time accumulation; no source execution or OOPS timing defect is established.
 
 In a selected clock comparison, distinguish three paths: elapsed time under throttled live scheduling, explicit pause/suspension, and the chosen away-time policy after a closed session. Use `simulation_clock.js` and the current stepper; `main.js`'s sliced test route is not itself a new player offline policy. Compare the same admitted elapsed duration and inputs through the policy actually selected for each path, documenting intended differences rather than assuming every path must be identical.
 

@@ -510,7 +510,7 @@ No runtime change or new implementation priority in this round.
 
 ## Recovered Corc round 6, 2026-10-21: practice changes more than a multiplier
 
-**Proposals**, linked to [title benefit modes](SKILLS_AND_TALENTS.md#recovered-corc-round-6-2026-10-21-title-benefits-by-mechanism) and [CRL43/CRL46](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-6-2026-10-21-title-benefits-and-small-opportunities); existing SLR, M4 and SLC owners remain authoritative.
+**Proposals**, linked to [title benefit modes](SKILLS_AND_TALENTS.md#recovered-corc-round-6-2026-10-21-title-benefits-by-mechanism) and CRL43/CRL46 (local note); existing SLR, M4 and SLC owners remain authoritative.
 
 The recovered running action trains a skill while spending bodily resources and wearing footwear. Its title changes running's energy cost, not every consequence of practice. For OOPS, a selected practice route can express progress as changed economy, observation or method, while its actual tool/body/environment consequences remain legible. Resting or changing method may be a useful next move without turning each practice session into manual maintenance.
 
@@ -521,7 +521,7 @@ A new faculty may enable examination or a new method; aptitude improves learning
 
 ## Recovered Corc round 8, 2026-10-21: books after learning and changing reading pace
 
-Weibao now requests implementation of all useful recovered-26 additions, continuing fitting slices through the existing coverage table. [CRL49–CRL50 and evidence](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-8-2026-10-21-useful-mechanics-beyond-titles) add these cases to the implementation palette. This authorization permits reasonable native choices; examples are not commands to reproduce source-world constants. Existing SLR/MR21–MR23, AD15–AD17/AD31/AD38 and UR61/UR63 remain authoritative.
+Weibao now requests implementation of all useful recovered-26 additions, continuing fitting slices through the existing coverage table. CRL49–CRL50 and evidence (local note) add these cases to the implementation palette. This authorization permits reasonable native choices; examples are not commands to reproduce source-world constants. Existing SLR/MR21–MR23, AD15–AD17/AD31/AD38 and UR61/UR63 remain authoritative.
 
 **CRL49, a book has a useful life after its new facts are learned.** The historical source converts an already-read book into a home furnishing with a locality-sensitive Literacy-learning modifier and remove/return hooks. Separate retained understanding, the physical copy, a place's study support and practice. A shelf may improve a real reading session through reference access or comfortable study without teaching the same fact again merely on hover or possession. Removing the copy changes the environmental support, not the memory already learned. Repeated copies contribute as the selected world's real mechanism warrants; no universal per-copy percentage is imported.
 

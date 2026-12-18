@@ -1,6 +1,6 @@
 # Lane C brief: one composed investigation case (B5, HW3)
 
-Read [README](README.md) for the shared rules. Idea source: [HW3](../../../research/HEAVENS_WILL_DISCORD_IDEAS_2026-11-24.md#ideas-ranked-for-oops). Several investigation Gu, each detecting its own kind of thing, combine into one move that either sweeps broadly or probes one target more strongly.
+Read [README](README.md) for the shared rules. Idea source: HW3 (local note). Several investigation Gu, each detecting its own kind of thing, combine into one move that either sweeps broadly or probes one target more strongly.
 
 ## Fit it to the run first
 

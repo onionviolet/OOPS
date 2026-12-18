@@ -59,7 +59,7 @@ reduced motion, and save/reload/import where disclosure persists.
 ## Corc reference round, 2026-10-20: dependencies and attention
 
 **Proposal additions**, extending V1–V16, from
-[CRL7 and CRL9–CRL12](DESIGN_LESSONS_FOR_OOPS_2026-10-20.md).
+CRL7 and CRL9–CRL12 (local note).
 The linked report owns source chronology, evidence and private review coverage.
 UR35–UR49, UR50–UR58, AD6–AD8 and AD34–AD36 apply. New UI evidence uses
 **1920×1080** and the other current UI_RULES targets; the historical 1366×768
@@ -88,7 +88,7 @@ acceptance is separate. No new visual default, mockup or runtime slice selected.
 
 ## Corc reference round 2, 2026-10-20: little scenes and physical feedback
 
-**Proposals**, extending V1–V22. [CRL15–CRL26](DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-2-2026-10-20-falling-little-ui-reactions-and-fun)
+**Proposals**, extending V1–V22. CRL15–CRL26 (local note)
 own source qualifications and the new physical/playful examples. UR35/UR38,
 UR43/UR48, AD6–AD8 and AD34–AD36 apply. Target 1920×1080; mobile deferred.
 

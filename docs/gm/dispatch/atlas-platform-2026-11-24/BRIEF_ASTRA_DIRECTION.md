@@ -9,7 +9,7 @@ Coordinator: Claude session (atlas platform). Model: Codex Astra, low. Reason fo
 
 ## Read
 
-The [atlas platform note](../../../reviews/WORLD_ATLAS_PLATFORM_2026-11-24.md) (Claude's view, rounds 1-4 and the Discord ideas), your own [audit](../../../audits/ATLAS_PLATFORM_AUDIT_2026-11-24.md), the [Discord ideas](../../../research/DISCORD_ATLAS_DESIGN_IDEAS_2026-11-24.md) (DY1-DY40), the [goal discovery](../../../reviews/OOPS_GOAL_DISCOVERY_2026-11-24.md), [DESIGN.md](../../../../DESIGN.md), [UI rules](../../../UI_RULES.md), [RULES_INDEX](../../../RULES_INDEX.md), and the vision log entry "Colour may carry meaning alone, 2026-11-21" in [USER_VISION_LOG_2026-11](../../USER_VISION_LOG_2026-11.md) (a rule Weibao had removed because it got in the way; he asked which other rules "might be useless").
+The [atlas platform note](../../../reviews/WORLD_ATLAS_PLATFORM_2026-11-24.md) (Claude's view, rounds 1-4 and the Discord ideas), your own [audit](../../../audits/ATLAS_PLATFORM_AUDIT_2026-11-24.md), the Discord ideas (local note) (DY1-DY40), the [goal discovery](../../../reviews/OOPS_GOAL_DISCOVERY_2026-11-24.md), [DESIGN.md](../../../../DESIGN.md), [UI rules](../../../UI_RULES.md), [RULES_INDEX](../../../RULES_INDEX.md), and the vision log entry "Colour may carry meaning alone, 2026-11-21" in [USER_VISION_LOG_2026-11](../../USER_VISION_LOG_2026-11.md) (a rule Weibao had removed because it got in the way; he asked which other rules "might be useless").
 
 ## Do
 

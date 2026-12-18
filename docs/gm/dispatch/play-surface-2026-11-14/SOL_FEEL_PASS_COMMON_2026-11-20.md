@@ -2,7 +2,7 @@
 
 Weibao chose a per-lane second pass ("Per-lane second pass", 2026-11-20) to bring the Discord pictures chat's subtle-detail findings into each surface. Each lane's first pass must be reviewed and committed by the coordinator before its second pass starts, because the second pass edits the same files. Everything in [the shared lane rules](SOL_UI_LANES_COMMON_2026-11-20.md) still applies.
 
-Briefs: [potion](SOL_POTION_FEEL_PASS_2026-11-20.md) · [combat](SOL_COMBAT_FEEL_PASS_2026-11-20.md) · [forge](SOL_FORGE_FEEL_PASS_2026-11-20.md). Source cards: [visual reference sheet](../../../research/DISCORD_VISUAL_REFERENCE_SHEET_2026-11-20.md) VR01 to VR19. Read the cards your brief names, including their acceptance checks.
+Briefs: [potion](SOL_POTION_FEEL_PASS_2026-11-20.md) · [combat](SOL_COMBAT_FEEL_PASS_2026-11-20.md) · [forge](SOL_FORGE_FEEL_PASS_2026-11-20.md). Source cards: visual reference sheet (local note) VR01 to VR19. Read the cards your brief names, including their acceptance checks.
 
 ## Weibao's words
 
@@ -28,7 +28,7 @@ The potion pass owns the shared press-and-settle response (VR16) in `src/ui/kit.
 
 ## Reference and review (MC9, MC10, added 2026-11-20)
 
-- **MC9.** Every pass names its reference picture. If Weibao supplied none for a surface, use the matching card in the [visual reference sheet](../../../research/DISCORD_VISUAL_REFERENCE_SHEET_2026-11-20.md), or YAIR's own screen for that surface, and name it in the report. A pass with no named reference does not start.
+- **MC9.** Every pass names its reference picture. If Weibao supplied none for a surface, use the matching card in the visual reference sheet (local note), or YAIR's own screen for that surface, and name it in the report. A pass with no named reference does not start.
 - **MC10.** After the three feel passes land, the coordinator runs one cross-surface review. Put potion, combat and forge side by side at 1920 and check that they share bars, buttons, tokens and press response (UR176). Each looks right alone, but together they can drift apart. Findings go back to the owning lane.
 
 ## Number format (AK3, proposal until a UI rule lands)

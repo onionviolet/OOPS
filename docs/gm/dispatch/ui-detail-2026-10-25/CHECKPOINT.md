@@ -34,7 +34,7 @@ These are implementation proposals, not accepted design decisions. The original 
 
 | ID | Source and native fit | Built / retained / skipped |
 | --- | --- | --- |
-| D1-S1 | [Discord sweep](../../../research/PROTOLIKE_DISCORD_SWEEP_2026-10-24.md) F1/S1/P1: method-owned milestones | Built the existing 16/48-minute practice track and disclosed comparison. No separate realm ladder. |
+| D1-S1 | Discord sweep (local note) F1/S1/P1: method-owned milestones | Built the existing 16/48-minute practice track and disclosed comparison. No separate realm ladder. |
 | D1-S2 | Same sweep F2/S2/S3: shared title/description/effect frame across items, work and cultivation | Built shared reading sections, nearby stakes and grouped blockers. Kept the current inspection owner and tooltip frame rather than another tooltip implementation. |
 | D1-S3 | Same sweep F6/P2 and round-2 F11/P6: show independently deciding quantities | Built owner-fed condensate pool and method track, plus existing staff effort. A trial with one remaining-time quantity stays text; no invented pressure/heat meter or new stance mechanic. |
 | D1-S4 | Same sweep F4/F5: introduced fields, compact stats and named navigation | Retained discovery gates and existing paired stats; added an actual Connection destination and distinct All panels/Shortcuts labels. Skipped unexplained abbreviated tab codes and pre-discovery stats. |

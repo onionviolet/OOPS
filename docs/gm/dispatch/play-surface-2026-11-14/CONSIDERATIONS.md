@@ -404,7 +404,7 @@ Weibao on the round 13 mock: "meh, look at how yair does it, and the groupings, 
 
 ## Round 15, 2026-11-15: fleshing round 14 out, subtle details, and what the YAIR Discord adds
 
-Weibao on the round 14 mock: "I likethis, the mock will need more work to be as fleshed out as 'today', some design detils coule be, unknown numbers can be represented as question marks ⏎ Lots of other subtle UI considerations? ⏎ What about from the discord research that we can incorporate at the same time?" ([log](../../USER_VISION_LOG_2026-11.md#round-14-liked-flesh-it-out-2026-11-15)). The Discord source is [YAIR developer media research](../../../research/yair-upstream/DISCORD_RESEARCH_2026-10-20.md) (F5–F34, P5–P17, DC1–DC5); those codes are cited as they stand there.
+Weibao on the round 14 mock: "I likethis, the mock will need more work to be as fleshed out as 'today', some design detils coule be, unknown numbers can be represented as question marks ⏎ Lots of other subtle UI considerations? ⏎ What about from the discord research that we can incorporate at the same time?" ([log](../../USER_VISION_LOG_2026-11.md#round-14-liked-flesh-it-out-2026-11-15)). The Discord source is YAIR developer media research (local note) (F5–F34, P5–P17, DC1–DC5); those codes are cited as they stand there.
 
 ### ACT NOW: the build carries everything today shows
 
@@ -470,7 +470,7 @@ YAIR's own options (`upstream/master:index.html`) show what its players tuned: b
 
 ### Discord features beyond the UI (proposals; Discord-features lane)
 
-Sources are the [YAIR developer media research](../../../research/yair-upstream/DISCORD_RESEARCH_2026-10-20.md).
+Sources are the YAIR developer media research (local note).
 
 | Code | Source | Feature |
 | --- | --- | --- |

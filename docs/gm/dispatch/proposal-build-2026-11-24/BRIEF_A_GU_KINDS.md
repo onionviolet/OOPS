@@ -6,7 +6,7 @@ Read [README](README.md) for the shared rules, then the [reconciliation](../../.
 
 The leads:
 - the six rank proposals in [audit P3](../../../audits/GU_UNKNOWN_BLOCKERS_SAMPLE_2026-11-24.md#full-text-pass-results-a1-2026-11-24);
-- the HW report's L3, L4, L6, L7, L8, L9, L10 and L11 ([HW report](../../../research/HEAVENS_WILL_DISCORD_IDEAS_2026-11-24.md#answers-for-the-gu-ledgers));
+- the HW report's L3, L4, L6, L7, L8, L9, L10 and L11 (HW report (local note));
 - the RI research's C6 and C8;
 - `fandom:Time_Anchor_Gu` rank 6 at `ri:ch1810:p41`;
 - the five P4 type words.

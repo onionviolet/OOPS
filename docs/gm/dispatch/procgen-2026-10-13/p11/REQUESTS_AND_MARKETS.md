@@ -982,7 +982,7 @@ what the player knows.
 
 ## Recovered Corc round 8, 2026-10-21: restocking while someone is shopping
 
-Later user authority requests implementation of useful recovered-26 details; [CRL51](../../../../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-8-2026-10-21-useful-mechanics-beyond-titles) is a bounded native-shop application of N2, not authorization to build the earlier broad commission/supply-chain palette. Existing quote, trader, market and time owners remain authoritative.
+Later user authority requests implementation of useful recovered-26 details; CRL51 (local note) is a bounded native-shop application of N2, not authorization to build the earlier broad commission/supply-chain palette. Existing quote, trader, market and time owners remain authoritative.
 
 Historical source vendors restock on day boundaries, signal a change and tell the shopper to step out. The useful mechanism is the living shop and changed terms, not compulsory ejection. OOPS already refreshes trader inventory and rechecks a quote during acceptance; treat that as existing support to inspect and exercise, not missing code. Preserve the user's selected subject and useful return context where still valid; show why changed stock/price requires review. Do not silently accept a different item/price, recreate depleted stock by reopening, or reroll stock because the panel renders. A short known restock remark may carry personality after an actual refresh; a static stock-change notice remains sufficient.
 

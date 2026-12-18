@@ -63,7 +63,7 @@ in an existing customized layout. That is a possible explanation, not a diagnosi
 of the user's current tab.
 
 F3. Reference extraction and complete visible delivery remain separate. The
-[feature audit](../research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md)
+feature audit (local note)
 explicitly retains partial and candidate UI treatments. Its source-presence
 labels do not prove those treatments are enabled, displayed or accepted. Prior
 inventory evidence does not establish parity with every reference interaction.

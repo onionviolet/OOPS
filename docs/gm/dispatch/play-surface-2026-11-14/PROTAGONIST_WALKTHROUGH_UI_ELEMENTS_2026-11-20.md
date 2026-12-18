@@ -49,7 +49,7 @@ His turn-5 hunch was right, and the existing proposal says the same thing: desig
 
 ## Subtle detail from the Discord pictures chat (added 2026-11-20)
 
-Source: [visual reference sheet](../../../research/DISCORD_VISUAL_REFERENCE_SHEET_2026-11-20.md), built from his turn: "Ui that reflects player action and more like the hearth? Or the climbing thing? So the Ui can be more animated in genera;? Pop ups emoticons on the ui from clickign things? More subtle detail like those?" None of the three Sol briefs cites the sheet or mentions animation, tactile clicks, emoticons or ambient motion. Two cards reached a brief by overlap: VR11 (forge brief keeps the selected stack through a re-sort) and part of VR01 (combat brief puts named conditions on the fighter row).
+Source: visual reference sheet (local note), built from his turn: "Ui that reflects player action and more like the hearth? Or the climbing thing? So the Ui can be more animated in genera;? Pop ups emoticons on the ui from clickign things? More subtle detail like those?" None of the three Sol briefs cites the sheet or mentions animation, tactile clicks, emoticons or ambient motion. Two cards reached a brief by overlap: VR11 (forge brief keeps the selected stack through a re-sort) and part of VR01 (combat brief puts named conditions on the fighter row).
 
 What each running lane misses from the sheet:
 
@@ -59,7 +59,7 @@ What each running lane misses from the sheet:
 | Potion bench | VR17, VR16, VR19, VR12 | A swirl on stirring and a change on the vessel itself; freshness as an observation rather than a timer |
 | Forge picker | VR17, VR10, VR16 | A small strike on the workpiece; break and dismantle quote different outcomes |
 
-The sheet's own first step (VR03, VR14, VR16, VR18, VR19: hearth refuel plus pet and play reactions) is the household slice the Discord chat left interrupted and uncommitted in `src/`. Its fate is still Weibao's call (DPP2 in the [Discord chat review](../../../audits/CODEX_CHAT_DRIFT_REVIEW_DISCORD_PICTURES_2026-11-20.md)).
+The sheet's own first step (VR03, VR14, VR16, VR18, VR19: hearth refuel plus pet and play reactions) is the household slice the Discord chat left interrupted and uncommitted in `src/`. Its fate is still Weibao's call (DPP2 in the Discord chat review (local note)).
 
 Shared acceptance from the sheet (VR15, VR16): test mouse, Enter and Space; hold and repeat; no success feedback on a disabled action; focus stays on the action; effects off and reduced motion leave costs and saved results unchanged; ambience never moves a click target; judge whether it feels good, not only whether it reads.
 

@@ -135,7 +135,7 @@ with CRL1–CRL26 and the detailed comparison palettes routed to their existing
 owners. This accepts the reference-guidance fold, not every source mechanic,
 unresolved interpretation or candidate's visual feel. Current desktop targets,
 OOPS-specific reasons, original launch direction and player overrides remain.
-The [recovery brief](dispatch/corc-missing-media-2026-10-21/BRIEF.md) owns the
+The recovery brief (local note) owns the
 finite ID request, private evidence, disjoint writing scope and budget. Recovery
 completion is separate from design review and gameplay implementation.
 
@@ -262,7 +262,7 @@ Implementation follow-up, 2026-10-20: Weibao requested, “Send new chat to work
 through this, using Luna agents accordingly and then Sol for high level stuff?”
 This selects the bounded IG1–IG5 gap corrections and integration, with applicable
 reference-fold interactions reviewed in that candidate. It does not select the
-whole palette or accept its visual defaults. The [execution receipt](../research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#ig-execution-receipt-implemented-candidate-2026-10-20)
+whole palette or accept its visual defaults. The execution receipt (local note)
 records implementation, rebuilt checks and the separate human/play gate.
 
 Direction: carry the useful UI families and small details from the reference
@@ -5819,7 +5819,7 @@ This question prompted a clarification of existing AD30/AD38, not selection of a
 
 ### Implement useful recovered-26 additions, 2026-10-21
 
-Weibao: “Continue with the next fitting implementation slice from the coverage table, implement all the stuff we found and added to the oop palette”, followed by “implement all the useful stuff from the 26 missing” (coordinator relay). This authorizes fitting native implementation of the recovered additions, with reasonable reversible mechanism choices. Earlier planning-only statements describe their earlier passes; they do not defer useful fitting work indefinitely. Preserve actual live deferrals, private saves, sealed truths and existing owners. Source constants, personal media and unrelated toys are not requirements to copy literally. Complete playable slices in sequence and record exact unimplemented dependencies rather than marking them done from metadata. The cumulative implementation ceiling remains 56%, including repairs and verification, with no reset or automatic successor. [Runtime coverage and checkpoint](dispatch/title-rules-implementation-2026-10-21/CHECKPOINT.md); [additional CRL49–52](../research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-8-2026-10-21-useful-mechanics-beyond-titles).
+Weibao: “Continue with the next fitting implementation slice from the coverage table, implement all the stuff we found and added to the oop palette”, followed by “implement all the useful stuff from the 26 missing” (coordinator relay). This authorizes fitting native implementation of the recovered additions, with reasonable reversible mechanism choices. Earlier planning-only statements describe their earlier passes; they do not defer useful fitting work indefinitely. Preserve actual live deferrals, private saves, sealed truths and existing owners. Source constants, personal media and unrelated toys are not requirements to copy literally. Complete playable slices in sequence and record exact unimplemented dependencies rather than marking them done from metadata. The cumulative implementation ceiling remains 56%, including repairs and verification, with no reset or automatic successor. [Runtime coverage and checkpoint](dispatch/title-rules-implementation-2026-10-21/CHECKPOINT.md); additional CRL49–52 (local note).
 
 
 ### Gothic default and visible Proto23 delivery, 2026-10-21
@@ -6925,7 +6925,7 @@ the owner named holds the follow-through.
 
 - 2026-10-20 (Brushsworn): "any inspirations we can get from this? 'https://stonebell.itch.io/brushsworn"" then "save these ideas accordingly, the most important and useful stuffs". Owner: [NICHE_GAME_REFERENCES](../NICHE_GAME_REFERENCES.md) and the IDEA_INDEX row.
 - 2026-10-20 (world-specific meters): "different bars and stuff for each world? like corruption for lotm, mana for hp, other stuff for other stuff". Owner: the meter bar work in [UI_RULES](../UI_RULES.md) and the dials palette ([WORLD_DIALS_AND_INTERPRETER_CONSIDERATIONS_2026-10-19](../WORLD_DIALS_AND_INTERPRETER_CONSIDERATIONS_2026-10-19.md)).
-- 2026-10-20 (Discord idea list, with screenshots): "send new chat to look for more ideas in discord too, and also take a look at the pictures for any ui inspirations like" a list that included "Wine fermenting", "Cat armor", "Pacifism is supported via bribing the enemy", "Internal Alchemy (cultivation)", "Cat breeding for getting optimal cat stats" and "VR support". Owner: [PROTOLIKE_DISCORD_SWEEP_2026-10-24](../research/PROTOLIKE_DISCORD_SWEEP_2026-10-24.md) feeding the making palette ([MAKING_RULES](../MAKING_RULES.md)) and companions palette.
+- 2026-10-20 (Discord idea list, with screenshots): "send new chat to look for more ideas in discord too, and also take a look at the pictures for any ui inspirations like" a list that included "Wine fermenting", "Cat armor", "Pacifism is supported via bribing the enemy", "Internal Alchemy (cultivation)", "Cat breeding for getting optimal cat stats" and "VR support". Owner: PROTOLIKE_DISCORD_SWEEP_2026-10-24 (local note) feeding the making palette ([MAKING_RULES](../MAKING_RULES.md)) and companions palette.
 - 2026-10-13 (authoring and minigames): "add FA22 minigames too" and "add FA21 authoring too". Owner: the lane or palette that holds FA21 and FA22, indexed in [IDEA_INDEX](../IDEA_INDEX.md).
 - 2026-10-10 (more genres): "features to add and more? mini games? citi building? other stuff? more to consider? There are so many possibilities" and "Other little mini games? Romance? other genres not considered?". Owner: [IDEA_INDEX](../IDEA_INDEX.md) genre rows with [RESEARCH_GENRE_SWEEP](../RESEARCH_GENRE_SWEEP.md).
 - 2026-10-23 (EMC as a cheat): "the emc sytem could be an possible cheat to implement". Owner: [CHEAT_LIBRARY](../CHEAT_LIBRARY.md).

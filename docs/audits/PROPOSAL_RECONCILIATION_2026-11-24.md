@@ -6,11 +6,11 @@ Audit, not an accepted decision (AD32). Trigger: Weibao, "can we work on the ide
 
 - the [Gu blocker audit](GU_UNKNOWN_BLOCKERS_SAMPLE_2026-11-24.md): F1–F4, A1–A4, R1, P1–P4;
 - the [RI community research](../research/RI_COMMUNITY_ANSWERS_2026-11-24.md): C1–C11, F1–F7, I1–I7;
-- the [Heaven's Will Discord ideas](../research/HEAVENS_WILL_DISCORD_IDEAS_2026-11-24.md): T1–T34, HW1–HW17, L1–L13;
+- the Heaven's Will Discord ideas (local note): T1–T34, HW1–HW17, L1–L13;
 - the [atlas ideaboard](../research/WORLD_ATLAS_IDEABOARD_2026-11-22.md): WA1–WA24;
 - the [atlas goal check](../reviews/WORLD_ATLAS_PLATFORM_2026-11-24.md): F1–F7, R1–R18.
 
-The two Astra audits ([direction](OOPS_DIRECTION_AND_WEAK_RULES_2026-11-24.md), [platform](ATLAS_PLATFORM_AUDIT_2026-11-24.md)) are read as competing proposals and as the source of the open decisions. The [Discord atlas ideas](../research/DISCORD_ATLAS_DESIGN_IDEAS_2026-11-24.md) (DY codes) are outside this pass and listed as unmapped residue.
+The two Astra audits ([direction](OOPS_DIRECTION_AND_WEAK_RULES_2026-11-24.md), [platform](ATLAS_PLATFORM_AUDIT_2026-11-24.md)) are read as competing proposals and as the source of the open decisions. The Discord atlas ideas (local note) (DY codes) are outside this pass and listed as unmapped residue.
 
 **Authority used.**
 - [PROJECT current focus](../../PROJECT.md#current-focus): foundations first, Gu capability breadth before further UI.

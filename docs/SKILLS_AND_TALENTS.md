@@ -864,7 +864,7 @@ level 3 town next to a level 30 sect tells a story by itself.
 
 ## Recovered Corc round 6, 2026-10-21: title benefits by mechanism
 
-**Proposal expansion**, from [CRL42–CRL47](research/proto23/DESIGN_LESSONS_FOR_OOPS_2026-10-20.md#round-6-2026-10-21-title-benefits-and-small-opportunities). AD5/AD6–AD8/AD38, SLR and UR59–UR64 govern the application. These are compatible examples, not mutually exclusive title classes or a new required subsystem. The earlier social-title framing describes recognition titles; system/metaphysical titles may work through their actual grant mechanism without an external witness.
+**Proposal expansion**, from CRL42–CRL47 (local note). AD5/AD6–AD8/AD38, SLR and UR59–UR64 govern the application. These are compatible examples, not mutually exclusive title classes or a new required subsystem. The earlier social-title framing describes recognition titles; system/metaphysical titles may work through their actual grant mechanism without an external witness.
 
 | Benefit mode | Fitting default and example | What changes or persists |
 | --- | --- | --- |

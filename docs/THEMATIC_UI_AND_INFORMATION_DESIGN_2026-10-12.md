@@ -492,7 +492,7 @@ owns that preference. **The treatments below are a palette of proposals.**
 They do not select a new bar, resource, typeface or implementation queue.
 Use them when their owning system is touched, with defaults, dials and reasons.
 
-The [independent source review](research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#round-2-tiny-oxygen-meter-and-identified-font-2026-10-20)
+The independent source review (local note)
 owns the dated oxygen images and MS Gothic identification. New examples here
 are OOPS design proposals, not newly discovered Proto23 features. Apply
 AD6–AD8/AD17/AD32–AD36/AD38/AD40 and UR34–UR58. Target 1920×1080 at actual
@@ -599,7 +599,7 @@ option. Gathering can also emit its accumulated material totals at activity
 stop when dynamic aggregation is off. Reuse these counterparts before adding
 another loot-summary path. Their exact source behavior and a reproduced
 recent-gain attribution bug are recorded as IG1/IG5 in the
-[implementation review](research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#round-4-implementation-gaps-behind-the-ui-palette-2026-10-20).
+implementation review (local note).
 
 The inspected `display_settings`, shell Reports controls and combat log do not
 expose a standalone user choice of Detailed versus Stack repeats. A general
@@ -684,14 +684,14 @@ defaults, and selects no new collector, chat or implementation run.
 
 ### Implementation gap pass, 2026-10-20
 
-**Later authorized execution, same date:** the [IG execution receipt](research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#ig-execution-receipt-implemented-candidate-2026-10-20)
+**Later authorized execution, same date:** the IG execution receipt (local note)
 supersedes the inspection-only runtime status below. IG1–IG5 have a rebuilt
 implementation candidate and passing scoped checks, including the applicable
 RUC/PFE/PK fold. Seeded resource rendering and synthetic native loot producer
 checks are qualified there; visual/play acceptance stays open. The following
 table preserves the original findings, not the latest execution state.
 
-[IG1–IG5](research/proto23/UI_AND_PLAYFUL_PRESENTATION_OPPORTUNITIES_2026-10-20.md#round-4-implementation-gaps-behind-the-ui-palette-2026-10-20)
+IG1–IG5 (local note)
 trace the palette through current producers, consumers and tests. These are
 findings and follow-up proposals, not selected implementation or additional
 accepted product gates. This dated pass recommends the existing delta-label
@@ -1314,7 +1314,7 @@ Use current [DESIGN](../DESIGN.md), [UI_RULES](UI_RULES.md), [PROJECT](../PROJEC
 
 ## Proto23 crafting and fine-grained feature uptake B585
 
-Full B585 reviews of the [crafting/settings palette](research/proto23/CRAFTING_SCREEN_AND_ADJUSTABILITY_CONSIDERATIONS_2026-10-13.md#content-reconciliation-b585-complete-palette-and-selected-owner-semantics) and [ninety-row comparison](research/proto23/FEATURE_AUDIT_SIDE_BY_SIDE_2026-10-20.md#content-reconciliation-b585-every-feature-row-and-evidence-boundary) preserve named subject/baseline, exact tool/item, known-only navigation, current work/log, meaningful result and stable focus/return. Discovery differs from recent progress and every cue follows the actual occurrence. Source placeholders, prototypes, screenshots, user mockups and later image companions keep their own identities; no current browser proof follows. Quiet/reduced-motion and readable text retain the same meaning; not every leaf needs a toggle or panel. Actual known risk/cost cannot be hidden merely by a proposed first-failure reveal. Current task viewport, UI owner and AD36/AD42/AD43/AD51 govern delivery, not older universal size/toggle/human/first-prestige gates.
+Full B585 reviews of the [crafting/settings palette](research/proto23/CRAFTING_SCREEN_AND_ADJUSTABILITY_CONSIDERATIONS_2026-10-13.md#content-reconciliation-b585-complete-palette-and-selected-owner-semantics) and ninety-row comparison (local note) preserve named subject/baseline, exact tool/item, known-only navigation, current work/log, meaningful result and stable focus/return. Discovery differs from recent progress and every cue follows the actual occurrence. Source placeholders, prototypes, screenshots, user mockups and later image companions keep their own identities; no current browser proof follows. Quiet/reduced-motion and readable text retain the same meaning; not every leaf needs a toggle or panel. Actual known risk/cost cannot be hidden merely by a proposed first-failure reveal. Current task viewport, UI owner and AD36/AD42/AD43/AD51 govern delivery, not older universal size/toggle/human/first-prestige gates.
 
 
 ## Proto23 map and source-reader uptake B586
