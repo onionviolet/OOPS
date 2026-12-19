@@ -8,6 +8,7 @@ import {sayReason} from './locked_control.js';
 import {livesOwnLife} from './seat_profiles.js';
 import {registerWorkTarget,setStatusText} from './ui/status_line.js';
 import {readWorkAttention} from './work_attention.js';
+import {neighborWork} from './neighbors_ui.js';
 
 // Only host-supplied, already visible labels enter this presentation. No new
 // definition lookup, command dispatcher or gameplay timer belongs here.
@@ -114,7 +115,7 @@ export function createWorkspaceViews({read,combatKnown=()=>false}) {
             panel.dataset.workCount=String(view.work.length);publishChange('work','current-work');}
         // Direction B (PS53): the status line shows the work line in every view; this panel keeps the controls (the
         // jump button, a read-only warning) and drops its own copy of the words while the line is up.
-        const working=view.work.length>0,inLine=setStatusText('work',working?view.work.join(' · '):attention?.text||'No work running',{idle:!working&&!attention,title:working?'Work under way. Select to show its current status.':attention?.label||'Nothing is running. Pick something under Here to start.'});
+        const helping=neighborWork(),working=view.work.length>0||!!helping,inLine=setStatusText('work',view.work.length?view.work.join(' · '):helping||attention?.text||'No work running',{idle:!working&&!attention,title:working?'Work under way. Select to show its current status.':attention?.label||'Nothing is running. Pick something under Here to start.'});
         if(work.hidden!==inLine)work.hidden=inLine;
         // Generic world palettes stay deliberately independent of sealed IDs.
         const world=!view.world || view.world === 'base.frontier' ? 'native' : view.world,theme=view.away?'cool':'warm';

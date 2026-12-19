@@ -78,7 +78,7 @@ export function decorateActionComponents(root) {
 export function decorateInventoryList({id='inventory_content_div',label='inventory item',rowSelector=':scope > .inventory_item_control',nameSelector='.item_name,.inventory_item_name',emptyText='Gather, loot or buy items to fill your inventory.'}={}) {
     const list=document.getElementById(id);if(!list)return {refresh(){}};
     const tools=document.createElement('div');tools.className='ui-list-tools';
-    const search=document.createElement('input');search.type='search';search.placeholder=`Find ${label}`;search.setAttribute('aria-label',`Find ${label}`);
+    const search=document.createElement('input');search.type='search';search.placeholder=`${label} name`;search.setAttribute('aria-label',`Find ${label}`);
     const count=document.createElement('output'),empty=document.createElement('p');empty.className='ui-list-empty';
     tools.append(searchLabel(search,'Find'),count);list.before(tools);list.after(empty);
     let kind=null,quality=null;

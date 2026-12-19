@@ -91,6 +91,9 @@ export function setAside(save, registration, gone) {
 
 /** Put a registration's dormant records back into the live save. Anything taken up since stays. */
 export function bringBack(save, registration) {
+    // A save written by the first build of this module holds belongings under `native`; fold them in first.
+    const old = registration.native;
+    if (old && (old.belongings || old.pointers || old.stood)) registration.kept = {belongings: old.belongings, pointers: old.pointers, stood: old.stood, ...registration.kept};
     const native = registration.native, kept = registration.kept;
     if (native) {
         Object.assign(save.locations ??= {}, native.locations);

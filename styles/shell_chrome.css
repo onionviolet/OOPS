@@ -339,4 +339,17 @@ html.load-failed {overflow:hidden;}
 .return-card button {min-height:var(--ui-control-md);padding-inline:var(--ui-space-3);cursor:pointer;color:var(--ui-text);background:var(--ui-navy);border:var(--kit-border) solid var(--ui-hairline);font:inherit;}
 .return-card button:hover {border-color:var(--ui-accent);}
 .return-card button:focus-visible {outline:2px solid var(--ui-accent);outline-offset:2px;}
-@media (max-height: 900px) {.return-card__sky {display:none;} .return-card {padding-top:var(--ui-space-2);}}
+/* Short screens: the three return blocks give up their asides so the log keeps room. */
+@media (max-height: 900px) {
+    .return-card__sky, .return-card__note {display:none;}
+    .return-card {padding-top:var(--ui-space-2);}
+    #message_log_div #return_digest {max-height:28%;}
+    #reports_dock [data-dock-row="next"] small, #reports_dock [data-dock-row="next"] br {display:none;}
+}
+
+/* A narrow column keeps the whole heading and filter value: the "View:" and "Find / filter:" prefixes give way first. */
+@media (max-width: 1440px) {
+    #main_content.workspace-active .workspace-module-header { flex-wrap: wrap; }
+    #main_content.workspace-active .workspace-module-header strong { flex: 1 0 auto; }
+    #main_content.workspace-active .control-box-purpose { display: none; } /* the button's label and tooltip already name the view */
+}

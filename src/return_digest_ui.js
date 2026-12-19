@@ -48,8 +48,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             recoveryLine.textContent = `Green-copper primeval essence: ${recovery.reserve}/${recovery.capacity}. ${next}`;
         } else recoveryLine.textContent = '';
         if (banked) {
-            const explanation = canSpend ? ' Spending it plays your current routine forward at the normal pace and stops at any choice.' : '';
-            bankLine.textContent = `${r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''} ` : ''}Banked time: ${formatDuration(bank.bankedMinutes)}.${explanation}`;
+            // The amount is beside the button; this line says what happened and what playing it will do, once.
+            const did = canSpend ? ' Nothing moved here; playing it runs your routine until a choice.' : '';
+            bankLine.textContent = r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''}${did}` : did.trim();
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}${r?.dropped ? ` · ${formatDuration(r.dropped)} unbanked` : ''}`;
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
@@ -64,8 +65,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const next = JSON.stringify([digest.spanText, digest.groups, digest.livelihoods, digest.money]);
         if (next === signature) return;
         signature = next;
-        // The span is game time; the bank line below is real time, so the heading names its clock.
-        heading.textContent = `While you were away · ${digest.spanText} in play`;
+        // These are things from play not yet marked read; the line under them is real time.
+        heading.textContent = `While you were away · unread from ${digest.spanText} of play`;
         const m = digest.money, mtext = m ? [...m.lines.map(l => l.text), ...m.exceptions.map(e => `${e.text}.`)].join(' ') : '';
         money.hidden = !mtext; money.textContent = mtext;
         works.hidden = !digest.livelihoods?.length;

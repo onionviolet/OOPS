@@ -34,6 +34,8 @@ function act(id) {
     noteDay = now.c.day;
     last = '';
     render();
+    // A finished choice is already the newest line under its person: say it once.
+    if ([...cards.values()].some(c => c.history.textContent.includes(note.textContent) && note.textContent)) say(note, '');
     const focus = document.activeElement;
     if (!focus || focus === document.body || focus.disabled) home.focus({preventScroll: true});
 }
@@ -83,7 +85,8 @@ function draw(person) {
     say(at.clock, !trouble ? '' : trouble.left <= 1 ? 'Today is the last day. After that it goes on without you.' : `${trouble.left} days counting today. After that it goes on without you.`);
     show(at.working, !!trouble?.working);
     say(at.working, trouble?.working ? `You are helping: ${trouble.working.label.toLowerCase()}. ${trouble.working.words}. Stay idle in the Village.` : '');
-    const rows = [...(trouble?.options || []), ...(trouble?.working ? [{id: 'stop', label: 'Put the job down', disabled: false}] : []), ...(person.lesson ? [person.lesson] : [])];
+    // The job under way is described above; its own buttons would only say it is taken.
+    const rows = [...(trouble?.working ? [] : trouble?.options || []), ...(trouble?.working ? [{id: 'stop', label: 'Put the job down', disabled: false}] : []), ...(person.lesson ? [person.lesson] : [])];
     const keys = new Set(rows.map(r => r.id));
     for (const b of [...at.options.children]) if (!keys.has(b.dataset.neighborAction)) b.remove();
     for (const row of rows) button(at.options, row.id, row);
@@ -127,6 +130,32 @@ function mount() {
     panel.append(summary, note, parcel, list);
     placeHerePanel(panel, 'act');
     render();
+}
+
+/** What goes on without the player tonight, while they are in the Village to do something about it. */
+export function neighborsDue() {
+    const now = read();
+    if (!now || now.c.location !== 'Village') return [];
+    return neighborView(now.state, now.c).people.filter(p => p.trouble && !p.trouble.working && p.trouble.left <= 1)
+        .map(p => ({id: p.id, name: p.name, title: p.trouble.title, plural: p.id === 'pennicks'}));
+}
+
+/** The job the player is lending a hand with, in words for the work line; '' when none. */
+export function neighborWork() {
+    const now = read();
+    const working = now && neighborView(now.state, now.c).working;
+    return working ? `${working.label} · ${working.words}` : '';
+}
+
+/** Open the Village folk group on one person. */
+export function openNeighbors(who) {
+    mount();
+    if (!panel) return;
+    const chip = [...document.querySelectorAll('#here_chips .here-chip')].find(b => b.textContent.startsWith('Village folk'));
+    if (chip && panel.dataset.hereChipOpen !== 'true') chip.click();
+    panel.open = true;
+    const found = cards.get(who);
+    if (found) { found.node.open = true; found.node.querySelector('summary')?.focus(); found.node.scrollIntoView?.({block: 'nearest'}); }
 }
 
 /** News the player did not make, on the game clock the return digest reads. */

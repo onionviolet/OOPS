@@ -29,7 +29,7 @@ fs.mkdirSync(output, {recursive: true});
   const away = structuredClone(s);away.saved_at = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}_${z(d.getMinutes())}_${z(d.getSeconds())}`;
   ({page, context} = await open(away));
   const row = digest(page);
-  line('return shows banked time', await row.isVisible() && /Banked time: 12\d minutes/.test(await row.innerText()), (await row.innerText()).replace(/\n+/g, ' / ').slice(0, 220));
+  line('return shows banked time', await row.isVisible() && /Banked (time: )?12\d minutes/.test(await row.innerText()), (await row.innerText()).replace(/\n+/g, ' / ').slice(0, 220));
   await page.screenshot({path: path.join(output, '01-returned.png')});
   s = await save(page);
   line('saving rebases lastSeen and keeps the bank', s.awayBank.bankedMinutes >= 120 && !('lastSeen' in s.awayBank), JSON.stringify(s.awayBank));

@@ -3,6 +3,7 @@ import {todayDigest} from './today_strip.js';
 import {minutesText, plural} from './reference_kit.js';
 import {sayReason,clearReasonWithin} from './locked_control.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
+import {neighborsDue, openNeighbors} from './neighbors_ui.js';
 
 // COV11 / UR11: the Reports column is 500 px wide and held three lines for the first hour. Until the log
 // has LOG_TAKES_OVER lines it also shows what to do next and what the day offers, then the log has the column
@@ -57,11 +58,13 @@ export function stageReportLine(plan, line) {
 
 // Pure: the rows the card shows, or none once the log has enough lines of its own.
 // UIC146: where the place header already shows the date and hour, the card keeps only the day's note.
-export function dockRows({logLines, next, today, headerHasClock = false, fight = null}) {
+export function dockRows({logLines, next, today, headerHasClock = false, fight = null, due = []}) {
     if (fight) return [{kind: 'fight', text: fight}];
     // The next step stays here once the log fills: sending it back under the top strip pushed every panel down (UR144).
     const rows = [];
     if (next) rows.push({kind: 'next', label: 'Next step', text: next.line, hint: next.how});
+    // What will not wait stays beside the next step, log full or not.
+    if (due.length) rows.push({kind: 'due', label: 'Ends today', text: due.map(d => `${d.name}, ${d.title[0].toLowerCase()}${d.title.slice(1)}`).join('; '), who: due[0].id});
     if (logLines >= LOG_TAKES_OVER) return rows;
     if (today) {
         if (!headerHasClock) rows.push({kind: 'clock', label: 'Now', text: `${today.clock}${today.place ? ` at ${today.place}` : ''}${today.note ? ` · ${today.note}` : ''}`});
@@ -103,6 +106,8 @@ function mount() {
     let signature = '';
     const render = () => {
         const nextCard = document.getElementById('next_step');
+        const since = document.getElementById('return_digest');
+        if (since && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: the card follows the Village life; off-Village worlds show nothing until its own timer catches up.
         const village = (document.documentElement.dataset.world || 'native') === 'native';
         const next = village && nextCard && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
@@ -112,7 +117,7 @@ function mount() {
         if (logHead.nextElementSibling !== stream) stream.before(logHead); // the digest section may be placed after the head: the head stays against the log
         logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
         const fight = document.getElementById('main_content')?.dataset.fightReport;
-        const rows = dockRows({logLines: fresh, fight, next, today, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
+        const rows = dockRows({logLines: fresh, fight, next, today, due: village ? neighborsDue() : [], headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.
         if (nextCard) nextCard.style.display = fight || rows.some(r => r.kind === 'next') ? 'none' : '';
         const hasNavigation = !!fight && !!stream.querySelector('[data-report-session-only]');
@@ -132,6 +137,11 @@ function mount() {
             line.append(row.text);
             if (row.hint) { const hint = document.createElement('small'); hint.textContent = row.hint; line.append(document.createElement('br'), hint); }
             card.append(line);
+            if (row.kind === 'due') {
+                const see = document.createElement('button'); see.type = 'button'; see.textContent = 'See what they need';
+                see.onclick = () => openNeighbors(row.who);
+                card.append(see);
+            }
             if (row.kind === 'next') {
                 const show = document.createElement('button'); show.type = 'button'; show.textContent = 'Show me';
                 show.setAttribute('aria-label', `Show me: ${row.text}`);

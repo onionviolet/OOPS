@@ -262,7 +262,7 @@ try {
         assert.equal((await bank(longer)).bankedMinutes,600);
         await spend(longer,8);
         const longerRecap=await longer.page.locator('#return_digest').innerText();
-        assert.match(longerRecap,/Banked time: 2 h/);
+        assert.match(longerRecap,/Banked (time: )?2 h/);
         assert.match(longerRecap,/44\/44.*Your sea is full.*wake up/i);
         const longerResult=facts(await snapshot(longer));
         assert.equal(longerResult.stones,6);

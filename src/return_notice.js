@@ -103,6 +103,7 @@ export function showReturnCard(card, {original, hour, doc = globalThis.document}
     if (card.back?.length) root.append(kitElement('p', '', `Back again: ${card.back.join(', ')}.`, doc));
     root.append(kitElement('p', 'return-card__note', card.note, doc));
     const actions = kitElement('div', 'return-card__actions', null, doc);
+    root.title = card.note; // the note hides on short screens
     const done = kitElement('button', '', 'Got it', doc), keep = kitElement('button', '', 'Keep a copy from before', doc);
     done.type = keep.type = 'button';
     done.addEventListener('click', () => {

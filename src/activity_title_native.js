@@ -6,6 +6,7 @@ function title(context,saved) {
     const rule=activityTitles[context.world];
     return rule && saved.life===context.life ? dominantTitle(rule,saved) : undefined;
 }
+export const currentTitle = () => ports ? title(ports.context(),state) : undefined;
 export function showActivityTitle() {
     const el=globalThis.document?.getElementById('activity_title');
     if(!el||!ports)return;

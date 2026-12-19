@@ -22,6 +22,7 @@ import {placeInStatus,setStatusText} from './ui/status_line.js';
 import {semanticInk} from './ui/semantic_ink.js';
 import {readVillageLedgerSentence} from './native_view.js';
 import {paintVillageSky} from './ui/village_sky.js';
+import {currentTitle} from './activity_title_native.js';
 import {villageWork} from './ui/village_arrival.js';
 import {refreshCenterReturnLabel} from './center_modes.js';
 const factHelp=label=>({'Attack':'Damage per connected attack, before your damage reduction.','Defense':'Damage reduction.','Speed':'Attack rate, in attacks per second.','Hit you':'This opponent’s chance to connect against you. Shield block is separate.','Evade you':'This opponent’s chance to evade your attack.','You hit them':'Your native chance to connect against this inspected opponent, before damage reduction or block. Inspection does not select an attack target.','Attack rating':'Native attack points, a rating rather than a percentage.','Evasion rating':'Native evasion points, a rating rather than a percentage.'})[label]||'';
@@ -299,7 +300,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             account.lead=change||'Fields stretch from the northern cliffs to the river.';
             account.rest=change&&description.endsWith(change)?description.slice(0,-change.length).trim():description;
         }
-        setText(headName,frame.place);setText(headLead,account.lead);headLead.hidden=!account.lead;
+        setText(headName,frame.place);const earned=frame.place==='Village'?currentTitle():null,lead=[earned?`You are the ${earned}.`:'',account.lead].filter(Boolean).join(' ');setText(headLead,lead);headLead.hidden=!lead;
         setText(headMoreBody,account.rest);headMore.hidden=!account.rest;
         const {effects,displayContrast}=document.documentElement.dataset;
         const illustrate=arrival&&effects!=='off'&&displayContrast!=='high'&&!!header.phase;
@@ -309,7 +310,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         const nextWork=arrival?villageWork(frame):null;
         work.hidden=!nextWork;
         if(nextWork) {
-            setText(workLine,nextWork.line);setText(review,nextWork.label);
+            setText(workLine,`${/(Substitutes allowed|Exact lot only)$/.test(nextWork.line)?'Your method: ':''}${nextWork.line}`);setText(review,nextWork.label);
             setAttr(review,'data-review-work',nextWork.section);
             setAttr(review,'aria-label',nextWork.label+' in Gear workshop · '+nextWork.line);
         }

@@ -10,6 +10,7 @@
 // (the same the Today tab reads), and the Reports stream. A world with no known calendar hides the strip; the
 // place header already says "Calendar unknown here", so saying it twice would repeat one fact.
 import {resolveWorldCalendar} from '../world_calendar.js';
+import {neighborsDue} from '../neighbors_ui.js';
 import {WORLD_CALENDAR_PROFILES} from '../world_calendar_content.js';
 import {readPort} from '../ui_ports.js';
 import {registerPanelSettings, getDisplaySetting, subscribeDisplaySettings} from '../display_settings.js';
@@ -98,13 +99,18 @@ const el = kitElement; // one place draws the markup (PS292)
 
 // PS190: with nothing set for the rest of today the strip folds into the status line, and its height goes to the boxes.
 // `next` is the nearest thing to do (a ready row, else the next set hours here); words only, so the line has no state.
-export const todayLine = ({model, next = '', commitment = ''}) => (model.hidden ? '' : commitment ? `Today: ${commitment}` : `Today: nothing planned${next ? ` · next: ${next}` : ''}`);
+// `due` names what goes on without the player tonight; then the day is not "nothing planned".
+export const todayLine = ({model, next = '', commitment = '', due = ''}) => (model.hidden ? '' : commitment ? `Today: ${commitment}` : `Today: ${due || 'nothing planned'}${next ? ` · next: ${next}` : ''}`);
 export function nextThing({ready = [], digest = null} = {}) {
     const row = ready.find(r => r.state === 'ready') || ready.find(r => r.state === 'near');
     if (row) return row.state === 'near' && row.gap ? `${row.label} (${row.gap})` : row.label;
     const later = digest?.later?.[0];
     return later ? `${later.name} ${String(later.detail).replace(/^(?:shut|closed)[^,·;]*?[,·;]\s*/i, '')}`.trim() : '';
 }
+
+// While Reports shows a "Next step", that is the screen's one next: the status line does not offer a second.
+const stepShown = () => { const card = document.getElementById('next_step'); return (document.documentElement.dataset.world || 'native') === 'native' && !!card && !card.hidden; };
+export const dueLine = due => due.length === 0 ? '' : `${due.length === 1 ? due[0].name : `${due.slice(0, -1).map(d => d.name).join(', ')} and ${due.at(-1).name}`} ${due.length === 1 && !due[0].plural ? 'needs' : 'need'} you`;
 
 // What a Reports line says: its full original wording, without the Open button, voice line or border.
 const lineText = node => {
@@ -173,7 +179,7 @@ export function mountDayStrip({host = placeDock(), stream = document.getElementB
         // Nothing planned: the status line says so in one line (PS190). Only when the strip is hidden for lack of anything timed.
         const fold = mode() === 'timed' && !model.hidden && !model.ahead.length; // the status line shows in every view, so a centre view does not hide the fold
         let line = '';
-        if (fold) { let ready = [], digest = null; try { ready = collectReady(); } catch { ready = []; } try { digest = todayDigest(); } catch { digest = null; } line = todayLine({model, commitment:digest?.commitment, next: nextThing({ready, digest})}); }
+        if (fold) { let ready = [], digest = null; try { ready = collectReady(); } catch { ready = []; } try { digest = todayDigest(); } catch { digest = null; } line = todayLine({model, commitment:digest?.commitment, due: dueLine(neighborsDue()), next: stepShown() ? '' : nextThing({ready, digest})}); }
         setStatusText('today', line, {idle: true, title: 'What is set for the rest of today, and what to do next.'});
         if (hide) return;
         root.style.setProperty('--day-now', `${model.nowFraction * 100}%`);

@@ -161,3 +161,14 @@ test('a build that only knows the older records cannot drop parked belongings', 
     assert.equal(back.inventories.person.main_character[key('tale.cloak', {quality: 90})].count, 1);
     assert.equal(back.character.equipment.cape.id, 'tale.cloak');
 });
+
+test('parked belongings written under the first layout are still returned', () => {
+    const away = preparePackSave(life(), defs(CUT));
+    const row = away.content_packs.registered.tale;
+    row.native = {...row.native, ...row.kept};
+    delete row.kept;
+    const back = preparePackSave(away, defs(FULL));
+    assert.equal(back.character.equipment.cape.id, 'tale.cloak');
+    assert.equal(back.inventories.person.main_character[key('tale.cloak', {quality: 90})].count, 1);
+    assert.equal(back.content_packs.registered.tale.kept, undefined);
+});
