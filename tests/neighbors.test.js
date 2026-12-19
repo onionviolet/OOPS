@@ -201,3 +201,42 @@ test('the view shows who needs help, what it costs and what already happened', (
     const later = neighborView(fresh(), frame({day: 6}));
     assert.ok(later.people.find(p => p.id === 'wend').history[0].text);
 });
+
+test('the runner is remembered once, however many more runners visit', () => {
+    let s = recordRunner(fresh(), 1, true);
+    s = neighborAction(s, frame({day: 4}), 'claim:parcel').state;
+    s = recordRunner(s, 6, true);
+    for (let day = 8; day < 38; day++) s = recordRunner(s, day, false);
+    assert.equal(s.acts.filter(a => a.t === 'runner').length, 1);
+    const later = neighborWorld(s, 40);
+    assert.equal(later.news.filter(n => n.who === 'runner').length, 1);
+    assert.equal(later.parcel, false);
+    // Saves written before this rule may hold repeats: they count for nothing.
+    const repeats = {...fresh(), acts: Array.from({length: 30}, (_, i) => ({d: i * 3 + 1, t: 'runner', c: 'sent'}))};
+    assert.equal(neighborWorld(repeats, 100).news.filter(n => n.who === 'runner').length, 1);
+});
+
+test('a long life never outgrows its save', () => {
+    const s = {...fresh(), acts: Array.from({length: 6000}, (_, i) => ({d: i, t: 'gone.chapter', c: 'x'}))};
+    assert.equal(normalizeNeighbors(s).acts.length, 6000);
+});
+
+test('one long step finishes a job on the day it was done, like many short ones', () => {
+    const begun = () => neighborAction(fresh(), frame({day: 1, calendarMinute: 1440 + 480}), 'help:wend.roof:shingle').state;
+    const jumped = neighborAdvance(begun(), frame({day: 6, calendarMinute: 6 * 1440 + 480}), 5 * 1440);
+    assert.equal(jumped.state.work, null);
+    assert.deepEqual(jumped.state.acts, [{d: 1, t: 'wend.roof', c: 'shingle'}]);
+    assert.equal(jumped.native.skillXp.Woodworking, 20);
+    // Started too late to finish before the last day ends, one long step cannot rescue it.
+    const tight = neighborAction(fresh(), frame({day: 3, calendarMinute: 3 * 1440 + 1400}), 'help:wend.roof:shingle').state;
+    const missed = neighborAdvance(tight, frame({day: 6, calendarMinute: 6 * 1440 + 1400}), 3 * 1440);
+    assert.deepEqual(missed.state.acts, []);
+    assert.ok(missed.messages.some(m => m.includes('went ahead without you')));
+});
+
+test('the log names what moved on and the digest says how it went', () => {
+    const heard = neighborAdvance(fresh(), frame({day: 8}), 10).messages.filter(m => m.startsWith('Village news:'));
+    const stories = neighborWorld(fresh(), 8).news.map(n => n.text);
+    assert.ok(heard.length);
+    for (const line of heard) assert.ok(line.endsWith('went on without you.') && !stories.some(t => line.includes(t)), line);
+});

@@ -1,7 +1,6 @@
-// The Village neighbors on screen: a Here chip in the Village and lines for "While you
+// The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
 import {neighborView, neighborWorld, startNeighbors} from './neighbors.js';
-import {NEIGHBORS, CHAPTERS} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
@@ -119,7 +118,7 @@ export function render() {
 function mount() {
     if (panel || typeof document === 'undefined' || !document.getElementById('location_actions_div')) return;
     panel = el('details', 'expedition_panel'); panel.id = 'neighbors_panel';
-    const summary = el('summary'), title = el('span', '', 'Neighbours');
+    const summary = el('summary'), title = el('span', '', 'Village folk');
     // Its own words: the shared "3 of 6 ready" counter (ui_components.js) leaves this one alone.
     status = el('span'); status.dataset.groupStatus = ''; status.dataset.groupOwnStatus = '';
     summary.append(title, ' ', status);
@@ -130,14 +129,6 @@ function mount() {
     render();
 }
 
-// The log already tells each story in full when you are there to hear it, so the
-// digest names who and what moved on instead of printing the same sentence again.
-function digestLine(news) {
-    if (news.who === 'runner') return 'Word came back about the supply runner.';
-    const name = NEIGHBORS.find(p => p.id === news.who).name, title = CHAPTERS[news.chapter].title;
-    return `${name[0].toUpperCase()}${name.slice(1)}: ${title[0].toLowerCase()}${title.slice(1)} went on without you.`;
-}
-
 /** News the player did not make, on the game clock the return digest reads. */
 export function neighborDigestRows(seenAt, clock) {
     const now = read();
@@ -145,7 +136,7 @@ export function neighborDigestRows(seenAt, clock) {
     const sinceMidnight = now.c.calendarMinute % 1440;
     return neighborWorld(now.state, now.c.day).news
         .filter(n => !n.mine)
-        .map(n => ({text: digestLine(n), at: clock - sinceMidnight - (now.c.day - n.day) * 1440}))
+        .map(n => ({text: n.text, at: clock - sinceMidnight - (now.c.day - n.day) * 1440}))
         .filter(row => row.at > (seenAt ?? clock) && row.at <= clock);
 }
 

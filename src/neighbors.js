@@ -9,7 +9,6 @@ export const TAIL_REST = 5;      // days of ordinary life between the later, sma
 export const HELP_REPUTATION = 1;
 // A save first seen this late has not been watching since day 1; its village starts today.
 const FRESH_DAYS = 3;
-const MAX_ACTS = 4000;
 const PEOPLE = new Map(NEIGHBORS.map(p => [p.id, p]));
 const ORDER = [...PEOPLE.keys(), 'runner'];
 const own = (table, key) => Object.hasOwn(table, key) ? table[key] : undefined;
@@ -23,7 +22,7 @@ export function normalizeNeighbors(raw) {
     const bad = what => new Error(`Invalid saved Village neighbors: ${what}.`);
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.schema !== 1) throw bad('container');
     if (!natural(raw.since) || raw.since < 1 || !natural(raw.told)) throw bad('days');
-    if (!Array.isArray(raw.acts) || raw.acts.length > MAX_ACTS) throw bad('choices');
+    if (!Array.isArray(raw.acts)) throw bad('choices');
     const acts = raw.acts.map(a => {
         if (!a || !natural(a.d) || typeof a.t !== 'string' || typeof a.c !== 'string') throw bad('choice');
         return {d: a.d, t: a.t, c: a.c};
@@ -42,7 +41,7 @@ export function normalizeNeighbors(raw) {
 
 function simulate(since, acts, day) {
     const regard = {}, until = {}, open = {}, pending = {}, tails = {}, news = [];
-    let parcelClaimed = false;
+    let parcelClaimed = false, runnerSeen = false;
     for (const p of NEIGHBORS) pending[p.id] = {id: p.first, opens: since + p.start};
     const byDay = new Map();
     for (const a of acts) { if (!byDay.has(a.d)) byDay.set(a.d, []); byDay.get(a.d).push(a); }
@@ -79,7 +78,8 @@ function simulate(since, acts, day) {
         for (const act of byDay.get(d) || []) {
             if (act.t === 'runner') {
                 const id = `runner.${act.c}`;
-                if (!open.runner && own(CHAPTERS, id)) open.runner = {id, opened: d, deadline: d + CHAPTERS[id].days - 1};
+                // One runner per life: later visitors are ordinary ones, so nothing repeats or piles up.
+                if (!runnerSeen && own(CHAPTERS, id)) { open.runner = {id, opened: d, deadline: d + CHAPTERS[id].days - 1}; runnerSeen = true; }
                 continue;
             }
             if (act.t === 'parcel') { parcelClaimed = true; delete until.runnerParcel; continue; }
@@ -179,20 +179,33 @@ export function neighborAction(raw, c, id) {
     return done();
 }
 
+/** The calendar day `ago` minutes before this frame. */
+const dayBefore = (c, ago) => natural(c.calendarMinute)
+    ? c.day - (Math.floor(c.calendarMinute / 1440) - Math.floor((c.calendarMinute - ago) / 1440)) : c.day;
+// The log says who and what; the digest and the Village folk group tell how it went.
+function headline(news) {
+    if (news.who === 'runner') return 'word has come back about the supply runner.';
+    const title = CHAPTERS[news.chapter].title;
+    return `${PEOPLE.get(news.who).name}, ${title[0].toLowerCase()}${title.slice(1)}, went on without you.`;
+}
+
 /** Time passing: work done in person, and news the player is in the Village to hear. */
 export function neighborAdvance(raw, c, delta) {
     const state = structuredClone(raw), native = nothing(), messages = [];
     const inVillage = c.location === 'Village' && c.alive === true;
     if (state.work) {
-        const world = neighborWorld(state, c.day), chapter = own(CHAPTERS, state.work.t);
-        const option = chapter?.help.find(o => o.id === state.work.c);
-        if (!option || world.open[chapter.who]?.id !== state.work.t) {
+        const chapter = own(CHAPTERS, state.work.t), option = chapter?.help.find(o => o.id === state.work.c);
+        const working = delta > 0 && inVillage && c.idle === true;
+        // A long step can finish the job days before it ends: date it to when the work was done.
+        const spare = working && option ? state.work.minutes + delta - option.work : -1;
+        const day = spare >= 0 ? dayBefore(c, spare) : c.day;
+        if (!option || neighborWorld(state, day).open[chapter.who]?.id !== state.work.t) {
             state.work = null;
             messages.push('The job you were helping with went ahead without you.');
-        } else if (delta > 0 && inVillage && c.idle === true) {
+        } else if (working) {
             state.work.minutes = Math.min(option.work, state.work.minutes + delta);
             if (state.work.minutes >= option.work) {
-                state.acts.push({d: c.day, t: state.work.t, c: state.work.c});
+                state.acts.push({d: day, t: state.work.t, c: state.work.c});
                 state.work = null;
                 addXp(native, option.xp);
                 native.reputation.Village = HELP_REPUTATION;
@@ -203,7 +216,7 @@ export function neighborAdvance(raw, c, delta) {
     if (inVillage && c.day > state.told) {
         const heard = neighborWorld(state, c.day).news.filter(n => !n.mine && n.day > state.told && n.day <= c.day);
         // A long absence is summed up by the return digest; the log keeps the latest few.
-        for (const n of heard.slice(-3)) messages.push(`Village news: ${n.text}`);
+        for (const n of heard.slice(-3)) messages.push(`Village news: ${headline(n)}`);
         state.told = c.day;
     }
     return {state, native, messages};
@@ -262,4 +275,5 @@ export function neighborFlags(state, day) {
     return {freshFlour: !!flags.freshFlour, harlHurt: !!flags.harlHurt, feast: !!flags.feast};
 }
 
-export const recordRunner = (state, day, fed) => ({...state, acts: [...state.acts, {d: day, t: 'runner', c: fed ? 'fed' : 'sent'}]});
+export const recordRunner = (state, day, fed) => state.acts.some(a => a.t === 'runner') ? state
+    : {...state, acts: [...state.acts, {d: day, t: 'runner', c: fed ? 'fed' : 'sent'}]};

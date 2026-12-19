@@ -55,7 +55,7 @@ By default a new slice declares data through the seam named here and does not ad
 
 ### Village neighbors (their own lives)
 
-- Use this: `neighbors.js` (engine) with `neighbors_content.js` (chapters as data) and `neighbors_ui.js` (the Village "Neighbours" Here group and return-digest lines). The world is derived from `since`, the player's dated choices and the calendar day; nothing ticks.
+- Use this: `neighbors.js` (engine) with `neighbors_content.js` (chapters as data) and `neighbors_ui.js` (the "Village folk" Here group and return-digest lines; the separate "Village neighbors" panel is the `npc_lives.js` household). The world is derived from `since`, the player's dated choices and the calendar day; nothing ticks.
 - Write: add a chapter to `neighbors_content.js`. The last `alone` rule has no condition. Every chapter keeps one way to help that needs no item or skill.
 - Seam: the state is `absorb_local_life.neighbors`; advance and choices run through `absorb_c2/local_life.js` (`neighbor:…` action ids). Frames need `day`.
 - Read: `neighborWorld`, `neighborView`, `neighborFlags` (extra loaf, Harl laid up, supper).
