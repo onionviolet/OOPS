@@ -52,6 +52,8 @@ const keyIds = key => { const value = JSON.parse(key); return [value.id, ...Obje
 const wornIds = entry => [entry.id, entry.head, entry.handle, entry.shield_base, entry.internal, entry.external,
     ...Object.values(entry.components || {}), ...(entry.inventory_key ? keyIds(entry.inventory_key) : [])].filter(id => typeof id === 'string');
 
+// Belongings, pointers and the spot stopped at live in `registration.kept`, not in `native`: a build from before
+// this module restores `native` and then deletes it whole, but carries an unknown field of the record through.
 /** Move everything that needs `gone` out of the live save and into the registration's dormant records. */
 export function setAside(save, registration, gone) {
     const native = registration.native ??= {locations: {}, availability: {}};
@@ -71,17 +73,17 @@ export function setAside(save, registration, gone) {
     if (gone.items.length) {
         const items = new Set(gone.items), bag = save.inventories?.person?.main_character || {};
         for (const key of Object.keys(bag)) if (keyIds(key).some(id => items.has(id))) {
-            const kept = (native.belongings ??= {}).inventory ??= {};
-            kept[key] = {...bag[key], count: (kept[key]?.count || 0) + bag[key].count};
+            const held = ((registration.kept ??= {}).belongings ??= {}).inventory ??= {};
+            held[key] = {...bag[key], count: (held[key]?.count || 0) + bag[key].count};
             delete bag[key];
         }
         for (const [slot, entry] of Object.entries(save.character?.equipment || {})) if (entry && wornIds(entry).some(id => items.has(id))) {
-            ((native.belongings ??= {}).equipment ??= {})[slot] = entry;
+            (((registration.kept ??= {}).belongings ??= {}).equipment ??= {})[slot] = entry;
             save.character.equipment[slot] = null;
         }
     }
     for (const field of ['last_location_with_bed', 'last_combat_location']) if (gone.locations.includes(save[field])) {
-        (native.pointers ??= {})[field] = save[field];
+        ((registration.kept ??= {}).pointers ??= {})[field] = save[field];
         save[field] = null;
     }
     return native;
@@ -89,22 +91,25 @@ export function setAside(save, registration, gone) {
 
 /** Put a registration's dormant records back into the live save. Anything taken up since stays. */
 export function bringBack(save, registration) {
-    const native = registration.native;
-    if (!native) return;
-    Object.assign(save.locations ??= {}, native.locations);
-    Object.assign((save.availabilities ??= {}).location ??= {}, native.availability);
-    if (Object.keys(native.itemAvailability || {}).length) Object.assign(save.availabilities.item ??= {}, native.itemAvailability);
-    for (const [category, owners] of Object.entries(native.inventories || {})) Object.assign((save.inventories ??= {})[category] ??= {}, owners);
+    const native = registration.native, kept = registration.kept;
+    if (native) {
+        Object.assign(save.locations ??= {}, native.locations);
+        Object.assign((save.availabilities ??= {}).location ??= {}, native.availability);
+        if (Object.keys(native.itemAvailability || {}).length) Object.assign(save.availabilities.item ??= {}, native.itemAvailability);
+        for (const [category, owners] of Object.entries(native.inventories || {})) Object.assign((save.inventories ??= {})[category] ??= {}, owners);
+        delete registration.native;
+    }
+    if (!kept) return;
     const bag = () => ((save.inventories ??= {}).person ??= {}).main_character ??= {};
     const give = (key, row) => { const held = bag(); held[key] = {...row, count: (held[key]?.count || 0) + row.count}; };
-    for (const [key, row] of Object.entries(native.belongings?.inventory || {})) give(key, row);
-    for (const [slot, entry] of Object.entries(native.belongings?.equipment || {})) {
+    for (const [key, row] of Object.entries(kept.belongings?.inventory || {})) give(key, row);
+    for (const [slot, entry] of Object.entries(kept.belongings?.equipment || {})) {
         const worn = (save.character ??= {}).equipment ??= {};
         if (worn[slot] == null) worn[slot] = entry;
         else give(entry.inventory_key || JSON.stringify({id: entry.id, ...(entry.quality != null ? {quality: entry.quality} : {})}), {count: 1});
     }
-    for (const [field, value] of Object.entries(native.pointers || {})) if (save[field] == null) save[field] = value;
-    delete registration.native;
+    for (const [field, value] of Object.entries(kept.pointers || {})) if (save[field] == null) save[field] = value;
+    delete registration.kept;
 }
 
 // A save written before titles were recorded still needs a name a player recognises.
@@ -118,13 +123,13 @@ const total = rows => Object.values(rows || {}).reduce((sum, row) => sum + row.c
 export function describeAbsence(save, definitions) {
     const rows = [];
     for (const [id, registration] of Object.entries(save.content_packs?.registered || {})) {
-        const native = registration.native;
+        const native = registration.native, kept = registration.kept;
         if (!native) continue;
-        let belongings = total(native.belongings?.inventory) + Object.keys(native.belongings?.equipment || {}).length;
+        let belongings = total(kept?.belongings?.inventory) + Object.keys(kept?.belongings?.equipment || {}).length;
         for (const owners of Object.values(native.inventories || {})) for (const bag of Object.values(owners)) belongings += total(bag);
         const visited = !!save.content_packs.packs?.[id];
-        rows.push({id, title: titleOf(save, id, definitions?.get(id)), belongings, visited, stood: native.stood || null,
-            places: Object.keys(native.locations).length, touched: belongings > 0 || visited || !!native.stood});
+        rows.push({id, title: titleOf(save, id, definitions?.get(id)), belongings, visited, stood: kept?.stood || null,
+            places: Object.keys(native.locations).length, touched: belongings > 0 || visited || !!kept?.stood});
     }
     const loose = save.content_packs?.loose;
     if (loose) {

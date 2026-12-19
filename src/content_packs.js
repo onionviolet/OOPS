@@ -21,6 +21,13 @@ export function validatePackState(state) {
     if(state.registered!=null) {
         check(object(state.registered),'Invalid optional registration provenance.');
         for(const [id,row] of Object.entries(state.registered)) {
+            if(row?.kept!=null) {
+                const kept=row.kept,itemKey=key=>{const value=validateItemKey(key)??JSON.parse(key);return [value.id,...Object.values(value.components||{})].some(item=>row.itemIds?.includes(item));};
+                check(object(kept)&&object(kept.belongings??{})&&object(kept.belongings?.inventory??{})&&object(kept.belongings?.equipment??{}),'Invalid dormant belongings.');
+                for(const [key,value]of Object.entries(kept.belongings?.inventory??{}))check(itemKey(key)&&object(value)&&Number.isSafeInteger(value.count)&&value.count>0,'Unowned dormant belonging.');
+                for(const entry of Object.values(kept.belongings?.equipment??{}))check(object(entry),'Invalid dormant equipment.');
+                check(object(kept.pointers??{})&&Object.values(kept.pointers??{}).every(l=>row.locationIds?.includes(l))&&(kept.stood==null||row.locationIds?.includes(kept.stood)),'Unowned dormant place.');
+            }
             check(stableId(id)&&object(row)&&stableId(row.worldId)&&row.worldId.startsWith(id+'.')&&Array.isArray(row.locationIds)&&row.locationIds.length>0&&new Set(row.locationIds).size===row.locationIds.length&&row.locationIds.every(l=>stableId(l)&&l.startsWith(id+'.')),'Invalid optional registration provenance.');
             if(row.itemIds!=null)check(Array.isArray(row.itemIds)&&new Set(row.itemIds).size===row.itemIds.length&&row.itemIds.every(item=>stableId(item)&&item.startsWith(id+'.')),'Invalid optional native item provenance.');
             if(row.inventoryBindings!=null)check(Array.isArray(row.inventoryBindings)&&new Set(row.inventoryBindings.map(b=>b.id)).size===row.inventoryBindings.length&&row.inventoryBindings.every(b=>b.category==='storage'&&stableId(b.id)&&b.id.startsWith(id+'.')),'Invalid optional native inventory provenance.');
@@ -37,14 +44,6 @@ export function validatePackState(state) {
                         }
                     }
                 }
-                const itemKey=key=>{const value=validateItemKey(key)??JSON.parse(key);return [value.id,...Object.values(value.components||{})].some(item=>row.itemIds?.includes(item));};
-                if(row.native.belongings!=null) {
-                    check(object(row.native.belongings)&&object(row.native.belongings.inventory??{})&&object(row.native.belongings.equipment??{}),'Invalid dormant belongings.');
-                    for(const [key,value]of Object.entries(row.native.belongings.inventory??{}))check(itemKey(key)&&object(value)&&Number.isSafeInteger(value.count)&&value.count>0,'Unowned dormant belonging.');
-                    for(const entry of Object.values(row.native.belongings.equipment??{}))check(object(entry),'Invalid dormant equipment.');
-                }
-                if(row.native.pointers!=null)check(object(row.native.pointers)&&Object.values(row.native.pointers).every(l=>row.locationIds.includes(l)),'Unowned dormant place.');
-                if(row.native.stood!=null)check(row.locationIds.includes(row.native.stood),'Unowned dormant place.');
                 if(row.native.itemAvailability!=null)check(object(row.native.itemAvailability)&&Object.keys(row.native.itemAvailability).every(item=>row.itemIds?.includes(item)),'Unowned dormant optional item availability.');
             }
         }
@@ -212,15 +211,15 @@ export function preparePackSave(original,definitions,{goHome=false}={}) {
             check(registration.worldId===d.world.id&&JSON.stringify(registration.locationIds)===JSON.stringify(d.locations.map(l=>l.id)),'Optional registration needs an explicit migration.');
         }
         save.content_packs.registered[id]=registration;
-        const stoodAt=registration.native?.stood; // remembered until its files return
+        const stoodAt=registration.kept?.stood; // remembered until its files return
         bringBack(save,registration);
         if(d&&!gone)continue;
         const missing=gone??{locations:registration.locationIds,items:registration.itemIds||[],bindings:registration.inventoryBindings||[]};
         const standing=missing.locations.includes(save['current location']);
         if(standing&&d&&!goHome)throw new MissingContentError({id,title:titleOf(save,id,d),place:save['current location'],canGoHome:true});
-        const native=setAside(save,registration,missing);
-        if(standing){native.stood=save['current location'];save['current location']='Village';}
-        else if(stoodAt&&missing.locations.includes(stoodAt))native.stood=stoodAt;
+        setAside(save,registration,missing);
+        if(standing){(registration.kept??={}).stood=save['current location'];save['current location']='Village';}
+        else if(stoodAt&&missing.locations.includes(stoodAt))(registration.kept??={}).stood=stoodAt;
         const lostJob=d&&row?.job&&!d.activities?.some(a=>a.id===row.job.actionId);
         if(row?.active&&(!d||standing||lostJob)) {row.active=false;row.resumeAvailable=true;if(!d)save['current location']='Village';}
         if(d&&!standing)continue;

@@ -32,11 +32,11 @@ const totals = save => {
     add(save.inventories.person.main_character);
     add(save.inventories.storage?.['tale.chest']);
     for (const r of Object.values(save.content_packs.registered)) {
-        add(r.native?.belongings?.inventory);
+        add(r.kept?.belongings?.inventory);
         for (const owners of Object.values(r.native?.inventories || {})) for (const rows of Object.values(owners)) add(rows);
     }
     for (const e of Object.values(save.character.equipment)) if (e) count[e.inventory_key] = (count[e.inventory_key] || 0) + 1;
-    for (const r of Object.values(save.content_packs.registered)) for (const e of Object.values(r.native?.belongings?.equipment || {})) count[e.inventory_key] = (count[e.inventory_key] || 0) + 1;
+    for (const r of Object.values(save.content_packs.registered)) for (const e of Object.values(r.kept?.belongings?.equipment || {})) count[e.inventory_key] = (count[e.inventory_key] || 0) + 1;
     return count;
 };
 
@@ -66,6 +66,7 @@ for (const [label, missing] of [['part of a story', CUT], ['a whole pack', null]
         assert.deepEqual(back.availabilities, original.availabilities);
         assert.equal(back.last_location_with_bed, 'tale.loft');
         assert.equal(back.content_packs.registered.tale.native, undefined);
+    assert.equal(back.content_packs.registered.tale.kept, undefined);
         assert.deepEqual(original, life(), 'the input is never edited');
     });
 }
@@ -88,8 +89,8 @@ test('standing in a missing place is a real need: it stops, and going home is th
     });
     const home = preparePackSave(inLoft, defs(CUT), {goHome: true});
     assert.equal(home['current location'], 'Village');
-    assert.equal(home.content_packs.registered.tale.native.stood, 'tale.loft');
-    assert.equal(preparePackSave(home, defs(CUT)).content_packs.registered.tale.native.stood, 'tale.loft', 'still remembered on the next load');
+    assert.equal(home.content_packs.registered.tale.kept.stood, 'tale.loft');
+    assert.equal(preparePackSave(home, defs(CUT)).content_packs.registered.tale.kept.stood, 'tale.loft', 'still remembered on the next load');
     assert.deepEqual(totals(home), totals(inLoft));
     // Standing in a place that is still there is no trouble at all.
     assert.equal(preparePackSave(life({'current location': 'tale.hall'}), defs(CUT))['current location'], 'tale.hall');
@@ -148,4 +149,15 @@ test('records no pack claims are parked in the save and come back once readable'
     assert.equal(later.character.equipment.cape.id, 'Sack cape');
     assert.equal(later.inventories.person.main_character[key('book.hp.lead.w8_mirror.cloak')].count, 1);
     assert.equal(describeAbsence(away).find(r => r.id === 'loose').belongings, 2 + 1 + 9 + 1);
+});
+
+test('a build that only knows the older records cannot drop parked belongings', () => {
+    const away = preparePackSave(life(), defs(CUT));
+    // What the earlier build does with files present: restore \`native\`, delete it whole, keep the rest of the record.
+    const older = structuredClone(away);
+    delete older.content_packs.registered.tale.native;
+    older.content_packs = packSaveState(older.content_packs, defs(FULL));
+    const back = preparePackSave(older, defs(FULL));
+    assert.equal(back.inventories.person.main_character[key('tale.cloak', {quality: 90})].count, 1);
+    assert.equal(back.character.equipment.cape.id, 'tale.cloak');
 });

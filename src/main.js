@@ -8943,7 +8943,7 @@ function load_from_localstorage() {
         is_loading_error = true;
         set_loading_screen_progress("Something went wrong 😭");
         set_loading_screen_errors_warning();
-        showLoadFailureNotice(error,{open:text=>load_from_file(text),stored:()=>{const k=is_on_dev()&&localStorage.getItem(dev_save_key)?dev_save_key:save_key;try{return activeNativeBytes(k);}catch{return localStorage.getItem(k);}}}); // PS303
+        showLoadFailureNotice(error,{open:authorityEnrolled()?null:text=>load_from_file(text),stored:()=>activeNativeBytes(is_on_dev()&&activeNativeBytes(dev_save_key)?dev_save_key:save_key)}); // PS303
         console.error(error);
     }
 }
