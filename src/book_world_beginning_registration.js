@@ -17,6 +17,7 @@ import {registerHpBeginnings} from './book_world_hp_content.js';
 import {registerDomain, domainRegistry} from './domain_registry.js';
 import {packNative} from './world_pack_registry.js';
 import {loadHpLeadCast,withHpLeadCast,getHpLeadCast} from './book_world_hp_lead_pack.js';
+import {declareSupplementIds} from './content_packs.js';
 import {hpLeadPracticeExtension} from './hp_lead_spells.js';
 import {hpLeadDayExtension} from './world_packs/book_hp_lead_day.js';
 import {hpLeadLibraryExtension} from './hp_library_work.js';
@@ -177,7 +178,10 @@ export function bookPassageClockRequest(state,record) {
 
 export async function registerBookBeginnings(register, choices, hpPorts = null) {
     await registerHpBeginnings(register, choices);
-    const lead = await register(withHpLeadCast(packNative('book.hp.lead'), await loadHpLeadCast()));
+    const cast = await loadHpLeadCast();
+    // The cast file adds places and pieces to a built-in story; a life first saved without it may gain them.
+    if (cast) declareSupplementIds('book.hp.lead', {locationIds: cast.locations.map(l => l.id), itemIds: (cast.items || []).map(i => i.id)});
+    const lead = await register(withHpLeadCast(packNative('book.hp.lead'), cast));
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadPracticeExtension(lead),lead);
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadDayExtension(lead),lead);
     if(register.bundledInstantExtension)await register.bundledInstantExtension(hpLeadLibraryExtension(lead),lead);

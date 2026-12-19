@@ -4,6 +4,7 @@ import {createContentRegistry} from './expansion_engine.js';
 import {stableId, jsonData} from './simulation_contracts.js';
 import {validateStructuredRecord,validateStructuredSelection} from './structured_pack_state.js';
 import {migrateRegistrationPredecessor,registrationIsDormant} from './pack_registration_predecessors.js';
+import {MissingContentError,removalGap,rememberAll,setAside,bringBack,titleOf} from './content_absence.js';
 const scalar=v=>['string','boolean','number'].includes(typeof v)&& (typeof v!=='number'||Number.isFinite(v));
 export const MAX_PACK_PAY=10000;
 export const emptyPackState=()=>({schema:1,packs:{}});
@@ -36,10 +37,19 @@ export function validatePackState(state) {
                         }
                     }
                 }
+                const itemKey=key=>{const value=validateItemKey(key)??JSON.parse(key);return [value.id,...Object.values(value.components||{})].some(item=>row.itemIds?.includes(item));};
+                if(row.native.belongings!=null) {
+                    check(object(row.native.belongings)&&object(row.native.belongings.inventory??{})&&object(row.native.belongings.equipment??{}),'Invalid dormant belongings.');
+                    for(const [key,value]of Object.entries(row.native.belongings.inventory??{}))check(itemKey(key)&&object(value)&&Number.isSafeInteger(value.count)&&value.count>0,'Unowned dormant belonging.');
+                    for(const entry of Object.values(row.native.belongings.equipment??{}))check(object(entry),'Invalid dormant equipment.');
+                }
+                if(row.native.pointers!=null)check(object(row.native.pointers)&&Object.values(row.native.pointers).every(l=>row.locationIds.includes(l)),'Unowned dormant place.');
+                if(row.native.stood!=null)check(row.locationIds.includes(row.native.stood),'Unowned dormant place.');
                 if(row.native.itemAvailability!=null)check(object(row.native.itemAvailability)&&Object.keys(row.native.itemAvailability).every(item=>row.itemIds?.includes(item)),'Unowned dormant optional item availability.');
             }
         }
     }
+    if(state.loose!=null)check(object(state.loose),'Invalid parked optional records.');
     // Live-authored original content (C4) is stored as its editor draft; the
     // authored-site owner compiles and registers it before the save is prepared.
     if(state.authored!=null)check(object(state.authored)&&state.authored.schema===1&&object(state.authored.draft),'Invalid authored optional content.');
@@ -138,14 +148,21 @@ export function cancelPack(state,d) {
 // Removals, reordering and undeclared additions still require their own migration.
 // A pack whose content identity is pinned by its own continuations (the Gu keeper: each names the base hash) cannot grow its
 // definition's compatibility block without moving that hash. It declares its additions here instead; same meaning, same checks.
-const declaredAdditions=new Map();
+const declaredAdditions=new Map(),supplementIds=new Map();
+// Ids an optional file added to a built-in definition when it loaded. A save first made without that file may gain them.
+export function declareSupplementIds(packId,{locationIds=[],itemIds=[]}) {supplementIds.set(packId,{locationIds:[...locationIds],itemIds:[...itemIds]});}
+function additionsFor(d) {
+    const declared=d.compatibility?.registrationAdditions??declaredAdditions.get(d.id),extra=supplementIds.get(d.id);
+    if(!declared&&!extra)return null;
+    return Object.fromEntries(['locationIds','itemIds'].map(field=>[field,[...new Set([...(declared?.[field]||[]),...(extra?.[field]||[])])]]));
+}
 export function declareRegistrationAdditions(packId,additions) {
     check(typeof packId==='string'&&packId&&additions&&typeof additions==='object'&&!declaredAdditions.has(packId),'Invalid additive registration declaration.');
     declaredAdditions.set(packId,structuredClone(additions));
 }
 function migrateRegistration(row,d,dormant=false) {
     row=migrateRegistrationPredecessor(row,d,dormant);
-    const additions=d.compatibility?.registrationAdditions??declaredAdditions.get(d.id);
+    const additions=additionsFor(d);
     if(!row || !additions)return row;
     const next={...row};
     for(const [field,current]of [['locationIds',d.locations.map(l=>l.id)],['itemIds',(d.items||[]).map(i=>i.id)]]) {
@@ -164,7 +181,10 @@ function migrateRegistration(row,d,dormant=false) {
 export function packSaveState(state,definitions) {
     validatePackState(state);const next=structuredClone(state);next.registered??={};
     for(const [id,d] of definitions) {
-        const prior=migrateRegistration(next.registered[id],d,registrationIsDormant(next,id)),locationIds=d.locations.map(l=>l.id);
+        if(d.title)(next.titles??={})[id]=d.title; // so a later build without the files can still name it
+        const saved=next.registered[id];
+        if(saved&&saved.worldId===d.world.id&&removalGap(saved,d,additionsFor(d)??{locationIds:[],itemIds:[]})) {next.registered[id]=rememberAll(saved,d);continue;}
+        const prior=migrateRegistration(saved,d,registrationIsDormant(next,id)),locationIds=d.locations.map(l=>l.id);
         check(!prior||prior.worldId===d.world.id&&JSON.stringify(prior.locationIds)===JSON.stringify(locationIds),'Optional registration needs an explicit migration.');
         const itemIds=(d.items||[]).map(item=>item.id);
         check(prior?.itemIds==null||JSON.stringify(prior.itemIds)===JSON.stringify(itemIds),'Optional item registration needs an explicit migration.');
@@ -174,43 +194,39 @@ export function packSaveState(state,definitions) {
     }
     return validatePackState(next);
 }
-// Unavailable native records are parked, not discarded. Restore only the exact
-// registered identity; arbitrary unknown native locations keep loader protection.
-export function preparePackSave(original,definitions) {
+// Unavailable native records are set aside, not discarded (src/content_absence.js). A whole pack that is gone sends an
+// active visit home. A pack that is partly there opens too, unless the life is standing in the missing part.
+export function preparePackSave(original,definitions,{goHome=false}={}) {
     const save=structuredClone(original);if(save.content_packs==null)return save;
     validatePackState(save.content_packs);save.content_packs.registered??={};
     for(const [id,row] of Object.entries(save.content_packs.packs))
         save.content_packs.registered[id]??={worldId:row.worldId,locationIds:[...row.locationIds]};
     for(const [id,savedRegistration] of Object.entries(save.content_packs.registered)) {
-        const registration=definitions.has(id)?migrateRegistration(savedRegistration,definitions.get(id),registrationIsDormant(save.content_packs,id)):savedRegistration;
-        save.content_packs.registered[id]=registration;
         const d=definitions.get(id),row=save.content_packs.packs[id];
-        if(d) {
+        const gone=d&&savedRegistration.worldId===d.world.id?removalGap(savedRegistration,d,additionsFor(d)??{locationIds:[],itemIds:[]}):null;
+        let registration=gone?rememberAll(savedRegistration,d):savedRegistration;
+        if(d&&!gone) {
+            registration=migrateRegistration(savedRegistration,d,registrationIsDormant(save.content_packs,id));
             if(registration.inventoryBindings!=null)check(JSON.stringify(registration.inventoryBindings)===JSON.stringify((d.simulation?.containers||[]).map(c=>({category:c.category,id:c.id}))), 'Optional inventory restoration needs an explicit migration.');
             if(registration.itemIds!=null)check(JSON.stringify(registration.itemIds)===JSON.stringify((d.items||[]).map(i=>i.id)), 'Optional item restoration needs an explicit migration.');
             check(registration.worldId===d.world.id&&JSON.stringify(registration.locationIds)===JSON.stringify(d.locations.map(l=>l.id)),'Optional registration needs an explicit migration.');
-            if(registration.native) {
-                Object.assign(save.locations??={},registration.native.locations);
-                Object.assign((save.availabilities??={}).location??={},registration.native.availability);
-                if(Object.keys(registration.native.itemAvailability||{}).length)Object.assign(save.availabilities.item??={},registration.native.itemAvailability);
-                for(const [category,owners]of Object.entries(registration.native.inventories||{}))Object.assign((save.inventories??={})[category]??={},owners);
-                delete registration.native;
-            }
-            continue;
         }
-        const native=registration.native??={locations:{},availability:{}};
-        for(const binding of registration.inventoryBindings||[])if(Object.hasOwn(save.inventories?.[binding.category]||{},binding.id)) {
-            (native.inventories??={})[binding.category]??={};native.inventories[binding.category][binding.id]=save.inventories[binding.category][binding.id];delete save.inventories[binding.category][binding.id];
-        }
-        for(const item of registration.itemIds||[])if(Object.hasOwn(save.availabilities?.item??{},item)){(native.itemAvailability??={})[item]=save.availabilities.item[item];delete save.availabilities.item[item];}
-        for(const location of registration.locationIds) {
-            if(Object.hasOwn(save.locations??{},location)){native.locations[location]=save.locations[location];delete save.locations[location];}
-            if(Object.hasOwn(save.availabilities?.location??{},location)){native.availability[location]=save.availabilities.location[location];delete save.availabilities.location[location];}
-        }
-        if(row?.active) {row.active=false;row.resumeAvailable=true;save['current location']='Village';}
+        save.content_packs.registered[id]=registration;
+        const stoodAt=registration.native?.stood; // remembered until its files return
+        bringBack(save,registration);
+        if(d&&!gone)continue;
+        const missing=gone??{locations:registration.locationIds,items:registration.itemIds||[],bindings:registration.inventoryBindings||[]};
+        const standing=missing.locations.includes(save['current location']);
+        if(standing&&d&&!goHome)throw new MissingContentError({id,title:titleOf(save,id,d),place:save['current location'],canGoHome:true});
+        const native=setAside(save,registration,missing);
+        if(standing){native.stood=save['current location'];save['current location']='Village';}
+        else if(stoodAt&&missing.locations.includes(stoodAt))native.stood=stoodAt;
+        const lostJob=d&&row?.job&&!d.activities?.some(a=>a.id===row.job.actionId);
+        if(row?.active&&(!d||standing||lostJob)) {row.active=false;row.resumeAvailable=true;if(!d)save['current location']='Village';}
+        if(d&&!standing)continue;
         if(save.expansion?.actors?.player.worldId===registration.worldId)save.expansion.actors.player.worldId='base.frontier';
-        if(row&&save.expansion?.worlds?.[registration.worldId]) {row.domain=save.expansion.worlds[registration.worldId];delete save.expansion.worlds[registration.worldId];}
-        if(save.expansion?.simulation?.people?.player?.location&&registration.locationIds.includes(save.expansion.simulation.people.player.location))save.expansion.simulation.people.player.location='Village';
+        if(!d&&row&&save.expansion?.worlds?.[registration.worldId]) {row.domain=save.expansion.worlds[registration.worldId];delete save.expansion.worlds[registration.worldId];}
+        if(save.expansion?.simulation?.people?.player?.location&&missing.locations.includes(save.expansion.simulation.people.player.location))save.expansion.simulation.people.player.location='Village';
     }
     validatePackState(save.content_packs);return save;
 }

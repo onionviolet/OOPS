@@ -48,8 +48,10 @@ export function installImportProbe(token, load) {
             const result = load(event.data.save);
             if(result?.warnings || warnings.length) throw new Error("This save contains data this build cannot load completely.");
             message = {ok: true};
-        } catch {
-            message = {ok: false, error: "This save contains incompatible or malformed game data. Current save kept."};
+        } catch(failure) {
+            // Missing or changed content is something the player can act on, so its reason goes back.
+            const about = /files are not installed|migration|beginning|pinned|Restore the exact/i.test(failure?.message);
+            message = {ok: false, error: about ? failure.message : "This save contains incompatible or malformed game data. Current save kept."};
         } finally {
             console.warn = warn; console.error = error;
         }

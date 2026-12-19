@@ -299,8 +299,44 @@ font-size:var(--shell-context-size,var(--ui-type-body));line-height:1.25;color:v
 :root[data-one-bar="true"] #game_bar :is(button,select,input) {font-size:inherit;}
 
 
-/* PS303: a failed load says so, above everything, until the player reloads. */
-.load-failure-notice {position:fixed;top:0;left:0;right:0;z-index:var(--ui-layer-modal);display:flex;flex-direction:column;gap:var(--ui-space-2);padding:var(--ui-space-3) var(--ui-space-5);background:var(--ui-panel-fill);color:var(--ui-text);border-bottom:var(--kit-border) solid var(--ui-state-blocked);font-size:var(--ui-type-body);}
-.load-failure-notice__title {color:var(--ui-state-blocked);font-size:var(--ui-type-title);}
-.load-failure-notice__body {margin:0;}
-.load-failure-notice__details code {display:block;color:var(--ui-muted);white-space:pre-wrap;}
+/* PS303: a failed load takes the whole screen under the Village at night, until the player chooses. */
+.load-failure-notice {box-sizing:border-box;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;padding:var(--ui-space-5);border:0;overflow:auto;background:var(--ui-navy);color:var(--ui-text);font-size:var(--ui-type-body);}
+.load-failure-notice[open] {display:flex;}
+.load-failure-notice::backdrop {background:var(--ui-navy);}
+html.load-failed {overflow:hidden;}
+.load-failure-notice__card {box-sizing:border-box;width:min(40em,100%);margin:auto;border:var(--ui-frame);background:var(--ui-teal);text-align:start;}
+.load-failure-notice__sky {display:block;width:100%;height:auto;aspect-ratio:192/76;max-height:34vh;object-fit:cover;image-rendering:pixelated;}
+.load-failure-notice__body {display:grid;gap:var(--ui-space-3);padding:var(--ui-space-4) var(--ui-space-5) var(--ui-space-5);}
+.load-failure-notice__body p {margin:0;line-height:var(--ui-line-prose);}
+.load-failure-notice__title {margin:0;font-size:var(--ui-type-heading);color:var(--ui-accent);}
+.load-failure-notice__safe {color:var(--ui-muted);}
+.load-failure-notice__choice {display:grid;gap:var(--ui-space-2);justify-items:start;padding-top:var(--ui-space-3);border-top:var(--kit-border) solid var(--ui-hairline);}
+.load-failure-notice button {min-height:var(--ui-control-md);padding-inline:var(--ui-space-4);cursor:pointer;color:var(--ui-text);background:var(--ui-navy);border:var(--kit-border) solid var(--ui-hairline);font:inherit;}
+.load-failure-notice button:hover:not(:disabled) {border-color:var(--ui-accent);}
+.load-failure-notice button:disabled {cursor:default;color:var(--ui-muted);background:transparent;border-style:dashed;border-color:var(--ui-muted);}
+.load-failure-notice__why {color:var(--ui-muted);font-size:var(--ui-type-small);}
+.load-failure-notice button:focus-visible, .load-failure-notice summary:focus-visible {outline:2px solid var(--ui-accent);outline-offset:2px;}
+.load-failure-notice .load-failure-notice__primary {color:var(--ui-navy);background:var(--ui-accent);border-color:var(--ui-accent);}
+.load-failure-notice__foot {display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2) var(--ui-space-3);padding-top:var(--ui-space-3);border-top:var(--kit-border) solid var(--ui-hairline);}
+.load-failure-notice__status {color:var(--ui-muted);flex-basis:100%;}
+.load-failure-notice__status:empty {display:none;}
+.load-failure-notice__details {margin-inline-start:auto;}
+.load-failure-notice__details summary {cursor:pointer;color:var(--ui-muted);min-height:var(--ui-control-md);display:list-item;align-content:center;}
+.load-failure-notice__details[open] {flex-basis:100%;margin-inline-start:0;}
+.load-failure-notice__details code {display:block;color:var(--ui-muted);white-space:pre-wrap;overflow-wrap:anywhere;}
+
+/* Back after optional files moved (src/return_notice.js): at the head of Reports until answered. */
+.return-card {box-sizing:border-box;display:grid;gap:var(--ui-space-2);flex:none;margin:var(--ui-space-2);border:var(--ui-frame);background:var(--ui-teal);color:var(--ui-text);padding-bottom:var(--ui-space-3);text-align:start;font-size:var(--ui-type-body);}
+.return-card > :not(canvas) {margin-inline:var(--ui-space-3);}
+.return-card__sky {display:block;width:100%;height:auto;aspect-ratio:192/44;object-fit:cover;image-rendering:pixelated;}
+.return-card__title {line-height:var(--ui-line-body);font-size:var(--ui-type-title);color:var(--ui-accent);}
+.return-card p {margin-block:0;line-height:var(--ui-line-prose);}
+.return-card__list {margin-block:0;padding:0;list-style:none;display:grid;gap:var(--ui-space-1);}
+.return-card__list li {display:grid;border-bottom:var(--kit-border) solid var(--ui-hairline);padding-block:var(--ui-space-1);}
+.return-card__place::first-letter {text-transform:uppercase;}
+.return-card__held, .return-card__note {color:var(--ui-muted);}
+.return-card__actions {display:flex;flex-wrap:wrap;gap:var(--ui-space-2);}
+.return-card button {min-height:var(--ui-control-md);padding-inline:var(--ui-space-3);cursor:pointer;color:var(--ui-text);background:var(--ui-navy);border:var(--kit-border) solid var(--ui-hairline);font:inherit;}
+.return-card button:hover {border-color:var(--ui-accent);}
+.return-card button:focus-visible {outline:2px solid var(--ui-accent);outline-offset:2px;}
+@media (max-height: 900px) {.return-card__sky {display:none;} .return-card {padding-top:var(--ui-space-2);}}

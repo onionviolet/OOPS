@@ -525,6 +525,15 @@ By default a new slice declares data through the seam named here and does not ad
 - Competing: top-level save keys come from three places (domain slices, direct keys written in `create_save`/`validateSaveEnvelope`, and `absorb_p23` envelope validators in `save_files.js`). The hand-written keys have an owner table, `HAND_SAVE_KEYS` in `src/save_parts.js` (2026-11-15), and `tests/save_parts.test.js` fails on a new hand key without an owner; domain slices stay the default for new state. `splitSave`/`joinSave` there cut a save into parts for the chunked store (S1, [review round 3](audits/ARCHITECTURE_AND_SAVE_REVIEW_2026-11-15.md#round-3-a-long-term-save-architecture-2026-11-15)).
 - Panels that redraw every tick (2026-11-15, O21): ask `createDisplayGate(element)` from `src/display_gate.js` before rebuilding; pass the world's command sequence as the key (`gate.due(state.sequence, force)`). Off screen it waits for a command, a layout change or the slow fallback (3 s dial), so self-revealing panels still appear. Use `setText` for text that is usually unchanged, so a redraw makes no mutation for the shared action-component sweep. Copy `src/known_routes_ui.js`. Topic-driven refresh (`src/ui_change_signal.js`, UIL2) stays the route for panels that can name their topics.
 
+### Optional content that is missing
+
+- Use this: `content_absence.js`. `setAside` / `bringBack` park a registered pack's records and belongings inside its registration; `parkLoose` parks single records that no registration lists, in `content_packs.loose`. Nothing is dropped.
+- Seam: `content_packs.preparePackSave` before loading, `return_notice.arrive` after domains register what they add. `MissingContentError` means the life is standing in the missing part.
+- A file that adds ids to a built-in definition declares them with `declareSupplementIds`, or a life first saved without it is refused.
+- Player surface: `load_failure_notice.js` (cannot open) and `return_notice.js` (card in Reports).
+- Test: `tests/content_absence.test.js`, `tests/load_failure_notice.test.js`.
+- Limits: a removal is accepted only when nothing unexplained was added; renames still refuse.
+
 ## Names that differ from the register or the usual guess
 
 - `home_world_port` is not a file. The home port is `worldHomeModel` in `home_overview_model.js`, with registration in `registerHomeWorld` in `home_content.js`.

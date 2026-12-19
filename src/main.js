@@ -409,7 +409,7 @@ import {createFieldPanel} from "./field_ui.js";
 import {expeditionRegistry, initializeExpedition, SURVEY_KIT_KEY, SURVEY_ROPE_KEY} from "./expedition_content.js";
 import {applyStartGrants} from './cheat_cards.js';
 import {cheatState,setCheatState,readCheatSave,configureCheatHost,commandCheat,seedCheatBeginning,observeCheats as awakenOptionalStart} from './cheat_host.js';
-import {loadContentPacks, emptyPackState, validatePackState, enterPack, leavePack, actPack, cancelPack, advancePackSettlement, preparePackSave, packSaveState} from './content_packs.js';
+import {loadContentPacks, emptyPackState, validatePackState, enterPack, leavePack, actPack, cancelPack, advancePackSettlement, packSaveState} from './content_packs.js';
 import {syncAuthoredRegistration, applyAuthoredState, resetAuthoredState, AUTHORED_WORLD_ID} from './authored_site.js';
 import {createAuthoredSiteUI} from './authored_site_ui.js';
 import {createStructuredNativeRegistration} from './structured_native_registration.js';
@@ -608,7 +608,7 @@ import {registerQuestBoard} from './quest_board_ui.js';
 import {restoreGeneratedPeople, generatedPeopleSnapshot, registerGeneratedPeople} from './generated_people_ui.js';
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
-import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice} from './load_failure_notice.js';
+import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';
 let customization = defaultCustomizationState();
 let customizationPanel, workLedgerAuthor;
 let workLedger = createWorkLedger();
@@ -7071,7 +7071,7 @@ function load(save_data) {
             try {const compatible=prepareStructuredContent(save_data,structuredPacks);requireStructuredSelection(compatible.content_packs?.pendingStructured,structuredPacks);save_data=compatible;}
             catch(error){suspendedStructuredSave=structuredClone(save_data);throw error;}
             syncAuthoredSite(save_data.content_packs?.authored?.draft??null);
-            save_data = preparePackSave(save_data,packDefinitionsForSave());
+            save_data = openPackSave(save_data,packDefinitionsForSave(),{probe:!!importProbeToken});
             if(!importProbeToken)save_data=readCheatSave(save_data);
             save_data = validateSaveEnvelope(save_data, game_version);
             pending_rewards=readDelayedRewards(save_data.pending_rewards);
@@ -7080,7 +7080,7 @@ function load(save_data) {
             p23DropObservations=save_data.p23_drop_observations===undefined?undefined:validateDropObservations(save_data.p23_drop_observations);
             loadedDisplayPreferences=save_data.display_preferences;
             setMixtureOwner(save_data.mixtures);
-            domainRegistry.load(save_data);
+            domainRegistry.load(save_data);arrive(save_data,{place:id=>!!locations[id],item:key=>{try{return !!getItemFromKey(key);}catch{return false;}},known:(category,id)=>!availabilities[category]||category==='achievement'||!!availabilities[category][id]});
             optionalPackState=validatePackState(save_data.content_packs??emptyPackState());
             localLife=normalizeLocalLife(save_data.absorb_local_life);
             p23Field=Object.hasOwn(save_data,'field_familiarity_p07')?normalizeFieldFamiliarity(save_data.field_familiarity_p07):undefined;
@@ -8918,7 +8918,7 @@ async function load_from_file(save_string) {
         }
         foundationSaveBlocked=true;
         window.location.reload(false);
-    }catch(error){authorityOperationBusy=false;importInProgress=false;releaseImport?.();log_message('Import rejected. Current save kept. '+error.message,'message_critical');}
+    }catch(error){authorityOperationBusy=false;importInProgress=false;releaseImport?.();importRefusal(error,{file:save_string}).then(text=>log_message(text,'message_critical'));}
 }
 
 /**
@@ -8943,7 +8943,7 @@ function load_from_localstorage() {
         is_loading_error = true;
         set_loading_screen_progress("Something went wrong 😭");
         set_loading_screen_errors_warning();
-        showLoadFailureNotice(error,{download:()=>{const k=is_on_dev()&&activeNativeBytes(dev_save_key)?dev_save_key:save_key;const bytes=activeNativeBytes(k);if(bytes)downloadAuthorityData('YAIRPG-kept-save.txt',bytes);}}); // PS303
+        showLoadFailureNotice(error,{open:text=>load_from_file(text),stored:()=>{const k=is_on_dev()&&localStorage.getItem(dev_save_key)?dev_save_key:save_key;try{return activeNativeBytes(k);}catch{return localStorage.getItem(k);}}}); // PS303
         console.error(error);
     }
 }
