@@ -1,0 +1,203 @@
+// Village neighbors: the world runs on the calendar plus the player's choices.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, whyNot} from '../src/neighbors.js';
+import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL} from '../src/neighbors_content.js';
+import {normalizeLocalLife, advanceLocalLife, localLifeAction, LAID_UP_BONUS} from '../src/absorb_c2/local_life.js';
+
+const frame = (over = {}) => ({worldId: 'base.frontier', location: 'Village', alive: true, idle: true, clock: 100, calendarMinute: 2000,
+    day: 1, money: 100, have: () => 0, level: () => 0, ...over});
+const fresh = () => startNeighbors(1);
+const titles = w => Object.fromEntries(Object.entries(w.open).map(([who, c]) => [who, c.id]));
+
+test('every chapter is well formed and every branch leads somewhere real', () => {
+    const items = new Set(['Rough wood log', 'Linen cloth', 'Stale bread', 'Golmoon leaf', 'Low quality iron ore', 'Rat pelt']);
+    for (const p of NEIGHBORS) for (const id of [p.first, ...p.tail]) assert.equal(CHAPTERS[id]?.who, p.id, `${p.id} ${id}`);
+    for (const [id, c] of Object.entries(CHAPTERS)) {
+        assert.ok(c.days >= 2, id);
+        assert.equal(c.alone.at(-1).if, undefined, `${id} needs a rule with no condition`);
+        for (const o of [...c.help, ...c.alone]) if (o.next) assert.equal(CHAPTERS[o.next]?.who, c.who, `${id} -> ${o.next}`);
+        if (c.who === 'runner') continue;
+        // Nobody is locked out by their pack: one way in needs no item and no skill.
+        assert.ok(c.help.some(o => !o.items && !o.skill && o.regard === undefined), `${id} needs a way to help with work or coin`);
+        for (const o of c.help) {
+            assert.ok(o.label && o.you && Number.isFinite(o.gain), `${id}:${o.id}`);
+            for (const [item] of o.items || []) assert.ok(items.has(item), item);
+        }
+    }
+    for (const [item] of RUNNER_PARCEL) assert.ok(items.has(item));
+});
+
+test('the village moves on without the player, and the same calendar day always gives the same village', () => {
+    const n = fresh();
+    assert.deepEqual(titles(neighborWorld(n, 1)), {wend: 'wend.roof', hesk: 'hesk.well'});
+    const week = neighborWorld(n, 8);
+    assert.ok(week.news.length >= 4 && week.news.every(x => !x.mine));
+    // Jumping straight there and looking on every day agree.
+    for (let day = 1; day <= 8; day++) neighborWorld(n, day);
+    assert.deepEqual(neighborWorld(structuredClone(n), 8), week);
+    // News never arrives before its day, and the earlier history never rewrites itself.
+    for (let day = 2; day <= 30; day++) {
+        const now = neighborWorld(n, day).news, before = neighborWorld(n, day - 1).news;
+        assert.deepEqual(now.slice(0, before.length), before, `day ${day}`);
+        assert.ok(now.every(x => x.day <= day));
+    }
+    // A long absence keeps producing small troubles instead of going quiet.
+    assert.ok(Object.keys(neighborWorld(n, 200).open).length >= 1);
+    assert.ok(neighborWorld(n, 200).news.length > neighborWorld(n, 100).news.length);
+});
+
+test('helping changes what happens next and how the person treats you', () => {
+    const alone = neighborWorld(fresh(), 6);
+    const done = neighborAction(fresh(), frame(), 'help:wend.roof:slate');
+    assert.equal(done.ok, true);
+    assert.equal(done.native.money, -25);
+    assert.equal(done.native.reputation.Village, 1);
+    const next = neighborWorld(done.state, 2), helped = neighborWorld(done.state, 6);
+    assert.equal(next.regard.wend, 1);
+    assert.equal(next.open.wend.id, 'wend.chair');
+    assert.ok(helped.news.some(x => x.mine && x.who === 'wend'));
+    assert.equal(alone.regard.wend || 0, 0);
+    assert.ok(!alone.news.some(x => x.mine));
+    // The same chapter cannot be helped twice.
+    assert.equal(neighborAction(done.state, frame(), 'help:wend.roof:slate').ok, false);
+});
+
+test('a choice costs what it says and refuses with a reason the player can act on', () => {
+    const n = fresh(), world = neighborWorld(n, 1), timber = CHAPTERS['wend.roof'].help.find(o => o.id === 'timber');
+    assert.equal(whyNot(timber, n, world, frame()), 'Needs Rough wood log ×3. You have 0.');
+    assert.equal(whyNot(timber, n, world, frame({have: () => 3})), '');
+    assert.equal(whyNot(timber, n, world, frame({location: 'Shack'})), 'Go to the Village to help with this.');
+    const paid = neighborAction(n, frame({have: () => 5}), 'help:wend.roof:timber');
+    assert.deepEqual(paid.native.items, [{item_id: 'Rough wood log', count: 3, spend: true}]);
+    assert.equal(neighborAction(n, frame({money: 3}), 'help:wend.roof:slate').ok, false);
+    assert.deepEqual(n, fresh(), 'a refused or accepted choice never edits the caller’s state');
+    assert.equal(neighborAction(n, frame({location: 'Shack'}), 'help:wend.roof:slate').ok, false);
+    assert.equal(neighborAction(n, frame({day: 9}), 'help:wend.roof:slate').ok, false, 'the moment has passed');
+});
+
+test('work is done in person, keeps while away from the screen and pays once', () => {
+    let s = neighborAction(fresh(), frame(), 'help:wend.roof:shingle').state;
+    assert.equal(s.work.minutes, 0);
+    assert.equal(neighborAction(s, frame(), 'help:hesk.well:boil').ok, false, 'one job at a time');
+    s = neighborAdvance(s, frame({location: 'Shack'}), 500).state;
+    assert.equal(s.work.minutes, 0);
+    s = neighborAdvance(s, frame({idle: false}), 500).state;
+    assert.equal(s.work.minutes, 0);
+    s = neighborAdvance(s, frame(), 100).state;
+    assert.equal(s.work.minutes, 100);
+    const end = neighborAdvance(s, frame({day: 2}), 100);
+    assert.equal(end.state.work, null);
+    assert.equal(end.native.skillXp.Woodworking, 20);
+    assert.equal(end.native.reputation.Village, 1);
+    assert.equal(neighborAdvance(end.state, frame({day: 2}), 500).native.skillXp.Woodworking, undefined);
+    // Left too long, the job goes on without you.
+    const late = neighborAdvance(neighborAction(fresh(), frame(), 'help:wend.roof:shingle').state, frame({day: 6}), 10);
+    assert.equal(late.state.work, null);
+    assert.ok(late.messages.some(m => m.includes('went ahead without you')));
+    assert.ok(late.messages.some(m => m.startsWith('Village news:')));
+});
+
+test('news is told once, only in the Village, and summed up after a long absence', () => {
+    let away = neighborAdvance(fresh(), frame({day: 20, location: 'Shack'}), 10);
+    assert.deepEqual(away.messages, []);
+    const back = neighborAdvance(away.state, frame({day: 20}), 10);
+    assert.equal(back.messages.length, 3);
+    assert.deepEqual(neighborAdvance(back.state, frame({day: 20}), 10).messages, []);
+});
+
+test('friends teach once a day', () => {
+    const n = fresh();
+    assert.equal(neighborAction(n, frame(), 'lesson:wend').ok, false);
+    // Befriend Wend over his first two chapters.
+    let s = neighborAction(n, frame(), 'help:wend.roof:shingle').state;
+    s = neighborAdvance(s, frame(), 200).state;
+    s = neighborAction(s, frame({day: 2, have: () => 1}), 'help:wend.chair:cloth').state;
+    assert.equal(neighborWorld(s, 2).regard.wend, 4);
+    const taught = neighborAction(s, frame({day: 2}), 'lesson:wend');
+    assert.equal(taught.native.skillXp.Crafting, 12);
+    assert.equal(neighborAction(taught.state, frame({day: 2}), 'lesson:wend').ok, false);
+    assert.equal(neighborAction(taught.state, frame({day: 3}), 'lesson:wend').ok, true);
+});
+
+test('what goes wrong for a neighbor changes ordinary life', () => {
+    // Left alone on day 1, Harl is hurt by day 7 and the millrace holds up.
+    const n = fresh();
+    const hurtDay = [...Array(30).keys()].map(i => i + 1).find(d => neighborFlags(n, d).harlHurt);
+    assert.ok(hurtDay, 'Harl can be hurt if nobody sits up with him');
+    const state = normalizeLocalLife({schema: 3, homeMinutes: 0, itemsBought: 0, watchMinutes: 0, watchShifts: 0, parcelStep: 0, runnerMealsIssued: 0, runnerMealsUsed: 0,
+        neighbors: n, watching: true, watchDay: hurtDay, watchMinutes: 500, lastClock: 100, lastLocation: 'Village'});
+    const paid = advanceLocalLife(state, {...frame({day: hurtDay, clock: 130}), calendarMinute: hurtDay * 1440 + 1200}, () => .99);
+    assert.equal(paid.native.money, 12 + LAID_UP_BONUS);
+    assert.equal(paid.native.reputation.Village, 2);
+});
+
+test('helping the mill puts a second loaf by, and ignoring it takes nothing away', () => {
+    const noon = day => ({...frame({day}), calendarMinute: day * 1440 + 750});
+    const eat = (neighbors, day) => localLifeAction(normalizeLocalLife({...normalizeLocalLife(), neighbors}), noon(day), 'meal');
+    for (let day = 1; day <= 60; day++) assert.equal(eat(fresh(), day).native.items[0].count >= 1, true, `day ${day}`);
+    const dug = neighborAction(fresh(), frame({day: 2}), 'help:pennicks.race:hire').state;
+    assert.equal(eat(dug, 3).native.items[0].count, 2);
+    assert.equal(eat(dug, 9).native.items[0].count, 1);
+});
+
+test('every skill a neighbor rewards exists and can be learned', async () => {
+    const {readFileSync} = await import('node:fs');
+    const source = readFileSync(new URL('../src/data/skills.js', import.meta.url), 'utf8');
+    const rewarded = new Set(NEIGHBORS.map(p => p.lesson.skill));
+    for (const c of Object.values(CHAPTERS)) for (const o of c.help) for (const id of Object.keys(o.xp || {})) rewarded.add(id);
+    for (const id of rewarded) assert.ok(source.includes(`skills["${id}"] = new Skill(`), id);
+});
+
+test('the day-one runner is remembered and comes back', () => {
+    for (const fed of [true, false]) {
+        const s = recordRunner(fresh(), 1, fed);
+        const soon = neighborWorld(s, 2), later = neighborWorld(s, 4);
+        assert.ok(!soon.news.some(x => x.who === 'runner'));
+        const news = later.news.find(x => x.who === 'runner');
+        assert.equal(news.text, CHAPTERS[fed ? 'runner.fed' : 'runner.sent'].alone[0].news);
+        assert.equal(later.parcel, fed);
+    }
+    const s = recordRunner(fresh(), 1, true);
+    const claimed = neighborAction(s, frame({day: 4}), 'claim:parcel');
+    assert.equal(claimed.ok, true);
+    assert.deepEqual(claimed.native.items, RUNNER_PARCEL.map(([item_id, count]) => ({item_id, count})));
+    assert.equal(neighborAction(claimed.state, frame({day: 4}), 'claim:parcel').ok, false);
+    assert.equal(neighborWorld(claimed.state, 5).parcel, false);
+});
+
+test('the local-life runner choice feeds the neighbors, and older saves load untouched', () => {
+    const old = normalizeLocalLife({});
+    assert.equal(Object.hasOwn(old, 'neighbors'), false);
+    const waiting = {...old, encounter: 'runner'};
+    const fed = localLifeAction(waiting, frame(), 'help');
+    assert.deepEqual(fed.state.neighbors.acts, [{d: 1, t: 'runner', c: 'fed'}]);
+    // A frame with no day (older callers) leaves the neighbors alone.
+    assert.equal(Object.hasOwn(advanceLocalLife(old, {worldId: 'base.frontier', clock: 1}).state, 'neighbors'), false);
+    // A save first seen at day 40 starts its village that day rather than inventing 39 missed days.
+    const late = advanceLocalLife(old, {...frame({day: 40}), calendarMinute: 2000}, () => .99).state;
+    assert.equal(late.neighbors.since, 40);
+    assert.equal(neighborWorld(late.neighbors, 40).news.length, 0);
+    assert.equal(startNeighbors(2).since, 1);
+});
+
+test('saved state round-trips and rejects damage', () => {
+    let s = neighborAction(fresh(), frame(), 'help:wend.roof:shingle').state;
+    const local = normalizeLocalLife({...normalizeLocalLife(), neighbors: s});
+    assert.deepEqual(normalizeLocalLife(JSON.parse(JSON.stringify(local))).neighbors, s);
+    for (const bad of [{...s, schema: 2}, {...s, since: 0}, {...s, acts: [{d: 1}]}, {...s, work: {t: 'x', c: 'y', minutes: -1}}, {...s, lessons: {nobody: 1}}])
+        assert.throws(() => normalizeNeighbors(bad), /Invalid saved Village neighbors/);
+    // A choice from content that no longer exists is ignored, not fatal.
+    const stray = {...fresh(), acts: [{d: 1, t: 'gone.chapter', c: 'x'}]};
+    assert.doesNotThrow(() => neighborWorld(stray, 3));
+});
+
+test('the view shows who needs help, what it costs and what already happened', () => {
+    const view = neighborView(fresh(), frame());
+    assert.equal(view.needing, 2);
+    const wend = view.people.find(p => p.id === 'wend');
+    assert.equal(wend.trouble.title, 'The leaking roof');
+    assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['Rough wood log ×3', true], ['25 coins', false]]);
+    const later = neighborView(fresh(), frame({day: 6}));
+    assert.ok(later.people.find(p => p.id === 'wend').history[0].text);
+});

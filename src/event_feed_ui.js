@@ -9,6 +9,7 @@ import {readOwedLedger} from "./owed_ledger_sources.js";
 import {createReturnDigestRow} from "./return_digest_ui.js";
 import {openWorkspaceModule} from "./workspace_layout.js";
 import {officeReturnRows} from "./lotm_office_day.js";
+import {neighborDigestRows} from "./neighbors_ui.js";
 
 const node = (tag, text = "") => {const n = document.createElement(tag); n.textContent = text; return n;};
 export function createEventFeed({registry, read, open}) {
@@ -32,7 +33,7 @@ export function createEventFeed({registry, read, open}) {
         const snapshot = read(), {state,context} = snapshot, feed = eventFeed(state,registry,context.facts,snapshot.lifeRecord);
         const marker=domainRegistry.project('returnDigest');
         const digest=marker?returnDigest(state,registry,{facts:context.facts,lifeRecord:snapshot.lifeRecord,seenAt:marker.seenAt,feed,
-            events:{own:officeReturnRows(state),around:handDigestRows(marker.seenAt??0),missed:[]},money:dutyMoneyInputs(readOwedLedger()?.rows??[])}):null;
+            events:{own:officeReturnRows(state),around:[...handDigestRows(marker.seenAt??0),...neighborDigestRows(marker.seenAt,state.clock)],missed:[]},money:dutyMoneyInputs(readOwedLedger()?.rows??[])}):null;
         const recovery = snapshot.sleeping ? domainRegistry.project('ri_lead_sea', state) : null;
         digestRow.update(digest,{writable:marker?.writable!==false,bank:domainRegistry.project('awayBank'),recovery});
         panel.hidden = !feed.leads.length && !feed.news.length && !feed.life.length && !feed.heard.length;

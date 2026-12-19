@@ -53,6 +53,15 @@ By default a new slice declares data through the seam named here and does not ad
 - Competing: yes. Three parallel person stores exist: `simulation.relationships` (ties), `person_memory` (episodes, read-derived bond), and `bondStatuses` in `npc_lives.js` (Village family); `relationship_view.js` / `relationship_web_view.js` read them separately.
 - Gifts, tastes and daily talk (proposal, 2026-11-10): `social_contact.js` (pure: `tasteOf`, `giftThought`, `talkThought`, Stardew tiers) and `social_contact_domain.js` (`registerContactWorld`, `configureSocialContact`; commands `give`, `talk`, `take`, `view` on domain `socialContact`). Each act is one dated thought row through `addMoodThought` (sources `social.gift`, `social.birthday`, `social.talk`, subject = giver), written after the plan commits; no friendship number, no tie-edge write, no save key of its own. Copy: `src/book_world_hp_contact.js` (Ron's tastes with book locators, birthday, house-table food) and its panel `book_world_hp_contact_panel.js`. Test: tests/social_contact.test.js; browser: scripts/playtest/hp-gifts-contact.mjs.
 
+### Village neighbors (their own lives)
+
+- Use this: `neighbors.js` (engine) with `neighbors_content.js` (chapters as data) and `neighbors_ui.js` (the Village "Neighbours" Here group and return-digest lines). The world is derived from `since`, the player's dated choices and the calendar day; nothing ticks.
+- Write: add a chapter to `neighbors_content.js`. The last `alone` rule has no condition. Every chapter keeps one way to help that needs no item or skill.
+- Seam: the state is `absorb_local_life.neighbors`; advance and choices run through `absorb_c2/local_life.js` (`neighbor:…` action ids). Frames need `day`.
+- Read: `neighborWorld`, `neighborView`, `neighborFlags` (extra loaf, Harl laid up, supper).
+- Test: `tests/neighbors.test.js`.
+- Limits: editing a shipped chapter's `days`, `alone` rules or order rewrites an existing save's past, because history is derived. Append chapters and tails instead. Regard here is its own count, not `simulation.relationships`.
+
 ## Standing and reputation
 
 - Use this: `reputation_view.js` (observer-safe audience accounts, not a merged score; sources register a reader); `reputation.js` + `reputation_state.js` (`ReputationManager`, signed per-region integer in `character.reputation`, original game); `economy_standing.js` (+ `economy_standing_domain.js`, faction standing, credit, rumours; original game factions market_circle, gutter_crews, counting_house); `persona_standing.js`, `peer_standing_domain.js`, `heat.js` are the other registered owners in `STANDING_OWNERS`.

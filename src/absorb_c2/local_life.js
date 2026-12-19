@@ -3,6 +3,7 @@ import {natural} from '../basics.js';
 import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
 import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
+import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,recordRunner} from '../neighbors.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
 // persists native diffs and this state together before publishing either.
@@ -10,6 +11,7 @@ export const LOCAL_LIFE_BALANCE = Object.freeze({searchMinutes:5,baseChance:.1,m
     perceptionStep:.002,perceptionCap:.1,poisonXpPerMinute:.25,hubMinutes:15,hubBase:.2,hubStep:.1,hubCap:.5,
     helpCost:5,helpXp:2});
 export const RUNNER_MEAL_COST = 1;
+export const LAID_UP_BONUS = 6;
 // Neighbours notice steady service: native Village reputation per completed
 // watch shift or relay receipt. A local default; another village sets its own.
 export const VILLAGE_STANDING = Object.freeze({watch:2,relay:3});
@@ -51,7 +53,7 @@ export function normalizeLocalLife(raw={}) {
         typeof commitment.started!=='boolean' || commitment.started && !commitment.patrol ||
         commitment.patrol==='early' && !commitment.moved || commitment.patrol==='later' && commitment.moved))
         throw new Error('Invalid saved Village commitment.');
-    return {schema:3,...(commitment?{parcelCommitment:{day:commitment.day,patrol:commitment.patrol,moved:commitment.moved,started:commitment.started}}:{}),homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
+    return {schema:3,...(raw.neighbors?{neighbors:normalizeNeighbors(raw.neighbors)}:{}),...(commitment?{parcelCommitment:{day:commitment.day,patrol:commitment.patrol,moved:commitment.moved,started:commitment.started}}:{}),homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
         watchDay:stamp(raw.watchDay),watchMinutes:count(raw.watchMinutes),watchShifts:count(raw.watchShifts),
         watching:raw.watching===true,marketClaim:stamp(raw.marketClaim),
         visitorPending:raw.visitorPending===true,visitorMet:raw.visitorMet===true,pamphletRead:raw.pamphletRead===true,parcelStep:Math.min(3,count(raw.parcelStep)),parcelStarted:raw.parcelStarted===true,parcelRuns:count(raw.parcelRuns),
@@ -76,6 +78,12 @@ const chance = (s,c) => Math.min(LOCAL_LIFE_BALANCE.chanceCap,LOCAL_LIFE_BALANCE
         LOCAL_LIFE_BALANCE.perceptionStep*(finite(c.perception)?c.perception:0)));
 const result = s => ({state:s,native:{money:0,items:[],skillXp:{},reputation:{}},messages:[]});
 const addXp = (p,id,n) => {p.native.skillXp[id]=(p.native.skillXp[id]||0)+n;};
+// The neighbors module plans its own native changes; fold them into this one transaction.
+function mergeNeighbors(p,plan) {
+    p.state.neighbors=plan.state;p.native.money+=plan.native.money;p.native.items.push(...plan.native.items);p.messages.push(...plan.messages);
+    for(const [skill,n] of Object.entries(plan.native.skillXp))addXp(p,skill,n);
+    for(const [region,n] of Object.entries(plan.native.reputation))p.native.reputation[region]=(p.native.reputation[region]||0)+n;
+}
 const roll = rng => {const n=rng();if(!Number.isFinite(n)||n<0||n>=1)throw new Error('Chance input must be in [0, 1).');return n;};
 
 export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life needs a saved random stream.");}) {
@@ -117,8 +125,10 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
             s.watchMinutes=Math.min(1440,s.watchMinutes+delta);
             addXp(p,'Persistence',Math.min(delta,60)*.1);
             if(c.calendarMinute%1440>=1200) {
-                s.watching=false;s.watchShifts++;p.native.money+=12;
-                addXp(p,'Perception',3);p.native.reputation.Village=VILLAGE_STANDING.watch;
+                s.watching=false;s.watchShifts++;
+                const cover=neighborFlags(s.neighbors,c.day).harlHurt?LAID_UP_BONUS:0;p.native.money+=12+cover;
+                if(cover)p.messages.push(`Harl is still limping, so the elder adds ${cover} coins for covering her rounds.`);
+                addXp(p,'Perception',3);p.native.reputation.Village=(p.native.reputation.Village||0)+VILLAGE_STANDING.watch;
                 p.messages.push(`Village watch complete: 12 coins, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation. Another shift opens next morning.`);
             }
         }
@@ -154,6 +164,9 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
             else s.hubMisses=Math.min(100,s.hubMisses+1);
         }
     } else s.lastHubAttempt=c.clock;
+    // The neighbors live on the calendar day; a frame without one (older callers) leaves them alone.
+    if(c.worldId==='base.frontier' && natural(c.day) && c.day>0)
+        mergeNeighbors(p,neighborAdvance(s.neighbors||startNeighbors(c.day),{...c,idle:ready(c)},delta));
     return p;
 }
 
@@ -252,6 +265,12 @@ export function localLifeAction(raw,c,id) {
     const s=normalizeLocalLife(raw),p=result(s);
     const fail=message=>({...p,ok:false,messages:[message]});
     if(!ready(c)) return fail('Finish your current action in the home world first.');
+    if(id.startsWith('neighbor:')) {
+        if(!natural(c.day)||c.day<1) return fail('The neighbors cannot be reached just now.');
+        const plan=neighborAction(s.neighbors||startNeighbors(c.day),c,id.slice('neighbor:'.length));
+        if(!plan.ok) return fail(plan.messages.join(' '));
+        mergeNeighbors(p,plan);return {...p,ok:true};
+    }
     if(id==='relay_appointment' || id==='patrol_later' || id==='patrol_move' || id==='patrol_release' || id==='patrol_start') {
         const action=commitmentRows(s,c,true).rows.find(row=>row.id===id);
         if(!action||action.disabled)return fail(action?.detail||'Those Village terms are no longer available.');
@@ -325,6 +344,7 @@ export function localLifeAction(raw,c,id) {
             p.messages.push('You pay five coins for the runner’s meal and listen to their account of the road. Perception +2 XP. The runner leaves one meal ticket: later exchange it in Village with one coin for one Stale bread.');
         } else {s.declined++;p.messages.push('You wish the runner well and let them continue. No cost or penalty.');}
         s.encounter=null;
+        if(natural(c.day)&&c.day>0) s.neighbors=recordRunner(s.neighbors||startNeighbors(c.day),c.day,id==='help');
     } else if(id==='runner_meal') {
         if(c.location!=='Village')return fail('Use the runner meal ticket in Village.');
         if(s.runnerMealsUsed>=s.runnerMealsIssued)return fail('No unused runner meal ticket.');
@@ -334,10 +354,10 @@ export function localLifeAction(raw,c,id) {
         p.messages.push('One runner meal ticket and one coin exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.');
     } else if(id==='meal') {
         if(c.location!=='Village') return fail('The midday bread table is in Village.');
-        const window=recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim);
+        const window=recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim),flags=neighborFlags(s.neighbors,c.day);
         if(!window.open) return fail(window.claimed?'You already took bread today.':`The bread table opens in ${window.nextIn} game minutes.`);
-        s.mealClaim=window.cycle;s.meals++;p.native.items.push({item_id:'Stale bread',count:1});
-        p.messages.push('The midday table gives you one Stale bread. It returns next game day; missed meals do not accumulate.');
+        s.mealClaim=window.cycle;s.meals++;p.native.items.push({item_id:'Stale bread',count:flags.feast||flags.freshFlour?2:1});
+        p.messages.push(flags.feast?'The table is still heaped from the supper. You take two Stale bread.':flags.freshFlour?'The Pennicks set an extra loaf by for you since you got their wheel going. You take two Stale bread.':'The midday table gives you one Stale bread. It returns next game day; missed meals do not accumulate.');
     } else return fail('Unknown local action.');
     return {...p,ok:true};
 }

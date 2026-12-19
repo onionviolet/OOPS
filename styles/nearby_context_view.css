@@ -258,3 +258,18 @@
     .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) .nearby-row {flex-direction:column;align-items:stretch;}
     .nearby-context-list:has([data-nearby-verb="way:tidemark-home"]) .nearby-row-verbs > button {width:100%;}
 }
+
+/* Village neighbours (src/neighbors_ui.js): one person per fold, choices as full-width rows with their price beside them. */
+#neighbors_panel .neighbors-person { border-top: var(--kit-border) solid var(--ui-swatch-080); padding-block: var(--ui-space-2); }
+#neighbors_panel .neighbors-person > summary { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-3); align-items: baseline; min-height: var(--ui-control-sm); }
+#neighbors_panel .neighbors-person__headline { color: var(--ui-muted); }
+#neighbors_panel .neighbors-person[data-pressing="true"] .neighbors-person__headline { color: var(--ui-state-near); }
+#neighbors_panel .neighbors-person__who,
+#neighbors_panel .neighbors-person__clock { color: var(--ui-muted); font-size: var(--ui-type-small); }
+#neighbors_panel .neighbors-options { display: grid; gap: var(--ui-space-1); }
+#neighbors_panel .neighbors-option { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-3); align-items: baseline; min-height: var(--ui-control-md); text-align: start; }
+#neighbors_panel .neighbors-option__cost { color: var(--ui-muted); }
+#neighbors_panel .neighbors-option__why { margin-inline-start: auto; color: var(--ui-state-near); }
+#neighbors_panel .neighbors-history { margin: var(--ui-space-2) 0 0; padding-inline-start: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-type-small); }
+#neighbors_panel .neighbors-history li[data-mine="true"] { color: var(--ui-text); }
+#neighbors_panel .neighbors-note:empty { display: none; }
