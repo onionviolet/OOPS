@@ -2829,37 +2829,7 @@ function add_legacy_gear_components() {
 
     //shield components:
     (function(){
-
-        item_templates["Wooden training shield base"] = new ShieldComponent({
-            name: "Wooden training shield base",
-            description: "A primitive but cheap form of a shield",
-            value: 16,
-            tags: {"ignore_skill": true},
-            shield_strength: 0.5,
-            shield_name: "Wooden training shield",
-            component_tier: 1,
-            component_type: "shield base",
-            component_stats: {
-                attack_speed: {
-                    multiplier: 0.95,
-                }
-            }
-        });
         
-        item_templates["Cheap wooden shield base"] = new ShieldComponent({
-            name: "Cheap wooden shield base",
-            description: "Cheap shield component made of wood, basically just a few planks barely holding together",
-            value: 16,
-            shield_strength: 2,
-            shield_name: "Cheap wooden shield",
-            component_tier: 1,
-            component_type: "shield base",
-            component_stats: {
-                attack_speed: {
-                    multiplier: 0.95,
-                }
-            }
-        });
     })();
 
     //clothing (functions both as weak armor and as an armor component) and capes:
@@ -2928,25 +2898,6 @@ function add_legacy_gear_components() {
             }
         });*/
 
-        item_templates["Batrachian vest"] = new Armor({
-            name: "Batrachian vest", 
-            description: "Comfortable leather vest, slippery enough to make enemy blows slide off",
-            value: 700,
-            component_type: "chestplate interior",
-            base_defense: 4,
-            component_tier: 4,
-            component_stats: {
-                agility: {
-                    multiplier: 1.05,
-                },
-                cold_tolerance: {
-                    flat: 1,
-                }
-            },
-            component_bonus_skill_levels: {
-                "Swimming": 1,
-            }
-        });
         /*
         item_templates["Cheap leather pants"] = new Armor({
             name: "Cheap leather pants",
@@ -3010,25 +2961,6 @@ function add_legacy_gear_components() {
             }
         });*/
 
-        item_templates["Batrachian pants"] = new Armor({
-            name: "Batrachian pants", 
-            description: "Slippery leather pants",
-            value: 700,
-            component_type: "leg armor interior",
-            base_defense: 3,
-            component_tier: 4,
-            component_stats: {
-                agility: {
-                    multiplier: 1.05,
-                },
-                cold_tolerance: {
-                    flat: 1,
-                }
-            },
-            component_bonus_skill_levels: {
-                "Swimming": 1,
-            }
-        });
         /*
         item_templates["Cheap leather hat"] = new Armor({
             name: "Cheap leather hat",
@@ -3093,39 +3025,6 @@ function add_legacy_gear_components() {
             }
         });*/
 
-        item_templates["Batrachian hat"] = new Armor({
-            name: "Batrachian hat", 
-            description: "A slippery leather hat to protect your head",
-            value: 700,
-            component_type: "helmet interior",
-            base_defense: 3,
-            component_tier: 4,
-            component_stats: {
-                agility: {
-                    multiplier: 1.05,
-                },
-                cold_tolerance: {
-                    flat: 1,
-                }
-            },
-            component_bonus_skill_levels: {
-                "Swimming": 1,
-            }
-        });
-
-        item_templates["Sun hat"] = new Armor({
-            name: "Sun hat", 
-            description: "A wicker hat with a wide brim",
-            value: 100,
-            component_type: "helmet interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                heat_tolerance: {
-                    flat: 2,
-                }
-            }
-        });
         /*
         item_templates["Leather gloves"] = new Armor({
             name: "Leather gloves", // names: allow plain starter/commodity item, common in the village (NMR5 dial)
@@ -3175,25 +3074,6 @@ function add_legacy_gear_components() {
         });
         */
 
-        item_templates["Batrachian gloves"] = new Armor({
-            name: "Batrachian gloves", 
-            description: "Strong leather gloves, with membranes to help you swim",
-            value: 700,
-            component_type: "glove interior",
-            base_defense: 2,
-            component_tier: 4,
-            component_stats: {
-                agility: {
-                    multiplier: 1.05,
-                },
-                cold_tolerance: {
-                    flat: 1,
-                }
-            },
-            component_bonus_skill_levels: {
-                "Swimming": 2,
-            }
-        });
         /*
         item_templates["Cheap leather shoes"] = new Armor({
             name: "Cheap leather shoes",
@@ -3211,25 +3091,6 @@ function add_legacy_gear_components() {
                 }
             }
         });*/
-        item_templates["Work shoes"] = new Armor({
-            name: "Work shoes",
-            description: "Work shoes made of a mix of leather and wool. While they provide no protection, they are very comfortable for moving around",
-            value: 300,
-            component_type: "shoes interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.02,
-                },
-                agility: {
-                    multiplier: 1.15,
-                },
-                cold_tolerance: {
-                    flat: 2,
-                }
-            }
-        });
         /*
         item_templates["Leather shoes"] = new Armor({
             name: "Leather shoes",
@@ -3288,266 +3149,6 @@ function add_legacy_gear_components() {
                 }
             }
         });*/
-
-        item_templates["Batrachian shoes"] = new Armor({
-            name: "Batrachian shoes", 
-            description: "Strong shoes made of frog leather, that let you slide along the ground",
-            value: 700,
-            component_type: "shoes interior",
-            base_defense: 2,
-            component_tier: 4,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.05,
-                },
-                agility: {
-                    multiplier: 1.2,
-                },
-                cold_tolerance: {
-                    flat: 1,
-                }
-            },
-            component_bonus_skill_levels: {
-                "Swimming": 2,
-            }
-        });
-        /*
-        item_templates["Wool shirt"] = new Armor({
-            name: "Wool shirt",
-            description: "It's not thick enough to provide any physical protection, but on the plus side it's light, it's warm, and it and doesn't block your moves",
-            value: 300,
-            component_type: "chestplate interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.01,
-                },
-                agility: {
-                    multiplier: 1.02,
-                },
-                cold_tolerance: {
-                    flat: 3,
-                }
-            }
-        });
-        item_templates["Linen vest"] = new Armor({
-            name: "Linen vest",
-            description: "A thin, breezy vest that won't get in your way, however it won't keep you warm and offers no protection from attacks",
-            value: 650,
-            component_type: "chestplate interior",
-            base_defense: 0,
-            component_tier: 4,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.04,
-                },
-                agility: {
-                    multiplier: 1.05,
-                },
-                cold_tolerance: {
-                    flat: 0.4,
-                }
-            }
-        });
-
-        item_templates["Wool pants"] = new Armor({
-            name: "Wool pants",
-            description: "Nice woollen pants. Slightly itchy",
-            value: 100,
-            component_type: "leg armor interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                cold_tolerance: {
-                    flat: 3,
-                }
-            }
-        });
-        item_templates["Linen leggings"] = new Armor({
-            name: "Linen leggings",
-            description: "Nice linen leggings",
-            value: 450,
-            component_type: "leg armor interior",
-            base_defense: 0,
-            component_tier: 4,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.03,
-                },
-                agility: {
-                    multiplier: 1.04,
-                },
-                cold_tolerance: {
-                    flat: 0.4,
-                }
-            }
-        });
-
-        item_templates["Wool hat"] = new Armor({
-            name: "Wool hat",
-            description: "Simple woollen hat to protect your head from cold",
-            value: 300,
-            component_type: "helmet interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.01,
-                },
-                agility: {
-                    multiplier: 1.01,
-                },
-                cold_tolerance: {
-                    flat: 2,
-                }
-            }
-        });
-        item_templates["Linen bandanna"] = new Armor({
-            name: "Linen bandanna",
-            description: "Simple linen bandanna to keep hair and sweat away from your eyes",
-            value: 650,
-            component_type: "helmet interior",
-            base_defense: 0,
-            component_tier: 4,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.02,
-                },
-                agility: {
-                    multiplier: 1.03,
-                },
-                cold_tolerance: {
-                    flat: 0.4,
-                }
-            }
-        });
-
-        item_templates["Wool gloves"] = new Armor({
-            name: "Wool gloves",
-            description: "Warm and comfy, but they don't provide any protection",
-            value: 300,
-            component_type: "glove interior",
-            base_defense: 0,
-            component_tier: 2,
-            component_stats: {
-                cold_tolerance: {
-                    flat: 3,
-                }
-            }
-        });
-        item_templates["Linen gloves"] = new Armor({
-            name: "Linen gloves",
-            description: "Thin and tight, they help to maintain a grip on something, but they don't provide any protection",
-            value: 650,
-            component_type: "glove interior",
-            base_defense: 0,
-            component_tier: 4,
-            component_stats: {
-                attack_speed: {
-                    multiplier: 1.02,
-                },
-                dexterity: {
-                    multiplier: 1.02,
-                },
-                cold_tolerance: {
-                    flat: 0.4,
-                }
-            }
-        });*/
-
-        item_templates["Rat pelt cape"] = new Cape({
-            name: "Rat pelt cape",
-            item_tier: 1,
-            description: "It's a cape... made of wolf rat pelts. Only for poor or insane",
-            value: 100,
-            base_stats: {
-                cold_tolerance: {
-                    flat: 2,
-                }
-            }
-        });
-        item_templates["Wolf pelt cape"] = new Cape({
-            name: "Wolf pelt cape",
-            description: "An elegant cape made from wolf pelts. Doesn't provide much protection, but is light enough to not hinder your movements",
-            value: 400,
-            item_tier: 2,
-            base_defense: 2,
-            base_stats: {
-                cold_tolerance: {
-                    flat: 4,
-                }
-            },
-        });
-        item_templates["Boar hide cape"] = new Cape({
-            name: "Boar hide cape",
-            description: "A rough cape made from boar hides. Offers a nice protection, but is heavy and stiff",
-            value: 700,
-            item_tier: 3,
-            base_defense: 5,
-            base_stats: {
-                attack_speed: {
-                    multiplier: 0.9,
-                },
-                agility: {
-                    multiplier: 0.9,
-                },
-                cold_tolerance: {
-                    flat: 5,
-                }
-            }
-        });
-        item_templates["Goat hide cape"] = new Cape({
-            name: "Goat hide cape",
-            description: "A rough cape made from goat hides",
-            value: 700,
-            item_tier: 3,
-            base_defense: 3,
-            base_stats: {
-                attack_speed: {
-                    multiplier: 0.98,
-                },
-                agility: {
-                    multiplier: 0.95,
-                },
-                cold_tolerance: {
-                    flat: 4,
-                }
-            }
-        });
-        item_templates["Bear hide cape"] = new Cape({
-            name: "Bear hide cape",
-            description: "A thick, heavy, and warm furry cape, made from a bear hide",
-            value: 1000,
-            item_tier: 4,
-            base_defense: 7,
-            base_stats: {
-                attack_speed: {
-                    multiplier: 0.95,
-                },
-                agility: {
-                    multiplier: 0.95,
-                },
-                cold_tolerance: {
-                    flat: 7,
-                }
-            }
-        });
-        item_templates["Batrachian cape"] = new Cape({
-            name: "Batrachian cape", 
-            description: "A slippery cape made from frogskin. Technically waterproof, but doesn't cover your entire body",
-            value: 1000,
-            item_tier: 4,
-            base_defense: 4,
-            base_stats: {
-                agility: {
-                    multiplier: 0.95,
-                },
-                cold_tolerance: {
-                    flat: 4,
-                }
-            }
-        });
     })();
 }
 
