@@ -5,6 +5,7 @@ import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
 import {kitElement} from './ui/kit.js';
+import {centerModes} from './center_modes.js';
 
 // The saved state once the life has one; before the first tick, the same start it will write.
 function read() {
@@ -99,6 +100,8 @@ function draw(person) {
 
 export function render() {
     if (!panel) return;
+    // Crafting and travel rebuild the action list, which drops what was added to it.
+    if (!panel.isConnected && document.getElementById('location_actions_div')) placeHerePanel(panel, 'act');
     const now = read();
     const here = !!now && now.c.location === 'Village';
     // Its chip reads the owner's own hidden flag (ui/here_kinds.js).
@@ -151,11 +154,18 @@ export function neighborWork() {
 export function openNeighbors(who) {
     mount();
     if (!panel) return;
-    const chip = [...document.querySelectorAll('#here_chips .here-chip')].find(b => b.textContent.startsWith('Village folk'));
-    if (chip && panel.dataset.hereChipOpen !== 'true') chip.click();
-    panel.open = true;
-    const found = cards.get(who);
-    if (found) { found.node.open = true; found.node.querySelector('summary')?.focus(); found.node.scrollIntoView?.({block: 'nearest'}); }
+    // Crafting or another centre view may be covering the Village actions.
+    try { centerModes().showHere(); } catch { /* no centre frame in this layout */ }
+    const arrive = () => {
+        render();
+        const chip = [...document.querySelectorAll('#here_chips .here-chip')].find(b => b.textContent.startsWith('Village folk'));
+        if (chip && panel.dataset.hereChipOpen !== 'true') chip.click();
+        panel.open = true;
+        const found = cards.get(who);
+        if (found) { found.node.open = true; found.node.querySelector('summary')?.focus(); found.node.scrollIntoView?.({block: 'nearest'}); }
+    };
+    // The action list and its chips are rebuilt as the centre view closes.
+    setTimeout(arrive, 80);
 }
 
 /** News the player did not make, on the game clock the return digest reads. */

@@ -300,7 +300,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             account.lead=change||'Fields stretch from the northern cliffs to the river.';
             account.rest=change&&description.endsWith(change)?description.slice(0,-change.length).trim():description;
         }
-        setText(headName,frame.place);const earned=frame.place==='Village'?currentTitle():null,lead=[earned?`You are the ${earned}.`:'',account.lead].filter(Boolean).join(' ');setText(headLead,lead);headLead.hidden=!lead;
+        setText(headName,frame.place);const earned=frame.place==='Village'?currentTitle():null,lead=[earned?`Lately you are a ${earned}.`:'',account.lead].filter(Boolean).join(' ');setText(headLead,lead);headLead.hidden=!lead;
         setText(headMoreBody,account.rest);headMore.hidden=!account.rest;
         const {effects,displayContrast}=document.documentElement.dataset;
         const illustrate=arrival&&effects!=='off'&&displayContrast!=='high'&&!!header.phase;

@@ -101,13 +101,13 @@ export function createWorkspaceViews({read,combatKnown=()=>false}) {
     const render=()=>{
         references.render();
         syncProse();
-        const view=read(),root=document.getElementById('main_content'),attention=readWorkAttention(view);
-        const activeFight=root?.dataset.activeFight || '', next=JSON.stringify([view,activeFight,attention?.text,attention?.label]);
+        const view=read(),root=document.getElementById('main_content'),attention=readWorkAttention(view),helping=neighborWork();
+        const activeFight=root?.dataset.activeFight || '', next=JSON.stringify([view,activeFight,attention?.text,attention?.label,helping]);
         syncFightTab();
         if(next!==signature){signature=next;
             // A life that opens on its own panel has nothing under Here to point at (G10).
             const idleText=view.inVillage||document.documentElement.dataset.ownHoldings==='on'||livesOwnLife(view.world)?'No work running.':'No work running. Pick something under Here to start.';
-            work.textContent=view.work.length?view.work.join(' · '):attention?.text||idleText;
+            work.textContent=view.work.length?view.work.join(' · '):helping||attention?.text||idleText;
             jump.textContent=view.waiting?'Open waiting response':attention?.label||'Open local controls';
             ownership.textContent=view.canWrite?'Saving available.':view.error||'Read only. Restore saving before starting work.';ownership.hidden=view.canWrite; // UIC146: the top bar reads this line and shows it; a warning also shows here
             ownership.className=view.canWrite?'':'workspace-warning';jump.hidden=!!activeFight||!view.waiting&&!view.work.length&&!attention&&view.canWrite;
@@ -115,7 +115,7 @@ export function createWorkspaceViews({read,combatKnown=()=>false}) {
             panel.dataset.workCount=String(view.work.length);publishChange('work','current-work');}
         // Direction B (PS53): the status line shows the work line in every view; this panel keeps the controls (the
         // jump button, a read-only warning) and drops its own copy of the words while the line is up.
-        const helping=neighborWork(),working=view.work.length>0||!!helping,inLine=setStatusText('work',view.work.length?view.work.join(' · '):helping||attention?.text||'No work running',{idle:!working&&!attention,title:working?'Work under way. Select to show its current status.':attention?.label||'Nothing is running. Pick something under Here to start.'});
+        const working=view.work.length>0||!!helping,inLine=setStatusText('work',view.work.length?view.work.join(' · '):helping||attention?.text||'No work running',{idle:!working&&!attention,title:working?'Work under way. Select to show its current status.':attention?.label||'Nothing is running. Pick something under Here to start.'});
         if(work.hidden!==inLine)work.hidden=inLine;
         // Generic world palettes stay deliberately independent of sealed IDs.
         const world=!view.world || view.world === 'base.frontier' ? 'native' : view.world,theme=view.away?'cool':'warm';

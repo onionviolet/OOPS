@@ -78,9 +78,9 @@ export function returnCard(before, away) {
     if (!missing.length) return {signature, title: 'Your things are back',
         rows: byName(back).map(r => ({title: r.title, text: r.stood ? 'the place you stopped is open again' : waiting(r)})), note: 'Everything is where you left it.'};
     const moved = missing.some(r => r.stood);
-    return {signature, title: moved ? 'You woke in the Village' : 'Some things are waiting elsewhere', rows: rows(missing),
+    return {signature, title: moved ? 'You woke in the Village' : 'Waiting for their files', rows: rows(missing),
         back: back.map(r => r.title),
-        note: 'This copy of the game is missing those files. Nothing was thrown away: it all returns when they do.'};
+        note: 'This copy is missing the files. Nothing was lost.'};
 }
 
 export function showReturnCard(card, {original, hour, doc = globalThis.document} = {}) {
@@ -103,7 +103,6 @@ export function showReturnCard(card, {original, hour, doc = globalThis.document}
     if (card.back?.length) root.append(kitElement('p', '', `Back again: ${card.back.join(', ')}.`, doc));
     root.append(kitElement('p', 'return-card__note', card.note, doc));
     const actions = kitElement('div', 'return-card__actions', null, doc);
-    root.title = card.note; // the note hides on short screens
     const done = kitElement('button', '', 'Got it', doc), keep = kitElement('button', '', 'Keep a copy from before', doc);
     done.type = keep.type = 'button';
     done.addEventListener('click', () => {

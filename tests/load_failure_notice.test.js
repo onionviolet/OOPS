@@ -71,7 +71,8 @@ test('the welcome card names only what this life had, and says when it comes bac
     assert.equal(returnCard([], [row('a', {touched: false})]), null);
     const away = returnCard([], [row('a', {belongings: 2, visited: true}), row('b', {touched: false})]);
     assert.deepEqual(away.rows, [{title: 'Story a', text: '2 belongings and your visit'}]);
-    assert.equal(away.title, 'Some things are waiting elsewhere');
+    assert.equal(away.title, 'Waiting for their files');
+    assert.match(away.note, /missing the files\. Nothing was lost/);
     assert.equal(returnCard([], [row('a', {stood: 'a.loft', belongings: 1})]).title, 'You woke in the Village');
     const back = returnCard([row('a', {belongings: 1})], []);
     assert.equal(back.title, 'Your things are back');

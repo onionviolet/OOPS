@@ -51,6 +51,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             // The amount is beside the button; this line says what happened and what playing it will do, once.
             const did = canSpend ? ' Nothing moved here; playing it runs your routine until a choice.' : '';
             bankLine.textContent = r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''}${did}` : did.trim();
+            bankSummary.dataset.loss = r?.dropped ? 'true' : 'false';
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}${r?.dropped ? ` · ${formatDuration(r.dropped)} unbanked` : ''}`;
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
@@ -66,7 +67,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (next === signature) return;
         signature = next;
         // These are things from play not yet marked read; the line under them is real time.
-        heading.textContent = `While you were away · unread from ${digest.spanText} of play`;
+        // One short line: the event under it matters more on a small screen than the span.
+        heading.textContent = 'While you were away';
+        heading.title = `Unread from ${digest.spanText} of play`;
         const m = digest.money, mtext = m ? [...m.lines.map(l => l.text), ...m.exceptions.map(e => `${e.text}.`)].join(' ') : '';
         money.hidden = !mtext; money.textContent = mtext;
         works.hidden = !digest.livelihoods?.length;
