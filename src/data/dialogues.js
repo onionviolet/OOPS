@@ -4,9 +4,76 @@ import DialogueAction from "../models/dialogue_action.js";
 
 import {DialogueComponent, Textline} from "../components/dialogue_component.js";
 import { Rewards } from "../rewards.js";
+import { branch_behaviors } from "../enums.js";
 
 const dialogues = {};
 
+const dialogue_conditions = {
+    blessings_unlocked: {
+        display_conditions: {
+            flags: ["are_temple_blessings_unlocked"],
+        },
+    }
+};
+
+const money_condition_sets = {
+    money_2: {
+        display_conditions: {
+            money: {
+                number: 2000,
+            },
+        },
+        start_conditions: {
+            money: {
+                number: 2000,
+                remove: true,
+            },
+        },
+    },
+    money_5: {
+        display_conditions: {
+            money: {
+                number: 5000,
+            },
+        },
+        start_conditions: {
+            money: {
+                number: 5000,
+                remove: true,
+            },
+        },
+    },
+    money_15: {
+        display_conditions: {
+            money: {
+                number: 15000,
+            },
+        },
+        start_conditions: {
+            money: {
+                number: 15000,
+                remove: true,
+            },
+        },
+    },
+    money_50: {
+        display_conditions: {
+            money: {
+                number: 50000,
+            },
+        },
+        start_conditions: {
+            money: {
+                number: 50000,
+                remove: true,
+            },
+        },
+    },
+};
+
+//One dialogue is only allowed to be used on single NPC or interactable; if it needs to be present in two locations, make the NPC/interactable present in both instead
+
+//Dialogues for NPCs
 (function(){
     dialogues["village elder"] = new DialogueComponent({
         //ram
@@ -94,6 +161,7 @@ const dialogues = {};
                     textlines: [{dialogue: "village elder", lines: ["equipment", "dagger", "sword", "spear", "axe", "hammer", "none"]}],
                 },
                 branches_into: ["dagger", "sword", "spear", "axe", "hammer", "none"],
+                branch_behavior: branch_behaviors.DROP,
             }),
             "dagger": new Textline({
                 name: "elder dagger",
@@ -860,7 +928,9 @@ const dialogues = {};
                 action_text: "",
                 success_text: "g guard entry money answ",
                 display_conditions: {
-                    money: 15000,
+                    money: {
+                        number: 15000
+                    },
                 },
                 success_conditions: [{
                     money: 15000,
@@ -1431,6 +1501,7 @@ dialogues["suspicious man"] = new DialogueComponent({
     });
 
     dialogues["temple priest"] = new DialogueComponent({
+        //kitsune
         name: "priest",
         is_unlocked: true,
         description: "temple priest description",
@@ -1440,7 +1511,7 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "temple priest hi answ",
                 is_unlocked: true,
                 rewards: {
-                    textlines: [{dialogue: "temple priest", lines: ["services", "memory"]}],
+                    textlines: [{dialogue: "temple priest", lines: ["services", "memory", "deities"]}],
                 },
                 locks_lines: ["hi"],
             }),
@@ -1481,7 +1552,9 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "temple priest agree answ",
                 is_unlocked: false,
                 display_conditions: {
-                    money: 30000,
+                    money: {
+                        number: 30000
+                    },
                 },
                 start_conditions: [{
                     money: {
@@ -1521,6 +1594,50 @@ dialogues["suspicious man"] = new DialogueComponent({
                 text: "temple priest fate 2 answ",
                 is_unlocked: false,
             }),
+
+            "deities": new Textline({
+                name: "temple priest deities",
+                text: "temple priest deities answ",
+                is_unlocked: false,
+                branches_into: ["general", "keeper", "hunter", "cat", "defender", "healmommy", "breaker"],
+                branch_behavior: branch_behaviors.KEEP,
+            }),
+            "general": new Textline({
+                name: "temple priest general",
+                text: "temple priest general answ",
+                is_branch_only: true,
+            }),
+            "keeper": new Textline({
+                name: "temple priest keeper",
+                text: "temple priest keeper answ",
+                is_branch_only: true,
+            }),
+            "hunter": new Textline({
+                name: "temple priest hunter",
+                text: "temple priest hunter answ",
+                is_branch_only: true,
+            }),
+            "cat": new Textline({
+                name: "temple priest cat",
+                text: "temple priest cat answ",
+                is_branch_only: true,
+            }),
+            "defender": new Textline({
+                name: "temple priest defender",
+                text: "temple priest defender answ",
+                is_branch_only: true,
+            }),
+            "healmommy": new Textline({
+                name: "temple priest healmommy",
+                text: "temple priest healmommy answ",
+                is_branch_only: true,
+            }),
+            "breaker": new Textline({
+                name: "temple priest breaker",
+                text: "temple priest breaker answ",
+                is_branch_only: true,
+            }),
+
         },
         actions: {
             "memory ritual": new DialogueAction({
@@ -2715,6 +2832,378 @@ dialogues["suspicious man"] = new DialogueComponent({
     */
 })();
 
+
+//Dialogues for interactables
+(function(){
+    dialogues["altar 1"] = new DialogueComponent({
+        name: "altar 1",
+        description: "altar 1 description",
+        ...dialogue_conditions.blessings_unlocked,
+        textlines: {
+            "offering": new Textline({
+                name: "altar offering",
+                text: "altar offering answ",
+                branches_into: ["offering 12", "offering 24", "offering 48", "offering 96"],
+                branch_behavior: branch_behaviors.DROP,
+            }),
+            "offering 12": new Textline({
+                name: "altar offering 12",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_2,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of learning": 720,
+                    }
+                }),
+            }),
+            "offering 24": new Textline({
+                name: "altar offering 24",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_5,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of learning": 1440,
+                    }
+                }),
+            }),
+            "offering 48": new Textline({
+                name: "altar offering 48",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_15,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of learning": 2880,
+                    }
+                }),
+            }),
+            "offering 96": new Textline({
+                name: "altar offering 96",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_50,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of learning": 5760,
+                    }
+                }),
+            }),
+        },
+        actions: {
+            "pray": new DialogueAction({
+                action_id: "pray",
+                is_unlocked: true,
+                repeatable: true,
+                starting_text: "altar 1 pray",
+                description: "",
+                action_text: "",
+                success_text: "altar 1 pray answ",
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of learning": 30,
+                    }
+                }),
+            }),
+        }
+    });
+    dialogues["altar 2"] = new DialogueComponent({
+        name: "altar 2",
+        description: "altar 2 description",
+        ...dialogue_conditions.blessings_unlocked,
+        textlines: {
+            "offering": new Textline({
+                name: "altar offering",
+                text: "altar offering answ",
+                branches_into: ["offering 12", "offering 24", "offering 48", "offering 96"],
+                branch_behavior: branch_behaviors.DROP,
+            }),
+            "offering 12": new Textline({
+                name: "altar offering 12",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_2,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of speed": 720,
+                    }
+                }),
+            }),
+            "offering 24": new Textline({
+                name: "altar offering 24",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_5,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of speed": 1440,
+                    }
+                }),
+            }),
+            "offering 48": new Textline({
+                name: "altar offering 48",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_15,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of speed": 2880,
+                    }
+                }),
+            }),
+            "offering 96": new Textline({
+                name: "altar offering 96",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_50,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of speed": 5760,
+                    }
+                }),
+            }),
+            "pray": new Textline({
+                name: "altar 2 pray",
+                text: "altar 2 pray answ",
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of speed": 30,
+                    }
+                }),
+            }),
+        },
+    });
+    dialogues["altar 3"] = new DialogueComponent({
+        name: "altar 3",
+        description: "altar 3 description",
+        ...dialogue_conditions.blessings_unlocked,
+        actions: {
+            "pray": new DialogueAction({
+                action_id: "pray",
+                is_unlocked: true,
+                repeatable: true,
+                starting_text: "altar 3 pray",
+                description: "",
+                action_text: "",
+                success_text: "altar 3 pray answ",
+                floating_click_effects: ['(^=⩊=^)⟆', '₍^. .^₎⟆'],
+                attempt_duration: 0,
+                success_chances: [1],
+                rewards: new Rewards({
+                    active_effects: {
+                        "Fluffy bliss": 30,
+                    }
+                }),
+            }),
+        }
+    });
+    dialogues["altar 4"] = new DialogueComponent({
+        name: "altar 4",
+        description: "altar 4 description",
+        ...dialogue_conditions.blessings_unlocked,
+        textlines: {
+            "offering": new Textline({
+                name: "altar offering",
+                text: "altar offering answ",
+                branches_into: ["offering 12", "offering 24", "offering 48", "offering 96"],
+                branch_behavior: branch_behaviors.DROP,
+            }),
+            "offering 12": new Textline({
+                name: "altar offering 12",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_2,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of protection": 720,
+                    }
+                }),
+            }),
+            "offering 24": new Textline({
+                name: "altar offering 24",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_5,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of protection": 1440,
+                    }
+                }),
+            }),
+            "offering 48": new Textline({
+                name: "altar offering 48",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_15,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of protection": 2880,
+                    }
+                }),
+            }),
+            "offering 96": new Textline({
+                name: "altar offering 96",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_50,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of protection": 5760,
+                    }
+                }),
+            }),
+            "pray": new Textline({
+                name: "altar 4 pray",
+                text: "altar 4 pray answ",
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of protection": 30,
+                    }
+                }),
+            }),
+        },
+    });
+    dialogues["altar 5"] = new DialogueComponent({
+        name: "altar 5",
+        description: "altar 5 description",
+        ...dialogue_conditions.blessings_unlocked,
+        textlines: {
+            "offering": new Textline({
+                name: "altar offering",
+                text: "altar offering answ",
+                branches_into: ["offering 12", "offering 24", "offering 48", "offering 96"],
+                branch_behavior: branch_behaviors.DROP,
+            }),
+            "offering 12": new Textline({
+                name: "altar offering 12",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_2,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of healing": 720,
+                    },
+                    purge_debuffs: true,
+                }),
+            }),
+            "offering 24": new Textline({
+                name: "altar offering 24",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_5,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of healing": 1440,
+                    },
+                    purge_debuffs: true,
+                }),
+            }),
+            "offering 48": new Textline({
+                name: "altar offering 48",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_15,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of healing": 2880,
+                    },
+                    purge_debuffs: true,
+                }),
+            }),
+            "offering 96": new Textline({
+                name: "altar offering 96",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_50,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of healing": 5760,
+                    },
+                    purge_debuffs: true,
+                }),
+            }),
+            "pray": new Textline({
+                name: "altar 5 pray",
+                text: "altar 5 pray answ",
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of healing": 30,
+                    },
+                    purge_debuffs: true,
+                }),
+            }),
+        },
+    });
+    dialogues["altar 6"] = new DialogueComponent({
+        name: "altar 6",
+        description: "altar 6 description",
+        ...dialogue_conditions.blessings_unlocked,
+        textlines: {
+            "offering": new Textline({
+                name: "altar offering",
+                text: "altar offering answ",
+                branches_into: ["offering 12", "offering 24", "offering 48", "offering 96"],
+                branch_behavior: branch_behaviors.DROP,
+            }),
+            "offering 12": new Textline({
+                name: "altar offering 12",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_2,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of strength": 720,
+                    }
+                }),
+            }),
+            "offering 24": new Textline({
+                name: "altar offering 24",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_5,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of strength": 1440,
+                    }
+                }),
+            }),
+            "offering 48": new Textline({
+                name: "altar offering 48",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_15,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of strength": 2880,
+                    }
+                }),
+            }),
+            "offering 96": new Textline({
+                name: "altar offering 96",
+                text: "altar offering chosen answ",
+                is_branch_only: true,
+                ...money_condition_sets.money_50,
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of strength": 5760,
+                    }
+                }),
+            }),
+            "pray": new Textline({
+                name: "altar 6 pray",
+                text: "altar 6 pray answ",
+                rewards: new Rewards({
+                    active_effects: {
+                        "Blessing of strength": 30,
+                    }
+                }),
+            }),
+        },
+    });
+})();
 
 //setup ids in case they might be needed for something
 Object.keys(dialogues).forEach(dialogue_key => {

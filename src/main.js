@@ -361,6 +361,7 @@ import { end_activity_animation,
          remove_displayed_notification,
          add_achievement_to_display,
          sort_displayed_achievements,
+         dialogue_div_to_talkable,
         } from "./display.js";
 import { update_displayed_fighters_stats, update_displayed_health_of_fighter, } from "./ui/combat_display.js";
 import { compare_game_version, crafting_tags_to_skills, get_component_name, is_a_older_than_b, get_item_mapping, skill_consumable_tags, rtp, write_availability_status, npc_key_mapping, format_working_time, stat_names } from "./misc.js";
@@ -393,6 +394,8 @@ import { traders } from "./data/traders.js";
 import { dialogue_owners } from "./components/dialogue_component.js";
 import {readDelayedRewards,settleDelayedRewards} from "./delayed_rewards.js";
 import { achievements, migrateSavedAchievementIds } from "./data/achievements.js";
+import interactableRegistry from "./data/interactables.js";
+import { branch_behaviors, content_stack_removal_options } from "./enums.js";
 
 fill_availability_methods();
 registerFortContent({locations,item_templates,book_stats,quests,availabilities,SafeLocation,CombatZone,Book,BookData,Quest,QuestTask});
@@ -545,7 +548,7 @@ let authorityBootPending=!importProbeToken&&localStorage.getItem(nativeAuthority
 function authorityEnrolled(){return !importProbeToken&&localStorage.getItem(nativeAuthority.key)!==null;}
 function assertAuthorityIdle() {
     if(!ownsSave||importProbeToken||foundationSaveBlocked||is_loading_error||authorityOperationBusy)throw Error('Use the writable game tab after recovery finishes.');
-    if(current_combat||current_activity||current_game_action||current_dialogue||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason())throw Error('Finish your current native work before save recovery.');
+    if(current_combat||current_activity||current_game_action||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason())throw Error('Finish your current native work before save recovery.');
 }
 async function authorityOperation(run,{reload=false}={}) {
     assertAuthorityIdle();authorityOperationBusy=true;
@@ -701,7 +704,7 @@ let p23Salvage,readingSalvagePanel;
 let p23Growth,p23GrowthEarned,growthPanel,p23GrowthCounter;
 let mistglassKeeper,mistglassPanel;
 function nativeMistglassContext(state=expansionState,location=current_location?.id){return mistglassContext(state,{awayBankMinutes:awayBankBalance(),body:currentNativeBody(),alive:character.is_alive&&!active_effects.Recovering,location,inventory:readInventoryOwner(character.getItems()),materialClock:calendarMinutes(current_game_time),wallNowMs:Date.now(),ruleRelic:domainRegistry.command('vessel_thread','support')?.()??null,lawMemory:!continuationState?.challenge?continuationState?.lawMemory?.anchored:null,rootAffinity:domainRegistry.command('inherited_traits','cultivationAffinity')?.()??null,choiceWaiting:!!waitingSimulationChoice(state)||state.chronicle?.session?.policy==='manual',effectsEnabled:document.documentElement.dataset.effects!=='off'});}
-function mistglassCanAct(){return workLedgerCanWrite()&&character.is_alive&&!active_effects.Recovering&&!current_combat&&!current_activity&&!current_dialogue&&!current_game_action&&!is_sleeping&&!is_reading&&!is_in_trade()&&nativeActionReasons(expansionState).length===0;}
+function mistglassCanAct(){return workLedgerCanWrite()&&character.is_alive&&!active_effects.Recovering&&!current_combat&&!current_activity&&!current_dialogue_source.id&&!current_game_action&&!is_sleeping&&!is_reading&&!is_in_trade()&&nativeActionReasons(expansionState).length===0;}
 function refreshMistglassStock(){
     if(!workLedgerCanWrite()||expansionState.actors.player.worldId!==MISTGLASS.worldId||current_location.id!==MISTGLASS_LOCATION)throw Error('Visit the actual conservatory keeper in the writable game.');
     const plan=p23Plan();if(!stageMistglassRestock(plan,{inventory:readInventoryOwner(mistglassKeeper.getTradeInventory())}))return false;
@@ -753,7 +756,7 @@ function growthContext(state=expansionState) {
     if(is_reading&&is_reading!==ANTHOLOGY&&book_stats[is_reading]&&!item_templates[is_reading].isFinished()) {
         const key=JSON.stringify({id:is_reading});try{assertNativeItemDisposition(state,key);ownedReading=(character.getItems()[key]?.count||0)>0;}catch{}
     }
-    const conflict=!!(current_combat||current_activity||current_game_action||current_dialogue||is_sleeping||is_in_trade()||nativeOccupationReason()||nativeActionReasons(state).length);
+    const conflict=!!(current_combat||current_activity||current_game_action||current_dialogue_source.id||is_sleeping||is_in_trade()||nativeOccupationReason()||nativeActionReasons(state).length);
     return {...identity,clock:state.clock,known,nativeAlive:character.is_alive===true,ownsSave:ownsSave&&!importProbeToken,
         saveBlocked:!!(foundationSaveBlocked||expansionError||lifeStorageFailure||is_loading_error),nativeEligible:eligible,
         idle:!conflict&&!is_reading,shopEligible:eligible&&current_location.id===PROTO23_LOCATIONS.center&&state.actors.player.facts['proto23.stewardMet']===true&&!!p23GrowthCounter.getAvailabilityComponent().canBeStarted(get_context()),
@@ -881,7 +884,7 @@ function studyContext(state=expansionState,gameplay=gameplaySnapshot()) {
     const held=key=>{try{assertNativeItemDisposition(state,key);return gameplay.player.inventory[key]>0;}catch{return false;}};
     return {clock:state.clock,worldId:state.actors.player.worldId,nativeBody:body.ownerId==='player'&&body.controllerId==='player'&&body.form==='human',alive:character.is_alive===true,
         safe:!current_combat&&!current_location?.tags.combat_zone&&!waitingSimulationChoice(state),
-        available:!current_activity&&!current_game_action&&!current_dialogue&&!is_in_trade()&&!nativeOccupationReason()&&(!is_reading||is_reading===ANTHOLOGY)&&(!is_sleeping||current?.kind==='rest'),
+        available:!current_activity&&!current_game_action&&!current_dialogue_source.id&&!is_in_trade()&&!nativeOccupationReason()&&(!is_reading||is_reading===ANTHOLOGY)&&(!is_sleeping||current?.kind==='rest'),
         ownedAnthology:held(ANTHOLOGY_KEY),ownedRestMeal:held(REST_KEY),knownAnthology:held(ANTHOLOGY_KEY)||state.p23Reading?.current?.kind==='read'||!!state.p23Reading?.receipts.some(r=>r.kind==='read'),
         housingAccessible:!!current_location?.housing?.isUnlocked()&&current_location.getAvailabilityComponent().getStatus().is_unlocked,
         sleepingLevel:character.getTotalSkillLevel('Sleeping'),readProgressPerMinute:readingRate(character.getTotalSkillLevel('Literacy'))};
@@ -983,7 +986,7 @@ function trainingContext({allowFainted=false}={}) {
         [PROTO23_LOCATIONS.dojo,AREA_ID].includes(at)&&person?.location===at&&person.life==='alive'&&person.inventory==='native'&&
         body.id==='native.player.body'&&body.form==='human'&&body.ownerId==='player'&&body.controllerId==='player'&&
         person.body?.id===body.id&&person.body?.form===body.form&&(person.body?.hands??0)>=2&&person.body?.mobile===true&&
-        custodyReady&&nativeActionReasons(state).length===0&&!current_activity&&!current_game_action&&!current_dialogue&&!is_reading&&!is_sleeping&&!is_in_trade()&&
+        custodyReady&&nativeActionReasons(state).length===0&&!current_activity&&!current_game_action&&!current_dialogue_source.id&&!is_reading&&!is_sleeping&&!is_in_trade()&&
         (allowFainted||(character.is_alive===true&&health>0&&!active_effects.Recovering));
     return {worldId:state.actors.player.worldId,locationId:at,nativeEligible:eligible};
 }
@@ -1183,7 +1186,7 @@ const paradiseNative=createParadiseNativeBindings({NPC,NPCRegistry,SafeLocation,
 }});
 paradiseNative.register();
 const molNative=createMolNativeBindings({NPC,NPCRegistry,SafeLocation,locations,availabilities,InventoryComponent,inventories,TraderComponent,Quest,QuestTask,quests,activeQuests:active_quests,Game_Time,getItemFromKey,getNativeContext:get_context,getCurrentLocation:()=>current_location?.id||null,getNativeBody:currentNativeBody});
-molNative.register();configureLotm({item:getItemFromKey,assertDisposition:key=>assertNativeItemDisposition(expansionState,key),planTime:minutes=>advanceChroniclePlan(p23Plan(),minutes,true),refreshLocationIdentity:location=>{if(current_location===location)update_displayed_location_identity(location);},advanceWaitMinute:minutes=>update_timer(minutes,'wait'),logMessage:log_message,NPC,NPCRegistry,SafeLocation,locations,registry:expeditionRegistry,home:()=>document.getElementById('main_content'),state:()=>expansionState,context:()=>campaignContext(),money:()=>character.money,persist:plan=>persistExpansion(plan),writable:()=>freshLifeStart.probe||ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!restoringNativeSave&&!expansionError,writeBlockReason:()=>!ownsSave?'This tab is read-only: close the other game tab and reload.':expansionError?`Progress paused: ${expansionError}`:foundationSaveBlocked?'Saving failed earlier: reload to continue.':importProbeToken?'An import is being checked.':restoringNativeSave?'A saved game is being restored.':'',startBe:()=>freshLifeStart.start(true),restoring:()=>restoringNativeSave,location:()=>current_location?.id,busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade()),idle:()=>!!current_activity&&activities[current_activity.activity_name]?.type==='TRAINING'&&!(current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade()),stopIdle:()=>{const text=activities[current_activity?.activity_name]?.action_text;end_activity();return text;},sleeping:()=>is_sleeping,skipping:()=>!!fastForwarding,beginSleep:()=>{interruptP23NativeWork();start_sleeping_display();is_sleeping=true;pursuitPanel?.render();},endSleep:()=>end_sleeping(),branchReason:()=>continuationEligibility({character:{bio:character.getBio()},expansion:expansionState},{travelOnly:true})||(continuationState?.challenge?'Finish the isolated challenge first.':''),pausedLife:()=>{const c=continuationState,l=c?.lives[c.lives[c.active]?.tether];return l?.paused?l.label:null;},die:async cause=>{if(!continuationState)await commandContinuation('enroll').catch(error=>log_message(error.message,'notification'));const c=continuationState;if(!c||c.lives[c.active]?.ended)return;return commandContinuation('die:'+cause).catch(error=>log_message(error.message,'notification'));},branch:async label=>{if(!continuationState)await commandContinuation('enroll');await commandContinuation('branch:'+encodeURIComponent(label));}});
+molNative.register();configureLotm({item:getItemFromKey,assertDisposition:key=>assertNativeItemDisposition(expansionState,key),planTime:minutes=>advanceChroniclePlan(p23Plan(),minutes,true),refreshLocationIdentity:location=>{if(current_location===location)update_displayed_location_identity(location);},advanceWaitMinute:minutes=>update_timer(minutes,'wait'),logMessage:log_message,NPC,NPCRegistry,SafeLocation,locations,registry:expeditionRegistry,home:()=>document.getElementById('main_content'),state:()=>expansionState,context:()=>campaignContext(),money:()=>character.money,persist:plan=>persistExpansion(plan),writable:()=>freshLifeStart.probe||ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!restoringNativeSave&&!expansionError,writeBlockReason:()=>!ownsSave?'This tab is read-only: close the other game tab and reload.':expansionError?`Progress paused: ${expansionError}`:foundationSaveBlocked?'Saving failed earlier: reload to continue.':importProbeToken?'An import is being checked.':restoringNativeSave?'A saved game is being restored.':'',startBe:()=>freshLifeStart.start(true),restoring:()=>restoringNativeSave,location:()=>current_location?.id,busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),idle:()=>!!current_activity&&activities[current_activity.activity_name]?.type==='TRAINING'&&!(current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),stopIdle:()=>{const text=activities[current_activity?.activity_name]?.action_text;end_activity();return text;},sleeping:()=>is_sleeping,skipping:()=>!!fastForwarding,beginSleep:()=>{interruptP23NativeWork();start_sleeping_display();is_sleeping=true;pursuitPanel?.render();},endSleep:()=>end_sleeping(),branchReason:()=>continuationEligibility({character:{bio:character.getBio()},expansion:expansionState},{travelOnly:true})||(continuationState?.challenge?'Finish the isolated challenge first.':''),pausedLife:()=>{const c=continuationState,l=c?.lives[c.lives[c.active]?.tether];return l?.paused?l.label:null;},die:async cause=>{if(!continuationState)await commandContinuation('enroll').catch(error=>log_message(error.message,'notification'));const c=continuationState;if(!c||c.lives[c.active]?.ended)return;return commandContinuation('die:'+cause).catch(error=>log_message(error.message,'notification'));},branch:async label=>{if(!continuationState)await commandContinuation('enroll');await commandContinuation('branch:'+encodeURIComponent(label));}});
 const proto23Native=createProto23NativeBindings({NPC,NPCRegistry,SafeLocation,locations,availabilities,InventoryComponent,inventories,TraderComponent,Quest,QuestTask,quests,activeQuests:active_quests,Game_Time,getItemFromKey,getNativeContext:get_context,getCurrentLocation:()=>current_location?.id||null,getNativeBody:currentNativeBody});
 proto23Native.register();
 item_templates[PROFILE.tonicId] ||= new OtherItem({id:PROFILE.tonicId,name:PROFILE.tonicId,value:PROFILE.tonicPrice,saturates_market:false,description:'Optional learned visitor tonic: +2 raw max-health on the enrolled body, no healing.'});
@@ -1305,7 +1308,7 @@ function createElementalPanel() {
     function render(){const host=projectsHome();if(panel.parentElement!==host)host.append(panel);input.checked=game_options.elemental_affinities;
         const current=current_combat?.defenders||[],known=Object.keys(enemy_killcount).filter(id=>enemy_killcount[id]>0).map(id=>enemy_templates[id]).filter(Boolean);
         const view=describeElementalPreparation({enabled:game_options.elemental_affinities,equipment:character.getEquipment(),encounteredEnemies:[...current,...known]});
-        panel.hidden=!!current_dialogue;const next=JSON.stringify(view);if(next===signature)return;signature=next;body.replaceChildren();
+        panel.hidden=!!current_dialogue_source.id;const next=JSON.stringify(view);if(next===signature)return;signature=next;body.replaceChildren();
         const text=document.createElement('p');text.textContent=view.text;body.append(text);for(const row of view.rows){const p=document.createElement('p');p.textContent=row.text;body.append(p);}
     }
     render();return {render};
@@ -1328,7 +1331,7 @@ function createDurabilityPanel() {
     input.onchange=()=>{try{commitDurability(durability.stageToggle(character,input.checked,getItemFromKey,key=>assertNativeItemDisposition(expansionState,key)));}catch(error){notice.textContent=error.message;render();}};
     let signature='';
     function render(){const target=document.getElementById('location_actions_div');if(panel.parentElement!==target)target.append(panel);input.checked=durability.enabled;
-        panel.hidden=!!current_dialogue;const rows=durability.rows(character),next=JSON.stringify([durability.enabled,rows,!!current_combat,!!nativeOccupationReason(),ownsSave&&!foundationSaveBlocked]);if(next===signature)return;signature=next;
+        panel.hidden=!!current_dialogue_source.id;const rows=durability.rows(character),next=JSON.stringify([durability.enabled,rows,!!current_combat,!!nativeOccupationReason(),ownsSave&&!foundationSaveBlocked]);if(next===signature)return;signature=next;
         body.replaceChildren();const help=document.createElement('p');help.textContent=durability.enabled?'Landed hits wear weapon, armor and shield copies; each completed gathering round wears the tool used. Lower condition reduces their native damage or protection; gear remains owned. Repair costs at most5 coins.':'Durability is off. Existing condition is frozen and native gear power applies. Activate in Settings; untouched old stacks keep their keys.';body.append(help);
         for(const row of rows){const line=document.createElement('p');line.textContent=`${row.name}: ${row.condition.toFixed(2)}/100 · repair ${row.cost} coins `;
             const button=document.createElement('button');button.textContent='Repair';button.dataset.durabilityRepair=row.key;button.disabled=!row.cost||!row.affordable||!!current_combat||!!nativeOccupationReason();
@@ -1377,7 +1380,7 @@ function p00HouseholdFrame(){
     const actions=view.sections.flatMap(s=>s.actions.map(a=>({...a,id:a.command.id}))),records=view.sections.flatMap(s=>s.records.map(r=>r.text));
     if(c.homeOwned&&c.atHome&&c.controlled&&!household?.animal&&!Object.values(residenceState()?.properties||{}).some(h=>h.household?.animal))actions.unshift({id:'meet',label:'Meet the brindled cat at this home'});
     if(c.homeId==='base.frontier:Shack'&&c.atHome&&c.homeOwned&&!c.hearthOwned)actions.push({id:'install_hearth',label:'Install a home hearth · 3 Rough wood logs + 5 coins',enabled:(c.ownedInventory[HOUSEHOLD.fuelKey]||0)>=3&&character.money>=5});
-    return {subjectKey:c.homeId,visible:c.atHome&&c.homeOwned&&c.controlled&&!current_dialogue&&!current_combat,scene:view.scene,records,actions,
+    return {subjectKey:c.homeId,visible:c.atHome&&c.homeOwned&&c.controlled&&!current_dialogue_source.id&&!current_combat,scene:view.scene,records,actions,
         disabled:!ownsSave||foundationSaveBlocked||!!importProbeToken||!!nativeOccupationReason()||!!current_game_action||!!current_activity||is_sleeping||is_reading||is_in_trade()};
 }
 function p00HouseholdEffects(plan,result){
@@ -1458,7 +1461,7 @@ function createPacingStatusPanel() {
     const panel=document.createElement('details');panel.id='pacing_status_panel';panel.className='expedition_panel';
     const title=document.createElement('summary');title.textContent='Optional pacing';const text=document.createElement('p');panel.append(title,text);
     const render=()=>{const host=document.getElementById('location_actions_div');if(panel.parentElement!==host)host.append(panel);
-        panel.hidden=!!current_dialogue||!!current_combat;text.textContent=pacingStatus(getPacingState(),homePacingContext()).replace('Total XP ×','Base pacing XP ×')+` Native XP ×${getPacingEffects(homePacingContext()).efficiency.toFixed(5)}. `+exposureStatus(p23Exposure,p00ExposureContext(),Object.keys(skills).filter(id=>nativeSkillDiscovery(skills[id],character)));p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();trainingPanel?.render();};
+        panel.hidden=!!current_dialogue_source.id||!!current_combat;text.textContent=pacingStatus(getPacingState(),homePacingContext()).replace('Total XP ×','Base pacing XP ×')+` Native XP ×${getPacingEffects(homePacingContext()).efficiency.toFixed(5)}. `+exposureStatus(p23Exposure,p00ExposureContext(),Object.keys(skills).filter(id=>nativeSkillDiscovery(skills[id],character)));p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();trainingPanel?.render();};
     render();return {render};
 }
 
@@ -1469,7 +1472,7 @@ function readFortFrame() {
         yardClears:Math.floor(locations[FORT.yard].enemy_groups_killed/locations[FORT.yard].enemy_count),
         notesRead:book_stats[FORT.notes].accumulated_time>=4,money:character.money,
         stock:Object.fromEntries(['Rat tail','Iron ore','Iron ingot'].map(id=>[id,stock[item_templates[id].getInventoryKey()]||0])),
-        knownItems:item_log.items,disabled:!ownsSave||foundationSaveBlocked||importProbeToken||!character.is_alive||!!nativeOccupationReason()||!!current_dialogue};
+        knownItems:item_log.items,disabled:!ownsSave||foundationSaveBlocked||importProbeToken||!character.is_alive||!!nativeOccupationReason()||!!current_dialogue_source.id};
 }
 function actFort(action) {
     const frame=readFortFrame();
@@ -1490,7 +1493,7 @@ function p23HereContext(state=expansionState,calendar=current_game_time,location
  const conscious=character.is_alive===true&&!active_effects.Recovering&&stats.health>0&&(!state.simulation?.people.player||state.simulation.people.player.life==='alive');
  return {worldId:state.actors.player.worldId,location,clock:state.clock,calendar,calendarMinute:calendarMinutes(calendar),
   alive:character.is_alive===true&&state.chronicle?.life.endedAt==null,conscious,
-  idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue&&!is_in_trade()&&nativeActionReasons(state).length===0,
+  idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue_source.id&&!is_in_trade()&&nativeActionReasons(state).length===0,
   controlled:body.ownerId==='player'&&body.controllerId==='player'&&body.form==='human',knownSite:state.actors.player.facts[P23_BED_FACT]===true,
   money:character.money,stamina:stats.stamina,maxStamina:stats.max_stamina,
   rng:state.rng||1};
@@ -1533,7 +1536,7 @@ function updateP23MoonConversation() {
  if(metVillageElder())dialogues['village elder'].textlines['p23 moon bed'].getAvailabilityComponent().setStatus({is_unlocked:true});
 }
 function discoverP23MoonBed() {
- if(!workLedgerCanWrite()||current_dialogue!=='villageElder'||current_location.id!=='Village'||expansionState.actors.player.worldId!=='base.frontier'||!metVillageElder())throw Error('Ask the already-met elder in Village.');
+ if(!workLedgerCanWrite()||current_dialogue_source.id!=='villageElder'||current_location.id!=='Village'||expansionState.actors.player.worldId!=='base.frontier'||!metVillageElder())throw Error('Ask the already-met elder in Village.');
  const plan=p23Plan();plan.state.actors.player.facts[P23_BED_FACT]=true;persistExpansion(plan);
 }
 export function interruptP23NativeWork() {
@@ -1635,7 +1638,7 @@ function actTrancheFour(id,row={}) {
 }
 function trancheFourFrame() {
  const c=p23HereContext(),lc=p23LeisureContext(),field=fieldView(p23Field,c),leisure=leisureMemoryView(p23Leisure,lc),repeat=repeatSearchView(p23Repeat,c),market=marketLifeView(p23Market,p23MarketContext('villageTrader'));
- const visible=c.worldId==='base.frontier'&&c.location==='Village'&&!current_dialogue&&!current_combat&&!is_in_trade(),disabled=!workLedgerCanWrite()||!c.idle||!c.conscious||!c.controlled;
+ const visible=c.worldId==='base.frontier'&&c.location==='Village'&&!current_dialogue_source.id&&!current_combat&&!is_in_trade(),disabled=!workLedgerCanWrite()||!c.idle||!c.conscious||!c.controlled;
  const lines=[],actions=[];
  if(field.visible){lines.push(`${field.summary} Physical bed stock: ${field.stock}. Familiarity: ${field.minutes}/30 minutes${field.familiar?' · familiar search learned':''}.`);
   if(field.pending)lines.push(`Searching: ${field.pending.progress}/${field.pending.requiredMinutes} played minutes.`);
@@ -1661,7 +1664,7 @@ function trancheFourFrame() {
 function localLifeContext(calendar=current_game_time, state=expansionState, location=current_location?.id) {
     return {worldId:state.actors.player.worldId, location,
         alive:character.is_alive===true&&state.chronicle?.life.endedAt==null,
-        idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue&&!is_in_trade()&&nativeActionReasons(state).length===0,
+        idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue_source.id&&!is_in_trade()&&nativeActionReasons(state).length===0,
         clock:calendarMinutes(calendar),calendarMinute:calendarMinutes(calendar),day:calendar.day_count,
         perception:character.getTotalSkillLevel('Perception'),money:character.money,villageReputation:character.reputation.Village,illumination:domainRegistry.project('lamplight')?.light?.light,nightVisionRatio:character.getTotalSkillLevel('Night vision')/skills['Night vision'].max_level,
         knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
@@ -1727,7 +1730,7 @@ function simulationNativeContexts(readFrame) {
     return framedRead('simulationNativeContexts',()=>buildSimulationNativeContexts());
 }
 function buildSimulationNativeContexts(readFrame) {
-    const contexts=tidemarkSimulationContexts(expansionState,realmSimulationContexts(expansionState,nativeGameplay.contexts(expansionState,!!(current_activity || current_game_action || current_combat || current_dialogue || is_sleeping || is_reading || is_in_trade()))));
+    const contexts=tidemarkSimulationContexts(expansionState,realmSimulationContexts(expansionState,nativeGameplay.contexts(expansionState,!!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade()))));
     const evidence=frontierNativeEvidence(),causalFrame=causalNative.read(expansionState),locationsFrame=nativeCampaignLocationOwners(),nativeFrames={destinationNative:tidemarkNative.read(expansionState),nestedNative:nestedNative.read(expansionState),paradiseNative:paradiseNative.read(expansionState),molNative:molNative.read(expansionState),proto23Native:proto23Native.read(expansionState)};
     for(const id of Object.keys(expansionState.simulation?.people || {player:true}).filter(id=>domainRegistry.project('lotm','castContext',expansionState,id)!==false)) contexts[id]={...contexts[id],nativeSkillLevels:evidence.nativeSkillLevels,nativeZoneCounts:evidence.nativeZoneCounts,...nativeFrames,causalStoryNative:causalFrame,...locationsFrame,
         facts:{...contexts[id]?.facts,...evidence.facts,...(id==='player'?{location:current_location?.id,strength:character.getFullStats().strength,agility:character.getFullStats().agility}: {})}};
@@ -2166,7 +2169,7 @@ function structuredContext() {
         nativeReady:!active_effects.Recovering,
         structuredNative: optionalPackState.structured?{...optionalPackState.structured,bound:true}:null,
         locationLabel:current_location?.name,
-        facts:{...contexts.player.facts,location:current_location?.id,'skill.Crafting':character.getTotalSkillLevel('Crafting')},busy:!!current_activity||!!current_game_action||!!current_combat||!!current_dialogue||is_sleeping||is_reading||is_in_trade()};
+        facts:{...contexts.player.facts,location:current_location?.id,'skill.Crafting':character.getTotalSkillLevel('Crafting')},busy:!!current_activity||!!current_game_action||!!current_combat||!!current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()};
 }
 function readStructuredCampaign() {
     const record=optionalPackState.structured,d=record?structuredPacks.get(record.packId):optionalPackState.pendingStructured?structuredPacks.get(optionalPackState.pendingStructured.packId):beginningChoices.definition();
@@ -2264,7 +2267,7 @@ function commandAuthoredSite(kind,draft) {
 function commandOptionalPack(id,action) {
     if(optionalPackState.pendingStructured||optionalPackState.structured)throw Error('Continue through your local routes.');
     const d=optionalPacks.get(id);if(!d||!ownsSave||foundationSaveBlocked||importProbeToken)throw Error('Optional content cannot be saved in this tab.');
-    if(action==='enter'&&(current_location?.id!=='Village'||nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade()))throw Error('Finish your Village activity before departing.');
+    if(action==='enter'&&(current_location?.id!=='Village'||nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()))throw Error('Finish your Village activity before departing.');
     const next=action==='enter'?enterPack(optionalPackState,d):action==='return'?leavePack(optionalPackState,id):action==='cancel'?cancelPack(optionalPackState,d):actPack(optionalPackState,d,action);
     const save=JSON.parse(create_save());save.content_packs=packSaveState(next,optionalPacks);
     const target=action==='enter'?d.locations[0].id:action==='return'?'Village':null;
@@ -2289,7 +2292,7 @@ const woolPerAttempt=()=>global_flags.is_crafting_unlocked && recipes.crafting.i
 function habitatContext(){return {owner:habitatOwner,clock:calendarMinutes(current_game_time),woolPerAttempt:woolPerAttempt(),
     money:character.money,inventory:Object.fromEntries(Object.entries(character.getItems()).map(([k,r])=>[k,r.count])),
     location:current_location?.id,world:expansionState.actors.player.worldId,
-    ready:harvestReady()&&!nativeActionReasons(expansionState).length,inDialogue:!!current_dialogue,inCombat:!!current_combat};}
+    ready:harvestReady()&&!nativeActionReasons(expansionState).length,inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat};}
 function commitHabitatPlan(plan){
     for(const row of plan.items)if(row.amount<0)assertNativeItemDisposition(expansionState,row.key);
     const transaction=beginNativeCraftTransaction({owners:[character,character.getItems(),item_log,favourite_items,favourite_consumables],
@@ -2316,9 +2319,9 @@ function harvestContext(){
 function harvestWriteReason(){return restoringNativeSave?'Wait for the save to finish restoring.':!ownsSave?'This tab is read-only. Close the other game tab and reload to save progress.':foundationSaveBlocked||importProbeToken||is_loading_error||lifeStorageFailure?'Saving is paused, so this can\'t run right now.':!character.is_alive?'You need to be alive for this.':expansionState.actors.player.worldId!=='base.frontier'?'Return to the frontier world first.':'';}
 function harvestWritable(){return !harvestWriteReason();}
 function harvestAutomaticReady(){
-    return !current_activity&&!current_game_action&&!current_dialogue&&!is_sleeping&&!is_reading&&!is_in_trade()&&!nativeOccupationReason();
+    return !current_activity&&!current_game_action&&!current_dialogue_source.id&&!is_sleeping&&!is_reading&&!is_in_trade()&&!nativeOccupationReason();
 }
-function harvestBlockReason(){return harvestWriteReason()||nativeOccupationReason()||(current_activity||current_game_action?'Finish your current activity first.':current_combat?'Leave combat first.':current_dialogue?'Finish the current conversation first.':is_sleeping?'Wake up first.':is_reading?'Stop reading first.':is_in_trade()?'Close trade first.':'');}
+function harvestBlockReason(){return harvestWriteReason()||nativeOccupationReason()||(current_activity||current_game_action?'Finish your current activity first.':current_combat?'Leave combat first.':current_dialogue_source.id?'Finish the current conversation first.':is_sleeping?'Wake up first.':is_reading?'Stop reading first.':is_in_trade()?'Close trade first.':'');}
 function harvestReady(){return !harvestBlockReason();}
 function grantHarvest(plan){
     if(!plan)return;
@@ -2448,7 +2451,7 @@ function actSimulation(command) {
     const equippedActors = {player: character};
     for(const [id,p] of Object.entries(expansionState.simulation?.people || {})) if(id !== "player" && p.inventory === "native") equippedActors[id] = NPCRegistry.get(id);
     const context = {...expeditionContext(), equipment: readNativeEquipment(equippedActors), targetId: command.targetId || null,
-        busy: !!(current_activity || current_game_action || current_combat || current_dialogue || is_sleeping || is_reading || is_in_trade()),
+        busy: !!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade()),
         vitals: Object.fromEntries(Object.entries(simulationNativeContexts()).map(([id,c]) => [id,c.vitals]))};
     if(command.id&&expeditionRegistry.simulation.commands.get(command.id)?.group==='management')throw new Error('Use the courtyard controls for this quoted commitment.');
     if(['cancel','pause','resume'].includes(command.type)&&expansionState.simulation?.programs.player?.commandId.startsWith('mg.'))throw new Error('Use the courtyard mandate controls.');
@@ -2708,7 +2711,7 @@ function campaignContext(readFrame){
     return framedRead('campaignContext',()=>buildCampaignContext());
 }
 function buildCampaignContext(readFrame) {
-    return {...expeditionContext(readFrame),destinationNative:tidemarkNative.read(expansionState),nestedNative:nestedNative.read(expansionState),paradiseNative:paradiseNative.read(expansionState),molNative:molNative.read(expansionState),proto23Native:proto23Native.read(expansionState),causalStoryNative:causalNative.read(expansionState),...nativeCampaignLocationOwners(),equipment:Object.fromEntries(Object.entries(simulationNativeContexts(readFrame)).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment])),nativeAlive:character.is_alive===true,busy:!!(current_activity || current_game_action || current_combat || current_dialogue || is_sleeping || is_reading || is_in_trade()),
+    return {...expeditionContext(readFrame),destinationNative:tidemarkNative.read(expansionState),nestedNative:nestedNative.read(expansionState),paradiseNative:paradiseNative.read(expansionState),molNative:molNative.read(expansionState),proto23Native:proto23Native.read(expansionState),causalStoryNative:causalNative.read(expansionState),...nativeCampaignLocationOwners(),equipment:Object.fromEntries(Object.entries(simulationNativeContexts(readFrame)).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment])),nativeAlive:character.is_alive===true,busy:!!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade()),
         vitals:Object.fromEntries(Object.entries(simulationNativeContexts(readFrame)).map(([id,c])=>[id,c.vitals]))};
 }
 function advanceFrontierJourney(plan,minutes){
@@ -2983,8 +2986,7 @@ let time_adjustment = 0;
 let start_date;
 let end_date;
 
-let current_dialogue;
-
+let current_dialogue_source = {};
 //e.g. health regen from food
 
 let pending_rewards = {};
@@ -3013,8 +3015,6 @@ let message_log_filters = {
 
 //holds the stack of dialogues/textlines and actions/activities
 const content_stack = [];
-const content_stack_removal_options = {TOP: "top", ALL: "all"};
-
 
 //character name
 const name_field = document.getElementById("character_name_field");
@@ -3306,6 +3306,20 @@ function option_do_dynamic_loot_message(option) {
  * @returns 
  */
 
+function get_current_dialogue(alternative_source) {
+    let target_registry;
+    let source = alternative_source || current_dialogue_source;
+    if(source.type === "npc") {
+        target_registry = NPCRegistry;
+    } else if(source.type === "interactable") {
+        target_registry = interactableRegistry;
+    } else {
+        throw new Error(`Incorrect dialogue source type, "${source.type}" is not valid!`);
+    }
+
+    return target_registry.get(source.id).getDialogueComponent()
+}
+
 function update_pathing() {
     pathfinder = new Pathfinder();
     pathfinder.fill_connections(locations);
@@ -3506,7 +3520,7 @@ function saveCustomization(next) {
 
 function workLedgerContext(extra={}) {
     return {actorId:expansionState.actors.player.id || 'player', locationId:expansionState.actors.player.worldId==='base.frontier'?current_location?.id:'away', alive:character.is_alive===true,
-        busy:!!(current_activity||current_dialogue||current_game_action||current_combat||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason()),...extra};
+        busy:!!(current_activity||current_dialogue_source.id||current_game_action||current_combat||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason()),...extra};
 }
 export function nativeWorkLedgerChance(baseChance,category,subcategory) {return modifyWorkLedgerChance(workLedger,baseChance,workLedgerContext({category,subcategory})).value;}
 export function nativeWorkLedgerQuality(baseQuality,category,subcategory,qualityCap) {return modifyWorkLedgerQuality(workLedger,baseQuality,workLedgerContext({category,subcategory,qualityCap})).value;}
@@ -3557,7 +3571,7 @@ function settleWorkLedgerCraft(evidence,anchor) {
 function watchcraftKnown() {return villageCareer.watchcraft.tutorMinutes===WATCHCRAFT_READING || book_stats[WATCHCRAFT_BOOK].accumulated_time>=WATCHCRAFT_READING;}
 // Kit resolution, manual issuance and promotion publish their saved state together.
 function writeVillageCareer(choice,fingerprint) {
-    if(!ownsSave || foundationSaveBlocked || importProbeToken || current_location?.id!=='Village' || expansionState.actors.player.worldId!=='base.frontier' || (current_activity && !(choice.startsWith('teach:') && current_activity.id==='patrolling')) || current_dialogue || current_game_action || current_combat || is_sleeping || is_reading || is_in_trade() || expeditionOccupiesPlayer())throw new Error('Finish your current work and speak to Tessa in Village.');
+    if(!ownsSave || foundationSaveBlocked || importProbeToken || current_location?.id!=='Village' || expansionState.actors.player.worldId!=='base.frontier' || (current_activity && !(choice.startsWith('teach:') && current_activity.id==='patrolling')) || current_dialogue_source.id || current_game_action || current_combat || is_sleeping || is_reading || is_in_trade() || expeditionOccupiesPlayer())throw new Error('Finish your current work and speak to Tessa in Village.');
     const serialized=create_save();if(!serialized)throw new Error('The career ledger could not be saved.');
     const save=JSON.parse(serialized);
     if(choice==='join-watchcraft') {
@@ -3759,18 +3773,23 @@ function start_game_action(action_key, event) {
     interruptP23NativeWork();
     current_game_action = action_key;
     let game_action;
-    if(current_dialogue) {
-        game_action = NPCRegistry.get(current_dialogue).getDialogueComponent().actions[action_key];
+    if(current_dialogue_source.id) {
+        game_action = get_current_dialogue().actions[action_key];
     } else{
         game_action = current_location.actions[action_key];
     }
     let conditions_status; //[0,...,1]
 
-    add_to_content_stack({content_type:"action", data: {npc_id: current_dialogue, action_key: action_key}});
+    if(current_dialogue_source.type === "npc") {
+        add_to_content_stack({content_type:"action", data: {npc_id: current_dialogue_source.id, action_key: action_key}});
+    } else if(current_dialogue_source.type === "interactable") {
+        add_to_content_stack({content_type:"action", data: {interactable_id: current_dialogue_source.id, action_key: action_key}});
+    }
+
     //start_game_action_display(selected_action);
 
     if(!game_action.canBeStarted(get_context())) {
-        finish_game_action({action_key, conditions_status: -1, dialogue_key: current_dialogue});
+        finish_game_action({action_key, conditions_status: -1, dialogue_source: current_dialogue_source});
         return;
     }
     
@@ -3778,7 +3797,7 @@ function start_game_action(action_key, event) {
         conditions_status = game_action.getConditionsStatus(get_context());
 
         if(conditions_status == 0) {
-            finish_game_action({action_key, conditions_status: 0, dialogue_key: current_dialogue});
+            finish_game_action({action_key, conditions_status: 0, dialogue_source: current_dialogue_source});
             return;
         }
     }
@@ -3797,7 +3816,7 @@ function start_game_action(action_key, event) {
             if(authorityOperationBusy||authorityBootError)return;
             if(current_iterations >= total_iterations - 1) {
                 stop_game_action_interval();
-                finish_game_action({action_key, conditions_status, dialogue_key: current_dialogue});
+                finish_game_action({action_key, conditions_status, dialogue_source: current_dialogue_source});
             }
 
             current_iterations++;
@@ -3809,7 +3828,7 @@ function start_game_action(action_key, event) {
         game_action_interval = engineInterval(runGameActionTick, game_action_period());
     } else {
         update_game_action_progress_bar(1);
-        finish_game_action({action_key, conditions_status,dialogue_key: current_dialogue});
+        finish_game_action({action_key, conditions_status, dialogue_source: current_dialogue_source});
     }
 }
 
@@ -3840,15 +3859,15 @@ function rearm_game_action_interval() {
  * Handles the finish, successful or not, of a game action. Not to be mistaken for end_game_action
  * @param {String} action_key 
  * @param {Number} conditions_status
- * @param {String} dialogue_key optional, only passed if action is from dialogue instead of from location
+ * @param {String} dialogue_source optional, only passed if action is from dialogue instead of from location
  */
-function finish_game_action({action_key, conditions_status, dialogue_key}){
+function finish_game_action({action_key, conditions_status, dialogue_source}){
     end_activity_animation(true);
 
     let action;
     let dialogue_id;
-    if(dialogue_key) {
-        const dialogue = NPCRegistry.get(dialogue_key).getDialogueComponent();
+    let dialogue = dialogue_source ? get_current_dialogue(dialogue_source) : null;
+    if(dialogue) {
         action = dialogue.actions[action_key];
         dialogue_id = dialogue.id;
     } else {
@@ -3856,8 +3875,8 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
     }
 
     if(typeof conditions_status === 'undefined') {
-        if(dialogue_key) {
-            conditions_status = NPCRegistry.get(dialogue_key).getDialogueComponent().actions[action_key].getConditionsStatus(get_context());
+        if(dialogue) {
+            conditions_status = dialogue.actions[action_key].getConditionsStatus(get_context());
         } else {
             conditions_status = current_location.actions[action_key].getConditionsStatus(get_context());
         }
@@ -3877,7 +3896,7 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
         //lost by failing to meet conditions, nothing to check, deal with it
         result_message = action.failure_texts.conditional_loss[Math.floor(action.failure_texts.conditional_loss.length * Math.random())];
     } else {
-        const action_result = get_game_action_result({action_key, conditions_status, dialogue_key});
+        const action_result = get_game_action_result({action_key, conditions_status, dialogue_source});
         let is_won = false;
         if(action_result > gameRandom(STREAMS.reward, `action:${action.id || action.name}:success`)) {
             //win
@@ -3888,8 +3907,8 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
             } else {
                 action.completion_count++;
             }
-            process_rewards({rewards: action.rewards, source_type: "action", source_name: dialogue_key || current_location.id});
-            process_mixed_rewards({mixed_rewards: action.mixed_rewards, source_type: "action", source_name: dialogue_key || current_location.id});
+            process_rewards({rewards: action.rewards, source_type: "action", source_name: dialogue_source.id || current_location.id});
+            process_mixed_rewards({mixed_rewards: action.mixed_rewards, source_type: "action", source_name: dialogue_source.id || current_location.id});
             is_won = true;
         } else {
             //random loss
@@ -3899,8 +3918,8 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
                 ? lines[Math.floor(lines.length * Math.random())]
                 : result_message;
 
-            process_rewards({rewards: action.failure_rewards, source_type: "action", source_name: dialogue_key || current_location.id});
-            process_mixed_rewards({mixed_rewards: action.mixed_failure_rewards, source_type: "action", source_name: dialogue_key || current_location.id});
+            process_rewards({rewards: action.failure_rewards, source_type: "action", source_name: dialogue_source.id || current_location.id});
+            process_mixed_rewards({mixed_rewards: action.mixed_failure_rewards, source_type: "action", source_name: dialogue_source.id || current_location.id});
         }
 
         const success_conditions = action.getAvailabilityComponent().success_conditions;
@@ -3909,7 +3928,7 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
         if(success_conditions[0]?.money?.remove) {
             add_money_to_character(-success_conditions[0].money.number, "action");
         }
-        // Use the same qualifying stack as process_conditions, including graded goods.
+        // Use the same qualifying stack as check_conditions, including graded goods.
         const payment = action.getItemCosts(is_won).map(([id, {count}]) => ({
             item_key: heldKeyById(id, count), item_count: count
         }));
@@ -3918,7 +3937,7 @@ function finish_game_action({action_key, conditions_status, dialogue_key}){
 
     update_game_action_finish_button();
 
-    if(!dialogue_key) {
+    if(!dialogue_source.id) {
         set_game_action_finish_text(result_message);
     } else {
         pass_data_down_the_content_stack({data: {upstack_result_message: result_message}});
@@ -3947,10 +3966,10 @@ function end_game_action() {
  * @param {String} dialogue_key
  * @returns {Boolean} did_succeed
  */
-function get_game_action_result({action_key, conditions_status, dialogue_key}) {
+function get_game_action_result({action_key, conditions_status, dialogue_source}) {
     let action;
-    if(dialogue_key) {
-        action = NPCRegistry.get(dialogue_key).getDialogueComponent().actions[action_key];
+    if(dialogue_source.id) {
+        action = get_current_dialogue().actions[action_key];
     } else {
         action = current_location.actions[action_key];
     }
@@ -4240,7 +4259,7 @@ const recipeLesson=createAcquisitionLesson({
 function practiceRunReason({toggle=false}={}){
     if(!ownsSave||foundationSaveBlocked||importProbeToken)return 'Saving is paused, so you can\'t practice running.';
     if(expansionState.actors.player.worldId!=='base.frontier')return 'You practice running on the roads around the Village.';
-    if(current_combat||current_activity||is_reading||is_sleeping||current_dialogue||is_in_trade()||nativeOccupationReason())return 'Finish your current activity before running.';
+    if(current_combat||current_activity||is_reading||is_sleeping||current_dialogue_source.id||is_in_trade()||nativeOccupationReason())return 'Finish your current activity before running.';
     if(character.getFullStats().stamina<2 && !(toggle && revealFacts()['reveal.run']===true))return 'Too tired to run: you need 2 stamina. You\'ll walk instead.';
     return '';
 }
@@ -4299,6 +4318,27 @@ function process_rewards({rewards = {}, source_type, source_name, is_first_clear
         progress_time({value: rewards.progress_timer});
         if(inform_overall) {
             log_message(`Some time has passed...`);
+        }
+    }
+
+    if(rewards.purge_debuffs) {
+        let purged = 0;
+
+        Object.keys(active_effects).forEach(key => {
+            if(active_effects[key].tags.debuff) {
+                delete active_effects[key];
+                purged++;
+            }
+        });
+
+        if(purged) {
+            update_displayed_effects();
+            character.addActiveEffectBonus(active_effects);
+            character.updateStatsAndDisplay();
+        }
+
+        if(inform_overall && purged) {
+            log_message(`You feel healthier`);
         }
     }
 
@@ -4399,9 +4439,12 @@ function process_rewards({rewards = {}, source_type, source_name, is_first_clear
                 }
             }
 
-            if(any_unlocked && inform_textline && inform_overall && !rewards.textlines[i].skip_message && source_name !== rewards.textlines[i].dialogue && dialogue_owners[dialogue.name]) {
-                nativeCraftMessage(`You should talk to ${NPCRegistry.get(dialogue_owners[dialogue.name]).getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})}`, "dialogue_unlocked");
-                //maybe do this only when there's just 1 dialogue with changes?
+            if(any_unlocked && inform_textline && inform_overall && !rewards.textlines[i].skip_message && source_name !== rewards.textlines[i].dialogue) {
+                if(dialogue_owners["npc"][dialogue.name]) {
+                    nativeCraftMessage(`You should talk to ${NPCRegistry.get(dialogue_owners["npc"][dialogue.name]).getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})}`, "dialogue_unlocked");
+                } else if(dialogue_owners["interactable"][dialogue.name]) {
+                    nativeCraftMessage(`You should check ${interactableRegistry.get(dialogue_owners["interactable"][dialogue.name]).getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})}`, "dialogue_unlocked");
+                }
             }
         }
     }
@@ -4760,7 +4803,7 @@ function stageNativeDelayedRewards(plan){
     const elapsed=plan.state.clock-expansionState.clock;
     if(elapsed<=0||plan.state.actors.player.worldId!=='base.frontier'||!Object.keys(pending_rewards).length)return;
     const {next,unlocks}=settleDelayedRewards(pending_rewards,elapsed);
-    const targets=unlocks.flatMap(({dialogue,lines})=>lines.map(line=>`${dialogue_owners[dialogues[dialogue].name]}:${line}`));
+    const targets=unlocks.flatMap(({dialogue,lines})=>lines.map(line=>`${dialogue_owners.npc[dialogues[dialogue].name] ?? dialogue_owners.interactable[dialogues[dialogue].name]}:${line}`));
     const patch={pending_rewards:next};
     for(const id of targets){
         if(!availabilities.textline[id])throw Error('Unknown delayed dialogue reward.');
@@ -4785,14 +4828,23 @@ function stageNativeDelayedRewards(plan){
  * 
  * @param {String} npc_id 
  */
-function start_dialogue(npc_id) {
+function start_dialogue(event) {
     if(expeditionOccupiesPlayer())return;
     interruptP23NativeWork();
-    add_to_content_stack({content_type: "dialogue", data: {npc_id: npc_id}});
+    if(typeof event === "string") {
+        add_to_content_stack({content_type: "dialogue", data: {npc_id: event}});
+        return;
+    }
+    const target = dialogue_div_to_talkable.get(event.currentTarget || event.target);
+    if(target.tags.npc) {
+        add_to_content_stack({content_type: "dialogue", data: {npc_id: target.id}});
+    } else {
+        add_to_content_stack({content_type: "dialogue", data: {interactable_id: target.id}});
+    }
 }
 
 function end_dialogue() {
-    current_dialogue = null;
+    current_dialogue_source = {};
     remove_from_content_stack(content_stack_removal_options.TOP);
     // The native action box was rebuilt; restore its committed owner panels
     // immediately, including while the clock is paused.
@@ -4821,10 +4873,10 @@ function renderTickPanels() {withDisplayFactsFrame(expansionState,()=>{
  * @description called when textline in dialogue is clicked
  * @param {String} textline_key 
  */
-function start_textline(textline_key){
+function start_textline(textline_key, origin){
     if(!restoringNativeSave&&expeditionOccupiesPlayer())return;
-    if(current_dialogue==='villageElder'&&textline_key==='p23 moon bed')discoverP23MoonBed();
-    const dialogue = NPCRegistry.get(current_dialogue).getDialogueComponent();
+    if(current_dialogue_source.id==='villageElder'&&textline_key==='p23 moon bed')discoverP23MoonBed();
+    const dialogue = get_current_dialogue();
     const textline = dialogue.textlines[textline_key];
 
     if(!textline.canBeStarted(get_context())) {
@@ -4833,8 +4885,8 @@ function start_textline(textline_key){
         return;
     }
 
-    process_rewards({rewards: textline.rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue});
-    if(textline.delayed_rewards) prepare_delayed_rewards({delayed_rewards: textline.delayed_rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue});
+    process_rewards({rewards: textline.rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue_source.id});
+    if(textline.delayed_rewards) prepare_delayed_rewards({delayed_rewards: textline.delayed_rewards, source_type: "textline", inform_textline: false, source_name: current_dialogue_source.id});
 
     updateP23MoonConversation();
     if(textline.otherUnlocks) {
@@ -4842,13 +4894,37 @@ function start_textline(textline_key){
     }
 
     
-    //start_dialogue(current_dialogue);
     let text = get_textline_answer(textline);
 
+    let data = {text: text};
+
+    if(current_dialogue_source.type === "npc") {
+        data.npc_id = current_dialogue_source.id;
+    } else if(current_dialogue_source.type === "interactable") {
+        data.interactable_id = current_dialogue_source.id;
+    }
+
     if(textline.branches_into?.length) {
-        fill_action_box({content_type: "dialogue_branch", data: {text: text, npc_id: current_dialogue, textlines: textline.branches_into}});
+        add_to_content_stack({content_type: "dialogue_branch", data: {...data, textlines: textline.branches_into, branching_textline: textline_key}});
     } else {
-        fill_action_box({content_type: "dialogue_answer", data: {text: text, npc_id: current_dialogue}});
+        if(origin) {
+
+            const dialogue = get_current_dialogue()
+            const origin_line = dialogue.textlines[origin];
+
+            if(origin_line.branch_behavior === branch_behaviors.DROP) {
+                remove_from_content_stack(content_stack_removal_options.TOP);
+            } else {
+                const possible_branches = origin_line.branches_into.map(x => dialogue.textlines[x]);
+                if(possible_branches.filter(x => x.canBeDisplayed(get_context())).length == 0) {
+                    remove_from_content_stack(content_stack_removal_options.TOP);
+                    //no branched lines available, drop down a level
+                }
+            } 
+        }
+
+        content_stack[content_stack.length-1].data.text = text;
+        switch_action_box_content();
     }
 }
 
@@ -4900,9 +4976,10 @@ function get_context() {
         },
         playable_races,
         locations,
-        quests
+        quests,
     }
 }
+
 
 function unlock_combat_stance(stance_id) {
     if(!stances[stance_id]) {
@@ -5026,7 +5103,7 @@ function actTactic(id){
         const next={...combat.combatOptions.snapshot(),phase:'active'};persistExpansion({state:structuredClone(expansionState),external:{money:character.money},gameplay:gameplaySnapshot(),nativePatch:{combatOptions:next}});
         if(phase==='encounter-break')finish_combat_round(false);else combat.start();return;
     }
-    if(current_combat||current_activity||current_dialogue||current_game_action||is_reading||is_sleeping||is_in_trade()||expeditionOccupiesPlayer())throw Error('Finish current work first.');
+    if(current_combat||current_activity||current_dialogue_source.id||current_game_action||is_reading||is_sleeping||is_in_trade()||expeditionOccupiesPlayer())throw Error('Finish current work first.');
     if(id==='follow'){
         const state=structuredClone(expansionState),facts=state.actors.player.facts;
         if(current_location.id!=='Village'||!locations['Infested field'].isUnlocked()||(facts['p23.tactics.lureOffers']||0)<=(facts['p23.tactics.lureClaimed']||0))throw Error('No paid field outing is waiting.');
@@ -5556,7 +5633,7 @@ function unlock_location({location, skip_message}) {
 
         //reloads the current location just in case it needs the new unlock to be added to current display
         //current action check most probably unnecessary
-        if(current_location && !current_dialogue && !current_game_action) {
+        if(current_location && !current_dialogue_source.id && !current_game_action) {
             change_location({location_id: current_location.id, skip_travel_time: true});
         }
     }
@@ -5814,9 +5891,14 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                 if(attempted_crafting_ammount < ammount_that_can_be_crafted) {
                     use_recipe(target, ammount_that_can_be_crafted - attempted_crafting_ammount);
                 }
-                
-                update_item_recipe_visibility();
-                update_item_recipe_tooltips();
+
+                if(selected_recipe.locks_itself) {
+                    selected_recipe.setFinished();
+                    update_item_recipe_visibility();
+                } else {
+                    update_item_recipe_visibility();
+                    update_item_recipe_tooltips();
+                }
                 
                 if(leveled) {
                     //reload all recipe tooltips of matching category, except it's kinda pointless if reload happens anyway?
@@ -5924,7 +6006,8 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
             const comp = [];
             const component_keys = {};
 
-            for (var i = 0; i < selected_recipe.components.length; i++) {
+            //read the selected components, pass them as params
+            for (let i = 0; i < selected_recipe.components.length; i++) {
                 const component_1_key = recipe_div.children[1].children[i].children[1].querySelector(".selected_component")?.dataset.item_key;
                 if(!component_1_key) {
                     return;
@@ -6050,8 +6133,8 @@ function pass_data_down_the_content_stack({data}) {
 
 function switch_action_box_content() {
     //cancel everything when switching
-    if(current_dialogue) {
-        current_dialogue = null;
+    if(current_dialogue_source) {
+        current_dialogue_source = {};
     } else if(current_activity) {
         current_activity = null;
         end_activity_animation();
@@ -6065,18 +6148,29 @@ function switch_action_box_content() {
         let {content_type, data} = content_stack[content_stack.length - 1];
 
         if(content_type.startsWith("dialogue")) {
-            current_dialogue = data.npc_id;
+            if(data.npc_id) {
+                current_dialogue_source.id = data.npc_id;
+                current_dialogue_source.type = "npc";
+            } else if(data.interactable_id) {
+                current_dialogue_source.id = data.interactable_id;
+                current_dialogue_source.type = "interactable";
+            }
+        
         }
         if(content_type === "dialogue") {
 
             //nothing?
-        } else if(content_type === "dialogue_answer") {
-            //no need to handle this one? (and it's expected to not appear here), as there's no need to put the answer to the stack
-        } else if(content_type === "dialogue_branch") {
-            //need to handle this one, to allow infinite depth branching?
+        } else if(content_type === "dialogue_branch" || content_type === "dialogue_answer") {
+            //need to handle those two?
         } else if(content_type === "action") {
             //everything else is handled in action code
-            current_dialogue = data.npc_id;
+            if(data.npc_id) {
+                current_dialogue_source.id = data.npc_id;
+                current_dialogue_source.type = "npc";
+            } else if(data.interactable_id) {
+                current_dialogue_source.id = data.interactable_id;
+                current_dialogue_source.type = "interactable";
+            }
             current_game_action = data.action_key;
         } else if(content_type === "activity") {
             current_activity = data.activity;
@@ -6102,7 +6196,7 @@ function switch_action_box_content() {
 // Item bindings use the full native inventory key. Canonical equipment must
 // acquire one durable E2 identity before it can be bound.
 function knownItemHotkeyRows(){
-    const free=workLedgerCanWrite()&&character.is_alive&&!nativeActionReasons(expansionState).length&&!current_combat&&!current_dialogue&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!is_in_trade();
+    const free=workLedgerCanWrite()&&character.is_alive&&!nativeActionReasons(expansionState).length&&!current_combat&&!current_dialogue_source.id&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!is_in_trade();
     const items=Object.entries(character.getItems()).flatMap(([id,row])=>{
         if(row.count<1||!item_log.is_known(row.item.id))return [];
         const equip=row.item.tags.equippable===true,usable=row.item.tags.usable===true;
@@ -6205,7 +6299,7 @@ function character_unequip_item(item_slot) {
 
 function performMixtureAction(request) {
     const reasons=nativeActionReasons(expansionState);if(reasons.length||!character.is_alive)throw new Error(reasons.join(" ")||"A living character is needed.");
-    if(!workLedgerCanWrite()||(request.type!=='use'&&current_location?.id!=='Village')||expansionState.actors.player.worldId!=='base.frontier'||expeditionOccupiesPlayer()||current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade())throw new Error('Use the mixing counter while free in Village.');
+    if(!workLedgerCanWrite()||(request.type!=='use'&&current_location?.id!=='Village')||expansionState.actors.player.worldId!=='base.frontier'||expeditionOccupiesPlayer()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())throw new Error('Use the mixing counter while free in Village.');
     if(request.key)assertNativeItemDisposition(expansionState,request.key);
     const plan=stageMixtureAction({owner:getMixtureOwner(),seed:mixtureSeed(),inventory:character.getItems(),money:character.money,clock:calendarMinutes(current_game_time),request,expansion:expansionState});
     commitMixturePlan(plan,{createSave:create_save,validateEnvelope:save=>validateSaveEnvelope(save,game_version),
@@ -6486,7 +6580,7 @@ function add_xp_to_activity_skills() {
 
 configureRoutes({
     context:()=>({world:expansionState.actors.player.worldId,life:expansionState.simulation?.people?.player?.lifeId ?? 'village.native',
-        place:current_location?.id,hostile:!!current_combat,rain:is_raining(),occupied:!!(current_activity||is_sleeping||is_reading||current_dialogue||current_game_action||is_in_trade())}),
+        place:current_location?.id,hostile:!!current_combat,rain:is_raining(),occupied:!!(current_activity||is_sleeping||is_reading||current_dialogue_source.id||current_game_action||is_in_trade())}),
     writable:()=>workLedgerCanWrite()&&!restoringNativeSave&&character.is_alive,
     known:id=>!!locations[id]?.canBeStarted(get_context()),
     open:id=>!!locations[id]?.canBeStarted(get_context())&&Number.isFinite(travel_times[current_location?.id]?.[id]),
@@ -6626,7 +6720,7 @@ function is_JSON(str) {
 
 // Quiet continuation owns no second save slot and uses the same lifetime writer.
 function continuationCanWrite() {return ownsSave&&!importProbeToken&&!foundationSaveBlocked&&!is_loading_error&&!authorityBootError&&!authorityBootPending;}
-function continuationOccupied() {return !!(current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason());}
+function continuationOccupied() {return !!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason());}
 function observeContinuationLearning() {
     if(!continuationState||importProbeToken||authorityOperationBusy||!global_flags.is_hero_created)return;
     const skill_xp=Object.fromEntries(Object.entries(character.getLevelableComponent().skill_progress).map(([id,p])=>[id,p.total_xp]));
@@ -6677,7 +6771,7 @@ async function commandContinuation(action) {
     observeContinuationLearning();
     return continuationHost.command(action,{expectedSequence:continuationState.sequence,token:crypto.randomUUID()});
 }
-const zorianLoop=createZorianLoopHost({state:()=>expansionState,continuation:()=>continuationState,command:action=>commandContinuation(action),alive:()=>character.is_alive===true, writable:()=>continuationCanWrite()&&!authorityOperationBusy,busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue),report:text=>log_message('The month loop paused: '+text,'notification')});function maybeRepeatContinuation() {
+const zorianLoop=createZorianLoopHost({state:()=>expansionState,continuation:()=>continuationState,command:action=>commandContinuation(action),alive:()=>character.is_alive===true, writable:()=>continuationCanWrite()&&!authorityOperationBusy,busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue_source.id),report:text=>log_message('The month loop paused: '+text,'notification')});function maybeRepeatContinuation() {
     const c=continuationState;
     if(!c?.loop.enabled||authorityOperationBusy||!continuationCanWrite()||c.arrivalPaused)return;
     // Only a persisted opt-in starts a new cycle. Replaying the same event cannot.
@@ -9919,12 +10013,12 @@ configureRiFirstNightBed({
     read:()=>({state:expansionState,record:optionalPackState.structured,locationId:current_location?.id,
         nativeAlive:character.is_alive===true,restoring:restoringNativeSave,
         writable:ownsSave&&!foundationSaveBlocked&&!lifeStorageFailure&&!importProbeToken,
-        busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue||is_reading||is_in_trade()||nativeOccupationReason()),
+        busy:()=>!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_reading||is_in_trade()||nativeOccupationReason()),
         sleeping:is_sleeping}),
     view:readStructuredCampaign,command:commandStructuredCampaign,startSleep:()=>start_sleeping(),
     log:text=>log_message(text,'notification'),
     refreshLocal:()=>{
-        if(current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade())update_displayed_location_identity(current_location);
+        if(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())update_displayed_location_identity(current_location);
         else reload_normal_location();
     }
 });
@@ -9938,11 +10032,11 @@ configureNativeToolDomains({leatherwork:{context:salvageContext,inspect:identify
     addItem:(id,count)=>character.addToInventory([{item_id:id,count}]),removeItem:(id,count)=>character.removeFromInventory([{item_key:item_templates[id].getInventoryKey(),item_count:count}]),
     persist:markDurable=>{const save=create_save();if(!save)throw Error('The tool repair could not be saved.');validateSaveEnvelope(JSON.parse(save),game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,save,markDurable);},
     refresh:()=>{character._equipItem(null);character.updateStatsAndDisplay();update_displayed_equipment();update_displayed_character_inventory();durabilityPanel?.render();localLifePanel?.render();practicePanel?.render();},
-    blocked:harvestBlockReason,writable:harvestWritable,sleeping:()=>is_sleeping,idle:()=>!current_activity&&!current_game_action&&!current_combat&&!current_dialogue&&!is_sleeping&&!is_reading&&!is_in_trade(),
+    blocked:harvestBlockReason,writable:harvestWritable,sleeping:()=>is_sleeping,idle:()=>!current_activity&&!current_game_action&&!current_combat&&!current_dialogue_source.id&&!is_sleeping&&!is_reading&&!is_in_trade(),
     random:key=>gameKeyedRandom(STREAMS.craft,key),logMessage:log_message,locationRevealed:id=>locations[id].isUnlocked(),revealLocation:id=>unlock_location({location:locations[id]})});
 configureHomes({registry:expeditionRegistry,root:()=>expansionState,locations,refreshPlace:()=>{if(current_location?.tags.safe_zone)update_displayed_normal_location(current_location);},pathing:()=>{if(current_location)update_pathing();},bedAccess:(id,available)=>{if(available)unlocked_beds[id]=true;else delete unlocked_beds[id];},SafeLocation:OptionalPackLocation,itemFactory:getItemFromKey,assertSpend:key=>assertNativeItemDisposition(expansionState,key),
     read:()=>({world:expansionState.actors.player.worldId,location:current_location?.id,clock:expansionState.clock,sequence:expansionState.sequence,body:currentNativeBody(),money:character.money,workers:expansionState.simulation?.people||{},
-        inventory:readInventoryOwner(character.getItems()),alive:character.is_alive===true,ready:harvestWritable()&&harvestReady()&&!current_dialogue&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade(),worldWritable:freshLifeStart.probe||ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!restoringNativeSave&&!expansionError,worldReady:!current_activity&&!current_game_action&&!current_dialogue&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade(),
+        inventory:readInventoryOwner(character.getItems()),alive:character.is_alive===true,ready:harvestWritable()&&harvestReady()&&!current_dialogue_source.id&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade(),worldWritable:freshLifeStart.probe||ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!restoringNativeSave&&!expansionError,worldReady:!current_activity&&!current_game_action&&!current_dialogue_source.id&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade(),
         calendar:calendarSnapshot(),calendarClock:expansionState.clock,writable:harvestWritable(),nativeRights:{shack:locations.Shack.isUnlocked()&&locations.Shack.housing.isUnlocked(),proto:expansionState.actors.player.facts['proto23.cottageRight']===true&&expansionState.simulation?.claims?.['proto23.cottage_right']?.owner==='player'&&expansionState.simulation.claims['proto23.cottage_right'].status==='settled'},fresh:!optionalPackState.structured&&!household&&!expansionState.chronicle,legacyHousehold:household,wet:!!active_effects.Wet,knownGift:(item_log.items['Rat tail']?.number||0)>0,craftingKnown:global_flags.is_crafting_unlocked,meditationKnown:skills.Meditation.isUnlocked()}),
     plan:minutes=>{const plan={state:structuredClone(expansionState),external:{money:character.money},gameplay:gameplaySnapshot()};return minutes?advanceChroniclePlan(plan,minutes,true):plan;},
     playerVitals:()=>nativeGameplay.contexts(expansionState).player.vitals,effects:p00HouseholdEffects,commit:plan=>persistExpansion(plan),setForm:form=>{character.getBioComponent().race=form;},log:text=>log_message(text,'notification')});hostPlaceClock({homes:residenceState,expansion:()=>expansionState,character:()=>character,locationId:()=>current_location?.id,inventory:()=>readInventoryOwner(character.getItems()),gameplaySnapshot,assertSpend:key=>assertNativeItemDisposition(expansionState,key),commit:plan=>persistExpansion(plan),log:text=>log_message(text,'notification')});configureRankGap({settle:({minutes,stamina})=>{const plan=advanceChroniclePlan({state:expansionState,external:{money:character.money},gameplay:gameplaySnapshot()},minutes,true),fs=character.getFullStats();if(plan.state.clock-expansionState.clock!==minutes)throw Error('Finish the current local decision first.');plan.native={...plan.native,staminaToFull:Math.min(fs.max_stamina,(plan.native?.staminaToFull??fs.max_stamina-fs.stamina)+stamina)};plan.state.sequence++;persistExpansion(plan);domainRegistry.tick(minutes);}});
@@ -10144,7 +10238,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         structuredContext,featureWaveContext,assertWriter:assertFeatureWriter,lifeEnded:nativeLifeEnded,nativeAlive:()=>character.is_alive===true,registry:expeditionRegistry,structuredPacks,persist:persistExpansion,
     });
     optionalPackPanel=createContentPackPanel({definitions:optionalPacks,always:true,
-        read:()=>({state:optionalPackState,pauseReason:feedbackClockPauseReason(),canEnter:ownsSave&&current_location?.id==='Village'&&!nativeOccupationReason()&&!current_activity&&!current_game_action&&!current_combat&&!current_dialogue&&!is_sleeping&&!is_reading&&!is_in_trade(),canAct:ownsSave&&!foundationSaveBlocked&&!lifeStorageFailure,
+        read:()=>({state:optionalPackState,pauseReason:feedbackClockPauseReason(),canEnter:ownsSave&&current_location?.id==='Village'&&!nativeOccupationReason()&&!current_activity&&!current_game_action&&!current_combat&&!current_dialogue_source.id&&!is_sleeping&&!is_reading&&!is_in_trade(),canAct:ownsSave&&!foundationSaveBlocked&&!lifeStorageFailure,
             harbor:activeTidemarkVisit(expansionState)?'Tidemark · Review the way home':
                 current_location?.id==='Village'&&metVillageElder()?(expansionState.simulation?.knowledge.player?.['tidemark.chart']?'Visit Tidemark':'Read the harbor chart')+' · Same life':'',
             reference:villageCareer.rank>=1&&!villageCareer.loan&&!villageCareer.debt}),command:commandOptionalPack,
@@ -10153,24 +10247,24 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     validateNativeGameplayReferences([...expeditionRegistry.actions.values()].flatMap(action =>
         [action.costs, action.effects || [], ...action.outcomes.map(outcome => outcome.effects || [])])
         .concat([...expeditionRegistry.rollTables.values()].flatMap(table => table.outcomes.map(outcome => outcome.effects || []))));
-    const readProgression = () => ({canAdvance:!feedbackClockPauseReason(),pauseReason:feedbackClockPauseReason(),state: expansionState, context: {...expeditionContext(),busy:!!(current_activity || current_game_action || current_combat || current_dialogue || is_sleeping || is_reading || is_in_trade())}, error: expansionError,
+    const readProgression = () => ({canAdvance:!feedbackClockPauseReason(),pauseReason:feedbackClockPauseReason(),state: expansionState, context: {...expeditionContext(),busy:!!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade())}, error: expansionError,
         enabled: ownsSave && !current_activity && !current_game_action && !current_combat && !is_sleeping && !is_reading && !is_in_trade()});
     expeditionPanel = createExpeditionPanel({registry: expeditionRegistry, read: readProgression,
         command: startExpedition, cancel: cancelExpedition});
     techniquePanel = createTechniquePanel({registry: expeditionRegistry, read: readProgression,
         command: startExpedition, cancel: cancelExpedition, answer: answerPractice});
     villagePanel = createVillagePanel({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue}),
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue_source.id}),
         command: startExpedition, cancel: cancelExpedition, readBook: start_reading});
     townPanel = createTownPanel({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue}), command: startExpedition, cancel: cancelExpedition});
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue_source.id}), command: startExpedition, cancel: cancelExpedition});
     simulationPanel = createSimulationPanel({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue}), command: actSimulation});
-    systemsWorkshopPanel=createSystemsWorkshopPanel({registry:expeditionRegistry,parent:document.getElementById('location_actions_div'),read:()=>({...readProgression(),inDialogue:!!current_dialogue,inCombat:!!current_combat}),act:actSystemsWorkshop});
-    const storyletPanel=createStoryletPanel({registry:expeditionRegistry,read:()=>({...readProgression(),inDialogue:!!current_dialogue}),command:actSimulation});
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue_source.id}), command: actSimulation});
+    systemsWorkshopPanel=createSystemsWorkshopPanel({registry:expeditionRegistry,parent:document.getElementById('location_actions_div'),read:()=>({...readProgression(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat}),act:actSystemsWorkshop});
+    const storyletPanel=createStoryletPanel({registry:expeditionRegistry,read:()=>({...readProgression(),inDialogue:!!current_dialogue_source.id}),command:actSimulation});
     const renderWorkshop=simulationPanel.render;
     simulationPanel.render=()=>{renderWorkshop();storyletPanel.render();};simulationPanel.render();
-    pursuitPanel=createPursuitPanel({registry:expeditionRegistry,read:()=>{const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken,
+    pursuitPanel=createPursuitPanel({registry:expeditionRegistry,read:()=>{const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken,
         context:{...snapshot.context,vitals:Object.fromEntries(Object.entries(simulationNativeContexts()).map(([id,c])=>[id,c.vitals]))}};},command:actSimulation});
     nativeBattleHost=createNativeBattleHost({Combat,Enemy,registry:expeditionRegistry,player:character,getState:()=>expansionState,getContext:campaignContext,persist:persistExpansion,
         getCombat:()=>current_combat,setCombat:c=>{current_combat=c;},endCombat:end_combat,credit:c=>{const mine=c.shares.find(x=>x.id==='player');if(mine)add_xp_to_character(mine.xp,true);log_message(c.line,'enemy_defeated');},
@@ -10182,11 +10276,11 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         refresh:()=>{for(const [is_attacker,list] of [[true,current_combat?.attackers||[]],[false,current_combat?.defenders||[]]])for(let i=0;i<list.length;i++)update_displayed_health_of_fighter({fighter_index:i,is_attacker});},
         render:()=>{domainRegistry.command('cohort','refresh')?.();featureExpansionPanel?.render();foundationInteractionPanel?.render();causalStoryPanel?.render();knownRoutesPanel?.render();adventureNotebook?.render();livingGearPanel?.render();combatOptionsPanel?.render();}});
     frontierCampaignPanel=createFrontierCampaignPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),
-        error:expansionError || nativeBattlePauseReason,inDialogue:!!current_dialogue,inCombat:!!current_combat,battleRunning:!!current_combat?.actionAdapter,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actFrontierCampaign});
-    partyPanel=createPartyPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),error:expansionError || nativeBattlePauseReason,inDialogue:!!current_dialogue,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actParty});
-    exchangePanel=createExchangePanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actExchange});
-    observationPanel=createObservationPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actObservation});
-    skillExpansionPanel=createSkillExpansionPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actSkillExpansion});
+        error:expansionError || nativeBattlePauseReason,inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,battleRunning:!!current_combat?.actionAdapter,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actFrontierCampaign});
+    partyPanel=createPartyPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),error:expansionError || nativeBattlePauseReason,inDialogue:!!current_dialogue_source.id,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actParty});
+    exchangePanel=createExchangePanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actExchange});
+    observationPanel=createObservationPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken}),command:actObservation});
+    skillExpansionPanel=createSkillExpansionPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actSkillExpansion});
     installKnownItemHotkeys();
     const knownMethods=mountKnownMethodChains(skillExpansionPanel.panel,()=>skillExpansionPresentation(expansionState,expeditionRegistry,campaignContext()));
     const knownMinutesHost=document.createElement('section');knownMinutesHost.setAttribute('aria-label','Known played minutes');document.getElementById('character_bio_div').append(knownMinutesHost);
@@ -10200,12 +10294,12 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
 
     featureExpansionPanel=createFeatureExpansionPanel({openNotebook:()=>{adventureNotebook?.render();return expandWorkspaceModule('notebook');},read:()=>({...readProgression(),context:featureWaveContext(),battleView:featureBattleHost.view(),battleRunning:featureBattleHost.isRunning(),notice:featureBattleHost.pauseReason(),canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actFeatureExpansion,present:snapshot=>refinementPresentation(snapshot,expeditionRegistry,{base:featureWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext,craftControls:(state,context)=>readCyoriaCraftControls(state,expeditionRegistry,context,craftingOwner,key=>getItemFromKey(key).getName())})});
     if(foundationProbeEnabled)foundationInteractionPanel=createFoundationInteractionPanel({registry:expeditionRegistry,enabled:true,read:()=>({state:expansionState,context:expeditionContext(),enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!nativeOccupationReason(),error:expansionError}),command:actFoundationInteraction});
-    managementPanel=createManagementPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),peek:()=>({state:expansionState,inDialogue:!!current_dialogue,inCombat:!!current_combat}),command:actManagement});
+    managementPanel=createManagementPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),peek:()=>({state:expansionState,inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat}),command:actManagement});
     managementPanel.render();
-    crushSocialPanel=createCrushSocialPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actCrushSocial});
+    crushSocialPanel=createCrushSocialPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actCrushSocial});
     document.getElementById('location_actions_div')?.append(crushSocialPanel.element);
     causalStoryPanel=createCausalStoryUI({registry:expeditionRegistry,read:()=>({...readProgression(),context:currentCausalContext(),canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actCausalStory});
-    const readBacklog=()=>({...readProgression(),context:backlogContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken});
+    const readBacklog=()=>({...readProgression(),context:backlogContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken});
     backlogPanel=createBacklogExpansionPanel({registry:expeditionRegistry,read:readBacklog,command:actBacklog,preview:qualifiedBacklog.preview,parent:document.getElementById('location_actions_div')});
     backlogOpeningPanel=createBacklogExpansionPanel({registry:expeditionRegistry,read:readBacklog,command:actBacklog,preview:qualifiedBacklog.preview,parent:document.getElementById('new_game_beginning')?.querySelector('.new-game-beginning-extras'),opening:true});
     replacementRecognitionPanel=createReplacementRecognitionPanel({read:replacementRecoverySnapshot,command:actBacklog,preview:qualifiedBacklog.preview,parent:document.getElementById('location_actions_div')});
@@ -10216,14 +10310,14 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     },act:actInk,choose:actInk});
     document.getElementById('location_actions_div')?.append(inkPanel.element);
     nestedInkPanels=createNestedInkPanels({registry:expeditionRegistry,read:()=>({...readProgression(),context:featureWaveContext(),canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),previewNative:previewNestedCommand,commitNative:planNestedAction,previewLife:previewNestedLifeCommand,commitLife:commitNestedLifeCommand,command:(id,token,host)=>{assertFeatureWriter();persistExpansion(commitInkNarrativeAction(expansionState,expeditionRegistry,{...token,id},featureWaveContext(),host));}});
-    originalFrontierPanel=createOriginalFrontierPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actOriginalFrontier});
-    pocketRealmPanel=createPocketRealmPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:pocketContext(expansionState,{...campaignContext(),equipment:Object.fromEntries(Object.entries(simulationNativeContexts()).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment]))}),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actPocketRealm});
+    originalFrontierPanel=createOriginalFrontierPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,enabled:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actOriginalFrontier});
+    pocketRealmPanel=createPocketRealmPanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:pocketContext(expansionState,{...campaignContext(),equipment:Object.fromEntries(Object.entries(simulationNativeContexts()).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment]))}),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),command:actPocketRealm});
     bodyPanel = createBodyPanel({registry: expeditionRegistry,
-        read: () => {const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue,
+        read: () => {const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue_source.id,
             context:{...snapshot.context,vitals:Object.fromEntries(Object.entries(simulationNativeContexts()).map(([id,c])=>[id,c.vitals]))}};}, command: actSimulation});
-    fieldPanel = createFieldPanel({registry:expeditionRegistry,read:()=>{const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue,
+    fieldPanel = createFieldPanel({registry:expeditionRegistry,read:()=>{const snapshot=readProgression();return {...snapshot,inDialogue:!!current_dialogue_source.id,
         context:{...snapshot.context,vitals:Object.fromEntries(Object.entries(simulationNativeContexts()).map(([id,c])=>[id,c.vitals]))}};},command:actSimulation,localActions:document.getElementById('location_actions_div'),openWorkshop:()=>{adventureNotebook?.open('here');expandWorkspaceModule('notebook');}});
-    promisePanel=createPromisePanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken,inDialogue:!!current_dialogue,inCombat:!!current_combat}),command:actSimulation});
+    promisePanel=createPromisePanel({registry:expeditionRegistry,read:()=>({...readProgression(),context:campaignContext(),canWrite:ownsSave && !foundationSaveBlocked && !importProbeToken,inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat}),command:actSimulation});
     chroniclePanel = createChroniclePanel({read: () => ({structuredLife:structuredLifeView(expansionState,optionalPackState.structured),state: expansionState, context: chronicleContext(),
         canWrite: ownsSave && !importProbeToken && !foundationSaveBlocked,
         enabled: ownsSave && current_location?.id === "Village" && !current_activity && !current_game_action && !current_combat && !is_sleeping && !is_reading && !is_in_trade() && !activePractice(expansionState.actors.player) && metVillageElder(),
@@ -10234,7 +10328,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         exportSave: () => {const serialized = create_save(); if(!serialized) return; const url = URL.createObjectURL(new Blob([encodeSaveFile(serialized)], {type: "text/plain"})); const a = document.createElement("a"); a.href = url; a.download = "YAIRPG-ended-life.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);}, reset: hard_reset,
         beginHeir, heirPreview: previewHeir,beginIndependent:beginIndependentLife,archiveExports:listStructuredLifeArchives({storage:localStorage,key:is_on_dev()?dev_save_key:save_key}).map(a=>({label:a.label,export:()=>{const url=URL.createObjectURL(new Blob([encodeSaveFile(a.serialized)],{type:'text/plain'}));const link=document.createElement('a');link.href=url;link.download='YAIRPG-archived-life.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}))});
     knownRoutesPanel=createKnownRoutesPanel({container:document.getElementById('location_actions_div'),focusFallback:document.getElementById('journal_show_notebook'),key:()=>expansionState.sequence,
-        read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),
+        read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),
         present:snapshot=>{
             if(snapshot.inDialogue||snapshot.inCombat)return {visible:false,section:null};
             const pocketView=pocketRealmView(snapshot.state),pocketCurrent=pocketContext(snapshot.state,snapshot.context);
@@ -10263,7 +10357,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
             }
         }});
     adventureNotebook = createAdventureNotebook({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue, inCombat: !!current_combat})});
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue_source.id, inCombat: !!current_combat})});
     document.getElementById('crafting_window').classList.add('settled-effects-host');
     workLedgerCraftEffects=createSettledTextEffects({container:document.getElementById('crafting_window'),readSettings:()=>getCustomizationSettings(customization,'crafting',{season:current_game_time.getSeason()})});
     nativeDiscoveryFeedback=createNativeDiscoveryFeedback({container:document.getElementById('skills_and_stances_div'),
@@ -10272,8 +10366,8 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     registerMixtureGathering(locations);
     createMixturePanel({craftingContainer:document.getElementById('crafting_window'),actionContainer:document.getElementById('location_actions_div'),
         read:()=>({seed:mixtureSeed(),expansion:expansionState,money:character.money,clock:calendarMinutes(current_game_time),inventory:character.getItems(),
-            visible:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier'&&!current_dialogue&&!current_combat,
-            ready:workLedgerCanWrite()&&!nativeOccupationReason()&&!current_activity&&!current_game_action&&!current_dialogue&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade()}),act:performMixtureAction});
+            visible:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier'&&!current_dialogue_source.id&&!current_combat,
+            ready:workLedgerCanWrite()&&!nativeOccupationReason()&&!current_activity&&!current_game_action&&!current_dialogue_source.id&&!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade()}),act:performMixtureAction});
     const cancelCraftEffect=document.createElement('button');cancelCraftEffect.type='button';cancelCraftEffect.textContent='Cancel visual effect';cancelCraftEffect.id='cancel_craft_visual_effect';cancelCraftEffect.addEventListener('click',()=>workLedgerCraftEffects.cancel());document.getElementById('crafting_window').append(cancelCraftEffect);
     workLedgerPanel=createWorkLedgerUI({container:document.getElementById('location_actions_div'),readSettings:()=>getCustomizationSettings(customization,'ledger',{season:current_game_time.getSeason()}),cancelExternalEffects:()=>workLedgerCraftEffects?.cancel(),read:()=>({...workLedgerPresentation(workLedger,workLedgerContext()),canWrite:workLedgerCanWrite()&&workLedgerContext().alive&&!workLedgerContext().busy&&workLedgerContext().locationId==='Village',reason:!workLedgerCanWrite()?'Saving is paused, so the ledger is read-only for now.':workLedgerContext().busy?'Finish current work before choosing.':''}),command:actWorkLedger});
     const customizationHost=document.createElement('div');customizationHost.id='customization_host';
@@ -10291,7 +10385,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const pollDisplays=()=>{quietPlaceDetail.render();statusWindow?.render();workLedgerPanel?.render();customizationPanel?.refresh();if(!workspaceOwns(customizationHost)&&!customizationHost.isConnected)document.getElementById('location_actions_div')?.append(customizationHost);workLedgerAuthor?.refresh();};
     setInterval(()=>{if(!deferWhileHidden(pollDisplays,pollDisplays))pollDisplays();},250);
     villageCareerControls = createVillageCareerControls({read:()=>({state:villageCareer,path:evolvedPath(VILLAGE_PATROL_PATH),study:watchcraftPresentation(villageCareer,watchcraftKnown()),hasNotes:!!character.getItems()[item_templates[WATCHCRAFT_BOOK].getInventoryKey()],
-        visible:current_location?.id==='Village' && expansionState.actors.player.worldId==='base.frontier' && !current_dialogue && !current_combat && !is_sleeping && !is_reading && !is_in_trade() && !current_game_action,
+        visible:current_location?.id==='Village' && expansionState.actors.player.worldId==='base.frontier' && !current_dialogue_source.id && !current_combat && !is_sleeping && !is_reading && !is_in_trade() && !current_game_action,
         canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken,
         busy:!!current_activity || !!nativeOccupationReason(),canTeach:current_activity?.id==='patrolling' && !foundationSaveBlocked && !importProbeToken && ownsSave && !nativeOccupationReason(),recruitAlive:!!npcLives?.people.some(p=>p.id==='iona' && current_game_time.year<p.deathYear)}),
         mentor:choice=>writeVillageCareer(choice),resolve:(choice,fingerprint)=>writeVillageCareer(choice,fingerprint),promote:()=>writeVillageCareer('promote'),
@@ -10301,7 +10395,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     registerGeneratedPeople({read:()=>({supplyIndex:travelerSupplyIndex(),money:character.money,season:current_game_time.getSeason(),at:calendarMinutes(current_game_time),seed:generatedPeopleSeed(),expansion:expansionState,
         inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',
         canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!is_loading_error&&!lifeStorageFailure,
-        busy:!!(nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade())}),
+        busy:!!(nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())}),
         save:create_save,persist:serialized=>{const saved=JSON.parse(serialized);validateSaveEnvelope(saved,game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,serialized);expansionState=saved.expansion;simulationPanel?.render();},
         authoredNames:[...expeditionRegistry.simulation.people.values()].map(p=>p.label||p.name||p.id),
         supplyStock:()=>({bag:character.getItems(),favorites:favourite_items}),
@@ -10323,7 +10417,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         if(amulet){try{assertNativeItemDisposition(expansionState,amulet.getInventoryKey());}catch{return {};}}
         return equipment;
     });
-    furniturePanel=createFurniturePanel({host:()=>document.getElementById('location_actions_div'),read:readFurnitureInput,busy:()=>!!current_dialogue||!!current_combat});
+    furniturePanel=createFurniturePanel({host:()=>document.getElementById('location_actions_div'),read:readFurnitureInput,busy:()=>!!current_dialogue_source.id||!!current_combat});
     if(localLife.lastClock==null)localLife.lastClock=calendarMinutes(current_game_time);
     localLifePanel=createLocalLifePanel({container:document.getElementById('location_actions_div'),
         read:()=>({state:localLife,context:localLifeContext()}),
@@ -10346,7 +10440,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     elementalPanel=createElementalPanel();
     setKnownClearTextReader(location=>knownClearText(location,fortDisclosures(book_stats[FORT.notes].accumulated_time>=4))+clearBonusText(location.clear_bonus,item_log.items));
     fortControls=createFortControls({read:readFortFrame,act:actFort});
-    if(current_location?.tags.safe_zone && !current_activity && !current_game_action && !current_combat && !current_dialogue && !is_sleeping && !is_reading && !is_in_trade()) reload_normal_location();
+    if(current_location?.tags.safe_zone && !current_activity && !current_game_action && !current_combat && !current_dialogue_source.id && !is_sleeping && !is_reading && !is_in_trade()) reload_normal_location();
     lifeRecordPanel = createLifeRecordPanel({read:()=>({record:lifeRecord,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),remember:()=>{
         if(!ownsSave || foundationSaveBlocked || importProbeToken) throw new Error("This life cannot be written right now.");
         const serialized=create_save(); if(!serialized) throw new Error("This day could not be remembered.");
@@ -10357,7 +10451,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,JSON.stringify(save));lifeRecord=save.life_record;lifeRecordPanel?.render();
     }});
     worldEventFeed = createEventFeed({registry: expeditionRegistry,
-        read: () => ({...readProgression(), inDialogue: !!current_dialogue, inCombat: !!current_combat, sleeping: is_sleeping}),
+        read: () => ({...readProgression(), inDialogue: !!current_dialogue_source.id, inCombat: !!current_combat, sleeping: is_sleeping}),
         open: event => {
             adventureNotebook.open(event.view);
             const panel = document.getElementById(event.panel);
@@ -10465,11 +10559,11 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         const authored=(current_location?.npcs||[]).filter(id=>{const p=NPCRegistry.get(id);return p.canBeDisplayed(get_context())&&p.getDialogueComponent().canBeDisplayed(get_context())&&(inVillage||Object.keys(p.getAvailableTextlines(get_context())).length+Object.keys(p.getAvailableActions(get_context())).length>0);}).map(id=>({id,name:inVillage?NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}):heardName(NPCRegistry.get(id).getDialogueComponent().getStartingText({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}))||NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:NPCRegistry.get(id).tags.trader?'Merchant':inVillage?'Village neighbor':'',met:id==='villageElder'?metVillageElder():true,traits:[],relationship:null}));
         const dealing=current_trader?{id:current_trader,name:NPCRegistry.get(current_trader).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:'Merchant',met:true,traits:[],relationship:null}:null;
         const people=[...authored,...travelers,...(dealing&&!authored.some(p=>p.id===dealing.id)?[dealing]:[])],things=inVillage?[{id:'homes',name:'Homes',description:'Residence rights, furnishings, storage and optional home beginnings.'},{id:'mixing',name:'Village mixing counter',description:'Mix and observe your own ingredients.'},...(document.querySelector('.choice_craft')?[{id:'crafting',name:'Crafting stations',description:'Benches and tools for making things.'}]:[]),{id:'herbal-experiments',name:'Village common herb verge',description:'Gather common herbs and inspect your carried materials and preparations.'},...(workshop?.discovered?[{id:'gear-workshop',name:'Gear workshop',description:'Inspect and work on carried gear: fittings, treatment, repair, reforge and salvage.'}]:[]),{id:'projects',name:'Projects',description:'Read optional proposals before opting in.'}]:(current_location?.stations||[]);
-        const nativeBusy=!!(current_activity||current_game_action||current_combat||current_dialogue||is_sleeping||is_reading||is_in_trade()),busy=nativeBusy||!!nativeOccupationReason();
+        const nativeBusy=!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),busy=nativeBusy||!!nativeOccupationReason();
         const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time});const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?'Finish your current work or conversation first.':''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?'Finish your current work or conversation first.':''};})];
         const weatherNode=document.getElementById('weather_div'),weatherLabel=weatherNode?.querySelector('.material-icons')?.textContent.trim()==='ac_unit'?'Snow':is_raining()?'Rain':'Dry',temperatureText=weatherNode?.querySelector('span:not(.material-icons):not(.temperature_tooltip)')?.textContent||'';
         const {enemies,heroAttackNext}=readNativeCadence(current_combat?.defenders_ui_slot,current_combat?.attackers_ui_slot),enemy=enemies[0]||null;
-        return {inVillage,workshop,worldId:expansionState.actors.player.worldId,calendar:readLocalCalendar(),skyPhase:current_game_time.getTimeOfDay(),weatherWords:readLocalWeatherWords(),place:current_location?.name||current_location?.id||'',placeTypes:projectPlaceTypes(current_location?.types,{stageOf:(type,stage)=>location_types[type]?.stages?.[stage],penalty:get_location_type_penalty,statName:stat=>stat_names[stat]??stat}),clock:`${current_location?.name||current_location?.id} · ${current_game_time.toString()} · ${current_game_time.getTimeOfDaySimple()} · ${weatherLabel} · ${temperatureText}`,people,things,exits,actions,dialogue:current_dialogue||current_trader,enemy,enemies,heroAttackNext,history:expansionState,services:inVillage?[{id:'waypost-clerk',name:'Waypost supply clerk',role:'Supply clerk',met:true,traits:[],relationship:null}]:[]};
+        return {inVillage,workshop,worldId:expansionState.actors.player.worldId,calendar:readLocalCalendar(),skyPhase:current_game_time.getTimeOfDay(),weatherWords:readLocalWeatherWords(),place:current_location?.name||current_location?.id||'',placeTypes:projectPlaceTypes(current_location?.types,{stageOf:(type,stage)=>location_types[type]?.stages?.[stage],penalty:get_location_type_penalty,statName:stat=>stat_names[stat]??stat}),clock:`${current_location?.name||current_location?.id} · ${current_game_time.toString()} · ${current_game_time.getTimeOfDaySimple()} · ${weatherLabel} · ${temperatureText}`,people,things,exits,actions,dialogue:current_dialogue_source.id||current_trader,enemy,enemies,heroAttackNext,history:expansionState,services:inVillage?[{id:'waypost-clerk',name:'Waypost supply clerk',role:'Supply clerk',met:true,traits:[],relationship:null}]:[]};
     },act:id=>{
         if(id==='mixing'){document.getElementById('village_mixing_open')?.click();return;} if(id==='crafting'){window.openCraftingWindow();return;}
         const station=current_location?.stations?.find(s=>s.id===id);if(station||['homes','herbal-experiments','gear-workshop'].includes(id)){expandWorkspaceModule(station?.module||id);return;}
@@ -10493,7 +10587,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     createWorkspaceViews({read:()=>({inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',
         work:[current_activity?nativeWorkLabel(current_activity):null,current_game_action?.name,
             harvestOwner?.job?`${harvestOwner.job.automatic?'Auto-processing':'Processing'} ${harvestOwner.job.specimen.species}: ${harvestOwner.job.choice}, ${Math.ceil(harvestOwner.job.remaining)} min remaining`:null,
-            is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue?'Conversation in progress':null,
+            is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue_source.id?'Conversation in progress':null,
             current_combat?'Combat in progress':null,
             ...expansionState.pending.filter(j=>j.context.actorId==='player').map(j=>`${j.label||expeditionRegistry.actions.get(j.actionId)?.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
             ...(expansionState.simulation?.jobs||[]).filter(j=>j.actorId==='player').map(j=>`${j.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
@@ -10622,5 +10716,5 @@ export {
     remove_location_from_favourites,
     change_location, change_current_location,
     process_rewards,
-    translate
+    translate,
 };
