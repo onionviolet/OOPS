@@ -344,7 +344,7 @@ html.load-failed {overflow:hidden;}
     .return-card__sky {display:none;}
     .return-card {padding-top:var(--ui-space-2);gap:var(--ui-space-1);}
     .return-card__list li {grid-auto-flow:column;justify-content:space-between;gap:var(--ui-space-2);}
-    #message_log_div:has(#return_card) #return_digest {max-height:30%;}
+    #message_log_div:has(#return_card) #return_digest {max-height:48%;}
     /* The away line already gives the time, so the total repeats it unless some was lost. */
     #message_log_div #return_digest .return-digest-bank-summary[data-loss="false"] {display:none;}
     #message_log_div #return_digest button {font-size:var(--ui-type-small);padding-inline:var(--ui-space-2);}

@@ -3008,6 +3008,13 @@ i {
 	#world_event_feed button:disabled { cursor: default; }
 	#world_event_feed ol { margin: var(--ui-space-3) 0; padding-left: 20px; }
 	#world_event_feed li { margin-bottom: var(--ui-space-3); }
+	/* Coming back: the one framed, titled card in the column, so the first glance lands on who and what next. */
+	#reports_dock.is-welcome { border: var(--ui-frame); margin: var(--ui-space-2); background: var(--ui-navy); }
+	#reports_dock.is-welcome strong:first-child { font-size: var(--ui-type-heading); color: var(--ui-accent); }
+	/* A crowded absence scrolls inside the digest, which gives way before the message log vanishes. */
+	#reports_dock.is-welcome ~ #return_digest { color: var(--ui-muted); max-height: 58%; flex: 0 1 auto; }
+	#message_log_div #reports_dock.is-welcome ~ #message_box_div { min-height: calc(var(--ui-space-6) * 4); }
+	#reports_dock.is-welcome ~ #return_digest summary { cursor: pointer; text-decoration: underline; }
 	#return_digest { flex: none; max-height: 40%; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--ui-space-3) var(--ui-space-4); border-bottom: var(--kit-border, 1px) solid var(--ui-muted, var(--ui-swatch-076)); margin-bottom: var(--ui-space-2); }
 	#return_digest[hidden] { display: none; }
 	#return_digest .return-digest-body { min-height: 0; overflow-y: auto; }
@@ -3017,6 +3024,7 @@ i {
 	#return_digest ul { margin: var(--ui-space-2) 0; padding-left: var(--ui-space-6); }
 	#return_digest li { margin-bottom: var(--ui-space-1); }
 	#return_digest .return-digest-who { font-weight: var(--ui-weight-strong); }
+	#return_digest .return-digest-groups, #return_digest .return-digest-groups ul { list-style: none; padding-left: 0; }
 	#return_digest .return-digest-status:empty { display: none; }
 	/* Under the pinned digest the log scrolls; once it has scrolled, its top line fades out instead of
 	   being sliced flush against the digest's buttons, so the edge reads as more above. */

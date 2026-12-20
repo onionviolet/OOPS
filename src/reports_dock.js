@@ -3,7 +3,7 @@ import {todayDigest} from './today_strip.js';
 import {minutesText, plural} from './reference_kit.js';
 import {sayReason,clearReasonWithin} from './locked_control.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
-import {neighborsDue, openNeighbors} from './neighbors_ui.js';
+import {neighborsDue, neighborsNeeding, openNeighbors} from './neighbors_ui.js';
 
 // COV11 / UR11: the Reports column is 500 px wide and held three lines for the first hour. Until the log
 // has LOG_TAKES_OVER lines it also shows what to do next and what the day offers, then the log has the column
@@ -58,13 +58,25 @@ export function stageReportLine(plan, line) {
 
 // Pure: the rows the card shows, or none once the log has enough lines of its own.
 // UIC146: where the place header already shows the date and hour, the card keeps only the day's note.
-export function dockRows({logLines, next, today, headerHasClock = false, fight = null, due = []}) {
+// "Wend, Old Hesk and 2 others": names before numbers.
+export const whoNeeds = people => {
+    const names = people.map((p, i) => i ? p.name.replace(/^The /, 'the ') : p.name), shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names;
+    return `${shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0]} could use a hand.`;
+};
+
+export function dockRows({logLines, next, today, headerHasClock = false, fight = null, due = [], back = false, needing = []}) {
     if (fight) return [{kind: 'fight', text: fight}];
     // The next step stays here once the log fills: sending it back under the top strip pushed every panel down (UR144).
     const rows = [];
     if (next) rows.push({kind: 'next', label: 'Next step', text: next.line, hint: next.how});
     // What will not wait stays beside the next step, log full or not.
     if (due.length) rows.push({kind: 'due', label: 'Ends today', text: due.map(d => `${d.name}, ${d.title[0].toLowerCase()}${d.title.slice(1)}`).join('; '), who: due[0].id});
+    // Coming back reads people first, then the thing to do; the day's clock waits.
+    if (back) {
+        if (due.length) rows.unshift(rows.pop());
+        else if (needing.length) rows.unshift({kind: 'due', text: whoNeeds(needing), who: needing[0].id});
+        return rows;
+    }
     if (logLines >= LOG_TAKES_OVER) return rows;
     if (today) {
         if (!headerHasClock) rows.push({kind: 'clock', label: 'Now', text: `${today.clock}${today.place ? ` at ${today.place}` : ''}${today.note ? ` · ${today.note}` : ''}`});
@@ -106,8 +118,11 @@ function mount() {
     let signature = '';
     const render = () => {
         const nextCard = document.getElementById('next_step');
+        // While a return is unread this card leads the column as the welcome; afterwards it follows the digest as "Right now".
         const since = document.getElementById('return_digest');
-        if (since && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
+        const back = !!since && !since.hidden && since.dataset.unread === 'true';
+        if (since && back && since.previousElementSibling !== card) since.before(card);
+        else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: the card follows the Village life; off-Village worlds show nothing until its own timer catches up.
         const village = (document.documentElement.dataset.world || 'native') === 'native';
         const next = village && nextCard && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
@@ -117,18 +132,23 @@ function mount() {
         if (logHead.nextElementSibling !== stream) stream.before(logHead); // the digest section may be placed after the head: the head stays against the log
         logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
         const fight = document.getElementById('main_content')?.dataset.fightReport;
-        const rows = dockRows({logLines: fresh, fight, next, today, due: village ? neighborsDue() : [], headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
+        const needing = village && back ? neighborsNeeding() : [];
+        const rows = dockRows({logLines: fresh, fight, next, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.
         if (nextCard) nextCard.style.display = fight || rows.some(r => r.kind === 'next') ? 'none' : '';
         const hasNavigation = !!fight && !!stream.querySelector('[data-report-session-only]');
         if (!fight) delete log.dataset.fightNavigation;
         else if (!log.dataset.fightNavigation) log.dataset.fightNavigation = 'quiet';
-        const key = JSON.stringify([rows, hasNavigation]);
+        const heading = fight ? 'Combat' : back ? needing.length ? 'Welcome home' : 'Welcome back' : 'Right now';
+        // One framed card at a time: the set-aside notice is read first, then the welcome follows "Got it".
+        if (!fight && document.getElementById('return_card')) rows.length = 0;
+        const key = JSON.stringify([heading, rows, hasNavigation]);
         if (key === signature) return;
         clearReasonWithin(card);
         signature = key; card.hidden = !rows.length; card.replaceChildren();
         if (!rows.length) return;
-        const title = document.createElement('strong'); title.textContent = fight ? 'Combat' : 'Right now'; card.append(title);
+        card.classList.toggle('is-welcome', back && !fight); card.setAttribute('aria-label', heading);
+        const title = document.createElement('strong'); title.textContent = heading; card.append(title);
         for (const row of rows) {
             const line = document.createElement('p'); line.dataset.dockRow = row.kind;
             if (row.label) {

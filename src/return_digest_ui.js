@@ -6,6 +6,16 @@ import {formatCount, formatDuration} from './number_format.js';
 const away = minutes => minutes >= 1440 ? `${formatDuration(minutes)} (${formatCount(minutes)} minutes)` : formatDuration(minutes);
 const node = (doc, tag, text = '', cls = '') => {const n = doc.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n;};
 
+// A passed chance states what happened; what could have been chosen waits behind a fold.
+function missed(doc, line) {
+    const found = /^(.*?)\s*\(you could have chosen: (.*)\)\.?$/.exec(line.text);
+    if (!found) return node(doc, 'li', `${line.text} (${line.when})`);
+    const item = node(doc, 'li', `${found[1]} (${line.when})`), more = node(doc, 'details');
+    more.append(node(doc, 'summary', 'What you could have done'), node(doc, 'span', found[2]));
+    item.append(more);
+    return item;
+}
+
 export function createReturnDigestRow({doc = document, markRead, openPerson = null, spendBank = null}) {
     const root = node(doc, 'section', '', 'return-digest');
     root.id = 'return_digest'; root.setAttribute('aria-label', 'While you were away'); root.hidden = true;
@@ -20,11 +30,12 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
     // What happened, what survived and the bank read first and scroll; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
-    body.append(heading, money, groups, works, bankLine, recoveryLine); actions.append(bankSummary, spend, bankStatus, button, status);
+    body.append(heading, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, spend, bankStatus, button, status); // the whole bank sentence stays in view
     root.append(body, actions);
     let signature = '';
+    let read = false;
     button.addEventListener('click', () => {
-        try {markRead(); status.textContent = '';}
+        try {markRead(); status.textContent = ''; read = true;} // the welcome ends with it
         catch (error) {status.textContent = error.message;}
     });
     spend.addEventListener('click', async () => {
@@ -38,7 +49,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
         const canSpend = banked && bank.spendMinutes > 0;
-        bankLine.hidden = !banked; bankSummary.hidden = !banked;
+        bankLine.hidden = !banked;
+        // The summary repeats the sentence beside it unless something was lost or more is banked than this absence.
+        bankSummary.hidden = !banked || !!r && !r.dropped && formatDuration(bank.bankedMinutes) === formatDuration(r.minutes);
+        root.dataset.unread = String(!read && (r?.minutes ?? 0) >= 60); // back after an hour or more, until marked read
         spend.hidden = !canSpend;
         recoveryLine.hidden = !banked || !recovery;
         if (banked && recovery) {
@@ -77,9 +91,11 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         groups.replaceChildren(...digest.groups.map(g => {
             const item = node(doc, 'li'); item.dataset.digestGroup = g.id;
             const lines = node(doc, 'ul');
-            lines.append(...g.lines.map(l => node(doc, 'li', `${l.text} (${l.when})`)));
+            lines.append(...g.lines.map(l => missed(doc, l)));
             const who = node(doc, openPerson && g.kind === 'person' ? 'button' : 'span', `${g.label} · ${g.lines.length}`, 'return-digest-who');
             if (who.tagName === 'BUTTON') {who.type = 'button'; who.title = `Open People: ${g.label}`; who.addEventListener('click', () => openPerson(g.personId));}
+            // One passed thing needs no heading and count above it.
+            if (digest.groups.length === 1 && g.lines.length === 1 && g.kind !== 'person') who.hidden = true;
             item.append(who, lines);
             return item;
         }));

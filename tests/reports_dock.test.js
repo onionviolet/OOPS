@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockRows, LOG_TAKES_OVER, tailOf, tailFor, TAIL_LINES, isDivider, undoubled} from '../src/reports_dock.js';
+import {dockRows, whoNeeds, LOG_TAKES_OVER, tailOf, tailFor, TAIL_LINES, isDivider, undoubled} from '../src/reports_dock.js';
 
 const next = {line: 'Talk to the elder.', how: 'In Local actions.'};
 const today = {clock: 'Mon, Summer, Morning · 08:00', place: 'Village', open: ['Fishing'], running: {count: 0, nextIn: null}};
@@ -53,4 +53,18 @@ test('UIC189: a tail saved with each line twice shows each line once', () => {
     assert.equal(undoubled('Started a new quest: Lost memoryStarted a new quest: Lost memory'), 'Started a new quest: Lost memory');
     assert.equal(undoubled('Hit hit'), 'Hit hit', 'a line that only looks repetitive stays');
     assert.deepEqual(tailFor({world: 'native', lines: ['abcabc', 'Done.']}, 'native'), ['abc', 'Done.']);
+});
+
+test('coming back reads people first, then the next step, and leaves the day’s clock for later', () => {
+    const people = [{id: 'oldCraftsman', name: 'Wend'}, {id: 'villageElder', name: 'Old Hesk'}, {id: 'pennicks', name: 'The Pennicks'}];
+    const next = {line: 'Clear the Nearby cave.', how: ''}, today = {clock: '04:00', open: ['Shop'], later: [], running: {count: 0}};
+    const rows = dockRows({logLines: 0, next, today, back: true, needing: people});
+    assert.deepEqual(rows.map(r => r.kind), ['due', 'next']);
+    assert.equal(rows[0].text, 'Wend, Old Hesk and the Pennicks could use a hand.');
+    assert.equal(rows[0].who, 'oldCraftsman');
+    assert.equal(whoNeeds([...people, {name: 'Dunstan'}]), 'Wend, Old Hesk and 2 others could use a hand.');
+    // What ends today still says so, ahead of the next step.
+    const urgent = dockRows({logLines: 0, next, today, back: true, needing: people, due: [{id: 'oldCraftsman', name: 'Wend', title: 'The leaking roof'}]});
+    assert.deepEqual(urgent.map(r => [r.kind, r.label]), [['due', 'Ends today'], ['next', 'Next step']]);
+    assert.deepEqual(dockRows({logLines: 0, next: null, today, back: true, needing: []}), []);
 });

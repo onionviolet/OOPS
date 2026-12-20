@@ -136,12 +136,15 @@ function mount() {
 }
 
 /** What goes on without the player tonight, while they are in the Village to do something about it. */
-export function neighborsDue() {
+const needing = lastDay => {
     const now = read();
     if (!now || now.c.location !== 'Village') return [];
-    return neighborView(now.state, now.c).people.filter(p => p.trouble && !p.trouble.working && p.trouble.left <= 1)
-        .map(p => ({id: p.id, name: p.name, title: p.trouble.title, plural: p.id === 'pennicks'}));
-}
+    return neighborView(now.state, now.c).people.filter(p => p.trouble && !p.trouble.working && p.trouble.left <= lastDay)
+        .sort((a, b) => a.trouble.left - b.trouble.left).map(p => ({id: p.id, name: p.name, title: p.trouble.title, plural: p.id === 'pennicks'}));
+};
+export const neighborsDue = () => needing(1);
+/** Everyone who could use a hand, the most pressing first. */
+export const neighborsNeeding = () => needing(Infinity);
 
 /** The job the player is lending a hand with, in words for the work line; '' when none. */
 export function neighborWork() {
