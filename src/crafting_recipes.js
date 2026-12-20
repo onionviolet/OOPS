@@ -237,12 +237,13 @@ class ComponentlessEquipRecipe extends ItemRecipe{
 
             let result_class;
             
-            if(result.cape) {
+            // Templates are item instances: pick the class they were built with.
+            if(result instanceof Cape || result.equip_slot === "cape") {
                 result_class = Cape;
-            } else if(result.armor) {
+            } else if(result instanceof Armor) {
                 result_class = Armor;
             } else {
-                //todo
+                throw new Error(`Recipe "${this.name}" cannot make "${result.id}": it is neither a cape nor armor.`);
             }
 
             let use_quality = item_templates[result.id].use_quality;
