@@ -63,6 +63,7 @@ class Recipe {
         getResult,
         recipe_level = [1,1],
         recipe_skill,
+        locks_itself,
         scale_results = true, //only matters for recipes rewarding multiple of an item, checked in use_recipe to scale result count with skill;
                               //false will mean that recipe can only succeed or fail, true will mean it can succeed partially
     }) {
@@ -78,6 +79,7 @@ class Recipe {
         this.recipe_level = recipe_level;
         this.recipe_skill = recipe_skill;
         this.quality_precision = config.item_crafting_quality_precision;
+        this.locks_itself = locks_itself;
     }
 
     getAvailabilityComponent() {
@@ -232,7 +234,20 @@ class ComponentlessEquipRecipe extends ItemRecipe{
             const result = recipe_material_result(this, material);
             //return based on material used
             let quality = this.roll_quality((station_tier-result.item_tier) || 0, GRADED_IDS.includes(material.id)?material.quality:undefined);
-            return new Cape({...item_templates[result.id], quality: quality});
+
+            let result_class;
+            
+            if(result.cape) {
+                result_class = Cape;
+            } else if(result.armor) {
+                result_class = Armor;
+            } else {
+                //todo
+            }
+
+            let use_quality = item_templates[result.id].use_quality;
+
+            return new result_class({...item_templates[result.id], quality: use_quality?quality:100});
         }
     }
 
@@ -947,7 +962,7 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     });
 })();
 
-//componentless equipment (currently just capes)
+//componentless equipment (currently just capes and some special gear)
 (()=>{
     crafting_recipes.equipment["Cape"] = new ComponentlessEquipRecipe({
         name: "Cape",

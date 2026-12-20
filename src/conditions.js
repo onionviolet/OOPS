@@ -2,7 +2,7 @@
 
 /*
 
-        DO NOT IMPORT ANYTHING, PASS ALL DATA THROUGH CONTEXT
+    DO NOT IMPORT ANYTHING, PASS ALL DATA THROUGH CONTEXT OBJECT
 
 */
 
@@ -90,7 +90,7 @@
      * @param {Object} context for any data for conditions to be checked against (do not import anything in conditions.js)
      * @param {Object} condition 
     **/
-const process_conditions = (conditions, context) => {
+const check_conditions = (conditions, context) => {
     const character = context.character;
 
     const full_stats = character.getFullStats();
@@ -349,7 +349,11 @@ const process_conditions = (conditions, context) => {
         });
     }
 
+    if(context.postcheck_function) {
+        context.postcheck_function(conditions);
+    }
+
     return met;
 }
 
-export {process_conditions};
+export {check_conditions};

@@ -11,6 +11,7 @@ import { levels } from "./component_references.js";
 import { dialogues } from "./dialogues.js";
 import { traders } from "./traders.js";
 
+dialogue_owners["npc"] = {};
 availabilities["person"] = {};
 availabilities["dialogue"] = {};
 availabilities["textline"] = {};
@@ -23,6 +24,8 @@ class NPCRegistryC {
 
     add(npc_id, npc) {
         this.#npcs[npc_id] = npc;
+
+        npc.id = npc_id;
 
         const dialogue = npc.getDialogueComponent();
 
@@ -39,7 +42,7 @@ class NPCRegistryC {
             availabilities["textline"][npc_id+":"+textline_key] = dialogue.textlines[textline_key].getAvailabilityComponent();
         });
 
-        dialogue_owners[dialogue.name] = npc_id;
+        dialogue_owners["npc"][dialogue.name] = npc_id;
 
         if(npc.tags.trader) {
             npc.getTraderComponent().stockOwnerId=npc_id;
@@ -69,7 +72,6 @@ NPCRegistry.add("oldCraftsman", new NPC({name: "old craftsman", displayName: "We
 setCraftsmanPractice(NPCRegistry.get("oldCraftsman"));
 NPCRegistry.add("villageMillers", new NPC({name: "village millers", displayName: "the Pennick family, the village millers", dialogue: dialogues["village millers"]})); // names: allow internal key; players read displayName
 NPCRegistry.add("villageTrader", new NPC({name: "village trader", displayName: "Dunstan, the village trader", trader: traders["village trader"]})); // names: allow internal key; players read displayName
-
 
 //slums
 NPCRegistry.add("suspiciousMan", new NPC({name: "suspicious man", displayName: "Skerrit, the hooded man", dialogue: dialogues["suspicious man"]})); // names: allow internal key; players read displayName

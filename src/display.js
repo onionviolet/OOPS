@@ -87,6 +87,8 @@ import { height_stats } from "./models/person.js";
 import NPCRegistry from "./data/npcs.js";
 import { stances } from "./combat_stances.js";
 import { achievements } from "./data/achievements.js";
+import interactableRegistry from "./data/interactables.js";
+import { content_stack_removal_options } from "./enums.js";
 let activity_anim; //for the activity and gameAction animation interval
 
 let location_choice_divs = {}; //for dropdowns
@@ -314,6 +316,9 @@ const journal_box_to_controller = {
     achievement_box_div: "journal_show_achievements",
 }
 
+const dialogue_div_to_talkable = new WeakMap();
+//this has no need to clear entries if HTMLElement used as a key stops existing, because that will be handled automatically and it just feels illegal
+
 const notification_sources = new Map();
 
 let skill_sorting = "name";
@@ -469,7 +474,7 @@ function clear_HTML_content(element) {
 }
 
 /**
- * general function for inserting HTML content to an element, for easier management if approach changes
+ * general function for inserting (adding) HTML content to an element, for easier management if approach changes
  * @param {HTMLElement} element 
  * @param {String} html_string
  */
@@ -2456,6 +2461,27 @@ function update_displayed_normal_location(location) {
 
         location_choice_divs["traders"].append(...create_location_choices({location: location, category: "trade"}));
     }
+
+     ////////////////////////////////////
+    //add buttons for using interactables
+
+    const interactables = location.interactables.filter(interactable_id => {
+        const interactable = interactableRegistry.get(interactable_id);
+        if(!interactable.canBeDisplayed(get_context()) || !interactable.getDialogueComponent().canBeDisplayed(get_context())) {
+            return false;
+        } else {
+            let lines_available = Object.keys(interactable.getAvailableTextlines(get_context())).length;
+            let actions_available = Object.keys(interactable.getAvailableActions(get_context())).length;
+
+            return lines_available + actions_available > 0;
+        }
+    });
+
+    if(interactables.length > 0) {
+        location_choice_divs["interactables"] = create_location_choice_dropdown({name: "Interact with something", icon: "question_answer", class_name: "choice_dialogue"});
+
+        location_choice_divs["interactables"].append(...create_location_choices({location: location, category: "interact"}));
+    }
     
 
     ///////////////////////////
@@ -2604,8 +2630,8 @@ function create_location_choices({location, category, is_combat = false}) {
             
             insert_HTML(dialogue_div, `<i class="material-icons location_choice_icon">check_box_outline_blank</i> ` + dialogue.getStartingText({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled}));
             dialogue_div.classList.add("start_dialogue", "location_choice");
-            dialogue_div.setAttribute("data-dialogue", location.npcs[i]);
-            dialogue_div.setAttribute("onclick", "start_dialogue(this.getAttribute('data-dialogue'));");
+            dialogue_div.setAttribute("onclick", "start_dialogue(event);");
+            dialogue_div_to_talkable.set(dialogue_div, npc);
             choice_list.push(dialogue_div);
         }
     } else if (category === "trade") {
@@ -2628,6 +2654,35 @@ function create_location_choices({location, category, is_combat = false}) {
             trader_div.setAttribute("data-trader", location.npcs[i]);
             trader_div.setAttribute("onclick", "startTrade(this.getAttribute('data-trader'));");
             choice_list.push(trader_div);
+        }
+    } else if (category === "interact") {
+        for(let i = 0; i < location.interactables.length; i++) { 
+            const interactable = interactableRegistry.get(location.interactables[i]);
+            const dialogue = interactable.getDialogueComponent();
+
+            if(!interactable.canBeDisplayed(get_context()) || !dialogue.canBeDisplayed(get_context())) {
+                continue;
+            }
+
+            const lines_available = Object.values(dialogue.textlines).filter(textline => {
+                return textline.canBeDisplayed(get_context());
+            }).length;
+
+            const actions_available = Object.values(dialogue.actions).filter(action => {
+                return action.canBeDisplayed(get_context());
+            }).length;
+            
+            if(!lines_available && !actions_available) {
+                continue;
+            }
+            
+            const dialogue_div = document.createElement("div");
+            
+            insert_HTML(dialogue_div, `<i class="material-icons location_choice_icon">check_box_outline_blank</i> ` + dialogue.getStartingText({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled}));
+            dialogue_div.classList.add("start_dialogue", "location_choice");
+            dialogue_div.setAttribute("onclick", "start_dialogue(event);");
+            choice_list.push(dialogue_div);
+            dialogue_div_to_talkable.set(dialogue_div, interactable);
         }
     } else if (category === "work") {
         Object.keys(location.activities).forEach(key => {
@@ -3667,7 +3722,7 @@ function add_crafting_recipe_to_display({ category, subcategory, recipe_id }) {
     }
 
     const recipe = recipes[category][subcategory][recipe_id];
-    if(!recipe.isUnlocked()) {
+    if(!recipe.canBeDisplayed(get_context())) {
         return;
     }
     const recipe_div = document.createElement("div");
@@ -3851,16 +3906,20 @@ function update_displayed_crafting_recipes() {
     Object.keys(recipes).forEach(recipe_category => {
         Object.keys(recipes[recipe_category]).forEach(recipe_subcategory => {
             Object.keys(recipes[recipe_category][recipe_subcategory]).forEach(recipe => {
-                if(recipes[recipe_category][recipe_subcategory][recipe].isUnlocked()){
+                if(recipes[recipe_category][recipe_subcategory][recipe].canBeDisplayed(get_context())){
                     // Save restoration can refresh recipes before initial page creation.
                     if(get_recipe_page(recipe_category, recipe_subcategory).querySelector(`[data-recipe_id="${recipe}"]`)) {
                         update_displayed_crafting_recipe({category: recipe_category, subcategory: recipe_subcategory, recipe_id: recipe});
                     } else {
                         add_crafting_recipe_to_display({category: recipe_category, subcategory: recipe_subcategory, recipe_id: recipe});
                     }
+                } else {
+                    if(crafting_pages[recipe_category][recipe_subcategory].querySelector(`[data-recipe_id="${recipe}"]`)) {
+                        crafting_pages[recipe_category][recipe_subcategory].querySelector(`[data-recipe_id="${recipe}"]`).remove();
+                    }
                 }
-            })
-        })
+            });
+        });
     });
     apply_crafting_filter();
 }
@@ -4244,7 +4303,12 @@ function update_item_recipe_visibility() {
                 return;
             }
             Object.keys(recipes[recipe_category][recipe_subcategory]).forEach(recipe => {
-                if(!recipes[recipe_category][recipe_subcategory][recipe].isUnlocked()) {
+                if(!recipes[recipe_category][recipe_subcategory][recipe].canBeDisplayed(get_context())) {
+
+                    if(crafting_pages[recipe_category][recipe_subcategory].querySelector(`[data-recipe_id="${recipe}"]`)) {
+                        crafting_pages[recipe_category][recipe_subcategory].querySelector(`[data-recipe_id="${recipe}"]`).remove();
+                    }
+
                     return;
                 }
                 const recipe_div = crafting_pages[recipe_category][recipe_subcategory].querySelector(`[data-recipe_id="${recipe}"]`);
@@ -4819,7 +4883,30 @@ function displayedEffects() {return Object.fromEntries(Object.entries({...active
 function update_displayed_effects() {
     if(deferSimulationRender(update_displayed_effects, () => update_displayed_effects(...arguments))) return;
     const effects = displayedEffects();
-    active_effect_count.innerText = Object.keys(effects).length;
+    let buffCount = Object.values(effects).reduce((total, effect) => {
+        if (effect.tags?.buff) {
+            total.buffs++;
+            total.lowestBuff = Math.min(effect.duration, total.lowestBuff);
+        }
+        else {
+            total.debuffs++;
+            total.lowestDebuff = Math.min(effect.duration, total.lowestDebuff);
+        }
+        return total;
+    }, { buffs: 0, debuffs: 0, lowestBuff: Infinity, lowestDebuff: Infinity });
+
+    let displayText = "";
+    if (buffCount.buffs > 0) {
+        displayText += `<b class="comparison_better">${buffCount.buffs} buff${buffCount.buffs > 1 ? "s" : ""} (${format_time({time: {minutes: buffCount.lowestBuff}})})</b> `;
+    }
+    if (buffCount.debuffs > 0) {
+        displayText += `<b class="comparison_worse">${buffCount.debuffs} debuff${buffCount.debuffs > 1 ? "s" : ""} (${format_time({time: {minutes: buffCount.lowestDebuff}})})</b> `;
+    }
+    if (!displayText) {
+        displayText = "No active effects";
+    }
+
+    set_HTML(active_effect_count, displayText);
     clear_HTML_content(active_effects_tooltip);
     effect_divs = {};
     if(!Object.keys(effects).length) set_HTML(active_effects_tooltip, 'No active effects');
@@ -5070,19 +5157,20 @@ function update_displayed_item_log() {
  * 
  * @param {String} npc_id 
  * @param {Object} textlines that still belong to the dialogue, but are to be displayed alone for some reason (i.e. because they are from dialogue branching)
- * @param {String} origin - the key of textline that created a dialogue branch, ignored if textlines is not passed
+ * @param {String} branching_textline - the key of textline that created a dialogue branch, ignored if textlines is not passed
  */
-function update_displayed_dialogue({npc_id, textlines, origin}) {
+function update_displayed_dialogue({npc_id, interactable_id, textlines, branching_textline}) {
     // Native dialogue actions return directly to the conversation. Their
     // consumed result screen must not become its next Back destination.
     if(centerModes().mode==='action')centerModes().close('action');
     centerModes().open('dialogue', () => window.end_dialogue());
-    const npc = NPCRegistry.get(npc_id);
-    const dialogue = npc.getDialogueComponent();
+    const target_id = npc_id || interactable_id;
+    const target = npc_id ? NPCRegistry.get(npc_id) : interactableRegistry.get(interactable_id);
+    const dialogue = target.getDialogueComponent();
     
     clear_action_div();
     const dialogue_name_div = document.createElement("div");
-    insert_HTML(dialogue_name_div, capitalize_first_letter(npc.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})));
+    insert_HTML(dialogue_name_div, capitalize_first_letter(target.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})));
     dialogue_name_div.id = "dialogue_name_div";
     action_div.appendChild(dialogue_name_div);
 
@@ -5090,13 +5178,13 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
     dialogue_answer_div.id = "dialogue_answer_div";
     action_div.appendChild(dialogue_answer_div);
     if(!textlines) {
-        //no textlines specified => show all available + trade option (if npc is a trader)
+        //no textlines specified => show all available + trade option (if npc and a trader)
         Object.keys(dialogue.textlines).forEach(key => { //add buttons for textlines
             if(dialogue.textlines[key].canBeDisplayed(get_context()) && !dialogue.textlines[key].is_branch_only) { 
                 //do only if text_line is not unavailable and not a branch
                 if(dialogue.textlines[key].required_flags) {
                     if(dialogue.textlines[key].required_flags.yes && !Array.isArray(dialogue.textlines[key].required_flags.yes) || dialogue.textlines[key].required_flags.no && !Array.isArray(dialogue.textlines[key].required_flags.no)) {
-                        console.error(`Textline "${key}" in dialogue with "${npc_id}" has required flag passed as a single value but it should be an array!`)
+                        console.error(`Textline "${key}" in dialogue with "${target_id}" (${target.tags.npc?"npc":"interactable"}) has required flag passed as a single value but it should be an array!`)
                     }
                     if(dialogue.textlines[key].required_flags.yes) {
                         for(let i = 0; i < dialogue.textlines[key].required_flags.yes.length; i++) {
@@ -5141,13 +5229,13 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
             }
         });
 
-        if(npc.tags.trader) {
-            const trader = npc.getTraderComponent();
+        if(target.tags.trader) {
+            const trader = target.getTraderComponent();
             if(trader.canBeDisplayed(get_context())) {
                 const trade_div = document.createElement("div");
                 insert_HTML(trade_div, `<i class="material-icons">storefront</i>  ` + trader.trade_from_dialogue_text);
                 trade_div.classList.add("dialogue_trade")
-                trade_div.setAttribute("data-trader", npc_id);
+                trade_div.setAttribute("data-trader", target_id);
                 trade_div.setAttribute("onclick", "startTrade(this.getAttribute('data-trader'))")
                 action_div.appendChild(trade_div);
             }
@@ -5160,7 +5248,7 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
         end_dialogue_div.setAttribute("onclick", "end_dialogue()");
 
         action_div.appendChild(end_dialogue_div);
-        mountTalkView({actionDiv: action_div, npcId: npc_id, name: capitalize_first_letter(npc.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})), place: current_location?.name, dialogue, translate, choose: key => window.start_textline(key)});
+        if(npc_id)mountTalkView({actionDiv: action_div, npcId: npc_id, name: capitalize_first_letter(target.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})), place: current_location?.name, dialogue, translate, choose: key => window.start_textline(key)});
         // Keep the native action and its eligibility. Only move the current
         // handover beside the answer, ahead of topics and recalled history.
         const handover=action_div.querySelector('[data-farm-delivery]');
@@ -5173,7 +5261,7 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
             if(dialogue.textlines[key].canBeDisplayed(get_context())) { //do only if text_line is not unavailable
                 if(dialogue.textlines[key].required_flags) {
                     if(dialogue.textlines[key].required_flags.yes && !Array.isArray(dialogue.textlines[key].required_flags.yes) || dialogue.textlines[key].required_flags.no && !Array.isArray(dialogue.textlines[key].required_flags.no)) {
-                        console.error(`Textline "${key}" in dialogue with "${npc_id}" has required flag passed as a single value but it should be an array!`)
+                        console.error(`Textline "${key}" in dialogue with "${target_id}" (${target.tags.npc?"npc":"interactable"}) has required flag passed as a single value but it should be an array!`)
                     }
                     if(dialogue.textlines[key].required_flags.yes) {
                         for(let i = 0; i < dialogue.textlines[key].required_flags.yes.length; i++) {
@@ -5196,7 +5284,7 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
                 insert_HTML(textline_div, `"${translate(dialogue.textlines[key].name)}"`);
                 textline_div.classList.add("dialogue_textline");
                 textline_div.setAttribute("data-textline", key);
-                textline_div.setAttribute("onclick", `start_textline(this.getAttribute('data-textline'), ${origin})`); //additional param compared to when there's no textlines passed
+                textline_div.setAttribute("onclick", `start_textline(this.getAttribute('data-textline'), "${branching_textline}")`); //additional param compared to when there's no textlines passed
                 action_div.appendChild(textline_div);
             }
         }
@@ -5205,7 +5293,9 @@ function update_displayed_dialogue({npc_id, textlines, origin}) {
 
         insert_HTML(backstep_dialogue_div, "<i class='material-icons'>arrow_back</i> " + default_dialogue_return_text);
         backstep_dialogue_div.classList.add("backstep_dialogue_button");
-        backstep_dialogue_div.setAttribute("onclick", `start_dialogue("${npc_id}")`);
+        backstep_dialogue_div.setAttribute("onclick", `remove_from_content_stack("${content_stack_removal_options.TOP}")`);
+
+        dialogue_div_to_talkable.set(backstep_dialogue_div, target);
 
         action_div.appendChild(backstep_dialogue_div);
     }
@@ -5415,13 +5505,15 @@ function update_displayed_ongoing_activity(current_activity) {
     }
 }
 
-function start_game_action_display(npc_id, action_key) {
+function start_game_action_display({npc_id, interactable_id, action_key}) {
     centerModes().open('action', () => document.getElementById('action_end_div')?.click());
     clear_action_div();
 
     let action;
     if(npc_id) {
         action = NPCRegistry.get(npc_id).getDialogueComponent().actions[action_key];
+    } else if(interactable_id) {
+        action = interactableRegistry.get(interactable_id).getDialogueComponent().actions[action_key];
     } else {
         action = current_location.actions[action_key];
     }
@@ -5480,30 +5572,26 @@ function fill_action_box({content_type, data}) {
     }
 
     if(content_type === "dialogue") {
-        update_displayed_dialogue({npc_id: data.npc_id});
+        update_displayed_dialogue({npc_id: data.npc_id, interactable_id: data.interactable_id});
         if(!text) {
-            const npc = NPCRegistry.get(data.npc_id);
-            text = npc.getDescription();
-            // A4 (2026-12-13): a trader with no lines of its own showed "text not found"; say what opens the stall.
-            if(!text && npc.tags?.trader) text = npc.getTraderAvailability().is_unlocked ? '"Have a look at the stall."' : '"Not open to you yet. Ask the elder about better gear; he decides who trades here."';
+            if(data.npc_id) {
+                const npc = NPCRegistry.get(data.npc_id);
+                text = npc.getDescription();
+                // A4 (2026-12-13): a trader with no lines of its own showed "text not found"; say what opens the stall.
+                if(!text && npc.tags?.trader) text = npc.getTraderAvailability().is_unlocked ? '"Have a look at the stall."' : '"Not open to you yet. Ask the elder about better gear; he decides who trades here."';
+            } else if(data.interactable_id) {
+                text = interactableRegistry.get(data.interactable_id).getDescription();
+            }
         }
-        //if(!document.getElementById("dialogue_answer_div").innerText) { //probably pointless to check?
         update_displayed_textline_answer({text, is_description: true});
-        //}
-    } else if(content_type === "dialogue_answer") {
-        update_displayed_dialogue({npc_id: data.npc_id});
-        if(!text) {
-            text = data.text;
-        }
-        update_displayed_textline_answer({text});
-    } else if(content_type === "dialogue_branch") {
-        update_displayed_dialogue({npc_id: data.npc_id, textlines: data.textlines});
+    } else if(content_type === "dialogue_answer" || content_type === "dialogue_branch") {
+        update_displayed_dialogue({npc_id: data.npc_id, interactable_id: data.interactable_id, textlines: data.textlines, branching_textline: data.branching_textline});
         if(!text) {
             text = data.text;
         }
         update_displayed_textline_answer({text});
     } else if(content_type === "action") {
-        start_game_action_display(data.npc_id, data.action_key);
+        start_game_action_display({npc_id: data.npc_id, interactable_id: data.interactable_id, action_key: data.action_key});
     } else if(content_type === "activity") {
         start_activity_display(data.activity);
     } else {
@@ -7179,6 +7267,6 @@ export {
     fill_character_bio, create_race_tooltip, create_height_tooltip, create_gender_tooltip,
     insert_HTML, clear_HTML_content,
     add_achievement_to_display, update_displayed_achievements, sort_displayed_achievements,
-    notification_sources,
-    remove_displayed_notification,
+    remove_displayed_notification, notification_sources,
+    dialogue_div_to_talkable
 }
