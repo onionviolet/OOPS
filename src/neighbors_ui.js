@@ -156,16 +156,18 @@ export function openNeighbors(who) {
     if (!panel) return;
     // Crafting or another centre view may be covering the Village actions.
     try { centerModes().showHere(); } catch { /* no centre frame in this layout */ }
-    const arrive = () => {
+    // The action list and its chips are rebuilt as the centre view closes, at no fixed moment:
+    // wait for the chip itself (two seconds at most), then open it.
+    const arrive = tries => {
         render();
         const chip = [...document.querySelectorAll('#here_chips .here-chip')].find(b => b.textContent.startsWith('Village folk'));
+        if (!chip && tries > 0) { setTimeout(() => arrive(tries - 1), 100); return; }
         if (chip && panel.dataset.hereChipOpen !== 'true') chip.click();
         panel.open = true;
         const found = cards.get(who);
         if (found) { found.node.open = true; found.node.querySelector('summary')?.focus(); found.node.scrollIntoView?.({block: 'nearest'}); }
     };
-    // The action list and its chips are rebuilt as the centre view closes.
-    setTimeout(arrive, 80);
+    setTimeout(() => arrive(20), 50);
 }
 
 /** News the player did not make, on the game clock the return digest reads. */
