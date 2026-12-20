@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadFailureText, showLoadFailureNotice, importRefusal, recoveryFile, usedAddOns} from '../src/load_failure_notice.js';
 import {MissingContentError} from '../src/content_absence.js';
+import {unreadParts, inWords, UnreadPartsError, hearLoad, heardParts, doneHearing, acceptedLoss, acceptLoss, mustHold, probing, missingTemplate} from '../src/unread_parts.js';
+import {readFileSync} from 'node:fs';
 import {returnCard} from '../src/return_notice.js';
 
 // PS303: a failed load says what is safe, why, and what to do, with the game's reason under Details.
@@ -80,4 +82,80 @@ test('the welcome card names only what this life had, and says when it comes bac
     assert.notEqual(back.signature, away.signature);
     const unnamed = returnCard([], [row('p07', {title: 'an add-on', belongings: 3, visited: true}), row('p08', {title: 'an add-on', belongings: 1})]);
     assert.deepEqual(unnamed.rows, [{title: '2 add-ons', text: '4 belongings and your visit'}]);
+});
+
+test('a load that skipped something says nothing is saved and names what can and cannot be kept', () => {
+    const parts = unreadParts(['Location "Old mill" couldn\'t be found!',
+        'Inventory item "{"id":"Old ration tin"}" from save on version "v0.6 couldn\'t be found!',
+        'Saved favourite locations included "Old mill", which is not a valid location id',
+        'Saved XP for "Literacy skill" was less than it should be based on progress with books (1 vs 2), so it was adjusted to match it!']);
+    assert.deepEqual(parts.kept.map(r => [r.kind, r.name]), [['place', 'Old mill'], ['belonging', 'Old ration tin']]);
+    assert.deepEqual(parts.dropped.map(r => r.kind), ['favourite place']);
+    assert.deepEqual(unreadParts(['Saved XP for "Literacy skill" was less than it should be']), {kept: [], dropped: []});
+    assert.equal(inWords(parts.kept.slice(0, 1)), 'the place “Old mill”');
+    const t = loadFailureText(new UnreadPartsError(parts));
+    assert.equal(t.kind, 'unread');
+    assert.match(t.safe, /Nothing is being saved yet/);
+    assert.match(t.aside.words, /Your next hour will save/);
+    assert.match(t.aside.words, /stays only in your copy: the favourite place “Old mill”/);
+});
+
+test('hearing the loader restores the console and forgets the choice afterwards', () => {
+    const said = [], target = {warn: m => said.push(m)}, original = target.warn;
+    hearLoad(target);
+    target.warn('Location "X" couldn\'t be found!');
+    assert.deepEqual(heardParts().kept, [{kind: 'place', name: 'X'}]);
+    doneHearing();
+    assert.equal(target.warn, original);
+    assert.equal(said.length, 1, 'the warning still reaches the console');
+    assert.equal(acceptedLoss(), '');
+});
+
+test('every warning the loader can raise is named, apart from the correction that loses nothing', () => {
+    const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8').split('\n');
+    const templates = [];
+    source.forEach((line, i) => {
+        if (!/any_warnings = true/.test(line)) return;
+        for (let j = i; j > i - 4; j--) {
+            const found = /console\.warn\(`(.*?)`[,)]/.exec(source[j]);
+            if (found) { templates.push(found[1].replace(/\$\{[^}]*\}/g, 'X')); return; }
+        }
+        assert.fail(`no warning text above main.js line ${i + 1}: ${line.trim()}`);
+    });
+    assert.ok(templates.length > 40, String(templates.length));
+    for (const message of templates) {
+        const parts = unreadParts([message]);
+        assert.equal(parts.kept.length + parts.dropped.length, /Literacy/.test(message) ? 0 : 1, message);
+    }
+});
+
+test('a chosen load stops again if something promised was skipped, and the check frame is not the player', () => {
+    assert.equal(mustHold(['Location "X" couldn\'t be found!']), true, 'no choice made');
+    assert.equal(probing('http://x/index.html?import_probe=abc'), true);
+    assert.equal(probing('http://x/index.html?test_hooks=1'), false);
+});
+
+test('something promised that is skipped again is offered once more as not carried forward, then stops holding', () => {
+    const kept = new Map(), before = globalThis.sessionStorage;
+    globalThis.sessionStorage = {getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k)};
+    const said = 'Inventory item "{"id":"Old tin"}" from save on version "v0.6 couldn\'t be found!';
+    const open = () => { const target = {warn() {}}; hearLoad(target); target.warn(said); };
+    try {
+        open(); assert.equal(mustHold(), true); assert.deepEqual(heardParts().kept.map(r => r.name), ['Old tin']);
+        acceptLoss(heardParts(), () => {});
+        open(); doneHearing();
+        assert.equal(mustHold(), true, 'it was promised and skipped anyway');
+        assert.deepEqual([heardParts().kept.length, heardParts().dropped.map(r => r.name)], [0, ['Old tin']]);
+        acceptLoss(heardParts(), () => {});
+        open(); doneHearing();
+        assert.equal(mustHold(), false, 'the player has now agreed to leave it in the copy');
+    } finally { globalThis.sessionStorage = before; hearLoad({warn() {}}); doneHearing(); }
+});
+
+test('a worn item is only set aside when a part of it really is missing', () => {
+    const has = id => ['Old axe', 'Iron head', 'Ash handle'].includes(id);
+    assert.equal(missingTemplate({id: 'Old test charm'}, has), 'Old test charm');
+    assert.equal(missingTemplate({id: 'Iron spear', components: {head: 'Iron head', handle: 'Ash handle'}}, has), null, 'the built name has no template of its own');
+    assert.equal(missingTemplate({id: 'Lost spear', components: {head: 'Lost head', handle: 'Ash handle'}}, has), 'Lost head');
+    assert.equal(missingTemplate({id: 'Old axe', inventory_key: '{"id":"Old axe","lineage":{"family":"broken"}}'}, has), null, 'a broken history is a refusal, not an absence');
 });

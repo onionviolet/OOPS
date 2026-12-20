@@ -41,7 +41,7 @@ export function installImportProbe(token, load) {
         handled = true;
         const warnings = [];
         const warn = console.warn, error = console.error;
-        console.warn = (...args) => warnings.push(args);
+        console.warn = (...args) => { if (!/Literacy skill" was less/.test(String(args[0]))) warnings.push(args); }; // a correction loses nothing
         console.error = (...args) => warnings.push(args);
         let message;
         try {
@@ -50,7 +50,7 @@ export function installImportProbe(token, load) {
             message = {ok: true};
         } catch(failure) {
             // Missing or changed content is something the player can act on, so its reason goes back.
-            const about = /files are not installed|migration|beginning|pinned|Restore the exact/i.test(failure?.message);
+            const about = /files are not installed|migration|beginning|pinned|Restore the exact|cannot load completely/i.test(failure?.message);
             message = {ok: false, error: about ? failure.message : "This save contains incompatible or malformed game data. Current save kept."};
         } finally {
             console.warn = warn; console.error = error;

@@ -172,3 +172,26 @@ test('parked belongings written under the first layout are still returned', () =
     assert.equal(back.inventories.person.main_character[key('tale.cloak', {quality: 90})].count, 1);
     assert.equal(back.content_packs.registered.tale.kept, undefined);
 });
+
+test('only what the loader reported is parked, and it stays parked on the next ordinary load', () => {
+    const tin = key('Old ration tin'), blade = key('Long sword', {components: {head: 'Lost blade', handle: 'Ash handle'}});
+    const save = {'current location': 'Village', character: {equipment: {weapon: {components: {head: 'Lost blade', handle: 'Ash handle'}, inventory_key: blade}}},
+        locations: {Village: {}, 'Old mill': {seen: 1}, 'Renamed camp': {seen: 2}}, availabilities: {location: {'Old mill': true}},
+        inventories: {person: {main_character: {[tin]: {count: 2}, [blade]: {count: 1}, [key('Legacy bread')]: {count: 3}}}, storage: {'Old chest': {[key('Rat pelt')]: {count: 4}}}}};
+    const known = ['Rat pelt', 'Ash handle', 'Long sword'];
+    const world = {place: id => id === 'Village', item: k => { const v = JSON.parse(k); return Object.values(v.components || {id: v.id}).every(part => known.includes(part)); },
+        known: (category, id) => id === 'Village', owner: (category, id) => id === 'main_character'};
+    const named = [{kind: 'place', name: 'Old mill'}, {kind: 'belonging', name: 'Old ration tin'}, {kind: 'belonging', name: 'Lost blade'}, {kind: 'store of goods', name: 'Old chest'}];
+    const chosen = parkLoose(structuredClone(save), {...world, named});
+    assert.deepEqual(Object.keys(chosen.inventories.person.main_character), [key('Legacy bread')], 'something the loader did not report is left for it to rename or report');
+    assert.deepEqual(Object.keys(chosen.locations), ['Village', 'Renamed camp']);
+    assert.equal(chosen.character.equipment.weapon, null);
+    assert.ok(!('Old chest' in chosen.inventories.storage), 'no empty shell for the loader to report');
+    assert.deepEqual(parkLoose(structuredClone(chosen), world), chosen, 'nothing unreadable is handed back on the next open');
+    const back = parkLoose(structuredClone(chosen), {place: () => true, item: () => true, known: () => true, owner: () => true});
+    assert.equal(back.inventories.person.main_character[tin].count, 2);
+    assert.equal(back.inventories.person.main_character[blade].count, 1);
+    assert.equal(back.character.equipment.weapon.inventory_key, blade);
+    assert.equal(back.inventories.storage['Old chest'][key('Rat pelt')].count, 4);
+    assert.deepEqual(back.locations['Old mill'], {seen: 1});
+});

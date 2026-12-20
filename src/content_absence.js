@@ -160,11 +160,16 @@ const empty = value => !value || (typeof value === 'object' && Object.values(val
  * Run once the stories have registered what they add, before anything is restored.
  * `place(id)`, `item(key)` and `known(category, id)` say what this build can read.
  */
-export function parkLoose(save, {place, item, known}) {
+// `named` is what the loader reported and the player chose to set aside: those ids are parked
+// whether or not they are dotted. Nothing else is guessed at. `aliases(id)` adds the loader's renames.
+export function parkLoose(save, {place, item, known, owner = () => true, named = [], aliases = id => [id]}) {
     const content = save.content_packs ??= {schema: 1, packs: {}};
     const loose = {...emptyLoose(), ...structuredClone(content.loose || {})};
-    const unreadable = key => keyIds(key).some(optionalId) && !item(key);
-    const unreadableWorn = entry => wornIds(entry).some(id => optionalId(id) && !item(JSON.stringify({id})));
+    const names = kind => new Set(named.filter(row => row.kind === kind).map(row => row.name));
+    const places = names('place'), things = names('belonging'), stores = names('store of goods');
+    const reported = id => aliases(id).some(name => things.has(name));
+    const unreadable = key => keyIds(key).some(reported) || keyIds(key).some(optionalId) && !item(key);
+    const unreadableWorn = entry => wornIds(entry).some(id => reported(id) || optionalId(id) && !item(JSON.stringify({id})));
     const wornKey = entry => entry.inventory_key || JSON.stringify({id: entry.id, ...(entry.quality != null ? {quality: entry.quality} : {})});
     const give = (category, owner, key, row) => {
         const rows = (((save.inventories ??= {})[category] ??= {})[owner] ??= {});
@@ -172,14 +177,17 @@ export function parkLoose(save, {place, item, known}) {
     };
 
     // First take back whatever can be read again. Anything picked up since is kept too.
+    // Readable means this build has it, whatever first caused it to be parked.
+    const wornReadable = entry => wornIds(entry).every(id => item(JSON.stringify({id})));
     for (const [id, record] of Object.entries(loose.locations)) if (place(id)) { (save.locations ??= {})[id] ??= record; delete loose.locations[id]; }
     for (const [category, records] of Object.entries(loose.availability)) for (const [id, value] of Object.entries(records)) if (known(category, id)) {
         ((save.availabilities ??= {})[category] ??= {})[id] ??= value;
         delete records[id];
     }
-    for (const [category, owners] of Object.entries(loose.inventories)) for (const [owner, rows] of Object.entries(owners))
-        for (const [key, row] of Object.entries(rows)) if (!unreadable(key)) { give(category, owner, key, row); delete rows[key]; }
-    for (const [slot, entry] of Object.entries(loose.equipment)) if (!unreadableWorn(entry)) {
+    const owner_ = owner;
+    for (const [category, owners] of Object.entries(loose.inventories)) for (const [holder, rows] of Object.entries(owners))
+        for (const [key, row] of Object.entries(rows)) if (item(key) && owner_(category, holder)) { give(category, holder, key, row); delete rows[key]; }
+    for (const [slot, entry] of Object.entries(loose.equipment)) if (wornReadable(entry)) {
         const worn = (save.character ??= {}).equipment ??= {};
         if (worn[slot] == null) worn[slot] = entry; else give('person', 'main_character', wornKey(entry), {count: 1});
         delete loose.equipment[slot];
@@ -188,15 +196,21 @@ export function parkLoose(save, {place, item, known}) {
     if (loose.stood && place(loose.stood)) delete loose.stood;
 
     // Then park what cannot be read.
-    for (const [id, record] of Object.entries(save.locations || {})) if (optionalId(id) && !place(id)) { loose.locations[id] = record; delete save.locations[id]; }
+    const mine = id => optionalId(id) || places.has(id);
+    for (const [id, record] of Object.entries(save.locations || {})) if (mine(id) && !place(id)) { loose.locations[id] = record; delete save.locations[id]; }
     for (const [category, records] of Object.entries(save.availabilities || {})) for (const [id, value] of Object.entries(records || {}))
-        if (optionalId(id) && !known(category, id)) { (loose.availability[category] ??= {})[id] = value; delete records[id]; }
-    for (const [category, owners] of Object.entries(save.inventories || {})) for (const [owner, rows] of Object.entries(owners))
-        for (const [key, row] of Object.entries(rows)) if (unreadable(key)) {
-            const kept = ((loose.inventories[category] ??= {})[owner] ??= {});
+        if ((mine(id) || reported(id)) && !known(category, id)) { (loose.availability[category] ??= {})[id] = value; delete records[id]; }
+    for (const [category, owners] of Object.entries(save.inventories || {})) for (const [name, rows] of Object.entries(owners))
+        for (const [key, row] of Object.entries(rows)) if (unreadable(key) || (stores.has(category) || stores.has(name)) && !owner(category, name)) {
+            const kept = ((loose.inventories[category] ??= {})[name] ??= {});
             kept[key] = {...row, count: (kept[key]?.count || 0) + row.count};
             delete rows[key];
         }
+    // A store this build lacks leaves no empty shell behind: the loader reports even that.
+    for (const [category, owners] of Object.entries(save.inventories || {})) {
+        for (const name of Object.keys(owners)) if ((stores.has(category) || stores.has(name)) && !owner(category, name)) delete owners[name];
+        if (stores.has(category) && !Object.keys(owners).length) delete save.inventories[category];
+    }
     for (const [slot, entry] of Object.entries(save.character?.equipment || {})) if (entry && unreadableWorn(entry)) {
         // Two things parked from one slot: the older one goes to the parked bag.
         const earlier = loose.equipment[slot];
@@ -204,7 +218,7 @@ export function parkLoose(save, {place, item, known}) {
         loose.equipment[slot] = entry;
         save.character.equipment[slot] = null;
     }
-    for (const field of POINTERS) if (optionalId(save[field]) && !place(save[field])) { loose.pointers[field] = save[field]; save[field] = null; }
+    for (const field of POINTERS) if (save[field] && mine(save[field]) && !place(save[field])) { loose.pointers[field] = save[field]; save[field] = null; }
 
     for (const part of ['availability', 'inventories']) for (const [name, group] of Object.entries(loose[part])) if (empty(group)) delete loose[part][name];
     if (Object.entries(loose).every(([name, part]) => name === 'stood' ? !part : !Object.keys(part).length)) delete content.loose;

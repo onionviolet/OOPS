@@ -608,7 +608,7 @@ import {registerQuestBoard} from './quest_board_ui.js';
 import {restoreGeneratedPeople, generatedPeopleSnapshot, registerGeneratedPeople} from './generated_people_ui.js';
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
-import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';
+import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal,holdForUnread} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';import {hearLoad,doneHearing,mustHold,missingTemplate} from './unread_parts.js';
 let customization = defaultCustomizationState();
 let customizationPanel, workLedgerAuthor;
 let workLedger = createWorkLedger();
@@ -7065,7 +7065,7 @@ function load(save_data) {
     hasLoadedNativeSave=true;
     // Restore validated native reading/sleep/activity before the new document
     // acquires its writer lock. Occupied/ended-life checks still apply.
-    restoringNativeSave = true;
+    restoringNativeSave = true; hearLoad();
     try{
         try {
             try {const compatible=prepareStructuredContent(save_data,structuredPacks);requireStructuredSelection(compatible.content_packs?.pendingStructured,structuredPacks);save_data=compatible;}
@@ -7080,7 +7080,7 @@ function load(save_data) {
             p23DropObservations=save_data.p23_drop_observations===undefined?undefined:validateDropObservations(save_data.p23_drop_observations);
             loadedDisplayPreferences=save_data.display_preferences;
             setMixtureOwner(save_data.mixtures);
-            domainRegistry.load(save_data);arrive(save_data,{place:id=>!!locations[id],item:key=>{try{return !!getItemFromKey(key);}catch{return false;}},known:(category,id)=>!availabilities[category]||category==='achievement'||!!availabilities[category][id]});
+            domainRegistry.load(save_data);arrive(save_data,{place:id=>!!locations[id],owner:(category,id)=>!!inventories[category]?.[id],templates:item_templates,lookup:getItemFromKey,renames:[get_item_mapping,get_component_name],known:(category,id)=>!availabilities[category]||category==='achievement'||!!availabilities[category][id]});
             optionalPackState=validatePackState(save_data.content_packs??emptyPackState());
             localLife=normalizeLocalLife(save_data.absorb_local_life);
             p23Field=Object.hasOwn(save_data,'field_familiarity_p07')?normalizeFieldFamiliarity(save_data.field_familiarity_p07):undefined;
@@ -7293,7 +7293,7 @@ function load(save_data) {
                 Object.keys(save_data.books).forEach(book=>{
                     if(!item_templates[book]) {
                         console.warn(`Book ${book} couldn't be found and was skipped!`);
-                        any_warnings = true;
+                        any_warnings = true; return;
                     }
 
                     if(save_data.books[book].accumulated_time > 0) {
@@ -7314,7 +7314,7 @@ function load(save_data) {
                 if(total_book_xp > literacy_xp) {
                     add_xp_to_skill({skill: skills["Literacy"], should_info: false, xp_to_add: total_book_xp, use_bonus: false, cap_gained_xp: false, is_from_loading: true});
                     console.warn(`Saved XP for "Literacy skill" was less than it should be based on progress with books (${literacy_xp} vs ${total_book_xp}), so it was adjusted to match it!`);
-                    any_warnings = true;
+                    // A correction: nothing is lost, so saving stays on.
                 } else {
                     add_xp_to_skill({skill: skills["Literacy"], should_info: false, xp_to_add: literacy_xp, use_bonus: false, cap_gained_xp: false, is_from_loading: true});
                 }
@@ -7326,7 +7326,7 @@ function load(save_data) {
                 Object.keys(save_data.books).forEach(book_id=>{
                     if(!item_templates[book_id]) {
                         console.warn(`Book ${book_id} couldn't be found and was skipped!`);
-                        any_warnings = true;
+                        any_warnings = true; return;
                     }
 
                     if(save_data.books[book_id].accumulated_time > 0) {
@@ -7345,7 +7345,7 @@ function load(save_data) {
                 if(total_book_xp > literacy_xp) {
                     add_xp_to_skill({skill: skills["Literacy"], should_info: false, xp_to_add: total_book_xp, use_bonus: false, cap_gained_xp: false, is_from_loading: true});
                     console.warn(`Saved XP for "Literacy skill" was less than it should be based on progress with books (${literacy_xp} vs ${total_book_xp}), so it was adjusted to match it!`);
-                    any_warnings = true;
+                    // A correction: nothing is lost, so saving stays on.
                 } else {
                     add_xp_to_skill({skill: skills["Literacy"], should_info: false, xp_to_add: literacy_xp, use_bonus: false, cap_gained_xp: false, is_from_loading: true});
                 }
@@ -7452,7 +7452,7 @@ function load(save_data) {
         }
 
         Object.keys(save_data.character.equipment).forEach(function(key){
-            if(save_data.character.equipment[key] != null) {
+            if(save_data.character.equipment[key] != null) try {
                 const quality_mult = compare_game_version("v0.4.4", save_data["game version"]) == 1?100:1; //x100 if its from before quality rework
                 const savedKey=save_data.character.equipment[key].inventory_key, savedIdentity=savedKey?JSON.parse(savedKey):null;
                 if(savedIdentity?.e2_instance||savedIdentity?.lineage||savedIdentity?.componentLineage||savedIdentity?.id===MISTGLASS_ARTIFACT||isTingenAmulet(savedIdentity?.id)){
@@ -7535,7 +7535,7 @@ function load(save_data) {
                     }
 
                 }
-            }
+            } catch(error) { const gone = missingTemplate(save_data.character.equipment[key], id => !!(item_templates[id] || item_templates[get_item_mapping(id).item_id] || item_templates[get_component_name(id)])); if(!gone) throw error; console.warn(`Skipped item: worn "${gone}" couldn't be found!`, error); any_warnings = true; }
         }); //equip proper items
 
         if(character.getEquipment().weapon === null) {
@@ -7827,7 +7827,7 @@ function load(save_data) {
                             }
                         } else if(quality) { //no comps but quality (clothing / artifact /)
                             const item_id = get_component_name(id);
-                            //const new_item_key = item_templates[item_id].getInventoryKey();
+                            if(!item_templates[item_id]) { console.warn(`Inventory item "${key}" from save on version "${save_data["game version"]} couldn't be found!`); any_warnings = true; return; }
                             item_list.push({item_id: item_id, count: saved_inventory[key].count, quality: quality});
                         } else {
                             console.error(`Intentory key "${key}" from save on version "${save_data["game version"]} is incorrect!`);
@@ -8174,7 +8174,7 @@ function load(save_data) {
         } else {
             Object.keys(save_data.npcs).forEach(npc_key => {
 
-                const npc = NPCRegistry.get(npc_key);
+                let npc; try { npc = NPCRegistry.get(npc_key); } catch { npc = null; } // get() throws for a person this build lacks
 
                 if(!npc) {
                     console.warn(`Could not find npc "${npc_key}"`);
@@ -8590,7 +8590,7 @@ function load(save_data) {
         if(save_data["quests"]) {
             Object.keys(save_data["quests"]).forEach(quest => {
                 if(quest===TIDEMARK_IDS.quest)return; // The destination bridge restores its exact tasks without rewards.
-
+                if(!quests[quest]) { if(save_data["quests"][quest].is_finished || save_data["quests"][quest].is_active) { console.warn(`Skipped loading progress for quest "${quest}", no such quest was present.`); any_warnings = true; } return; }
                 if(save_data["quests"][quest].is_finished) {
                     //finished => all tasks are also finished, don't care about their specifics
                     for(let i = 0; i < quests[quest].quest_tasks.length; i++) {
@@ -8820,7 +8820,7 @@ function load(save_data) {
         update_displayed_effects();
         
         create_displayed_crafting_recipes();
-        change_location({location_id: save_data["current location"], skip_travel_time: true, do_quest_events: false, skip_combat: true});
+        if(!locations[save_data["current location"]]) { console.warn(`Location "${save_data["current location"]}" couldn't be found!`); any_warnings = true; save_data["current location"] = "Village"; } change_location({location_id: save_data["current location"], skip_travel_time: true, do_quest_events: false, skip_combat: true});
         refreshStatusCareStats(true);
 
         //temperature and background are location dependent so display settings are loaded after location is set
@@ -8870,8 +8870,8 @@ function load(save_data) {
 
         update_displayed_time();
         set_loading_screen_versions(save_data["game version"]);
-        if(any_warnings) foundationSaveBlocked = true;
-        if(!any_warnings && !importProbeToken && save_data.display_preferences!==undefined) {
+        if(any_warnings && mustHold()) foundationSaveBlocked = true;
+        if(!foundationSaveBlocked && !importProbeToken && save_data.display_preferences!==undefined) {
             try {adoptDisplayPreferences(save_data.display_preferences);} catch(error) {log_message('Display preferences could not be adopted. '+error.message,'notification');}
         }
         localDateLog.reset();
@@ -8883,7 +8883,7 @@ function load(save_data) {
         throw error;
     } finally {
         loadingReputationTotals = null;
-        restoringNativeSave = false;
+        restoringNativeSave = false; doneHearing();
         if(p23LivingGear!==undefined){character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}
         trancheFourPanel?.render();householdPanel?.render();domainRegistry.refresh();
         awakenOptionalStart();
@@ -8926,7 +8926,7 @@ async function load_from_file(save_string) {
  * it's called when page is refreshed, so there's no need for it to reset anything
  */
 function load_from_localstorage() {
-    try{
+    const kept={open:authorityEnrolled()?null:text=>load_from_file(text),stored:()=>activeNativeBytes(is_on_dev()&&activeNativeBytes(dev_save_key)?dev_save_key:save_key)};try{
         if(is_on_dev()) {
             if(activeNativeBytes(dev_save_key)){
                 load(JSON.parse(activeNativeBytes(dev_save_key)));
@@ -8938,12 +8938,12 @@ function load_from_localstorage() {
             }
         } else {
             load(JSON.parse(activeNativeBytes(save_key)));
-        }
+        }if(foundationSaveBlocked)holdForUnread(kept);
     } catch(error) {
         is_loading_error = true;
         set_loading_screen_progress("Something went wrong 😭");
         set_loading_screen_errors_warning();
-        showLoadFailureNotice(error,{open:authorityEnrolled()?null:text=>load_from_file(text),stored:()=>activeNativeBytes(is_on_dev()&&activeNativeBytes(dev_save_key)?dev_save_key:save_key)}); // PS303
+        showLoadFailureNotice(error,kept); // PS303
         console.error(error);
     }
 }

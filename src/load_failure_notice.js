@@ -6,6 +6,7 @@ import {kitElement} from './ui/kit.js';
 import {encodeSaveFile} from './save_files.js';
 import {paintVillageSky} from './ui/village_sky.js';
 import {wakeInVillage} from './return_notice.js';
+import {acceptedLoss, acceptLoss, heardParts, mustHold, inWords, UnreadPartsError} from './unread_parts.js';
 
 const SAFE = 'Your save is kept exactly as it was, and saving is paused so nothing writes over it.';
 // Only an error that is itself about content may blame the missing folder. A damaged or odd save never does.
@@ -28,6 +29,23 @@ export function loadFailureText(error, {noFiles = false, usedFiles = false} = {}
             home: {label: 'Wake in the Village',
                 keeps: 'Go on from the Village now. You keep your belongings, skills, work and neighbours. The place you stopped, and whatever you left there, waits until those files return.'}};
     }
+    if (error?.name === 'UnreadPartsError') {
+        const {kept, dropped} = error.parts, all = [...kept, ...dropped];
+        return {...say('unread', 'Part of this life can’t be read',
+            all.length ? `This copy of the game can’t read ${inWords(all)}.` : 'This copy of the game can’t read everything in your save.',
+            'Keep a copy of your save, then set the unreadable part aside and play.'),
+            retry: 'Try again after restoring files',
+            safe: 'Nothing is being saved yet. Your save is exactly as it was.',
+            aside: {label: 'Set it aside and play',
+                words: ['2. Set it aside and play. Your next hour will save.',
+                    !dropped.length && kept.length ? 'It stays inside your save and comes back if it can be read again.' : '',
+                    dropped.length && kept.length ? `Stays inside your save and can come back: ${inWords(kept)}.` : '',
+                    dropped.length ? `Not carried forward, so it stays only in your copy: ${inWords(dropped)}.` : '',
+                    all.length ? '' : 'What it cannot read is not carried forward and stays only in your copy.'].filter(Boolean).join(' ')},
+            parts: error.parts};
+    }
+    if (/cannot load completely/i.test(details)) return say('unknown', 'This life can’t open yet',
+        'It mentions things this copy of the game does not have.', 'Open it in the copy of the game it was played in.');
     if (error?.name === 'SyntaxError' || DAMAGED.test(details)) return say('damaged', 'This save is damaged',
         'Its text is broken or cut off, so the game can’t read it.',
         'Keep a copy of the damaged text first. If you have an earlier export, you can open that instead.');
@@ -77,7 +95,7 @@ export function recoveryFile(stored) {
  * Draw the screen once. `stored()` returns the kept text exactly; `open(text)` imports another
  * save file over it, offered only after a copy of the kept one has been taken.
  */
-export function showLoadFailureNotice(error, {stored, open, retry = () => globalThis.location.reload(), goHome = () => wakeInVillage(), doc = globalThis.document, fetchFile = globalThis.fetch} = {}) {
+export function showLoadFailureNotice(error, {stored, open, retry = () => globalThis.location.reload(), goHome = () => wakeInVillage(), setAside = acceptLoss, doc = globalThis.document, fetchFile = globalThis.fetch} = {}) {
     if (!doc?.body || doc.getElementById('load_failure_notice')) return null;
     let text = loadFailureText(error);
     const make = (tag, cls, words) => kitElement(tag, cls, words, doc);
@@ -100,8 +118,15 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
     // Each answer appears beside the button that asked for it.
     const answer = () => { const n = make('span', 'load-failure-notice__status'); n.setAttribute('role', 'status'); return n; };
     const damaged = text.kind === 'damaged' && !!read();
+    const unread = text.kind === 'unread' && !!read();
     const status = answer(), openStatus = damaged ? answer() : status;
-    let copy = null, replace = null, why = null, picker = null;
+    let copy = null, replace = null, why = null, picker = null, aside = null, asideWhy = null;
+    if (unread) {
+        aside = button(text.aside.label, () => setAside(text.parts));
+        aside.disabled = true; aside.title = 'Keep a copy of this save first';
+        asideWhy = make('small', 'load-failure-notice__why', 'Locked until you have a copy of this save.');
+        asideWhy.id = 'load_failure_aside_why'; aside.setAttribute('aria-describedby', asideWhy.id);
+    }
     if (read()) {
         copy = button(text.download, () => {
             try {
@@ -109,6 +134,11 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
                 link.href = url; link.download = file.name; link.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
                 status.textContent = file.said;
+                if (aside?.disabled) {
+                    aside.disabled = false; aside.title = 'Turns saving on';
+                    asideWhy.textContent = 'Your copy is taken. Saving turns on when you choose this.';
+                    promote(aside);
+                }
                 if (replace?.disabled) {
                     replace.disabled = false; replace.title = 'Replaces the stored save';
                     why.textContent = 'This replaces the stored save. You have your copy.';
@@ -116,7 +146,7 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
                 }
             } catch (e) { status.textContent = `The copy failed: ${e.message}`; }
         });
-        if (open) {
+        if (open && !unread) {
             picker = make('input', 'load-failure-notice__picker');
             picker.type = 'file'; picker.accept = '.txt,.json,text/plain'; picker.hidden = true;
             replace = button('Open another save file', () => picker.click());
@@ -140,6 +170,10 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
         body.append(choice(replace ? '1. Keep a copy of it, damaged as it is.' : 'Keep a copy of it, damaged as it is.', copy, status));
         if (replace) body.append(choice('2. If you have an earlier export, open it in place of this one.', replace, why, openStatus, picker));
         first = copy;
+    } else if (unread) {
+        body.append(choice('1. Keep a copy of your save as it is.', copy, status));
+        body.append(choice(text.aside.words, aside, asideWhy));
+        first = copy;
     } else {
         const again = button(text.retry, () => retry());
         fix = choice(text.fix, again);
@@ -151,11 +185,13 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
         body.append(fix);
     }
     const foot = make('div', 'load-failure-notice__foot');
-    if (!damaged && copy) foot.append(copy, ...(replace ? [replace, why, picker] : []));
+    // Restoring the content is the other way forward: nothing has been written, so reloading is safe.
+    if (unread) foot.append(button(text.retry, () => retry()));
+    else if (!damaged && copy) foot.append(copy, ...(replace ? [replace, why, picker] : []));
     const more = make('details', 'load-failure-notice__details');
     more.append(make('summary', '', 'Details'), make('code', '', text.details));
     foot.append(more);
-    if (!damaged) foot.insertBefore(status, more);
+    if (!damaged && !unread) foot.insertBefore(status, more);
     body.append(foot);
     card.append(sky, body);
     screen.append(card);
@@ -176,4 +212,10 @@ export function showLoadFailureNotice(error, {stored, open, retry = () => global
         reason.textContent = text.reason; fix.firstChild.textContent = text.fix;
     });
     return screen;
+}
+
+/** After a load that skipped something: hold the player here until they choose. */
+export function holdForUnread(options) {
+    if (acceptedLoss() && !mustHold()) return null;
+    return showLoadFailureNotice(new UnreadPartsError(heardParts()), options);
 }

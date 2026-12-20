@@ -2,6 +2,7 @@
 // say so only when this life had something there, and say so again when it returns.
 import {preparePackSave} from './content_packs.js';
 import {describeAbsence, parkLoose, optionalId, MissingContentError} from './content_absence.js';
+import {acceptedLoss, chosenParts, probing} from './unread_parts.js';
 import {encodeSaveFile} from './save_files.js';
 import {whenPortsReady} from './ui_ports.js';
 import {kitElement} from './ui/kit.js';
@@ -9,6 +10,7 @@ import {paintVillageSky} from './ui/village_sky.js';
 
 const HOME = 'oops.wake-in-village', SEEN = 'oops.return-card';
 const store = (kind, key, value) => {
+    if (kind === 'sessionStorage' && probing()) return null; // the import check must not spend the player's choice
     try {
         const s = globalThis[kind];
         if (value === undefined) return s.getItem(key);
@@ -33,17 +35,31 @@ export function openPackSave(save, definitions, {probe = false} = {}) {
 }
 
 /** Once the stories have registered their places and pieces: park the unreadable, take back the readable. */
-export function arrive(save, {place, item, known}) {
-    if (optionalId(save['current location']) && !place(save['current location'])) {
-        if (store('sessionStorage', HOME) !== '1') throw new MissingContentError({title: 'an add-on place', place: save['current location'], canGoHome: true});
+export function arrive(save, {place, known, owner, templates, lookup, renames}) {
+    const accepted = acceptedLoss(), named = chosenParts(), [mapped, component] = renames;
+    const aliases = id => [id, mapped(id)?.item_id, component(id)].filter(Boolean);
+    // Readable: a template for the item and for every part it is made of.
+    const item = key => {
+        const value = JSON.parse(key);
+        if (value.components) return Object.values(value.components).every(part => aliases(part).some(name => templates[name]));
+        if (aliases(value.id).some(name => templates[name])) return true;
+        try { return !!lookup(key); } catch { return false; }
+    };
+    const lost = save['current location'] && !place(save['current location']) && (named.some(r => r.kind === 'place' && r.name === save['current location']) || optionalId(save['current location']));
+    if (lost) {
+        if (!accepted && store('sessionStorage', HOME) !== '1') throw new MissingContentError({title: 'an add-on place', place: save['current location'], canGoHome: true});
         ((save.content_packs ??= {schema: 1, packs: {}}).loose ??= {}).stood = save['current location'];
         save['current location'] = 'Village';
         delete save.current_activity; save.is_sleeping = false;
     }
-    parkLoose(save, {place, item, known});
+    parkLoose(save, {place, item, known, owner, named, aliases});
     store('sessionStorage', HOME, null);
     if (!pending) return;
-    const {before, definitions, original} = pending, card = returnCard(before, describeAbsence(save, definitions));
+    const {before, definitions, original} = pending;
+    const usual = returnCard(before, describeAbsence(save, definitions));
+    // "Got it" here also answers the card the next open would have shown about the same parked things.
+    const card = accepted ? {signature: `set-aside ${accepted} ${save['current time']?.day_count}`, remember: usual?.signature, title: 'Your progress is saving',
+        rows: [{title: 'Set aside', text: accepted}], note: 'What could be kept is inside your save and returns if it can be read.'} : usual;
     pending = null;
     if (card) whenPortsReady(() => showReturnCard(card, {original, hour: save['current time']?.hour}));
 }
@@ -106,7 +122,7 @@ export function showReturnCard(card, {original, hour, doc = globalThis.document}
     const done = kitElement('button', '', 'Got it', doc), keep = kitElement('button', '', 'Keep a copy from before', doc);
     done.type = keep.type = 'button';
     done.addEventListener('click', () => {
-        store('localStorage', SEEN, card.signature);
+        store('localStorage', SEEN, card.remember || card.signature);
         root.remove();
         // Land on the column itself: the next button spends banked time, and a second Enter must not.
         if (!home.hasAttribute('tabindex')) home.tabIndex = -1;

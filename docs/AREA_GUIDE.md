@@ -531,8 +531,9 @@ By default a new slice declares data through the seam named here and does not ad
 - Seam: `content_packs.preparePackSave` before loading, `return_notice.arrive` after domains register what they add. `MissingContentError` means the life is standing in the missing part.
 - A file that adds ids to a built-in definition declares them with `declareSupplementIds`, or a life first saved without it is refused.
 - Player surface: `load_failure_notice.js` (cannot open) and `return_notice.js` (card in Reports).
+- A load that skips records (2026-12-19): `unread_parts.js` hears the loader's warnings and nothing is saved until the player takes a copy and chooses. A new loader skip needs a `console.warn` matched by a rule there (`kept` only if `parkLoose` can park it) plus `any_warnings = true`; a test reads every such line in `main.js`. On the chosen load, `parkLoose` parks the named ids, dotted or not.
 - Test: `tests/content_absence.test.js`, `tests/load_failure_notice.test.js`.
-- Limits: a removal is accepted only when nothing unexplained was added; renames still refuse.
+- Limits: a removal is accepted only when nothing unexplained was added; renames still refuse. An imported file with unreadable records is refused, with no set-aside route.
 
 ## Names that differ from the register or the usual guess
 

@@ -2893,7 +2893,7 @@ function create_fast_travel_choices() {
         available_fast_travel.push(last_combat_location);
     }
 
-    available_fast_travel = available_fast_travel.sort((a,b) => {
+    available_fast_travel = available_fast_travel.filter(id => locations[id]).sort((a,b) => { // a remembered place this copy lacks
         if(locations[a].housing?.isUnlocked() && !locations[b].housing?.isUnlocked()) {
             return -1;
         } else if(!locations[a].housing?.isUnlocked() && locations[b].housing?.isUnlocked()) {
