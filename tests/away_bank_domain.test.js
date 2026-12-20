@@ -158,3 +158,18 @@ test('S5: a stamp with its UTC offset reads as the true instant in any timezone;
         for(const bad of ['2026-12-04 10_00_00+05', '2026-12-04 10_00_00 +0500', 'x', undefined]) assert.ok(Number.isNaN(savedAtMs(bad)), String(bad));
     } finally {if(tz === undefined) delete process.env.TZ; else process.env.TZ = tz;}
 });
+
+test('a long return with no news can still be marked read, which ends the welcome', () => {
+    const doc = {createElement: tag => {const l = {};
+        const e = {tagName: tag.toUpperCase(), children: [], dataset: {}, hidden: false, textContent: '', append(...c) {e.children.push(...c);}, replaceChildren(...c) {e.children = c;},
+            setAttribute() {}, addEventListener: (t, f) => {l[t] = f;}, click: () => l.click()}; return e;}};
+    let marked = 0;
+    const row = createReturnDigestRow({doc, markRead() {marked++;}, spendBank: async () => {}});
+    const bank = {bankedMinutes: 95, capacity: 10080, lastReturn: {minutes: 90, dropped: 0}, spendMinutes: 60, writable: true};
+    const find = text => {const walk = e => e.textContent === text ? e : e.children.map(walk).find(Boolean); return walk(row.node);};
+    row.update({visible: false}, {bank});
+    const button = find('Mark as read');
+    assert.equal(button.hidden, false); assert.equal(row.node.dataset.unread, 'true');
+    button.click(); row.update({visible: false}, {bank});
+    assert.equal(marked, 1); assert.equal(button.hidden, true); assert.equal(row.node.dataset.unread, 'false');
+});

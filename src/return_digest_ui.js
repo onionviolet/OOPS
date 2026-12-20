@@ -52,7 +52,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         bankLine.hidden = !banked;
         // The summary repeats the sentence beside it unless something was lost or more is banked than this absence.
         bankSummary.hidden = !banked || !!r && !r.dropped && formatDuration(bank.bankedMinutes) === formatDuration(r.minutes);
-        root.dataset.unread = String(!read && (r?.minutes ?? 0) >= 60); // back after an hour or more, until marked read
+        const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
+        root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
         recoveryLine.hidden = !banked || !recovery;
         if (banked && recovery) {
@@ -73,10 +74,11 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
             } else bankStatus.textContent = '';
         } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
-        button.hidden = !shown; status.hidden = !shown;
-        if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
+        // The welcome ends with this button, so it stays while there is a welcome, news or not.
+        button.hidden = status.hidden = !shown && !welcoming;
         button.disabled = !writable;
         button.title = writable ? 'Hide this until more time passes.' : 'Saving is unavailable, so this stays unread.';
+        if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
         const next = JSON.stringify([digest.spanText, digest.groups, digest.livelihoods, digest.money]);
         if (next === signature) return;
         signature = next;
