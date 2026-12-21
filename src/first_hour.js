@@ -53,9 +53,9 @@ export const FIRST_HOUR_STEPS = [
 const REST_BELOW = 0.5;
 function restStep({location, hp, maxHp, bed}) {
     if (!(maxHp > 0) || !(hp < maxHp * REST_BELOW)) return null;
-    const step = {id: 'rest-first', where: 'local-actions', line: 'Rest before the next fight. Health ' + Math.round(hp) + '/' + Math.round(maxHp) + '.'};
+    const step = {id: 'rest-first', line: 'Rest before the next fight. Health ' + Math.round(hp) + '/' + Math.round(maxHp) + '.'};
     // A bed is only named once the player has one; health also returns on its own in safety.
-    if (bed && location !== 'Shack') return {...step, destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while your health returns.'};
+    if (bed && location !== 'Shack') return {...step, where: 'local-actions', destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while your health returns.'};
     if (location === 'Shack') return {...step, how: 'Sleep here until your health is back.'};
     return {...step, how: location === 'Village' ? 'Wait here until your health is back. It returns on its own.' : 'Go back to the Village and wait there while your health returns.'};
 }
@@ -218,6 +218,7 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
         if (step?.id === shown?.id && step?.destination === shown?.destination &&
             step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
+        button.hidden = !step?.where; // waiting has nothing to press
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }
     host.prepend(card); render();
