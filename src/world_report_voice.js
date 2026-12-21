@@ -159,8 +159,8 @@ const WORLDS = freeze([
 
 // Frontier unlocks (upstream activity and action lines): where the new thing is used.
 const FRONTIER_UNLOCKS = freeze([
-    [/Unlocked (?:activity|action) "(.+)" in location "(.+)"$/, (thing, place) => `${thing} is in Local actions while you are at ${place}.`],
-    [/Unlocked action "(.+)" with "(.+)"$/, (thing, who) => `Find ${who} in Here and press Talk to use ${thing}.`],
+    [/New (?:activity|action): (.+), at (.+)$/, (thing, place) => `Find it in Local actions while you are at ${place}.`],
+    [/New action: (.+), with (.+)$/, (thing, who) => `Find ${who} in Here and press Talk to use ${thing}.`],
     [/Gained the ability of "(.+)"$/, thing => `${thing} shows in Local actions wherever it can be done.`],
 ]);
 const FRONTIER_UNLOCK_FLAVOUR = freeze(['Something new to try in the village\'s round.', 'One more thing you know how to do out here.']);

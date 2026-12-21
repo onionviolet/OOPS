@@ -4021,7 +4021,7 @@ function unlock_activity(activity_data) {
                 &&
                 activities[activity_data.activity.activity_name].base_skills_names.filter(skill_id => skills[skill_id].isUnlocked()).length > 0
             ) {
-                log_message(message + `Unlocked activity "${activity_data.activity.activity_name}" in location "${activity_data.location}"`, "activity_unlocked");
+                log_message(message + `New activity: ${activity_data.activity.activity_name}, at ${activity_data.location}`, "activity_unlocked");
             }
         }
         
@@ -4037,13 +4037,13 @@ function unlock_action(action_data) {
             if(action_data.location) {
                 if(locations[action_data.location].actions[action_data.action.action_id].unlock_text) {
                     message = locations[action_data.location].actions[action_data.action.action_id].unlock_text+":\n";
-                    log_message(message + `Unlocked action "${action_data.action.action_name}" in location "${action_data.location}"`, "activity_unlocked");
+                    log_message(message + `New action: ${action_data.action.action_name}, at ${action_data.location}`, "activity_unlocked");
                 }
             } else if(action_data.dialogue) {
                 const action = dialogues[action_data.dialogue].actions[action_data.action.action_id];
                 if(action.unlock_text) {
                     message = action.unlock_text+":\n";
-                    log_message(message + `Unlocked action "${action_data.action.action_name}" with "${action_data.npc}"`, "activity_unlocked");
+                    log_message(message + `New action: ${action_data.action.action_name}, with ${action_data.npc}`, "activity_unlocked");
                 }
             }
         }

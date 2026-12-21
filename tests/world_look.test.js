@@ -83,10 +83,10 @@ test('titles speak in every voiced world; frontier unlocks say where the new thi
         assert.match(v.useful, /Naming and achievements/, worldId);
     }
     assert.equal(reportVoice({worldId: 'base.frontier', kind: 'level_up', text: 'Reached level 3'}), null, 'level-ups that are not titles stay generic');
-    const act = reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'The elder shows you:\nUnlocked activity "Woodcutting" in location "Village"'});
-    assert.equal(act.useful, 'Woodcutting is in Local actions while you are at Village.');
-    assert.match(reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'Unlocked action "Spar" with "village elder"'}).useful, /press Talk/);
-    assert.equal(reportVoice({worldId: 'book.mol.cyoria', kind: 'activity_unlocked', text: 'Unlocked activity "X" in location "Y"'}), null);
+    const act = reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'The elder shows you:\nNew activity: Woodcutting, at Village'});
+    assert.equal(act.useful, 'Find it in Local actions while you are at Village.');
+    assert.match(reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'New action: Spar, with village elder'}).useful, /press Talk/);
+    assert.equal(reportVoice({worldId: 'book.mol.cyoria', kind: 'activity_unlocked', text: 'New activity: X, at Y'}), null);
 });
 
 test('RPT13: every world with a places table has a voice for at least one of its places', () => {
@@ -118,7 +118,7 @@ test('a voiced useful line opens the panel it names, and every panel id is a reg
     assert.match(readFileSync(new URL('workspace_layout.js', dir), 'utf8'), /if\(id==='local-actions'\)\{centerModes\(\)\.showHere\(\)/);
     modules.add('local-actions');
     const titles = [reportVoice({worldId: 'base.frontier', kind: 'level_up', text: 'Title earned: Wanderer.'}),
-        reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'Unlocked activity "Woodcutting" in location "Village"'})];
+        reportVoice({worldId: 'base.frontier', kind: 'activity_unlocked', text: 'New activity: Woodcutting, at Village'})];
     const rows = [...VOICE_PANELS, ...titles.map(v => ({world: 'shared', useful: v.useful, panel: v.panel}))];
     for (const {world, useful, panel} of rows) {
         if (panel) assert.ok(modules.has(panel), `${world}: "${panel}" is not a registered workspace module`);
