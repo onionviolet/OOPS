@@ -10510,7 +10510,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
             const room=depths.getAvailabilityComponent().getStatus().is_unlocked?depths:locations['Cave room'];
             return {
                 location:current_location?.id,
-                hp:full_stats.health,maxHp:full_stats.max_health,
+                hp:full_stats.health,maxHp:full_stats.max_health,bed:!!locations.Shack?.getAvailabilityComponent().getStatus().is_unlocked,
                 order:current_farm_order(),
                 cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),

@@ -66,3 +66,15 @@ test('every step names its place in words and a known module', () => {
     }
     assert.equal(nextStep(null), null);
 });
+test('low health puts rest before the next fight, and a healthy hero is sent on',()=>{
+    const sent=[true,true,false,false,false], hurt={armed:true,location:'Village',hp:16,maxHp:61};
+    const rest=nextStep({tasks:sent,...hurt});
+    assert.equal(rest.id,'rest-first');
+    assert.match(rest.line,/16\/61/);
+    assert.match(rest.how,/returns on its own/);
+    assert.equal(nextStep({tasks:sent,...hurt,bed:true}).destination,'Shack');
+    assert.match(nextStep({tasks:sent,...hurt,location:'Forest road'}).how,/Village/);
+    assert.equal(nextStep({tasks:sent,...hurt,hp:31}).id,'fight-rats');
+    // Talking and carrying steps do not wait for health.
+    assert.equal(nextStep({tasks:sent,armed:false,hp:6,maxHp:61}).id,'get-weapon');
+});

@@ -49,9 +49,24 @@ export const FIRST_HOUR_STEPS = [
         how: 'Open Journal at the top, then read the quest "Lost memory".'},
 ];
 
+// Below this share of health, resting comes before the next fight.
+const REST_BELOW = 0.5;
+function restStep({location, hp, maxHp, bed}) {
+    if (!(maxHp > 0) || !(hp < maxHp * REST_BELOW)) return null;
+    const step = {id: 'rest-first', where: 'local-actions', line: 'Rest before the next fight. Health ' + Math.round(hp) + '/' + Math.round(maxHp) + '.'};
+    // A bed is only named once the player has one; health also returns on its own in safety.
+    if (bed && location !== 'Shack') return {...step, destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while your health returns.'};
+    if (location === 'Shack') return {...step, how: 'Sleep here until your health is back.'};
+    return {...step, how: location === 'Village' ? 'Wait here until your health is back. It returns on its own.' : 'Go back to the Village and wait there while your health returns.'};
+}
+
 export function nextStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
     const step = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
+    if (step?.id === 'fight-rats' || step?.id === 'clear-cave') {
+        const rest = restStep(state);
+        if (rest) return rest;
+    }
     if (step?.id === 'journal') return deliveryStep(state) || step;
     if (step?.id !== 'clear-cave' || !state.cave) return step;
     const {name, cleared, total} = state.cave;
