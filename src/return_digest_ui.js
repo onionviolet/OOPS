@@ -28,10 +28,12 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const bankSummary = node(doc, 'p', '', 'return-digest-bank-summary');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    // What happened, what survived and the bank read first and scroll; the buttons sit below, always in view.
+    // What happened, what survived and the bank read first and scroll as one; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
-    body.append(heading, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, spend, bankStatus, button, status); // the whole bank sentence stays in view
-    root.append(body, actions);
+    const keys = node(doc, 'div', '', 'return-digest-keys'); // pinned at the foot while the rest scrolls in a short window
+    keys.append(spend, bankStatus, button);
+    body.append(heading, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
+    root.append(body, actions, keys);
     let signature = '';
     let read = false;
     button.addEventListener('click', () => {

@@ -348,7 +348,7 @@ html.load-failed {overflow:hidden;}
     /* The away line already gives the time, so the total repeats it unless some was lost. */
     #message_log_div #return_digest .return-digest-bank-summary[data-loss="false"] {display:none;}
     #message_log_div #return_digest button {font-size:var(--ui-type-small);padding-inline:var(--ui-space-2);}
-    #message_log_div #return_digest .return-digest-actions button ~ button {margin-inline-start:var(--ui-space-1);}
+    #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-1);}
     #reports_dock [data-dock-row="next"] small, #reports_dock [data-dock-row="next"] br {display:none;}
 }
 
@@ -358,3 +358,10 @@ html.load-failed {overflow:hidden;}
     /* The value keeps its width; a panel title gives way only if a header truly runs out. */
     #main_content.workspace-active .workspace-module-header :is(.control-box, .shell-header-tools) { flex: 0 0 auto; }
 }
+/* The return digest is one scroll with its buttons pinned. It used to cap its height while the bank text could not shrink, so a
+   short window hid the news and laid the buttons over the reports below. */
+#message_log_div #return_digest {display:block;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0;}
+#message_log_div #return_digest[hidden] {display:none;}
+#message_log_div #return_digest .return-digest-body {overflow:visible;}
+#message_log_div #return_digest .return-digest-keys {position:sticky;bottom:0;padding-block:var(--ui-space-2);background:var(--p23-context, var(--ui-fill));}
+#message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
