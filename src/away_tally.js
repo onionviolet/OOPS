@@ -1,0 +1,27 @@
+// What a stretch of played banked time changed, in the player's words. Pure: it compares two
+// snapshots taken either side of the spend and keeps the few lines worth reading.
+import {moneyText} from './reveal_chain.js';
+
+const signed = n => (n > 0 ? '+' : '−') + Math.round(Math.abs(n));
+const listed = (rows, keep) => rows.length > keep ? [...rows.slice(0, keep), `${rows.length - keep} more`] : rows;
+
+export function describeSpend(before, after) {
+    if (!before || !after) return [];
+    const lines = [];
+    if (after.level > before.level) lines.push(`You reached level ${after.level}.`);
+    else if (after.xp > before.xp) lines.push(`Hero XP ${signed(after.xp - before.xp)}.`);
+    const skills = Object.entries(after.skills).map(([id, now]) => {
+        const was = before.skills[id] ?? {level: 0, xp: 0};
+        return {name: now.name, level: now.level, from: was.level, gained: now.xp - was.xp};
+    }).filter(s => s.gained > 0).sort((a, b) => (b.level - b.from) - (a.level - a.from) || b.gained - a.gained);
+    if (skills.length) lines.push(listed(skills.map(s => s.level > s.from ? `${s.name} ${s.from} → ${s.level}` : `${s.name} ${signed(s.gained)} XP`), 4).join(', ') + '.');
+    if (after.money !== before.money) lines.push(`Purse ${after.money > before.money ? '+' : '−'}${moneyText(Math.abs(after.money - before.money))}.`);
+    const items = [...new Set([...Object.keys(before.items), ...Object.keys(after.items)])].map(key => {
+        const change = (after.items[key]?.count ?? 0) - (before.items[key]?.count ?? 0);
+        return change ? `${signed(change)} ${(after.items[key] ?? before.items[key]).name}` : '';
+    }).filter(Boolean);
+    if (items.length) lines.push(listed(items, 4).join(', ') + '.');
+    const fallen = after.deaths - before.deaths;
+    if (fallen > 0) lines.push(fallen === 1 ? 'You were knocked out once.' : `You were knocked out ${fallen} times.`);
+    return lines.length ? lines : ['Nothing changed: no routine was running.'];
+}

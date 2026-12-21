@@ -1,6 +1,7 @@
 import {registerDomain} from './domain_registry.js';
 import {computeAway} from './away_ledger.js';
 import {formatDuration} from './number_format.js';
+import {describeSpend} from './away_tally.js';
 // OD4/TBANK/AD18 time bank. Real time between the last save and this load is banked as game
 // minutes at the native awake cadence (one per tick, like the Patient Furnace). Nothing is applied
 // on return: the player spends the bank through the native clock, so every cost, body need and
@@ -34,7 +35,7 @@ function capacityParts(){
     return [...capacitySources].map(([id,s])=>{const n=s.minutes(root);return {id,minutes:Number.isFinite(n)||n===Infinity?Math.max(0,n):0,reason:s.reason};}).filter(p=>p.minutes>0);
 }
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
-let ports=null,state=null,pending=null,busy=false,lastSpend='';
+let ports=null,state=null,pending=null,busy=false,lastSpend='',lastSpendLines=[];
 export function configureAwayBank(operations){ports=operations;}
 const now=()=>ports?.now?.()??Date.now();
 const capacity=()=>Math.max(AWAY_BANK_DEFAULTS.capacity+capacityParts().reduce((n,p)=>n+p.minutes,0),ports?.capacity?.()??0);
@@ -72,19 +73,22 @@ export function takeAwayBank(minutes){
     return n;
 }
 // Banked time is not applied in one jump: this replays it as ordinary ticks through fastForward in main.js, so costs and stops still apply.
+// 'all' plays the whole bank in one press; it stops at the same choices a single hour would.
 export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
     settle();
     if(!ports||!state)throw new Error('The game is still loading.');
     if(busy)throw new Error('Banked time is already being spent.');
     if(ports.writable?.()===false)throw new Error('Saving is unavailable, so banked time cannot be spent.');
-    const n=Math.min(Math.floor(minutes),state.bankedMinutes);
+    const n=minutes==='all'?state.bankedMinutes:Math.min(Math.floor(minutes),state.bankedMinutes);
     if(!(n>=1))throw new Error('No time is banked.');
-    const root=ports.root(),before=root.clock;
+    const root=ports.root(),before=root.clock,tally=ports.tally?.();
     busy=true;
     try{await ports.fastForward(n,{untilClock:before+n});}finally{busy=false;}
     const consumed=Math.max(0,ports.root().clock-before);
     state.bankedMinutes=Math.max(0,state.bankedMinutes-consumed);
-    lastSpend=consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`:`Spent ${formatDuration(consumed)} of banked time.`;
+    lastSpend=consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
+        :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;
+    lastSpendLines=describeSpend(tally,ports.tally?.());
     ports.persist(()=>{});
     return {requested:n,consumed};
 }
@@ -94,11 +98,11 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
     load:(slice,envelope)=>{
         validateAwayBank(slice);const at=now(),seen=savedAtMs(envelope?.saved_at);
         state={lastSeen:at,bankedMinutes:slice?.bankedMinutes??0,remainderMs:slice?.remainderMs??0,lastReturn:null};
-        pending=slice&&Number.isFinite(seen)?{lastSeen:seen,at}:null;lastSpend='';
+        pending=slice&&Number.isFinite(seen)?{lastSeen:seen,at}:null;lastSpend='';lastSpendLines=[];
     },
     projection:()=>{
         if(!state)return null;settle();
-        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
+        return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,lastSpendLines,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
             busy,writable:ports?.writable?.()!==false};
     },
     commands:{spend:spendAwayBank}});

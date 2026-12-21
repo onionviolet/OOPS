@@ -173,3 +173,17 @@ test('a long return with no news can still be marked read, which ends the welcom
     button.click(); row.update({visible: false}, {bank});
     assert.equal(marked, 1); assert.equal(button.hidden, true); assert.equal(row.node.dataset.unread, 'false');
 });
+
+test('a spend says what it produced, and "all" plays the whole bank', async () => {
+    const {describeSpend} = await import('../src/away_tally.js');
+    const before = {money: 102, level: 0, xp: 4, deaths: 0, skills: {Running: {name: 'Running', level: 0, xp: 13}}, items: {bread: {name: 'Stale bread', count: 5}}};
+    const after = {money: 127, level: 1, xp: 14, deaths: 1, skills: {Running: {name: 'Running', level: 1, xp: 63}}, items: {bread: {name: 'Stale bread', count: 3}, reed: {name: 'Low reed', count: 2}}};
+    assert.deepEqual(describeSpend(before, after), ['You reached level 1.', 'Running 0 → 1.', 'Purse +2C 5W.', '−2 Stale bread, +2 Low reed.', 'You were knocked out once.']);
+    assert.deepEqual(describeSpend(before, before), ['Nothing changed: no routine was running.']);
+    load({schema: 1, bankedMinutes: 480, remainderMs: 0});
+    stopAt = Infinity; calls = [];
+    await domainRegistry.command('awayBank', 'spend')('all');
+    assert.equal(calls.at(-1), 480);
+    assert.equal(project().bankedMinutes, 0);
+    assert.match(project().lastSpend, /bank is now empty/);
+});

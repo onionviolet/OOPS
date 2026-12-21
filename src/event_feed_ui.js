@@ -19,7 +19,7 @@ export function createEventFeed({registry, read, open}) {
     const pastSummary = node("summary", "Recent news"), history = node("ol");
     past.append(pastSummary,history);
     // RPT6 home: the top of Reports, which stays on screen; the stream below keeps the raw lines.
-    const digestRow=createReturnDigestRow({markRead:()=>{domainRegistry.command('returnDigest','markRead')();render();},openPerson:()=>openWorkspaceModule('known-people'),spendBank:async()=>{try{await domainRegistry.command('awayBank','spend')();}finally{render();}}});
+    const digestRow=createReturnDigestRow({markRead:()=>{domainRegistry.command('returnDigest','markRead')();render();},openPerson:()=>openWorkspaceModule('known-people'),spendBank:async amount=>{try{await domainRegistry.command('awayBank','spend')(amount);}finally{render();}}});
     const reports=document.getElementById('message_log_div');
     if(reports)reports.insertBefore(digestRow.node,document.getElementById('message_box_div'));
     panel.append(summary,leads,past);

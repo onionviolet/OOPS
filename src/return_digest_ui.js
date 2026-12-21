@@ -27,12 +27,14 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     // The bank total and any loss stay in view beside the buttons; the full explanation scrolls above.
     const bankSummary = node(doc, 'p', '', 'return-digest-bank-summary');
     spend.type = 'button'; spend.id = 'away_bank_spend';
+    const spendAll = node(doc, 'button', 'Play it all'), spent = node(doc, 'ul', '', 'return-digest-spent');
+    spendAll.type = 'button'; spendAll.id = 'away_bank_spend_all';
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
     // What happened, what survived and the bank read first and scroll as one; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
     const keys = node(doc, 'div', '', 'return-digest-keys'); // pinned at the foot while the rest scrolls in a short window
-    keys.append(spend, bankStatus, button);
-    body.append(heading, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
+    keys.append(spend, spendAll, bankStatus, button);
+    body.append(heading, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
     root.append(body, actions, keys);
     let signature = '';
     let read = false;
@@ -40,11 +42,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         try {markRead(); status.textContent = ''; read = true;} // the welcome ends with it
         catch (error) {status.textContent = error.message;}
     });
-    spend.addEventListener('click', async () => {
-        spend.disabled = true; bankStatus.textContent = '';
-        try {await spendBank();}
+    const play = amount => async () => {
+        spend.disabled = spendAll.disabled = true; bankStatus.textContent = 'Playing banked time…';
+        try {await spendBank(amount);}
         catch (error) {bankStatus.textContent = error.message;}
-    });
+    };
+    spend.addEventListener('click', play());
+    spendAll.addEventListener('click', play('all'));
     return {node: root, update(digest, {writable = true, bank = null, recovery = null} = {}) {
         const shown = !!digest?.visible, banked = !!bank && (bank.bankedMinutes > 0 || !!bank.lastReturn);
         root.hidden = !shown && !banked;
@@ -57,6 +61,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
         root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
+        spendAll.hidden = !canSpend || bank.bankedMinutes <= bank.spendMinutes;
+        const lines = bank?.lastSpendLines ?? [];
+        spent.hidden = !banked || !lines.length;
+        if (spent.dataset.lines !== lines.join('\n')) { spent.dataset.lines = lines.join('\n'); spent.replaceChildren(...lines.map(text => node(doc, 'li', text))); }
         recoveryLine.hidden = !banked || !recovery;
         if (banked && recovery) {
             const next = recovery.minutesLeft
@@ -73,8 +81,11 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
-                if (bank.lastSpend) bankStatus.textContent = bank.lastSpend;
-            } else bankStatus.textContent = '';
+                spendAll.textContent = `Play it all (${formatDuration(bank.bankedMinutes)})`;
+                spendAll.disabled = spend.disabled;
+            }
+            // The outcome stays readable after the last banked minute is played.
+            bankStatus.textContent = bank.busy ? 'Playing banked time…' : bank.lastSpend || '';
         } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
         button.hidden = status.hidden = !shown && !welcoming;
