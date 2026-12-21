@@ -210,9 +210,9 @@ function previewCommand(state, registry, commandId, context, rehearse, knownFact
         if(rehearse) {
         applySimulationEffects(test, costs, context, registry, "preview", {spending: true});
         if(d.claim && !s.claims[d.claim]) applySimulationEffects(test,[{type:"claim",operation:"acquire",key:d.claim}],context,registry,"preview");
-        for(const [index,possible] of (d.outcomes || [{effects:[]}]).entries()) {
-            if(weights && weights[index] === 0) continue;
-            const candidate = trial(test);
+        const possibles = (d.outcomes || [{effects:[]}]).filter((_, index) => !weights || weights[index] !== 0);
+        for(const possible of possibles) {
+            const candidate = possible === possibles.at(-1) ? test : trial(test); // nothing reads the plan after its last trial, so that one needs no copy
             applySimulationEffects(candidate,prepareSimulationEffects([...effects,...(possible.effects || [])],facts,registry,"preview",model || {}),context,registry,"preview");
             validateSimulationState(candidate.state.simulation,candidate.state,registry.simulation);
         }

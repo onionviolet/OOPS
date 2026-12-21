@@ -439,3 +439,12 @@ test('B-Clown: the Clown drink needs a stabilized Seer chain, then reads Sequenc
  assert.equal(JSON.stringify(back),JSON.stringify(plan.state));
  const noFlag=structuredClone(plan.state);delete noFlag.actors.player.facts['book.lotm.be.clown.ingested'];assert.throws(()=>validateLotmState(noFlag),/Clown source and its recorded drink/);
 });
+
+test('the view of a closed workroom leaves out only the offers its open panel shows',()=>{
+ const {host}=hostOver(bare());host.enroll('be',{independent:true});
+ const full=host.view(),closed=host.view(null,{closed:true}),same=v=>JSON.parse(JSON.stringify(v));
+ assert.equal(full.resident,true);assert.deepEqual(Object.keys(closed),Object.keys(full));
+ for(const key of ['day','jobs','records','objectActs','atId','moves','places','waits','wage','law'])assert.deepEqual(same(closed[key]??null),same(full[key]??null),key);
+ for(const key of ['rites','inferences','divinations','exchanges','making'])if(key in closed)assert.deepEqual(closed[key],[],key);
+ const before=host.pulse();host.view();assert.equal(host.pulse(),before,'looking changes nothing');
+});

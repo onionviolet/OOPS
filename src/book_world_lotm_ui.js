@@ -2,6 +2,7 @@ import {makeDayPanel,dayEntry,dayWait,tentReply} from './ui/lotm_day.js';
 import {tentReport,leadSceneOffers} from './lotm_day.js';
 import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
+import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
 import {renderCharmLoan} from './ui/lotm_charm_loan.js';
 import {renderPersonalShopping} from './ui/lotm_personal_shopping.js';
@@ -48,7 +49,7 @@ const node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.text
 export const lotmPanelTitle=v=>v.resident?v.at:'Tingen workroom';
 // Surface type: place service (UR1). Home: the main workspace, discovered inside the Tingen
 // branch and in the Village, where its starts begin. Warden Hale runs the workroom; the lodging is where you sleep.
-export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act,cancel,move,enroll,home,duties,attend,tieAsk,homeAct,setOrder,resign,signGuard,collectGuard,startWage,collectWage,shiftRead=null,workShift=null,lawRoute,readOwed=readOwedLedger,settle=settleOwed,discovered=null,observer=null}){
+export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWait=null,act,cancel,move,enroll,home,duties,attend,tieAsk,homeAct,setOrder,resign,signGuard,collectGuard,startWage,collectWage,shiftRead=null,workShift=null,lawRoute,readOwed=readOwedLedger,settle=settleOwed,discovered=null,observer=null}){
  const panel=node('section');panel.id='lotm_panel';panel.className='expedition_panel';panel.dataset.surfaceType='place-service';
  const scene=node('div'),status=node('p'),meters=node('div'),path=node('div'),work=node('div'),bench=node('details'),actions=node('div'),walks=node('div'),notebook=node('div'),notice=node('p');notice.setAttribute('role','status');
  const encounterSlot=node('div');encounterSlot.dataset.sharedSlot='encounter'; // AR17: shared panels (a fight) render here; not tab-owned, not re-rendered.
@@ -132,10 +133,10 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  const tabBlocks={scene,actions,walks,path,work,bench,notebook};
  // A control on another workroom tab is brought into view first; focusing a tab-hidden row did nothing.
  const showTabOf=b=>{const off=b.closest('[data-tab-off]');const key=off&&Object.keys(tabBlocks).find(k=>tabBlocks[k]===off);const tab=key&&WORKROOM_TABS.find(t=>t.blocks.includes(key));if(tab)tabsUi.select(tab.id);};
- const findControl=(id,{focusAction=false}={})=>{const b=[...panel.querySelectorAll('[data-lotm]')].find(n=>n.dataset.lotm===id);if(!b)return false;for(let a=b.parentElement;a&&a!==panel;a=a.parentElement)if(a.tagName==='DETAILS')a.open=true;showTabOf(b);const r=b.parentElement;r.tabIndex=-1;(focusAction&&!b.disabled?b:r).focus();r.scrollIntoView({block:'nearest'});return true;};
- const findWork=id=>{const status=[...panel.querySelectorAll('[data-lotm-job]')].find(n=>n.dataset.lotmJob===id);if(!status)return false;showTabOf(status);status.focus();status.scrollIntoView({block:'nearest'});return true;};
+ const findControl=(id,{focusAction=false}={})=>{freshen();const b=[...panel.querySelectorAll('[data-lotm]')].find(n=>n.dataset.lotm===id);if(!b)return false;for(let a=b.parentElement;a&&a!==panel;a=a.parentElement)if(a.tagName==='DETAILS')a.open=true;showTabOf(b);const r=b.parentElement;r.tabIndex=-1;(focusAction&&!b.disabled?b:r).focus();r.scrollIntoView({block:'nearest'});return true;};
+ const findWork=id=>{freshen();const status=[...panel.querySelectorAll('[data-lotm-job]')].find(n=>n.dataset.lotmJob===id);if(!status)return false;showTabOf(status);status.focus();status.scrollIntoView({block:'nearest'});return true;};
  const runningWorkTarget=()=>{
-  const id=panel.querySelector('[data-lotm-job]')?.dataset.lotmJob;
+  const id=stale?closedJobs[0]?.id:panel.querySelector('[data-lotm-job]')?.dataset.lotmJob;
   return id?()=>expandWorkspaceModule('lotm')&&findWork(id):null;
  };
  const restoreControl=id=>{
@@ -250,14 +251,14 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
  const doorText=node('span','Cross to another world: Tingen');
  {const icon=node('i','blur_on');icon.className='material-icons';icon.setAttribute('aria-hidden','true');door.append(icon,doorText);}
  // Choosing a new life is a large task, so it opens in the center with the shared Back (UR9, UR41), like Homes.
- door.addEventListener('click',()=>{const v=read(selected),first=currentObserver().sees({capability:'lotm.local-task-entry'})?v.objectActs?.find(a=>a.eligible):null;
+ door.addEventListener('click',()=>{const v=closedView(),first=currentObserver().sees({capability:'lotm.local-task-entry'})?v.objectActs?.find(a=>a.eligible):null;
   if(expandWorkspaceModule('lotm')&&first){tabsUi.select('here');findControl(first.id,{focusAction:true});}});
  // PS305: the nouns the life's own acts here are about (the desk, the wall lamp) are things in Here, each with its verbs. A verb takes the
  // player to the act's own control, as the Nearby door does, and presses nothing itself.
  let hereActs=[],hereAtId=null;
  registerPlaceNoticed({id:'lotm-day',rows:frame=>dayEntry(frame,currentDay,()=>{
   if(!currentDay||!expandWorkspaceModule('lotm'))return;
-  tabsUi.select('here');today.focus();
+  freshen();tabsUi.select('here');today.focus();
  })});
  registerPlaceNoticed({id:'lotm-acts',rows:()=>noticedFromPlace(noticedRecordsFor(hereAtId),hereActs,{open:id=>{if(expandWorkspaceModule('lotm')){tabsUi.select('here');findControl(id,{focusAction:true});}}})});
  const localActions=()=>document.getElementById('location_actions_div');
@@ -267,10 +268,9 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   if(doorText.textContent!==text)doorText.textContent=text;
   if(place&&!door.isConnected)place.append(door);}
  let doorObserver=null;
- (globalThis.window||globalThis).addEventListener?.(CROSS_FREELY_EVENT,()=>syncDoor(read(selected)));
- function render(){
-  const v={...read(selected),duties:duties?.()?.items||[]};
-  const arrived=currentDay&&v.day&&!v.day.walking&&(currentDay.at!==v.day.at||currentDay.walking);
+ (globalThis.window||globalThis).addEventListener?.(CROSS_FREELY_EVENT,()=>syncDoor(closedView()));
+ // What the rest of the page takes from the workroom, open or closed: running notice, title, door, the acts and day line in Here.
+ function syncOutside(v){
   currentDay=v.day||null;
   // A click-time notice belongs to its exact native job, not to every later
   // render. Completion or cancellation elsewhere must retire 'Started'.
@@ -286,9 +286,24 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   setWorkspaceModuleTitle('lotm',lotmPanelTitle(v));syncDoor(v);
   const sceneOffers=leadSceneOffers(v.day,v.objectActs||[]);
   hereActs=v.resident&&currentObserver().sees({capability:'lotm.local-task-entry'})?sceneOffers:[];
-  hereAtId=v.resident?v.atId||null:null;if(!doorObserver&&localActions()){doorObserver=new MutationObserver(()=>{if(!door.isConnected)syncDoor(read(selected));});doorObserver.observe(localActions(),{childList:true});}
+  hereAtId=v.resident?v.atId||null:null;if(!doorObserver&&localActions()){doorObserver=new MutationObserver(()=>{if(!door.isConnected)syncDoor(closedView());});doorObserver.observe(localActions(),{childList:true});}
   // The seat filter owns hidden on workroom blocks; slot availability is separate.
   if(encounterSlot.inert!==!v.resident)encounterSlot.inert=!v.resident;
+  return sceneOffers;
+ }
+ // Closed and with only the clock moving, the panel keeps its last content and refreshes just that; anything that happens still renders it in
+ // full (pulse), and so does opening it or asking for a control inside it.
+ let stale=false,closedJobs=[],beat;
+ const closedView=()=>read(selected,{closed:true}),freshen=()=>{if(stale)renderNow();};
+ function render(){
+  const now=pulse?.(),quiet=now!==undefined&&now===beat;beat=now;
+  if(shownOrDeferred(render,()=>rendered(panel))||!quiet){renderNow();return;}
+  const v=closedView();stale=true;closedJobs=v.jobs||[];syncOutside(v);
+ }
+ function renderNow(){
+  stale=false;
+  const v={...read(selected),duties:duties?.()?.items||[]};
+  const arrived=currentDay&&v.day&&!v.day.walking&&(currentDay.at!==v.day.at||currentDay.walking),sceneOffers=syncOutside(v);
   // Countdown-only changes update the existing control so pointer/focus stays
   // on it. Eligibility, reasons, target times and the rest of the view still
   // participate in the signature; execution requotes through the host.
@@ -800,8 +815,8 @@ export function createLotmPanel({read,reviseCommissionEarmark,beginWait=null,act
   if(v.day&&dayFocus&&document.activeElement===document.body&&today.section.getClientRects?.().length)today.focus();
  }
  definePanel({id:'lotm',title:'Tingen workroom',role:'actions',node:panel,home,perspective:'book.lotm.tingen',discovered:discovered||(()=>{const v=read();return v.enrolled||v.startable;}),eligible:()=>true,unavailableReason:()=>'Visit the Village to see the Tingen starts here'});
- function openShift(id){render();return findControl(`shift_${id}`,{focusAction:true});}
- function openWage(){render();const wage=panel.querySelector('[data-lotm-wage]');if(!wage)return false;showTabOf(wage);wage.focus();wage.scrollIntoView({block:'nearest'});return true;}
- function openCopyQuestion(){render();return findControl(COPY_FILE.ask,{focusAction:true})||findControl(COPY_FILE.flag,{focusAction:true});}
+ function openShift(id){renderNow();return findControl(`shift_${id}`,{focusAction:true});}
+ function openWage(){renderNow();const wage=panel.querySelector('[data-lotm-wage]');if(!wage)return false;showTabOf(wage);wage.focus();wage.scrollIntoView({block:'nearest'});return true;}
+ function openCopyQuestion(){renderNow();return findControl(COPY_FILE.ask,{focusAction:true})||findControl(COPY_FILE.flag,{focusAction:true});}
  render();return {render,openShift,openWage,openCopyQuestion,runningWorkTarget};
 }

@@ -113,3 +113,24 @@ test('object-action notice follows its exact job to receipt and retires after ex
  start();home.querySelector('[data-lotm="cancel"]').click();
  assert.match(notice(),/You stopped/);ui.render();assert.match(notice(),/You stopped/);
 });
+test('a closed workroom reads only its light view while time alone passes, and is brought up to date by an event, a control request or opening',()=>{
+ const {host}=hostOver(cc9()),home=document.createElement('div');document.body.append(home);
+ let beat='a',shown=true;const reads=[],view={...host.view(),jobs:[]};
+ const ui=createLotmPanel({read:(selected,{closed=false}={})=>{reads.push(closed?'light':'full');return view;},pulse:()=>beat,discovered:()=>true,act(){},cancel(){},move(){},enroll(){},home,readOwed:()=>({rows:[],live:{},labels:{}}),settle:()=>0});
+ const panel=home.querySelector('#lotm_panel')||home.firstChild;panel.checkVisibility=()=>shown;
+ const renders=fn=>{reads.length=0;fn();return reads.filter(r=>r==='full').length;};
+ assert.equal(renders(()=>ui.render()),1,'open: every render is a full one');
+ shown=false;ui.render();
+ assert.equal(renders(()=>{ui.render();ui.render();}),0,'closed, only the clock moved');assert.ok(reads.length>=2,'the door, title and Here rows still refresh');
+ beat='b';assert.equal(renders(()=>ui.render()),1,'something happened');assert.equal(renders(()=>ui.render()),0);
+ assert.equal(renders(()=>ui.openWage()),1,'a control inside it was asked for');
+ ui.render();shown=true;assert.equal(renders(()=>ui.render()),1,'opened again');
+});
+test('work that starts or ends while the workroom is closed is still what Show current work finds',()=>{
+ const {host}=hostOver(cc9()),home=document.createElement('div');document.body.append(home);let shown=true;
+ const job={id:'job.1',label:'Copy a sheet',due:9,left:3,commandId:'x',cancellation:'none',cancellable:false},view={...host.view(),jobs:[]};
+ const ui=createLotmPanel({read:()=>view,pulse:()=>'same',discovered:()=>true,act(){},cancel(){},move(){},enroll(){},home,readOwed:()=>({rows:[],live:{},labels:{}}),settle:()=>0});
+ const panel=home.querySelector('#lotm_panel')||home.firstChild;panel.checkVisibility=()=>shown;ui.render();
+ assert.equal(ui.runningWorkTarget(),null);shown=false;view.jobs=[job];ui.render();ui.render();assert.equal(typeof ui.runningWorkTarget(),'function');
+ view.jobs=[];ui.render();assert.equal(ui.runningWorkTarget(),null);
+});
