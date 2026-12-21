@@ -33,7 +33,8 @@ export function contentExtent(region, skip = null) {
         const rect = node.getBoundingClientRect();
         if (!rect.height || !rect.width) continue;
         const leaf = LEAF.test(node.tagName) || !node.firstElementChild || [...node.childNodes].some(c => c.nodeType === 3 && c.textContent.trim());
-        if (!leaf || node.closest('[popover]') || (skip && node.closest(skip)) || getComputedStyle(node).visibility === 'hidden') continue;
+        if (!leaf || node.closest('[popover], [data-spare]') || (skip && node.closest(skip)) || getComputedStyle(node).visibility === 'hidden') continue;
+        // [data-spare] (the live stage) only fills height nothing else wants, so it never counts as content.
         // A closed disclosure still reports geometry for its hidden content; only its summary shows.
         // Disclosure content (Gear, readouts) scrolls inside its panel and does not size the row;
         // only the summary counts. A closed disclosure also reports geometry for hidden content.

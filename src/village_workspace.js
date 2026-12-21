@@ -21,7 +21,7 @@ import {sayReason} from './locked_control.js';
 import {placeInStatus,setStatusText} from './ui/status_line.js';
 import {semanticInk} from './ui/semantic_ink.js';
 import {readVillageLedgerSentence} from './native_view.js';
-import {paintVillageSky} from './ui/village_sky.js';
+import {paintVillageSky} from './ui/village_sky.js';import {showStage} from './ui/live_stage.js';
 import {currentTitle} from './activity_title_native.js';
 import {villageWork} from './ui/village_arrival.js';
 import {refreshCenterReturnLabel} from './center_modes.js';
@@ -34,7 +34,7 @@ export function sceneClock(frame) {
     if(lotmCastLife(frame.history)){
         const c=castCalendar(frame.history).calendar;
         const minute=c.hour*60+c.minute,band=Object.keys(TIME_BANDS).find(k=>minute>=TIME_BANDS[k].from&&minute<TIME_BANDS[k].to)||'night';
-        return {date:`Day ${c.day_count}, ${band}`,season:null,phase:null,weather:frame.weatherWords||'',temperature:null,
+        return {date:`Day ${c.day_count}, ${band}`,hour:minute/60,season:null,phase:null,weather:frame.weatherWords||'',temperature:null,
             description:'Local day since this life began. Civil month and year are unknown.'};
     }
     const parts=(frame.clock||'').split(' · ');
@@ -303,7 +303,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         setText(headName,frame.place);const earned=frame.place==='Village'?currentTitle():null,lead=[earned?`Lately you are a ${earned}.`:'',account.lead].filter(Boolean).join(' ');setText(headLead,lead);headLead.hidden=!lead;
         setText(headMoreBody,account.rest);headMore.hidden=!account.rest;
         const {effects,displayContrast}=document.documentElement.dataset;
-        const illustrate=arrival&&effects!=='off'&&displayContrast!=='high'&&!!header.phase;
+        const staged=showStage(frame,header);const illustrate=arrival&&!staged&&effects!=='off'&&displayContrast!=='high'&&!!header.phase;
         placeHead.classList.toggle('village-arrival',illustrate);
         sky.hidden=!illustrate;
         if(illustrate&&!home.dataset.centerTask&&sky.isConnected)paintVillageSky(sky,header);

@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {Scene, partFor, pictureFor, WORKS, worldStyle} from '../src/ui/stage/scene.js';
+import {paintPlace, PLACE_KINDS} from '../src/ui/stage/places.js';
+import {relight} from '../src/ui/stage/light.js';
+import {creatureOf} from '../src/ui/stage/actors.js';
+import {eventOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
+
+const frame = extra => ({worldId: 'base.frontier', place: 'Village', placeTypes: [], people: [], enemies: [], doing: {}, ...extra});
+const sky = {hour: 12, season: 'Summer', weather: 'Dry'};
+
+test('the hero plays the most pressing fact: a fight, then sleep, reading, work, and rest', () => {
+    const foe = [{id: 'a', name: 'Wolf rat', health: 50}];
+    assert.equal(partFor({enemies: foe, asleep: true, work: 'mining'}), 'fight');
+    assert.equal(partFor({asleep: true, work: 'mining'}), 'sleep');
+    assert.equal(partFor({reading: true, work: 'mining'}), 'read');
+    assert.equal(partFor({work: 'mining'}), 'mining');
+    assert.equal(partFor({work: 'a job nobody drew'}), 'busy');
+    assert.equal(partFor({}), 'idle');
+});
+
+test('a place is drawn from its name, then its world, then open country', () => {
+    assert.equal(pictureFor({place: 'Infested field'}).kind, 'field');
+    assert.equal(pictureFor({place: 'Some new cavern'}).kind, 'cave');
+    assert.equal(pictureFor({place: 'Nowhere named'}).kind, 'meadow');
+    assert.equal(pictureFor({worldId: 'book.lotm.tingen', place: 'Iron Cross Street'}).kind, 'gaslight');
+    const lotm = place => pictureFor({worldId: 'book.lotm.tingen', place}).kind;
+    assert.deepEqual(['Deck of the aging cargo ship', 'Raphael Cemetery', 'Sefirah Castle', 'Backlund Bridge', 'Hornacis ridge'].map(lotm), ['ship', 'grave', 'fog', 'gaslight', 'mountain']);
+    assert.equal(pictureFor({worldId: 'book.hp', place: 'Diagon Alley'}).kind, 'gaslight');
+    assert.ok(worldStyle('book.lotm.tingen').moon);
+    assert.equal(worldStyle('base.frontier'), null);
+});
+
+test('every place kind paints at a small and a wide size, in every season, without a hole in it', () => {
+    for (const kind of PLACE_KINDS) for (const [w, h] of [[90, 60], [230, 170]]) for (const season of w === 90 ? ['Spring', 'Summer', 'Autumn', 'Winter'] : ['Summer']) {
+        const painting = paintPlace({kind, options: {}, season, w, h}), still = relight(painting, {hour: 21, weather: 'Rain', season});
+        assert.equal(still.rgba.length, w * h * 4, kind);
+        assert.ok(painting.floor > h * .4 && painting.floor < h, `${kind} floor ${painting.floor} of ${h}`);
+        for (let i = 3; i < still.rgba.length; i += 4) assert.equal(still.rgba[i], 255, `${kind} ${w}x${h} pixel ${i >> 2}`);
+    }
+});
+
+test('every work, a fight and a rest draw without error, and the picture moves', () => {
+    for (const work of [...WORKS, null]) {
+        const scene = new Scene(), state = stageState(frame({doing: {work}}), sky);
+        scene.update(state, 140, 97, 0); const first = Uint8ClampedArray.from(scene.draw(5)); scene.update(state, 140, 97, 5.4);
+        assert.notDeepEqual(first, scene.draw(5.4), String(work));
+    }
+    const scene = new Scene(), fight = stageState(frame({place: 'Forest', enemies: [{id: 'a', name: 'Wolf', healthProgress: 40}, {id: 'b', name: 'Something unseen', healthProgress: null}]}), sky);
+    scene.update(fight, 140, 97, 0); scene.event({outcome: 'hit', by: 'you', target: 'a', amount: '14.2', critical: true}, 0); scene.draw(.2);
+    scene.update({...fight, enemies: []}, 140, 97, 1); scene.draw(1.1);
+});
+
+test('a creature the game has not named stays a dark shape', () => {
+    assert.notDeepEqual(creatureOf('Wolf'), creatureOf('Something unseen'));
+    assert.deepEqual(creatureOf('Something unseen'), creatureOf('???'));
+});
+
+test('the hour comes from the life being lived, and only then from home', () => {
+    const home = {hour: 8, minute: 30};
+    assert.equal(stageClock(frame(), {}, home).hour, 8.5);
+    assert.equal(stageClock(frame({calendar: {hour: 22, minute: 15, seasonId: 'winter'}}), {}, home).hour, 22.25);
+    assert.equal(stageClock(frame({calendar: {hour: 22, minute: 15, seasonId: 'winter'}}), {}, home).season, 'Winter');
+    assert.equal(stageClock(frame({calendar: {hour: 22, minute: 15}}), {hour: 6}, home).hour, 6);
+    assert.equal(stageClock(frame(), {weather: 'Light snow'}, home).weather, 'Snow');
+    assert.equal(stageClock(frame(), {weather: 'Drizzle'}, home).weather, 'Rain');
+});
+
+test('a fight line becomes the blow it reports, and nothing else does', () => {
+    assert.deepEqual(eventOfLine({outcome: 'hit', direction: 'dealt', subject: 'a', kind: 'critical', text: 'You hit Wolf for 1,204.5 slashing'}), {outcome: 'hit', by: 'you', target: 'a', amount: '1204.5', critical: true});
+    assert.deepEqual(eventOfLine({outcome: 'miss', direction: 'taken', subject: 'a', text: 'Wolf misses you'}), {outcome: 'miss', by: 'a', target: 'you', amount: null, critical: false});
+    assert.equal(eventOfLine({outcome: 'hit', direction: 'other', subject: 'a', text: 'Wolf hits Rat for 3'}), null);
+    assert.equal(eventOfLine({outcome: undefined, direction: 'dealt', text: 'Unlocked location'}), null);
+});
+
+test('the picture has words, and a drawn pixel stays a readable size', () => {
+    assert.equal(stageWords(stageState(frame(), sky)), 'Village.');
+    assert.equal(stageWords(stageState(frame({enemies: [{id: 'a', name: 'Wolf'}, {id: 'b', name: 'Wolf'}]}), sky)), 'Village. You are fighting Wolf.');
+    assert.equal(stageWords(stageState(frame({doing: {asleep: true}}), sky)), 'Village. You are asleep.');
+    assert.deepEqual([96, 286, 400, 632, 2000].map(stageScale), [2, 2, 2, 4, 5]);
+});
+
+test('the stage only borrows spare height: the frame never measures it', async () => {
+    const [stage, shell] = await Promise.all(['../src/ui/live_stage.js', '../src/shell_composition.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
+    assert.match(stage, /dataset\.spare = ''/); assert.match(shell, /closest\('\[popover\], \[data-spare\]'\)/);
+});

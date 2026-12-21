@@ -19,6 +19,8 @@ export const FEEL_SETTINGS = [
         description: 'A row you can do now gets a ready edge, and pulses once when it becomes ready. One short of ready gets a dashed edge.'},
     {key: 'light', label: 'Time-of-day light', default: 'on', options: [['on', 'On'], ['dim', 'Dim'], ['off', 'Off']],
         description: 'The page behind the panels follows the hour and the weather: brighter by day, deep at night, grey in rain, warm indoors.'},
+    {key: 'stage', label: 'Living scene', default: 'on', options: [['on', 'Moving'], ['still', 'Still picture'], ['off', 'Off']],
+        description: 'The free space under your actions shows the place you are in, the hour, the weather and what you are doing. It takes only room nothing else needs.'},
     {key: 'states', label: 'Hover, pressed and focus', default: 'on', options: ON_OFF,
         description: 'Every button and row shows hover, pressed and keyboard focus the same way.'},
     {key: 'floats', label: 'Fight numbers', default: 'on', options: ON_OFF,
