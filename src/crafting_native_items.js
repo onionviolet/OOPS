@@ -1,5 +1,5 @@
 import {REFERENCES,REFERENCE_CARRIER,referenceIdOf} from './craft_reference_content.js';
-import {MATERIAL_CARRIER,PRODUCT_CARRIER,craftingOwner,materialFromKey,productFromNativeKey,compositionName,catalogue} from './crafting_frontier_runtime.js';
+import {MATERIAL_CARRIER,PRODUCT_CARRIER,craftingOwner,materialFromKey,productFromNativeKey,readableName,catalogue} from './crafting_frontier_runtime.js';
 import {projectProduct,projectMaterial} from './craft_state.js';
 // Constructors are provided by the existing item owner, never imported back.
 export function resolveNativeCraftingItem(key,{Material,UsableItem}) {
@@ -16,7 +16,7 @@ export function resolveNativeCraftingItem(key,{Material,UsableItem}) {
  const product=productFromNativeKey(key);if(!product)return null;
  const view=()=>projectProduct(craftingOwner,catalogue,product.id,'player');
  const item=new UsableItem({id:PRODUCT_CARRIER,name:view().name,value:1,effects:[],tags:{medicine:true},description:'An original herbal experiment. Drink to observe its effects; a new dose replaces the previous preparation.'});
- item.inventory_key=key;item.getName=()=>compositionName(product,view().name);return item;
+ item.inventory_key=key;item.getName=()=>readableName(product,view().name);return item;
 }
 export function registerCraftingCarriers({templates,Material,UsableItem}) {
  templates[REFERENCE_CARRIER]=new Material({name:REFERENCE_CARRIER,value:1,material_type:'reference',description:'A carried book or slate that holds a method or lesson.'});

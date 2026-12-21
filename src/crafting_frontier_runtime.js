@@ -7,7 +7,7 @@ import {frontierCatalogue as catalogue,frontierBrewLaw as law,frontierLayeredLaw
 import {defineSourceTable,forecastHarvest,harvest,nodeKey} from './craft_sources.js';
 import {createCraftState,freezeMaterials,freezeRecipe,setSourceNode,recordProduct,observe,projectProduct,projectMaterial,validateCraftState} from './craft_state.js';
 import {resolveBatch,BATCH_FAMILY} from './craft_resolver.js';
-import {formatBatchName} from './craft_item_name.js';
+import {formatBatchName,readableBatchName} from './craft_item_name.js';
 import {frontierDoseRules as doseRules} from './craft_content_frontier.js';
 import {cancelOutputs,deriveProductName,applyDose,createDoseState} from './craft_dose_rules.js';
 import {createExperimentLog,recordTrial,propertyView} from './craft_experiment_log.js';
@@ -40,10 +40,12 @@ export function productFromNativeKey(key,owner=craftingOwner) {
  return resolveProductKey(key,{crafting:owner}).product;
 }
 // IM25 composition name with the player-facing material names; the stored product keeps the exact ids.
-export function compositionName(product,carrier,owner=craftingOwner) {
+const namedProduct=(product,carrier,owner)=>{
  const name=id=>owner?.materials?.[id]?.name??catalogue.materials[id]?.name??id;
- return formatBatchName({...product,carrier,inputs:product.inputs.map(([role,id,revision,qty])=>[role,name(id),revision,qty])});
-}
+ return {...product,carrier,inputs:product.inputs.map(([role,id,revision,qty])=>[role,name(id),revision,qty])};
+};
+export function compositionName(product,carrier,owner=craftingOwner) {return formatBatchName(namedProduct(product,carrier,owner));}
+export function readableName(product,carrier,owner=craftingOwner) {return readableBatchName(namedProduct(product,carrier,owner));}
 export function isCraftedKey(key){return classifyProductKey(key)?.family===BATCH_FAMILY;}
 export function validateOwner(owner) {
  if(owner==null)return null;

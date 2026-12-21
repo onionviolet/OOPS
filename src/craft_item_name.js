@@ -15,6 +15,17 @@ export function formatBatchName(product) {
     return `${product.carrier} [${inputs}${process ? ` | ${process}` : ''}]`;
 }
 
+// The name a player reads: what went in and what was done, without the parse notation.
+// `Carrier (2 Spring water, with Lime chalk; steeped 1, boiled 2)`.
+const DONE = {steep: 'steeped', boil: 'boiled', hold: 'held', dry: 'dried', grind: 'ground'};
+export function readableBatchName(product) {
+    const part = ([, id, , qty]) => qty > 1 ? `${qty} ${id}` : id;
+    const used = product.inputs.filter(i => i[0] !== 'catalyst').map(part), helped = product.inputs.filter(i => i[0] === 'catalyst').map(part);
+    const inputs = [used.join(' + '), helped.length ? `with ${helped.join(' + ')}` : ''].filter(Boolean).join(', ');
+    const process = product.process.map(([op, level]) => `${DONE[op] ?? op} ${level}`).join(', ');
+    return `${product.carrier} (${[inputs, process].filter(Boolean).join('; ')})`;
+}
+
 // -> {carrier, inputs:[[role, id, revision, qty]], process:[[op, level]]}, in product order.
 export function parseBatchName(name) {
     const open = typeof name === 'string' ? name.lastIndexOf(' [') : -1;

@@ -38,7 +38,7 @@ const say=m=>console.log(m);
   const key=Object.keys(crafted.inventories.person.main_character).find(k=>JSON.parse(k).productFamily==='craft.batch@1');
   await page.screenshot({path:`${evidence}/craft-name-${w}.png`});
   const invName=await page.evaluate(k=>[...document.querySelectorAll('[data-character_item]')].find(n=>n.getAttribute('data-character_item')===k)?.innerText,key);
-  say(`[${w}] inventory row: ${JSON.stringify(invName)}`);assert.match(invName||'',/steep#1/);
+  say(`[${w}] inventory row: ${JSON.stringify(invName)}`);assert.match(invName||'',/steeped 1/);
   // Save, reload, export/import keep the ledger
   await page.locator('#save_button').click();const saved=await snapshot();assert.ok(saved.craftLedger.pairs[matId]);
   await page.reload();await boot();assert.deepEqual((await snapshot()).craftLedger,saved.craftLedger);say(`[${w}] ledger survives save+reload`);
