@@ -133,7 +133,7 @@ test('a spend counts minutes on the root clock, so a multi-minute tick cannot ov
     try {
         loadAway(30 * MIN);
         const before = clock, r = await spend();
-        assert.deepEqual(options, [{untilClock: before + 30}], 'the spend names the clock minute it stops at');
+        assert.deepEqual(options.map(o => o.untilClock), [before + 30], 'the spend names the clock minute it stops at');
         assert.equal(r.consumed, 18); assert.equal(project().bankedMinutes, 12, 'the debit is what the clock consumed');
     } finally {stride = 1; stopAt = Infinity;}
 });
@@ -200,4 +200,17 @@ test('a spend says what it produced, and "all" plays the whole bank', async () =
     assert.deepEqual(project().lastSpendLines, []);
     delete ports.tally;
     wire();
+});
+
+test('a long spend reports its progress and stops where asked, keeping the rest banked', async () => {
+    load({schema: 1, bankedMinutes: 600, remainderMs: 0});
+    const seen = [], whole = ports.fastForward;
+    ports.fastForward = async (n, {continueWhile, onProgress}) => {for (let i = 0; i < 10 && continueWhile(); i++) {clock += 60; onProgress();}};
+    wire();
+    try {
+        await domainRegistry.command('awayBank', 'spend')('all', {onProgress: (done, total) => {seen.push([done, total]); if (done >= 120) domainRegistry.command('awayBank', 'stop')();}});
+    } finally {ports.fastForward = whole; wire();}
+    assert.deepEqual(seen, [[60, 600], [120, 600]]);
+    assert.equal(project().bankedMinutes, 480);
+    assert.match(project().lastSpend, /^You stopped after 2 h of 10 h/);
 });

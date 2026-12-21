@@ -35,7 +35,7 @@ function capacityParts(){
     return [...capacitySources].map(([id,s])=>{const n=s.minutes(root);return {id,minutes:Number.isFinite(n)||n===Infinity?Math.max(0,n):0,reason:s.reason};}).filter(p=>p.minutes>0);
 }
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
-let ports=null,state=null,pending=null,busy=false,lastSpend='',lastSpendLines=[];
+let ports=null,state=null,pending=null,busy=false,stopAsked=false,lastSpend='',lastSpendLines=[];
 export function configureAwayBank(operations){ports=operations;}
 const now=()=>ports?.now?.()??Date.now();
 const capacity=()=>Math.max(AWAY_BANK_DEFAULTS.capacity+capacityParts().reduce((n,p)=>n+p.minutes,0),ports?.capacity?.()??0);
@@ -76,7 +76,9 @@ export function takeAwayBank(minutes){
 function snapshot(){try{return ports.tally?.();}catch(error){console.warn('Banked time summary unavailable:',error);return undefined;}}
 // Banked time is not applied in one jump: this replays it as ordinary ticks through fastForward in main.js, so costs and stops still apply.
 // 'all' plays the whole bank in one press; it stops at the same choices a single hour would.
-export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
+// A long spend reports how far it has got and can be stopped; whatever was not played stays banked.
+export function stopAwayBankSpend(){if(busy)stopAsked=true;}
+export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onProgress}={}){
     settle();
     if(!ports||!state)throw new Error('The game is still loading.');
     if(busy)throw new Error('Banked time is already being spent.');
@@ -84,11 +86,12 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
     const n=minutes==='all'?state.bankedMinutes:Math.min(Math.floor(minutes),state.bankedMinutes);
     if(!(n>=1))throw new Error('No time is banked.');
     const root=ports.root(),before=root.clock,tally=snapshot();
-    busy=true;
-    try{await ports.fastForward(n,{untilClock:before+n});}finally{busy=false;}
+    busy=true;stopAsked=false;
+    try{await ports.fastForward(n,{untilClock:before+n,continueWhile:()=>!stopAsked,onProgress:()=>onProgress?.(Math.min(n,ports.root().clock-before),n)});}finally{busy=false;}
     const consumed=Math.max(0,ports.root().clock-before);
     state.bankedMinutes=Math.max(0,state.bankedMinutes-consumed);
-    lastSpend=consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
+    lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`
+        :consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
         :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;
     lastSpendLines=describeSpend(tally,snapshot());
     ports.persist(()=>{});
@@ -107,4 +110,4 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
         return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,lastSpendLines,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
             busy,writable:ports?.writable?.()!==false};
     },
-    commands:{spend:spendAwayBank}});
+    commands:{spend:spendAwayBank,stop:stopAwayBankSpend}});

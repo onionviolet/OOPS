@@ -16,7 +16,7 @@ function missed(doc, line) {
     return item;
 }
 
-export function createReturnDigestRow({doc = document, markRead, openPerson = null, spendBank = null}) {
+export function createReturnDigestRow({doc = document, markRead, openPerson = null, spendBank = null, stopBank = null}) {
     const root = node(doc, 'section', '', 'return-digest');
     root.id = 'return_digest'; root.setAttribute('aria-label', 'While you were away'); root.hidden = true;
     const heading = node(doc, 'strong'), groups = node(doc, 'ul', '', 'return-digest-groups');
@@ -29,11 +29,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const spendAll = node(doc, 'button', 'Play it all'), spent = node(doc, 'ul', '', 'return-digest-spent');
     spendAll.type = 'button'; spendAll.id = 'away_bank_spend_all';
+    const stop = node(doc, 'button', 'Stop here'); stop.type = 'button'; stop.id = 'away_bank_stop'; stop.hidden = true;
+    stop.addEventListener('click', () => {stop.disabled = true; stopBank?.();});
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
     // What happened, what survived and the bank read first and scroll as one; the buttons sit below, always in view.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
     const keys = node(doc, 'div', '', 'return-digest-keys'); // pinned at the foot while the rest scrolls in a short window
-    keys.append(spend, spendAll, bankStatus, button);
+    keys.append(spend, spendAll, stop, bankStatus, button);
     body.append(heading, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
     root.append(body, actions, keys);
     let signature = '';
@@ -44,8 +46,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     });
     const play = amount => async () => {
         spend.disabled = spendAll.disabled = true; bankStatus.textContent = 'Playing banked time…';
-        try {await spendBank(amount);}
+        stop.disabled = false; stop.hidden = !stopBank;
+        try {await spendBank(amount, (done, total) => {bankStatus.textContent = `Playing banked time… ${formatDuration(done)} of ${formatDuration(total)}`;});}
         catch (error) {bankStatus.textContent = error.message;}
+        finally {stop.hidden = true;}
     };
     spend.addEventListener('click', play());
     spendAll.addEventListener('click', play('all'));
@@ -85,7 +89,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 spendAll.disabled = spend.disabled;
             }
             // The outcome stays readable after the last banked minute is played.
-            bankStatus.textContent = bank.busy ? 'Playing banked time…' : bank.lastSpend || '';
+            if (!bank.busy) bankStatus.textContent = bank.lastSpend || '';
+            else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
         } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
         button.hidden = status.hidden = !shown && !welcoming;
