@@ -17,11 +17,13 @@ Further detail on [hides](#p12c--a-vest-from-separate-harvests), kits ([using th
 
 ## Long-term track · procedural foundations
 
+New content should be easy to add later without making it all now. A pack file can add a place and a passive skill ([guide](GUIDE.md#adding-content-as-files)); items, a second place and new active abilities still need code. Quiet, subtle features and modular seams are what he asked for.
+
 Build shared rules that different representations can read later, text first ([direction](USER_VISION.md#foundation-representations-2026-12-21), [foundation plan](PROCEDURAL_FOUNDATION_PLAN.md)). Ideas to explore, none accepted as rules: attack velocity affecting damage; outer and inner damage, extending [overall HP plus part damage](gm/USER_VISION_LOG_2026-10.md#injuries-overall-hp-plus-part-damage-where-it-matters-2026-10-30); bending; particles; realism where it makes play fun. A card-novel world in another of Weibao's projects is a long-term example of a world implemented with its own rules, perhaps beyond text.
 
 ## Village arrival and return
 
-December 14, 2026 · Current checkpoint. The P1.4 pause below is historical. The reserve correction was replayed with prepared stock. W-OOPS3 then reached a torn fold and two different kits from fresh play using distinct harvests. The boar route remains open. After Weibao’s feedback on the plain center and crowded Here, [B5](VILLAGE_BOARD_ROADMAP.md#b5--open-balance-question) offers a reversible Village board. Ways out uses spare room in Actions and returns to Here beside other work. Journal keeps the active quest visible.
+December 14, 2026 · Checkpoint of that day. The P1.4 pause below is historical. The reserve correction was replayed with prepared stock. W-OOPS3 then reached a torn fold and two different kits from fresh play using distinct harvests. The boar route remains open. After Weibao’s feedback on the plain center and crowded Here, [B5](VILLAGE_BOARD_ROADMAP.md#b5--open-balance-question) offers a reversible Village board. Ways out uses spare room in Actions and returns to Here beside other work. Journal keeps the active quest visible.
 
 **Can I repeat what I learned?** The [first visit](VILLAGE_BOARD_ROADMAP.md#b53--field-return) and [day-two replay](VILLAGE_BOARD_ROADMAP.md#b52--december-14-working-comparison) used separate lives. [B5.7](VILLAGE_BOARD_ROADMAP.md#b57--one-life-from-play-to-a-repeat) now follows one character from PLAY through Wend’s lesson, a torn fold, gathering wood, a named method and a round trip with a different hide selected. [B5.8](VILLAGE_BOARD_ROADMAP.md#b58--keeping-the-route-and-the-selected-work-in-context) covers recovery and keyboard return. [B5.9](VILLAGE_BOARD_ROADMAP.md#b59--the-field-visit-with-the-clock-running) checks the live processing controls and the whole route on the rebuilt board. A failed substitute teaches the player about that kind of hide and counts as zero kits. The guided runs show what the controls permit. Watch whether someone finds Wend, understands the loss and returns to the method unaided. Visual direction remains open.
 
@@ -553,6 +555,8 @@ The regression failed before the fix. All 61 focused checks, the architecture ch
 **Reference examined.** The bench's own quotes (`hide_binding.js`, `material_apprentice.js`, `material_treatment.js`), the person-memory route (`simulation_effects.js` relationship effect, `person_memory_effects.js` reactionLine) and the coordinator's Dec 14 lead (compare learned options by outcome, loss and cost before spending).
 
 **Alternative considered.** Inline numbers on every existing button (no flag): rejected because the buttons were already sentence-long. A Wend reaction on every kit: rejected because it farms favour; it fires once per kind of hide, only while he is at the bench.
+
+*December 21: the comparison below is now on by default and its flag is gone. The lines about it being off record December 14.*
 
 **What changed (commits 95173e599, 810df9c1c, 8e9fc1a46, 3e80cc30c, cb3756e82).**
 - `src/bench_compare.js` and a table in the bench, behind a flag (off by default: the bench checkbox "Compare routes side by side (prototype)", `localStorage yair.benchCompare=1` or `?bench_compare=1`). Each row shows a route the character knows for the selected hide: likely result, what is lost, time, a Do it button and Math on demand. An untested kind shows "unknown until tried" and "the hide if it tears". A batch route grades the three pieces the bench would actually pick.

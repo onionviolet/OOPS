@@ -67,7 +67,7 @@ The current statement of each accepted decision is its AD line in the [rules ind
 
 ## Release state
 
-The first OOPS release, `v0.1.0`, waits for genuinely playable work at the scale of a [major YAIR update](docs/reviews/YAIR_RELEASE_SCALE_2026-11-08.md). The [changelog](changelog.html) records dated development milestones and the [README](README.md#versions-and-changelog) gives the release check.
+The first OOPS release, `v0.1.0`, waits for genuinely playable work at the scale of a [major YAIR update](docs/reviews/YAIR_RELEASE_SCALE_2026-11-08.md). The [changelog](changelog.html) records dated development milestones and the [README](docs/GUIDE.md#versions-and-changelog) gives the release check.
 
 **December 21 local build.** Start with `23d2d7b94` for the combined Tingen thought gate, idle simulation, route map, Village and Atlas work. The rebuilt bundle and focused tests supersede the December 18 failure list. The world search checks use the local Atlas snapshot and its reader generation. For local research and verification, see `.local/settle-1221/README.md`. No release or push was made.
 

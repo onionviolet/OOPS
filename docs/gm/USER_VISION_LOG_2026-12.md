@@ -24,11 +24,20 @@ On finishing and recording work:
 
 > Without changelogs or stuff its easy for those to get lost
 
+> first fully address and improve prior work accordingly
+
+with "subtle features" and "modularity". About another project's card models:
+
+> just implement the ability to do so
+
+> MAybe some stuff across other repos can be done inb the same way
+
 Agent interpretation, December 21
 
 - **Status:** active direction for the foundation goal. The named mechanics are ideas to explore, not accepted rules.
 - **Current interpretation:** OOPS should become a good procedural foundation whose systems can later be shown in different ways, text being one. Add realism where it makes play fun. Candidates: attack velocity affecting damage, separate outer and inner damage, bending, and particles.
 - **Connects to:** [overall HP plus part damage where it matters (10-30)](USER_VISION_LOG_2026-10.md#injuries-overall-hp-plus-part-damage-where-it-matters-2026-10-30). Outer and inner damage would extend that model, for bodies and worlds that read it. HP stays the overall pool.
+- **Order and seams:** improve prior work first; favor subtle features and modularity, building the ability to add content before the content.
 - **World implementation:** the card-novel world is a long-term example of how one world's own rules could be implemented. Nothing is built or changed from it now.
 - **Finish and visibility:** quiet, small presentation can be the better answer; finished work should be on by default and listed where he can find it ([What's new](../../changelog.html)).
 - **Open questions:** which of these ideas is fun enough to build first, and whether it starts in combat or elsewhere.
