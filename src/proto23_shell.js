@@ -310,6 +310,12 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     }
     // FBK3: a slot press must answer where the player is. When a center view (dialogue, trade, mixing) hides the
     // Item details dock, open the details as a center view, the same route "Full item ›" takes.
+    // The item card shares the column with the place list and halves it. Using the list means the
+    // player has moved on, so the card steps aside; the pack row opens it again.
+    document.addEventListener('click',event=>{
+        if(!selected||detail.closest('#center_mode_content')||!event.target.closest?.('button, [role="button"], [onclick], summary')?.closest('#location_related_div, .workspace-dock[data-region="actions"] > .workspace-module:not([data-module="shell-detail"])'))return;
+        selected=null;signature='';updateWorkspace();
+    },true);
     function showDetailsIfHidden(){if(document.getElementById('main_content').dataset.parity==='r3'&&detail.checkVisibility?.()===false)expandWorkspaceModule('shell-detail');}
     function chooseSlot(id){selected={slot:id};signature='';render();updateWorkspace();showDetailsIfHidden();}
     function choose(row){
