@@ -197,7 +197,7 @@ test('the view shows who needs help, what it costs and what already happened', (
     assert.equal(view.needing, 2);
     const wend = view.people.find(p => p.id === 'wend');
     assert.equal(wend.trouble.title, 'The leaking roof');
-    assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['Rough wood log ×3', true], ['25 coins', false]]);
+    assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['Rough wood log ×3', true], ['2C 5W', false]]);
     const later = neighborView(fresh(), frame({day: 6}));
     assert.ok(later.people.find(p => p.id === 'wend').history[0].text);
 });

@@ -2,6 +2,7 @@
 // day this life started watching, the choices the player made and the day each
 // was made. Nothing ticks: a month away, one jump or a thousand single steps give
 // the same village. Pure; the host applies the returned native changes.
+import {moneyText} from './reveal_chain.js';
 import {natural} from './basics.js';
 import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL, REGARD_BANDS, FRIEND_REGARD} from './neighbors_content.js';
 
@@ -122,7 +123,7 @@ export function whyNot(option, state, world, c) {
     if (c.location !== 'Village') return 'Go to the Village to help with this.';
     if (option.regard !== undefined && (world.regard[c.who] || 0) < option.regard) return 'They do not know you well enough yet.';
     if (option.skill && !((c.level?.(option.skill[0]) ?? 0) >= option.skill[1])) return `Needs ${option.skill[0]} ${option.skill[1]}.`;
-    if (option.coins && !(c.money >= option.coins)) return `Needs ${option.coins} coins.`;
+    if (option.coins && !(c.money >= option.coins)) return `Needs ${moneyText(option.coins)}.`;
     for (const [id, n] of option.items || []) {
         const have = c.have?.(id) ?? 0;
         if (have < n) return `Needs ${id} ×${n}. You have ${have}.`;
@@ -229,7 +230,7 @@ const leftWords = left => left <= 1 ? 'today' : left === 2 ? 'today or tomorrow'
 function costWords(o) {
     const parts = [];
     if (o.work) parts.push(`${span(o.work)} of work`);
-    if (o.coins) parts.push(`${o.coins} coins`);
+    if (o.coins) parts.push(moneyText(o.coins));
     for (const [id, n] of o.items || []) parts.push(`${id} ×${n}`);
     if (o.skill) parts.push(`${o.skill[0]} ${o.skill[1]}`);
     return parts.join(' · ');

@@ -8,6 +8,7 @@ import {watchcraftLesson} from "./data/skill_learning.js";
 import {practiceLearning} from "./skill_learning.js";
 // Original proposal: one Village patrol career, using native time and wages.
 import {natural} from './basics.js';
+import {moneyText} from './reveal_chain.js';
 export const CAREER_RANKS = PATROL_RANKS;
 export const KIT_DEBT = watchKitLaw.costs[0].amount;
 export const PATROL_BASE_PAY = 50;
@@ -17,11 +18,11 @@ export const WATCHCRAFT_READING = watchcraftLesson.minutes;
 export const WATCHCRAFT_PRACTICE = WATCHCRAFT_REHEARSALS;
 export const WATCHCRAFT_BONUS = 10;
 export function patrolPayText(base, bonus, total = base + bonus) {
-    if (!bonus) return `${base} coins base pay`;
-    const split = `${base} base + ${bonus} Watchcraft`;
+    if (!bonus) return `${moneyText(base)} base pay`;
+    const split = `${moneyText(base)} base + ${moneyText(bonus)} Watchcraft`;
     return total === base + bonus
-        ? `${split} = ${total} coins`
-        : `${split}, adjusted for teaching = ${total} coins`;
+        ? `${split} = ${moneyText(total)}`
+        : `${split}, adjusted for teaching = ${moneyText(total)}`;
 }
 const emptyStudy = () => ({issued:false,practiceMinutes:0,used:false,notesIssued:false,tutorMinutes:0,tutoring:false});
 const check = (ok, message) => {if(!ok) throw new Error(`Village career: ${message}.`);};
@@ -138,7 +139,7 @@ export function villagePromotionRequirements(state) {
     const target=s.rank===0?2:5, reasons=[];
     if(s.completed<target)reasons.push(`Complete ${target} full shifts (${s.completed}/${target}).`);
     if(s.returned<target)reasons.push(`Return ${target} completed-shift kits (${s.returned}/${target}).`);
-    if(s.loan)reasons.push(s.debt?`Clear the ${KIT_DEBT}-coin kit debt by returning the kit or paying.`:'Return the current loaned kit.');
+    if(s.loan)reasons.push(s.debt?`Clear the ${moneyText(KIT_DEBT)} kit debt by returning the kit or paying.`:'Return the current loaned kit.');
     return reasons;
 }
 export function promoteVillageCareer(state) {
@@ -149,7 +150,7 @@ export function villageColleagueMemory(state) {
     const s=validateVillageCareer(state),last=s.lastShift;
     if(!last)return 'Tessa, your patrol colleague: “I’ll lend you our lantern and baton. Walk the whole two-hour round, then bring them back.”';
     const work=last.completed?'you stayed for the whole round':'you left before the round was finished';
-    const kit={due:'I’m still waiting for our lantern and baton.',returned:'You brought the kit back. I can rely on that.',kept:'You kept our kit. The 50-coin debt is in the ledger.',paid:'You paid for the missing kit. We still need people who return what they borrow.'}[last.kit];
+    const kit={due:'I’m still waiting for our lantern and baton.',returned:'You brought the kit back. I can rely on that.',kept:`You kept our kit. The ${moneyText(KIT_DEBT)} debt is in the ledger.`,paid:'You paid for the missing kit. We still need people who return what they borrow.'}[last.kit];
     return `Tessa remembers shift ${last.number}: “Last time, ${work}. ${kit}”`;
 }
 
@@ -250,7 +251,7 @@ export function advanceTessaInstruction(state,{inVillage,alive,meditating}) {
 export function recruitMemory(state) {
     const r=state.recruit;if(!r)return 'Tessa can assign you one junior recruit.';
     const terms={paid:'Tessa paid you for training me as part of your Mentor job.',pay:'You taught on your shift; the post paid less because you patrolled less.',time:'You gave a whole unpaid shift to my lesson.',favor:'I promised to cover a shift for you.',free:'You taught me freely. Thank you.'}[r.teachingTerms?.at(-1)] || '';
-    const history=r.teachingTerms?.length?` Teaching choices: ${r.teachingTerms.map(t=>({paid:'paid mentor',pay:'taught on your shift',time:'time',favor:'favor',free:'free'})[t]).join(', ')}. ${terms} Favors owed: ${r.favors}. Tuition: ${r.tuition==='accepted'?'accepted 5 coins from my first solo stipend':r.tuition==='declined'?'declined my tuition offer':r.tuition==='offered'?'I offer you 5 coins from my first solo stipend':'not offered yet'}.`:'';
+    const history=r.teachingTerms?.length?` Teaching choices: ${r.teachingTerms.map(t=>({paid:'paid mentor',pay:'taught on your shift',time:'time',favor:'favor',free:'free'})[t]).join(', ')}. ${terms} Favors owed: ${r.favors}. Tuition: ${r.tuition==='accepted'?`accepted ${moneyText(5)} from my first solo stipend`:r.tuition==='declined'?'declined my tuition offer':r.tuition==='offered'?`I offer you ${moneyText(5)} from my first solo stipend`:'not offered yet'}.`:'';
     return (r.soloPatrols?`Iona: “${r.taughtBy} taught me Watchcraft. I completed ${r.soloPatrols} solo patrol${r.soloPatrols===1?'':'s'} for Tessa.”`:
         r.known?`Iona: “${r.taughtBy} showed me calm sector scanning. I have practiced ${r.practiceMinutes}/5 minutes.”`:'Iona: “Tessa assigned me to your patrol. Will you teach me Watchcraft?”')+history;
 }

@@ -8,8 +8,8 @@ function watchcraftNext(state, study) {
     if (state.loan?.status === 'active') {
         if (study.executable) return `Finish this round for ${patrolPayText(PATROL_BASE_PAY,villageWatchcraftPay(state))}. Leaving early pays nothing.`;
         return study.known && !study.practiced
-            ? 'Finish this round for 50 coins. Rehearse Watchcraft before the next round to earn the report bonus.'
-            : 'Finish this round for 50 coins. The report bonus requires learned and rehearsed Watchcraft when you take the kit.';
+            ? `Finish this round for ${moneyText(50)}. Rehearse Watchcraft before the next round to earn the report bonus.`
+            : `Finish this round for ${moneyText(50)}. The report bonus requires learned and rehearsed Watchcraft when you take the kit.`;
     }
     if (state.loan) {
         return state.debt
@@ -17,7 +17,7 @@ function watchcraftNext(state, study) {
             : 'Return the lantern and baton to Tessa. A returned kit from a completed shift counts toward promotion.';
     }
     if (study.nextPatrol) return `Find work → Patrol. Borrow Tessa’s lantern and baton to put Watchcraft to work. A full round pays ${patrolPayText(PATROL_BASE_PAY,villageWatchcraftPay(state))}.`;
-    if (study.known) return 'Rehearse Watchcraft for five meditation minutes, then take another patrol. Until you rehearse, a full round pays 50 coins.';
+    if (study.known) return `Rehearse Watchcraft for five meditation minutes, then take another patrol. Until you rehearse, a full round pays ${moneyText(50)}.`;
     if (state.rank >= 1) return 'Learn Watchcraft from Tessa in person or from her notes, then rehearse it during Village meditation.';
     return 'Finish two patrols and return both kits. As a Dependable worker, you can ask Tessa to teach you Watchcraft.';
 }
@@ -34,7 +34,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
         if(!v.visible)return;
         const s=v.state,next=JSON.stringify([s,v.path?.id,v.study,v.hasNotes,v.canWrite,v.busy,v.canTeach,v.recruitAlive]);
         if(next!==signature) {signature=next;title.textContent=`Village patrol · ${v.path?.name??CAREER_RANKS[s.rank]}`;
-            status.textContent=s.loan?.status==='active'?'Loaned lantern and baton in your custody. Finish the two-hour round for 50 base coins; leaving early earns no shift credit.':s.loan?`Kit ${s.debt?'debt: 50 coins':'return due'}. Return it before your next shift, or record a 50-coin debt if you keep it.`:'Take a loaned lantern and baton through the native patrol job below. Each full round pays 50 base coins; the report bonus is shown below.';
+            status.textContent=s.loan?.status==='active'?`Loaned lantern and baton in your custody. Finish the two-hour round for ${moneyText(50)} base; leaving early earns no shift credit.`:s.loan?`Kit ${s.debt?`debt: ${moneyText(50)}`:'return due'}. Return it before your next shift, or record a ${moneyText(50)} debt if you keep it.`:`Take a loaned lantern and baton through the native patrol job below. Each full round pays ${moneyText(50)} base; the report bonus is shown below.`;
             memory.textContent=villageColleagueMemory(s);
             const unmet=villagePromotionRequirements(s);
             requirements.textContent=v.path?.description??(s.rank===2?'Mentor: open Growth to review your patrol paths.':`Next: ${CAREER_RANKS[s.rank+1]}. ${unmet.length?unmet.join(' '):'All requirements met. Ask Tessa for your promotion.'}`);
@@ -58,13 +58,13 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
                         for(const term of TEACHING_TERMS)controls.push(action(`village_teach_${term}`,labels[term],()=>mentor(`teach:${term}`),!!teachReason,teachReason));
                     }
                     if(s.recruit.practiceMinutes===5 && s.recruit.soloRemaining===null) {
-                        controls.push(action('village_recruit_solo','Send Iona on a solo patrol · 120 Village minutes · +10 coins',()=>mentor('solo'),disabled));
-                        if(s.recruit.favors)controls.push(action('village_recruit_cover','Spend 1 favor · Iona covers 120-minute shift · +50 coins · no player career credit',()=>mentor('cover'),disabled));
+                        controls.push(action('village_recruit_solo',`Send Iona on a solo patrol · 120 Village minutes · +${moneyText(10)}`,()=>mentor('solo'),disabled));
+                        if(s.recruit.favors)controls.push(action('village_recruit_cover',`Spend 1 favor · Iona covers 120-minute shift · +${moneyText(50)} · no player career credit`,()=>mentor('cover'),disabled));
                     }
                     if(s.recruit.tuition==='offered') {
-                        junior.textContent+=' You can accept or decline the five coins here.';
+                        junior.textContent+=` You can accept or decline the ${moneyText(5)} here.`;
                         if(s.recruit.favors)junior.textContent+=' Iona’s agreed shift favor remains available.';
-                        controls.push(action('village_tuition_accept','Accept Iona’s tuition · +5 coins from her first solo stipend',()=>mentor('tuition:accepted'),disabled));
+                        controls.push(action('village_tuition_accept',`Accept Iona’s tuition · +${moneyText(5)} from her first solo stipend`,()=>mentor('tuition:accepted'),disabled));
                         controls.push(action('village_tuition_decline','Decline Iona’s tuition · no coins or obligation',()=>mentor('tuition:declined'),disabled));
                     }
                 }
@@ -79,7 +79,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
             if(s.loan && s.loan.status!=='active') {
                 controls.push(action('village_return_kit','Return loaned kit',()=>resolve('return'),disabled));
                 const quote=s.debt?null:quoteVillageKit(s);
-                controls.push(s.debt?action('village_pay_debt',`Pay ${KIT_DEBT}-coin kit debt`,()=>resolve('pay'),disabled):action('village_keep_kit',`Keep kit and record debt · ${quote?.costs[0].amount} coins owed to Tessa; patrols pause`,()=>resolve('keep',quote.fingerprint),disabled));
+                controls.push(s.debt?action('village_pay_debt',`Pay ${moneyText(KIT_DEBT)} kit debt`,()=>resolve('pay'),disabled):action('village_keep_kit',`Keep kit and record debt · ${quote?.costs[0].amount} coins owed to Tessa; patrols pause`,()=>resolve('keep',quote.fingerprint),disabled));
             }
             if(s.rank<2)controls.push(action('village_promotion',`Ask Tessa: ${CAREER_RANKS[s.rank+1]}`,promote,disabled||!!unmet.length,disabled?'':unmet.join(' ')));
             buttons.replaceChildren(...controls);
