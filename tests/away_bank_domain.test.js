@@ -204,13 +204,14 @@ test('a spend says what it produced, and "all" plays the whole bank', async () =
 
 test('a long spend reports its progress and stops where asked, keeping the rest banked', async () => {
     load({schema: 1, bankedMinutes: 600, remainderMs: 0});
-    const seen = [], whole = ports.fastForward;
+    const seen = [], midway = [], whole = ports.fastForward;
     ports.fastForward = async (n, {continueWhile, onProgress}) => {for (let i = 0; i < 10 && continueWhile(); i++) {clock += 60; onProgress();}};
     wire();
     try {
-        await domainRegistry.command('awayBank', 'spend')('all', {onProgress: (done, total) => {seen.push([done, total]); if (done >= 120) domainRegistry.command('awayBank', 'stop')();}});
+        await domainRegistry.command('awayBank', 'spend')('all', {onProgress: (done, total) => {midway.push(awayBankDomain.save({}).bankedMinutes); seen.push([done, total]); if (done >= 120) domainRegistry.command('awayBank', 'stop')();}});
     } finally {ports.fastForward = whole; wire();}
     assert.deepEqual(seen, [[60, 600], [120, 600]]);
+    assert.deepEqual(midway, [540, 480], 'a save taken mid-spend already owes the minutes played');
     assert.equal(project().bankedMinutes, 480);
     assert.match(project().lastSpend, /^You stopped after 2 h of 10 h/);
 });

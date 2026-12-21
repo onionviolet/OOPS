@@ -87,9 +87,12 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     if(!(n>=1))throw new Error('No time is banked.');
     const root=ports.root(),before=root.clock,tally=snapshot();
     busy=true;stopAsked=false;
-    try{await ports.fastForward(n,{untilClock:before+n,continueWhile:()=>!stopAsked,onProgress:()=>onProgress?.(Math.min(n,ports.root().clock-before),n)});}finally{busy=false;}
-    const consumed=Math.max(0,ports.root().clock-before);
-    state.bankedMinutes=Math.max(0,state.bankedMinutes-consumed);
+    // Debit as the minutes are played: a reload or closed window mid-spend saves the world as far as it got,
+    // so the bank in that save has to be that much smaller.
+    let paid=0;
+    const debit=()=>{const played=Math.max(0,ports.root().clock-before);state.bankedMinutes=Math.max(0,state.bankedMinutes-(played-paid));paid=played;return played;};
+    try{await ports.fastForward(n,{untilClock:before+n,continueWhile:()=>!stopAsked,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;debit();}
+    const consumed=paid;
     lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`
         :consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
         :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;

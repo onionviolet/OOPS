@@ -9739,8 +9739,9 @@ function fastForward(n, {sliceMs = 30, onProgress, untilClock = null, continueWh
                 do {callbacks += runEngineTicks(1).callbacks; ticks++; count++; elapsed = performance.now() - sliceStart;}
                 while(more() && elapsed + elapsed / count < sliceMs);
                 slices++; maxSliceMs = Math.max(maxSliceMs, elapsed);
-                if(performance.now() - lastRest >= 500) {await new Promise(resolve => setTimeout(resolve, 25)); lastRest = performance.now();}
+                // Report before any rest, so a page closed during one sees what this slice already played.
                 onProgress?.({ticks, total: n});
+                if(performance.now() - lastRest >= 500) {await new Promise(resolve => setTimeout(resolve, 25)); lastRest = performance.now();}
             }
         } finally {
             try {if(close) autosaves = close();}
