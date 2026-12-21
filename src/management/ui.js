@@ -9,6 +9,7 @@ import '../hired_hands_plot.js'; // hired hand for the courtyard plot (OB7/OB12)
 import {groupsOf,groupLines} from '../organizations.js';
 import {moneyText} from '../reveal_chain.js';
 import {domainRegistry} from '../domain_registry.js';
+import {hadLayoutAtLoad} from '../panel_folds.js';
 import {registerOwnedWorkPanel} from '../adventure_notebook.js';
 import {formatDuration} from '../number_format.js';
 const node=(tag,text='',attrs={})=>{const n=document.createElement(tag);n.textContent=text;for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -24,6 +25,7 @@ const seenMoved=()=>{try{return localStorage.getItem(MOVED_KEY)==='1';}catch{ret
 const markMoved=()=>{try{localStorage.setItem(MOVED_KEY,'1');}catch{}};
 // peek (optional) returns {state,inDialogue,inCombat} without building the world context read() carries.
 export function createManagementPanel({read,registry,command,peek}) {
+ if(!hadLayoutAtLoad())markMoved();
  // UR8: the panel owns its node and registers through definePanel; nothing appends it to Location actions.
  const claimHere=()=>{try{return !!domainRegistry.command('organizations','claimHere')?.();}catch{return false;}};
  const element=node('section','',{id:'management_panel','aria-label':'Market courtyard'});element.className='expedition_panel organization-panel';

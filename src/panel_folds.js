@@ -51,6 +51,8 @@ const readLayouts = storage => {
 // names folded panels too, so only a layout from an earlier session can announce a move (PX30).
 const layoutsAtLoad = (() => { try { return readLayouts(globalThis.localStorage); } catch { return []; } })();
 // The first load that finds a retired or folded id in a saved layout says where it went, once.
+// A browser with no saved layout has never seen the old arrangement, so it needs no "this moved" note.
+export const hadLayoutAtLoad = () => layoutsAtLoad.length > 0;
 export function movedNotices({spec = LAYOUT_SPEC, titleOf = id => id, storage = globalThis.localStorage, stored} = {}) {
     const folds = Object.entries(spec.folds || {});
     let seen = [];
