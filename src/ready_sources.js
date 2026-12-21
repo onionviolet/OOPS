@@ -19,7 +19,7 @@ const openLife = () => expandWorkspaceModule('beginning');
 // `namesFor(material)` lists the item names that satisfy a material type ("animal tooth" → "Rat fang", "Wolf fang"), so a
 // line that names the item ("Rat fang x2") points at the recipe that asks for the type (PS55).
 // Pure: `recipes` are {name, ready, text, open} with the recipe row's own short words (crafting_visibility.js
-// recipeRowSummary: "3 ready", "needs 20 animal tooth", "short 5 of something unfamiliar").
+// recipeRowSummary: "3 ready", "needs 20 animal tooth", "5 unfamiliar items short").
 export function craftingRowsFromStates(recipes, namesFor = () => []) {
     const rows = [];
     for (const r of recipes) {

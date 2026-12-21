@@ -184,7 +184,7 @@ test('UIC275: crafting rows come from the recipes\' own status, before the recip
     const status = (_c, r) => ({available: r.available, amount: r.available ? 2 : 0, requirements: r.requirements, reasons: r.available ? [] : ['missing']});
     const read = craftingReadyReader({recipes: () => book, unlocked: () => true, status, open: s => { opened = s; }, now: () => t});
     const rows = read();
-    assert.deepEqual(rows.map(r => [r.name, r.ready, r.text]), [['Bonemeal', false, 'needs 20 animal tooth'], ['Rope', true, '2 ready'], ['Odd charm', false, 'short 5 of something unfamiliar']]);
+    assert.deepEqual(rows.map(r => [r.name, r.ready, r.text]), [['Bonemeal', false, 'needs 20 animal tooth'], ['Rope', true, '2 ready'], ['Odd charm', false, '5 unfamiliar items short']]);
     rows[0].open(); assert.deepEqual(opened, {category: 'smithing', subcategory: 'items', recipe_id: 'bone'});
     const {craftingRowsFromStates} = await import('../src/ready_sources.js');
     assert.deepEqual(craftingRowsFromStates(rows).map(r => r.state), ['near', 'ready', 'rest'], 'a gap that names nothing to fetch is further off');

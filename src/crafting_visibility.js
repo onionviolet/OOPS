@@ -72,7 +72,7 @@ export function shortOfText(requirements) {
     // PS101: one short names it ("needs 1 sinew"); a material never seen still says what kind of gap it is.
     const n = short === 1 ? Math.max(1, (one.need ?? 1) - (one.have ?? 0)) : 0;
     if(name) return `needs ${n} ${name}`;
-    if(short === 1) return `short ${n} of something unfamiliar`;
+    if(short === 1) return `${n} unfamiliar ${n === 1 ? 'item' : 'items'} short`; // fits the row; not "needs N ...", which Ready now reads as a gap you can go and fill
     return `${short} of ${all} materials short`;
 }
 
