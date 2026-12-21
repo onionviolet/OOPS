@@ -41,47 +41,66 @@ export function eventOfLine({outcome, direction, subject, kind = '', text = ''})
     return {outcome, by: mine ? 'you' : foe, target: mine ? foe : 'you', amount, critical: /critical/.test(kind)};
 }
 
-let host = null, canvas = null, context = null, scene = null, state = null, size = null, timer = 0, image = null, drawnStill = '', watching = null, downAt = -9;
 const now = () => performance.now() / 1000;
+/** One canvas that plays a scene: it sizes itself to its host, moves only while it is seen and motion is allowed, and otherwise
+    paints once per change. The centre's stage and the title screen are both one of these. */
+class Picture {
+    constructor(host, {scale = stageScale, least = MIN_HEIGHT} = {}) {
+        this.host = host; this.scene = new Scene(); this.canvas = host.querySelector('canvas'); this.context = this.canvas.getContext('2d', {alpha: false});
+        this.size = null; this.state = null; this.timer = 0; this.drawn = ''; this.downAt = -9;
+        this.watch = new ResizeObserver(([entry]) => { const {width, height} = entry.contentRect, fits = height >= least && width >= 160; host.dataset.fits = String(fits); const next = fits ? {k: scale(height), width, height} : null; if (JSON.stringify(next) !== JSON.stringify(this.size)) { this.size = next; this.refresh(); } }); this.watch.observe(host);
+        this.wake = () => this.schedule(); document.addEventListener('visibilitychange', this.wake); this.unsubscribe = subscribeDisplaySettings(() => { this.drawn = ''; this.refresh(); });
+    }
+    paint(t) {
+        const {size, state, canvas, context} = this; if (!size || !state || document.hidden) return; const w = Math.ceil(size.width / size.k), h = Math.ceil(size.height / size.k);
+        if (canvas.width !== w || canvas.height !== h || !this.image) { canvas.width = w; canvas.height = h; this.image = context.createImageData(w, h); }
+        this.scene.update({...state, heroDown: t - this.downAt < 3}, w, h, t); this.image.data.set(this.scene.draw(t)); context.putImageData(this.image, 0, 0);
+    }
+    schedule() {
+        clearTimeout(this.timer); this.timer = 0; if (!this.size || !this.state || document.hidden || !motionAllowed()) return;
+        this.timer = setTimeout(() => { this.paint(now()); this.schedule(); }, 1000 / (this.state.enemies.length ? FIGHT_FPS : WORK_FPS));
+    }
+    refresh() {
+        if (!this.state) return; if (motionAllowed()) { if (!this.timer) { this.paint(now()); this.schedule(); } return; }
+        // Still picture: one paint when what it shows changes, on a settled pose, so nothing on the page moves.
+        this.rest(); const {size, state} = this, key = JSON.stringify([size, {...state, hour: Math.floor(state.hour * 6)}]); if (key === this.drawn) return; this.drawn = key; this.scene.arrived = -9; this.paint(1000);
+    }
+    show(state) { const words = stageWords(state); if (this.canvas.getAttribute('aria-label') !== words) this.canvas.setAttribute('aria-label', words); this.state = state; this.refresh(); }
+    rest() { clearTimeout(this.timer); this.timer = 0; }
+    close() { this.rest(); this.state = null; this.watch.disconnect(); document.removeEventListener('visibilitychange', this.wake); this.unsubscribe?.(); this.host.remove(); }
+}
+
+let stage = null, title = null;
 const seen = new WeakMap();
 function readLog(records) {
-    if (!scene || !state?.enemies.length) return;
+    if (!stage?.state?.enemies.length) return;
     const lines = new Set(); for (const r of records) { if (r.type === 'attributes') lines.add(r.target); else for (const n of r.addedNodes) if (n.dataset?.combatOutcome) lines.add(n); }
     for (const line of [...lines].slice(-6)) {
         const d = line.dataset, count = Number(d.repeat) || 1; if (seen.get(line) === count) continue; seen.set(line, count);
         const e = eventOfLine({outcome: d.combatOutcome, direction: d.combatDirection, subject: d.combatSubject, kind: d.logKind, text: line.textContent}); if (!e) continue;
-        if (e.outcome === 'defeat') { if (e.target === 'you') downAt = now(); continue; } scene.event(e, now());
+        if (e.outcome === 'defeat') { if (e.target === 'you') stage.downAt = now(); continue; } stage.scene.event(e, now());
     }
 }
-function mount() {
+function mountStage() {
     const region = document.querySelector('#main_content[data-parity="r3"] [data-region="actions"]'); if (!region) return false;
-    if (!host) {
-        host = kitElement('div'); host.id = 'live_stage'; host.dataset.spare = ''; canvas = kitElement('canvas'); canvas.setAttribute('role', 'img'); host.append(canvas); context = canvas.getContext('2d', {alpha: false}); scene = new Scene();
-        new ResizeObserver(([entry]) => { const {width, height} = entry.contentRect, fits = height >= MIN_HEIGHT && width >= 160; host.dataset.fits = String(fits); const next = fits ? {k: stageScale(height), width, height} : null; if (JSON.stringify(next) !== JSON.stringify(size)) { size = next; refresh(); } }).observe(host);
-        document.addEventListener('visibilitychange', () => schedule()); subscribeDisplaySettings(() => { drawnStill = ''; refresh(); });
-        const log = document.getElementById('message_box_div'); if (log) { watching = new MutationObserver(readLog); watching.observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']}); }
+    if (!stage) {
+        const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); box.append(picture); stage = new Picture(box);
+        const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }
-    if (host.parentElement !== region) region.append(host); return true;
+    if (stage.host.parentElement !== region) region.append(stage.host); return true;
 }
-function paint(t) {
-    if (!size || !state || document.hidden) return; const w = Math.ceil(size.width / size.k), h = Math.ceil(size.height / size.k);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; image = context.createImageData(w, h); }
-    scene.update({...state, heroDown: t - downAt < 3}, w, h, t); image.data.set(scene.draw(t)); context.putImageData(image, 0, 0);
-}
-function schedule() {
-    clearTimeout(timer); timer = 0; if (!size || !state || document.hidden || !motionAllowed()) return;
-    timer = setTimeout(() => { paint(now()); schedule(); }, 1000 / (state.enemies.length ? FIGHT_FPS : WORK_FPS));
-}
-function refresh() {
-    if (!host || !state) return; if (motionAllowed()) { if (!timer) { paint(now()); schedule(); } return; }
-    // Still picture: one paint when what it shows changes, on a settled pose, so nothing on the page moves.
-    clearTimeout(timer); timer = 0; const key = JSON.stringify([size, {...state, hour: Math.floor(state.hour * 6)}]); if (key === drawnStill) return; drawnStill = key; scene.arrived = -9; paint(1000);
+/** The title opens on the place this save left off, so PLAY steps into a picture you already see (LS2). It adds no control. */
+function showTitle(state, header, visible) {
+    const host = document.getElementById('title_scene'), left = document.getElementById('title_left_off'); if (!host || !visible) { title?.close(); title = null; return; }
+    title ??= new Picture(host, {scale: height => Math.max(3, Math.round(height / 210)), least: 200}); title.show(state);
+    const fresh = document.getElementById('launch_life_choice') || document.getElementById('new_game_beginning'), text = fresh ? '' : [state.place, header.date].filter(Boolean).join(' · '); if (left && left.textContent !== text) left.textContent = text;
 }
 /** Called with every place frame. Returns whether the stage is on, so the place header can drop its own small picture. */
 export function showStage(frame, header) {
-    const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast} = document.documentElement.dataset;
-    const on = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high' && (!task || TASKS.has(task)) && mount();
-    if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (host) host.hidden = !on; if (!on) { clearTimeout(timer); timer = 0; return false; }
-    const next = stageState(frame, {...stageClock(frame, header, current_game_time), numbers: getDisplaySetting('panel.feel.floats') !== 'off'});
-    const words = stageWords(next); if (canvas.getAttribute('aria-label') !== words) canvas.setAttribute('aria-label', words); state = next; refresh(); return host.dataset.fits === 'true';
+    const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast, startScreen} = document.documentElement.dataset, opening = startScreen === 'open';
+    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
+    if (opening || title) showTitle(next, header, opening && wanted);
+    const on = wanted && !opening && (!task || TASKS.has(task)) && mountStage();
+    if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (stage) stage.host.hidden = !on; if (!on) { stage?.rest(); return false; }
+    stage.show(next); return stage.host.dataset.fits === 'true';
 }

@@ -254,6 +254,7 @@
     --ui-line-small: round(calc(var(--custom-small-size, var(--ui-type-small)) * 1.3), 1px);
     --ui-line-prose: round(calc(var(--custom-size, var(--ui-type-body)) * 1.45), 1px);
     --ui-type-figure: 12px; /* SVG figures draw text in their own viewBox units at this design base; the figure scales as a whole */
+    --ui-type-wordmark: clamp(4rem, 15vh, 9.5rem); --ui-type-launch: 24px; --ui-type-play: 28px; --ui-space-title: min(13vh, 9rem); /* title screen only */
     --ui-type-heading: round(calc(var(--custom-size, var(--ui-type-body)) * 8 / 7), 1px);
     /* Top navigation text: the shell's chosen size, one step smaller (UR33; element audit UIC109). */
     --ui-type-nav: round(calc(var(--shell-context-size, var(--ui-type-body)) * 6 / 7), 1px);

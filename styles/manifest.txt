@@ -52,6 +52,7 @@ styles/status_line.css
 styles/field_record.css
 styles/feel_finish.css
 styles/live_stage.css
+styles/title_screen.css
 styles/bench_form.css
 styles/potion_bench.css
 styles/combat_page.css
