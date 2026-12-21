@@ -70,12 +70,19 @@ class Picture {
     close() { this.rest(); this.state = null; this.watch.disconnect(); document.removeEventListener('visibilitychange', this.wake); this.unsubscribe?.(); this.host.remove(); }
 }
 
+/** Pure: a gain the log just reported, or null. */
+export function momentOfLine({kind, text = ''}) {
+    if (kind === 'skill_raised' || kind === 'level_up') return {kind: 'raise', amount: String(text).match(/\blevel (?:up to )?(\d+)/i)?.[1] ?? null};
+    return ['combat_loot', 'gathered_loot', 'location_reward'].includes(kind) ? {kind: 'loot'} : null;
+}
+
 let stage = null, title = null;
 const seen = new WeakMap();
 function readLog(records) {
-    if (!stage?.state?.enemies.length) return;
-    const lines = new Set(); for (const r of records) { if (r.type === 'attributes') lines.add(r.target); else for (const n of r.addedNodes) if (n.dataset?.combatOutcome) lines.add(n); }
-    for (const line of [...lines].slice(-6)) {
+    if (!stage?.timer) return; // hidden or still: nothing would play it
+    const lines = new Set(); for (const r of records) { if (r.type === 'attributes') lines.add(r.target); else for (const n of r.addedNodes) if (n.dataset?.logKind) lines.add(n); }
+    for (const line of [...lines].slice(-6)) { const m = line.dataset.combatOutcome ? null : momentOfLine({kind: line.dataset.logKind, text: line.textContent}); if (m) stage.scene.moment(m, now()); }
+    if (stage.state.enemies.length) for (const line of [...lines].filter(n => n.dataset.combatOutcome).slice(-6)) {
         const d = line.dataset, count = Number(d.repeat) || 1; if (seen.get(line) === count) continue; seen.set(line, count);
         const e = eventOfLine({outcome: d.combatOutcome, direction: d.combatDirection, subject: d.combatSubject, kind: d.logKind, text: line.textContent}); if (!e) continue;
         if (e.outcome === 'defeat') { if (e.target === 'you') stage.downAt = now(); continue; } stage.scene.event(e, now());

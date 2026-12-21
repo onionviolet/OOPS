@@ -5,7 +5,7 @@ import {Scene, partFor, pictureFor, WORKS, worldStyle} from '../src/ui/stage/sce
 import {paintPlace, PLACE_KINDS} from '../src/ui/stage/places.js';
 import {relight} from '../src/ui/stage/light.js';
 import {creatureOf} from '../src/ui/stage/actors.js';
-import {eventOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
+import {eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
 
 const frame = extra => ({worldId: 'base.frontier', place: 'Village', placeTypes: [], people: [], enemies: [], doing: {}, ...extra});
 const sky = {hour: 12, season: 'Summer', weather: 'Dry'};
@@ -72,6 +72,15 @@ test('a fight line becomes the blow it reports, and nothing else does', () => {
     assert.deepEqual(eventOfLine({outcome: 'miss', direction: 'taken', subject: 'a', text: 'Wolf misses you'}), {outcome: 'miss', by: 'a', target: 'you', amount: null, critical: false});
     assert.equal(eventOfLine({outcome: 'hit', direction: 'other', subject: 'a', text: 'Wolf hits Rat for 3'}), null);
     assert.equal(eventOfLine({outcome: undefined, direction: 'dealt', text: 'Unlocked location'}), null);
+});
+
+test('a level and a find show as a gain, with the level the log named', () => {
+    assert.deepEqual(momentOfLine({kind: 'skill_raised', text: 'Farming has reached level 12 Thanks to Farming'}), {kind: 'raise', amount: '12'});
+    assert.deepEqual(momentOfLine({kind: 'skill_raised', text: 'Unlocked new skill: Farming'}), {kind: 'raise', amount: null});
+    assert.deepEqual(momentOfLine({kind: 'combat_loot', text: 'Loot'}), {kind: 'loot'});
+    assert.equal(momentOfLine({kind: 'notification', text: 'level 3'}), null);
+    const scene = new Scene(), state = stageState(frame({doing: {work: 'fieldwork'}}), sky); scene.update(state, 140, 97, 0); const before = Uint8ClampedArray.from(scene.draw(5));
+    scene.moment({kind: 'raise', amount: '12'}, 4.6); scene.moment({kind: 'loot'}, 4.8); assert.notDeepEqual(before, scene.draw(5));
 });
 
 test('the picture has words, and a drawn pixel stays a readable size', () => {

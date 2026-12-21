@@ -71,7 +71,7 @@ const VILLAGE_LOOKS = {villageElder: 'elder', 'village elder': 'elder', 'village
 const lookOfPerson = p => /elder/i.test(p.id) || /elder/i.test(p.role || '') ? LOOKS.elder : /trader|merchant/i.test(`${p.id} ${p.role}`) ? LOOKS.trader : /short|child|small/i.test(p.name || '') ? LOOKS.small : /guard/i.test(`${p.id} ${p.role}`) ? LOOKS.guard : LOOKS[VILLAGE_LOOKS[p.id]] || villagerLook(p.id);
 
 export class Scene {
-    constructor() { this.sprite = new Sprite(); this.state = null; this.events = []; this.foes = new Map(); this.fallen = []; this.heroX = null; this.arrived = -9; this.part = 'idle'; this.partAt = 0; this.shake = -9; }
+    constructor() { this.sprite = new Sprite(); this.state = null; this.events = []; this.foes = new Map(); this.fallen = []; this.heroX = null; this.arrived = -9; this.part = 'idle'; this.partAt = 0; this.shake = -9; this.moments = []; this.stand = null; }
     /** Hand over the newest facts. Repainting happens only when the view, its light or its size really changed. */
     update(state, w, h, now) {
         const old = this.state, asleep = partFor(state) === 'sleep', job = WORK[state.work]?.view, here = pictureFor(state), base = job && ['village', 'town', 'meadow'].includes(here.kind) ? job : here, picture = asleep && !['mountain', 'cave', 'ruin', 'swamp'].includes(base.kind) ? at('room') : base;
@@ -90,6 +90,24 @@ export class Scene {
     }
     /** One line of the fight log: {outcome, by, target, amount, critical}; 'you' is the hero. */
     event(e, now) { const lag = this.events.filter(x => x.by === e.by && x.at > now - .1).length; this.events.push({...e, at: now + lag * .16, seed: this.events.length + 1}); if (e.critical || (e.outcome === 'hit' && e.target === 'you' && e.heavy)) this.shake = now; if (this.events.length > 24) this.events.splice(0, this.events.length - 24); }
+    /** Something you just gained: {kind: 'raise', amount} for a level, {kind: 'loot'} for a find. */
+    moment(m, now) { this.moments = this.moments.filter(x => now - x.at < 2 && x.kind !== m.kind); this.moments.push({...m, at: now, seed: Math.floor(now * 10)}); }
+    gains(out, w, h, t) {
+        const {x, y} = this.stand || {x: this.heroSpot(), y: this.painting.floor};
+        for (const m of this.moments) {
+            const age = t - m.at; if (age < 0 || age > 1.9) continue; const fade = age < .25 ? age / .25 : 1 - smooth(clamp((age - 1.1) / .8));
+            if (m.kind === 'raise') {
+                for (let i = -9; i <= 9; i++) { const ray = noise(i * .7, t * 3, m.seed), tall = 26 + ray * 30; for (let k = 0; k < tall; k++) blend(out, w, h, x + i | 0, y - k | 0, [255, 232, 150], fade * .85 * (1 - Math.abs(i) / 10) * (1 - k / tall)); }
+                const r = 4 + age * 22; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; blend(out, w, h, x + Math.cos(a) * r | 0, y - 1 + Math.sin(a) * r * .26 | 0, [255, 240, 184], fade * .8 * Math.max(0, 1 - age)); }
+                for (let i = 0; i < 12; i++) { const u = (age * .7 + i / 12) % 1; blend(out, w, h, x + Math.sin(i * 2.6 + t * 2) * 10 | 0, y - u * 44 | 0, [255, 244, 196], fade * (1 - u)); }
+                const top = y - 43 - age * 5; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) for (const g of [0, 3]) blend(out, w, h, x + s * k | 0, top + k + g | 0, [255, 214, 92], fade); if (m.amount) drawNumber(out, w, h, String(m.amount), x, top - 15, [255, 232, 140], fade, 2);
+            } else {
+                const u = clamp(age / .6), from = this.part === 'fight' ? w * .62 : x + 20, bx = mix(from, x + 3, u), by = y - 5 - Math.sin(u * Math.PI) * 20 - u * 8, a = age < .75 ? 1 : Math.max(0, 1 - (age - .75) * 3); if (a <= 0) continue;
+                for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j * .95); if (d > 3.3) continue; blend(out, w, h, bx + i | 0, by + j | 0, d > 2.5 ? [70, 46, 36] : i + j < -1 ? [222, 172, 104] : [178, 126, 74], a); } for (const i of [-1, 0, 1]) blend(out, w, h, bx + i | 0, by - 4 | 0, [240, 206, 120], a);
+                for (let i = 0; i < 5; i++) { const s = (age * 1.8 + i / 5) % 1; blend(out, w, h, bx + Math.cos(i * 2.5) * (3 + s * 7) | 0, by + Math.sin(i * 2.5) * (3 + s * 7) | 0, [255, 240, 176], a * (1 - s)); }
+            }
+        }
+    }
     foeSpot(i, n) { const {w, h} = this.still, big = Math.min(1, w / 230), cols = Math.max(1, Math.ceil(n / 2)), two = n > 3, col = two ? Math.floor(i / 2) : i, row = two ? i % 2 : 0; return {x: w * .6 + col * Math.min(34, w * .36 / Math.max(1, (two ? cols : n) - .4)) * big + row * 9, y: this.painting.floor + (row ? -9 : 2) + (two ? 0 : (i % 2) * -5)}; }
     /** Paint one frame at `t` seconds. A still stage calls it once per change. */
     draw(t) {
@@ -103,7 +121,7 @@ export class Scene {
         for (const f of p.fires || []) this.flame(out, w, h, f, t);
         const cast = []; this.neighbours(cast, t); this.hero(cast, t); this.opponents(cast, t); cast.sort((a, b) => a.y - b.y); for (const c of cast) c.draw();
         drawWater(out, still, t, still.standing); for (const c of cast) c.after?.();
-        this.air(out, w, h, t); drawFlicker(out, still, t); drawWeather(out, still, t); this.numbers(out, w, h, t);
+        this.air(out, w, h, t); drawFlicker(out, still, t); drawWeather(out, still, t); this.gains(out, w, h, t); this.numbers(out, w, h, t);
         const hit = t - this.shake; if (hit >= 0 && hit < .22) { const d = Math.round(Math.sin(hit * 70) * 1.6 * (1 - hit / .22)); if (d) this.shove(out, w, h, d); }
         return out;
     }
@@ -123,7 +141,7 @@ export class Scene {
     look() { const s = this.state, world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : w * .48; }
     hero(cast, t) {
-        const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor;
+        const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
         if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5; x = mix(-12, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t))); return; }
         if (part === 'fight') return this.heroFights(push, x, y, look, t);
@@ -133,7 +151,7 @@ export class Scene {
             push(h + 1, () => { for (let i = 0; i < 3; i++) { const u = (t * .22 + i / 3) % 1, zx = bx + 2 + u * 12 + Math.sin(u * 6) * 2 | 0, zy = by - 9 - u * 22 | 0, a = Math.sin(u * Math.PI) * .9, n = u > .45 ? 4 : 3; for (let k = 0; k < n; k++) { blend(out, w, h, zx + k, zy, [226, 232, 250], a); blend(out, w, h, zx + k, zy + n - 1, [226, 232, 250], a); blend(out, w, h, zx + n - 1 - k, zy + k, [226, 232, 250], a); } } }); return;
         }
         if (job?.roam) {
-            const span = w * .72, d = (t * job.roam) % (span * 2), back = d > span, px = w * .14 + (back ? span * 2 - d : d), pose = job.gait(t);
+            const span = w * .72, d = (t * job.roam) % (span * 2), back = d > span, px = w * .14 + (back ? span * 2 - d : d), pose = job.gait(t); this.stand = {x: px, y};
             push(y, () => { this.figure(px, y, s => person(s, job.hold ? {...pose, arm: [.95, .5], hold: job.hold} : pose, look, t), {flip: back}); if (job.dust) for (let i = 0; i < 4; i++) { const u = (t * 2 + i / 4) % 1; blend(out, w, h, px - (back ? -1 : 1) * (6 + u * 9) | 0, y - u * 4 | 0, [186, 170, 140], .6 * (1 - u)); } });
             if (job.light && night) push(h, () => { for (let j = -22; j <= 14; j++) for (let i = -24; i <= 24; i++) { const e = Math.hypot(i, j * 1.2) / 24; if (e < 1) blend(out, w, h, px + (back ? -5 : 5) + i | 0, y - 9 + j, [255, 190, 104], (1 - e) ** 2 * .34); } }); return;
         }
