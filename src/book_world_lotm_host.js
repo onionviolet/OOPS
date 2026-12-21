@@ -18,7 +18,7 @@ import {channelNote} from './channels.js';
 import {commitCastAbility} from './cast_ability_adapter.js';
 import {runWaitUntil,createWaitUntil} from './wait_until.js';
 import {castTentData,castDirectShoppingData,castRecordCommands,castRecordOffers,castAbilityCommands,castAbilityOffers,castActCommands,castActOffers,castBodyCommands,castBodyOffers,castExchangeCommands,castExchangeOffers,castInferenceCommands,castInferenceOffers,castMakingCommands,castMakingOffers,castDivinationCommands,castDivinationOffers,castJourneyCommands,castJourneyOffers,castJourneyContext,castTopicOffers,castObjectOffers,castObjectCommands,castWaitOptions,nextCastBeatTime,currentCastBeatLedger} from './book_world_lotm_cast_host.js';
-import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncDue,installCast,castElsewhere,castCalendar,castLocalClock,castAvailable,castPlaces,castMoves,castPlaceLabel,castWalkId,castWalkCommands,installCastWalk,lotmBe,lotmCastLife,syncLotmCast,castTalkCommands,castTalkPreview,canonActionDecision,castWriteCode,castRevisionReport} from './book_world_lotm_cast_host.js';
+import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncDue,installCast,castElsewhere,castCalendar,castLocalClock,castAvailable,castPlaces,castMoves,castPlaceLabel,castWalkId,castWalkCommands,installCastWalk,lotmBe,lotmCastLife,syncLotmCast,castTalkCommands,castTalkPreview,canonActionDecision,castSourceReader,castWriteCode,castRevisionReport} from './book_world_lotm_cast_host.js';
 // Native host for the early-Tingen Seer slice (LIP3/LIP4). One authority per fact (AR3):
 // state.lotm and the simulation own the branch, the supervisor's native inventory owns the
 // finite stock, native sleep is joined to book.lotm.sleep (D4). The caller supplies ports;
@@ -291,6 +291,7 @@ export function createLotmHost(ports){
   writable();if(id.startsWith(BENCH_PREFIX))seedBench();
   const s=castState(state()),def=registry.simulation.commands.get(id);
   assert(s.lotm&&def?.group==='book_lotm','Choose an action from the Tingen branch.');
+  assert(castSourceReader(s)(def),'Your life has not come to this yet.');
   const canon=canonActionDecision(s,def,getPrivateLotmCast(),ports.context());assert(canon.allowed,canon.reason);
   if(def.bodyCare?.kind==='wake'){
    assert(ports.sleeping(),'You are already awake.');

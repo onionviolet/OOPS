@@ -145,9 +145,11 @@ test('native place-panel journey validates pending Save/reload, arrival and lite
    {id:'fixture.journey.closed',from:'fixture.place.other',to:'fixture.place.third',means:'boat',label:'Take the boat',minutes:4,fare:10,hours:[6,18],report:'You arrive by boat.'}
   ]}};
  for(const id of ['second','third'])pack.places.push({id:`fixture.place.${id}`,indexId:`fixture.place.${id}`,name:id,openingHours:[],...(id==='second'?{travel:{district:'evernight',basis:'fixture'}}:{}),...evidence});
+ // A pack row is offered once the finished acts have read past its passage, so the fixture has one act and an encounter cited inside it.
+ pack.householdActs={objects:[],acts:[{id:'fixture.act.opening',place:'fixture.place.other',operation:'inspect',label:'Inspect',description:'Look carefully.',minutes:1,knowledgeKey:'fixture.opening.seen',report:'You looked.',locator:'en v1 ch1 P001-P009'}]};
  const alive={fact:'actor.life',op:'eq',value:'alive'};
  pack.divinations={queries:[{id:'fixture.rite',targetId:'fixture.target',question:'Where?',method:'A rite',label:'Rite',description:'Perform a rite.',place:'fixture.place.other',means:alive,contact:alive,steps:[{id:'move',kind:'unknown',label:'Move by rite',description:'Travel by a rite.',minutes:1,report:'You moved.',effects:[{type:'relocate',location:'fixture.place.third'}]}]}]};
- pack.abilityConflicts={encounters:[{id:'fixture.ability',label:'Move',description:'An encounter.',place:'fixture.place.other',moves:[{id:'move',label:'Move by ability',description:'Travel by an ability.',minutes:1,report:'You moved.',effects:[{type:'relocate',location:'fixture.place.third'}]}]}]};
+ pack.abilityConflicts={encounters:[{id:'fixture.ability',label:'Move',description:'An encounter.',place:'fixture.place.other',locator:'zh 第1章 p5',moves:[{id:'move',label:'Move by ability',description:'Travel by an ability.',minutes:1,report:'You moved.',effects:[{type:'relocate',location:'fixture.place.third'}]}]}]};
  await mkdir(join(dir,'private_packs/lotm-cast'),{recursive:true});
  await writeFile(join(dir,'private_packs/manifest.json'),JSON.stringify({schema:1,supplements:['lotm-cast/cast.json']}));
  await writeFile(join(dir,'private_packs/lotm-cast/cast.json'),JSON.stringify(pack));
@@ -163,6 +165,7 @@ const g=await timing.measure('boot',()=>boot(null,{seed:37,heroName:null}));
 try {
  await g.module.t2Ready();g.module.t2Enroll();
  const initial=await g.save(),button=id=>document.querySelector('[data-lotm="'+id+'"]');
+ (initial.expansion.actors.player.completed||={})['fixture.act.opening']=1;
  assert.equal(initial['current location'],'fixture.place.other');
  assert.ok(button('fixture.journey.carriage'));assert.equal(button('fixture.journey.carriage').disabled,false);
  assert.equal(document.querySelector('[data-lotm-journeys]').dataset.perspective,'player');

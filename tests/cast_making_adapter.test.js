@@ -120,7 +120,9 @@ export const mkAct=id=>{domainRegistry.refresh();document.querySelector('[data-l
  places:[{id:'fixture.room',indexId:'fixture.room',name:'Room',openingHours:[],travel:{district:'evernight',basis:'fixture'},...evidence}],
  host:{profile:{id:'lotm.early_tingen.canon_beside@1',key:'beside',blurb:'Fixture'},situation:{label:'Fixture'}},
  bindings:{days:[{scene:'fixture.scene',day:1,from:0,to:100}],schedule:[],beats:[beat]},
- leadLife:{actorId:people[0].id,profile:{id:'book.lead.be@1',key:'be',label:'Be a person',beyonderTrack:false,cash:1,home:null,start:'fixture.room',blurb:'Begin at home.'},knownPlaces:['fixture.room'],history:[],relations:[],intentions:[],untakenChoices:[]},making:{...data,rows:[...data.rows,...timedRows]}};
+ leadLife:{actorId:people[0].id,profile:{id:'book.lead.be@1',key:'be',label:'Be a person',beyonderTrack:false,cash:1,home:null,start:'fixture.room',blurb:'Begin at home.'},knownPlaces:['fixture.room'],history:[],relations:[],intentions:[],untakenChoices:[]},
+ // A pack row is offered once the finished acts have read past its passage, so the fixture has one act and rows cited inside it.
+ householdActs:{objects:[],acts:[{id:'fixture.act.opening',place:'fixture.room',operation:'inspect',label:'Inspect',description:'Look carefully.',minutes:1,knowledgeKey:'fixture.opening.seen',report:'You looked.',locator:'en v1 ch1 P001-P009'}]},making:{...data,rows:[...data.rows,...timedRows].map(r=>({...r,locator:'0:1:5'}))}};
  await mkdir(join(dir,'private_packs/lotm-cast'),{recursive:true});
  await writeFile(join(dir,'private_packs/manifest.json'),JSON.stringify({schema:1,supplements:['lotm-cast/cast.json']}));
  await writeFile(join(dir,'private_packs/lotm-cast/cast.json'),JSON.stringify(pack));
@@ -145,6 +147,7 @@ try {
  initial=JSON.parse(g.internals.create_save());
  initial.expansion.simulation.knowledge.player||={};
  initial.expansion.simulation.knowledge.player['fixture.recipe']={stage:'seen',value:'A known method.',at:initial.expansion.clock,cause:'fixture.setup'};
+ (initial.expansion.actors.player.completed||={})['fixture.act.opening']=1;
  for(const id of ['fixture.leaf','fixture.water','fixture.tool'])initial.inventories.person.main_character[key(id)]={count:2};
  await g.load(initial);await g.settle();
  });
