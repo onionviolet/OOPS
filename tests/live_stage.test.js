@@ -111,3 +111,12 @@ test('a conversation shows the person you are talking with, and a new reply is a
     scene.update({...state}, 200, 120, 20); assert.equal(scene.saidAt, -9, 'the same reply does not speak twice'); scene.update({...state, reply: 'You were hurt.'}, 200, 120, 21); assert.equal(scene.saidAt, 21);
     assert.equal(stageState(frame, {...clock, task: 'activity'}).talking, null); assert.equal(stageState({...frame, doing: {talking: 'well'}}, clock).talking, null, 'a thing you examine is not a person in the scene');
 });
+
+test('every centre view with a picture has its layout, and the column clips what the view keeps off screen', async () => {
+    const js = await readFile(new URL('../src/ui/live_stage.js', import.meta.url), 'utf8'), css = await readFile(new URL('../styles/live_stage.css', import.meta.url), 'utf8');
+    const tasks = JSON.parse(js.match(/const TASKS = new Set\((\[[^\]]*\])\)/)[1].replaceAll("'", '"')).sort();
+    const rules = css.split('\n').filter(l => l.includes('data-center-task=')); assert.ok(rules.length > 3);
+    for (const rule of rules) assert.deepEqual([...rule.matchAll(/data-center-task="(\w+)"/g)].map(m => m[1]).sort(), tasks);
+    assert.ok(rules.some(r => /\[data-region="actions"\] \{position:relative;overflow:clip;\}$/.test(r)), 'the hidden talk rows once made the whole page scroll');
+    assert.ok(!css.includes('&'), 'scripts/headless/css.mjs reads flat rules only');
+});
