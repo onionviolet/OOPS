@@ -94,3 +94,12 @@ test('the stage only borrows spare height: the frame never measures it', async (
     const [stage, shell] = await Promise.all(['../src/ui/live_stage.js', '../src/shell_composition.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
     assert.match(stage, /dataset\.spare = ''/); assert.match(shell, /closest\('\[popover\], \[data-spare\]'\)/);
 });
+
+test('mixing puts the hero at the counter, and a result plays there', () => {
+    const frame = {place: 'Village', enemies: [], people: [], doing: {}}, clock = {hour: 9, season: 'Summer', weather: 'Dry'}, state = stageState(frame, {...clock, task: 'mixing'});
+    assert.equal(partFor(state), 'mixing'); assert.match(stageWords(state), /mixing counter/);
+    const scene = new Scene(); scene.update(state, 120, 100, 0); scene.moment({kind: 'made'}, 2); const before = scene.draw(1.9).slice(), after = scene.draw(2.3); assert.ok(before.some((v, i) => v !== after[i]));
+    for (const task of ['activity', 'crafting']) assert.equal(stageState(frame, {...clock, task}).bench, null, 'other views show the place as it is');
+    assert.equal(partFor({...state, work: 'fieldwork'}), 'fieldwork', 'work that is running comes first');
+    assert.deepEqual(momentOfLine({kind: 'crafting', text: 'Mixed one vial.'}), {kind: 'made'});
+});

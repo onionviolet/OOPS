@@ -40,8 +40,8 @@ const WORK = {
 };
 export const WORKS = Object.freeze(Object.keys(WORK));
 /** Pure: the hero's part right now, most pressing first. */
-export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null} = {}) {
-    if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return 'idle';
+export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null, bench = null} = {}) {
+    if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return bench || 'idle';
 }
 
 // ------------------------------------------------------------------ small drawings
@@ -65,6 +65,7 @@ const PROPS = {
     crag: s => { for (let i = 0; i < 11; i++) s.disc(Math.sin(i * 1.7) * 2, -i * 5, 7.4, i % 2 ? [112, 112, 118] : [98, 98, 106], 4.6); for (const [x, y] of [[-6, -10], [-7, -22], [-5, -33], [-6, -44]]) s.rect(x, y, 3, 1, [160, 158, 156], 2); },
     bedroll: s => { s.rect(-15, -4, 30, 4, [122, 72, 68]); s.rect(-15, -5, 30, 1, [168, 104, 94]); s.rect(-15, -6, 7, 4, [226, 216, 196]); },
     bench: s => { s.rect(-9, -9, 18, 2, [150, 112, 78]); s.rect(-8, -7, 2, 7, [104, 76, 56]); s.rect(6, -7, 2, 7, [104, 76, 56]); s.rect(-3, -12, 6, 3, [138, 146, 160], 2); },
+    counter: s => { s.rect(-14, -10, 28, 2, [158, 118, 82]); s.rect(-14, -8, 28, 1, [112, 80, 58]); s.rect(-13, -7, 2, 7, [104, 76, 56]); s.rect(11, -7, 2, 7, [104, 76, 56]); s.rect(-11, -3, 22, 1, [92, 66, 50]); for (const [x, c] of [[-9, [122, 196, 168]], [-5, [214, 138, 108]], [9, [148, 150, 222]]]) { s.rect(x - 1, -14, 3, 4, c, 2); s.rect(x, -16, 1, 2, [226, 232, 236], 2); } s.rect(0, -13, 6, 3, [122, 126, 138], 2); s.rect(-1, -14, 8, 1, [168, 172, 184], 2); },
 };
 
 const VILLAGE_LOOKS = {villageElder: 'elder', 'village elder': 'elder', 'village trader': 'trader', villageTrader: 'trader'};
@@ -101,6 +102,8 @@ export class Scene {
                 const r = 4 + age * 22; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; blend(out, w, h, x + Math.cos(a) * r | 0, y - 1 + Math.sin(a) * r * .26 | 0, [255, 240, 184], fade * .8 * Math.max(0, 1 - age)); }
                 for (let i = 0; i < 12; i++) { const u = (age * .7 + i / 12) % 1; blend(out, w, h, x + Math.sin(i * 2.6 + t * 2) * 10 | 0, y - u * 44 | 0, [255, 244, 196], fade * (1 - u)); }
                 const top = y - 43 - age * 5; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) for (const g of [0, 3]) blend(out, w, h, x + s * k | 0, top + k + g | 0, [255, 214, 92], fade); if (m.amount) drawNumber(out, w, h, String(m.amount), x, top - 15, [255, 232, 140], fade, 2);
+            } else if (m.kind === 'made') { // a result coming off the counter
+                for (let i = 0; i < 16; i++) { const u = clamp(age / 1.1), a = i * 2.4 + m.seed, d = (4 + (i % 5) * 3) * smooth(u); blend(out, w, h, x + Math.cos(a) * d | 0, y - 6 - Math.abs(Math.sin(a)) * d - u * 8 | 0, i % 3 ? [255, 226, 138] : [190, 232, 255], fade * (1 - u)); }
             } else {
                 const u = clamp(age / .6), from = this.part === 'fight' ? w * .62 : x + 20, bx = mix(from, x + 3, u), by = y - 5 - Math.sin(u * Math.PI) * 20 - u * 8, a = age < .75 ? 1 : Math.max(0, 1 - (age - .75) * 3); if (a <= 0) continue;
                 for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j * .95); if (d > 3.3) continue; blend(out, w, h, bx + i | 0, by + j | 0, d > 2.5 ? [70, 46, 36] : i + j < -1 ? [222, 172, 104] : [178, 126, 74], a); } for (const i of [-1, 0, 1]) blend(out, w, h, bx + i | 0, by - 4 | 0, [240, 206, 120], a);
@@ -166,6 +169,13 @@ export class Scene {
             if (job.gusts) push(h, () => { for (let i = 0; i < 9; i++) { const u = (t * 1.3 + i * .17) % 1, gy = y - 2 - i * 3.4, gx = x + 44 - u * 90; for (let k = 0; k < 9; k++) blend(out, w, h, gx + k | 0, gy + Math.sin((gx + k) / 8) | 0, [230, 238, 246], .42 * (1 - Math.abs(u * 2 - 1))); } }); return;
         }
         if (part === 'read') return push(y, () => this.figure(x, y, s => person(s, POSES.read(t), look, t)));
+        if (part === 'mixing') { // at the counter: the hands only work when a result has just come off it
+            const made = this.moments.filter(m => m.kind === 'made' && t >= m.at && t < m.at + 1.2).at(-1);
+            push(y - .5, () => this.figure(x + 17, y, PROPS.counter, {}, 13)); this.stand = {x: x + 19, y: y - 8};
+            const rest = {...POSES.idle(t), lean: .1, arm: [.72 + Math.sin(t * 1.1) * .05, .5], back: [.5, .7], head: .12};
+            push(y, () => this.figure(x, y, s => person(s, made ? POSES.swing(t, null, 9) : rest, look, t)));
+            push(h, () => { for (let i = 0; i < 5; i++) { const u = (t * .3 + i / 5) % 1; blend(out, w, h, x + 20 + Math.sin(u * 7 + i) * 2.4 | 0, y - 15 - u * 20 | 0, [214, 226, 232], Math.sin(u * Math.PI) * .5); } }); return;
+        }
         if (part === 'busy') { push(y - .5, () => this.figure(x + 12, y, PROPS.bench, {}, 9)); return push(y, () => this.figure(x, y, s => person(s, POSES.swing(t, 'hammer', 5), look, t))); }
         push(y, () => this.figure(x, y, s => person(s, this.state.weapon ? {...POSES.idle(t), arm: [.1, .2], hold: this.state.weapon, holdAngle: this.state.weapon === 'spear' || this.state.weapon === 'staff' ? Math.PI : -.5} : POSES.idle(t), look, t)));
     }

@@ -23,7 +23,9 @@ body #loading_screen > :is(#loading_screen_loading_text, #loading_screen_loading
 body #loading_screen > #loading_screen_status {order:6;}
 body #loading_screen > #loading_screen_version_info {order:7;margin-top:auto;max-width:none;line-height:var(--ui-line-tight, 1.25);text-align:center;font-size:var(--ui-type-body);}
 /* Once PLAY is there the loading lines have nothing left to say; a real warning or error still shows. */
-body #loading_screen:has(> #loading_screen_play_button:not(.none_display)) > :is(#loading_screen_loading_text, #loading_screen_loading_progress, #loading_screen_status:not(.loading_screen_status_errors, .loading_screen_status_warnings)) {display:none;}
+body #loading_screen:has(> #loading_screen_play_button:not(.none_display)) > #loading_screen_loading_text {display:none;}
+body #loading_screen:has(> #loading_screen_play_button:not(.none_display)) > #loading_screen_loading_progress {display:none;}
+body #loading_screen:has(> #loading_screen_play_button:not(.none_display)) > #loading_screen_status:not(.loading_screen_status_errors):not(.loading_screen_status_warnings) {display:none;}
 @media (max-height:760px), (max-width:1000px) {
     body #loading_screen {padding-top:var(--ui-space-5);gap:var(--ui-space-2);}
     body #loading_screen > #loading_screen_play_button {margin-top:var(--ui-space-3);}
