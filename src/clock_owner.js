@@ -25,11 +25,15 @@ export function createClockOwner({clock, save, body, world, ui}) {
                 const plan=clock.advanceChroniclePlan({state:clock.expansionState,external:{money:body.character.money},gameplay:save.gameplaySnapshot()},minutes);
                 const consumed=plan.state.clock-clock.expansionState.clock;
                 if(!consumed)return 0;
-                const {state:next,pay,settled}=world.advancePackSettlement(world.optionalPackState,world.optionalPacks,consumed);
+                const {state:next,pay,grants,settled}=world.advancePackSettlement(world.optionalPackState,world.optionalPacks,consumed);
+                // Practice is staged in the same plan as the clock and the pay.
+                for(const g of grants){const row=plan.gameplay.player.skills[g.skill];if(row)row.xp+=g.xp;}
+                const before=grants.map(g=>body.character.getLevelableComponent().skill_progress[g.skill]?.total_xp||0);
                 plan.external.money+=pay;
                 plan.nativePatch={...plan.nativePatch,content_packs:world.packSaveState(next,world.optionalPacks)};
                 save.persistExpansion(plan);
                 world.optionalPackState=next;ui.optionalPackPanel?.render();ui.update_displayed_time();
+                grants.forEach((g,i)=>ui.showSkill(g.skill,before[i]));
                 for(const s of settled)ui.log_message(`${s.label} finished${s.pay?`; earned ${s.pay} wood coins`:''}.`,'notification');
                 return consumed;
             }catch(error){ui.log_message('Optional work paused: '+error.message,'notification');return 0;}

@@ -7,6 +7,9 @@ import {migrateRegistrationPredecessor,registrationIsDormant} from './pack_regis
 import {MissingContentError,removalGap,rememberAll,setAside,bringBack,titleOf} from './content_absence.js';
 const scalar=v=>['string','boolean','number'].includes(typeof v)&& (typeof v!=='number'||Number.isFinite(v));
 export const MAX_PACK_PAY=10000;
+export const MAX_PACK_SKILL_XP=1000;
+// Optional places for a picture, a sound or a later 3D form (paths in the pack). Nothing draws them yet, so the text stands.
+const media=value=>value==null||object(value)&&Object.entries(value).every(([key,path])=>['image','sound','model'].includes(key)&&typeof path==='string');
 export const emptyPackState=()=>({schema:1,packs:{}});
 export function validatePackState(state) {
     check(object(state)&&state.schema===1&&object(state.packs),'Unsupported optional content state.');jsonData(state);
@@ -68,7 +71,17 @@ export function validatePack(definition) {
     check(Object.values(d.initial).every(scalar),'Invalid initial values.');
     const ids=new Set();
     for(const item of [...d.locations,...d.people,...d.activities]) {check(stableId(item.id)&&item.id.startsWith(d.id+'.')&&!ids.has(item.id)&&typeof item.label==='string','Invalid or duplicate optional content ID.');ids.add(item.id);}
+    // A pack skill is passive: the pack names it, and its own timed work raises it.
+    const skillIds=new Set();
+    for(const skill of d.skills??[]) {
+        check(stableId(skill.id)&&skill.id.startsWith(d.id+'.')&&!ids.has(skill.id)&&typeof skill.name==='string'&&typeof skill.description==='string'&&typeof skill.category==='string','Invalid or duplicate optional skill.');
+        check(skill.base_xp_cost==null||Number.isSafeInteger(skill.base_xp_cost)&&skill.base_xp_cost>0,'Invalid optional skill cost.');
+        check(media(skill.media),'Invalid optional media.');ids.add(skill.id);skillIds.add(skill.id);
+    }
+    check(media(d.media),'Invalid optional media.');
     for(const action of d.activities) {
+        check(media(action.media),'Invalid optional media.');
+        check(action.grant==null||skillIds.has(action.grant.skill)&&Number.isSafeInteger(action.grant.xp)&&action.grant.xp>0&&action.grant.xp<=MAX_PACK_SKILL_XP&&action.duration>0,'Optional skill practice needs a skill of this pack, whole XP and a duration.');
         check(Number.isSafeInteger(action.duration)&&action.duration>=0&&typeof action.description==='string','Invalid optional activity.');
         // Native coin paid once at timed settlement; immediate actions have no pay owner.
         check(action.pay==null||Number.isSafeInteger(action.pay)&&action.pay>=0,'Optional activity pay must be a whole number of coins, zero or more.');
@@ -84,19 +97,21 @@ export function validatePack(definition) {
     const registry=createContentRegistry({worlds:[d.world],simulation:{people:d.people.map(p=>({...p,revision:1,worldId:d.world.id,inventory:'simulation',provision:false}))},actions:d.activities.map(a=>({id:a.id,worldId:d.world.id,label:a.label,description:a.description,revision:1,group:'optional_pack',duration:a.duration,repeatable:true,completionScope:'actor',costs:[],outcomes:[{id:'complete',label:a.label,chance:1,effects:[]}],visibleWhen:{fact:'optional.internal',op:'eq',value:true}}))});
     return {definition:d,registry};
 }
-export function registerPack(pack,registry,locations,makeLocation) {
+export function registerPack(pack,registry,locations,makeLocation,skillPort=null) {
     const {definition:d,registry:extra}=validatePack(pack);
     for(const family of ['worlds','actions'])for(const id of extra[family].keys())check(!registry[family].has(id),'Optional content conflicts with existing content.');
     for(const id of extra.simulation.people.keys())check(!registry.simulation.people.has(id),'Optional person conflicts with existing content.');
     for(const l of d.locations)check(!Object.hasOwn(locations,l.id),'Optional location conflicts with existing content.');
+    for(const skill of d.skills??[])check(skillPort&&!skillPort.has(skill.id),'Optional skill cannot be added here.');
     // Construct only after every definition and collision is checked.
     const native=d.locations.map(l=>[l.id,makeLocation(l)]);
     for(const family of ['worlds','actions'])for(const [id,value] of extra[family])registry[family].set(id,value);
     for(const [id,value] of extra.simulation.people)registry.simulation.people.set(id,value);
     for(const [id,value] of native)locations[id]=value;
+    for(const skill of d.skills??[])skillPort.add(skill);
     return d;
 }
-export async function loadContentPacks({registry,locations,makeLocation,registerStructured,fetchFile=fetch,onError=()=>{}}) {
+export async function loadContentPacks({registry,locations,makeLocation,skillPort,registerStructured,fetchFile=fetch,onError=()=>{}}) {
     const loaded=new Map();
     try {
         const response=await fetchFile('private_packs/manifest.json');if(response.status===404)return loaded;
@@ -104,7 +119,7 @@ export async function loadContentPacks({registry,locations,makeLocation,register
         check(manifest.schema===1&&Array.isArray(manifest.packs)&&manifest.packs.every(p=>typeof p==='string'&&/^[a-z0-9_-]+\/pack\.json$/i.test(p)),'Invalid optional manifest.');
         for(const path of manifest.packs)try {
             const file=await fetchFile('private_packs/'+path);if(file.status===404)continue;check(file.ok,'Optional content unavailable.');
-            const data=await file.json();check(!loaded.has(data.id),'Duplicate optional pack.');const d=data.schema===2&&registerStructured?await registerStructured(data):registerPack(data,registry,locations,makeLocation);loaded.set(d.id,d);
+            const data=await file.json();check(!loaded.has(data.id),'Duplicate optional pack.');const d=data.schema===2&&registerStructured?await registerStructured(data):registerPack(data,registry,locations,makeLocation,skillPort);loaded.set(d.id,d);
         }catch(error){onError(error);}
     }catch(error){onError(error);}
     return loaded;
@@ -127,12 +142,12 @@ export function advancePack(state,definitions,minutes) {return advancePackSettle
 // Settlement reports native coin so the caller can stage it in the same durable
 // plan as the clock advance; pay is earned exactly when a job reaches zero.
 export function advancePackSettlement(state,definitions,minutes) {
-    check(Number.isSafeInteger(minutes)&&minutes>=0,'Invalid optional clock.');const next=structuredClone(state);let pay=0;const settled=[];
+    check(Number.isSafeInteger(minutes)&&minutes>=0,'Invalid optional clock.');const next=structuredClone(state);let pay=0;const settled=[],grants=[];
     for(const [id,row] of Object.entries(next.packs))if(row.active&&row.job) {
         const action=definitions.get(id)?.activities.find(a=>a.id===row.job.actionId);check(action,'Saved optional activity is unavailable.');
-        row.job.remaining-=Math.min(minutes,row.job.remaining);if(row.job.remaining===0){patch(row.values,action.complete);row.job=null;pay+=action.pay||0;settled.push({packId:id,actionId:action.id,label:action.label,pay:action.pay||0});}
+        row.job.remaining-=Math.min(minutes,row.job.remaining);if(row.job.remaining===0){patch(row.values,action.complete);row.job=null;pay+=action.pay||0;if(action.grant)grants.push({...action.grant});settled.push({packId:id,actionId:action.id,label:action.label,pay:action.pay||0});}
     }
-    return {state:validatePackState(next),pay,settled};
+    return {state:validatePackState(next),pay,grants,settled};
 }
 // Cancelling timed work forfeits progress and pay and refunds the start's
 // numeric costs. Start "set" changes are not reversible and stay as they are.

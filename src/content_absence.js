@@ -152,7 +152,7 @@ export function describeAbsence(save, definitions) {
 // Ids from optional files are dotted. A few built-in ids are dotted too: parking one of
 // those keeps its record rather than dropping it, which is the safe way to be wrong.
 export const optionalId = id => typeof id === 'string' && /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i.test(id);
-const emptyLoose = () => ({locations: {}, availability: {}, inventories: {}, equipment: {}, pointers: {}});
+const emptyLoose = () => ({locations: {}, availability: {}, inventories: {}, equipment: {}, pointers: {}, skills: {}});
 const POINTERS = ['last_location_with_bed', 'last_combat_location'];
 const empty = value => !value || (typeof value === 'object' && Object.values(value).every(empty));
 
@@ -194,9 +194,20 @@ export function parkLoose(save, {place, item, known, owner = () => true, named =
     }
     for (const field of POINTERS) if (loose.pointers[field] && place(loose.pointers[field])) { save[field] ??= loose.pointers[field]; delete loose.pointers[field]; }
     if (loose.stood && place(loose.stood)) delete loose.stood;
+    // Practice in a skill from an optional file waits here; the loader would otherwise drop it at the next save.
+    const practice = Object.values(save.levels || {}).flatMap(owners => Object.entries(owners || {}));
+    for (const [holder, record] of practice) for (const [id, xp] of Object.entries(loose.skills[holder] || {})) if (known('skill', id)) {
+        (record.skill_xp ??= {})[id] = (record.skill_xp[id] || 0) + xp;
+        delete loose.skills[holder][id];
+    }
 
     // Then park what cannot be read.
     const mine = id => optionalId(id) || places.has(id);
+    for (const [holder, record] of practice) for (const [id, xp] of Object.entries(record.skill_xp || {})) if (optionalId(id) && !known('skill', id)) {
+        const kept = (loose.skills[holder] ??= {});
+        kept[id] = (kept[id] || 0) + xp;
+        delete record.skill_xp[id];
+    }
     for (const [id, record] of Object.entries(save.locations || {})) if (mine(id) && !place(id)) { loose.locations[id] = record; delete save.locations[id]; }
     for (const [category, records] of Object.entries(save.availabilities || {})) for (const [id, value] of Object.entries(records || {}))
         if ((mine(id) || reported(id)) && !known(category, id)) { (loose.availability[category] ??= {})[id] = value; delete records[id]; }
@@ -220,7 +231,7 @@ export function parkLoose(save, {place, item, known, owner = () => true, named =
     }
     for (const field of POINTERS) if (save[field] && mine(save[field]) && !place(save[field])) { loose.pointers[field] = save[field]; save[field] = null; }
 
-    for (const part of ['availability', 'inventories']) for (const [name, group] of Object.entries(loose[part])) if (empty(group)) delete loose[part][name];
+    for (const part of ['availability', 'inventories', 'skills']) for (const [name, group] of Object.entries(loose[part])) if (empty(group)) delete loose[part][name];
     if (Object.entries(loose).every(([name, part]) => name === 'stood' ? !part : !Object.keys(part).length)) delete content.loose;
     else content.loose = loose;
     return save;

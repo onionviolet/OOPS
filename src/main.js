@@ -264,7 +264,8 @@ import {affixedCraftEntries} from "./gear_affixes.js";
 import { Amulet, Weapon, WeaponComponent, Book, BookData, OtherItem, Armor, item_templates, restoreSystemsWorkshopAvailability, item_log, getItem, book_stats, rarity_multipliers, getArmorSlot, getItemFromKey, getItemRarity} from "./items.js";
 import { loot_sold_count, market_region_mapping, recover_item_prices, trickle_market_saturations, set_loot_sold_count, capped_at } from "./market_saturation.js";
 import { locations, favourite_locations, location_types } from "./data/locations.js";
-import { skills } from "./data/skills.js";
+import { skills, xp_multipliers, bonus_levels } from "./data/skills.js";
+import { Skill } from "./models/skill.js";
 installTrainingLink(skills);
 import { which_skills_affect_skill } from "./models/skill.js";
 import { Enemy, enemy_killcount, enemy_templates, tags_for_droprate_modifier_skills } from "./enemies.js";
@@ -9113,6 +9114,8 @@ const update_timer = createClockOwner({
         get chroniclePanel(){return chroniclePanel;}, update_displayed_time, log_message,
         deferWhileHidden, renderClockPanels, refreshCustomization,
         awakenOptionalStart,
+        // A skill gets its bar the first time its XP passes the point where it shows.
+        showSkill(id,before){const skill=skills[id],seen=skill.visibility_treshold;if(skill.getTotalXP()<seen)return;if(before<seen){create_new_skill_bar(skill);log_message(`Unlocked new skill: ${skill.getName()}`,'skill_raised');}update_displayed_skill_bar(skill,false);},
     },
 });
 
@@ -10007,9 +10010,15 @@ set_loading_screen_progress("Translating the meows");
 const registerStructuredNative=createStructuredNativeRegistration({registry:expeditionRegistry,locations,items:item_templates,inventories,availabilities,definitions:structuredPacks,
     makeLocation:l=>{if(l.combat?.enemyIds.some(id=>!enemy_templates[id]))throw Error('Unsupported native encounter.');return l.combat?new CombatZone({id:l.id,name:l.label,description:l.description,enemies_list:l.combat.enemyIds,enemy_stat_variation:0,parent_location:null,leave_text:'Return to shelter',is_unlocked:true}):new OptionalPackLocation({id:l.id,name:l.label,description:l.description,getDescription:placeDescriber(l.id,l.description,()=>expansionState),connected_locations:[],is_under_roof:l.underRoof!==false,is_unlocked:true});},
     makeItem:i=>i.equipment?new Armor({...nativeStructuredEquipmentTemplate(i),tags:{expedition:true,structuredEquipment:true}}):new OtherItem({id:i.id,name:i.label,description:i.description,value:i.value||0,tags:{expedition:true}}),makeInventory:()=>new InventoryComponent()});
+// What data/skills.js does for built-in skills at import, for one that arrives in a pack file.
+const packSkillPort={has:id=>Object.hasOwn(skills,id),add(row){
+    skills[row.id]=new Skill({skill_id:row.id,names:{0:row.name},description:row.description,category:row.category,base_xp_cost:row.base_xp_cost??40});
+    availabilities.skill[row.id]=skills[row.id].getAvailabilityComponent();xp_multipliers[row.id]=1;bonus_levels[row.id]=0;
+}};
 const loadedOptionalPacks=await loadContentPacks({registry:expeditionRegistry,locations,
     makeLocation:l=>new OptionalPackLocation({id:l.id,name:l.label,description:l.description,connected_locations:[],is_under_roof:true}),
     registerStructured:registerStructuredNative,
+    skillPort:packSkillPort,
     onError:()=>console.warn('An optional content pack could not be loaded; the base game remains available.')});
 for(const [id,definition] of loadedOptionalPacks)if(definition.schema===1)optionalPacks.set(id,definition);
 if(foundationProbeEnabled)await registerStructuredNative(createFoundationStartContent());

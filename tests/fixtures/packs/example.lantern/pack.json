@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "example",
+  "title": "Lantern loft (example pack)",
+  "description": "A small example of a pack that adds a place and a skill from files alone.",
+  "world": {"id": "example.loft", "label": "Lantern loft"},
+  "locations": [{"id": "example.loft.room", "label": "Loft room", "description": "A dry loft with a workbench and a row of unlit lanterns."}],
+  "people": [],
+  "initial": {"lit": 0},
+  "skills": [{"id": "example.lampcraft", "name": "Lamp tending", "description": "Trimming wicks and keeping a flame steady.", "category": "Activity", "base_xp_cost": 10}],
+  "activities": [{"id": "example.trim", "label": "Trim the lanterns", "description": "Trim and light one lantern.", "duration": 5, "grant": {"skill": "example.lampcraft", "xp": 15}, "complete": {"add": {"lit": 1}}}],
+  "status": {"lit": "Lanterns lit"}
+}
