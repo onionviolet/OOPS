@@ -103,3 +103,11 @@ test('mixing puts the hero at the counter, and a result plays there', () => {
     assert.equal(partFor({...state, work: 'fieldwork'}), 'fieldwork', 'work that is running comes first');
     assert.deepEqual(momentOfLine({kind: 'crafting', text: 'Mixed one vial.'}), {kind: 'made'});
 });
+
+test('a conversation shows the person you are talking with, and a new reply is a new picture', () => {
+    const people = [{id: 'elder', name: 'Old Hesk', role: 'elder'}, {id: 'trader', name: 'Dunstan', role: 'trader'}], frame = {place: 'Village', enemies: [], people, doing: {talking: 'elder'}}, clock = {hour: 9, season: 'Summer', weather: 'Dry', task: 'dialogue'};
+    const state = stageState(frame, {...clock, reply: 'Hello.'}); assert.equal(partFor(state), 'talk'); assert.match(stageWords(state), /talking with Old Hesk/);
+    const scene = new Scene(); scene.update(state, 200, 120, 10); const speaking = scene.draw(11).slice(); scene.saidAt = -9; const quiet = scene.draw(11); assert.ok(speaking.some((v, i) => v !== quiet[i]), 'the reply lifts a bubble');
+    scene.update({...state}, 200, 120, 20); assert.equal(scene.saidAt, -9, 'the same reply does not speak twice'); scene.update({...state, reply: 'You were hurt.'}, 200, 120, 21); assert.equal(scene.saidAt, 21);
+    assert.equal(stageState(frame, {...clock, task: 'activity'}).talking, null); assert.equal(stageState({...frame, doing: {talking: 'well'}}, clock).talking, null, 'a thing you examine is not a person in the scene');
+});

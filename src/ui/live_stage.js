@@ -7,7 +7,7 @@ import {getDisplaySetting, subscribeDisplaySettings, effectsCap} from '../displa
 import {Scene, partFor, WORKS} from './stage/scene.js';
 import {kitElement} from './kit.js';
 
-const TASKS = new Set(['activity', 'action', 'sleep', 'reading', 'mixing']); // centre views that leave room for a picture; crafting's recipe list needs all of it
+const TASKS = new Set(['activity', 'action', 'sleep', 'reading', 'mixing', 'dialogue']); // centre views that leave room for a picture; crafting's recipe list needs all of it
 const MIN_HEIGHT = 96, ROWS = 172, WORK_FPS = 9, FIGHT_FPS = 15;
 const setting = () => getDisplaySetting('panel.feel.stage') || 'on';
 const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && getDisplaySetting('panel.look.motion') !== 'reduce'
@@ -16,11 +16,11 @@ const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && get
 /** Pure: screen pixels per drawn pixel, so figures keep a readable size in a short strip and a tall one. */
 export const stageScale = height => Math.max(2, Math.min(5, Math.round(height / ROWS)));
 /** Pure: the facts a scene needs, from the frame the place view reads and the clock. */
-export function stageState(frame, {hour, season, weather, numbers = true, task = ''}) {
+export function stageState(frame, {hour, season, weather, numbers = true, task = '', reply = ''}) {
     const doing = frame.doing || {};
     return {worldId: frame.worldId, place: frame.place, types: (frame.placeTypes || []).map(t => String(t.id || t.label || t)), roofed: !!doing.roofed, hour, season, weather, numbers,
         enemies: (frame.enemies || []).map(e => ({id: e.id, name: e.name, health: e.healthProgress ?? 100})), people: (frame.people || []).map(({id, name, role}) => ({id, name, role})),
-        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading, bench: task === 'mixing' ? task : null, weapon: doing.weapon || null};
+        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading, bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null};
 }
 /** Pure: the hour, season and weather where the hero is. Another world's own calendar comes before the home clock. */
 export function stageClock(frame, header, home) {
@@ -31,7 +31,7 @@ export function stageClock(frame, header, home) {
 /** Pure: the picture in words, for anyone who cannot see it. */
 export function stageWords(state) {
     const part = partFor(state), foes = [...new Set(state.enemies.map(e => e.name))].slice(0, 3).join(', ');
-    const doing = part === 'fight' ? `You are fighting${foes ? ` ${foes}` : ''}.` : part === 'sleep' ? 'You are asleep.' : part === 'read' ? 'You are reading.' : part === 'mixing' ? 'You are at the mixing counter.' : WORKS.includes(part) ? `Your work: ${part}.` : part === 'busy' ? 'You are at work.' : '';
+    const doing = part === 'fight' ? `You are fighting${foes ? ` ${foes}` : ''}.` : part === 'sleep' ? 'You are asleep.' : part === 'read' ? 'You are reading.' : part === 'mixing' ? 'You are at the mixing counter.' : part === 'talk' ? `You are talking with ${state.people.find(p => p.id === state.talking).name}.` : WORKS.includes(part) ? `Your work: ${part}.` : part === 'busy' ? 'You are at work.' : '';
     return `${state.place || 'Here'}. ${doing}`.trim();
 }
 /** Pure: one fight log line as a stage event, from the marks the log already gives it. */
@@ -106,7 +106,7 @@ function showTitle(state, header, visible) {
 /** Called with every place frame. Returns whether the stage is on, so the place header can drop its own small picture. */
 export function showStage(frame, header) {
     const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast, startScreen} = document.documentElement.dataset, opening = startScreen === 'open';
-    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
+    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
     if (opening || title) showTitle(next, header, opening && wanted);
     const on = wanted && !opening && (!task || TASKS.has(task)) && mountStage();
     if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (stage) stage.host.hidden = !on; if (!on) { stage?.rest(); return false; }

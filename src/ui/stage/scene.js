@@ -40,8 +40,8 @@ const WORK = {
 };
 export const WORKS = Object.freeze(Object.keys(WORK));
 /** Pure: the hero's part right now, most pressing first. */
-export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null, bench = null} = {}) {
-    if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return bench || 'idle';
+export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null, bench = null, talking = null} = {}) {
+    if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return talking ? 'talk' : bench || 'idle';
 }
 
 // ------------------------------------------------------------------ small drawings
@@ -81,7 +81,7 @@ export class Scene {
         if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
         if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
         const part = partFor(state); if (part !== this.part) { this.part = part; this.partAt = now; }
-        this.picture = picture; this.away = base !== here; this.state = state; const ids = new Set();
+        this.picture = picture; this.away = base !== here; if (state.talking && state.reply && state.reply !== old?.reply) this.saidAt = now; this.state = state; const ids = new Set();
         (state.enemies || []).forEach((e, i) => {
             const id = e.id || `slot-${i}`; ids.add(id); const known = this.foes.get(id);
             if (!known || known.name !== e.name) this.foes.set(id, {...e, id, born: now + i * .07, slot: i, look: creatureOf(e.name)}); else { if (e.health > 0 && known.health <= 0) { known.born = now; } Object.assign(known, e, {id, slot: i}); }
@@ -110,6 +110,11 @@ export class Scene {
                 for (let i = 0; i < 5; i++) { const s = (age * 1.8 + i / 5) % 1; blend(out, w, h, bx + Math.cos(i * 2.5) * (3 + s * 7) | 0, by + Math.sin(i * 2.5) * (3 + s * 7) | 0, [255, 240, 176], a * (1 - s)); }
             }
         }
+    }
+    bubble(x, y, age, t) {
+        const {w, h} = this.still, out = this.frame, a = Math.min(1, age / .18, (2.6 - age) / .4), rise = Math.round((1 - Math.min(1, age / .18)) * 3), top = Math.round(y - 9 + rise), left = Math.round(x - 9);
+        for (let j = 0; j < 9; j++) for (let i = 0; i < 18; i++) { const corner = (i === 0 || i === 17) && (j === 0 || j === 8); if (corner) continue; const edge = i === 0 || i === 17 || j === 0 || j === 8; blend(out, w, h, left + i, top + j, edge ? [40, 34, 46] : [246, 242, 230], a); }
+        for (let k = 0; k < 3; k++) blend(out, w, h, left + 6 + k, top + 8 + k, [246, 242, 230], a); for (let i = 0; i < 3; i++) { const up = Math.sin(t * 7 - i * .9) > .4 ? 1 : 0; for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) blend(out, w, h, left + 4 + i * 4 + k, top + 4 - up + j, [70, 60, 78], a); }
     }
     foeSpot(i, n) { const {w, h} = this.still, big = Math.min(1, w / 230), cols = Math.max(1, Math.ceil(n / 2)), two = n > 3, col = two ? Math.floor(i / 2) : i, row = two ? i % 2 : 0; return {x: w * .6 + col * Math.min(34, w * .36 / Math.max(1, (two ? cols : n) - .4)) * big + row * 9, y: this.painting.floor + (row ? -9 : 2) + (two ? 0 : (i % 2) * -5)}; }
     /** Paint one frame at `t` seconds. A still stage calls it once per change. */
@@ -142,7 +147,7 @@ export class Scene {
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
     look() { const s = this.state, world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
-    heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : w * .48; }
+    heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
@@ -201,8 +206,13 @@ export class Scene {
         for (const foe of this.fallen) { const u = clamp((t - foe.down) / 1.05); if (foe.x) cast.push({y: foe.y - .5, draw: () => this.drawFoe(foe, foe.x + u * 6, foe.y + Math.min(1, u * 3), t * .2, {alpha: 1 - u, squash: Math.min(.55, u * 1.8), tint: [90, 60, 60, .5]})}); }
     }
     neighbours(cast, t) {
-        const s = this.state; if (this.part === 'fight' || this.part === 'sleep' || this.away || !s.people?.length || this.still.w < 110) return; const w = this.still.w, floor = this.painting.floor, spots = [[.72, -5], [.27, -7], [.86, -3], [.14, -4]];
-        s.people.slice(0, w < 170 ? 2 : 4).forEach((p, i) => { const [fx, dy] = spots[i], x = Math.round(w * fx + Math.sin(t * .12 + i * 2) * 5), y = floor + dy, look = lookOfPerson(p), going = Math.cos(t * .12 + i * 2), pose = {...POSES.idle(t + i * 1.7), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})}; cast.push({y, draw: () => this.figure(x, y, q => person(q, pose, look, t + i), {flip: fx > .48 || going < -.96})}); });
+        const s = this.state; if (this.part === 'fight' || this.part === 'sleep' || this.away || !s.people?.length || this.still.w < 110 && !s.talking) return; const w = this.still.w, floor = this.painting.floor, spots = [[.72, -5], [.27, -7], [.86, -3], [.14, -4]];
+        const partner = this.part === 'talk' && s.people.find(p => p.id === s.talking);
+        if (partner) { // face to face, a step apart; a new reply lifts a speech bubble over them for a moment
+            const x = Math.round(w * .5 + 15), look = lookOfPerson(partner), age = t - (this.saidAt ?? -9), speaking = age >= 0 && age < 2.6, base = POSES.idle(t + 1), pose = {...base, ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : speaking ? {arm: [.8 + Math.sin(t * 5) * .22, 1]} : {})};
+            cast.push({y: floor, draw: () => this.figure(x, floor, q => person(q, pose, look, t), {flip: true}), after: speaking ? () => this.bubble(x + 3, floor - 38, age, t) : null});
+        }
+        s.people.filter(p => p !== partner).slice(0, w < 170 ? 2 : 4).forEach((p, i) => { const [fx0, dy] = spots[i], fx = partner && fx0 > .6 && fx0 < .8 ? .8 : fx0, x = Math.round(w * fx + Math.sin(t * .12 + i * 2) * 5), y = floor + dy, look = lookOfPerson(p), going = Math.cos(t * .12 + i * 2), pose = {...POSES.idle(t + i * 1.7), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})}; cast.push({y, draw: () => this.figure(x, y, q => person(q, pose, look, t + i), {flip: fx > .48 || going < -.96})}); });
     }
     numbers(out, w, h, t) {
         if (this.state.numbers === false) return; const heroX = this.heroSpot(), floor = this.painting.floor, seen = new Map();

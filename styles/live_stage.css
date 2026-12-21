@@ -4,9 +4,9 @@
 #live_stage > canvas {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;box-shadow:inset 0 0 0 var(--ui-space-hairline) var(--p23-line);}
 #live_stage[data-fits="false"] > canvas {visibility:hidden;}
 #main_content.workspace-active[data-parity="r3"][data-stage="true"] [data-region="actions"] > .workspace-module[data-module="pane-navigation"] {order:4;}
-/* Work, rest, reading and mixing: the view keeps its rows, the picture takes the blank below them, and Back stays on the bottom edge
+/* Work, rest, reading, mixing and talk: the view keeps its rows, the picture takes the blank below them, and Back stays on the bottom edge
    where every other view has it. The three wrappers step aside so all of them share the one column. */
-#main_content.workspace-active[data-parity="r3"][data-stage="true"]:is([data-center-task="activity"],[data-center-task="action"],[data-center-task="sleep"],[data-center-task="reading"],[data-center-task="mixing"]) [data-region="actions"] {
+#main_content.workspace-active[data-parity="r3"][data-stage="true"]:is([data-center-task="activity"],[data-center-task="action"],[data-center-task="sleep"],[data-center-task="reading"],[data-center-task="mixing"],[data-center-task="dialogue"]) [data-region="actions"] {
     & > .workspace-module[data-module="local-actions"], & > .workspace-module[data-module="local-actions"] > .workspace-module-body, & #location_related_div {display:contents!important;}
     & > .workspace-module[data-module="local-actions"] > .workspace-module-header {display:none;}
     & #center_mode_content {flex:0 1 auto!important;order:1;padding:var(--ui-space-2);}
