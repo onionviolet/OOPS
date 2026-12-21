@@ -127,7 +127,7 @@ export function createCalendarLog(emit) {
             if (previous?.dayIdentity === view.dayIdentity) return false;
             const sameBinding = previous?.instanceId === view.instanceId && previous?.profileId === view.profileId && previous?.profileRevision === view.profileRevision;
             const skipped = sameBinding ? Math.max(0, view.absoluteLocalDay - previous.absoluteLocalDay - 1) : 0;
-            const text = `[ ${view.label} · ${formatCalendar(view)} ]` +
+            const text = `[ ${view.label} · ${formatCalendar(view)}\u00a0]` + // the closing bracket never wraps alone
                 (skipped ? ` (${skipped} intervening local ${skipped === 1 ? 'day' : 'days'} skipped; ${formatCalendar(previous)} → ${formatCalendar(view)})` : '');
             emit(text, 'notification', {safeText: true, calendarDate: view.dayIdentity, description: view.description});
             previous = view;

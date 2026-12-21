@@ -1501,9 +1501,18 @@ function update_displayed_storage() {
     update_displayed_storage_inventory();
 }
 
+// The purse brightens for a moment when its amount changes, so a sale or a fee is noticed without reading Reports.
+let shownMoney = null;
+function mark_purse_change() {
+    const purse = document.getElementById("money_div"), before = shownMoney;
+    shownMoney = character.money;
+    if(before === null || before === character.money || !purse?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    purse.animate([{filter: 'brightness(1.9)'}, {filter: 'brightness(1)'}], {duration: 700, easing: 'ease-out'});
+}
 function update_displayed_money() {
     if(!ports()) whenPortsReady(update_displayed_money);
     if(deferSimulationRender(update_displayed_money, () => update_displayed_money(...arguments))) return;
+    mark_purse_change();
     const own = ownHoldingsView(currentWorldId(), readPort('expansion'));
     const local = own?.purse ?? localPurseLabel(currentWorldId(), {money: character.money, held: id => character.getItems?.()[JSON.stringify({id})]?.count ?? 0});
     if(local) {set_HTML(document.getElementById("money_div"), `Your purse contains: ${local}`); return;}
