@@ -46,11 +46,11 @@ Run `npm run build` after editing the source, and run `Verify_Game_Objects()` in
 
 An optional pack is a folder under `private_packs/` (ignored by Git) listed in `private_packs/manifest.json` as `{"schema":1,"packs":["<folder>/pack.json"]}`. A pack can add a world with a place, people and timed work, and a passive skill that its own work raises. [The example pack](../tests/fixtures/packs/example.lantern/pack.json) does both. Start the game, open **Worlds** and visit it.
 
-Remove the folder and older saves still load: you return to the Village and the practice waits in the save until the pack is back. A pack reaches only its first place for now, and it cannot add items yet. `media` entries (`image`, `sound`, `model`) are accepted and not drawn yet, so the text is what shows.
+Remove the folder and older saves still load: you return to the Village and the practice waits in the save until the pack is back. A pack reaches only its first place for now, and it cannot add items yet. A pack may name `media` files (`image`, `sound`, `model`); none are drawn yet, so the text is what shows.
 
 ## Versions and changelog
 
-The first release needs a playable arc that reaches a payoff and gives you a reason to keep going. Fang’s academy opening passed that check on the December 3 distributable snapshot. The final build still needs its release checks. [Release comparison](reviews/YAIR_RELEASE_SCALE_2026-11-08.md) · [direction](USER_VISION.md#scope-and-sequencing)
+The first release needs a playable arc that reaches a payoff and gives you a reason to keep going. Fang’s academy opening passed that check on the December 3 distributable snapshot. The final build still needs its release checks. [Release comparison](reviews/YAIR_RELEASE_SCALE_2026-11-08.md)
 
 ## Jank
 
