@@ -118,7 +118,7 @@ Measured 2026-12-21, same machine, 1-min load 3 to 6, 15 s idle window:
 | Build | Median block ms | Longest ms | Task busy % | Script busy % |
 | --- | --- | --- | --- | --- |
 | c0078eec3, before | 722 | 947 | 93 | 91 |
-| after, two runs | 164, 164 | 172, 175 | 34, 33 | 29, 29 |
+| after, two runs | 160, 160 | 169, 168 | 31, 32 | 27, 27 |
 
 Accepting it would mean moving `klein` into `fixtures` and letting a machine that has the
 save fail on it. A committed synthetic life of the same size would cover the other machines.
