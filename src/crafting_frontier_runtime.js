@@ -115,7 +115,7 @@ export function projectCrafting(owner,inventory) {
   products:Object.entries(inventory).filter(([key])=>isCraftedKey(key)).map(([key,count])=>{
    const p=productFromNativeKey(key,owner),view=projectProduct(owner,catalogue,p.id,'player');
    const seen=new Set((owner?.knowledge?.player?.[p.id]?.facts??[]).filter(f=>f.startsWith('effect:')).map(f=>f.slice(7)));
-   return {key,count,...view,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:compositionName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
+   return {key,count,...view,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
   references:Object.entries(inventory).filter(([key])=>referenceIdOf(key)).map(([key,count])=>({key,count,...REFERENCES[referenceIdOf(key)],read:(owner?.references?.read?.[ACTOR]??[]).includes(referenceIdOf(key))})),
   shelf:Object.values(REFERENCES).map(r=>({id:r.id,name:r.name,blurb:r.blurb,mode:r.mode})),
   methods:Object.entries(recipeAccess(owner??{},ACTOR,heldRefs(inventory))).map(([id,via])=>({id,name:RECIPES[id]?.name??id,via,slots:RECIPES[id]?.slots.map(({id:slot,select,qty})=>({id:slot,qty,tags:select.tags?.all??[]}))??[]})),

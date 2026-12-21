@@ -33,7 +33,7 @@ const say=m=>console.log(m);
   // Craft: composition name in the panel and in the native inventory
   // A thin steep spends the lot and makes nothing (live failure path); gather and retry until a vial exists.
   for(let i=0;i<8;i++){await page.locator('#crafting_engine_home [data-craft-commit]').click();if(await page.locator('[data-craft-composition]').count())break;await page.locator('#crafting_gather').click();await page.locator('[data-craft-material]').first().check();}
-  const comp=await page.locator('[data-craft-composition]').first().innerText();assert.match(comp,/^Unidentified .* \[1\*.*@\d+ \| steep#1\] · 1 carried$/);say(`[${w}] composition name: ${comp}`);
+  const comp=await page.locator('[data-craft-composition]').first().innerText();assert.match(comp,/^Unidentified .* \(.*steeped 1\) · 1 carried$/);say(`[${w}] composition name: ${comp}`);
   const crafted=await snapshot();assert.ok(crafted.craftLedger.pairs[matId]);
   const key=Object.keys(crafted.inventories.person.main_character).find(k=>JSON.parse(k).productFamily==='craft.batch@1');
   await page.screenshot({path:`${evidence}/craft-name-${w}.png`});
