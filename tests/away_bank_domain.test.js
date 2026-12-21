@@ -191,4 +191,13 @@ test('a spend says what it produced, and "all" plays the whole bank', async () =
     assert.equal(calls.at(-1), 480);
     assert.equal(project().bankedMinutes, 0);
     assert.match(project().lastSpend, /bank is now empty/);
+    // A summary that cannot be taken never blocks the spend.
+    load({schema: 1, bankedMinutes: 60, remainderMs: 0});
+    ports.tally = () => { throw new Error('broken snapshot'); };
+    try {configureNativeToolDomains(ports);} catch {/* unrelated domains */}
+    await domainRegistry.command('awayBank', 'spend')('all');
+    assert.equal(project().bankedMinutes, 0);
+    assert.deepEqual(project().lastSpendLines, []);
+    delete ports.tally;
+    wire();
 });

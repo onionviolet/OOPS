@@ -72,6 +72,8 @@ export function takeAwayBank(minutes){
     if(n>0){state.bankedMinutes-=n;ports?.persist?.(()=>{});}
     return n;
 }
+// The summary of a spend is extra: a snapshot that fails leaves no lines and the time is still played.
+function snapshot(){try{return ports.tally?.();}catch(error){console.warn('Banked time summary unavailable:',error);return undefined;}}
 // Banked time is not applied in one jump: this replays it as ordinary ticks through fastForward in main.js, so costs and stops still apply.
 // 'all' plays the whole bank in one press; it stops at the same choices a single hour would.
 export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
@@ -81,14 +83,14 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes){
     if(ports.writable?.()===false)throw new Error('Saving is unavailable, so banked time cannot be spent.');
     const n=minutes==='all'?state.bankedMinutes:Math.min(Math.floor(minutes),state.bankedMinutes);
     if(!(n>=1))throw new Error('No time is banked.');
-    const root=ports.root(),before=root.clock,tally=ports.tally?.();
+    const root=ports.root(),before=root.clock,tally=snapshot();
     busy=true;
     try{await ports.fastForward(n,{untilClock:before+n});}finally{busy=false;}
     const consumed=Math.max(0,ports.root().clock-before);
     state.bankedMinutes=Math.max(0,state.bankedMinutes-consumed);
     lastSpend=consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
         :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;
-    lastSpendLines=describeSpend(tally,ports.tally?.());
+    lastSpendLines=describeSpend(tally,snapshot());
     ports.persist(()=>{});
     return {requested:n,consumed};
 }
