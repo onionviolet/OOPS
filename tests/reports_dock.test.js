@@ -68,3 +68,13 @@ test('coming back reads people first, then the next step, and leaves the day’s
     assert.deepEqual(urgent.map(r => [r.kind, r.label]), [['due', 'Ends today'], ['next', 'Next step']]);
     assert.deepEqual(dockRows({logLines: 0, next: null, today, back: true, needing: []}), []);
 });
+
+test('the saved tail leaves blow-by-blow combat behind and keeps the outcome', async () => {
+    const {isStrikeLine} = await import('../src/reports_dock.js');
+    const combat = kind => ({classList: {contains: c => c === 'message_combat'}, dataset: {logKind: kind}});
+    assert.equal(isStrikeLine('Wolf rat misses you ×3', combat('hero_missed')), true);
+    assert.equal(isStrikeLine('Hero has lost consciousness', combat('hero_defeat')), false);
+    // Rows restored from an older tail carry no kind, only their words.
+    for(const line of ['Wolf rat was hit [CRIT] for 1 slashing damage', 'Hero evaded an attack', 'Hero was hit for 7 piercing damage']) assert.equal(isStrikeLine(line), true, line);
+    for(const line of ['You and Wend shingled the workshop.', 'Title earned: Back Again.', 'Hero obtained "Cheap iron sword x1"']) assert.equal(isStrikeLine(line), false, line);
+});

@@ -27,6 +27,9 @@ const worldNow = () => {
 // UIC189: a line keeps a full and a compact copy of its words; a page saved without layout (headless, a hidden tab) has no
 // innerText and read both, so the tail held every line twice. The full copy is read when the line has one.
 // A line's own words: its original span, or its text without buttons and without a "Next:" part (PS55, ui/next_steps.js).
+// Blow-by-blow lines are not worth returning to: the tail keeps what was won, found, heard and lost.
+const strikeText = /(?: hits you for | misses you\b| was hit(?: \[CRIT\])? for | evaded an attack|^You (?:hit|miss|crit|counterattacked|parried|blocked)\b|^Armor reduces )/;
+export const isStrikeLine = (text, row) => row?.classList?.contains('message_combat') ? row.dataset.logKind !== 'hero_defeat' : strikeText.test(String(text || ''));
 const visibleLine = n => { const own = n.querySelector?.('.log-original'); if (own) return own.textContent; const next = n.querySelector?.('.report-next'); const whole = (n.innerText ?? n.textContent).replace(next ? (next.innerText || next.textContent) : '\u0000', ''); return [...n.querySelectorAll('button')].filter(b => !next?.contains(b)).reduce((text, b) => text.replace(b.innerText || b.textContent, ''), whole); };
 // A tail saved before that fix holds "XX" for X; it is shown, and saved again, once.
 export const undoubled = line => { const t = String(line), h = t.length / 2; return t.length > 1 && Number.isInteger(h) && t.slice(0, h) === t.slice(h) ? t.slice(0, h) : t; };
@@ -40,7 +43,7 @@ const saveTail = () => {
     // visible here without evicting an event from the next save's history.
     const lines = [...stream.children].filter(n => !n.classList.contains('report-earlier-head') &&
             !n.hasAttribute('data-report-session-only') && n.dataset.logKind !== 'save_confirmation')
-        .map(visibleLine).filter(text => !isDivider(text));
+        .map(n => ({n, text: visibleLine(n)})).filter(({n, text}) => !isDivider(text) && !isStrikeLine(text, n)).map(({text}) => text);
     return tailOf(lines, worldNow());
 };
 function captureTail(envelope) {
