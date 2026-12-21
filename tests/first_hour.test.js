@@ -9,6 +9,7 @@ test('opening line follows the quest task flags and the elder\'s own lines', () 
     const sent = [true, true, false, false, false];
     assert.equal(at(sent), 'get-weapon');
     assert.equal(at(sent, {armed: true}), 'fight-rats');
+    assert.equal(at(sent, {weaponChosen: true}), 'fight-rats', 'going without a weapon is an answer');
     // A4: a weapon carried but not held points at Inventory first; holding it moves on to the field.
     assert.equal(at(sent, {armed: true, wielding: false}), 'equip-weapon');
     assert.equal(at(sent, {armed: true, wielding: true}), 'fight-rats');

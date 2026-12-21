@@ -25,7 +25,7 @@ export const FIRST_HOUR_STEPS = [
     {id: 'ask-to-leave', when: s => !s.tasks[1], where: 'local-actions',
         line: 'Keep talking: say you want to leave.',
         how: 'In the conversation, pick the line about leaving, then "But I want to leave".'},
-    {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.fieldCleared, ...elder,
+    {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.'},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.

@@ -10514,6 +10514,8 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 order:current_farm_order(),
                 cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
+                // Taking any answer, going without included, closes the elder's weapon question.
+                weaponChosen:!!line('starting gear').is_locked,
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),
                 caveCleared:some(['cleared cave'],l=>l.is_unlocked||l.is_locked||l.is_finished)
