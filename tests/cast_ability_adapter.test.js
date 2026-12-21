@@ -108,7 +108,9 @@ test('live integration crosses native UI and real save validator in a disposable
   bindings:{days:[{scene:'fixture.scene',day:1,from:0,to:100}],schedule,beats:[beat]},
   leadLife:{actorId:people[0].id,profile:{id:'book.lead.be@1',key:'be',label:'Be a person',beyonderTrack:false,cash:1,home:null,start:'fixture.place.other',blurb:'Begin at home.'},knownPlaces:['fixture.place.other'],history:[],relations:[],intentions:[],untakenChoices:[]},
   topicTalks:{talks:[{id:'fixture.consumer',personId:people[1].id,topicId:'fixture.followup',label:'Ask after release',description:'Ask a question after the pursuit ends.',minutes:1,requires:eq('actor.conflict.fixture.encounter.result','released'),choices:[{id:'ask',label:'Ask the next question',report:'You asked a question after release.',effects:[]}]}]}};
- const row=structuredClone(encounter);row.place='fixture.place.other';
+ // A pack row is offered once the finished acts have read past its passage, so the fixture has one act and rows cited inside it.
+ const row=structuredClone(encounter);row.place='fixture.place.other';row.locator='zh 第1章 p5';
+ pack.householdActs={objects:[],acts:[{id:'fixture.act.opening',place:'fixture.place.other',operation:'inspect',label:'Inspect',description:'Look carefully.',minutes:1,knowledgeKey:'fixture.opening.seen',report:'You looked.',locator:'en v1 ch1 P001-P009'}]};
  pack.abilityConflicts={encounters:[row]};
  await mkdir(join(dir,'tests'),{recursive:true});
  await cp(join(root,'tests/perspective_controls.test.js'),join(dir,'tests/perspective_controls.test.js'));
@@ -137,6 +139,7 @@ try{
  initial.expansion.actors.player.sources['fixture.method']={acquiredAt:initial.expansion.clock,expiresAt:null,receiptId:'fixture.grant',worldId:initial.expansion.actors.player.worldId,revision:1};
  initial.expansion.simulation.faculties.player||={};
  initial.expansion.simulation.faculties.player['fixture.method']={awakened:true,active:true,suppressed:false,development:0};
+ (initial.expansion.actors.player.completed||={})['fixture.act.opening']=1;
  initial.expansion.simulation.knowledge.player||={};
  initial.expansion.simulation.knowledge.player['book.lotm.cast.known.fixture.person.relative']={stage:'seen',value:'You know this person.',at:initial.expansion.clock,cause:'fixture.setup'};
  await g.load(initial);await g.settle();

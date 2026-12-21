@@ -129,7 +129,10 @@ test('live integration crosses native UI and real save validator in a disposable
   bindings:{days:[{scene:'fixture.scene',day:1,from:0,to:100}],schedule,beats:[beat]},
   leadLife:{actorId:people[0].id,profile:{id:'book.lead.be@1',key:'be',label:'Be a person',beyonderTrack:false,cash:1,home:null,start:'fixture.place.other',blurb:'Begin at home.'},knownPlaces:['fixture.place.other'],history:[],relations:[],intentions:[],untakenChoices:[]},
   topicTalks:{talks:[{id:'fixture.consumer',personId:people[1].id,topicId:'fixture.use',label:'Ask about the sample',description:'Use your intention to ask a further question.',minutes:1,requires:gate,choices:[{id:'ask',label:'Ask the question',report:'You asked about the sample.',effects:[]}]}]}};
- const row=structuredClone(exampleChain);row.place='fixture.place.other';pack.inferences={chains:[row,...directChains.map(x=>({...x,place:row.place})),{...postponedChain,place:row.place}]};
+ // A pack row is offered once the finished acts have read past its passage, so the fixture has one act and rows cited inside it.
+ const row=structuredClone(exampleChain);row.place='fixture.place.other';pack.inferences={chains:[row,...directChains.map(x=>({...x,place:row.place})),{...postponedChain,place:row.place}].map(x=>({...x,locator:'zh 第1章 p5'}))};
+ pack.inferences.chains.push({...directChains[0],id:'fixture.direct.later_book',place:row.place,locator:'zh b2 第1章 p5'});
+ pack.householdActs={objects:[],acts:[{id:'fixture.act.opening',place:'fixture.place.other',operation:'inspect',label:'Inspect',description:'Look carefully.',minutes:1,knowledgeKey:'fixture.opening.seen',report:'You looked.',locator:'en v1 ch1 P001-P009'}]};
 
  await mkdir(join(dir,'private_packs/lotm-cast'),{recursive:true});
  await writeFile(join(dir,'private_packs/manifest.json'),JSON.stringify({schema:1,supplements:['lotm-cast/cast.json']}));
@@ -149,9 +152,18 @@ try {
  initial.expansion.actors.player.facts['fixture.sample.safe']=false;
  initial.expansion.simulation.knowledge.player||={};
  initial.expansion.simulation.knowledge.player['book.lotm.cast.known.fixture.person.relative']={stage:'seen',value:'You know this person.',at:initial.expansion.clock,cause:'fixture.setup'};
- await g.load(initial);await g.settle();
  const button=id=>document.querySelector('[data-lotm="'+id+'"]');
+ await g.load(initial);await g.settle();
+ assert.equal(document.querySelector('[data-lotm-inferences]'),null,'a life that has not read to the passage is offered no thought');
+ (initial.expansion.actors.player.completed||={})['fixture.act.opening']=1;
+ await g.load(initial);await g.settle();
  assert.ok(button('fixture.thought.recall'),'thought is reachable in the native place UI');
+ assert.equal(button('fixture.direct.later_book.think'),null,'a later book stays hidden');
+ // A button kept from a view that offered the thought cannot start it in a life that has not come to it.
+ const stale=button('fixture.direct.recalled.think').onclick,unread=structuredClone(initial);delete unread.expansion.actors.player.completed['fixture.act.opening'];
+ await g.load(unread);await g.settle();try{stale();}catch(e){assert.match(e.message,/not come to this yet/);}
+ assert.ok(!(await g.save()).expansion.simulation.jobs.some(j=>j.commandId.startsWith('fixture.direct.')),'the start path refuses it too');
+ await g.load(initial);await g.settle();
  assert.equal(document.querySelector('[data-lotm-inferences]').dataset.perspective,'player');
  assert.equal(button('fixture.thought.recall').disabled,true,'missing memory stays unknown');
  assert.equal(button('fixture.consumer.ask').disabled,true,'intention gate begins locked');

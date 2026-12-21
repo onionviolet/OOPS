@@ -112,14 +112,23 @@ export function castJourneyOffers(state,preview,options={}){
 }
 export let castInferenceCommands=[];
 export let castCardRows=[];
+// Thoughts, encounters and makings wait for the life to reach their passage. The gate reads the finished
+// acts and sits beside the command definitions: a saved job must keep its exact admitted terms.
+let castSourceGate=new Map();
+export function castSourceReader(state){
+ if(!lotmBe(state)||!castAvailable)return ()=>true;
+ const completed=state.actors?.player?.completed,pending=new Set((state.simulation?.jobs||[]).map(j=>j.commandId));
+ const at={reach:lifeReach(LOTM_CAST.householdActs?.acts,completed),completed,pending,chapterOffset:LOTM_CAST.leadLife?.sourceReach?.chapterOffset};
+ return def=>sourceOpen(castSourceGate,def?.id,at);
+}
 export function castInferenceOffers(state,preview,options={}){
  if(!lotmBe(state)||!castAvailable)return [];
- return quoteInferences(state,castInferenceCommands,preview,options);
+ return quoteInferences(state,castInferenceCommands.filter(castSourceReader(state)),preview,options);
 }
 export let castAbilityCommands=[];
 export function castAbilityOffers(state,preview,options={}){
  if(!lotmBe(state)||!castAvailable)return [];
- return quoteCastAbilities(state,castAbilityCommands,preview,options);
+ return quoteCastAbilities(state,castAbilityCommands.filter(castSourceReader(state)),preview,options);
 }
 export let castDivinationCommands=[];
 export function castDivinationOffers(state,preview,options={}){
@@ -152,7 +161,7 @@ export function castExchangeOffers(state,preview,options={}){
 export let castMakingCommands=[];
 export function castMakingOffers(state,preview,options={}){
  if(!lotmBe(state)||!castAvailable)return [];
- const commands=castMakingCommands.filter(d=>d.id!==LEGACY_EARLY_AMULET_TRIAL&&d.id!==KJ3AA_LEGACY_BURN);
+ const open=castSourceReader(state),commands=castMakingCommands.filter(d=>d.id!==LEGACY_EARLY_AMULET_TRIAL&&d.id!==KJ3AA_LEGACY_BURN&&open(d));
  return quoteCastMaking(state,commands,preview,options);
 }
 export let castObjectCommands=[];
@@ -258,6 +267,7 @@ function deriveCast(pack){
  castExchangeCommands=defineCastExchanges(pack.exchanges,{worldId:I.world,group:'book_lotm',situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')});
  castMakingCommands=[...defineCastMaking(pack.making,{worldId:I.world,group:'book_lotm',
   situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')}),...amuletTrialCommands(LOTM_CAST_SITUATION)];
+ castSourceGate=sourceGate(pack,[...castInferenceCommands,...castAbilityCommands,...castMakingCommands]);
  castTopicCommands=defineTopicTalks(pack.topicTalks,{worldId:I.world,group:'book_lotm',
   situationId:LOTM_CAST_SITUATION,requires:eq('lotm.profile.be')}).map(d=>({...d,
    requires:{all:[d.requires,awakeForConversation]},completionRequires:{all:[d.completionRequires,awakeForConversation]}}));
@@ -511,7 +521,7 @@ import {renderRefs} from './ref_resolver.js';
 import {beatKnowledgeWrites,applyBeatKnowledge} from './beat_knowledge.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {canonPullTick,pullFacts} from './canon_pull_host.js';import {observeBeatRoutes} from './deeds.js';
-import {sourceCoveredBeats} from './canon_source_reach.js';
+import {sourceCoveredBeats,lifeReach,sourceGate,sourceOpen} from './canon_source_reach.js';
 const REPORT_PREFIX='lotm.cast.report.';
 const terminalBeat=row=>row&&['carried','altered','blocked','lapsed'].includes(row.status);
 // The same authored day/minute projection used by settlement, without exposing
