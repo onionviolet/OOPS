@@ -5,6 +5,7 @@ import {mountRowContextMenu} from './row_context_menu.js';
 import {mountEmptyStates} from './empty_states.js';
 import {mountReasonDelegate} from './locked_control.js';
 import {mountFeelFinish} from './ui/feel_finish.js';
+import {keepHasMarks} from './ui/has_marks.js';
 // Importing these registers their domains and panels before the registry initializes (main.js).
 import './known_things.js';
 import './knowledge_home.js';
@@ -33,6 +34,7 @@ export function mountUiExtras({nav, openPanel}) {
     const palette = mountCommandPalette({navigation: nav, openPanel});
     const rowMenu = mountRowContextMenu();
     const empties = mountEmptyStates();
+    keepHasMarks(); // page-wide :has() rules answered once, so a tick's edits do not restyle the whole page
     mountReasonDelegate();
     mountSearchEscape();
     mountNativeControls(); mountLightDismiss();
