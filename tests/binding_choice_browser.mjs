@@ -92,7 +92,7 @@ async function walk() {
     await page.keyboard.press('r');
     assert.equal(await picker.inputValue(),second);
     await snap('second');
-    assert.match(await method.innerText(),/Same kit quality/);
+    assert.match(await method.innerText(),/quality 40 · unchanged/);
     assert.doesNotMatch(await method.innerText(),/batch \d+/);
     await toggle.press('Space');
     assert.equal(await picker.inputValue(),second);

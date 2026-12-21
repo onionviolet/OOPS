@@ -11,6 +11,13 @@ export {HP_LIBRARY_BOOK_DOWN} from './hp_study_rules.js';
 const P = 'book.hp.lead', WORLD = `${P}.world`, HALL = `${P}.school_hall`, POWER = `${P}.levitation`;
 const id = name => `${HP_LIBRARY_WORK}.${name}`;
 export const HP_LIBRARY_ACTIONS = Object.freeze({ladder: id('move_ladder'), cast: id('levitate_book'), copy: id('copy_chart'), homework: id('write_astronomy')});
+// Lifetime counts in this life. A completed cast is an attempt, even if it slipped.
+export function hpLibraryPractice(state) {
+    const done = state?.actors?.player?.completed || {};
+    const count = key => Number.isSafeInteger(done[key]) && done[key] > 0 ? done[key] : 0;
+    return {casts: count(HP_LIBRARY_ACTIONS.cast), ladders: count(HP_LIBRARY_ACTIONS.ladder),
+        copies: count(HP_LIBRARY_ACTIONS.copy)};
+}
 const key = id => JSON.stringify({id});
 const eq = (fact, value, reason) => ({fact, op: 'eq', value, ...(reason ? {reason} : {})});
 const held = (item, reason) => ({fact: `item.${key(item)}`, op: 'gte', value: 1, ...(reason ? {reason} : {})});

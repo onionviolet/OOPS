@@ -103,14 +103,29 @@ const pairKey=rows=>JSON.stringify(rows.map(identity));
 // An experiment belongs to the two collected revisions, in either display
 // order. It never becomes a source row, play receipt or feedback text.
 const draftKey=rows=>JSON.stringify(rows.map(identity).sort());
-const draftLives=['tingen-local','ri-gu-keeper-launch'];
+// Saved boards can outlive the local route catalogue. Unknown routes remain
+// readable as private history. New entries must come from the current list.
+const draftLives=['tingen-local','ri-gu-keeper-launch','harry-library'];
+const lifeId=id=>typeof id==='string'&&/^[a-z0-9-]{1,100}$/.test(id);
+export function boardUses(board){
+    const cards=board.cards.slice(6).flatMap(c=>c.rows).filter(r=>r.kind==='layer');
+    const readings=new Map(cards.map(r=>[identity(r),r]));
+    const pairs=(board.pairs||[]).map(ids=>{
+        const rows=pairFromLink(board,ids),key=draftKey(rows);
+        return {ids,rows,drafts:(board.experiments||[]).filter(d=>d.pair===key)};
+    });
+    const drafts=pairs.flatMap(p=>p.drafts);
+    return {readings:[...readings.values()],pairs,experiments:drafts.length,
+        observations:drafts.filter(d=>d.outcome.trim()).length,
+        predictions:drafts.filter(d=>d.prediction.trim()&&!d.outcome.trim()).length};
+}
 export function pairDraft(board,rows,life){
     const key=draftKey(rows);
     return board.experiments?.find(d=>d.pair===key&&d.life===life);
 }
-export function editDraft(board,rows,life,field,value){
+export function editDraft(board,rows,life,field,value,registered=draftLives){
     const pair=draftKey(rows);
-    if(!draftLives.includes(life)||!['change','prediction','outcome'].includes(field)||typeof value!=='string'||
+    if(!lifeId(life)||!registered.includes(life)||!['change','prediction','outcome'].includes(field)||typeof value!=='string'||
         value.length>1000||!board.pairs?.some(ids=>draftKey(pairFromLink(board,ids))===pair))throw Error('Invalid private experiment');
     const draft={pair,life,change:'',prediction:'',outcome:'',...pairDraft(board,rows,life),[field]:value};
     board.experiments=(board.experiments||[]).filter(d=>d.pair!==pair||d.life!==life);
@@ -124,7 +139,7 @@ function validDrafts(b){
     if(b.experiments==null)return true;
     if(!Array.isArray(b.experiments))return false;
     const keys=new Set((b.pairs||[]).map(ids=>draftKey(pairFromLink(b,ids))));
-    return b.experiments.every(d=>d&&keys.has(d.pair)&&draftLives.includes(d.life)&&
+    return b.experiments.every(d=>d&&keys.has(d.pair)&&lifeId(d.life)&&
         [d.change,d.prediction,d.outcome].every(v=>typeof v==='string'&&v.length<=1000))&&
         new Set(b.experiments.map(d=>d.pair+d.life)).size===b.experiments.length;
 }
@@ -157,6 +172,22 @@ const replies=new Map([
     ['Edwin Cole sets down the bread. “I took your word for it. The queue would have made me late, so I came straight back to help Wendy.”', 'Edwin says your warning about the queue sent him straight back to Wendy.'],
     ['Edwin says he went back to help Wendy with deliveries.', 'Edwin says he went back to help Wendy.']
 ]);
+// A count of attempts cannot establish which attempt worked. The two
+// lifetime totals stay distinct even when a player switches methods.
+export function libraryVisit(encoded){
+    const save=readExport(encoded),actor=save?.expansion?.actors?.player;
+    const base='book.hp.lead.library_work.',done=actor?.completed;
+    if(!done||!save.content_packs?.structured?.extensions?.some(x=>x.id===base.slice(0,-1)))
+        throw Error('Missing library work');
+    const count=id=>{
+        const n=done[base+id]??0;
+        if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid library count');
+        return n;
+    };
+    const casts=count('levitate_book'),ladders=count('move_ladder'),copies=count('copy_chart');
+    if(!(casts||ladders)||copies>casts+ladders)throw Error('Missing library actions');
+    return {casts,ladders,copies};
+}
 export function squareVisit(encoded){
     const exp=readExport(encoded)?.expansion,base='book.lotm.bakery_customer.';
     const start=exp?.lotm?.initializedAt,clock=exp?.clock,player=exp?.simulation?.knowledge?.player;
@@ -166,6 +197,7 @@ export function squareVisit(encoded){
     for(const [id,what] of [
         ['notice.witness','You saw Edwin notice the circus poster.'],
         ['answer_square.seen','You gave directions.'],
+        ['full_answer.seen','You gave directions and told Edwin how long you waited in one conversation.'],
         ['caution.seen','You urged Edwin home. He asked about the wait.'],
         ['warn.seen','You told Edwin how long you waited.'],
         ['observed',null]

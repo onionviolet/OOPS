@@ -4,7 +4,7 @@
 // model: talk_bridge.talkModel(). hooks: {onChoose(topic), onPerson(id)}. options: {answerNode} a node moved
 // into the card as the person's last line (the native #dialogue_answer_div keeps its id and text).
 import {renderSceneCard} from './scene_card.js';
-import {talkText} from '../read_models/talk_bridge.js';
+import {talkText, MEMORY_CHOICE} from '../read_models/talk_bridge.js';
 
 const STATE_MARK = {new: '●', heard: '✓', closed: '·', locked: '○'};
 const STATE_WORD = {new: 'new', heard: 'heard', closed: 'settled another way', locked: 'not yet'};
@@ -27,12 +27,21 @@ export function renderTalkView(host, model, hooks = {}, options = {}) {
             attrs: {topicId: t.id, topicState: t.state}, blocked: t.state === 'locked' ? (t.reason || 'Not possible yet.') : '', onChoose: () => hooks.onChoose?.(byId.get(t.id))})),
     });
     if (options.answerNode) { const first = card.querySelector('.scene-card-stakes'); (first || card.firstChild).after(options.answerNode); options.answerNode.classList.add('talk-answer'); }
-    if (model.hiddenMore) card.append(make('p', 'talk-more', 'There may be more to ask as you learn more.'));
+    if (model.open.some(t => t.memoryChoice)) {
+        const group = make('fieldset', 'talk-memory');
+        group.append(make('legend', '', MEMORY_CHOICE));
+        for (const button of card.querySelectorAll('button[data-topic-id]')) {
+            if (!byId.get(button.dataset.topicId)?.memoryChoice) continue;
+            const row = button.closest('.scene-card-option');
+            if (!group.parentNode) row.before(group);
+            group.append(row);
+        }
+    }
 
     // Left: already covered. Heard rows stay normal text with a quiet mark and open to recall the answer.
     const covered = make('aside', 'talk-covered');
     covered.append(make('h3', '', 'Already covered'));
-    if (!model.covered.length) covered.append(make('p', 'talk-empty', 'Nothing yet. Each thing you say is kept here.'));
+    if (!model.covered.length) covered.hidden = true;
     for (const t of model.covered) {
         const row = make('details', 'talk-covered-row'); row.dataset.topicState = t.state;
         row.append(make('summary', '', `${STATE_MARK[t.state]} ${t.label}`));

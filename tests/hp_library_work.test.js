@@ -5,10 +5,17 @@ import {packNative} from '../src/world_pack_registry.js';
 import {compileStructuredPack,mergeStructuredPack,registerStructuredCommandExtension} from '../src/structured_pack_definitions.js';
 import {jsonData} from '../src/simulation_contracts.js';
 import {hpLeadDayExtension} from '../src/world_packs/book_hp_lead_day.js';
-import {hpLeadLibraryExtension} from '../src/hp_library_work.js';
+import {hpLeadLibraryExtension,hpLibraryPractice} from '../src/hp_library_work.js';
 import {createContentRegistry, createExpansionState, loadExpansionState} from '../src/expansion_engine.js';
 import {enrollSimulation, commitSimulationCommand, previewSimulationCommand, advanceSimulationBoundary, cancelSimulationJob, simulationFacts} from '../src/simulation.js';
 import {HP_LIBRARY_ACTIONS as A, HP_LIBRARY_COMMANDS, HP_LIBRARY_WORK, HP_LIBRARY_NOTE, HP_LIBRARY_BOOK_DOWN} from '../src/hp_library_work.js';
+test('library history separates attempts, manual fallback and finished notes', () => {
+    const counts = completed => hpLibraryPractice({actors:{player:{completed}, other:{completed:{[A.cast]:9}}}});
+    assert.deepEqual(counts(), {casts:0,ladders:0,copies:0});
+    assert.deepEqual(counts({[A.cast]:1}), {casts:1,ladders:0,copies:0});
+    assert.deepEqual(counts({[A.cast]:2,[A.ladder]:1,[A.copy]:1}), {casts:2,ladders:1,copies:1});
+});
+
 import {hpLeadSpellFacts} from '../src/hp_lead_spells.js';
 import {HP_LEAD_DAY_COMMANDS} from '../src/world_packs/book_hp_lead_day.js';
 import {HP_SET_ITEM, HP_MARKED_ITEM, hpDayFacts, hpDayExamInputs} from '../src/book_world_hp_day.js';

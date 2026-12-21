@@ -66,6 +66,10 @@ test('stock IDs distinguish slots, containers and exact unicode native keys', ()
     const ids = keys.flatMap(k => [nativeCargoStockId('player', 'bag', k),
         nativeCargoStockId('player', 'equipment', k, 'hand'), nativeCargoStockId('player', 'equipment', k, 'belt')]);
     assert.equal(new Set(ids).size, ids.length);
+    // Saved stock references use four hex digits per UTF-16 code unit,
+    // including both halves of a supplementary character.
+    assert.equal(nativeCargoStockId('player', 'bag', keys[2]),
+        'native.cargo.player.bag.k007b0022006900640022003a00227ef3d83edea20022007d');
     assert.throws(() => nativeCargoStockId('player', 'equipment', key), /actual equipment slot/);
     assert.throws(() => nativeCargoStockId('player', 'bag', 'invalid'), /Invalid native inventory key/);
 });

@@ -52,7 +52,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-1) max(.45em, var(--ui-space-2));
+    gap: var(--ui-space-1) max(var(--ui-space-fight-column), var(--ui-space-2));
     min-width: 0;
     min-height: var(--ui-target-min);
     padding-inline: var(--ui-space-2);
@@ -207,7 +207,7 @@
     padding-inline: var(--ui-space-2);
 }
 #fight_situation[data-fight-mode="tempo"] .fight-page-strip .scene-card-option > button[data-fight-key] {
-    padding-inline-start: max(var(--ui-space-2), 1.15em);
+    padding-inline-start: max(var(--ui-space-2), var(--ui-space-fight-marker));
 }
 .fight-page-key {
     position: absolute;
@@ -480,7 +480,7 @@
 
 /* The active surface covers the layers below it. Their exposed edges read as depth without adding another target. */
 .fight-page-track[data-pack-layers] {
-    margin-block-end: .65em;
+    margin-block-end: var(--ui-space-fight-row);
 }
 .fight-page-roster .fight-page-track[data-pack-layers][data-behind] {
     background: linear-gradient(90deg, var(--ui-swatch-055) var(--fight-fill),
@@ -516,7 +516,7 @@
     background-repeat: no-repeat;
     background-size: var(--fight-fill) 100%, 100% 100%;
 }
-.fight-page-bars[data-ward-overflow] { padding-inline-end: 4em; }
+.fight-page-bars[data-ward-overflow] { padding-inline-end: var(--ui-space-ward-overflow); }
 .fight-page-track[data-track="health"] > .fight-page-ward-overflow {
     position: absolute;
     inset-inline-start: 100%;
@@ -536,7 +536,7 @@
     inset-inline-start: 0;
     inline-size: max(12%, var(--fight-layer-exit-width));
     block-size: 100%;
-    z-index: 1;
+    z-index: var(--ui-layer-raised);
     pointer-events: none;
     transform-origin: left center;
     animation-duration: var(--fight-layer-exit-duration);
@@ -621,7 +621,7 @@
     inline-size: var(--fight-torn-width);
     display: grid;
     place-items: center;
-    z-index: 1;
+    z-index: var(--ui-layer-raised);
     color: var(--ui-text);
     background: repeating-linear-gradient(132deg, var(--fight-field-slate) 0 .36em, var(--fight-field-rule) .36em .42em);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, .32em 70%, 0 47%, .32em 25%);
@@ -631,22 +631,22 @@
 .fight-page-track[data-facet-preview="impact"] > [data-facet="impact"],
 .fight-page-track[data-facet-preview="power"] > [data-facet="power"] {
     filter: brightness(1.22);
-    box-shadow: inset 0 0 0 2px #fff4cf;
-    z-index: 1;
+    box-shadow: inset 0 0 0 2px var(--ui-fight-focus);
+    z-index: var(--ui-layer-raised);
 }
 
 .fight-page-key[data-move-just-ready="motion"] {
-    animation: fight-key-ready 900ms ease-out both;
+    animation: fight-key-ready var(--ui-motion-settle) var(--ui-motion-ease) both;
     animation-delay: var(--move-ready-delay, 0ms);
 }
 .fight-page-key[data-move-just-ready="still"] {
-    outline: 2px solid #f7d88a;
+    outline: 2px solid var(--ui-fight-ready);
 }
 @keyframes fight-key-ready {
-    0%, 24% { color: #201605; background: #f7d88a; box-shadow: 0 0 .65rem #f7d88a; }
+    0%, 24% { color: var(--ui-fight-ready-text); background: var(--ui-fight-ready); box-shadow: 0 0 .65rem var(--ui-fight-ready); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .fight-page-key[data-move-just-ready="motion"] { animation: none; outline: 2px solid #f7d88a; }
+    .fight-page-key[data-move-just-ready="motion"] { animation: none; outline: 2px solid var(--ui-fight-ready); }
 }
 
 .patrol-aftermath {
@@ -661,7 +661,7 @@
 .patrol-aftermath[data-verdict="lost"] { border-inline-start-color: var(--ui-meter-warn); }
 .patrol-aftermath header, .patrol-aftermath footer { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; }
 .patrol-aftermath header { justify-content: space-between; }
-.patrol-aftermath h2 { margin: 0; font-size: 1.1em; }
+.patrol-aftermath h2 { margin: 0; font-size: var(--ui-type-aftermath); }
 .patrol-aftermath :is(dl, p) { margin: var(--ui-space-2) 0; }
 .patrol-aftermath dl > div { display: grid; grid-template-columns: minmax(5em, auto) 1fr; gap: var(--ui-space-2); }
 .patrol-aftermath dt, .patrol-aftermath strong { color: var(--ui-accent); }

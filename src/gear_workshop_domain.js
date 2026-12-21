@@ -16,6 +16,7 @@ import {domainRegistry,registerDomain} from './domain_registry.js';
 import {beginNativeCraftTransaction} from './native_craft_transaction.js';
 import {equipmentDurability as durability} from './absorb_e2/durability.js';
 import {leatherworkView} from './absorb_p23/salvage/workbench.js';
+import {observerView} from './observer_view.js';
 import {toolsState, setToolsState, maxCondition, rekeyToolFacts} from './tools_domain.js';
 import {quoteGearWork, validateWork, materialProperties, GEAR_WORK_LAWS, coldSoakNeed} from './gear_work.js';
 import {createGearWorkshopPanel} from './gear_workshop_panel.js';
@@ -286,6 +287,12 @@ export function projectWorkshop({selectedLot,bindingKey,kitSelection,arrivalOnly
         return {discovered,binding:{...bindingSummary(player,bindingKey),get raw(){return bindingLots(inventory);}}};
     }
     const leatherwork = kitSelection && leatherworkView(inventory,ports.leatherwork,durability,m,kitSelection);
+    if(leatherwork?.survey && kitSelection.open && discovered && m.location==='Village'){
+        const state=ports.root(), {actorId}=observerView(state);
+        const surveyed=state.actors[actorId].facts.surveyed;
+        const price=id=>ports.registry.actions.get(id)?.costs.find(c=>c.key==='money')?.amount;
+        leatherwork.survey.crossing={surveyed,buy:price('frontier.kit'),pack:state.campaign.facts.anchor && price('frontier.pack')};
+    }
     const hides = Object.entries(HIDE_TREATMENTS).map(([id, t]) => ({id, label: t.label, note: t.note, quote: quoteHide(id)}));
     return {maker: m, discovered,
         rows: Object.entries(inventory).filter(([,r]) => r.item.tags.equippable && r.item.components && !r.item.tags.structuredEquipment)

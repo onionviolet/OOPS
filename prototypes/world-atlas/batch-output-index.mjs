@@ -6,9 +6,10 @@ import {bookShards} from '../../scripts/lead_run/make_book_plans.mjs';
 import {EXTRA_PASSES, extraFile} from '../../scripts/lead_run/batch_lib.mjs';
 import {legacyReaderSlices,orphanReaderSlices,ownsRegistryOutputName} from './reader-slices.mjs';
 
-export const STANDARD_PASSES = Object.freeze(['census', 'scenes', ...Object.keys(EXTRA_PASSES)]);
+// The story pass (schema 1.7) is served by the reader dossier (reader-dossier.mjs), not this twelve-kind inventory contract.
+export const STANDARD_PASSES = Object.freeze(['census', 'scenes', ...Object.keys(EXTRA_PASSES).filter(pass => pass !== 'story')]);
 export const SUPPORTED_PASSES = Object.freeze([...STANDARD_PASSES, 'full']);
-const labels = {census: 'Census', scenes: 'Scenes', fills: 'Authored fills', rules: 'Rules', people: 'People', places: 'Places', services: 'Services and prices', news: 'News', customs: 'Customs', other: 'Other observations'};
+const labels = {census: 'Census', scenes: 'Scenes', fills: 'Authored fills', rules: 'Rules', people: 'People', places: 'Places', services: 'Services and prices', news: 'News', customs: 'Customs', other: 'Other observations', fights: 'Fights', clues: 'Clues and payoffs', threads: 'Plot threads', layers: 'World layers'};
 export const OUTPUT_KINDS = Object.freeze(STANDARD_PASSES.flatMap(pass =>
     (pass === 'census' ? ['census'] : pass === 'scenes' ? ['scenes', 'fills'] : EXTRA_PASSES[pass])
         .map(kind => Object.freeze({pass, kind, label: labels[kind], standard: true}))));
@@ -21,7 +22,8 @@ const marked = (files, prefix, pass) => files.has(`${prefix}_${pass}.partial`)
 /** Same canonical preference as reading_review: clean plain prefix, then clean Luna.
  * Keep salvaged and unmigrated output visible, with its qualification, when no clean file exists. */
 export function selectCollectedOutput(files, prefix, pass, kind) {
-    const lanes = [prefix, `${prefix}L`];
+    // Schema 1.7 story rows live in a `v17` lane (make_book_plans.mjs).
+    const lanes = pass === 'story' ? [`${prefix}v17`, prefix, `${prefix}L`] : [prefix, `${prefix}L`];
     for (const partial of [false, true]) for (const p of lanes) {
         const name = stem(p, pass, kind, true);
         if (files.has(name) && marked(files, p, pass) === partial)

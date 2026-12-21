@@ -8,6 +8,7 @@ import {Session} from '../scripts/playtest/lib.mjs';
 import {serve} from '../scripts/perf/lib.mjs';
 import {TIDEMARK_KEYS as keys,TIDEMARK_IDS as ids,TIDEMARK_LOCATIONS as places} from '../src/feature_expansion_destination.js';
 import {playShelf,shelfAccount} from './drying_shelf_browser.mjs';
+import {playSurvey,surveyAccount} from './survey_kit_browser.mjs';
 
 const [source,target,input,mode='calibrate',width='1366',height='768',size='17']=process.argv.slice(2);
 assert.ok(source&&target&&input,'Supply build directory, output directory, and an earned save.');
@@ -59,7 +60,8 @@ function account(s){
         visits:d?.visits?.length||0,receipts:d?.receipts?.map(r=>r.retainedMethods?.map(m=>m.id))||[],
         jobs:t?.jobs?.filter(j=>j.actorId==='player').map(j=>[j.commandId,j.due-e.clock])||[],
         facts,known:Object.keys(t?.knowledge?.player||{}).filter(k=>k.startsWith('tidemark.')).sort(),
-        learned:!!power?.owned,uses:power?.executions||0,shelf:shelfAccount(s,digest)};
+        learned:!!power?.owned,uses:power?.executions||0,shelf:shelfAccount(s,digest),
+        ...(mode.startsWith('survey-')?{survey:surveyAccount(s,digest)}:{})};
 }
 async function hit(b,label){
     assert.equal(await b.count(),1,label+' appears once');
@@ -183,12 +185,14 @@ async function calibration(){
     const mixed=await frame('mixed',{home:way('home')},true);
     assert.deepEqual([mixed.kits,mixed.loan,mixed.venn,mixed.money],[2,1,2,94]);
     assert.ok(await action('balance').isDisabled());
+    assert.ok(await action('return').isDisabled(),'a second kit cannot clear the loan');
     assert.match(await desk().innerText(),/keep your own/);
     await review(true);
     await frame('ownership',buttons('return_kit','balance','timber'));
     await run('return_kit');
     const own=await frame('owned',buttons('return','balance'),true);
     assert.deepEqual([own.kits,own.loan,own.nessa],[1,0,1]);
+    assert.ok(await action('return').isEnabled(),'the owned kit can travel once the loan is returned');
     await run('balance');
     const work=await frame('setting',{home:way('home'),...buttons('cancel')});
     assert.deepEqual(work.jobs,[['tidemark.balance',2]]);
@@ -267,10 +271,12 @@ async function loanOnly(){
     await transfer('loan');
     await review(true);
     await frame('held',buttons('return_kit','return','balance'));
+    assert.ok(await action('return').isDisabled(),'loan still blocks departure on another origin');
     assert.ok(await action('balance').isDisabled());
     await run('return_kit');
     const free=await frame('cleared',buttons('return','timber','balance'));
     assert.deepEqual([free.kits,free.loan,free.nessa],[0,0,1]);
+    assert.ok(await action('return').isEnabled(),'settling the loan should immediately free the route');
     assert.ok(await action('balance').isDisabled());
     await run('return');
     const saved=await frame('away',buttons('enter'),true);
@@ -359,7 +365,8 @@ try{
     game.page.setDefaultTimeout(8500);
     await game.page.evaluate(()=>document.fonts.ready);
     assert.deepEqual(await check(),account(prior));
-    if(mode.startsWith('shelf-'))await playShelf({mode,game,q,nav,press,snap,check,frame,transfer,review,way,run,action,hit,width,height,size});
+    if(mode.startsWith('survey-'))await playSurvey({mode,game,q,nav,press,snap,check,frame,transfer,review,way,run,action,hit,width,height,size});
+    else if(mode.startsWith('shelf-'))await playShelf({mode,game,q,nav,press,snap,check,frame,transfer,review,way,run,action,hit,width,height,size});
     else if(mode==='life')await lives();
     else if(mode==='fit')await fit();
     else{

@@ -31,3 +31,10 @@
   .talk-view {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
   .talk-card-slot {grid-column:1 / -1;grid-row:1;}
 }
+
+.talk-memory {min-inline-size:0;margin:var(--ui-space-3) 0;padding:var(--ui-space-2);border:var(--ui-space-hairline) solid var(--ui-accent);}
+.talk-memory legend {padding-inline:var(--ui-space-2);color:var(--ui-accent);font-size:var(--ui-type-body);line-height:var(--ui-line-body);}
+.talk-view .talk-covered[hidden] {display:none;}
+.talk-view .talk-covered[hidden] ~ .talk-knows {grid-column:-2/-1;}
+.talk-view:has(.talk-covered[hidden]) .talk-card-slot {grid-column:1/-1;}
+.talk-view .talk-answer {line-height:var(--ui-line-prose);padding:var(--ui-space-3);}

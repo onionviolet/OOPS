@@ -41,7 +41,11 @@ export function notebookAttention(state, registry, battleRunning=false) {
         const action = registry.actions.get(job.actionId), group = action?.group;
         const view = group === "technique" ? "practice" : group === "chronicle" ? "people" : "here";
         const panel = ({technique:"technique_panel",chronicle:"chronicle_panel",town:"town_panel",village:"village_panel"})[group] || "expedition_panel";
-        return {id: job.id, view, panel, text: `${action?.label || job.label} · ${Math.max(0,job.due-state.clock)} min remaining`};
+        // Routes & supplies has a direct work target. On reload, selecting
+        // the Notebook tab would empty Journal when the center borrows it.
+        const route=panel==="expedition_panel" && job.actionId.startsWith("frontier.");
+        return {id: job.id, view, panel, ...(route?{ownPanel:true}:{}),
+            text: `${action?.label || "Current work"} · ${Math.max(0,job.due-state.clock)} min remaining`};
     }
     const work = state.simulation?.jobs.find(j => j.actorId === "player");
     if(work){const group=registry.simulation.commands.get(work.commandId)?.group;
@@ -49,7 +53,10 @@ export function notebookAttention(state, registry, battleRunning=false) {
             if(typeof panel==='string'&&panel)return {id:work.id,view:'here',panel,ownPanel:true,text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};}
         if(group==='causal_story'||group==='causal_story_npc')return {id:work.id,view:'here',panel:'causal_story_panel',text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};
         if(STEAM_ABSORPTION_GROUPS.includes(group))return {id:work.id,view:'here',panel:'feature_expansion_panel',text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};
-        if(['feature_objects','feature_society','feature_powers','feature_battle','tidemark','repositories','subtlety_relay','nested_campaign','nested_chains','nested_life','book_paradise','book_mol','book_paradise_campaign','home_furnishings','proto23','factorio_retort','reference_gameplay','nethack_fieldcraft','contextual_balm','cooling_refinement','game_absorption_assay','audit_fixture','audit_lesson','artifact_collection','remainder_livelihood','remainder_home','remainder_offers','remainder_consequences','remainder_combat_fit','remainder_combat_objectives'].includes(group))return {id:work.id,view:'here',panel:group==='repositories'?'repository_absorption_panel':'feature_expansion_panel',text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};}
+        // The harbor has its own work shortcut, including after import.
+        if(group==='tidemark')return {id:work.id,view:'here',panel:'feature_expansion_panel',ownPanel:true,
+            text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};
+        if(['feature_objects','feature_society','feature_powers','feature_battle','repositories','subtlety_relay','nested_campaign','nested_chains','nested_life','book_paradise','book_mol','book_paradise_campaign','home_furnishings','proto23','factorio_retort','reference_gameplay','nethack_fieldcraft','contextual_balm','cooling_refinement','game_absorption_assay','audit_fixture','audit_lesson','artifact_collection','remainder_livelihood','remainder_home','remainder_offers','remainder_consequences','remainder_combat_fit','remainder_combat_objectives'].includes(group))return {id:work.id,view:'here',panel:group==='repositories'?'repository_absorption_panel':'feature_expansion_panel',text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};}
     if(state.actors.player.facts["original_frontier.travel.remaining"]>0)return {id:"frontier-travel",view:"here",panel:"original_frontier_panel",text:`Native journey: ${state.actors.player.facts["original_frontier.travel.remaining"]} min remain. Continue played time or cancel the remaining journey.`};
     if(work&&registry.simulation.commands.get(work.commandId)?.group?.startsWith('world_completion_'))return {id:work.id,view:'here',panel:'feature_expansion_panel',text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};
     if(work) {const group=registry.simulation.commands.get(work.commandId)?.group;return {id:work.id,view:group === "original_frontier" ? "here" : group === "field" ? "here" : ["body","skills","glasshouse"].includes(group)?group==="glasshouse"?"here":"practice" : "people",panel:group==="original_frontier"?"original_frontier_panel":group==="skills"?"skills_panel":group === "field" ? "field_panel" : group === "body" ? "body_panel" : group === "pursuit" ? "pursuit_panel" : group === "rival" ? "frontier_campaign_panel" : group === "promise" ? "promise_panel" : group === "party" ? "party_panel" : group === "exchange" ? "exchange_panel" : group === "glasshouse" ? "pocket_realm_panel" : "simulation_panel",text:`${work.label} · ${Math.max(0,work.due-state.clock)} min remaining`};}
@@ -82,6 +89,16 @@ export function createAdventureNotebook({registry, read}) {
     }
     const people = createPeopleOverview(); sections.get("people").append(people.panel);
     for(const [id,view] of panels) {const wrap=node("div"); wrap.dataset.notebookPanel=id; sections.get(view).append(wrap); wrappers.set(id,wrap);}
+    // The route list shrinks while work runs. Keeping the requested section
+    // first prevents an unrelated offer above it from filling the viewport.
+    const crossing=wrappers.get("expedition_panel"), afterCrossing=crossing.nextElementSibling;
+    const here=sections.get("here");
+    root.addEventListener("review-village-crossing",()=>{
+        if(here.firstElementChild!==crossing)here.prepend(crossing);
+    });
+    root.addEventListener("workspace-panel-return",()=>{
+        if(here.firstElementChild===crossing)here.insertBefore(crossing,afterCrossing);
+    });
 
     function render() {
         const snapshot = read(), {state,context,error} = snapshot, actor = state.actors.player, location = context.facts.location;
@@ -109,7 +126,7 @@ export function createAdventureNotebook({registry, read}) {
             wrap.hidden=!!state.realmPrototype?.activeVisitId&&id!=="pocket_realm_panel"&&id!=="known_routes_panel";
             if(panel && !workspaceOwns(panel) && panel.parentElement !== wrap) wrap.append(panel);
         }
-        wrappers.get("expedition_panel").hidden = location !== "Village" && active?.panel !== "expedition_panel";
+        crossing.hidden = location !== "Village" && active?.panel !== "expedition_panel";
         wrappers.get("chronicle_panel").hidden = location !== "Village" && active?.panel !== "chronicle_panel";
         wrappers.get("technique_panel").hidden = location !== "Village" && !Object.keys(actor.techniques).length && active?.panel !== "technique_panel";
         for(const [id] of panels) if((snapshot.inDialogue || snapshot.inCombat) && !active) wrappers.get(id).hidden = true;

@@ -12,6 +12,7 @@ const id = value => typeof value === "string" && /^[a-z][a-z0-9_.:-]*$/i.test(va
 const amount = value => Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
 const sameEndpoint = (a, b) => ["worldId", "instanceId", "regionId", "layerId"].every(key => a[key] === b[key]);
 const ref = (domain, value) => ({domain, id: value.id, revision: value.revision});
+const stockKey = c => JSON.stringify([c.stockRef.domain, c.stockRef.id, c.itemKey]);
 
 function json(value, ancestors = new Set(), depth = 0) {
     assert(depth < 32, "Traveler data exceeds the supported JSON depth.");
@@ -123,8 +124,8 @@ export function validateRealmTraveler(profile) {
         assert(id(c.ownerId) && bodies.has(c.holderBodyId) && typeof c.itemKey === "string" && c.itemKey.length > 0 &&
             positive(c.count) && ["owned", "loaned"].includes(c.kind), "Invalid held cargo snapshot.");
         ownerRef(c.stockRef);
-        const stockKey = JSON.stringify([c.stockRef.domain, c.stockRef.id, c.itemKey]);
-        assert(!stockRecords.has(stockKey), "Two cargo records cannot duplicate the same held stock."); stockRecords.add(stockKey);
+        const key = stockKey(c);
+        assert(!stockRecords.has(key), "Two cargo records cannot duplicate the same held stock."); stockRecords.add(key);
         if (c.kind === "owned") assert(c.ownerId === profile.actorId && c.loan === null, "Owned cargo must retain its actual owner.");
         else {
             const loan = c.loan;
@@ -197,7 +198,7 @@ function validateInputs(context, request) {
     else assert(request.targetBodyId === null && request.presenceIds.length > 0 && id(request.supportId) && id(request.presenceForm), "Name source-qualified new presences.");
     const supports = records(context.supports, "support"); supports.forEach(validateRealmTravelerSupport);
     assert(Array.isArray(context.ownerBindings) && Array.isArray(context.stockBindings), "Supply actual owner/stock binding snapshots.");
-    const owners = new Set(), stocks = new Set();
+    const owners = new Set(), stocks = new Map();
     for (const binding of context.ownerBindings) {
         ownerRef(binding); assert(id(binding.ownerId) && typeof binding.available === "boolean", "Invalid actual owner binding.");
         const key = JSON.stringify([binding.domain, binding.id]);
@@ -207,8 +208,8 @@ function validateInputs(context, request) {
         ownerRef(binding.stockRef);
         assert(id(binding.ownerId) && id(binding.holderBodyId) && typeof binding.itemKey === "string" &&
             binding.itemKey.length > 0 && positive(binding.count), "Invalid actual stock binding.");
-        const key = JSON.stringify([binding.stockRef.domain, binding.stockRef.id, binding.itemKey]);
-        assert(!stocks.has(key), "Duplicate actual stock binding."); stocks.add(key);
+        const key = stockKey(binding);
+        assert(!stocks.has(key), "Duplicate actual stock binding."); stocks.set(key, binding);
     }
     const access = context.access;
     if (access !== null) {
@@ -223,6 +224,7 @@ function validateInputs(context, request) {
             access.presencePositions.every(p => access.presenceIds.includes(p.presenceId) && id(p.positionId)), "Invalid access-position binding.");
         assert(Array.isArray(access.reasons) && access.reasons.every(reason => typeof reason === "string"), "Supply boundary denial reasons.");
     }
+    return stocks;
 }
 
 function nativeBindings(profile, plan) {
@@ -240,7 +242,8 @@ function nativeBindings(profile, plan) {
 
 /** Eligibility from supplied actual snapshots; it never commits or enforces physiology. */
 export function previewRealmTraveler(profile, context, request) {
-    validateRealmTraveler(profile); validateInputs(context, request);
+    validateRealmTraveler(profile);
+    const stocks = validateInputs(context, request);
     const plan = {schema: 1, implementationStatus: "implemented_unverified", nativeExecutable: false, allowed: false, eligible: false,
         travelerId: profile.id, actorId: profile.actorId, mode: request.mode, expectedSequence: context.sequence,
         duration: request.duration, reasons: [], costs: [], costScope: "traveler_source_only", requestedPresenceIds: copy(request.presenceIds),
@@ -364,17 +367,19 @@ export function previewRealmTraveler(profile, context, request) {
         if (embodimentSource) guard("source", embodimentSource);
         if (embodimentSupport) guard("traveler_support", embodimentSupport);
     }
-    if (request.mode === "physical" && profile.cargo.some(c => c.holderBodyId === request.bodyId && !request.cargoIds.includes(c.id)))
+    const requestedIds = new Set(request.cargoIds), allowedIds = new Set(access?.cargoIds);
+    const cargoById = new Map(profile.cargo.map(c => [c.id, c]));
+    if (request.mode === "physical" && profile.cargo.some(c => c.holderBodyId === request.bodyId && !requestedIds.has(c.id)))
         reason("Admit every actually held cargo record, or leave it in actual custody before physical travel.");
     const carried = [];
     for (const cargoId of request.cargoIds) {
-        const cargo = profile.cargo.find(c => c.id === cargoId);
+        const cargo = cargoById.get(cargoId);
         if (!cargo || cargo.holderBodyId !== request.bodyId) { reason("Selected cargo is not held by the departing body."); continue; }
         guard("cargo", cargo); plan.cargoRefs.push(ref("cargo", cargo)); plan.guards.push(copy(cargo.stockRef));
-        const stock = context.stockBindings.find(s => s.stockRef.domain === cargo.stockRef.domain && s.stockRef.id === cargo.stockRef.id && s.itemKey === cargo.itemKey);
+        const stock = stocks.get(stockKey(cargo));
         if (!stock || stock.stockRef.revision !== cargo.stockRef.revision || stock.ownerId !== cargo.ownerId ||
             stock.holderBodyId !== cargo.holderBodyId || stock.count !== cargo.count) reason("The selected cargo differs from its actual owned/loaned stock binding.");
-        if (!access?.cargoIds.includes(cargoId)) reason("Boundary support does not admit this actual cargo.");
+        if (!allowedIds.has(cargoId)) reason("Boundary support does not admit this actual cargo.");
         if (request.mode !== "physical" && !(request.mode === "shared_body" && support?.permitsCargoTransfer && request.presenceIds.length === 1))
             reason("This mode has no defined one-owner physical cargo transfer.");
         if (cargo.loan) {

@@ -148,3 +148,22 @@ body:has(> main#main) [data-native-evidence] a:focus-visible {
 @media (max-width: 900px) {
     .vision-coverage-layout { grid-template-columns: 1fr; }
 }
+
+/* Long play instructions and source qualifications are reading surfaces. */
+body:has(> main#main) [data-native-evidence] :is(p,li),
+body:has(> main#main) .variant-study > p {
+    max-inline-size:72ch;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+    text-wrap:pretty;
+}
+body:has(> main#main) [data-native-evidence] :is(h3,h4),
+body:has(> main#main) .scene-variants h2 {
+    text-wrap:balance;
+    overflow-wrap:anywhere;
+}
+body:has(> main#main) .variant-study .variant-diff strong {
+    font-size:1.125em;
+    line-height:1.35;
+    font-variant-numeric:tabular-nums;
+}

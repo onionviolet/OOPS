@@ -689,7 +689,17 @@ export function expandWorkspaceModule(requested,{title}={}) {
     const heading=module.shell.querySelector('.workspace-module-header');heading.classList.add('expanded-panel-heading');heading.tabIndex=-1;
     const viewport=document.createElement('section');viewport.className='expanded-panel-view';viewport.append(heading,module.node);
     centerModes().registerView(mode,viewport,label);
-    module.returnHome=()=>{centerModes().releaseView(mode);body.append(module.node);heading.classList.remove('expanded-panel-heading');module.shell.prepend(heading);viewport.remove();module.expanded=false;updateWorkspace();};
+    module.returnHome=()=>{
+        centerModes().releaseView(mode);
+        body.append(module.node);
+        heading.classList.remove('expanded-panel-heading');
+        module.shell.prepend(heading);
+        viewport.remove();
+        module.expanded=false;
+        // Release temporary navigation before measuring the original panel.
+        module.node.dispatchEvent(new Event('workspace-panel-return'));
+        updateWorkspace();
+    };
     centerModes().open(mode,module.returnHome);updateWorkspace();heading.focus({preventScroll:true});
     return true;
 }

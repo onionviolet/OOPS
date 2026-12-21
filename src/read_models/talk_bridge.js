@@ -24,15 +24,17 @@ export const RAPPORT_STAGES = Object.freeze([
 // Reward kinds -> what the hero can know before saying the line. Names only when `known(kind, value)` says the
 // hero already knows the target; otherwise the category stands alone (the elder's second answer does not name
 // the field it points to).
+const MORE_TOPICS = 'More questions follow.';
+const JOURNAL_PROGRESS = 'Moves one of your journal tasks forward.';
 const KINDS = [
-    ['textlines', 'Opens more to ask.'],
+    ['textlines', MORE_TOPICS],
     ['locations', 'May point you somewhere new.'],
     ['activities', 'May show you something to do.'],
     ['npcs', 'May introduce someone.'],
     ['traders', 'May open trade.'],
     ['stances', 'Teaches a way of fighting.'],
     ['items', 'You receive something.'],
-    ['quest_progress', 'Moves one of your journal tasks forward.'],
+    ['quest_progress', JOURNAL_PROGRESS],
     ['money', 'Gives you coins.'],
     ['xp', 'Teaches you something.'],
     ['skill_xp', 'Teaches you something.'],
@@ -56,7 +58,7 @@ const minutesText = m => m > 0 ? `${m} min` : NO_TIME;
  * Rewards are quoted through rewardQuote; `closesOthers` adds the one structural fact the hero can see.
  */
 export const CLOSES_OTHERS = 'Picking one closes the others.';
-export const SAME_AS_ABOVE = 'Same as the line above.';
+export const SAME_AS_ABOVE = 'Same effects as the previous reply.';
 export function topicsFromLines(lines, {known, nameOf, minutes = () => 0} = {}) {
     let previous = null;
     return lines.map(line => {
@@ -84,7 +86,7 @@ export function rapportOf({heardCount = 0, regard = 0, stages = RAPPORT_STAGES} 
     stages.forEach((s, i) => { if (s.regard != null ? regard >= s.regard && heardCount >= 1 : heardCount >= s.talk) index = i; });
     const next = stages[index + 1] || null;
     return {stage: stages[index], index, next, toNext: next ? (next.regard != null ? next.regard - regard : next.talk - heardCount) : 0,
-        text: next ? `${stages[index].label}. Closer, they might offer ${next.opens.charAt(0).toLowerCase()}${next.opens.slice(1)}` : `${stages[index].label}. ${stages[index].opens}`};
+        text: stages === RAPPORT_STAGES ? stages[index].label : next ? `${stages[index].label}. Closer, they might offer ${next.opens.charAt(0).toLowerCase()}${next.opens.slice(1)}` : `${stages[index].label}. ${stages[index].opens}`};
 }
 /** What this person now knows of you, as a ledger of sourced rows. `told` rows are your own words, taken from the lines you said. */
 export function knowsOfYou({person, topics = [], deeds = [], manner = ''}) {
@@ -94,7 +96,7 @@ export function knowsOfYou({person, topics = [], deeds = [], manner = ''}) {
     for (const d of deeds) rows.push({kind: 'deed', source: 'They saw', text: d});
     if (manner) rows.push({kind: 'manner', source: 'How they act', text: manner});
     const asked = topics.some(t => t.state === 'heard');
-    return {rows, empty: rows.length ? '' : asked ? `You have only asked questions so far; ${person.name} knows little of you.` : `${person.name} has not spoken with you yet, so they know nothing of you.`};
+    return {rows, empty: rows.length ? '' : asked ? `You haven’t told ${person.name} about yourself yet.` : `${person.name} has not spoken with you yet, so they know nothing of you.`};
 }
 
 /**
@@ -112,7 +114,21 @@ export function witnessLine({witness, who, topic, outcome = ''}) {
 export function talkModel({person, place = '', topics, hiddenMore = false, stages = RAPPORT_STAGES, deeds = [], manner = '', cheat = false, regard = 0}) {
     const heardCount = topics.filter(t => t.state === 'heard').length;
     const rapport = rapportOf({heardCount, regard, stages});
-    const open = topics.filter(t => t.state === 'new' || t.state === 'locked');
+    let open = topics.filter(t => t.state === 'new' || t.state === 'locked');
+    // Lost memory has three ways to ask the same question. Do not infer a
+    // lock group for unrelated speakers from shared effect descriptions.
+    const siblings = ['what happened', 'where am i', 'dont remember'];
+    const start = open.findIndex(t => t.id === siblings[0]);
+    if (person.id === 'villageElder' && start >= 0 && siblings.every((id, i) =>
+        open[start+i]?.id === id && open[start+i].state === 'new') &&
+        open[start].quote.effects.length === 3 && open[start].quote.effects.includes(CLOSES_OTHERS) &&
+        open[start].quote.effects.includes(JOURNAL_PROGRESS) &&
+        open[start].quote.effects.includes(MORE_TOPICS) &&
+        open.slice(start+1,start+3).every(t => t.quote.effects[0] === SAME_AS_ABOVE)) {
+        open = open.map((t,i) => i < start || i >= start+3 ? t : {
+            ...t, memoryChoice:true, quote:{...t.quote, effects:[]}
+        });
+    }
     // When every open line takes no time, say it once instead of on each row (UR42); a line with a cost still quotes its own.
     const noTime = open.length > 0 && open.every(t => t.quote.time === NO_TIME);
     return {person, place, rapport, open, noTime, covered: topics.filter(t => t.state === 'heard' || t.state === 'closed'), hiddenMore,
@@ -121,13 +137,17 @@ export function talkModel({person, place = '', topics, hiddenMore = false, stage
         stakes: open.some(t => t.state === 'new') ? '' : `${person.name} has nothing new for you right now.`};
 }
 
+export const MEMORY_CHOICE = 'Lost memory · Pick one to continue. The other two will close.';
+
 /** Text form of the whole conversation view (UR37): every visual fact in words. */
 export function talkText(model) {
     const q = t => [model.noTime ? '' : t.quote?.time, t.quote?.cost, ...(t.quote?.effects || [])].filter(Boolean).join(' · ');
     const lines = [`${model.person.name}${model.place ? ` · ${model.place}` : ''}`, ...(model.stakes ? [model.stakes] : []), '', 'You could say:'];
-    for (const t of model.open) lines.push(`- ${t.label}${t.state === 'locked' ? ` (not yet: ${t.reason})` : ''}${/[.?!]$/.test(t.label) && t.state !== 'locked' ? '' : '.'} ${q(t)}`);
+    for (const t of model.open) {
+        if (t.memoryChoice && t.id === 'what happened') lines.push(MEMORY_CHOICE);
+        lines.push(`- ${t.label}${t.state === 'locked' ? ` (not yet: ${t.reason})` : ''}${/[.?!]$/.test(t.label) && t.state !== 'locked' ? '' : '.'} ${q(t)}`);
+    }
     if (!model.open.length) lines.push('- Nothing right now.');
-    if (model.hiddenMore) lines.push('There may be more to ask as you learn more.');
     if (model.covered.length) { lines.push('', 'Already covered:'); for (const t of model.covered) lines.push(`- ${t.label} (${t.state === 'heard' ? 'heard' : 'settled another way'})`); }
     lines.push('', `Rapport: ${model.rapport.text}`, '', `What ${model.person.name} knows of you:`);
     if (model.knows.rows.length) for (const r of model.knows.rows) lines.push(`- ${r.source}: ${r.text}`); else lines.push(`- ${model.knows.empty}`);

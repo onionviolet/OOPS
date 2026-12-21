@@ -1,6 +1,6 @@
 // Opt-in visual study. Keep the normal router, searches and scene records.
 import {readerDigest} from './things-views.mjs';
-import {sceneChoices} from './scene-choices.mjs';
+import {sceneChoices, deskOptions} from './scene-choices.mjs';
 import {worldTitle} from './world-titles.mjs';
 import {collectionRoute, generationOf, pinId, pinScene, readCollection, saveVariant, housingSource, studySource, sceneReference, writePin} from './scene-collection.mjs';
 import {element as el} from './canvas.mjs';
@@ -104,8 +104,8 @@ export async function mountPreview(nav) {
     const snapshot = document.getElementById('atlas-snapshot');
     const info = el('div',null,'studio-info');
     info.append(snapshot);
-    const classic = el('a','Classic view');
-    classic.href=location.pathname;
+    const classic = el('a','Worlds in classic view');
+    classic.href='/';
     info.append(classic);
     nav.after(info);
     const panel = el('div',null,'studio-panel');
@@ -209,7 +209,7 @@ function desk(main,sources,data) {
         try {collection=readCollection(localStorage,data);}
         catch {shelf.append(el('p','Browser storage unavailable.'));return null;}
         const {pins,variants}=collection;
-        shelf.append(el('h2','Workbench'),link('From readings to OOPS →','canvas?play=1'),link('Canvas · My collection','canvas?collection=1'),el('h3','Collected scenes · '+pins.length));
+        shelf.append(el('h2','Workbench'),link('Where readings are used →','canvas?uses=1'),link('From readings to OOPS →','canvas?play=1'),link('Canvas · My collection','canvas?collection=1'),el('h3','Collected scenes · '+pins.length));
         if (!pins.length) shelf.append(el('p','Collect two scenes to compare their choices and costs.'));
         for (const entry of pins) {
             const a=link(entry.place || action(entry),sceneReference(entry.world,entry.generation,entry.id).slice(1));
@@ -224,11 +224,11 @@ function desk(main,sources,data) {
             a.append(el('small',variant.proposed));
             shelf.append(a);
         }
-        shelf.append(el('h3','Played lives'),
+        shelf.append(el('h3','Played lives across the Atlas'),
             link('Klein · From duty to home','workbench/play-evidence/klein-home'),
             link('A local · Work at the circus','workbench/play-evidence/tingen-local'),
             link('Harry · The Astronomy tower','workbench/play-evidence/harry-tower'));
-        shelf.append(el('h3','Private replays'));
+        shelf.append(el('h3','Private replays across the Atlas'));
         for (const [world,title,match] of [['lotm','Narcissus Street · Buy outright',housingSource],
             ['hp','Harry · Homework before practice',studySource]]) {
             if (!sources.some(w=>w.id===world)) continue;
@@ -268,15 +268,16 @@ function desk(main,sources,data) {
         page.append(el('small',entry.title+'   /   '+entry.locator),line,status);
         const exact=link('Full scene and sources ↗',sceneReference(entry.world,entry.generation,entry.id).slice(1));
         page.append(exact,el('h3','Recorded choices'));
-        for(const row of [...entry.options].sort((a,b)=>Number(b.taken)-Number(a.taken))){
+        for(const {row,mentions} of deskOptions(entry.options)){
             const item=el('div',null,'desk-option');
             const choice=el('span',row.text);
             choice.append(el('small',[basis[row.label],row.locator].filter(Boolean).join(' · ')));
             item.append(el('b',row.taken===true?'Taken':row.taken===false?'Untaken':'Unknown'),choice);
+            for(const mention of mentions) choice.append(el('small','Mentioned again · '+mention.locator+' · No separate outcome recorded.'));
             if(row.taken) item.classList.add('chosen');
             const housing=housingSource(entry), source=housing || studySource(entry);
             if (source && row===source.option) {
-                const replay=control('Collect & replay privately',()=>{
+                const replay=control(housing?'Try buying for £850':'Try homework before practice',()=>{
                     try {
                         writePin(localStorage,entry,true);
                         const saved=readCollection(localStorage,data).variants.find(v=>(housing?v.housing:v.study) &&
@@ -292,7 +293,9 @@ function desk(main,sources,data) {
                         location.hash=collectionRoute+'/'+id;
                     } catch {status.textContent='Could not open the replay. Check storage and reopen the collection.';}
                 });
-                choice.append(replay);
+                choice.append(replay,el('small',housing?
+                    'Collects this scene and opens a private cash comparison in this browser.':
+                    'Collects this scene and opens a private schedule in this browser.'));
             }
             page.append(item);
         }
@@ -322,6 +325,7 @@ function desk(main,sources,data) {
         for(const entry of rows.slice(offset,offset+pageSize)){
             const b=control('',()=>open(entry));
             b.dataset.entry=pinId(entry);
+            b.title=(entry.place || entry.title)+' · '+action(entry);
             b.setAttribute('aria-pressed',String(entry===selected));
             b.append(el('strong',entry.place || entry.title),el('span',action(entry)));
             list.append(b);

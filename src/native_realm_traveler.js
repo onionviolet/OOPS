@@ -35,13 +35,13 @@ export function previewNativeRealmTraveler(state,context,routeContext,passage){
  if(bodyId!==snapshot.bodyId||routeContext.cargoComplete!==true||!Array.isArray(routeContext.cargo)||routeContext.cargo.length!==snapshot.cargo.length)
   return {allowed:false,reasons:['Bind the complete actual carried inventory before passage.']};
  if(snapshot.cargo.some(c=>c.ownerId!=='player'))return {allowed:false,reasons:['Return borrowed goods before using the conventional doorway.']};
- const seen=new Set();
+ const remaining=new Map(snapshot.cargo.map(c=>[c.itemId,c]));
  for(const c of routeContext.cargo){
-  const actual=snapshot.cargo.find(a=>a.itemId===c.itemId);
-  if(!actual||seen.has(c.itemId)||['sourceId','itemKey','ownerId','holderId','holderBodyId','count','equipped','slot','classId','transferable','custodyBinding'].some(k=>c[k]!==actual[k])||
+  const actual=remaining.get(c.itemId);
+  if(!actual||['sourceId','itemKey','ownerId','holderId','holderBodyId','count','equipped','slot','classId','transferable','custodyBinding'].some(k=>c[k]!==actual[k])||
    c.custodyRef!==null||!c.stockRef||['domain','id','revision'].some(k=>c.stockRef[k]!==actual.stockRef[k]))
    return {allowed:false,reasons:['This native cargo reference is stale. Refresh the doorway.']};
-  seen.add(c.itemId);
+  remaining.delete(c.itemId);
  }
  const cargo=routeContext.cargo.map(c=>({id:c.itemId,revision:c.stockRef.revision,ownerId:c.ownerId,holderBodyId:c.holderBodyId,
   itemKey:c.itemKey,count:c.count,kind:'owned',stockRef:structuredClone(c.stockRef),loan:null}));

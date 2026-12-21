@@ -102,3 +102,15 @@ test('reading changes keep duplicate claims and citation-only changes visible', 
     assert.equal(changes.added[1][1].locator, null);
     assert.equal(after.amounts.length, 2);
 });
+
+test('Desk ties an ungraded mention to one matching outcome without changing the original options', async () => {
+    const {deskOptions}=await import('../prototypes/world-atlas/scene-choices.mjs');
+    const purchase={text:'Buy',taken:false,locator:'p29',needs:['purchase price']};
+    const mention={text:'Buy',taken:null,locator:'p38'};
+    const rows=deskOptions([mention,purchase]);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].row,purchase);
+    assert.deepEqual(rows[0].mentions,[mention]);
+    assert.equal(deskOptions([purchase,mention,{...purchase,taken:true,locator:'p33'}]).length,3);
+    assert.equal(deskOptions([purchase,{...mention,needs:['another condition']}]).length,2);
+});

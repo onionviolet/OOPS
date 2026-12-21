@@ -251,3 +251,31 @@ test('only the keeper’s actions and earned route time leave the local game fil
     completed[m+'study']=1;s.content_packs.structured.startId='other';assert.throws(check);
     assert.throws(()=>keeperVisit('invalid'));
 });
+
+test('the early prediction lane excludes later evidence, results and missing alternatives',async()=>{
+    const {observations}=await import('../prototypes/world-atlas/canvas-readings.mjs');
+    const source={lane:'forecast',pass:'structure',key:'test',kind:'layer'};
+    const early={...note,id:'aw5-test-forecast-c63-structure-0',phase:'forecast',kind:'setup',second:'',anchors:note.anchors.slice(0,1)};
+    assert.equal(observations(early,source).length,1);
+    for(const invalid of [{second:note.second,anchors:note.anchors},{kind:'payoff'},{rival:''},{rival:4},{id:'aw5-other-forecast-c63-structure-0'}])
+        assert.deepEqual(observations({...early,...invalid},source),[]);
+    const arc={...source,lane:'arc'};
+    const origins=['aw5-test-window-0-structure-0','aw5-test-window-4-structure-1'];
+    assert.deepEqual(observations({...note,origins},arc)[0].origins,origins);
+    assert.deepEqual(observations({...note,origins:[origins[0],'aw5-other-window-0-structure-0']},arc),[]);
+    assert.deepEqual(observations({...note,origins,anchors:note.anchors.slice().reverse()},arc),[]);
+});
+
+test('private playtest follow-ups keep an edition-bound predecessor and two anchors',async()=>{
+    const {observations}=await import('../prototypes/world-atlas/canvas-readings.mjs');
+    const {missingTrial,trialInstruction}=await import('../scripts/lead_run/reading_trials.mjs');
+    const source={lane:'trial',pass:'structure',key:'test',kind:'layer'};
+    const n={...note,phase:'trial',prior:'aw5-test-window-0-structure-1',priorSha:'f'.repeat(64),evidence:'The clerk failed to arrive.'};
+    assert.equal(missingTrial(n,'structure'),true);
+    assert.equal(missingTrial({...n,trial:'Try an alternative route.'},'structure'),false);
+    assert.equal(missingTrial({...n,scope:'player'},'structure'),false);
+    assert.throws(()=>trialInstruction('structure','c3p1 plus instructions'));
+    assert.equal(observations(n,source)[0].priorSha,n.priorSha);
+    for(const invalid of [{priorSha:'old'},{prior:'aw5-other-window-0'},{trial:''},{second:'',anchors:n.anchors.slice(0,1)}])
+        assert.deepEqual(observations({...n,...invalid},source),[]);
+});

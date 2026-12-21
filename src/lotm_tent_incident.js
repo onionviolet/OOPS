@@ -18,6 +18,11 @@ export function defineTentIncidentCommands(data,options){
  const commands= definePlaceActs(data,options).map(d=>!timed.has(d.id)?circusNoticeCommand(d):({...d,requires:{all:[d.requires,{fact:'tent.elapsed',op:'lte',
   value:([TENT_COMMANDS.watch,TENT_COMMANDS.clarify,TENT_COMMANDS.leave,TENT_REFUSAL].includes(d.id)?TENT.close:TENT.workClose)-1-d.duration,
   reason:'There is not enough time to finish before the staff close this offer.'}]}}));
+ // Starting a one-minute conversation needs time left. At completion
+ // the shared place guard still checks presence and the decision itself.
+ for(const d of commands)if([BAKERY_CUSTOMER.fullAnswer,BAKERY_CUSTOMER.warn,BAKERY_CUSTOMER.caution].includes(d.id)){
+  d.requires={all:[d.requires,{fact:'bakery.customer.beforeDetour',op:'eq',value:true,reason:'Finish speaking before Edwin decides at 09:50.'}]};
+ }
  for(const d of commands)if(d.id===TENT_REFUSAL){
   for(const e of d.effects)if(e.type==='knowledge')e.basis.provenance='divergent';
  }

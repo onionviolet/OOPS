@@ -84,7 +84,7 @@ function route(from, to, nodes, corridor) {
     return best.map(({x, y}, i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
 }
 
-export function boxCanvas({parent, title, nodes, edges, marks, select: inspect, activate, initial, close, captions = [], kind, straightEdges = false}) {
+export function boxCanvas({parent, title, nodes, edges, marks, select: inspect, activate, initial, close, captions = [], kind, straightEdges = false, startScale = null}) {
     const frame = element('section', null, 'box-canvas');
     if (kind) frame.dataset.canvasKind = kind;
     frame.setAttribute('aria-label', title);
@@ -292,6 +292,8 @@ export function boxCanvas({parent, title, nodes, edges, marks, select: inspect, 
     });
     observer.observe(viewport);
     fit();
+    // Opt-in for long, wide maps (the reader dossier timeline): start readable at the left edge instead of fitting everything tiny.
+    if (startScale && scale < startScale) { scale = startScale; x = 16; y = 12; fitted = false; paint(); }
     if (nodes.length) select(initial || nodes[0].id);
     else inspector.append(element('p', 'No connected nodes in this view.'));
     return {select, has: id => byId.has(id)};

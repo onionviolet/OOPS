@@ -1,0 +1,120 @@
+[
+  {
+    "study": "practice",
+    "life": "harry-library",
+    "change": "A missed charm still trains the caster. The library now shows attempts, ladder trips and completed copies separately.",
+    "sources": [
+      {
+        "book": "hp1",
+        "prefix": "hp1c009",
+        "subject": "aw5-hp1-window-100009-continuity-4",
+        "revision": "a940e42b5e446581d88bd58e3b0f744754307b45bad11a7c2b72ecb11fb61305",
+        "pass": "continuity",
+        "locator": "c10p64 → c10p116",
+        "lane": "window"
+      },
+      {
+        "book": "mol",
+        "prefix": "molc001",
+        "subject": "aw5-mol-window-100001-continuity-5",
+        "revision": "b52a04af1cce448ce595f4d8639c7315ba6173272a46f4dc1b79d2d34a5225e8",
+        "pass": "continuity",
+        "locator": "c2p187 → c2p192",
+        "lane": "window"
+      }
+    ],
+    "receipt": "docs/representations/evidence/harry-library-practice-2026-12-13.json",
+    "sha": "b9fb84d9497fcb271fd76423758a51aaafc1434a9f3cdbf005af6d37efa061ce",
+    "build": "1ced187d45956f6727e1aed77a11016c8c39fde937dbcab8825ab59f384b8d47",
+    "consumers": [
+      {
+        "path": "src/hp_library_work.js",
+        "sha": "94b8c057cc9a2364a3fb289e851172e47aa0013a35d48bc869fcfb67bd2191ec"
+      },
+      {
+        "path": "src/book_world_hp_lead_domain.js",
+        "sha": "49fe55081c461b8e53fa7780b872dd7b5fb3edf4be57e08cc3f65e6d4a787493"
+      },
+      {
+        "path": "src/ui/hp_library_work.js",
+        "sha": "bfd88618d619a5a596050ea1b525cb01be5a013c9a27b09f44be623800179c83"
+      }
+    ]
+  },
+  {
+    "study": "recognition",
+    "life": "ri-gu-keeper-launch",
+    "change": "Compare a lesson, an interruption and a clue read before cancellation. Check what the keeper can still do.",
+    "sources": [
+      {
+        "book": "ri11",
+        "prefix": "ri11c1081",
+        "subject": "aw5-ri11-window-184-decisions-5",
+        "revision": "cdb75c84a6e4188a424f77ddd87bcc29ce1e017e0086b70eb45874182c5e6625",
+        "pass": "decisions",
+        "locator": "c1083p38 → c1083p51",
+        "lane": "window"
+      },
+      {
+        "book": "lotm2",
+        "prefix": "lotm2c235",
+        "subject": "aw5-lotm2-review-0-decisions-5",
+        "revision": "96bbce3c86bec277e314f5f4b901fd7516f4b84f2e3e4a2a0e6d1fb9c96f6dc4",
+        "pass": "decisions",
+        "locator": "c237p61 → c237p64",
+        "lane": "review"
+      }
+    ],
+    "receipt": "docs/representations/evidence/gu-keeper-moth-2026-12-13.json",
+    "sha": "144500294aaefb3a622d29dc241be50c6d60ea4ec285b6ca735da5c485e6bf4a",
+    "build": "a6a347276423a5dc9625008882f21f4276abee5b94f7b52254b1486b8664ebd9",
+    "consumers": [
+      {
+        "path": "src/gu_keeper_cooperation.js",
+        "sha": "dc8c4f1e5f1d59dded773ce94a32e5559ac2907b3acc405f3a7930bb925c586b"
+      },
+      {
+        "path": "src/world_packs/book_gu_keeper_insight_moth.js",
+        "sha": "9cb6161244f6ce8de668965ee46f0b929ac763283356b5ae2e74ea3ac009174d"
+      }
+    ]
+  },
+  {
+    "study": "timing",
+    "life": "tingen-local",
+    "change": "One conversation can include both directions and an experienced wait. The two choices lead to different destinations.",
+    "sources": [
+      {
+        "book": "ri8",
+        "prefix": "ri8c746",
+        "subject": "aw5-ri8-arc-ffc24e6820e2939e-relationships-0",
+        "revision": "e2bae7acf133ad43bb85d7436116b98599d7d3a25774c94c0d410ede802e6a24",
+        "pass": "relationships",
+        "locator": "c747p81 → c760p30",
+        "lane": "arc"
+      },
+      {
+        "book": "hp1",
+        "prefix": "hp1c001",
+        "subject": "aw5-hp1-window-100001-craft-5",
+        "revision": "2f7b668693b416035df1324ece81023bbd1c88556dabd6fb309cb52457b1839d",
+        "pass": "craft",
+        "locator": "c3p25 → c3p75",
+        "lane": "window"
+      }
+    ],
+    "receipt": "docs/representations/evidence/tingen-edwin-last-minute-2026-12-13.json",
+    "sha": "01d6ec2a6967c6fb383da448e178e719d87c9a0371f628f9e71b2d60308f48b9",
+    "build": "bd7e274de5ae08e7abfb7758915d30da8704f5594df479f15dea3027d00e9145",
+    "consumers": [
+      {
+        "path": "src/lotm_bakery_customer.js",
+        "sha": "a61f17d44a1923996af25959846513c8a73920a78db9449652aa317a96c5326b"
+      },
+      {
+        "path": "src/lotm_tent_incident.js",
+        "sha": "6d2c3d8924ed2437542c8269281c86df6dd2f6bc0c900e25521edc80704d2490"
+      }
+    ]
+  }
+]

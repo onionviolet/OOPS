@@ -56,6 +56,8 @@ import {molCommands, molEncounters} from '../../src/book_world_mol_actions.js';
 import {DEFAULT_DRAFT, DRAFT_FIELDS, compileDraft, exportAuthoredFile} from '../../src/authored_site.js';
 
 import {householdAnimalView} from '../../src/absorb_p23/household/model.js';
+import {readDossier, registryBook, recordHistory} from './reader-dossier.mjs';
+import {saveFeedback, listFeedback, setStatus} from './reader-feedback.mjs';
 
 const places = LOTM_DISTRICTS.flatMap(d => d.places.map(name => ({
     name, district:d.qlabel, team:d.q2team,
@@ -261,6 +263,8 @@ const assets = {
     '/record-handoffs-view.mjs':['./record-handoffs-view.mjs','text/javascript'],
     '/reading-readiness-view.mjs':['./reading-readiness-view.mjs','text/javascript'],
     '/reading-survey-view.mjs':['./reading-survey-view.mjs','text/javascript'],
+    '/reader-dossier-view.mjs':['./reader-dossier-view.mjs','text/javascript'],
+    '/reader-dossier-timeline.mjs':['./reader-dossier-timeline.mjs','text/javascript'],
     '/campaign-sequencing-view.mjs':['./campaign-sequencing-view.mjs','text/javascript'],
     '/world-rules-view.mjs':['./world-rules-view.mjs','text/javascript'],
     '/cheat-catalogue-view.mjs':['./cheat-catalogue-view.mjs','text/javascript'],
@@ -673,10 +677,34 @@ const server=createServer(async(req,res)=>{
             const {world,aspect}=JSON.parse(body);
             const reading = readLibrary();
             const requests=loadRequests();
+            for(const k of reading.keys.filter(k=>k.world===world).slice(0,20))try{saveFeedback({kind:'reread',key:k.key,body:`Atlas reading request: ${aspect}`,author:{type:'human',name:'Atlas reading request'}})}catch{}
             if(!requests.some(r=>r.world===world&&r.aspect===aspect))requests.push({world,aspect,keys:reading.keys.filter(k=>k.world===world).map(k=>k.key),...readingRoute(world,aspect,reading),requestedAt:new Date().toISOString()});
             await mkdir(dirname(requestFile),{recursive:true});
             await writeFile(requestFile,JSON.stringify({note:'Atlas reading requests. Proposals only; nothing runs from this file.',requests},null,1)+'\n');
             return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(requests));
+        }
+        // Reader dossier (stage 2 join over one book's rows) and the feedback inbox. `?format=agent` adds open feedback, for agents.
+        const dossier=/^\/reader-dossier\/([a-z0-9]+)(\?.*)?$/.exec(req.url);
+        if(req.method === 'GET' && dossier){
+            const book=registryBook(dossier[1]);
+            if(!book)return res.writeHead(404,{'Content-Type':'text/plain'}).end('No registry book with that key.');
+            const d=readDossier(book);
+            d.changes=recordHistory(d);
+            if(new URL(req.url,'http://localhost').searchParams.get('format')==='agent')d.feedback=listFeedback({key:book.key});
+            else d.feedbackOpen=listFeedback({key:book.key,status:'open'}).length;
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(d));
+        }
+        if(req.method === 'GET' && /^\/reader-feedback(\?.*)?$/.test(req.url)){
+            const q=new URL(req.url,'http://localhost').searchParams;
+            return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(listFeedback({key:q.get('key'),status:q.get('status')})));
+        }
+        if(req.method === 'POST' && (req.url === '/reader-feedback' || req.url === '/reader-feedback/status')){
+            let body='';for await(const chunk of req){body+=chunk;if(body.length>4000)throw Error('Request is too large.');}
+            try{
+                const input=JSON.parse(body);
+                const out=req.url === '/reader-feedback' ? saveFeedback(input) : setStatus(input.id,input.status,{note:input.note,by:input.by});
+                return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(out));
+            }catch(error){return res.writeHead(400,{'Content-Type':'text/plain'}).end(error.message);}
         }
         // One reader digest per world, fetched when a Things or Making view opens (LOTM's is several MB).
         const reader=/^\/readers\/([a-z0-9-]+)(?:\?.*)?$/.exec(req.url);

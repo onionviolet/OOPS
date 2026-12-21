@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const privateDir=/^docs\/research\/novels\/[\w-]+\/private\/lead-run-[\w-]+$/;
 // Collected outputs, migration headers and qualification markers. Prepared
 // source, prompts, batch logs and source folders are outside this contract.
-const output=/^[\w-]+c\d{3,}[A-Za-z0-9]*(?:_(?:m13_)?(?:census|scenes|fills|rules|people|places|services|customs|news|[a-z]+_other)\.jsonl|_header\.json|_(?:full|census|scenes|rules|people|places|texture)\.partial)$/;
+const output=/^[\w-]+c\d{3,}[A-Za-z0-9]*(?:_(?:m13_)?(?:census|scenes|fills|rules|people|places|services|customs|news|fights|clues|threads|layers|[a-z]+_other)\.jsonl|_header\.json|_(?:full|census|scenes|rules|people|places|texture|story)\.partial)$/;
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const json=file=>JSON.parse(readFileSync(file,'utf8'));
 const registry='docs/gm/dispatch/batch-reading-2026-10-27/plans/books.json';

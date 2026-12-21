@@ -1943,17 +1943,27 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
 #gear_workshop .binding-review, #gear_workshop .binding-tools {
     display:flex;flex-wrap:wrap;gap:var(--ui-space-2) var(--ui-space-4);align-items:center;
 }
+#gear_workshop .binding-review {padding-block:var(--ui-space-3);}
 #gear_workshop .binding-choice {
-    flex:1 1 22em;min-width:0;line-height:var(--ui-line-prose);overflow-wrap:anywhere;
+    flex:1 1 20em;min-width:0;line-height:var(--ui-line-prose);overflow-wrap:anywhere;
 }
 #gear_workshop .binding-choice > div {display:grid;grid-template-columns:7em minmax(0,1fr);}
 #gear_workshop .binding-choice > div > :first-child,
-#gear_workshop .binding-choice > small {color:var(--theme-muted,var(--workspace-muted));}
+#gear_workshop .binding-choice > small,
+#gear_workshop .binding-picker .ui-control-field > span {
+    color:color-mix(in srgb,var(--ui-text) 65%,var(--theme-muted,var(--workspace-muted)));
+}
+#gear_workshop .binding-choice > div > :last-child {font-variant-numeric:tabular-nums;text-wrap:pretty;}
+#gear_workshop .binding-review > button:enabled {font-weight:var(--ui-weight-strong);}
 #gear_workshop .binding-choice > small {display:block;font-size:inherit;}
 #gear_workshop .binding-result > :last-child {color:var(--sem-record-text);font-weight:var(--ui-weight-strong);}
 #gear_workshop .binding-choice[data-risk] .binding-result > :last-child {color:var(--ui-accent);}
 #gear_workshop .binding-review > button {min-height:var(--ui-control-md);padding:var(--ui-space-3) var(--ui-space-4);}
-#gear_workshop .binding-tools {flex-basis:100%;gap:var(--ui-space-2) var(--ui-space-5);}
+#gear_workshop .binding-tools {
+    flex-basis:100%;gap:var(--ui-space-2) var(--ui-space-5);
+    margin-block-start:var(--ui-space-2);padding-block-start:var(--ui-space-2);
+    border-block-start:var(--ui-space-hairline) solid var(--p23-line);
+}
 #gear_workshop .binding-tools > details[open] {flex-basis:100%;min-width:0;}
 #main_content.workspace-active :is(.ui-quoted-actions,.ui-action-row,.bond-actions) > button {margin:var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) 0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:start;min-height:var(--ui-control-md);padding:var(--ui-space-2) var(--ui-space-3);line-height:var(--ui-line-body);}
 #main_content.workspace-active .ui-checkbox-field {display:flex;align-items:start;gap:var(--ui-space-2);margin-block:var(--ui-space-3);line-height:var(--ui-line-body);cursor:pointer;}
@@ -2169,3 +2179,24 @@ body:has(#main_content #location_related_div:is([data-component-theme="luminous"
 
 /* The Spirituality bar shows only in a life that holds that pool (src/ui/spirit_bar.js); a hidden one takes no room. */
 #main_content #character_spirituality_div[hidden] {display:none!important;}
+
+/* Dialog dimensions stay relative to the root type size. Combat labels scale with their host. */
+:root {
+    --ui-space-dialog-inset: 1.25rem;
+    --ui-space-dialog-section: 1rem;
+    --ui-space-dialog-group: .8rem;
+    --ui-space-dialog-row: .65rem;
+    --ui-space-dialog-action: .5rem;
+    --ui-space-key-column: .45rem;
+    --ui-space-key-label: .25rem;
+    --ui-dialog-backdrop: rgb(0 0 0 / 65%);
+    --ui-keybind-backdrop: rgb(0 0 0 / 58%);
+    --ui-space-fight-column: .45em;
+    --ui-space-fight-marker: 1.15em;
+    --ui-space-fight-row: .65em;
+    --ui-space-ward-overflow: 4em;
+    --ui-type-aftermath: 1.1em;
+    --ui-fight-focus: #fff4cf;
+    --ui-fight-ready: #f7d88a;
+    --ui-fight-ready-text: #201605;
+}

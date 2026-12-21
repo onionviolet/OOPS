@@ -20,7 +20,8 @@ export const REGISTRY = 'docs/gm/dispatch/batch-reading-2026-10-27/plans/books.j
 
 // Same choice as reading_review.mjs: the plain prefix first, then the Luna lane copy.
 export function chosenFile(files, prefix, pass, key) {
-    for (const p of [prefix, `${prefix}L`]) {
+    // Schema 1.7 rules (a superset of 1.4 rules) replace the older read of the same slice, as 1.6 people do; story lives only in 1.7.
+    for (const p of pass === 'story' || pass === 'rules' ? [`${prefix}v17`, prefix, `${prefix}L`] : [prefix, `${prefix}L`]) {
         if (files.has(`${p}_${pass}.partial`)) continue;
         const file = ['census', 'scenes'].includes(pass) ? `${p}m_${pass}.jsonl` : `${p}_${extraFile(pass, key)}.jsonl`;
         if (files.has(file)) return file;

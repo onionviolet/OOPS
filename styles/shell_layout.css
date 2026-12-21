@@ -162,3 +162,10 @@
 /* PS284: in a narrow column the "Learning now" chips drop under the name instead of squeezing it to a letter or two. */
 [data-module="skills"]:has(#skill_list[data-skill-wide="false"]) .learning-now .ui-row {grid-template-columns:minmax(0,1fr);}
 [data-module="skills"]:has(#skill_list[data-skill-wide="false"]) .learning-now .ui-row-chips {flex-wrap:wrap;justify-content:flex-start;}
+
+/* Lend the center space during a Village exchange. Manual column sizing wins. */
+@media (min-width: 1280px) {
+ #main_content.workspace-active[data-parity="r3"][data-here-at="column"]:not([data-parity-item="true"]) .workspace-board:has([data-village-board="true"]):has(#location_related_div.center-mode-open .talk-view) {
+    grid-template-columns:var(--shell-lend-columns, var(--shell-columns));
+ }
+}

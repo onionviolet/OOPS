@@ -97,12 +97,20 @@ try {
  before=await retain('edwin-square-ordinary');
  }
  const result=[];
- for(const mode of ['brief','clarified','warned','early','late','control']){
+ const lastMinute=process.argv.includes('--last-minute');
+ for(const mode of lastMinute?['together','directions']:['brief','clarified','warned','early','late','control']){
   await session.open(before);await ready();
   if(mode==='late')await at(591);
-  if(mode!=='control'){await finish(C.answerSquare,1);assert.ok(edwin(await snap())[C.directions]);}
+  if(lastMinute)await at(588);
+  if(mode!=='control'){await finish(mode==='together'?C.fullAnswer:C.answerSquare,1);assert.ok(edwin(await snap())[C.directions]);}
   const brief=mode==='brief'||mode==='clarified',warned=mode==='warned'||mode==='clarified';
-  const tent=mode==='early'||mode==='brief',transfer=tent||warned;
+  const tent=mode==='early'||mode==='brief'||mode==='directions',transfer=tent||warned||lastMinute;
+  if(lastMinute){
+   const now=await snap();
+   assert.equal(elapsed(now),1440+589);
+   assert.equal(!!edwin(now)[C.warning],mode==='together');
+   assert.equal(observe(now),undefined);
+  }
   if(brief){
    await finish(C.caution,1);
    assert.ok(edwin(await snap())[C.concern]);
@@ -176,7 +184,7 @@ try {
  }
  await drainResponses();assert.ok(served.has(originalBundleSha256));
  assert.deepEqual(session.errors.filter(error=>error.kind==='pageerror'),[]);
- await writeFile(join(out,'result.json'),JSON.stringify({schema:'lotm-edwin-errand-browser/2',bundleSha256:originalBundleSha256,result,checkpoints,errors:captureErrors},null,2));
+ await writeFile(join(out,'result.json'),JSON.stringify({schema:lastMinute?'lotm-edwin-last-minute/1':'lotm-edwin-errand-browser/2',bundleSha256:originalBundleSha256,result,checkpoints,errors:captureErrors},null,2));
 }catch(error){
  if(session.page)await session.page.screenshot({path:join(out,'failed.png')}).catch(()=>{});
  throw error;

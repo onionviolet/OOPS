@@ -1,3 +1,4 @@
+import {kitElement} from './ui/kit.js';
 import {registerDomain} from './domain_registry.js';
 import {depart, receive, starters, ticket, validateVisits} from './fronts_visit.js';
 
@@ -16,7 +17,7 @@ function show(table) {
     const state = visits;
     table.replaceChildren();
     function add(tag, text) {
-        const node = document.createElement(tag);
+        const node = kitElement(tag);
         if (text) node.textContent = text;
         table.append(node);
         return node;
@@ -72,7 +73,7 @@ function show(table) {
     } else {
         add('p','Play a free exhibition against Slow Tide in Forge on desktop or Android. Your cards stay here. No prizes change hands.');
         const label = add('label','Visitor name ');
-        const name = document.createElement('input');
+        const name = kitElement('input');
         name.value = host.name();
         label.append(name);
         if (state) action('Visit Forge', () => commit(depart(state,state.deck,name.value.trim())));

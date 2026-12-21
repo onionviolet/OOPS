@@ -7,6 +7,7 @@ import {readItemKey} from './inventory_key.js';
 import {gradeLot,fitLine,lotFacts} from './lot_material.js';
 
 const LOG='{"id":"Rough wood log"}';
+export const bindingMinutesSaved=practice=>Math.min(2,Math.floor(practice/3));
 export const folds = {
     fold:{name:'Fold whole',fiber:0,hardness:0,minutes:5},
     thin:{name:'Thin then fold',fiber:-60,hardness:-15,minutes:8},
@@ -84,7 +85,7 @@ export function quoteBinding({action,key,inventory,world,materialClock,facts}) {
         process:{id:'mender.bind',revision:2,at:materialClock,world_id:world,parameters}});
     const weak=outcome==='partial'?' · weak binding':'';
     const result=`${lotText} · ${cut.name} · quality ${quality}${weak}`;
-    const saved=Math.min(2,Math.floor(practice/3));
+    const saved=bindingMinutesSaved(practice);
     const effects=[fact('lastBinding',result),fact('lastBindingKind','kit'),fact('lastHide.'+method,key),fact('practice.'+method,practice+1),record];
     if(method==='thin' && !trim) effects.push(fact('bindingTrim',JSON.stringify({key})));
     if(method==='brace') effects.push(fact('bindingTrim',''));

@@ -362,6 +362,7 @@ function crowdEntry(members, {targetId, inspect}, entry) {
     }
     identity.append(title);
     if (picks.childElementCount) identity.append(picks);
+    if (!front.crowd.oneTarget && members.some(m => m.id === targetId)) identity.append(node('span', 'fight-page-target', 'Target'));
     const frontConditions = [...postureWords(front), ...(front.conditions || [])].join(' · ');
     if (frontConditions) {
         const condition = node('span', 'fight-page-conditions', frontConditions);

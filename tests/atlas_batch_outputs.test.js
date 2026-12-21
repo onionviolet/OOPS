@@ -21,8 +21,9 @@ const header=(prefix,grade='B',chapters='1-3')=>JSON.stringify({schema:'shard-he
     date:'2026-11-25',lint:'pass',grade,chapters});
 
 test('output contract includes all extra-pass arrays, distinct other files and scenes fills', () => {
+    // Schema 1.7 story rows are served by the reader dossier, not this inventory (READER_REDESIGN_PROPOSAL, 2026-12-11).
     for (const [pass, keys] of Object.entries(EXTRA_PASSES))
-        assert.deepEqual(OUTPUT_KINDS.filter(o => o.pass === pass).map(o => o.kind), keys);
+        assert.deepEqual(OUTPUT_KINDS.filter(o => o.pass === pass).map(o => o.kind), pass === 'story' ? [] : keys);
     assert.deepEqual(OUTPUT_KINDS.filter(o => o.pass === 'scenes').map(o => o.kind), ['scenes', 'fills']);
     const files = new Set(['xc001_rules_other.jsonl', 'xc001_people_other.jsonl']);
     assert.equal(selectCollectedOutput(files, 'xc001', 'rules', 'other').name, 'xc001_rules_other.jsonl');

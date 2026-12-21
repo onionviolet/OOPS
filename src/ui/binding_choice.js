@@ -2,7 +2,7 @@
 // quote. Neither a matching grade nor a display time identifies inventory.
 import {materialStamp as stamp} from '../game_time.js';
 import {bindingGradeKey} from '../binding_order.js';
-import {bindingGrade} from '../hide_binding.js';
+import {bindingGrade,bindingMinutesSaved,folds} from '../hide_binding.js';
 import {lotFacts} from '../lot_material.js';
 import {readItemKey} from '../inventory_key.js';
 import {kitElement} from './kit.js';
@@ -78,12 +78,13 @@ export function fillBindingPicker(raw,groups) {
     if(raw.selectedIndex<0)raw.value='';
 }
 
+const SAME_QUALITY='Same kit quality as with the saved hide.';
 function changeFromOriginal(method,offer) {
     if(!offer.substitute)return '';
     const original=bindingGrade(method.saved.key,method.method);
     if(original?.quality==null)return '';
     const delta=offer.quality-original.quality;
-    if(delta===0)return 'Same kit quality as with the saved hide.';
+    if(delta===0)return SAME_QUALITY;
     const a=original.facts,b=lotFacts(offer.spend[0].key);
     const gradeOnly=a.id===b.id&&a.completeness===b.completeness&&a.treatment===b.treatment&&a.graded&&b.graded;
     const why=gradeOnly?' from the '+(b.quality>a.quality?'higher':'lower')+' hide grade.':' vs the saved hide.';
@@ -106,7 +107,10 @@ export function repeatReceipt(result,labels) {
     const kit=result.outcome==='partial'?'weak kit':'kit';
     const strip=result.repeat==='brace'?' + saved strip':'';
     const trim=result.repeat==='thin'?' '+result.waste:'';
-    return {previous,detail,line:title+' + 1 log'+strip+' → '+kit+' · quality '+result.quality+' · '+result.minutes+' min'+trim};
+    const count=result.effects.find(e=>e.key==='mender.practice.'+result.repeat)?.value;
+    const gain=count>0 && bindingMinutesSaved(count)>bindingMinutesSaved(count-1);
+    const milestone=gain?' Your next successful kit with this fold takes '+(folds[result.repeat].minutes-bindingMinutesSaved(count))+' min, down from '+result.minutes+'.':'';
+    return {previous,detail,line:title+' + 1 log'+strip+' → '+kit+' · quality '+result.quality+' · '+result.minutes+' min'+(trim||milestone?'.':'')+trim+milestone};
 }
 
 export function repeatChoice(method,selected,labels) {
@@ -117,7 +121,7 @@ export function repeatChoice(method,selected,labels) {
     const lot=labels.get(key),original=labels.get(saved.key);
     const substitute=key!==saved.key,locked=!saved.allowChange&&!!selected&&selected!==key;
     const policy=substitute?'Substitute':'Saved hide';
-    const identity=key===selected&&lot.ref?lot.ref:lot.short;
+    const identity=key===selected&&lot.ref?lot.kind+' · '+lot.ref:lot.short;
     const choice={key,lot,original,policy,identity,locked,manual:locked?labels.get(selected):null};
     if(!offer.eligible) {
         let reason=offer.reason;
@@ -128,7 +132,7 @@ export function repeatChoice(method,selected,labels) {
         }
         if(offer.needsHide&&!original.count&&!substitute) {
             if(!saved.allowChange)reason='The saved hide is gone. Allow a substitute in Edit method.';
-            else if([...labels.values()].some(row=>row.count))reason='The saved hide is gone. Choose a substitute above.';
+            else if([...labels.values()].some(row=>row.count))reason='Choose a substitute above. The original hide is gone.';
             else reason='The saved hide is gone. Bring another hide to the workshop.';
         }
         return {...choice,reason};
@@ -157,11 +161,12 @@ export function showRepeatChoice(method,choice,use,practice,previous,orderLot) {
         return row;
     };
     line(choice.policy,choice.identity);
-    if(choice.locked)view.append(el('small','Exact lot only. Your selection applies to manual cuts.'));
+    if(choice.locked)view.append(el('small','Repeat uses the original hide. Your pick affects manual cuts.'));
     if(offer.eligible) {
         line('Spend',choice.cost);
-        line('Result',choice.result).className='binding-result';
-        if(choice.note)view.append(el('small',choice.note));
+        const same=choice.note===SAME_QUALITY;
+        line('Result',choice.result+(same?' · unchanged':'')).className='binding-result';
+        if(choice.note&&!same)view.append(el('small',choice.note));
         if(choice.risk)view.dataset.risk='';
     } else view.append(el('small',choice.reason));
     const action=orderLot?'Repeat once':'Repeat';

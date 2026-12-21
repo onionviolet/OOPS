@@ -89,21 +89,25 @@ const finish = plan => {plan.allowed = plan.reasons.length === 0; if (!plan.allo
 
 function resolveCargo(connection, context, request, operation, reasons) {
     const cargo = context.cargo || [];
-    assert(Array.isArray(cargo) && cargo.length <= 256 && new Set(cargo.map(c => c.itemId)).size === cargo.length, "Invalid or duplicated actual cargo manifest.");
+    assert(Array.isArray(cargo), "Invalid actual cargo manifest.");
+    const byId = new Map(cargo.map(c => [c.itemId, c]));
+    assert(byId.size === cargo.length, "Invalid or duplicated actual cargo manifest.");
     for (const c of cargo) assert(realmStableId(c.itemId) && realmStableId(c.ownerId) && realmStableId(c.holderId) && realmStableId(c.classId) && realmNatural(c.count) && c.count > 0 && typeof c.equipped === "boolean" && typeof c.transferable === "boolean" && Array.isArray(c.authorizedConnectionIds) && c.authorizedConnectionIds.every(realmStableId), "Invalid actual cargo reference.");
     const selected = request.cargo == null ? operation === "passage" ? cargo.filter(c => c.holderId === context.actorId).map(c => ({itemId: c.itemId, count: c.count})) : [] : request.cargo;
-    assert(Array.isArray(selected) && new Set(selected.map(c => c.itemId)).size === selected.length && selected.every(c => realmStableId(c.itemId) && realmNatural(c.count) && c.count > 0), "Invalid requested cargo.");
+    assert(Array.isArray(selected) && selected.every(c => realmStableId(c?.itemId) && realmNatural(c.count) && c.count > 0), "Invalid requested cargo.");
+    const requested = new Map(selected.map(c => [c.itemId, c.count]));
+    assert(requested.size === selected.length, "Invalid requested cargo.");
     if (operation !== "passage") {
         if (selected.length) reasons.push("Viewing/projection/manifestation does not copy or carry physical stock in this prototype.");
         return [];
     }
     if (context.cargoComplete !== true) reasons.push("Bind the complete actual carried inventory before bodily passage.");
     const held = cargo.filter(c => c.holderId === context.actorId);
-    if (held.length !== selected.length || held.some(c => !selected.some(s => s.itemId === c.itemId && s.count === c.count))) reasons.push("Deposit or transfer omitted cargo through its actual owner before passage.");
+    if (held.length !== requested.size || held.some(c => requested.get(c.itemId) !== c.count)) reasons.push("Deposit or transfer omitted cargo through its actual owner before passage.");
     const resolved = [];
     let units = 0;
     for (const s of selected) {
-        const actual = cargo.find(c => c.itemId === s.itemId);
+        const actual = byId.get(s.itemId);
         if (!actual || actual.holderId !== context.actorId || s.count > actual.count) {reasons.push("Requested cargo is not actually held by this actor."); continue;}
         units += s.count;
         if (!actual.transferable || !connection.cargoPolicy.allowed || !connection.cargoPolicy.classes.includes(actual.classId)) reasons.push("The route cannot admit this actual cargo.");

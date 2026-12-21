@@ -11,6 +11,7 @@ import {parseShard, lintScenes, lintCensus, lintFills, ACTION_CLASSES, MOTIVES, 
 import {extractCandidates, buildGlossary, glossaryHits, auditShard} from './shard_tools.mjs';
 import {worldProfile, languageRules, parseLocator, formatLocator, sharedWordRun, LOCATOR_ANY} from './world_profiles.mjs';
 import {OPENAI_PRICES, isOpenAIModel, makeOpenAIClient} from './openai_batch.mjs';
+import {profileEmphasis} from './genre_profiles.mjs';
 
 export const MODEL = 'claude-haiku-5-5';
 // claude-api skill cached table 2026-10-06: Haiku 5.5, prompts up to 100K tokens; the Batch API is half price.
@@ -177,19 +178,60 @@ const SCENES_TEXT_15 = 'Schema 1.5 step additions, each omitted when the shard i
     'repeated (several times in the shard) or routine (the text says it is habitual, for example every morning). `results`: the `fact` keys from the scene\'s ' +
     '`outcomes` this step causes. `witnesses`: ids present who see or hear it, only when the text shows it. Do not split steps more finely than before; ' +
     'a step is still one action a player could take or watch.';
-const STEPS_15 = version => ['1.5', '1.6'].includes(version);
+const STEPS_15 = version => ['1.5', '1.6', '1.7'].includes(version);
+const PEOPLE_16 = version => ['1.6', '1.7'].includes(version);
 const EXTRAS_14 = version => version === '1.4' || STEPS_15(version);
 
 /** Output keys per extra pass. */
-export const EXTRA_PASSES = Object.freeze({rules: ['rules', 'other'], people: ['people', 'other'], texture: ['places', 'services', 'news', 'customs', 'other']});
+export const EXTRA_PASSES = Object.freeze({rules: ['rules', 'other'], people: ['people', 'other'], texture: ['places', 'services', 'news', 'customs', 'other'],
+    story: ['fights', 'clues', 'threads', 'layers', 'other']});
+// Schema 1.7 (READER_REDESIGN_PROPOSAL D1, D2, 2026-12-11). Rules gain an optional `ability` block; a new `story` pass records fights, clues and payoffs,
+// threads and world layers. Everything is in-shard only: whether a fight's deciding factor was set up in an EARLIER shard is joined later from rows
+// (scripts/lead_run/build_dossier.mjs), never asked of the reader, which cannot see other shards. Every 1.7 output uses a `v17` shard prefix.
+const LIMIT_ROW = obj({what: str, label: lab, locator: str}, ['what', 'label', 'locator']);
+const ABILITY = obj({rank: str, growth: str, telegraph: str, limitRows: arr(LIMIT_ROW), counters: arr(LIMIT_ROW), label: lab, locator: str}, ['label', 'locator']);
+const RULE_17 = obj({...RULE_14.properties, ability: ABILITY}, RULE.required);
+export const DECIDERS = Object.freeze(['ability', 'item', 'information', 'preparation', 'terrain', 'ally', 'cost-paid', 'rule', 'luck', 'unstated']);
+export const SETUP = Object.freeze(['shown-earlier-in-shard', 'shown-at-use', 'not-shown']);
+export const CLUE_KINDS = Object.freeze(['clue', 'question', 'payoff', 'hypothesis', 'test', 'correction']);
+export const THREAD_STATUS = Object.freeze(['opened', 'advanced', 'closed']);
+export const SCALES = Object.freeze(['personal', 'local', 'city', 'nation', 'world', 'cosmic', 'meta']);
+const FIGHT = obj({id: str, sides: arr(str), stakes: str,
+    exchanges: arr(obj({by: str, move: str, answer: str, label: lab, locator: str}, ['by', 'move', 'label', 'locator'])),
+    decider: str, deciderKind: {type: 'string', enum: [...DECIDERS]}, deciderRefs: arr(str), setup: {type: 'string', enum: [...SETUP]},
+    setupLocator: str, reasoning: str, outcome: str, cost: str, label: lab, locator: str},
+    ['id', 'sides', 'exchanges', 'decider', 'deciderKind', 'deciderRefs', 'setup', 'outcome', 'label', 'locator']);
+const CLUE = obj({what: str, kind: {type: 'string', enum: [...CLUE_KINDS]}, about: arr(str), by: str, resolves: str, label: lab, locator: str},
+    ['what', 'kind', 'about', 'label', 'locator']);
+const THREAD = obj({id: str, what: str, status: {type: 'string', enum: [...THREAD_STATUS]}, who: arr(str), label: lab, locator: str},
+    ['id', 'what', 'status', 'who', 'label', 'locator']);
+const LAYER = obj({what: str, scale: {type: 'string', enum: [...SCALES]}, via: str, gloss: str, label: lab, locator: str},
+    ['what', 'scale', 'via', 'gloss', 'label', 'locator']);
+const STORY_SCHEMA = () => obj({fights: arr(FIGHT), clues: arr(CLUE), threads: arr(THREAD), layers: arr(LAYER), other: arr(OTHER)},
+    ['fights', 'clues', 'threads', 'layers', 'other']);
+const RULES_TEXT_17 = 'Schema 1.7 addition. For a skill, power, technique, spell, class, rank or item ability, add `ability`: `rank` (tier, level or sequence as printed), ' +
+    '`growth` (how it improves, as shown), `telegraph` (how the text signals it before or as it is used, in your words), `limitRows` (each limit with its own label and locator) ' +
+    'and `counters` (what stops, resists or answers it, each with label and locator). Omit any part the shard does not state or show. At most 20 words per text field.';
+const STORY_TEXT_17 = 'PASS 6 (story). Return `fights`, `clues`, `threads`, `layers` and `other`. ' +
+    '`fights`: every fight, duel, chase or contest of force or wits. `sides` are ids; `stakes` what is at risk; `exchanges` in order (who acts, the move, the answer, one locator each, ' +
+    'at most 8); `decider` the thing that settled it, `deciderKind` from the enum, `deciderRefs` the ids of the rule, ability, item or person it relies on (reuse known-names ids); ' +
+    '`setup` is shown-earlier-in-shard when this shard showed that factor before the fight (give `setupLocator`), shown-at-use when it first appears in the fight, not-shown when the ' +
+    'text never explains it; `reasoning` the lead\'s visible thinking during the fight, if any; `outcome`; `cost` what the winner paid. ' +
+    '`clues`: each clue planted, question raised, payoff or answer given, and each hypothesis, test or correction a character makes about how the world works; `about` ids; `by` who; ' +
+    '`resolves` names the question a payoff answers in a few words. `threads`: each plot thread, goal or subplot this shard opens, advances or closes, with a stable short id ' +
+    '(`thread.<world>.<slug>`) so later shards can reuse it. `layers`: each new layer of the world this shard introduces (a new place scale, institution, power tier, hidden society ' +
+    'or rule of reality), its `scale`, `via` the id of the person, institution or document that introduces it (or `narration`), and a one-line `gloss` of what the reader learns. ' +
+    'Record only what this shard shows; never claim something was set up in an earlier shard. At most 25 words per text field. Use empty arrays when silent.';
 /** Output file stem for an extra-pass key: `other` rows are per pass (`rules_other`), so two passes never write one file. */
 export const extraFile = (pass, key) => key === 'other' ? `${pass}_other` : key;
-const EXTRA_SCHEMA = {rules: () => obj({rules: arr(RULE), other: arr(OTHER)}, ['rules', 'other']), people: () => obj({people: arr(PERSON), other: arr(OTHER)}, ['people', 'other']),
+const EXTRA_SCHEMA = {story: STORY_SCHEMA, rules: () => obj({rules: arr(RULE), other: arr(OTHER)}, ['rules', 'other']), people: () => obj({people: arr(PERSON), other: arr(OTHER)}, ['people', 'other']),
     texture: () => obj({places: arr(PLACE), services: arr(SERVICE), news: arr(NEWS), customs: arr(CUSTOM), other: arr(OTHER)}, ['places', 'services', 'news', 'customs', 'other'])};
 
 /** Output schema per pass: 'census' (pass 1), 'scenes' (pass 2, scenes and fills), 'full' (both in one call). */
 export function shardSchema(pass, {version = '1.3'} = {}) {
-    if (version === '1.6' && pass === 'people') return obj({people: arr(PERSON_16), other: arr(OTHER)}, ['people', 'other']);
+    if (PEOPLE_16(version) && pass === 'people') return obj({people: arr(PERSON_16), other: arr(OTHER)}, ['people', 'other']);
+    if (version === '1.7' && pass === 'rules') return obj({rules: arr(RULE_17), other: arr(OTHER)}, ['rules', 'other']);
+    if (pass === 'story') return STORY_SCHEMA();
     if (EXTRAS_14(version) && EXTRA_SCHEMA_14[pass]) return EXTRA_SCHEMA_14[pass]();
     if (STEPS_15(version) && pass === 'scenes') return obj({scenes: arr(SCENE_15), fills: arr(FILL)}, ['scenes', 'fills']);
     if (STEPS_15(version) && pass === 'full') return obj({scenes: arr(SCENE_15), census: arr(CENSUS), fills: arr(FILL)}, ['scenes', 'census', 'fills']);
@@ -237,6 +279,7 @@ const PASS_TEXT = {
     full: 'Return `scenes`, `census` and `fills` in one pass.',
     rules: 'PASS 3 (rules). Return `rules` and `other`: every rite, potion, ability, spell, craft, law, custom or institution whose working the shard states or shows: conditions, ordered steps (minutes when given), each input as item id, quantity, unit and role (main, auxiliary, tool, catalyst, fee), products, place, total minutes, costs with amount and unit, whether a ritual is needed and its steps, success/failure/partial results, limits, and what the world does in response (`consequences`: trigger, response, by whom). `worldKind` is the book\'s own name for the kind. Use the ids in the known-names table.',
     people: 'PASS 4 (people). Return `people` and `other`: for every named person or group the shard shows, routine slots (days, from and to as clock times or day parts, place id, what they do), relations with attitude and basis, what they know and since when, how they react to kinds of actions (`reacts`), speech habits and goals, and `reveals` when the shard shows two names are one person. Use the ids in the known-names table.',
+    story: STORY_TEXT_17,
     texture: 'PASS 5 (texture). Return `places`, `services`, `news`, `customs` and `other`: for each place its containing place, opening hours, who may enter, crowding, what actions (affordances: an action class from the card, what, what it needs) and routes with minutes the shard states or shows; services with price ids and hours; dated public or private news and notices; customs and etiquette. Use the ids in the known-names table.',
 };
 
@@ -253,7 +296,9 @@ export function systemText(pass, {world = 'lotm', lang, cardPath = join(DOCS, 'S
     return localize([
         'You are a bounded source reader for YAIRPG. You receive one shard of a novel (paragraph-numbered: `pN: text` under chapter headers) and return structured rows as JSON matching the output schema. You have no tools and no other source: record only what the shard states. Do not add facts you know from elsewhere about this book or its sequels; if a row needs context the shard lacks, label it `I` and say so in the note.',
         PASS_TEXT[pass],
-        ...(version === '1.6' && pass === 'people' ? [PEOPLE_TEXT_16] : []),
+        ...(PEOPLE_16(version) && pass === 'people' ? [PEOPLE_TEXT_16] : []),
+        ...(version === '1.7' && pass === 'rules' ? [RULES_TEXT_17] : []),
+        ...(version === '1.7' && profileEmphasis(world, pass) ? [profileEmphasis(world, pass)] : []),
         ...(STEPS_15(version) ? ['Each locator field takes exactly one paragraph. For a claim supported by several paragraphs, cite each paragraph in its own evidence entry where the schema permits. Never put a range, list, chapter-only citation, or prose in a locator field.'] : []),
         ...(STEPS_15(version) ? [SYSTEM_LENSES] : []),
         ...(EXTRAS_14(version) && PASS_TEXT_14[pass] ? [PASS_TEXT_14[pass]] : []),
@@ -405,7 +450,7 @@ export function passDone(pass, prefix, files) {
     return [prefix, `${prefix}L`].some(p => {
         if (files.has(`${p}_${pass}.partial`)) return false;
         if (pass === 'census' || pass === 'scenes') return files.has(`${p}m_${pass}.jsonl`);
-        return EXTRA_PASSES[pass].some(k => files.has(`${p}_${extraFile(pass, k)}.jsonl`));
+        return EXTRA_PASSES[pass].some(k => files.has(`${p}_${extraFile(pass, k)}.jsonl`) || (pass === 'story' && files.has(`${p}v17_${extraFile(pass, k)}.jsonl`)));
     });
 }
 
@@ -613,7 +658,20 @@ export function lintExtra(rows, shardMap, version) {
         if (typeof n.locator === 'string') { const m = parseLocator(n.locator); if (!m || !shardMap.has(m.key) || ((m.pdf || shardMap.pdf) && (m.pdf !== shardMap.pdf || m.book !== shardMap.book))) issues.push({code: 'locator', where: w}); }
         for (const v of Object.values(n)) walk(v, w);
     };
-    if (version === '1.6' && 'people' in rows) {
+    if ('fights' in rows) {
+        // Story pass (1.7): prompt mode on Anthropic has no grammar, so its enums and the second locator are checked here.
+        const inShard = loc => { const m = parseLocator(loc); return m && shardMap.has(m.key); };
+        for (const f of Array.isArray(rows.fights) ? rows.fights : []) {
+            const w = f?.id || 'fight';
+            if (!DECIDERS.includes(f?.deciderKind)) issues.push({code: 'decider-kind', where: w});
+            if (!SETUP.includes(f?.setup)) issues.push({code: 'setup', where: w});
+            if (f?.setup === 'shown-earlier-in-shard' && !inShard(f.setupLocator)) issues.push({code: 'setup-locator', where: w});
+        }
+        for (const c of Array.isArray(rows.clues) ? rows.clues : []) if (!CLUE_KINDS.includes(c?.kind)) issues.push({code: 'clue-kind', where: c?.what || 'clue'});
+        for (const t of Array.isArray(rows.threads) ? rows.threads : []) if (!THREAD_STATUS.includes(t?.status)) issues.push({code: 'thread-status', where: t?.id || 'thread'});
+        for (const l of Array.isArray(rows.layers) ? rows.layers : []) if (!SCALES.includes(l?.scale)) issues.push({code: 'layer-scale', where: l?.what || 'layer'});
+    }
+    if (PEOPLE_16(version) && 'people' in rows) {
         const segmenter = new Intl.Segmenter(shardMap.lang === 'zh' ? 'zh' : 'en', {granularity: 'word'});
         const tokens = text => Array.from(segmenter.segment(text.toLowerCase())).filter(w => w.isWordLike).map(w => w.segment);
         const runs = words => words.slice(14).map((_, i) => words.slice(i, i + 15).join(' '));
@@ -689,11 +747,11 @@ export async function collect({client, batchId, plan, outDir, pollMs = 60000, sl
         if (EXTRA_PASSES[plan.pass]) {
             // Passes 3-5 write their own files; no migrate, no audit grade, no repair (a bad row set is re-read after the consumer probe).
             // The catch-all `other` rows get the same row-by-row drop (hwfwm13 and rg6 pilots, 2026-11-30: malformed locators such as "en b13c2 p1").
-            if (plan.pass === 'people' && plan.schemaVersion === '1.6' && Array.isArray(rows.people)) rows = {...rows, people: sanitizePeople16(rows.people, shardMap).people,
+            if (plan.pass === 'people' && PEOPLE_16(plan.schemaVersion) && Array.isArray(rows.people)) rows = {...rows, people: sanitizePeople16(rows.people, shardMap).people,
                 other: (Array.isArray(rows.other) ? rows.other : []).filter(o => !o || typeof o !== 'object' || lintExtra({x: [o]}, shardMap, '1.5').length === 0)};
             const keys = EXTRA_PASSES[plan.pass], extraRows = Object.fromEntries(keys.map(k => [k, rows[k] || []]));
             const issues = [...lintExtra(extraRows, shardMap, plan.schemaVersion), ...(shardMap.lang === 'en' ? enQuoteIssues(extraRows, shardText) : [])];
-            if (plan.pass === 'people' && plan.schemaVersion === '1.6') {
+            if (plan.pass === 'people' && PEOPLE_16(plan.schemaVersion)) {
                 if (!Array.isArray(rows.people)) issues.push({code: 'people-array'});
                 // A field over its word budget or sharing a word run with the book is a warning: the row is kept and its
                 // code recorded, because the description is the point of the pass and the output stays private

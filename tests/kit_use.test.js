@@ -7,6 +7,9 @@ import {leatherworkView} from '../src/absorb_p23/salvage/workbench.js';
 import {componentCraftEntries} from '../src/processed_materials.js';
 import {loadNative} from './helpers/native_loader.mjs';
 import {kitLabel} from '../src/ui/kit_use.js';
+import {crossingChoices,crossingOdds} from '../src/ui/village_crossing.js';
+import {notebookAttention} from '../src/adventure_notebook.js';
+import {expeditionRegistry} from '../src/expedition_content.js';
 import {resultRange} from '../src/crafting_selection_detail.js';
 
 const key=(id,quality,copy)=>JSON.stringify({id,quality,e2_instance:copy});
@@ -101,4 +104,82 @@ test('a traded kit has no fictional maker or date, and only changing values show
     assert.equal(resultRange(0,0),'0');
     assert.equal(resultRange(1.05,1.05),'1.05');
     assert.equal(resultRange(3,5),'3 - 5');
+});
+test('a second vest can become leather or one survey kit, using the actual lesson and log',()=>{
+    const {context:c,view}=bench();
+    const first=key('Leather vest',88,'e2.2'),next=key('Leather vest',84,'e2.3');
+    Object.assign(c.gameplay.player.inventory,{[first]:1,[next]:1});
+    const choice={itemKey:next,toolKey:sound,surveyFor:next};
+    assert.equal(view(choice).survey,undefined,'do not promise an unknown pattern');
+    const salvage=quoteSalvage(c,{recipe:SALVAGE.salvage,itemKey:first,toolKey:sound,sequence:c.state.sequence});
+    const learned=stageSalvage(c,{...salvage,itemKey:first});
+    c.gameplay=learned.gameplay;c.state=learned.state;c.saved=learned.nativePatch.p23_salvage;
+    const stock=c.gameplay.player.inventory;
+    const missing=view(choice);
+    assert.match(missing.reason,/log/);
+    assert.equal(missing.action,undefined,'a missing log must never switch the paid action back to reclaim');
+    assert.equal(view({...choice,surveyFor:null}).action.recipe,SALVAGE.salvage);
+    stock[SALVAGE.log]=1;
+    const before=structuredClone(c.gameplay), ready=view(choice);
+    assert.equal(ready.action.recipe,SALVAGE.craft);
+    assert.equal(ready.action.material,'Prepared survey kit');
+    assert.equal(ready.action.count,1);
+    assert.equal(ready.action.bounty,0);
+    assert.equal(view({...choice,toolKey:weak}).action.count,1);
+    assert.deepEqual(c.gameplay,before,'comparison does not pay');
+    const request={recipe:ready.action.recipe,itemKey:next,toolKey:sound,sequence:c.state.sequence};
+    const offer=quoteSalvage(c,request);
+    const plan=stageSalvage(c,{...offer,itemKey:next});
+    const after=plan.gameplay.player.inventory;
+    assert.equal(after[next],undefined);assert.equal(after[SALVAGE.log],undefined);
+    assert.equal(after[weak],1);assert.equal(after[sound],1);assert.equal(after[SALVAGE.output],1);
+    assert.equal(after[learned.receipt.outputKey],stock[learned.receipt.outputKey]);
+    assert.equal(plan.receipt.consumedKey,next);assert.equal(plan.receipt.toolKey,sound);
+    assert.equal(plan.external.money,c.money);
+    delete stock[SALVAGE.log];
+    assert.throws(()=>stageSalvage(c,{...offer,itemKey:next}),/log/);
+    assert.equal(stock[next],1);
+    stock[SALVAGE.log]=1;c.favorites[next]=true;
+    assert.match(view(choice).reason,/favorite/);
+    assert.throws(()=>stageSalvage(c,{...offer,itemKey:next}),/favorite/);
+    assert.deepEqual(c.gameplay,before);
+    c.gameplay=plan.gameplay;c.state=plan.state;c.saved=plan.nativePatch.p23_salvage;
+    const returned=view();
+    assert.equal(returned.receipt.id,plan.receipt.id);
+    assert.equal(returned.lastReclaim.id,learned.receipt.id);
+    assert.equal(returned.shoes.key,learned.receipt.outputKey);
+    assert.equal(returned.survey.carried,1);
+    delete c.gameplay.player.inventory[SALVAGE.output];
+    assert.equal(view().survey.carried,0,'a receipt is not a second spendable kit');
+    assert.equal(view().shoes.key,learned.receipt.outputKey);
+});
+
+test('a saved survey keeps the Journal tab, with the action on the work button and no rolled result',()=>{
+    const state=createExpansionState(3);
+    const job={id:'route',actionId:'frontier.secure',label:'Route secured; guide ready',
+        context:{actorId:'player'},due:state.clock+6};
+    state.pending=[job];
+    const work=notebookAttention(state,expeditionRegistry);
+    assert.equal(work.ownPanel,true);
+    assert.equal(work.panel,'expedition_panel');
+    assert.equal(work.text,'Secure and survey the crossing · 6 min remaining');
+    job.actionId='p23.reading.pack_rest';
+    assert.equal(notebookAttention(state,expeditionRegistry).panel,'village_panel');
+    assert.ok(!notebookAttention(state,expeditionRegistry).ownPanel);
+    state.pending=[];
+    state.simulation={sessions:{},jobs:[{actorId:'player',id:'harbor',commandId:'tidemark.balance',
+        label:'Set counterweights',due:state.clock+1}]};
+    const harbor=notebookAttention(state,expeditionRegistry);
+    assert.equal(harbor.panel,'feature_expansion_panel');
+    assert.equal(harbor.ownPanel,true,'the harbor work shortcut must also preserve Journal on load');
+});
+
+test('the next crossing choice changes with actual supplies, anchors and departure, with both possible payouts visible',()=>{
+    assert.deepEqual(crossingChoices({kits:1}),['frontier.inspect','frontier.secure']);
+    assert.deepEqual(crossingChoices({anchor:true,kits:1}),['frontier.secure']);
+    assert.deepEqual(crossingChoices({anchor:true,kits:0}),['frontier.pack','frontier.kit']);
+    assert.deepEqual(crossingChoices({surveyed:true}),[]);
+    assert.deepEqual(crossingChoices({surveyed:true,departure:true}),['frontier.depart']);
+    const offers=expeditionRegistry.actions.get('frontier.secure').outcomes.map(crossingOdds);
+    assert.deepEqual(offers,['Guide ready +16W (85%)','Guide tired +10W (15%)']);
 });

@@ -1,7 +1,8 @@
+import {kitElement} from './kit.js';
 import {keybindGroups, keyFor, saveKeybinds, resetKeybinds} from '../keybinds.js';
 
 const element = (tag, text) => {
-    const node = document.createElement(tag);
+    const node = kitElement(tag);
     if (text) node.textContent = text;
     return node;
 };

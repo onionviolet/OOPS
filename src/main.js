@@ -10101,7 +10101,7 @@ if(suspendedStructuredSave) {
     panel.append(message,exportButton);document.body.append(panel);
 }
 if(!is_loading_error) {
-    set_loading_screen_progress("Waiting for you to click 'PLAY'");
+    set_loading_screen_progress("");
     hide_loading_text();
     show_play_button();
 } else {
@@ -10588,7 +10588,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
             harvestOwner?.job?`${harvestOwner.job.automatic?'Auto-processing':'Processing'} ${harvestOwner.job.specimen.species}: ${harvestOwner.job.choice}, ${Math.ceil(harvestOwner.job.remaining)} min remaining`:null,
             is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue_source.id?'Conversation in progress':null,
             current_combat?'Combat in progress':null,
-            ...expansionState.pending.filter(j=>j.context.actorId==='player').map(j=>`${j.label||expeditionRegistry.actions.get(j.actionId)?.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
+            ...expansionState.pending.filter(j=>j.context.actorId==='player').map(j=>`${expeditionRegistry.actions.get(j.actionId)?.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
             ...(expansionState.simulation?.jobs||[]).filter(j=>j.actorId==='player').map(j=>`${j.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
             ...Object.entries(optionalPackState.packs).filter(([,r])=>r.active&&r.job).map(([id,r])=>`${optionalPacks.get(id)?.activities.find(a=>a.id===r.job.actionId)?.label||'Local work'}: ${r.job.remaining} min remaining`),
             expansionState.simulation?.sessions.player?.nativeBattle?.schema===TEMPO_SCHEMA?'Fight in progress':

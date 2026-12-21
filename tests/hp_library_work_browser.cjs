@@ -39,6 +39,9 @@ const markers = page => page.evaluate(() => {
         await school.locator('[data-hp-school-group="library"]').scrollIntoViewIfNeeded();
         await page.screenshot({path: path.join(evidence, 'methods.jpg'), quality: 85});
         assert.match(await school.locator('[data-hp-school-group="library"]').innerText(), /1 stamina.*about \d+%/);
+        const progress = school.locator('[data-hp-library-progress]');
+        assert.equal(await progress.count(), 0);
+        assert.match(await school.locator('[data-hp-school-group="library"]').innerText(), /A miss still trains Levitation/);
         const manualStart = await page.evaluate(() => simulationTestHooks.clock());
         await action('move_ladder').click(); await advanceGameMinutes(page, 10);
         assert.equal((await markers(page)).down, true);
@@ -58,6 +61,8 @@ const markers = page => page.evaluate(() => {
         while (!(await markers(page)).down) {
             assert.ok(++tries <= 8, 'ordinary practice reaches a book retrieval');
             await action('levitate_book').click();
+            assert.match(await progress.innerText(), new RegExp('Charm attempts ' + tries + ' · Ladder trips 1 · Charts copied 1'));
+            if (!(await markers(page)).down) assert.equal(await action('move_ladder').isEnabled(), true);
         }
         state = await markers(page); assert.equal(state.mastery, beforeMastery + tries);
         await page.locator('#save_button').click(); await page.reload();
@@ -78,6 +83,7 @@ const markers = page => page.evaluate(() => {
         if (await imported.locator('#loading_screen_play_button').isVisible()) await imported.locator('#loading_screen_play_button').click();
         await imported.evaluate(() => simulationTestHooks.pause()); await openPanel(imported, 'hp');
         assert.deepEqual(await markers(imported), expected);
+        assert.match(await imported.locator('[data-hp-library-progress]').innerText(), new RegExp('Charm attempts ' + tries + ' · Ladder trips 1 · Charts copied 2'));
         await imported.locator('[data-hp-school-group="library"]').scrollIntoViewIfNeeded();
         await imported.screenshot({path: path.join(evidence, 'imported.jpg'), quality: 85});
         assert.deepEqual(errors, []); fs.unlinkSync(exported);

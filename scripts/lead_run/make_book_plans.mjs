@@ -1,7 +1,9 @@
 // Whole-book batch plans from one registry (plans/books.json, docs/research/BATCH_READING_WORKFLOW.md): prepares size-grouped shards when a book has none, writes one
 // plan per pass per book that skips shards already read, and writes one run file per world with true-bound caps (every request at max_tokens).
 //   Book types: pdf, epub (numbered members), ncx (`Chapter N:` labels), html (spine blocks split at `Chapter N: Title`), zh-nav (Chinese nav.xhtml), json (browser-captured `NNNN: [title, text]` files, Chinese).
-//   node scripts/lead_run/make_book_plans.mjs [--keys hp2,hp3] [--prepare] [--run 2026-10-29] [--ceiling world=usd,...] [--schema 1.4|1.5|1.6]
+//   node scripts/lead_run/make_book_plans.mjs [--keys hp2,hp3] [--prepare] [--run 2026-10-29] [--ceiling world=usd,...] [--schema 1.4|1.5|1.6|1.7]
+//   --schema 1.7 adds the rules `ability` block and the `story` pass (READER_REDESIGN_PROPOSAL D1-D2); each book runs only its reading profile's passes
+//   (genre_profiles.mjs), and 1.7 rules and story rows use a `v17` prefix (people a `v16` prefix) so earlier reads never mark them done.
 //   New plans default to schema 1.5; --schema 1.4 retains that explicit older shape. Existing unversioned plans still read as 1.3.
 //   --schema 1.5 adds step-level actor, kind, locator, target, using, habit, results and witnesses on scenes (LSD204); it includes 1.4's extras.
 // Plans and run files only: nothing is sent. Each run file starts `approval: PENDING` and needs Weibao's go before batch_overnight.mjs runs it.
@@ -14,13 +16,14 @@ import {pageShards} from './pdf_pages.mjs';
 import {chapterLinks, volumeRuns, shardText, textChapters} from './prepare_shard.mjs';
 import {requestsFromPlan, estimateCost, passDone} from './batch_lib.mjs';
 import {resolveBookSource} from './book_source.mjs';
+import {readingProfile} from './genre_profiles.mjs';
 export {passDone};
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLANS = join(root, 'docs/gm/dispatch/batch-reading-2026-10-27/plans');
 const EBOOK_CONVERT = process.env.EBOOK_CONVERT || '/Applications/calibre.app/Contents/MacOS/ebook-convert';
 const pad = n => String(n).padStart(3, '0');
-const PASSES = ['census', 'scenes', 'rules', 'people', 'texture'];
+const PASSES = ['census', 'scenes', 'rules', 'people', 'texture', 'story'];
 // Stage A and run c evidence (NOV1_SCHEDULE sections 8-9): English one-chapter shards fit at high effort (about 26,000 output tokens); Chinese 3-chapter
 // shards truncate census even at medium, so Chinese census runs at medium on 2-chapter shards. 64,000 everywhere; caps assume all of it.
 const SETTINGS = {
@@ -34,7 +37,7 @@ const settings = (lang, pass) => ({maxTokens: 128000, outTokensAssumed: 32000, .
 /** Consecutive chapters grouped up to `target` size units and `max` chapters; a chapter over the target stands alone. */
 /** The plan object for one label; `schema` ('1.4') is opt-in and leaves no field when unset, so existing plans do not move. */
 export function planObject({world, lang, pass, priv, glossary, label, shards, schema = '1.5', model = 'claude-haiku-5-5'}) {
-    return {world, ...(schema === '1.6' ? {lang} : {}), model, ...settings(lang, pass), schemaVersion: schema || '1.5', reading: {level: 'L1', relevance: ['reference'], review: 'not-reviewed'}, privateDir: priv, outDir: join(priv, 'batch'), glossary, label, pass, shards};
+    return {world, ...(['1.6', '1.7'].includes(schema) ? {lang} : {}), model, ...settings(lang, pass), schemaVersion: schema || '1.5', reading: {level: 'L1', relevance: ['reference'], review: 'not-reviewed'}, privateDir: priv, outDir: join(priv, 'batch'), glossary, label, pass, shards};
 }
 
 export function groupBySize(chapters, size, {target, max}) {
@@ -154,12 +157,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const registry = JSON.parse(readFileSync(join(PLANS, 'books.json'), 'utf8'));
     // `--model gpt-6-luna` writes plans for the OpenAI batch backend (openai_batch.mjs); pair it with a `--tag` so labels stay apart from Haiku runs.
     const model = flag('--model');
-    const passes = flag('--passes')?.split(',') || PASSES;
+    const schemaArg = flag('--schema');
+    const passes = flag('--passes')?.split(',') || PASSES.filter(p => schemaArg === '1.7' || p !== 'story');
     const pilots = flag('--pilot')?.split(',') || ['census', 'scenes'].filter(p => passes.includes(p));
     if (!passes.every(p => PASSES.includes(p)) || !pilots.every(p => passes.includes(p)))
         throw new Error('Unknown pass or pilot outside the selected passes');
-    const schema = flag('--schema'), keys = flag('--keys') ? new Set(flag('--keys').split(',')) : null, tag = flag('--tag') || (schema === '1.6' ? 'v16' : null);
-    if (schema && !['1.4', '1.5', '1.6'].includes(schema)) throw new Error(`--schema supports 1.4, 1.5 or 1.6, got ${schema}`);
+    const schema = flag('--schema'), keys = flag('--keys') ? new Set(flag('--keys').split(',')) : null, tag = flag('--tag') || ({'1.6': 'v16', '1.7': 'v17'}[schema] || null);
+    if (schema && !['1.4', '1.5', '1.6', '1.7'].includes(schema)) throw new Error(`--schema supports 1.4, 1.5, 1.6 or 1.7, got ${schema}`);
+    if (passes.includes('story') && schema !== '1.7') throw new Error('the story pass needs --schema 1.7');
     const ceilings = Object.fromEntries((flag('--ceiling') || '').split(',').filter(Boolean).map(x => x.split('=')).map(([w, u]) => [w, Number(u)]));
     const byWorld = {}, report = [];
     for (const entry of registry.books.filter(x => !keys || keys.has(x.key))) {
@@ -199,9 +204,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const fresh = !shards.some(s => passDone('census', s.prefix, have));
         const pilotPrefix = (fresh || flag('--pilot')) ? shards[0].prefix : null;
         const units = [...(pilotPrefix ? pilots.map(pass => ({pass, step: 'pilot', only: pilotPrefix, suffix: `pilot_${pass}`})) : []),
-            ...passes.map(pass => ({pass, step: pass, skip: pilots.includes(pass) ? pilotPrefix : null, suffix: pass}))];
+            ...passes.filter(pass => schema !== '1.7' || readingProfile(b.world, {type: b.type}).passes.includes(pass))
+                .map(pass => ({pass, step: pass, skip: pilots.includes(pass) ? pilotPrefix : null, suffix: pass}))];
         for (const {pass, step, only, skip, suffix} of units) {
-            const prefixFor = s => schema === '1.6' && pass === 'people' ? s.prefix + 'v16' : s.prefix;
+            const prefixFor = s => ['1.6', '1.7'].includes(schema) && pass === 'people' ? s.prefix + 'v16'
+                : schema === '1.7' && ['rules', 'story'].includes(pass) ? s.prefix + 'v17' : s.prefix;
             const todo = shards.filter(s => !passDone(pass, prefixFor(s), have) && (!only || s.prefix === only) && s.prefix !== skip)
                 .map(s => {
                     const [from, to] = s.chapters.split('-').map(Number);

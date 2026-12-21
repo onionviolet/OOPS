@@ -1,3 +1,4 @@
+import {kitElement} from './kit.js';
 import {RI_LEAD_DAY, RI_DAY_DIALS} from '../ri_lead_day_facts.js';
 import {formatDuration} from '../number_format.js';
 
@@ -21,7 +22,7 @@ export function huntReport(aftermath, opponent) {
 
 export function showPatrolAftermath(actions, aftermath, {openDay, onDismiss}) {
     const make = (tag, text) => {
-        const node = actions.ownerDocument.createElement(tag);
+        const node = kitElement(tag, null, null, actions.ownerDocument);
         node.textContent = text;
         return node;
     };

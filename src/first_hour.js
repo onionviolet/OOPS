@@ -98,6 +98,16 @@ function stepHere(doc,state) {
         // A closed road or another conversation can remove the local control.
         step=nextStep({...state,order:null});
     }
+    if(step?.id==='ask-elder'){
+        const prefix='#talk_view_host [data-talk-person="villageElder"] button[data-topic-state="new"]';
+        for(const id of ['hello','what happened','where am i','dont remember']){
+            const reply=prefix+'[data-topic-id="'+id+'"]:enabled';
+            if(!doc.querySelector(reply)?.getClientRects().length)continue;
+            return {...step,reply,speaker:'Old Hesk',
+                line:id==='hello'?'Greet Old Hesk.':'Ask Old Hesk how you got here.',
+                how:id==='hello'?'Choose “Hello?” to start.':'Pick a question under Lost memory.'};
+        }
+    }
     if(step?.id==='report-cave'){
         const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="cleared cave"]';
         const option=doc.querySelector(reply+':enabled');

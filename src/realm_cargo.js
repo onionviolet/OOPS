@@ -32,11 +32,21 @@ function itemKey(key) {
 function endpoint(v) {
     assert(object(v) && Object.keys(v).length === 4 && ['worldId', 'instanceId', 'regionId', 'layerId'].every(k => id(v[k])), 'Supply four cargo endpoint IDs.');
 }
-const canonical = v => JSON.stringify(Array.isArray(v) ? v.map(v => JSON.parse(canonical(v))) : object(v)
-    ? Object.fromEntries(Object.keys(v).sort(order).map(k => [k, JSON.parse(canonical(v[k]))])) : v);
+// Preserve the exact sorted JSON binding without parsing and serializing a
+// long harvest history anew at every level of the stock reference.
+const canonical = value => JSON.stringify(value, (_,v)=>object(v)
+    ? Object.fromEntries(Object.keys(v).sort(order).map(k=>[k,v[k]])) : v);
 const same = (a, b) => canonical(a) === canonical(b);
 // Fixed-width UTF-16 encoding is injective even for unusual native item keys.
-const encode = v => Array.from({length: v.length}, (_, i) => v.charCodeAt(i).toString(16).padStart(4, '0')).join('');
+const hexByte = Array.from({length:256}, (_,i) => i.toString(16).padStart(2,'0'));
+function encode(v) {
+    let result = '';
+    for (let i = 0; i < v.length; i++) {
+        const code = v.charCodeAt(i);
+        result += hexByte[code >>> 8] + hexByte[code & 255];
+    }
+    return result;
+}
 export function nativeCargoStockId(actorId, container, item, slot = null) {
     assert(id(actorId) && ['bag', 'equipment'].includes(container), 'Invalid native cargo container.'); itemKey(item);
     assert(container === 'bag' ? slot === null : id(slot), 'Bind the actual equipment slot.');
@@ -56,7 +66,9 @@ const snapshotMaterial = s => ({actorId:s.actorId, bodyId:s.bodyId, sequence:s.s
 export function validateRealmCargoSnapshot(s) {
     json(s);
     assert(object(s) && s.schema === 1 && id(s.actorId) && id(s.bodyId) && natural(s.sequence) && positive(s.revision) && s.complete === true, 'Invalid complete cargo snapshot.');
-    assert(Array.isArray(s.sources) && Array.isArray(s.cargo) && s.cargo.length <= 256, 'Cargo manifest exceeds route budget.');
+    // A stack may split into several distinct loans. The route limits actual
+    // units, not the number of histories or custody records needed to prove them.
+    assert(Array.isArray(s.sources) && Array.isArray(s.cargo), 'Supply the complete cargo manifest.');
     const sources = new Map();
     for (const source of s.sources) {
         assert(object(source) && !sources.has(source.id) && source.id === nativeCargoStockId(s.actorId, source.container, source.itemKey, source.slot) && positive(source.count), 'Invalid or duplicate native stock source.');
@@ -197,8 +209,10 @@ export function previewRealmCargoPassage(snapshot, connection, request, context)
     if (request.expectedSequence !== context.sequence || snapshot.sequence !== context.sequence || request.expectedRevision !== connection.revision || request.expectedSnapshotRevision !== snapshot.revision || request.expectedSnapshotBinding !== snapshot.binding) reasons.push('This cargo passage request is stale.');
     if (!(same(request.from,connection.from) && same(request.to,connection.to) || connection.bidirectional === true && same(request.from,connection.to) && same(request.to,connection.from))) reasons.push('Cargo endpoints do not match the directed route.');
     const selected = request.cargo ?? snapshot.cargo.map(c => ({itemId:c.itemId,count:c.count}));
-    assert(Array.isArray(selected) && selected.every(c => id(c.itemId) && positive(c.count)) && new Set(selected.map(c => c.itemId)).size === selected.length, 'Invalid requested exact cargo.');
-    if (selected.length !== snapshot.cargo.length || snapshot.cargo.some(c => !selected.some(v => v.itemId === c.itemId && v.count === c.count))) reasons.push('Passage must bind the complete actual bag and equipment; deposit omitted goods with their actual owner first.');
+    assert(Array.isArray(selected) && selected.every(c => id(c?.itemId) && positive(c.count)), 'Invalid requested exact cargo.');
+    const counts = new Map(selected.map(c => [c.itemId, c.count]));
+    assert(counts.size === selected.length, 'Invalid requested exact cargo.');
+    if (counts.size !== snapshot.cargo.length || snapshot.cargo.some(c => counts.get(c.itemId) !== c.count)) reasons.push('Passage must bind the complete actual bag and equipment; deposit omitted goods with their actual owner first.');
     const manifest = [], used = new Map(); let units = 0;
     for (const c of snapshot.cargo) {
         units += c.count;

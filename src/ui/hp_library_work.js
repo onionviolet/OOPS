@@ -15,11 +15,19 @@ export function renderHpLibraryWork(view, campaign, {group, control, run, action
         section.append(row);
         return;
     }
+    const work = view.schoolDay.libraryPractice;
+    if (work && (work.casts || work.ladders || work.copies)) {
+        const record = kitElement('p', '', `Library so far · Charm attempts ${work.casts} · Ladder trips ${work.ladders} · Charts copied ${work.copies}`);
+        record.dataset.hpLibraryProgress = '';
+        section.append(record);
+    }
     for (const id of [HP_LIBRARY_ACTIONS.ladder, HP_LIBRARY_ACTIONS.cast, HP_LIBRARY_ACTIONS.copy]) {
         const action = actions.get(id);
         if (!action) continue;
         const detail = [...(action.costs || [])];
         if (id === HP_LIBRARY_ACTIONS.cast && view.schoolDay.feather) detail.push(`about ${view.schoolDay.feather.chance}% to bring it down`);
+        if (id === HP_LIBRARY_ACTIONS.cast && action.eligible) detail.push('A miss still trains Levitation');
+        if (id === HP_LIBRARY_ACTIONS.ladder && action.eligible) detail.push('Certain retrieval · no stamina');
         section.append(control(action, detail.join(' · ')));
     }
 }

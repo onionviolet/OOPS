@@ -116,6 +116,9 @@ test('C2 panel reattaches after native location menu clears unchanged view',()=>
             read:()=>({state:normalizeLocalLife(),context:frame()}),act:()=>{}});
         assert.equal(p.panel.parentElement,container);
         const body=p.panel.children[1],before=[...body.children];
+        const ready=body.children.find(n=>n.dataset.localLifeAction&&!n.disabled);
+        assert.ok(ready);
+        assert.equal(p.panel.children[0].children[0].textContent,'Local life · '+ready.textContent.split(' · ')[0]);
         container.replaceChildren();assert.equal(p.panel.parentElement,null);
         p.render();assert.equal(p.panel.parentElement,container);
         assert.deepEqual(body.children,before,'unchanged view should reattach without rebuilding content');

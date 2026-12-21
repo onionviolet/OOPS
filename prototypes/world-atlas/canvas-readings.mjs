@@ -24,6 +24,21 @@ export function observations(row, source) {
             !Array.isArray(row.anchors)||!row.anchors.length||row.anchors.length>2||
             !row.anchors.every(a=>publicLifeRow(a)&&/^\d+$/.test(a.chapter)&&/^\d+$/.test(a.paragraph)))return [];
         const anchors=row.anchors.map(a=>'c'+a.chapter+'p'+a.paragraph);
+        if(source.lane==='trial'){
+            if(!text(row.prior).startsWith('aw5-'+source.key+'-')||!/^([0-9a-f]{64})$/.test(row.priorSha)||
+                anchors.length!==2||anchors[0]===anchors[1]||!text(row.trial)||!text(row.rival))return [];
+            source={...source,prior:row.prior,priorSha:row.priorSha};
+        }
+        if(source.lane==='forecast'){
+            if(row.lens!=='structure'||!['setup','open','promise','misdirection'].includes(row.kind)||
+                !row.id.startsWith('aw5-'+source.key+'-forecast-')||!text(row.rival)||
+                row.anchors.some(a=>a.chapter!==row.anchors[0].chapter))return [];
+        }
+        if(source.lane==='arc'&&row.origins){
+            if(!Array.isArray(row.origins)||row.origins.length!==2||!row.origins.every(id=>typeof id==='string'&&id.startsWith('aw5-'+source.key+'-'))||
+                row.anchors.length!==2||Number(row.anchors[0].chapter)>=Number(row.anchors[1].chapter))return [];
+            source={...source,origins:row.origins};
+        }
         if(source.lane==='checked'){
             const change=row.amendment,hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
             if(!change||!publicLifeRow(change)||!text(change.by)||!text(change.origin)||!hex(change.prior)||!hex(row.sourceHash)||
@@ -112,7 +127,7 @@ function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;
-        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|echo|checked|channel)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
+        const layer=/^(.*?c\d{3,})v18_(first|window|review|arc|forecast|trial|echo|checked|channel)_(decisions|relationships|structure|craft|continuity)\.jsonl$/.exec(name);
         if (layer) {
             const [,prefix,lane,pass]=layer;
             if (/^\d+$/.test(prefix.slice(key.length+1)) && (!prefixes||prefixes.has(prefix)) &&
@@ -239,7 +254,53 @@ export function editionProgress(snapshot,book) {
     return {at:new Date(snapshot.at).toISOString(),planned,sent,returned,empty,held};
 }
 
+// A pinned adaptation is a dated comparison. Checking its inputs again
+// does not make a new game build or turn an author note into a playtest.
+export function useStatus({sources,receipt,consumers}){
+    if(!sources)return 'Recheck the readings';
+    if(!receipt)return 'Play record missing or changed';
+    if(!consumers)return 'Game code changed · replay needed';
+    return 'Dated playtest · matched files';
+}
+async function readingUses(registry){
+    const root=new URL('../../',import.meta.url);
+    async function matches(path,sha){
+        if(!/^(?:src|docs\/representations\/evidence)\/[a-zA-Z0-9_./-]+$/.test(path)||path.includes('..'))return false;
+        try{return hash(await readFile(new URL(path,root)))===sha;}catch{return false;}
+    }
+    const pins=JSON.parse(await readFile(new URL('docs/representations/evidence/atlas-reading-uses-2026-12-13.json',root),'utf8'));
+    return Promise.all(pins.map(async pin=>{
+        const {study,life,change,build}=pin;
+        const checks=await Promise.all(pin.sources.map(async s=>{
+            const params=new URLSearchParams({book:s.book,shard:s.prefix,pass:s.pass,locator:s.locator,refresh:'1'});
+            const data=await canvasReadings(registry,params);
+            const rows=data?.rows.filter(r=>r.kind==='layer'&&r.lane===s.lane)||[];
+            return rows.length===1&&!rows[0].checkChapter&&rows[0].subject===s.subject&&rows[0].revision===s.revision;
+        }));
+        const sources=checks.length===2&&checks.every(Boolean);
+        const receipt=await matches(pin.receipt,pin.sha);
+        const consumers=pin.consumers.length>0&&(await Promise.all(pin.consumers.map(c=>matches(c.path,c.sha)))).every(Boolean);
+        const port=process.env.ATLAS_LIBRARY_PORT;
+        const preview=life==='harry-library'&&receipt&&consumers&&/^[1-9]\d{3,4}$/.test(port)&&+port>=1024&&+port<=65535?
+            'http://127.0.0.1:'+port+'/library.html':null;
+        return {study,life,change,build,preview,matched:sources&&receipt&&consumers,
+            status:useStatus({sources,receipt,consumers}),sources:pin.sources.map(({book,pass,revision,subject})=>({book,pass,revision,subject}))};
+    }));
+}
 export async function canvasReadings(registry, params) {
+    if(params.has('uses')){
+        try{return {entries:await readingUses(registry)};}catch{return {entries:null};}
+    }
+    if(params.has('usage')){
+        let snapshot;
+        try {snapshot=JSON.parse(await readFile(new URL('../../.local/atlas-reading-coverage.json',import.meta.url),'utf8'));}
+        catch {return {books:[],at:null};}
+        const books=registry.flatMap(b=>{
+            const info=editionProgress(snapshot,b);
+            return info?[{key:b.key,world:b.world,...info}]:[];
+        });
+        return {books,at:books[0]?.at||null};
+    }
     if(params.get('across')==='1')return acrossBooks(registry,params);
     const key = params.get('book');
     if (!key) return {books:registry.map(({key,world})=>({key,world}))};
@@ -276,7 +337,8 @@ export async function canvasReadings(registry, params) {
     const anchor=params.get('anchor');
     const layers={};
     for(const r of data.rows)if(r.kind==='layer')layers[r.pass]=(layers[r.pass]||0)+1;
-    const matches = data.rows.filter(r => (!subject || subject===r.subject) && (!locator || locator===r.locator) && (!prefixes.length || prefixes.includes(r.prefix)) &&
+    const lane=params.get('lane');
+    const matches = data.rows.filter(r => (!lane||r.lane===lane) && (!subject || subject===r.subject) && (!locator || locator===r.locator) && (!prefixes.length || prefixes.includes(r.prefix)) &&
         (!anchor || atParagraph(r,anchor)) &&
         (!pass || pass === r.pass) && (!tokens.length || tokens.every(t =>
             [r.subject,r.name,r.locator,r.field,r.words,r.file,...Object.values(r.analysis||{})].join(' ').toLowerCase().includes(t))));

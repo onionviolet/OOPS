@@ -196,7 +196,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             local.body.append(labelControl(lot,'Treated pelt lot'));
         } else if(view.needsHides) {
             selectedLot=undefined;
-            local.body.append(el('p','Open Prepare hides below to smoke or oil three pelts. Mixed grades work; the weakest sets the batch.'));
+            local.body.append(el('p','Prepare hides · Smoke or oil three pelts. The lowest grade sets the batch.'));
         }
         if(view.needsEnroll && enroll) {
             const join=el('button','Follow local people and work');join.type='button';join.dataset.menderAction='enroll';
@@ -306,11 +306,22 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 allow.checked=drafts.get(method.method)?.allowChange??saved?.allowChange??false;
                 const edit=()=>({method:method.method,expectedKey:method.key,name:name.value,allowChange:allow.checked});
                 const error=el('p');error.hidden=true;error.setAttribute('role','alert');
-                name.oninput=allow.onchange=()=>{error.hidden=true;drafts.set(method.method,edit());};
+                error.id='binding-name-error-'+method.method;
+                name.oninput=allow.onchange=()=>{
+                    error.hidden=true;
+                    name.removeAttribute('aria-invalid');
+                    name.removeAttribute('aria-describedby');
+                    drafts.set(method.method,edit());
+                };
                 const store=rememberLast=>{
                     try{notice.textContent=rememberBinding({...edit(),rememberLast}).summary;}
                     catch(e){
                         error.textContent=e.message;error.hidden=false;
+                        if(!name.value.trim()) {
+                            name.setAttribute('aria-invalid','true');
+                            name.setAttribute('aria-describedby',error.id);
+                            name.focus();
+                        }
                         error.scrollIntoView({block:'nearest',behavior:'instant'});
                         return;
                     }

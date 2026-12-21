@@ -4,7 +4,7 @@ import {formatDuration} from './number_format.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {CIRCUS_NOTICE} from './lotm_circus_notice.js';
 const P='book.lotm.bakery_customer.';
-export const BAKERY_CUSTOMER=Object.freeze({id:'lotm.person.edwin-cole',visit:P+'bread',read:P+'notice',directions:P+'directions',answer:P+'answer',answerSquare:P+'answer_square',caution:P+'caution',concern:P+'concern',warn:P+'warn',warning:P+'warning',from:555,to:565,squareUntil:600,detour:590,walk:2,returnAt:610,returnUntil:625,intention:P+'intention',arrival:P+'arrival',observed:P+'observed'});
+export const BAKERY_CUSTOMER=Object.freeze({id:'lotm.person.edwin-cole',visit:P+'bread',read:P+'notice',directions:P+'directions',answer:P+'answer',answerSquare:P+'answer_square',fullAnswer:P+'full_answer',caution:P+'caution',concern:P+'concern',warn:P+'warn',warning:P+'warning',from:555,to:565,squareUntil:600,detour:590,walk:2,returnAt:610,returnUntil:625,intention:P+'intention',arrival:P+'arrival',observed:P+'observed'});
 const C=BAKERY_CUSTOMER;
 const eq=(fact,value,reason)=>({fact,op:'eq',value,...(reason?{reason}:{})});
 const note=(actor,key,value)=>({type:'knowledge',actor,key,stage:'seen',value,basis:{kind:'observation',attributedTo:actor,situationId:'book.lotm.tingen.canon_beside',provenance:'emergent'}});
@@ -29,7 +29,18 @@ export function bakeryCustomerData(pack,notice,tent,inquiry){
   effects:[note(C.id,C.directions,'The flyer worker says they asked the reader at the circus tent about work.')]});
  const acts=[answer(C.answer,notice.bakery,'09:25')];
  if(square)acts.push(answer(C.answerSquare,square,'10:00'));
- if(square&&inquiry)acts.push({
+ if(square&&tent&&inquiry){
+  const directions=acts.find(a=>a.id===C.answerSquare);
+  const timing=note(C.id,C.warning,`The worker waited ${formatDuration(inquiry.minutes)} to ask about work. Wendy expects me by 10:10.`);
+  acts.push({...directions,id:C.fullAnswer,knowledgeKey:C.fullAnswer+'.seen',
+   label:`Give Edwin directions and mention the ${formatDuration(inquiry.minutes)} wait`,
+   description:'Tell him where you asked and how long it took in one minute. He decides at 09:50 whether he can fit the trip in.',
+   report:`“Ask the reader at the tent. I waited ${formatDuration(inquiry.minutes)}.” Edwin glances at the clock. “Wendy needs me back by ten past.”`,
+   visibleWhen:eq('bakery.customer.canExplain',true),
+   requires:{all:[...directions.requires.all,eq('bakery.customer.canExplain',true,'You need your own experience of the queue and a chance to speak.'),
+    eq('bakery.customer.undecided',true,'Edwin decides at 09:50.')]},
+   effects:[...directions.effects,timing]});
+  acts.push({
   id:C.warn,operation:'use',place:square,targetId:C.id,minutes:1,
   label:`Tell Edwin about your ${formatDuration(inquiry.minutes)} wait`,
   description:'He has directions. Share how long you waited before he sets off at 09:50. Wendy is counting on him at 10:10.',
@@ -38,9 +49,10 @@ export function bakeryCustomerData(pack,notice,tent,inquiry){
   source:{locator:'Authored advice about the local flyer round',timing:'fill'},
   visibleWhen:eq('bakery.customer.canWarn',true),
   requires:{all:[eq('bakery.customer.canWarn',true,'Give Edwin directions and draw on your own ordinary enquiry.'),
-   eq('bakery.customer.beforeDetour',true,'Finish speaking before he decides at 09:50.')]},
-  effects:[note(C.id,C.warning,`The worker waited ${formatDuration(inquiry.minutes)} to ask about work. Wendy expects me by 10:10.`)]
- });
+   eq('bakery.customer.undecided',true,'Edwin decides at 09:50.')]},
+  effects:[timing]
+  });
+ }
  if(square&&tent)acts.push({
   id:C.caution,operation:'use',place:square,targetId:C.id,minutes:1,
   label:'Urge Edwin to go straight back',
@@ -50,7 +62,7 @@ export function bakeryCustomerData(pack,notice,tent,inquiry){
   source:{locator:'Authored advice on the bread errand',timing:'fill'},
   visibleWhen:eq('bakery.customer.canCaution',true),
   requires:{all:[eq('bakery.customer.canCaution',true,'Give Edwin directions first.'),
-   eq('bakery.customer.beforeDetour',true,'Finish speaking before he decides at 09:50.')]},
+   eq('bakery.customer.undecided',true,'Edwin decides at 09:50.')]},
   effects:[note(C.id,C.concern,'The worker thinks I should go straight back. I asked how long the enquiry takes.')]
  });
  return {notice,square,tent,schedule,acts,inquiry};
@@ -86,6 +98,8 @@ export function bakeryCustomerFacts(state,data){
  return {'bakery.customer.here':here,'bakery.customer.time':canFinish,
   'bakery.customer.interested':at&&here&&!!known(state,C.id,C.read)&&!known(state,C.id,C.directions),
   'bakery.customer.beforeDetour':beforeDetour,
+  'bakery.customer.undecided':minute>=0&&minute<C.detour,
+  'bakery.customer.canExplain':at&&here&&place===data?.square&&informed&&minute<C.detour&&!!known(state,C.id,C.read)&&!known(state,C.id,C.directions),
   'bakery.customer.canWarn':talking&&informed,
   'bakery.customer.canCaution':talking&&!known(state,C.id,C.concern),
   'bakery.customer.canAnswer':facts['book.lotm.tent.hired']===true,

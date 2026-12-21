@@ -123,3 +123,13 @@ test('a reinforced fold shows the extra cost and compares like cuts',()=>{
     assert.match(choice.cost,/saved strip/);
     assert.match(repeatReceipt(quote,bindingLabels(rows(twin),[method])).line,/saved strip/);
 });
+
+test('practice calls out the new duration on the third and sixth successful kits, never on a tear',()=>{
+    const scraps=pelt(59,80,'scraps');
+    const labels=bindingLabels(rows(twin,scraps),[method]);
+    const receipt=(n,key=twin)=>repeatReceipt(review(key,{facts:{[testedKey(original)]:true,'mender.practice.fold':n}}).quote,labels).line;
+    assert.match(receipt(2),/5 min\. Your next successful kit with this fold takes 4 min, down from 5/);
+    assert.match(receipt(5),/3 min, down from 4/);
+    for(const n of [0,1,3,4,6,8])assert.doesNotMatch(receipt(n),/down from/);
+    assert.doesNotMatch(receipt(2,scraps),/down from/);
+});

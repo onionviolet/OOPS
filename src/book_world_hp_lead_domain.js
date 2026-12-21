@@ -38,7 +38,7 @@ import {domainRegistry} from './domain_registry.js';
 import {hpStudyRows,hpStudyStart,hpStudyWriteNote} from './book_world_hp_inquiry.js';
 import {hpPositions,hpPositionLine,HP_HOUSE_FACT,HP_HOUSES} from './book_world_hp_positions.js';
 import {HP_LEAD_DAY_ITEMS} from './world_packs/book_hp_lead_day.js';
-import {HP_LIBRARY_ITEMS,HP_LIBRARY_BOOK_DOWN} from './hp_library_work.js';
+import {HP_LIBRARY_ITEMS,HP_LIBRARY_BOOK_DOWN,hpLibraryPractice} from './hp_library_work.js';
 import {hpClassAgenda,hpSchoolDayRecap,hpTodayClass} from './book_world_hp_day.js';
 import {HP_TERM_OFFSET} from './hp_summer_passage.js';
 const LEAD_ID='book.hp.lead';
@@ -79,7 +79,7 @@ export function hpLeadProjection(state,data=actData(),locked=getHpLeadCast()?.lo
     const school=hpSchoolRoute(state);
     const battle=state.simulation.sessions?.player?.nativeBattle;
     const schoolDay=school.atSchool&&school.house&&state.actors.player.worldId===`${LEAD_ID}.world`?
-        {tower:towerView(state),agenda:hpClassAgenda(state).slice(0,3),recent:hpSchoolDayRecap(state),feather:hpLeadFeatherPractice(state),libraryBookDown:state.worlds?.[`${LEAD_ID}.world`]?.facts?.[HP_LIBRARY_BOOK_DOWN]===true,inFight:!!battle&&!battle.result}:null;
+        {tower:towerView(state),agenda:hpClassAgenda(state).slice(0,3),recent:hpSchoolDayRecap(state),feather:hpLeadFeatherPractice(state),libraryPractice:hpLibraryPractice(state),libraryBookDown:state.worlds?.[`${LEAD_ID}.world`]?.facts?.[HP_LIBRARY_BOOK_DOWN]===true,inFight:!!battle&&!battle.result}:null;
     const summer=household.done&&!school.atSchool?{date:formatCalendar(resolveWorldCalendar(state),{time:true}),
         remaining:Math.max(0,(state.simulation.knowledge?.player?.[LEAD_ID+'.opening']?.at??state.clock)+HP_TERM_OFFSET-state.clock)}:null;
     const potionsBench=hpPotionsBench(state,readPort('character')?.getItems?.());

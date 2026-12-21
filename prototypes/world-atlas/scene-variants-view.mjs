@@ -189,12 +189,31 @@ function housingPanel(source, initial) {
     purse.min=0;
     purse.max=99999;
     purse.value=initial;
+    const comparePrice=el('button');
+    comparePrice.type='button';
+    comparePrice.hidden=true;
+    let restore=null;
+    const updatePriceButton=()=>{
+        comparePrice.hidden=!purse.validity.valid;
+        comparePrice.textContent=restore!==null?'Restore £'+restore:
+            purse.valueAsNumber===source.price?'Try £'+(source.price-1):'Try exactly £'+source.price;
+    };
+    comparePrice.onclick=()=>{
+        const current=purse.valueAsNumber;
+        const amount=restore??(current===source.price?source.price-1:source.price);
+        restore=restore===null?current:null;
+        purse.value=amount;
+        purse.dispatchEvent(new Event('input',{bubbles:true}));
+    };
     retry.type='button';
     retry.hidden=true;
     panel.append(
-        el('p','Shown · Buy outright for £850 (untaken, zh 第30章 p29). The household rented instead (p38).'),
-        el('p','Private setup · Pay the deposit and first week today. Compare cash only. No ownership or debt enters play.'),
-        labeled('Starting purse in pounds',purse),rows,result,retry);
+        el('p','The household rented (zh 第30章 p38). They could have bought the house for £850 (p29).'),
+        el('p','Compare today’s cash outlay. Renting includes the deposit and first week. Ownership and debt are outside this trial.'),
+        labeled('Starting cash (£)',purse),rows,result,retry);
+    const controls=el('div',null,'variant-budget');
+    purse.parentElement.before(controls);
+    controls.append(purse.parentElement,comparePrice);
     async function load() {
         retry.hidden=true;
         result.textContent='Checking the weekly rent…';
@@ -202,8 +221,11 @@ function housingPanel(source, initial) {
             const response=await fetch('/housing-rules',{cache:'no-store'});
             if (!response.ok) throw Error();
             const rules=await response.json();
-            const money=n=>[Math.floor(n/rules.pound)+' pounds',Math.floor(n%rules.pound/rules.soli)+' soli',n%rules.soli+' pence']
-                .filter(v=>!v.startsWith('0 ')).join(' ') || '£0';
+            const money=n=>{
+                const pounds=Math.floor(n/rules.pound), soli=Math.floor(n%rules.pound/rules.soli), pennies=n%rules.soli;
+                return [pounds && pounds+(pounds===1?' pound':' pounds'),soli && soli+' soli',
+                    pennies && pennies+(pennies===1?' penny':' pence')].filter(Boolean).join(' ') || '£0';
+            };
             function render() {
                 rows.replaceChildren();
                 if (!purse.validity.valid) {
@@ -214,13 +236,18 @@ function housingPanel(source, initial) {
                 for (const [title,cost,left] of [['Rent · Recorded','£2 deposit + 12 soli 3 pence',rental],
                     ['Buy · Private alternative','£850 once',purchase]]) {
                     const card=el('div');
-                    card.append(el('h4',title),el('p',cost),el('strong',money(Math.abs(left))+(left<0?' short':' left')));
+                    card.append(el('h3',title),el('p',cost),el('strong',money(Math.abs(left))+(left<0?' short':' left')));
                     rows.append(card);
                 }
                 result.textContent=purchase>=0?'Both fit the budget.':rental>=0?'Only rent fits the budget.':'Neither fits the budget.';
             }
             render();
-            purse.oninput=render;
+            updatePriceButton();
+            purse.oninput=event=>{
+                if(event.isTrusted) restore=null;
+                updatePriceButton();
+                render();
+            };
         } catch {
             result.textContent='Could not verify the rent against this reading.';
             retry.hidden=false;
@@ -262,7 +289,7 @@ function studyPanel(source, initial) {
                 for(const [title,run] of [['Without notes',ordinary],['With notes',prepared]]) {
                     const card=el('div'), left=150-run.minutes, missed=source.practiceMinutes-left;
                     card.setAttribute('aria-current',String(run===(notes.checked?prepared:ordinary)));
-                    card.append(el('h4',title),el('p',run.minutes+' min · '+run.marked+' marked assignment'),
+                    card.append(el('h3',title),el('p',run.minutes+' min · '+run.marked+' marked assignment'),
                         el('strong',missed>0?left+' min for practice · miss '+missed+' min':'Full practice fits'));
                     rows.append(card);
                 }
@@ -312,14 +339,15 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     const before = el('p'), after = el('p'), source = el('small', null, 'variant-meta');
     const diff = el('div', null, 'variant-diff');
     const beforeBox = el('div'), afterBox = el('div');
-    beforeBox.append(el('h4', 'Source assumption'), before, source);
-    afterBox.append(el('h4', 'Private variant'), after);
+    beforeBox.append(el('h3', 'Source assumption'), before, source);
+    afterBox.append(el('h3', 'Private variant'), after);
     diff.append(beforeBox, afterBox);
     function updateDiff() {
         const original = basis.value === '' ? null : choices[Number(basis.value)];
         if (trial) {
             trial.panel.hidden = basis.value === '' || Number(basis.value) !== (housing || study).basis;
             if (housing) trial.purse.disabled = trial.panel.hidden;
+            diff.hidden = !trial.panel.hidden;
         }
         before.textContent = original ? basisName(original) + ' · ' + original.text : 'Choose a source assumption.';
         source.textContent = original ? sourceName(entries[original.entry]) + ' · ' + (original.locator || 'No locator for this detail') : '';
@@ -336,6 +364,10 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
     copy.type = 'submit';
     copy.hidden = true;
     let expected = saved;
+    form.addEventListener('input', () => {
+        if (!copy.hidden) return; // Keep the unresolved conflict visible.
+        if (status.textContent !== 'Unsaved changes.') status.textContent = 'Unsaved changes.';
+    });
     form.onsubmit = event => {
         event.preventDefault();
         const value = {entries, title: title.value.trim(), basis: Number(basis.value), proposed: proposed.value.trim(),
@@ -345,7 +377,11 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
             else value.study = {notes:trial.notes.checked};
         }
         if (!value.title || !value.proposed || !value.reason) {
-            status.textContent = 'Enter a name, a change and a comparison note.';
+            const empty = !value.title ? title : !value.proposed ? proposed : reason;
+            if (trial) fields.open = true;
+            empty.focus();
+            status.textContent = !value.title ? 'Enter a name for the variant.' :
+                !value.proposed ? 'Describe your change.' : 'Add a comparison note.';
             return;
         }
         try {
@@ -375,14 +411,28 @@ function editor({root, button, entries, current, id, saved, onCancel, initialBas
         if (!expected) { event.preventDefault(); onCancel(); }
     };
     root.append(back, heading,
-        el('p', 'Author workspace · Drafts stay in this browser, outside the game.', 'variant-meta'));
+        el('p', 'Private draft in this browser. Your game save stays unchanged.', 'variant-meta'));
     const tools = el('div', null, 'variant-form-actions');
     tools.append(save, copy, status);
     if (cancel) tools.append(cancel);
-    if (trial) form.append(trial.panel, tools);
-    form.append(labeled('Variant name', title), labeled('Assumption to adapt', basis), labeled('Change one assumption', proposed),
+    if (trial) form.append(trial.panel);
+    // The live comparison already shows both sides. Keep the editable
+    // assumptions and their source together without a second preview.
+    const fields = trial ? el('details', null, 'variant-settings') : form;
+    if (trial) {
+        fields.append(el('summary', 'Edit name, assumptions and notes'));
+        form.append(fields);
+    }
+    fields.append(labeled('Variant name', title), labeled('Assumption to adapt', basis), labeled('Change one assumption', proposed),
         diff, labeled('How the sources relate', relation), labeled('Comparison note', reason));
-    if (!trial) form.append(tools);
+    if (trial) {
+        fields.addEventListener('invalid', () => { fields.open = true; }, true);
+        const alternate = el('p', 'Choose the original assumption to return to the replay.', 'variant-meta');
+        alternate.hidden = !trial.panel.hidden;
+        trial.panel.after(alternate);
+        basis.addEventListener('change', () => { alternate.hidden = !trial.panel.hidden; });
+    }
+    form.append(tools);
     root.append(form, el('h3', 'Collected evidence'), comparison(entries, current));
     if (!saved) title.focus();
 }

@@ -30,7 +30,7 @@ test('fresh life: one new line, the rest hidden, nothing named that the hero has
     assert.equal(hiddenMore, true);
     const topics = topicsFromLines(lines);
     assert.equal(topics[0].quote.time, NO_TIME);
-    assert.deepEqual(topics[0].quote.effects, ['Opens more to ask.']);
+    assert.deepEqual(topics[0].quote.effects, ['More questions follow.']);
 });
 
 test('a line that unlocks a place and activities quotes the category, never the name (PIR5)', () => {
@@ -68,12 +68,12 @@ test('real elder data: one of three sibling lines said reads as one heard row, n
     } finally { keys.forEach((k, i) => { [status(k).is_unlocked, status(k).is_locked] = saved[i]; }); }
 });
 
-test('rapport stages count things said and name what the next stage opens', () => {
+test('rapport shows the earned stage without promising a favor', () => {
     assert.equal(rapportOf({heardCount: 0}).stage.id, 'stranger');
     assert.equal(rapportOf({heardCount: 3}).stage.id, 'acquainted', 'PX53: talk alone stops at acquainted');
     assert.equal(rapportOf({heardCount: 3, regard: 3}).stage.id, 'familiar');
     assert.equal(rapportOf({heardCount: 0, regard: 9}).stage.id, 'stranger', 'regard without ever talking does not make them familiar');
-    assert.match(rapportOf({heardCount: 1}).text, /might offer favors and personal matters/);
+    assert.equal(rapportOf({heardCount: 1}).text, 'Acquainted');
     assert.doesNotMatch(rapportOf({heardCount: 1}).text, /\d+ more/, 'PX45: no line count in the rapport sentence');
     assert.equal(rapportOf({heardCount: 99, regard: 99}).next, null);
 });
@@ -134,9 +134,9 @@ test('alternatives that do the same thing say it once, in plain words (PX31)', (
         {id: 'b', label: 'Where am I?', state: 'new', rewards, closesOthers: true},
         {id: 'c', label: 'Who are you?', state: 'new', rewards: {textlines: [1]}},
     ]);
-    assert.deepEqual(topics[0].quote.effects, ['Opens more to ask.', 'Moves one of your journal tasks forward.', 'Picking one closes the others.']);
-    assert.deepEqual(topics[1].quote.effects, ['Same as the line above.']);
-    assert.deepEqual(topics[2].quote.effects, ['Opens more to ask.']);
+    assert.deepEqual(topics[0].quote.effects, ['More questions follow.', 'Moves one of your journal tasks forward.', 'Picking one closes the others.']);
+    assert.deepEqual(topics[1].quote.effects, ['Same effects as the previous reply.']);
+    assert.deepEqual(topics[2].quote.effects, ['More questions follow.']);
 });
 
 test('PX42: a dialogue line reads as prose, never as a missing-text marker', async () => {
@@ -153,4 +153,18 @@ test('the box answers the line you picked, and introduces the person only before
     assert.deepEqual(dialogueBoxText({description}), {text: description(), is_description: true});
     assert.deepEqual(dialogueBoxText({reply: 'Glad to see you got better.', description}), {text: 'Glad to see you got better.', is_description: false});
     assert.deepEqual(dialogueBoxText({message: 'You lost the bout.', reply: 'Earlier reply.', description}), {text: 'You lost the bout.', is_description: true});
+});
+
+test('only the three available Hesk alternatives share the Lost memory warning', () => {
+    const topics=topicsFromLines(['what happened','where am i','dont remember','about'].map(id=>({
+        id,label:id,state:'new',closesOthers:id!=='about',
+        rewards:id==='about'?{}:{textlines:[1],quest_progress:[1]}
+    })));
+    const view=(id,rows)=>talkModel({person:{id,name:'Elder'},topics:rows});
+    const grouped=view('villageElder',topics);
+    assert.deepEqual(grouped.open.filter(t=>t.memoryChoice).map(t=>t.id),['what happened','where am i','dont remember']);
+    assert.equal(talkText(grouped).match(/Lost memory/g)?.length,1);
+    assert.doesNotMatch(talkText(grouped),/Same effects as the previous reply/);
+    assert.equal(view('another',topics).open.some(t=>t.memoryChoice),false);
+    assert.equal(view('villageElder',topics.slice(1)).open.some(t=>t.memoryChoice),false);
 });

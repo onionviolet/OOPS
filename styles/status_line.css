@@ -18,7 +18,7 @@
 .game-status .scene-calendar {color:var(--p23-text);}
 .scene-calendar {display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2);}
 .scene-calendar > [data-semantic-ink] {
-    display:inline-flex;align-items:center;gap:var(--ui-space-1);padding:0 var(--ui-space-2);
+    display:inline-flex;align-items:center;gap:var(--ui-space-1);padding:var(--ui-space-hairline) var(--ui-space-2);
     border:1px solid currentColor;background:var(--chip-fill, var(--sem-record-bg));color:var(--chip-ink, var(--sem-record-text));
 }
 .scene-calendar > [hidden] {display:none;}

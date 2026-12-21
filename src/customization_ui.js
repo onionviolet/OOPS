@@ -1,3 +1,4 @@
+import {kitElement} from './ui/kit.js';
 import {openKeybindPanel} from './ui/keybind_panel.js';
 import {createSettledTextEffects} from './settled_text_effects.js';
 import {COMPONENT_THEMES} from './component_themes.js';
@@ -42,7 +43,7 @@ export function createCustomizationUI({container, effectsContainer, read, save, 
     currentFields = effectFields;
     const effects = select('Effects', ['auto','off','reduced','full']), sound = input('Sound after gesture', 'checkbox'), presentation = select('Receipt placement', ['inline','margin']);
     // The basics stay in view; the receipt's look sits behind one disclosure.
-    const lookBox = document.createElement('details'); lookBox.className = 'customization-look';
+    const lookBox = kitElement('details'); lookBox.className = 'customization-look';
     const lookSummary = document.createElement('summary'); lookSummary.textContent = 'Receipt look'; const lookBody = document.createElement('div'); lookBody.className = 'ui-field-grid'; lookBox.append(lookSummary, lookBody); effectFields.append(lookBox); currentFields = lookBody;
     const motif = select('Original VFX motif', ['receipt','seal','guidance','closing']), duration = input('Receipt duration (ms)', 'number', 200, 10000);
     const effectColor = input('VFX color', 'color'), effectBackground = input('VFX background', 'color'), staticMode = input('Hold effects still (no motion)', 'checkbox'), plain = input('Show effects as plain text only', 'checkbox');

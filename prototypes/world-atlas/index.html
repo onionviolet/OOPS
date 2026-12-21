@@ -22,6 +22,10 @@ header,main{max-width:none;padding-inline:clamp(.8rem,2vw,2rem)}
 @media(max-width:750px){.atlas-workspace{grid-template-columns:1fr}.atlas-plane{min-width:480px}.atlas-workspace aside{max-height:none}}
 .map-scale{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:.35rem}.map-scale button{padding:.1em .6em}.map-scale output{font-variant-numeric:tabular-nums}.atlas-stop{max-width:13rem}
 .world-entry-link{color:#bfe3c4}.world-entry-link:focus-visible{outline:2px solid #edbd7c;outline-offset:3px}
+.atlas-heading > a[href="/studio"] {color:#e9d7a9;text-underline-offset:.2em}
+.atlas-heading > a[href="/studio"]:focus-visible {outline:2px solid currentColor;outline-offset:.2em}
+.world-choice {display:inline-flex;align-items:center;gap:.6rem;max-width:100%;margin-bottom:.75rem}
+.world-choice select {max-width:100%;min-width:0;color:inherit;background:#22323a;border:1px solid #758981}
 </style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css">
 <header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Loading world records…</p></main>
 <script>
@@ -46,6 +50,7 @@ import {otherPlaces} from '/other-places.mjs';
 import {readingPipeline, libraryShelves, mechanicReadiness, libraryWorlds, worldTitle} from '/library-views.mjs';
 import {readingOutputs, readingOutputRecords} from '/reading-output-view.mjs';
 import {readingSurvey} from '/reading-survey-view.mjs';
+import {readerDossierView} from '/reader-dossier-view.mjs';
 import {readingHandoffs} from '/reading-handoffs-view.mjs';
 import {campaignSequencingView} from '/campaign-sequencing-view.mjs';
 import {worldRulesView} from '/world-rules-view.mjs';
@@ -99,7 +104,7 @@ function loadWorldRecords(){
  }).catch(()=>{dataFailed=true;}).finally(()=>{
   dataPending=null;
   // A background refresh must not restart the queue or discard an open form.
-  if(!savedHandoffs(route()) && !preview?.active(main))showPage();
+  if(route().view!=='dossier' && !savedHandoffs(route()) && !preview?.active(main))showPage();
  });
 }
 let creatureRecordModule;
@@ -115,11 +120,12 @@ function loadCreatureRecord(){
 const VIEW_LABELS={things:'Things',people:'People',groups:'Groups',making:'Making',powers:'Powers',findings:'Reader findings',source:'Source map',scenes:'Scenes','reader-scenes':'Reader scenes',overview:'Where things stand',mechanics2:'Mechanics',transfer:'Send to the game',places:'Places',locations:'Registered locations',districts:'Walk districts',encounter:'Cyoria encounter',reading:'Reading',
  pipeline:'Reading pipeline',shelves:'Library shelves',mechanics:'Mechanic readiness',kinds:'Creatures and kinds','reader-creatures':'From the readers',observations:'Identified target',site:'Village site workshop',implementation:'Implementation',list:'Catalogue',candidates:'Candidates',drafts:'Drafts'};
 VIEW_LABELS.outputs='Reading outputs';
+VIEW_LABELS.dossier='Reader dossier';
 VIEW_LABELS.coverage='Coverage by world';
 VIEW_LABELS.campaigns='Campaign evidence';
 VIEW_LABELS.vision='Vision coverage';
 VIEW_LABELS.rules='World rules';VIEW_LABELS.cheats='Cheat catalogue';
-const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','outputs','coverage','campaigns','rules','cheats','shelves','mechanics']},
+const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','outputs','dossier','coverage','campaigns','rules','cheats','shelves','mechanics']},
  {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',views:['transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex'},{id:'changes',label:'Changes'}];
 VIEW_LABELS.handoffs='Implementation handoffs';
 VIEW_LABELS.unlocks='Unlock chain';
@@ -145,7 +151,7 @@ function route(){
  if(section==='codex')return {section:'codex',ledger:/^[a-z0-9_]+$/.test(a||'')?a:'gu_kinds',focus:b?decodeURIComponent(b):null};
  if(section==='world'&&worldById.has(a)){const w=worldById.get(a);return {section:'worlds',world:w,view:w.views.includes(b)?b:w.views[0],focus:c?decodeURIComponent(c):null}}
  const s=SECTIONS.find(x=>x.id===section)||SECTIONS[0];
- return {section:s.id,view:s.views?.includes(a)?a:s.views?.[0],bookKey:s.id==='library'&&a==='outputs'?b:null,
+ return {section:s.id,view:s.views?.includes(a)?a:s.views?.[0],bookKey:s.id==='library'&&a==='outputs'?b:null,dossierKey:s.id==='library'&&a==='dossier'?b:null,
      systemId:s.id==='systems'?a:null,
      visionTheme:s.id==='progress'&&a==='vision'?b:null,
      handoffId:s.id==='workbench'&&a==='handoffs'&&b!=='replays'?b:null,
@@ -189,14 +195,25 @@ function showPage(){
  if(r.view!=='entry'&&r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
  main.replaceChildren();
  if(r.view==='play-evidence')return nativePlayEvidenceView({main});
+ if(r.view==='dossier')return readerDossierView({main,bookKey:r.dossierKey});
  if(savedHandoffs(r))return readingHandoffs({main,button,handoffId:r.handoffId});
  if(preview?.home(main,data || deskIndex))return;
  if(!data && deskIndex && preview?.isCollection())return draftsView({main,go,data:deskIndex,button});
  if(!data){
-  if(deskIndex && !dataFailed)loadWorldRecords();
+  if(!dataFailed)loadWorldRecords();
   const status=el('p',dataFailed?'World records could not be loaded.':'Loading world records…');
   status.setAttribute('role','status');
   main.append(status);
+  if(!preview){
+   const desk=el('a','Open the Collection desk');
+   desk.href='/studio';
+   desk.style.color='inherit';
+   main.append(desk);
+   if(!dataFailed)setTimeout(()=>{
+    if(status.isConnected && !data && !dataFailed)
+     status.textContent='Still loading the world map and play records. You can read scenes at the desk while you wait.';
+   },4000);
+  }
   if(!dataFailed)preview?.loading(main,status);
   if(dataFailed)main.append(button('Retry',()=>{loadWorldRecords();showPage();}));
   return;
@@ -341,14 +358,23 @@ function worldsIndex(){
  const order=overviewRows;
  const nodes=[];
  order.forEach((row,r)=>row.forEach((id,c)=>{
-  const x=(c-(row.length-1)/2)*250,y=r*110;
+  const x=(c-(row.length-1)/2)*250,y=r*82;
   if(id==='library')return nodes.push({id,label:`Reader findings · ${readingOnly.length}`,x,y,w:220,h:58,group:'library',marks:[]});
   const w=worldById.get(id),st=stats.get(id),count=st.places||st.located;
-  nodes.push({id,label:worldNodeLabel(w,count),x,y:y+(w.source?40:0),w:220,h:58,group:w.source?'source':st.walk?'walk':'registered',
+  nodes.push({id,label:worldNodeLabel(w,count),x,y:y+(w.source?12:0),w:220,h:58,group:w.source?'source':st.walk?'walk':'registered',
    marks:[...(st.walk?[worldMarks[0]]:[]),...(st.reading?.readState==='partial'?[worldMarks[1]]:[]),...(st.reading?.readState==='complete'?[worldMarks[2]]:[])]});
  }));
- boxCanvas({parent:main,title:'Worlds',nodes,edges:[],marks:worldMarks,kind:'worlds',initial:'village',
+ const label=el('label','Inspect a world','world-choice'),worldChoice=el('select');
+ for(const node of nodes){
+  const option=el('option',node.label);
+  option.value=node.id;
+  worldChoice.append(option);
+ }
+ label.append(worldChoice);
+ main.append(label);
+ const map=boxCanvas({parent:main,title:'Worlds',nodes,edges:[],marks:worldMarks,kind:'worlds',initial:'village',
   select(id,side){
+   worldChoice.value=id;
    if(id==='library'){side.append(el('small','Library'),el('h2','Reader findings'),el('p',readingOnly.length+' reading worlds have no native entry listed here.'),
     listOf(readingOnly.slice(0,8).map(r=>r.label+' · '+{complete:'read through',partial:'partly read',none:'prepared'}[r.readState])),button('Open reading pipeline',()=>go('library/pipeline')),button('Open reader findings',()=>go('progress/findings')));
     const readers=WORLDS.filter(w=>w.readOnly);if(readers.length)side.append(el('h3','Things the readers found · '+readers.length),routeButtons(readers.map(w=>({id:w.id,label:w.label})),id=>go('world/'+id+'/things')));return}
@@ -364,6 +390,7 @@ function worldsIndex(){
    ].filter(Boolean)));
    side.append(routeButtons(w.views.map(v=>({id:v,label:VIEW_LABELS[v]})),v=>go('world/'+id+'/'+v)));
   }});
+ worldChoice.onchange=()=>map.select(worldChoice.value,true);
 }
 const libraryGroup = rec => rec.group === 'Living kinds' ? rec.world : rec.group;
 const groupNames = new Map([
@@ -532,5 +559,5 @@ const deskIndex = preview ? await preview.index() : null;
 window.addEventListener('hashchange',showPage);
 if(deskIndex)snapshotStatus(document.getElementById('atlas-snapshot'),deskIndex);
 showPage();
-if(!deskIndex)loadWorldRecords();
+if(!deskIndex && route().view!=='dossier')loadWorldRecords();
 </script></html>

@@ -1,0 +1,53 @@
+{
+  "schema": "lotm-edwin-last-minute/1",
+  "bundleSha256": "bd7e274de5ae08e7abfb7758915d30da8704f5594df479f15dea3027d00e9145",
+  "result": [
+    {
+      "mode": "together",
+      "warningCost": 0,
+      "learnedAt": 2045,
+      "arrivedAt": 2042,
+      "reload": true,
+      "fileImport": true,
+      "brief": false,
+      "warning": true,
+      "directions": true,
+      "arrival": "delivery",
+      "observed": true,
+      "position": "lotm.place.cast-e684edfc4a239bb8b5cd"
+    },
+    {
+      "mode": "directions",
+      "warningCost": null,
+      "learnedAt": 2034,
+      "arrivedAt": 2032,
+      "reload": true,
+      "fileImport": true,
+      "brief": false,
+      "warning": false,
+      "directions": true,
+      "arrival": "tent",
+      "observed": true,
+      "position": "lotm.place.cast-15ed2076742e25a26d50"
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "edwin-square-ordinary",
+      "sha256": "97ef5b800db700565ba22d1317354a789d888eab9af50ccfc583c8f7c3b72a38",
+      "earnedOnBundleSha256": "e38cf60e310afb72c3ef2145d269665502163306654a5656228100f12afa7813",
+      "mode": "restored unchanged ordinary UI-earned input"
+    },
+    {
+      "name": "edwin-together",
+      "sha256": "dec0cfc766e5ceacf34c37e8cb2e2821e00047aea50ae79a0e89a9ae03ff677d",
+      "mode": "earned in this run"
+    },
+    {
+      "name": "edwin-directions",
+      "sha256": "eb5d16b8267e22564c8f837bb9b6afb41dbaa0c1c5ddadc8835ffa6b81b66af3",
+      "mode": "earned in this run"
+    }
+  ],
+  "errors": []
+}

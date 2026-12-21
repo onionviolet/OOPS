@@ -194,3 +194,29 @@ test('a short warning reaches Edwin without disclosing a wait, then detail can s
  assert.throws(()=>start(structuredClone(detail),C.caution));
  assert.equal(knows(until(detail,C.squareUntil+C.walk),C.id,C.arrival).value,'delivery');
 });
+
+test('a firsthand account fits the last full minute, without revealing what Edwin will do',()=>{
+ const until=(p,minute)=>{while(p.state.clock<1440+minute)p=step(p);return p;};
+ const here=until(setup({posted:true,away:true}),C.detour-2);
+ here.state.simulation.people.player.location=square;
+ assert.throws(()=>start(structuredClone(here),C.fullAnswer));
+ here.state.actors.player.completed[data.customer.inquiry.command]=1;
+ const short=step(start(structuredClone(here),C.answerSquare));
+ assert.throws(()=>start(structuredClone(short),C.warn));
+ assert.throws(()=>start(until(structuredClone(here),C.detour-1),C.fullAnswer));
+ const interrupted=start(structuredClone(here),C.fullAnswer);
+ interrupted.state.simulation.people[C.id].location=bakery;
+ const missed=step(interrupted);
+ for(const k of [C.directions,C.warning])assert.equal(knows(missed,C.id,k),undefined);
+ const both=step(start(here,C.fullAnswer));
+ assert.equal(knows(both,C.id,C.directions).at,knows(both,C.id,C.warning).at);
+ assert.equal(knows(both,'player',C.observed),undefined);
+ assert.throws(()=>start(structuredClone(both),C.fullAnswer));
+ assert.equal(knows(until(short,C.detour),C.id,C.intention).value,'tent');
+ const later=until(JSON.parse(JSON.stringify(both)),C.squareUntil+C.walk);
+ assert.equal(knows(later,C.id,C.arrival).value,'delivery');
+ assert.equal(knows(later,'player',C.observed),undefined);
+ later.state.simulation.people.player.location=bakery;
+ sync(later);
+ assert.match(knows(later,'player',C.observed).value,/queue would have made me late/);
+});

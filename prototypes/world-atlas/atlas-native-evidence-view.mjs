@@ -59,7 +59,9 @@ export async function nativePlayEvidenceView({main}){
      else block.textContent=proof.label+' · replay unavailable';
      card.append(block);
     }
-    card.append(el('p',entry.pov),el('h4','Where to play'),el('p',entry.where),el('h4','Setup and scope'),el('p',entry.setup));
+    const setup=el('details');
+    setup.append(el('summary','Setup and scope'),el('p',entry.setup));
+    card.append(el('p',entry.pov),el('h4','Where to play'),el('p',entry.where),setup);
     if(entry.playReceipt){const {life,action,build}=entry.playReceipt;card.append(el('p',life+' · '+action+' · Build '+build));}
     if(entry.evidenceKind==='authored-record')card.append(el('p',entry.receipts.length?'Documented checkpoint record with a separate replay below.':'Documented checkpoint record. No machine-readable native playtest receipt is registered for this card.'));
     if(entry.outcome)card.append(el('h4','Played result'),el('p',entry.outcome));else card.append(el('p','A registered receipt changed or is unavailable. Its played-result claim is withheld; this does not mean the feature is absent.'));

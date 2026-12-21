@@ -88,9 +88,35 @@ function quoteRoute(state,context,direction){const connection=state.featureDesti
  const request={expectedSequence:state.sequence,expectedRevision:connection.revision,direction,operation:'passage'};
  const passage=previewRealmPassage(connection,rc,request),traveler=previewNativeRealmTraveler(state,context,rc,passage);
  return {connection,rc,request,passage,traveler};}
+function routeReasons(state,context,direction){
+ const {passage,traveler}=quoteRoute(state,context,direction);
+ return [...passage.reasons,...traveler.reasons];
+}
+// Only the desk remembers the inputs to one successful display check. Both
+// native revisions advance every tick. Check their agreement before reuse.
+// Command previews and actual passages always quote the current owners.
+let shownPassage;
+function displayedRouteReasons(state,context,direction){
+ const d=state.featureDestination,c=d?.connection,n=context.destinationNative;
+ if(c?.id!=='tidemark.passage'||!c.open||c.duration!==0||c.lifetime!==null||c.expiresAt!=null||c.closure||c.openedAt>state.clock||
+    n?.bound!==true||n.revision!==d.nativeRevision)
+  return routeReasons(state,context,direction);
+ const actor=state.simulation.people.player;
+ const signature=JSON.stringify([direction,c,n.body,n.endpointBindings,
+  context.busy,simulationOccupiesActor(state),context.external.money,context.vitals?.player,
+  actor.life,actor.body?.mobile,actor.body?.form,state.simulation.powers?.player?.['tidemark.counterweight'],
+  context.gameplay?.player?.inventory,context.equipment?.player,state.simulation.custody]);
+ if(signature===shownPassage)return [];
+ const reasons=routeReasons(state,context,direction);
+ if(!reasons.length)shownPassage=signature;
+ return reasons;
+}
 const custom=new Set(['tidemark.open','tidemark.enter','tidemark.return','tidemark.terrace','tidemark.landing','tidemark.cancel']);
 const publicActions=new Set(tidemarkActions.map(action=>action.id));
 export function previewTidemarkAction(state,registry,id,context){
+ return describeAction(state,registry,id,context,routeReasons);
+}
+function describeAction(state,registry,id,context,checkRoute){
  if(!publicActions.has(id))return {visible:false,eligible:false,reasons:['Unsupported local command.']};
  context=tidemarkContext(state,context);const inside=!!activeTidemarkVisit(state),d=state.featureDestination,location=context.facts.location;
  if(!custom.has(id)){const command=registry.simulation.commands.get(id);if(!command||!tidemarkDefinitions.commands.some(c=>c.id===id))return {visible:false,eligible:false,reasons:['Unsupported local command.']};
@@ -109,7 +135,9 @@ export function previewTidemarkAction(state,registry,id,context){
   if(Object.values(state.realmPrototype?.observation?.state.leases||{}).some(l=>l.status==='active'))reasons.push('Close the Glasshouse viewing slit before taking your body elsewhere.');}
  if(id==='tidemark.return'){visible=inside;if(location!==places.dock)reasons.push('Return to the landing marker first.');
   if(state.simulation?.jobs.some(j=>(j.participants||[j.actorId]).some(a=>[ids.keeper,ids.wright].includes(a))))reasons.push('Finish the paid local resident commitment before leaving.');}
- if(['tidemark.enter','tidemark.return'].includes(id)&&visible)try{const q=quoteRoute(state,context,id==='tidemark.return'?'reverse':'forward');reasons.push(...q.passage.reasons,...q.traveler.reasons);}catch(error){reasons.push(error.message);}
+ if(['tidemark.enter','tidemark.return'].includes(id)&&visible)try{
+  reasons.push(...checkRoute(state,context,id==='tidemark.return'?'reverse':'forward'));
+ }catch(error){reasons.push(error.message);}
  if(id==='tidemark.terrace'){visible=inside&&location===places.dock;if(!context.facts['tidemark.terraceAccessible'])reasons.push('The low terraces are flooded. Wait for low tide or secure the sluice.');}
  if(id==='tidemark.landing'){visible=inside&&location===places.terrace;}
  if(id==='tidemark.cancel'){const job=state.simulation?.jobs.find(j=>j.actorId==='player'&&j.commandId.startsWith('tidemark.'));return {visible:!!job,eligible:!!job,reasons:[]};}
@@ -182,7 +210,7 @@ export function tidemarkView(state,context){const d=state.featureDestination,ins
 // intentionally has no command resolver or mutation path of its own.
 export function tidemarkPresentation(state,registry,context){
  const view=tidemarkView(state,context);
- view.actions=tidemarkActions.map(a=>({...a,...previewTidemarkAction(state,registry,a.id,context)}));
+ view.actions=tidemarkActions.map(a=>({...a,...describeAction(state,registry,a.id,context,displayedRouteReasons)}));
  if(view.visible)view.trip=harborTrip(state,tidemarkContext(state,context),view);
  return view;
 }

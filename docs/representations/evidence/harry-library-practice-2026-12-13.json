@@ -1,0 +1,53 @@
+{
+  "route": "hp-library-astronomy composed after real Charms/wand commands; real Astronomy class and homework; both retrieval methods; Save/reload/Export/file Import",
+  "servedBundleSha256": "1ced187d45956f6727e1aed77a11016c8c39fde937dbcab8825ab59f384b8d47",
+  "manualMinutes": 15,
+  "homeworkMinutes": 30,
+  "magicTries": 2,
+  "notes": 2,
+  "marked": 1,
+  "errors": [],
+  "fixtureSha256": "c58067d8dc8ae986384397b6a772b7dee574700b9e1ac85183a4f2447c38c77b",
+  "fields": [
+    "branch",
+    "minutes",
+    "attempts",
+    "ladderTrips",
+    "chartsCopied",
+    "bookOnDesk"
+  ],
+  "comparison": [
+    [
+      "ladder",
+      15,
+      0,
+      1,
+      1,
+      false
+    ],
+    [
+      "cast1",
+      0,
+      1,
+      0,
+      0,
+      false
+    ],
+    [
+      "cast2",
+      0,
+      2,
+      0,
+      0,
+      true
+    ],
+    [
+      "magic",
+      5,
+      2,
+      0,
+      1,
+      false
+    ]
+  ]
+}

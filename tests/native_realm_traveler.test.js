@@ -30,6 +30,42 @@ function fixture() {
 }
 const preview = f => previewNativeRealmTraveler(f.state, f.context, f.route, f.passage);
 
+test('different harvests can cross together without weakening full stock, route capacity or custody checks',()=>{
+    const f=fixture(),{state,context,route}=f,connection=state.realmPrototype.connection;
+    const bag=context.gameplay.player.inventory;
+    const lots=Array.from({length:511},(_,i)=>JSON.stringify({id:'Rat pelt',quality:65,lineage:{history:[{at:i}]}}));
+    for(const lot of lots)bag[lot]=1;
+    const build=()=>buildNativePocketCargo(state,context,{from,to,connectionId:connection.id});
+    const pass=cargo=>previewRealmPassage(connection,route,{expectedSequence:7,expectedRevision:1,...cargo});
+    connection.cargoPolicy.maxUnits=lots.length+3;
+    const full=build();
+    assert.ok(full.allowed,full.reasons.join(' '));
+    assert.equal(full.units,lots.length+3);
+    assert.equal(full.cargo.length,lots.length+2);
+    route.cargo=full.cargo;
+    f.passage=pass();
+    assert.ok(f.passage.allowed,f.passage.reasons.join(' '));
+    const arrival=preview(f);
+    assert.ok(arrival.allowed,arrival.reasons.join(' '));
+    assert.equal(arrival.arrival.cargo.length,full.cargo.length);
+    assert.equal(new Set(arrival.arrival.cargo.map(c=>c.stockRef.id)).size,full.cargo.length);
+    const selected=route.cargo.map(({itemId,count})=>({itemId,count})).reverse();
+    assert.ok(pass({cargo:selected}).allowed);
+    assert.ok(!pass({cargo:selected.slice(1)}).allowed);
+    assert.throws(()=>pass({cargo:[...selected,selected[256]]}),/Invalid requested cargo/);
+    connection.cargoPolicy.maxUnits--;
+    assert.match(build().reasons.join(' '),/capacity/);
+    assert.match(pass().reasons.join(' '),/capacity/);
+    connection.cargoPolicy.maxUnits++;
+    connection.cargoPolicy.allowEquipped=false;
+    assert.match(build().reasons.join(' '),/equipped/);
+    connection.cargoPolicy.allowEquipped=true;
+    delete bag[lots[410]];bag[JSON.stringify({id:'Rat pelt',quality:65,lineage:{history:[{at:9999}]}})]=1;
+    assert.equal(preview(f).allowed,false,'a same-grade replacement must invalidate the quoted manifest');
+    state.simulation.custody.other={owner:'lender',holder:'player',key:lots[508],count:1,at:5};
+    assert.match(build().reasons.join(' '),/borrowed goods/);
+});
+
 test('native body/cargo adapter retains one real body, exact stock and learned owner references', () => {
     const f = fixture(), before = clone(f), plan = preview(f);
     assert.equal(plan.allowed, true); assert.equal(plan.nativeExecutable, false);

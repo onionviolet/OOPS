@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FORT, registerFortItems, registerFortRecipes, registerFortEnemies, registerFortQuest, registerFortLocations} from '../src/fork_fort_content.js';
-import {process_conditions} from '../src/conditions.js';
+import {check_conditions} from '../src/conditions.js';
 class Definition {constructor(data) {Object.assign(this, data); this.actions ??= {}; this.connected_locations ??= [];}}
 function content() {
     const item_templates = {}, book_stats = {}, enemy_templates = {}, quests = {};
@@ -49,11 +49,11 @@ test('stair requires actual crafted brace and wool and consumes both only at set
     let inventory = {}, removals = [];
     const character = {getFullStats: () => ({}), getTotalSkillLevel: () => 0, getItems: () => inventory, getLevelableComponent: () => ({})};
     const context = {character, full_stats: {}, remove_items_from_character_inventory: rows => {removals.push(...rows);}};
-    assert.equal(process_conditions([action.start_conditions], context), 0);
+    assert.equal(check_conditions([action.start_conditions], context), 0);
     inventory = {[JSON.stringify({id: FORT.brace})]: {count: 1}, [JSON.stringify({id: 'Wool'})]: {count: 2}};
-    assert.equal(process_conditions([action.start_conditions], context), 1);
+    assert.equal(check_conditions([action.start_conditions], context), 1);
     assert.deepEqual(removals, []);
-    assert.equal(process_conditions(action.success_conditions, context), 1);
+    assert.equal(check_conditions(action.success_conditions, context), 1);
     assert.deepEqual(removals, []); // conditions are read-only; native action settlement consumes
     for (const id of [FORT.brace, 'Wool']) assert.equal(action.success_conditions[0].items_by_id[id].remove, true);
 });

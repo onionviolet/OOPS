@@ -24,7 +24,7 @@ export const ASPECTS = Object.freeze({
     life: /routine|relation|house|habit|travel|route|ecolog|weather|season|daily|日常|关系|關係|家庭|路线|路線/i,
     conflict: /harm|injur|combat|hazard|heal|disease|surviv|伤|傷|战斗|戰鬥|治疗|治療/i,
 });
-const PASSES = ['census', 'scenes', 'rules', 'people', 'texture'];
+const PASSES = ['census', 'scenes', 'rules', 'people', 'texture', 'story'];
 const FIELDS = {rules: ['costStated', 'acquire', 'reset', 'enforcement'], people: ['routine.recurrence', 'relations.since', 'reacts.class'],
     services: ['priceStated', 'kind', 'amount', 'unit'], scenes: ['steps.actor', 'steps.locator', 'steps.kind', 'steps.using', 'steps.witnesses']};
 const present = v => v !== undefined && v !== null && v !== '' && (!Array.isArray(v) || v.length > 0);

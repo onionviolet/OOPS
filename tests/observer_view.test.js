@@ -101,7 +101,6 @@ const ALLOW_LEAD_IDENTITY = {'src/book_world_lotm_ui.js': 1};
 const ALLOW_HARD_PLAYER = {
     'src/body_ui.js': 2,
     'src/exchange_ui.js': 3,
-    'src/expedition_ui.js': 3,
     'src/feature_expansion_nested_ink_ui.js': 2,
     'src/field_ui.js': 9,
     'src/field_works_ui.js': 4,

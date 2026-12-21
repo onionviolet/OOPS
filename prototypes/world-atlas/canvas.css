@@ -361,7 +361,10 @@ body > header h1, .box-canvas :is(h2,h3), .canvas-box { font-family: var(--ui-fo
 .trail-link:last-child { color: #edffe8; font-weight: 600; }
 .trail-sep { color: #7f8c86; }
 .trail-views button { padding: .25rem .7rem; }
-.box-canvas[data-canvas-kind="worlds"] .canvas-box { font-size: 13px; line-height: 1.1; }
+@media (min-width: 1001px) {
+    .box-canvas[data-canvas-kind="worlds"] { min-height: 46rem; }
+}
+.box-canvas[data-canvas-kind="worlds"] .canvas-box { font-size: 16px; line-height: 1.1; }
 .box-canvas[data-canvas-kind="worlds"] .canvas-box[data-group="walk"] { border-color: #ace79e; }
 .box-canvas[data-canvas-kind="worlds"] .canvas-box[data-group="registered"] { border-color: #a5c8e0; }
 .box-canvas[data-canvas-kind="worlds"] .canvas-box[data-group="library"] { border-style: dashed; border-color: #e0c27a; }

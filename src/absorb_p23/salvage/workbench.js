@@ -37,15 +37,25 @@ export function leatherworkView(inventory, host, wear, maker, selection = {}) {
             copy:JSON.parse(key).e2_instance, condition:wear.condition(key)});
     }
     const saved=host.history();
-    const receipt=saved && Object.values(saved.receipts).at(-1);
+    const receipts=Object.values(saved?.receipts||{});
+    const receipt=receipts.at(-1);
+    // A survey kit goes into the ordinary stack. Keep the shortcut to
+    // the last *leather* lot, with that reclaim's own source and tool.
+    const leather=receipts.findLast(r=>r.recipe!==SALVAGE.craft);
     if (!tools.length && !receipt) return null;
     const kit=selected(tools,selection.toolKey),item=selected(garments,selection.itemKey);
     const view={tools,garments,kit,item,receipt};
-    if(receipt&&selection.open) {
+    if(saved?.learned){
+        const vests=garments.filter(g=>g.id==='Leather vest');
+        view.survey={hasVest:vests.length>0,hasLog:inventory[SALVAGE.log]?.count>0,carried:inventory[SALVAGE.output]?.count||0,
+            selected:!!item?.copy && vests.includes(item) && selection.surveyFor===item.key};
+    }
+    if(leather&&selection.open) {
+        if(receipt!==leather)view.lastReclaim=leather;
         // No product inference from possession, name or grade. Two identical
         // pairs may have been made from different pieces of leather.
         const made=Object.keys(inventory).filter(key=>inventory[key].count>0 && garmentSources(JSON.parse(key).lineage)
-            .some(source=>source.receipt===receipt.id));
+            .some(source=>source.receipt===leather.id));
         if(made.length===1) {
             const key=made[0],{id,quality}=inventory[key].item;
             view.made={key,id,quality};
@@ -54,8 +64,8 @@ export function leatherworkView(inventory, host, wear, maker, selection = {}) {
     // The shortcut reviews the actual recovered lot. A purchase of the
     // same material must never claim to have come from this receipt.
     const patternKnown=selection.open && host.canCraft('Shoes');
-    if (receipt && patternKnown && inventory[receipt.outputKey]?.count) {
-        const key=receipt.outputKey,material=inventory[key].item.id;
+    if (leather && patternKnown && inventory[leather.outputKey]?.count) {
+        const key=leather.outputKey,material=inventory[key].item.id;
         const pattern=[ratGarments.Shoes,wolfGarments.Shoes].find(row=>row.material_id===material);
         if(pattern && host.known(material)) {
             const lots=componentInputLots(inventory,key,pattern.result_id,maker.world,host.canSpend);
@@ -68,8 +78,10 @@ export function leatherworkView(inventory, host, wear, maker, selection = {}) {
     else if (!tools.length) view.reason='Carry a leatherworking kit to reclaim another garment.';
     else if (!kit) view.reason='Choose the kit to use.';
     else if (kit.condition<=0 || kit.quality<SALVAGE.minimumQuality) view.reason='Choose a working kit of quality 40 or more.';
-    else if (!garments.length) view.reason='Bring a spare Leather vest, or unequip a cheap leather vest, pants or shoes.';
-    else if (!item) view.reason='Choose a garment to take apart.';
+    else if (!garments.length) {
+        if(!view.survey)view.reason='Bring a spare Leather vest, or unequip a cheap leather vest, pants or shoes.';
+    }
+    else if (!item) view.reason='Choose a garment.';
     else if (selection.open) {
         const c=host.context();
         if (c.favorites?.[item.key] || c.favorites?.[canonicalDurabilityKey(item.key)])
@@ -78,8 +90,20 @@ export function leatherworkView(inventory, host, wear, maker, selection = {}) {
         else {
             try {
                 const recipe=recoveryRecipe(item.id);
-                const quote=quoteSalvage(c,{recipe, itemKey:item.key, toolKey:kit.key, sequence:c.state.sequence});
+                const request={itemKey:item.key,toolKey:kit.key,sequence:c.state.sequence};
+                const quote=quoteSalvage(c,{recipe,...request});
                 const material=JSON.parse(quote.outputKey).id;
+                if(view.survey && recipe===SALVAGE.salvage){
+                    // Keep the comparison even if the log was spent elsewhere.
+                    // Never turn a blocked survey request into a dismantling.
+                    view.survey.alternative={count:quote.outputCount,bounty:quote.bounty.coin};
+                    if(view.survey.selected){
+                        const make=quoteSalvage(c,{recipe:SALVAGE.craft,...request});
+                        view.action={recipe:make.recipe,terms:salvageTerms(make),minutes:make.duration,
+                            material:JSON.parse(make.outputKey).id,count:make.outputCount,bounty:make.bounty.coin};
+                        return view;
+                    }
+                }
                 const shoes=recipe===SALVAGE.reclaim?ratGarments.Shoes:wolfGarments.Shoes;
                 const pieces=Object.keys(inventory).filter(key=>inventory[key].item?.id===material && inventory[key].item.quality==null && host.canSpend(key))
                     .reduce((n,key)=>n+inventory[key].count,0);

@@ -173,7 +173,8 @@ const isAttack = row => row && (row.kind === 'strike' || (row.kind === 'kit' && 
 const kitScore = r => (r.binds ? 30 : 0) + (Object.keys(r.takes || {}).length ? 20 : 0) + (r.force ?? (r.power ?? 0) * 10) + (r.stun ? 5 : 0);
 function kitPick(b, f, actorId, {ward = false} = {}) {
     // `whenHurt`: a row kept back until the fighter is hurt below that share (a temper lost, a knife drawn).
-    const rows = Object.entries(f.kit || {}).filter(([id, r]) => f.moves.includes(id) && !kitWhy(f, r) && (ward ? !!r.ward : isAttack(moveRow(f, id))) && !(r.whenHurt && f.hp / f.maxHp > r.whenHurt));
+    const foe = b.fighters[target(b, actorId)];
+    const rows = Object.entries(f.kit || {}).filter(([id, r]) => f.moves.includes(id) && !kitWhy(f, r) && (ward ? !!r.ward : isAttack(moveRow(f, id)) && !(foe && turnedAside(foe, 'power'))) && !(r.whenHurt && f.hp / f.maxHp > r.whenHurt));
     return rows.sort(([x, a], [y, c]) => kitScore(c) - kitScore(a) || (x < y ? -1 : 1))[0]?.[0] ?? null;
 }
 // A body that goes down: in a lethal fight any downing blow can kill (CFC9, Weibao 2026-11-14: "fists can kill too"), unless the striker
@@ -490,12 +491,12 @@ function runKit(b, id, f, name, command, move) {
         hitModifier: odds.accuracy * (move.hit ?? 1) * (foe.guard && foe.ward ? TEMPO_DIALS.wardCast.value : 1), evasionModifier: oddsOf(foe).evasion});
     if(strike.kind !== 'hit') { mark(b, foeId, strike.kind === 'blocked' ? 'blocked' : 'miss'); say(b, `${name} use${s} ${move.label} on ${foeName}, ${strike.kind === 'blocked' ? 'and it is blocked' : 'and it misses'}.`); return false; }
     const bits = [];
-    let dmg = 0, over = 0;
+    let dmg = 0, over = 0, turned = false;
     if((move.power ?? 0) > 0 || move.force > 0) {
         dmg = mitigateCombatDamageFromStats(strike.values, foe.profile.stats, foe.guard ? (foe.ward ?? TEMPO_DIALS.guardBonus.value) : 0, f.profile.stats.armor_penetration ?? 0, 1);
-        if(dmg) { ({over} = takeTempoHit(b, foe, dmg, 'power')); bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
+        if(dmg) { turned = turnedAside(foe, 'power'); ({over} = takeTempoHit(b, foe, dmg, 'power')); if(!turned) bits.push(`for ${round1(dmg)}${strike.critted ? ' (critical)' : ''}`); }
     }
-    mark(b, foeId, foe.guard ? 'guard broken' : 'hit', dmg > 0);
+    mark(b, foeId, turned ? 'blocked' : foe.guard ? 'guard broken' : 'hit', dmg > 0 && !turned);
     foe.guard = false; delete foe.ward;
     for(const [q, n] of Object.entries(move.takes || {})) if((foe.means?.[q] ?? 0) > 0) {
         foe.means[q] = Math.max(0, foe.means[q] - n);
@@ -522,7 +523,11 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
     b.now = f.ready; b.actions++;
     const opening = openingFor(b, f);
     if(command.moveId === RAT_STEP_MOVE) check(opening, 'Wait for a blow to go wide.');
-    if(command.moveId === 'strike_opening') check(b.fighters[target(b, id, command.targetId)]?.ink === 'read', 'Read the stance first.');
+    if(command.moveId === 'strike_opening') {
+        const read = b.fighters[target(b, id, command.targetId)];
+        check(read?.ink === 'read', 'Read the stance first.');
+        read.ink = 'spent'; // one opening per reading; read the stance again for the next
+    }
     if(f.ratStep) f.ratStep.opening = null;
     let cost = moveCost(b, f, command.moveId);
     if(command.why) say(b, command.why);
@@ -569,7 +574,8 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
             unguarded = guardMod ? mitigateCombatDamageFromStats(strike.values, {...foe.profile.stats, defense: def.total}, 0, pen, scale) : dmg;
             if(def.worn > 0) stopped = round1(Math.max(0, mitigateCombatDamageFromStats(strike.values, {...foe.profile.stats, defense: def.base}, guardMod, pen, scale) - dmg));
         }
-        mark(b, foeId, dmg && foe.guard ? 'guard broken' : strike.kind === 'hit' ? 'hit' : strike.kind === 'blocked' ? 'blocked' : 'miss', dmg > 0);
+        const turned = dmg > 0 && turnedAside(foe, 'impact');
+        mark(b, foeId, turned ? 'blocked' : dmg && foe.guard ? 'guard broken' : strike.kind === 'hit' ? 'hit' : strike.kind === 'blocked' ? 'blocked' : 'miss', dmg > 0 && !turned);
         if(dmg) {
             harmed = true;
             const {over, covered} = takeTempoHit(b, foe, dmg);
@@ -616,7 +622,7 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
             say(b, `You slip inside ${foeName}'s reach and answer with Rat-step.`);
         }
         if(strike.kind === 'evaded' && f.side === 'b' && foe.ratStep) foe.ratStep.opening = id;
-        say(b, `${name} ${strike.kind === 'hit' ? `hit${id === 'player' ? '' : 's'} ${foeName} ${slot === 'head' ? 'in the head' : slot === 'torso' ? 'in the body' : `on the ${SLOTS[slot].label}`} for ${round1(dmg)}${typed ? ` ${typed.kind}` : ''}${strike.critted ? ' (critical)' : ''}${typed?.note ? `, ${typed.note}` : ''}${stopped ? `, armour stopped ${stopped}` : ''}` : strike.kind === 'blocked' ? `meet${id === 'player' ? '' : 's'} a full block` : `miss${id === 'player' ? '' : 'es'}`}.`);
+        say(b, `${name} ${strike.kind === 'hit' ? `hit${id === 'player' ? '' : 's'} ${foeName} ${slot === 'head' ? 'in the head' : slot === 'torso' ? 'in the body' : `on the ${SLOTS[slot].label}`}${turned ? ', but it glances off' : ` for ${round1(dmg)}`}${typed && !turned ? ` ${typed.kind}` : ''}${strike.critted ? ' (critical)' : ''}${typed?.note ? `, ${typed.note}` : ''}${stopped ? `, armour stopped ${stopped}` : ''}` : strike.kind === 'blocked' ? `meet${id === 'player' ? '' : 's'} a full block` : `miss${id === 'player' ? '' : 'es'}`}.`);
         if(injury) say(b, `${foeId === 'player' ? 'Your' : `${foe.name}'s`} ${injury.replace(': ', ' are ').toLowerCase()}.`);
         if(foe.status === 'down') say(b, endLine(foeId, foe));
         }
@@ -724,11 +730,11 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         f.guard = true; say(b, `${name} brace${id === 'player' ? '' : 's'}.`);
     } else if(move.kind === 'read_stance') {
         const foe = b.fighters[target(b, id, command.targetId)];
-        check(foe?.ink === 'unread', 'You have already read this stance.');
+        check(foe?.ink === 'unread' || foe?.ink === 'spent', 'You have already read this stance.');
         foe.ink = 'read';
-        say(b, 'You see the duelist lean onto the back foot. Strike the opening before they can brace.');
+        say(b, `You see ${foe.name.replace(/^(The|A|An) /, w => w.toLowerCase())} lean onto the back foot. Strike the opening before they can brace.`);
     } else if(move.kind === 'bind_wound') {
-        check(f.torn > 0 && f.stamina >= move.stamina, 'Binding the tear needs an open tear and two stamina.');
+        check(f.torn > 0 && f.stamina >= move.stamina, `Binding the tear needs an open tear and ${move.stamina} stamina.`);
         f.stamina -= move.stamina;
         f.torn = 0;
         say(b, 'You bind the tear. You can heal past the old limit.');
@@ -868,7 +874,7 @@ export function beginTempoFight(state, registry, context, spec) {
     validateTempoBattle(b, plan.state.simulation.sessions.player);
     if (fighters.player.torn) {
         writeBackVitals(plan.vitals.player, fighters.player);
-        fighters.player.startVitals.health = plan.vitals.player.health;
+        if(fighters.player.startVitals) fighters.player.startVitals.health = plan.vitals.player.health;
         stagePlayerVitals(plan);
     }
     const begun = withHold(settleAuto(plan, registry, adopt || fighters.player.torn ?
@@ -938,6 +944,8 @@ const MOVE_EFFECT = {use: 'protect', bind_wound: 'protect', read_stance: 'influe
 const moveEffect = row => row.binds || row.stun || Object.keys(row.takes || {}).length ? 'hinder' : MOVE_EFFECT[row.kind] ?? 'harm';
 const observedHealth = (hp, max) => hp / max > .66 ? 'fresh' : hp / max > .33 ? 'hurt' : 'barely standing';
 const activeFacet = f => f.facets?.find(facet => facet.hp > 0);
+// A prism band turns aside a blow of the other channel (impact for strikes, power for casts).
+const turnedAside = (f, channel) => { const facet = activeFacet(f); return !!facet && facet.id !== channel; };
 
 function facetRead(b, me, moveId, targetId) {
     const facet = activeFacet(b.fighters[targetId]);
@@ -1042,9 +1050,9 @@ export function tempoView(b) {
     function moveBlocker(id) {
         if(id === RAT_STEP_MOVE && !opening) return 'Wait for a blow to go wide.';
         if(id === 'strike_opening' && targetFoe?.ink !== 'read') return 'Read the stance first.';
-        if(id === 'read_stance' && targetFoe?.ink !== 'unread') return 'You have already read this stance.';
+        if(id === 'read_stance' && targetFoe?.ink !== 'unread' && targetFoe?.ink !== 'spent') return 'You have already read this stance.';
         if(id === 'bind_wound' && !me.torn) return 'The tear is bound.';
-        if(id === 'bind_wound' && me.stamina < 2) return 'Needs two stamina.';
+        if(id === 'bind_wound' && me.stamina < TEMPO_MOVES.bind_wound.stamina) return `Needs ${TEMPO_MOVES.bind_wound.stamina} stamina.`;
         if(id === 'tend' && me.torn && me.hp >= healthCeiling(me)) return 'Bind the tear to heal any more.';
         return stockWhy(id);
     }

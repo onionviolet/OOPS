@@ -112,7 +112,11 @@ body.studio { --gold:#ffd396; --dim:#acbccb; --rule:#344052; background:#0e1723;
 .studio-bench .variant-source h3 {font:400 1.45rem var(--atlas-reading-font);color:#fff0d5;}
 .studio-bench .variant-source h4 {font:600 .82rem var(--atlas-ui-font);color:var(--gold);letter-spacing:.08em;text-transform:uppercase;}
 .studio-bench .variant-meta {color:var(--dim);font-size:.86rem;}
-.studio-bench .variant-editor {max-width:none; margin-bottom:1.2rem;}
+.studio-bench .scene-variants:has(.variant-editor) {max-width:72rem;margin-inline:auto;}
+.studio-bench .variant-editor {max-width:100%; margin-bottom:1.6rem;}
+.studio-bench .variant-settings {grid-column:1/-1;min-width:0;border-block:1px solid var(--rule);}
+.studio-bench .variant-editor .variant-form-actions {gap:.75rem;align-items:center;}
+.studio-bench .variant-study > p {margin-block:.4rem;}
 .studio-bench .variant-editor :is(input,select,textarea) {background:#162537;border-color:#435569;min-width:0;}
 .studio-bench .variant-editor>label {min-width:0;}
 @media(max-width:1050px){
@@ -153,3 +157,16 @@ body.studio { --gold:#ffd396; --dim:#acbccb; --rule:#344052; background:#0e1723;
 .studio-bench .variant-study .variant-diff {font-variant-numeric:tabular-nums;}
 .studio-bench .variant-study .variant-status {margin-top:.85rem;}
 .studio-bench .variant-study .variant-diff > div[aria-current=true] {outline-color:var(--gold);}
+.desk-list button:is(:focus-visible,[aria-pressed=true]) :is(strong,span) {
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+
+.studio-bench .variant-settings > summary {color:var(--gold);cursor:pointer;padding:.6rem 0;}
+.studio-bench .variant-settings > label {margin-block:.65rem;}
+.studio-bench .variant-editor [hidden] {display:none;}
+.studio-bench .variant-editor .variant-diff h3 {margin:0 0 .3rem;font:inherit;font-weight:700;}
+
+.studio-bench .variant-budget {display:flex;align-items:center;gap:.25rem .8rem;flex-wrap:wrap;margin-block:.75rem;}
+.studio-bench .variant-editor .variant-budget label {margin:0;flex-wrap:wrap;}
+.studio-bench .variant-budget button {color:var(--gold);border:1px solid #957a54;padding:.4rem .7rem;}
