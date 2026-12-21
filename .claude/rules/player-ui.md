@@ -11,24 +11,17 @@ paths:
   - "docs/MOCKUP_SYSTEM.md"
 ---
 
-Player-facing UI follows [UI rules](docs/UI_RULES.md). Start at its checklist
-and reading order; read the codes your task names. Status of each range lives
-in the [rules index](docs/RULES_INDEX.md), not here.
+Start with the short [UI rules](../../docs/UI_RULES.md) and the look in
+[DESIGN](../../DESIGN.md). Follow their retained rules and dated decisions.
+UP1–UP10 are proposals. Use the [rules index](../../docs/RULES_INDEX.md)
+to check the status and scope of older codes or separate gates.
 
-Always:
-- Declare the surface type and home. Open centre views through the shared
-  controller with a bottom back bar and Esc. Keep the full-height log column.
-- Draw through `src/ui/kit.js` and the tokens in `styles/ui_tokens.css`; never
-  raise the counts in `tests/ui_style_ratchet.test.js` (UR6, UR163).
-- Where YAIR has a form, it is the default; draw a thing once (UR158, UR167).
-  A tied variant ships as a Display › Look choice (UR169).
-- Give any added or changed control, readout or overlay its element-sheet row
-  and a state sheet (UR100–UR127).
-- Explain the subject and effect first; no developer words (UR70–UR75).
-- Scenes, choices, travel and Reports lines: SUI1–SUI19, RPT1–RPT14.
-- Judge on a populated save at 1920×1080 with the real font, and run
-  `npm run check:flow` for layout, movement and drawn-twice findings.
-
-UI mocks are real-code `mock/<topic>-<date>` branches from a scenario save
-([MW9](docs/MOCKUP_SYSTEM.md#standing-rules)); no new standalone pages under
-`prototypes/`. Lane briefs that touch UI link UI_RULES.
+- Use the desktop review order and the reference floor (UR177). Preserve
+  existing style, sections and usable space (UR179).
+- Use the shared components, tokens and description rules in the short set
+  (UR7, UR65–UR68, UR70/UR71/UR73).
+- For scenes, choices, travel and Reports, follow the accepted
+  [SUI and RPT rules](../../docs/archive/UI_RULES_DETAIL_2026-12-06.md#scene-and-report-rules-sui-rpt).
+- Follow [AD36 and AD43](../../docs/RULES_INDEX.md#efficient-rule-verification-ad36)
+  for verification and [MW9](../../docs/MOCKUP_SYSTEM.md#standing-rules) when
+  using a real-code mock to compare layouts.

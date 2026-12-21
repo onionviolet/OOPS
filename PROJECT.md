@@ -24,7 +24,9 @@ The one-realm/one-prestige first milestone is no longer a required gate ([direct
 
 **Nov 24 to 26 receipt.** [Landed work and remaining checks](docs/gm/ABSORB_2026-11-26.md).
 
-**Continuous improvement.** Replay an ordinary day and a plausible alternative, including idle time. Check the [standing activity and mechanic direction](docs/USER_VISION.md#nov-26-coordination-direction).
+**December delivery.** The [Dec 3 milestone record](docs/gm/MAJOR_GOALS_2026-12-03.md) owns the Atlas and integrated release candidate. The [reconciled weekend handoff](docs/gm/WEEKEND_RUN_2026-12-04.md#reconciled-state-dec-6) owns the YAIR absorb, later play/UI changes, local verification, and remaining decisions. Klein's newer private play frontier is KJ3BP, official English ch172 P072.
+
+**Continuous improvement.** Replay an ordinary day and a plausible alternative, including idle time. Check the [standing activity and mechanic direction](docs/USER_VISION.md#nov-26-coordination-direction). See the procedural story roadmap and writing workshop (local proposal).
 
 **Build order.** [Procedural foundations](docs/PROCEDURAL_FOUNDATION_PLAN.md), one part per slice, with canon as data over shared rules and normal-entry proof for each delivered slice. The [procedural core](docs/PROCEDURAL_CORE.md) owns coverage and held-out canon checks. [Lead arc checkpoints](docs/gm/dispatch/cross-world-systems-2026-11-07/CHECKPOINT.md#first-arcs-resumed-on-authorized-credits) own the last verified endpoints.
 
@@ -42,7 +44,7 @@ The 2026-10-27 planning-report proposals are adjustable working direction; confl
 
 Authority order: Weibao's latest instruction, then [USER_VISION](docs/USER_VISION.md) (his requests, verbatim), then the owning rulebook, then this summary. Checkpoints and reports record evidence, not new direction. The [rules index](docs/RULES_INDEX.md) registers every rulebook and restates accepted decisions as AD codes.
 
-- **World Atlas and cheat catalogue.** Give equal weight to [reading depth, exploration and creation, and the connection to play](docs/gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals). Find a subject, rule or cheat from any desktop Atlas section, read its source and see what someone can play in the native game. Keep its typography legible at laptop and desktop sizes. Develop the catalogue families around decisions an advantage changes. Link native play evidence to the particular life, world and build it covers. [Atlas goal](docs/research/WORLD_ATLAS_IDEABOARD_2026-11-22.md#standing-world-atlas-goal) · [Cheat catalogue](docs/CHEAT_CATALOGUE.md) · Roadmap proposal for its four roles, 2026-12-10 (local note)
+- **World Atlas and cheat catalogue.** Give equal weight to [reading depth, exploration and creation, and the connection to play](docs/gm/USER_VISION_LOG_2026-12.md#atlas-equal-goals). Find a subject, rule or cheat from any desktop Atlas section, read its source and see what someone can play in the native game. Keep its typography legible at laptop and desktop sizes. Develop the catalogue families around decisions an advantage changes. Link native play evidence to the particular life, world and build it covers. Reading use in play (local note) · [Atlas goal](docs/research/WORLD_ATLAS_IDEABOARD_2026-11-22.md#standing-world-atlas-goal) · [Cheat catalogue](docs/CHEAT_CATALOGUE.md) · Roadmap proposal for its four roles, 2026-12-10 (local note)
 - **Delivery floor.** [Ground rules](docs/GROUND_RULES.md) hold the accepted floor FLR1–FLR6 (AD43): a runtime slice counts as done at the floor; below it, record "implemented, below floor".
 - **Human gates are optional** (AD42). Report "agent-verified, not human-reviewed".
 - **Everything built is open to refactor** with a reason (AD45). Rules are defaults with a dial and a reason, not absolutes.
@@ -67,7 +69,9 @@ The current statement of each accepted decision is its AD line in the [rules ind
 
 The first OOPS release, `v0.1.0`, waits for genuinely playable work at the scale of a [major YAIR update](docs/reviews/YAIR_RELEASE_SCALE_2026-11-08.md). The [changelog](changelog.html) records dated development milestones and the [README](README.md#versions-and-changelog) gives the release check.
 
-Branch state (2026-11-26): the primary checkout’s November 24 to 26 work is on local `master` in grouped commits, merged with the 42 commits another checkout pushed to `origin/master` on November 24 ([merge note](docs/RECONCILE_2026-11-26.md#origin-merge-2026-11-26)). Nothing is pushed. The [reconcile ledger](docs/RECONCILE_2026-11-26.md) holds what is live, local only and still unverified, with the decisions waiting on Weibao.
+**December 21 local build.** Start with `23d2d7b94` for the combined Tingen thought gate, idle simulation, route map, Village and Atlas work. The rebuilt bundle and focused tests supersede the December 18 failure list. The world search checks use the local Atlas snapshot and its reader generation. For local research and verification, see `.local/settle-1221/README.md`. No release or push was made.
+
+[Dec 6 state](docs/gm/WEEKEND_RUN_2026-12-04.md#reconciled-state-dec-6) · [November reconciliation](docs/RECONCILE_2026-11-26.md)
 
 Release verification and the selected push boundary are recorded in the [November 4 release reconciliation](docs/audits/RELEASE_RECONCILIATION_2026-11-04.md). Repository publication and installed-app adoption are separate states. The [JavaScript/UI task record](docs/gm/dispatch/js-ui-performance-2026-11-06/CHECKPOINT.md) records the November 6 installed package and verified frozen build `v0.6-231c350d8838` (clean `04c5fd798` plus this task's source changes); saves are unchanged, agent-verified and not human-reviewed. Later unrelated primary-checkout work is not included.
 

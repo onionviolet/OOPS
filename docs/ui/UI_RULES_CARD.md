@@ -1,8 +1,10 @@
 # UI rules quick card
 
-This card summarizes [UI rules](../UI_RULES.md). UI_RULES.md stays the authority; if the two differ, follow it and fix the card.
+The [short UI rules](../UI_RULES.md) now serve as the quick reference. The
+card below preserves the earlier reading aid. Check the live set, [DESIGN](../../DESIGN.md)
+and the [rules index](../RULES_INDEX.md) for current authority.
 
-## Before you build: where it goes ([section](../UI_RULES.md#before-you-build-decide-where-it-belongs))
+## Before you build: where it goes ([original section](../archive/UI_RULES_DETAIL_2026-12-06.md#before-you-build-decide-where-it-belongs))
 
 - Declare a surface type and a home first (UR1). Unsettled layout: use the mockup workbench.
 - Unaccepted features go in the Projects drawer; only Weibao promotes one (UR2).
@@ -12,7 +14,7 @@ This card summarizes [UI rules](../UI_RULES.md). UI_RULES.md stays the authority
 - Group by player task and keep direct paths (UR21, UR51). Permanent chrome needs a current player need (UR50).
 - Before changing a YAIR choice toward Proto23, find its recorded reason (UR49).
 
-## Prose, small details and whimsy ([current defaults](../UI_RULES.md#ui-prose-and-subtle-detail-reconciliation-2026-11-04))
+## Prose, small details and whimsy ([original section](../archive/UI_RULES_DETAIL_2026-12-06.md#ui-prose-and-subtle-detail-reconciliation-2026-11-04))
 
 - Compose the current situation, choices, commitment and aftermath; preserve useful desktop panes. Prose can stand alone; start distinctive UI with actions, actual progress and interaction feedback. Add a spatial cue only when deliberately useful, without an art/joke quota (DSG5, UR46/63).
 - Atmosphere, controls, inspection, Reports and dialogue have distinct jobs. UI/flavor can be whimsical while characters keep their own personalities and voices (DSG3/13, UR70/72/73).
@@ -21,7 +23,7 @@ This card summarizes [UI rules](../UI_RULES.md). UI_RULES.md stays the authority
 - Check actual hit areas, neighboring spacing, visible focus, text/fallback and complete messages where affected. Clear active sticky headers using measured geometry and test requested headings/controls after native scroll at larger text. Tokens establish consistency, not rendered usability (UR53/60/66/74).
 - Keep the current action’s meaning and known uncertainty beside its quote or nearby inspection route; separate intended action from settled result. Keep costs/units/baselines, failure category and next move clear (UR70/71). Sample relevant normal/repeated/blocked/settled states under AD36; no new universal matrix (UR57/71/73).
 
-## While you build: what to use ([section](../UI_RULES.md#while-you-build-one-look-one-way-to-move))
+## While you build: what to use ([original section](../archive/UI_RULES_DETAIL_2026-12-06.md#while-you-build-one-look-one-way-to-move))
 
 - Tokens only, no local radius, font, raw color or `style.cssText` (UR6). Spacing from the scale, `--ui-space-1` to `-7` (UR65). Controls use `--ui-control-sm/md/lg` (UR66), stacking uses `--ui-layer-*` (UR67), text uses the type roles and no fake bold on Gothic (UR68). The contract test catches literals.
 - Color carries a role, never the only fact; keep text or symbol labels (UR37).
@@ -36,7 +38,7 @@ This card summarizes [UI rules](../UI_RULES.md). UI_RULES.md stays the authority
 - Logs are readable streams, not cards (UR44). Summaries keep individual identity and a route to detail (UR56, UR64).
 - Empty states say how to fill them (UR32). Shortcuts are discoverable (UR31).
 
-## Before you call it done: what to check ([section](../UI_RULES.md#before-you-call-it-done-check-what-a-player-sees))
+## Before you call it done: what to check ([original section](../archive/UI_RULES_DETAIL_2026-12-06.md#before-you-call-it-done-check-what-a-player-sees))
 
 - Rebuild, then open a fresh-origin browser at 1920×1080 on a populated save (UR14, UR16). Floor 1536×864; MacBook size (about 1800×1040) every round (UR25).
 - Regions lend free space only at stable moments, and bottom content wins (UR69).
