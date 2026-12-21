@@ -89,6 +89,7 @@ import { stances } from "./combat_stances.js";
 import { achievements } from "./data/achievements.js";
 import interactableRegistry from "./data/interactables.js";
 import { content_stack_removal_options } from "./enums.js";
+import { createLogFollow } from "./ui/log_follow.js";
 let activity_anim; //for the activity and gameAction animation interval
 
 let location_choice_divs = {}; //for dropdowns
@@ -212,13 +213,14 @@ let message_log_unread_anchor = null;
 let batched_log_following;
 let batched_log_scroll_requested = false;
 function finish_batched_message_log() {
-    if(batched_log_scroll_requested) message_log.scrollTop = message_log.scrollHeight;
+    if(batched_log_scroll_requested) log_follow.toNewest();
     batched_log_following = undefined;
     batched_log_scroll_requested = false;
 }
+// Registered before the unread listener below, so that one reads an up-to-date answer.
+const log_follow = message_log && createLogFollow(message_log);
 function is_message_log_near_bottom() {
-    if(!message_log) return true;
-    return message_log.scrollHeight - message_log.scrollTop - message_log.clientHeight < 24;
+    return log_follow ? log_follow.following() : true;
 }
 function hide_message_log_unread() {
     message_log_unread_count = 0;
@@ -235,7 +237,7 @@ function show_message_log_unread() {
         button.className = "log-unread-button";
         button.setAttribute("data-log-unread", "");
         button.addEventListener("click", () => {
-            message_log.scrollTop = message_log.scrollHeight;
+            log_follow.toNewest();
             hide_message_log_unread();
         });
         message_log_unread_anchor.appendChild(button);
@@ -1008,7 +1010,7 @@ function collapse_combat_repeat(event){
     if(last.dataset.combatSlot!==undefined&&String(hostileSlot(event))!==last.dataset.combatSlot){last.dataset.combatSlot='many';delete last.dataset.combatSubject;}
     addCombatOccurrence(last,combat_occurrence(event));
     if(document.getElementById('message_show_combat')?.classList.contains('active_selection_button')){
-        if(following){if(batch_log)batched_log_scroll_requested=true;else message_log.scrollTop=message_log.scrollHeight;}
+        if(following){if(batch_log)batched_log_scroll_requested=true;else log_follow.toNewest();}
         else{message_log_unread_count+=1;show_message_log_unread();}
     }
     return true;
@@ -1076,7 +1078,7 @@ export function setNativeLogBufferReader(reader) {
         addCombatOccurrence(last_line,combat_occurrence_time());
         const shown=document.getElementById([...last_line.classList].find(c=>/^message_(?:events|loot|unlocks|background|crafting|combat)$/.test(c))?.replace("_","_show_"));
         if(shown?.classList.contains('active_selection_button')){
-            if(following){if(batch)batched_log_scroll_requested=true;else message_log.scrollTop=message_log.scrollHeight;}
+            if(following){if(batch)batched_log_scroll_requested=true;else log_follow.toNewest();}
             else{message_log_unread_count+=1;show_message_log_unread();}
         }
         return;
@@ -1311,7 +1313,7 @@ export function setNativeLogBufferReader(reader) {
         //and the player is not reading older lines; then count it as unread instead
         if(log_was_following) {
             if(batch_log) batched_log_scroll_requested = true;
-            else message_log.scrollTop = message_log.scrollHeight;
+            else log_follow.toNewest();
         } else {
             message_log_unread_count += 1;
             show_message_log_unread();
