@@ -5,6 +5,21 @@ import {formatDuration} from './number_format.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {infoRow,chip,reasonLine,labelControl} from './ui/panel_sections.js';
 const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+
+// Lots with the same name and the same known readings look the same to the player.
+export function materialGroups(materials){
+ const groups=new Map();
+ for(const m of materials){const key=JSON.stringify([m.name,(m.props??[]).map(p=>[p.label,p.state,p.value])]);
+  const group=groups.get(key)??groups.set(key,{lots:[],count:0}).get(key);group.lots.push(m);group.count+=m.count;}
+ return [...groups.values()];
+}
+export function mergeNeeds(inputs,materials){
+ const needs=new Map();
+ for(const i of inputs){const m=materials.find(x=>x.key===i.key),label=m?.name??'Selected material';
+  const row=needs.get(label)??needs.set(label,{label,have:0,need:0}).get(label);row.have+=m?.count??0;row.need+=i.qty;}
+ return [...needs.values()];
+}
+export const onePerName=rows=>[...new Map(rows.map(r=>[JSON.stringify([r.name,r.cost,r.misses]),r])).values()];
 // Expanded center workspace view. The shared center controller owns Back and Esc.
 export function createCraftingHome({read,quote,execute,forecast}) {
  const panel=node('section');panel.id='crafting_engine_home';panel.className='expedition_panel';panel.dataset.surfaceType='expanded-center';
@@ -69,11 +84,16 @@ export function createCraftingHome({read,quote,execute,forecast}) {
   // cannot detach a checkbox, steal focus or discard a partly typed quantity.
   const nextMaterials=JSON.stringify([view.materials,[...selected]]);
   if(nextMaterials!==materialSignature){materialSignature=nextMaterials;stock.replaceChildren(node('h3','Carried materials'));
-  for(const material of view.materials){const label=node('label'),check=node('input'),qty=node('input');check.type='checkbox';check.checked=selected.has(material.key);check.dataset.craftMaterial=material.key;
-   qty.type='number';qty.min='1';qty.max=String(material.count);qty.value=String(selected.get(material.key)??1);qty.setAttribute('aria-label',`Quantity of ${material.name}`);qty.className='crafting-trial-quantity';
-   check.onchange=()=>{if(check.checked)selected.set(material.key,Number(qty.value));else selected.delete(material.key);signature='';render();};qty.onchange=()=>{if(check.checked)selected.set(material.key,Number(qty.value));signature='';render();};
-   label.className='crafting-trial-material';label.append(check,node('span',`${material.name} · ${material.count} carried`),qty);stock.append(label);
-   if(selected.has(material.key)){const earlier=node('button','Move earlier');earlier.type='button';earlier.dataset.craftEarlier=material.key;earlier.onclick=()=>{const rows=[...selected],i=rows.findIndex(([k])=>k===material.key);if(i>0)[rows[i-1],rows[i]]=[rows[i],rows[i-1]];selected=new Map(rows);signature='';render();};stock.append(earlier);}
+  // Lots the player cannot tell apart share one row; a quantity is drawn across them in order.
+  // They split again as soon as an examination shows a difference.
+  for(const group of materialGroups(view.materials)){const material=group.lots[0],label=node('label'),check=node('input'),qty=node('input');
+   const chosen=group.lots.reduce((n,lot)=>n+(selected.get(lot.key)??0),0);
+   const take=amount=>{for(const lot of group.lots){const n=Math.min(lot.count,Math.max(0,amount));if(n)selected.set(lot.key,n);else selected.delete(lot.key);amount-=n;}signature='';render();};
+   check.type='checkbox';check.checked=chosen>0;check.dataset.craftMaterial=material.key;
+   qty.type='number';qty.min='1';qty.max=String(group.count);qty.value=String(chosen||1);qty.setAttribute('aria-label',`Quantity of ${material.name}`);qty.className='crafting-trial-quantity';
+   check.onchange=()=>take(check.checked?Number(qty.value)||1:0);qty.onchange=()=>{if(check.checked)take(Number(qty.value)||1);else{signature='';render();}};
+   label.className='crafting-trial-material';label.append(check,node('span',`${material.name} · ${group.count} carried`),qty);stock.append(label);
+   if(chosen){const earlier=node('button','Move earlier');earlier.type='button';earlier.dataset.craftEarlier=material.key;earlier.onclick=()=>{const rows=[...selected],keys=new Set(group.lots.map(l=>l.key)),i=rows.findIndex(([k])=>keys.has(k));if(i>0){const mine=rows.filter(([k])=>keys.has(k)),rest=rows.filter(([k])=>!keys.has(k));rest.splice(i-1,0,...mine);selected=new Map(rest);}signature='';render();};stock.append(earlier);}
    // Known, tested-and-none and untried are three different states (G36); hidden properties never appear.
    const props=node('p',(material.props??[]).map(x=>`${x.label[0].toUpperCase()+x.label.slice(1)}: ${x.state==='known'?x.value:x.state==='known-none'?'none':'untried'}`).join(' · '));props.className='crafting-trial-properties';props.dataset.craftProps=material.key;stock.append(props);
   }
@@ -83,7 +103,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
   const request={type:timed.checked?'begin_firing':'craft',inputs:[...selected].map(([key,qty])=>({key,qty})),process:[{op:layered.checked?'heat':'steep',level:Number(layered.checked?heat.value:strength.value)}],...(layered.checked?{layered:true,tablet:tablet.checked}:{}),...(method.value?{recipe:method.value}:{})};lastQuote=quote(request);heat.hidden=!layered.checked;strength.hidden=layered.checked;method.title=layered.checked?'The selected book method must admit this heat process. Choose free experiment for an independent formulation.':'';
   let feed=stock.querySelector('[data-craft-feed-order]');
   if(layered.checked){if(!feed){feed=node('p');feed.dataset.craftFeedOrder='';stock.append(feed);}const text='Feed order: '+request.inputs.map((i,n)=>`${n+1}. ${view.materials.find(m=>m.key===i.key)?.name}`).join(' → ');if(feed.textContent!==text)feed.textContent=text;}else feed?.remove();
-  const detailModel={title:timed.checked?`Hold layered heat ${heat.value} batch for 6 minutes`:layered.checked?`Layered heat ${heat.value} batch`:`Steep selected materials (level ${strength.value})`,requirements:request.inputs.map(i=>({label:view.materials.find(m=>m.key===i.key)?.name??'Selected material',have:view.materials.find(m=>m.key===i.key)?.count??0,need:i.qty})),description:'Try the selected materials with this process. Effects remain unknown until observed.',singleAttempt:true,commitLabel:timed.checked?'Start brazier hold':'Try one batch',when:timed.checked?formatDuration(6):'instant',time:timed.checked?'Collect after 6 played minutes':'Immediate preparation',commitTerms:timed.checked?'Selected materials and one Charcoal are spent when started. Collect the held preparation; abandoning leaves waste.':'Selected materials are spent even if the preparation fails. Observe the result before claiming its effects.',output:{name:'Unidentified herbal preparation',count:1,uncertain:true},effects:[],chance:null,chance_label:'Viable preparation',policy:'Selected materials are used even if no preparation results. Completing the steep does not guarantee a viable preparation; effects must be observed.',station:layered.checked?'Village brazier':'Village common bench',xp:'Observation only',attempts:lastQuote.eligible?1:0,available:lastQuote.eligible,blocked_reason:lastQuote.reason};
+  const detailModel={title:timed.checked?`Hold layered heat ${heat.value} batch for 6 minutes`:layered.checked?`Layered heat ${heat.value} batch`:`Steep selected materials (level ${strength.value})`,requirements:mergeNeeds(request.inputs,view.materials),description:'Try the selected materials with this process. Effects remain unknown until observed.',singleAttempt:true,commitLabel:timed.checked?'Start brazier hold':'Try one batch',when:timed.checked?formatDuration(6):'instant',time:timed.checked?'Collect after 6 played minutes':'Immediate preparation',commitTerms:timed.checked?'Selected materials and one Charcoal are spent when started. Collect the held preparation; abandoning leaves waste.':'Selected materials are spent even if the preparation fails. Observe the result before claiming its effects.',output:{name:'Unidentified herbal preparation',count:1,uncertain:true},effects:[],chance:null,chance_label:'Viable preparation',policy:'Selected materials are used even if no preparation results. Completing the steep does not guarantee a viable preparation; effects must be observed.',station:layered.checked?'Village brazier':'Village common bench',xp:'Observation only',attempts:lastQuote.eligible?1:0,available:lastQuote.eligible,blocked_reason:lastQuote.reason};
   // The handlers read the latest quote, even when the visible terms are unchanged.
   const nextDetail=JSON.stringify(detailModel);if(nextDetail!==detailSignature){detailSignature=nextDetail;renderCraftingDetail(detail,detailModel,
    {onCommit:()=>run(lastQuote),onBlocked:()=>{notice.textContent=lastQuote.reason;}});}
@@ -91,7 +111,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
   history.textContent=past.verdict==='known-fail'?`Tried before: this exact steep of these materials came to nothing ${past.tries===1?'once':past.tries+' times'}${past.reasons.includes('thin')?', because the steep ran too thin':past.reasons.includes('reacted')?', after the materials reacted':', with nothing reacting'}${Object.keys(past.residue).length?`; left over: ${Object.entries(past.residue).map(([a,n])=>`${a} ${n}`).join(', ')}`:''}.`:past.verdict==='near'?'You have failed with these materials under another steep; a different steep may differ.':'';
   grudge.hidden=!(view.grudge>0);grudge.textContent=view.grudge>0?`The verge keepers grumble about herbs wasted on thin steeps (${view.grudge}). It eases by one each season.`:'';
   sample.replaceChildren(node('h3','Examine a sample'));
-  for(const m of view.examinable??[]){const row=node('div');row.append(node('p',`${m.name}: costs ${m.cost} sample${m.cost>1?'s':''}${m.misses?` (${m.misses} failed)`:''}`),act('Examine',{type:'examine',key:m.key},'craftExamine'));sample.append(row);}
+  for(const m of onePerName(view.examinable??[])){const row=node('div');row.append(node('p',`${m.name}: costs ${m.cost} sample${m.cost>1?'s':''}${m.misses?` (${m.misses} failed)`:''}`),act('Examine',{type:'examine',key:m.key},'craftExamine'));sample.append(row);}
   if(!view.examinable?.length)sample.append(node('p','Gather a material to examine it.'));
   // This bounded trial commits one selected batch. There is no misleading bulk quote.
   for(const b of detail.querySelectorAll('[data-craft-amount]'))b.remove();
