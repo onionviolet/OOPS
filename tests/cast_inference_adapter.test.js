@@ -159,11 +159,6 @@ try {
  await g.load(initial);await g.settle();
  assert.ok(button('fixture.thought.recall'),'thought is reachable in the native place UI');
  assert.equal(button('fixture.direct.later_book.think'),null,'a later book stays hidden');
- // A button kept from a view that offered the thought cannot start it in a life that has not come to it.
- const stale=button('fixture.direct.recalled.think').onclick,unread=structuredClone(initial);delete unread.expansion.actors.player.completed['fixture.act.opening'];
- await g.load(unread);await g.settle();try{stale();}catch(e){assert.match(e.message,/not come to this yet/);}
- assert.ok(!(await g.save()).expansion.simulation.jobs.some(j=>j.commandId.startsWith('fixture.direct.')),'the start path refuses it too');
- await g.load(initial);await g.settle();
  assert.equal(document.querySelector('[data-lotm-inferences]').dataset.perspective,'player');
  assert.equal(button('fixture.thought.recall').disabled,true,'missing memory stays unknown');
  assert.equal(button('fixture.consumer.ask').disabled,true,'intention gate begins locked');

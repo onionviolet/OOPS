@@ -28,6 +28,7 @@ globalThis.fetch=async path=>({ok:true,json:async()=>path.endsWith('manifest.jso
 const {whenCastLoaded}=await import('../src/book_world_lotm_cast_days.js');
 await whenCastLoaded();globalThis.fetch=actualFetch;
 const host=await import('../src/book_world_lotm_cast_host.js');
+const {bare,hostOver}=await import('./lotm_helpers.js');
 const life=(done=[],jobs=[])=>({clock:1,lotm:{entryProfile:'book.lead.be@1',runMode:'canon',initializedAt:0},worlds:{[I.world]:{facts:{}}},actors:{player:{facts:{},completed:Object.fromEntries(done.map(id=>[id,1]))}},
  simulation:{people:{player:{location:home}},knowledge:{player:{}},jobs}});
 const preview=()=>({visible:true,eligible:true,reasons:[],costs:[]});
@@ -52,6 +53,14 @@ test('a thought already had, or under way, keeps its place when the life has not
  const row=host.castInferenceOffers(state,preview).find(o=>o.id===had);assert.equal(row.record,'I thought about book_four.');
  assert.ok(thoughts(life([middle],[{commandId:'fixture.thought.ahead.think'}])).includes('ahead'));
  assert.deepEqual(thoughts(life([middle])),['past']);
+});
+test('the start path refuses a thought the life has not reached, and starts one it has',()=>{
+ const o=hostOver(bare());o.host.enroll('be',{independent:true});
+ const jobs=()=>o.box.p.state.simulation.jobs.map(j=>j.commandId),past='fixture.thought.past.think';
+ assert.throws(()=>o.host.act(past),/has not come to this yet/);assert.deepEqual(jobs(),[]);
+ (o.box.p.state.actors.player.completed||={})[middle]=1;
+ assert.throws(()=>o.host.act('fixture.thought.ahead.think'),/has not come to this yet/);assert.deepEqual(jobs(),[]);
+ o.host.act(past);assert.deepEqual(jobs(),[past]);
 });
 test('encounters and makings from the pack wait behind the same gate; the host keeps its own',()=>{
  const state=life([middle]);
