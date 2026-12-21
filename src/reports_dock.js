@@ -30,7 +30,19 @@ const worldNow = () => {
 // Blow-by-blow lines are not worth returning to: the tail keeps what was won, found, heard and lost.
 const strikeText = /(?: hits you for | misses you\b| was hit(?: \[CRIT\])? for | evaded an attack|^You (?:hit|miss|crit|counterattacked|parried|blocked)\b|^Armor reduces )/;
 export const isStrikeLine = (text, row) => row?.classList?.contains('message_combat') ? row.dataset.logKind !== 'hero_defeat' : strikeText.test(String(text || ''));
-const visibleLine = n => { const own = n.querySelector?.('.log-original'); if (own) return own.textContent; const next = n.querySelector?.('.report-next'); const whole = (n.innerText ?? n.textContent).replace(next ? (next.innerText || next.textContent) : '\u0000', ''); return [...n.querySelectorAll('button')].filter(b => !next?.contains(b)).reduce((text, b) => text.replace(b.innerText || b.textContent, ''), whole); };
+const readLine = n => { const next = n.querySelector?.('.report-next'); const whole = (n.innerText ?? n.textContent).replace(next ? (next.innerText || next.textContent) : '\u0000', ''); return [...n.querySelectorAll('button')].filter(b => !next?.contains(b)).reduce((text, b) => text.replace(b.innerText || b.textContent, ''), whole); };
+// The tail is written on every save, many times a second while banked time plays, and innerText lays the page out
+// to answer. A line is read once and again only if its text changes.
+const lineCache = new WeakMap();
+const visibleLine = n => {
+    const own = n.querySelector?.('.log-original');
+    if (own) return own.textContent;
+    const raw = n.textContent, seen = lineCache.get(n);
+    if (seen?.raw === raw) return seen.text;
+    const text = readLine(n);
+    lineCache.set(n, {raw, text});
+    return text;
+};
 // A tail saved before that fix holds "XX" for X; it is shown, and saved again, once.
 export const undoubled = line => { const t = String(line), h = t.length / 2; return t.length > 1 && Number.isInteger(h) && t.slice(0, h) === t.slice(h) ? t.slice(0, h) : t; };
 // A place or day divider ("[ Home · 01/04/999 ]") is written afresh by every sitting, so it is not part of the tail:
