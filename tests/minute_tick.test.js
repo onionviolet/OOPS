@@ -7,12 +7,12 @@ import {entriesWhere} from '../src/basics.js';
 import {createDisplayGate} from '../src/display_gate.js';
 import {withFactsFrame, readFactsFrame, invalidateFactsInput} from '../src/facts_frame.js';
 import {beforeTickPass, packedCopy, tickPassFollows} from '../src/simulation_render.js';
-import {createExpansionState, createContentRegistry} from '../src/expansion_engine.js';
+import {advanceSimulation, commitAction, createExpansionState, createContentRegistry, validateExpansionState} from '../src/expansion_engine.js';
 import {persistExpansionPlan} from '../src/expansion_persistence.js';
 import {enrollSimulation} from '../src/simulation.js';
 import {simulationFacts, simulationReasonFacts} from '../src/simulation_effects.js';
 import {crushSocialPresentation, crushSocialShown} from '../src/crush_social_views.js';
-import {expeditionRegistry} from '../src/expedition_content.js';
+import {expeditionRegistry, initializeExpedition} from '../src/expedition_content.js';
 import {worldCompletionSimulationContexts} from '../src/world_completion_runtime.js';
 import {knownPeopleView} from '../src/people_knowledge.js';
 import {compressText, decompressText} from '../src/save_storage_codec.js';
@@ -148,4 +148,15 @@ test('a damaged graded item is refused as a key and as a value, at any depth', (
     validateHarvestEnvelope({harvest, inventories: {person: {main_character: {'{"id":"Bread"}': {count: 1}}}}, note: 'text', n: 3, none: null});
     assert.throws(() => validateHarvestEnvelope({harvest, inventories: {person: {main_character: {[bad]: {count: 1}}}}}));
     assert.throws(() => validateHarvestEnvelope({harvest, jobs: [{reserved: [bad]}]}));
+});
+
+test('a plan checked without keeping a copy comes out the same, and a bad state is still refused', () => {
+    const owned = () => ({player: {inventory: {}, skills: {Climbing: {xp: 0, parent: null, enabled: true}, Perception: {xp: 0, parent: null, enabled: true}}, reputation: {Village: 0}}});
+    const begun = commitAction(initializeExpedition(createExpansionState(1)), expeditionRegistry, 'frontier.inspect', {actorId: 'player', worldId: 'base.frontier',
+        external: {money: 102}, gameplay: owned(), facts: {location: 'Village', strength: 12, climbing: 0, kits: 0, rope: 0}});
+    const run = options => advanceSimulation(begun.state, expeditionRegistry, 3, begun.external, begun.gameplay, {}, options);
+    assert.deepEqual(run({keepCheck: false}), run(undefined));
+    const bad = {...run({keepCheck: false}).state, rng: 0};
+    for (const keep of [false, true, false]) assert.throws(() => validateExpansionState(bad, expeditionRegistry, {keep}), /random state/);
+    assert.throws(() => advanceSimulation(bad, expeditionRegistry, 1, begun.external, begun.gameplay, {}, {keepCheck: false}), /random state/);
 });
