@@ -33,6 +33,32 @@ import {meets} from './simulation_contracts.js';
 import {activePractice} from './techniques.js';
 const button=(id,label,command,eligible=true,reasons=[])=>({id,label,command,eligible,reasons});
 
+function destinationSection(state,registry,context,shelf=null) {
+    const destination=tidemarkPresentation(state,registry,context);
+    if(destination.trip&&(destination.trip.learned||destination.trip.paid)&&context.facts.location==='Village'){
+        if(shelf)destination.trip.shelf=shelf.sealed?'sealed':shelf.braced?'braced':'offered';
+        else if(!context.facts['village.craftsmanMet'])destination.trip.awaitingCraftsman=true;
+    }
+    if(destination.visible||context.facts['village.elderMet']&&context.facts.location==='Village') {
+        const actions=destination.actions.filter(a=>a.visible).map(a=>({...a,command:{type:'tidemark',id:a.id},terms:a.costText||''}));
+        return {id:'destination',label:destination.label,trip:destination.trip,description:destination.description,work:destination.agreement||'',actions,
+            records:destination.records.map(r=>({id:r.key,text:r.text}))};
+    }
+    return null;
+}
+function withLegibility(sections,context) {
+    for(const section of sections)for(const action of section.actions||[])if(!action.legibility){
+        const reasons=(action.reasons||[]).map(reason=>typeof reason==='string'?reason:reason?.text||'').filter(Boolean);
+        action.legibility=projectActionLegibility({id:action.id,label:action.label,description:action.description,discovered:true,
+            preview:{visible:true,eligible:action.eligible,reasons},context,
+            disclosure:{reasons:reasons.map(reason=>({known:true,match:reason,text:reason})),costs:action.terms?[{known:true,text:action.terms}]:[]}});
+    }
+    return {visible:sections.length>0,sections};
+}
+// The route map asks only for ways to travel, and of these sections the destination alone offers any.
+export function routeWavePresentation({state,context},registry) {
+    return withLegibility([destinationSection(state,registry,context)].filter(Boolean),context);
+}
 export function featureWavePresentation(snapshot,registry) {
     const {state,context}=snapshot,sections=[];
     sections.push(...steamAbsorptionPresentation(state,registry,context).sections);
@@ -66,16 +92,8 @@ export function featureWavePresentation(snapshot,registry) {
         const records=[...featureRecordedKnowledge(state,['feature_society.']),...(cursor?.steps||[]).map((step,index)=>({id:`itinerary:${step.id}`,text:`${index+1}. ${step.label}: ${step.status}.`}))];
         sections.push({id:'society',label:'Household work & apprenticeship',description:cursor?`${cursor.label}: ${cursor.status}. ${cursor.reason||''} ${cursor.target.text} ${cursor.holds} ${cursor.lastResult.text}`:'Each accepted job reserves its own funding and willing participants.',...work,actions:[...actions,...work.actions],records});
     }
-    const destination=tidemarkPresentation(state,registry,context);
-    if(destination.trip&&(destination.trip.learned||destination.trip.paid)&&context.facts.location==='Village'){
-        if(shelf)destination.trip.shelf=shelf.sealed?'sealed':shelf.braced?'braced':'offered';
-        else if(!context.facts['village.craftsmanMet'])destination.trip.awaitingCraftsman=true;
-    }
-    if(destination.visible||context.facts['village.elderMet']&&context.facts.location==='Village') {
-        const actions=destination.actions.filter(a=>a.visible).map(a=>({...a,command:{type:'tidemark',id:a.id},terms:a.costText||''}));
-        sections.push({id:'destination',label:destination.label,trip:destination.trip,description:destination.description,work:destination.agreement||'',actions,
-            records:destination.records.map(r=>({id:r.key,text:r.text}))});
-    }
+    const destination=destinationSection(state,registry,context,shelf);
+    if(destination)sections.push(destination);
     const powers=featurePowerPresentation(state,registry,context,snapshot.battleView,{battleRunning:snapshot.battleRunning});
     sections.push(...powers.sections);
     const reference=referenceControlPresentation(state,registry,context);
@@ -103,11 +121,5 @@ export function featureWavePresentation(snapshot,registry) {
     sections.push(...auditedKitReservePresentation(state,registry,context).sections);
     sections.push(...auditRemainderPresentation(state,registry,context).sections);
     if(auditRemainderFacts(state)['auditRemainder.enrolled'])sections.push(...artifactWorkshopPresentation(state,registry,context).sections);
-    for(const section of sections)for(const action of section.actions||[])if(!action.legibility){
-        const reasons=(action.reasons||[]).map(reason=>typeof reason==='string'?reason:reason?.text||'').filter(Boolean);
-        action.legibility=projectActionLegibility({id:action.id,label:action.label,description:action.description,discovered:true,
-            preview:{visible:true,eligible:action.eligible,reasons},context,
-            disclosure:{reasons:reasons.map(reason=>({known:true,match:reason,text:reason})),costs:action.terms?[{known:true,text:action.terms}]:[]}});
-    }
-    return {visible:sections.length>0,sections};
+    return withLegibility(sections,context);
 }

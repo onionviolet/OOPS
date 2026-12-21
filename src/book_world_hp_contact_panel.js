@@ -72,4 +72,6 @@ function createPanel() {
 }
 
 let panel = null;
-registerDomain({id: 'hp_contact_panel', deps: ['socialContact'], initialState: () => null, refresh: () => panel?.render(false), panels: [() => { panel = createPanel(); }]});
+registerDomain({id: 'hp_contact_panel', deps: ['socialContact'], initialState: () => null,
+    // Only Harry's world can open this panel, so other lives never quote it.
+    refresh: () => {if(readPort('expansion')?.actors?.player?.worldId === WORLD) panel?.render(false);}, panels: [() => { panel = createPanel(); }]});

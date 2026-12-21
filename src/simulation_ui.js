@@ -47,8 +47,9 @@ export function createSimulationPanel({registry, read, command}) {
     }
     function renderSnapshot(snapshot) {
         const {state, context, enabled, error} = snapshot, s = state.simulation;
-        const records = knownPeopleView(state, context.facts);
-        panel.hidden = !["Village", "Shack"].includes(context.facts.location) || !records.some(r => r.id === "oldCraftsman") || snapshot.inDialogue;
+        const near = ["Village", "Shack"].includes(context.facts.location) && !snapshot.inDialogue; // anywhere else the panel is hidden, whoever is known
+        const records = near ? knownPeopleView(state, context.facts) : [];
+        panel.hidden = !records.some(r => r.id === "oldCraftsman");
         if(panel.hidden)return;
         enroll.hidden = !!s; enroll.disabled = !enabled || !!error;
         description.textContent = s ? "His supplies, work and agreements are remembered between visits." : "Follow the craftsman's work and local changes. This begins now, with no invented past history or closed-browser losses.";

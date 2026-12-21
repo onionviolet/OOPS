@@ -13,13 +13,17 @@ export function worldCompletionTimersSupported(state,contexts={}){
         !state.featureDestination?.activeVisitId&&!state.nestedCampaign?.activeVisitId&&!state.bookWorldCampaign?.activeVisitId;
 }
 export function worldCompletionSimulationContexts(state,contexts={}){
-    const joined=worldCompletionLearningSimulationContexts(state,contexts),result={...joined};
+    const joined=worldCompletionLearningSimulationContexts(state,contexts),result={...joined},shared=Object.assign({},joined.player?.facts);
     for(const [id,source] of Object.entries(joined)){
         const location=source.facts?.location??state.simulation?.people?.[id]?.location;
-        // The facts dictionary below is made for this call alone.
+        // {...player facts, ...own facts, location}, made for this call alone. Nearly all of a person's own facts repeat
+        // the player's, and writing only the ones that differ costs a fraction of writing them all.
+        const facts=Object.assign({},shared),own=source.facts||{};
+        for(const key of Object.keys(own)){const value=own[key];if(value===undefined||!Object.is(facts[key],value))facts[key]=value;}
+        facts.location=location;
         const normalized=worldCompletionOwnedContext(state,{...joined.player,...source,actorId:id,
             nativeBody:source.nativeBody||joined.player?.nativeBody,nativeAlive:source.nativeAlive??joined.player?.nativeAlive,
-            facts:{...joined.player?.facts,...source.facts,location}});
+            facts});
         // Preserve flat native actor vitals for the incumbent initial snapshot.
         result[id]={...source,actorId:id,nativeBody:normalized.nativeBody,nativeAlive:normalized.nativeAlive,
             nativeCareFrame:source.nativeCareFrame||joined.player?.nativeCareFrame,facts:normalized.facts};

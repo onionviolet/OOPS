@@ -53,11 +53,12 @@ import {normalizeRepeatSearch,replenishRepeatSearch,repeatSearchAction,advanceRe
 import {stageTrancheFourReward,stageLeisureMemory,nativeMarketPreview,P23_BED_FACT,P23_LEISURE_RESERVATION,EDA_KNOWLEDGE} from './absorb_p23/host_joins/tranche_four.js';
 import {createTrancheFourPanel} from './absorb_p23/host_joins/tranche_four_ui.js';
 import {stageTitleRecognition} from './absorb_p23/host_joins/long_life.js';
+import {cloneData} from './simulation_effects.js';
 import {installTrainingLink,trainingView} from './absorb_p23/long_life/training.js';
 import {validateWornTitle,selectWornTitle,wornTitleView,longLifeTitleBonuses} from './absorb_p23/long_life/worn.js';
 import {engineTimeout,engineInterval,clearEngineInterval,engineNow,stepping,testHooksEnabled,pauseEngine,resumeEngine,runEngineTicks,suspendEngine} from './simulation_clock.js';
 import {createPlanningReadFrame} from './planning_read_frame.js';
-import {withFactsFrame as withSimulationFrame,withDisplayFactsFrame} from './facts_frame.js';import {deferSimulationRender,beginSimulationRenderBatch,finishStepperRenders,framedSimulationRead,deferWhileHidden} from './simulation_render.js';
+import {withFactsFrame as withSimulationFrame,withDisplayFactsFrame} from './facts_frame.js';import {deferSimulationRender,beginSimulationRenderBatch,finishStepperRenders,framedSimulationRead,deferWhileHidden,beforeTickPass,packedCopy} from './simulation_render.js';
 import {ANTHOLOGY,ANTHOLOGY_KEY,REST_MEAL,REST_KEY,REGISTRATIONS} from './absorb_p23/reading/content.js';
 import {planReadingCommand,observeReadingClock,longRestClockRequest} from './absorb_p23/reading/runtime.js';
 import {readingPresentation} from './absorb_p23/reading/presentation.js';
@@ -143,7 +144,7 @@ import {prepareContextualBalmNative} from './contextual_balm_native.js';
 import {coolingRefinementContext,commitCoolingRefinementCommand} from './cooling_refinement_host.js';
 import {commitAgreedDutyAction} from './agreed_duty_host.js';
 import {createKnownRoutesPanel} from './known_routes_ui.js';
-import {knownRoutesPresentation} from './known_routes_host.js';
+import {hasRouteOwner,knownRoutesPresentation} from './known_routes_host.js';
 import {pocketRealmView,pocketRealmActions,previewPocketRealmAction,commitPocketRealmAction,pocketContext} from './pocket_realm_host.js';
 import {proto23Presentation} from './proto23_world_host.js';
 import {gameAbsorptionAssayContext,commitGameAbsorptionAssayCommand,cancelGameAbsorptionAssayJob} from './game_absorption_assay_host.js';
@@ -233,7 +234,7 @@ import {createInkNarrativeUI} from './ink_narrative_ui.js';
 import {beginFeatureObjects,commitFeatureObjectCommand,validateFeatureObjectState,featureObjectContext} from './feature_expansion_objects_host.js';
 import {commitSocietyAction,societyContext} from './feature_expansion_society_host.js';
 import {createFeatureExpansionPanel} from './feature_expansion_ui.js';
-import {featureWavePresentation} from './feature_expansion_wave_host.js';
+import {featureWavePresentation,routeWavePresentation} from './feature_expansion_wave_host.js';
 import NPC from './models/npc.js';
 import {SafeLocation, CombatZone} from './models/location.js';
 import {TraderComponent} from './components/trader_component.js';
@@ -1719,14 +1720,14 @@ function validateNativeGameplayReferences(definitions) {
 
 // Context builders reuse one build per pass over an unchanged world (simulation_render.js).
 // Every caller gets its own top-level and facts copy of the shared build.
-const copyFramedContext=c=>c.facts?{...c,facts:{...c.facts}}:{...c};
+const copyFramedContext=c=>c.facts?{...c,facts:packedCopy(c.facts)}:{...c};
 function framedRead(name,build){
     return framedSimulationRead(expansionState,name,build,name==='simulationNativeContexts'
         ?value=>Object.fromEntries(Object.entries(value).map(([id,c])=>[id,copyFramedContext(c)])):copyFramedContext);
 }
 // An explicit planning frame (stepper planning) wins; otherwise a render pass's frame.
-function simulationNativeContexts(readFrame) {
-    if(readFrame)return readFrame.read(simulationNativeContexts,()=>buildSimulationNativeContexts(readFrame),{mutable:true});
+function simulationNativeContexts(readFrame, mutable = true) {
+    if(readFrame)return readFrame.read(simulationNativeContexts,()=>buildSimulationNativeContexts(readFrame),{mutable});
     return framedRead('simulationNativeContexts',()=>buildSimulationNativeContexts());
 }
 function buildSimulationNativeContexts(readFrame) {
@@ -1828,7 +1829,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     else if(plan.state.referenceGameplay)plan.state.schema=9;
     if(plan.state.causalStories){const current=gameplaySnapshot();plan.gameplay={...current,...plan.gameplay};}
     if(plan.state.causalStories&&plan.nativeLocation)plan.state.simulation.people.player.location=plan.nativeLocation;
-    readFrame ??= stepperRenderSuppressed?createPlanningReadFrame():null;
+    readFrame ??= createPlanningReadFrame();
     const causalContexts=simulationNativeContexts(readFrame);
     if(plan.state.causalStories){
         const currentVitals=Object.fromEntries(Object.entries(causalContexts).filter(([,c])=>c.vitals).map(([id,c])=>[id,c.vitals]));
@@ -1947,8 +1948,8 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     }
     const nativePublication={write:envelope=>nativePublications.forEach(p=>p.write(envelope)),publish:()=>nativePublications.forEach(p=>p.publish())};
     readFrame?.invalidate(); // Life observations publish through the durable owner.
-    try {persistExpansionPlan(plan, {createSave: create_save, storage: freshLifeStart.storage(lifeSaveStorage,plan), bindings: stagedGameplay.bindings, ownershipBindings, unlockPublication, equipmentPublication, nativePublication,
-        validateEnvelope: data => validateEnvelopeInBatch(data, plan.state.clock), key: is_on_dev() ? dev_save_key : save_key});}
+    try {persistExpansionPlan(plan, {createSave: () => create_save({planned: true}), storage: freshLifeStart.storage(lifeSaveStorage,plan), bindings: stagedGameplay.bindings, ownershipBindings, unlockPublication, equipmentPublication, nativePublication,
+        validateEnvelope: data => validateEnvelopeInBatch(data, plan.state.clock), returnSerialized: false, key: is_on_dev() ? dev_save_key : save_key});}
     catch(error) {
         lifeStorageFailure = error.code === 'SAVE_STORAGE_FULL';
         expansionError = lifeStorageFailure ? error.message : "Progress paused because saving failed. Free storage and reload before continuing.";
@@ -2412,7 +2413,7 @@ function chronicleContext() {
 }
 function advanceChroniclePlan(plan, minutes, travel = false, readFrame = null) {
     const nativeContexts = simulationNativeContexts(readFrame); nativeContexts.player.facts = expeditionContext(readFrame).facts;
-    let advanced = advanceSimulation(plan.state, expeditionRegistry, minutes, plan.external, plan.gameplay, nativeContexts);
+    let advanced = advanceSimulation(plan.state, expeditionRegistry, minutes, plan.external, plan.gameplay, nativeContexts, {keepCheck: false}); // publishing amends the plan before it is checked again
     // A scheduler work budget never pays the rest of a journey. Drain its
     // remainder with the same owners, stopping at an actual waiting choice.
     while(advanced.budgetExhausted && advanced.remaining > 0 && !advanced.stoppedAtChoice) {
@@ -2711,8 +2712,9 @@ function campaignContext(readFrame){
     return framedRead('campaignContext',()=>buildCampaignContext());
 }
 function buildCampaignContext(readFrame) {
-    return {...expeditionContext(readFrame),destinationNative:tidemarkNative.read(expansionState),nestedNative:nestedNative.read(expansionState),paradiseNative:paradiseNative.read(expansionState),molNative:molNative.read(expansionState),proto23Native:proto23Native.read(expansionState),causalStoryNative:causalNative.read(expansionState),...nativeCampaignLocationOwners(),equipment:Object.fromEntries(Object.entries(simulationNativeContexts(readFrame)).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment])),nativeAlive:character.is_alive===true,busy:!!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade()),
-        vitals:Object.fromEntries(Object.entries(simulationNativeContexts(readFrame)).map(([id,c])=>[id,c.vitals]))};
+    const native=simulationNativeContexts(readFrame,false); // looked at, never amended: no copy
+    return {...expeditionContext(readFrame),destinationNative:tidemarkNative.read(expansionState),nestedNative:nestedNative.read(expansionState),paradiseNative:paradiseNative.read(expansionState),molNative:molNative.read(expansionState),proto23Native:proto23Native.read(expansionState),causalStoryNative:causalNative.read(expansionState),...nativeCampaignLocationOwners(),equipment:Object.fromEntries(Object.entries(native).filter(([,c])=>c.equipment).map(([id,c])=>[id,c.equipment])),nativeAlive:character.is_alive===true,busy:!!(current_activity || current_game_action || current_combat || current_dialogue_source.id || is_sleeping || is_reading || is_in_trade()),
+        vitals:Object.fromEntries(Object.entries(native).map(([id,c])=>[id,c.vitals]))};
 }
 function advanceFrontierJourney(plan,minutes){
     const f=plan.state.actors.player.facts,remaining=f['original_frontier.travel.remaining'];
@@ -6779,7 +6781,7 @@ const zorianLoop=createZorianLoopHost({state:()=>expansionState,continuation:()=
     if(at>=c.loop.nextAt)commandContinuation('cycle').catch(error=>{c.loop.enabled=false;try{publishContinuation(JSON.parse(create_save()));}catch{/* Preserve the authoritative root if storage cannot record the pause. */}log_message('Repeat loop paused: '+error.message,'notification');});
 }
 
-function create_save({forExport = false} = {}) {
+function create_save({forExport = false, planned = false} = {}) { // planned: persistExpansionPlan puts the planned world state in its place, so it is not spelled out here first
     try{
         if(!ownsSave) throw new Error("This tab does not own the save. Close the other game tab and reload.");
         if((foundationSaveBlocked && !(forExport && lifeStorageFailure)) || is_loading_error) throw new Error("Saving disabled after a loading error. Preserve the original save and use a compatible build.");
@@ -7067,7 +7069,7 @@ function create_save({forExport = false} = {}) {
         molNative.snapshot(save_data,expansionState);
         proto23Native.snapshot(save_data,expansionState);
         causalNative.snapshot(save_data,expansionState);
-        return JSON.stringify(retainRetiredContent(save_data, retiredContent));
+        const full = retainRetiredContent(save_data, retiredContent); return JSON.stringify(planned ? {...full, expansion: null} : full);
     } catch(error) {
         console.error("Something went wrong on saving the game!");
         console.error(error);
@@ -9080,7 +9082,7 @@ async function hard_reset() {
 const update_timer = createClockOwner({
     clock: {
         get authorityOperationBusy(){return authorityOperationBusy;}, get authorityBootError(){return authorityBootError;}, get expansionState(){return expansionState;},
-        get current_game_time(){return current_game_time;}, get stepperRenderSuppressed(){return stepperRenderSuppressed;}, get chroniclePauseReason(){return chroniclePauseReason;}, set chroniclePauseReason(value){chroniclePauseReason=value;},
+        get current_game_time(){return current_game_time;}, get chroniclePauseReason(){return chroniclePauseReason;}, set chroniclePauseReason(value){chroniclePauseReason=value;},
         get expansionError(){return expansionError;}, set expansionError(value){expansionError=value;}, usesJoinedClock, is_night,
         longRestClockRequest, studyContext, mistglassNextBoundary, bookPassageClockRequest,
         automaticResponse, makeChroniclePlan, advanceFrontierJourney,
@@ -9172,7 +9174,7 @@ function update() {
 function simulateTick() {
         let were_stats_updated = false;
         const prev_day = current_game_time.day_count;
-        const advancedMinutes = update_timer();
+        const advancedMinutes = beforeTickPass(update_timer);
         if(!deferWhileHidden(renderTickPanels,renderTickPanels))renderTickPanels();
         if(!advancedMinutes || nativeLifeEnded()) {awakenOptionalStart(); return;}
         idleRouteStep();
@@ -9638,7 +9640,6 @@ function simulateTick() {
 }
 
 
-let stepperRenderSuppressed=false;
 // One stepper batch: autosaves coalesce to one per key and, unless render is set,
 // panel renders coalesce to one flush. Returns the close function.
 function openStepperBatch(render) {
@@ -9648,7 +9649,6 @@ function openStepperBatch(render) {
     batchValidatedAt = null; batchPendingEnvelope = null; batchValidatedPlace = null;
     if(!render) {
         beginSimulationRenderBatch();
-        stepperRenderSuppressed=true;
         for(const panel of [adventureNotebook,backlogOpeningPanel,backlogPanel,bodyPanel,causalStoryPanel,characterBio,chroniclePanel,combatOptionsPanel,crushSocialPanel,durabilityPanel,elementalPanel,exchangePanel,expansionQuests,expeditionPanel,featureExpansionPanel,fieldPanel,fortControls,foundationInteractionPanel,frontierCampaignPanel,furniturePanel,householdPanel,growthPanel,harvestPanel,mistglassPanel,trainingPanel,trancheFourPanel,inkPanel,knownRoutesPanel,lifeRecordPanel,livingGearPanel,localLifePanel,managementPanel,nestedInkPanels,observationPanel,optionalPackPanel,originalFrontierPanel,p23ExposurePanel,pacingPanel,pacingStatusPanel,partyPanel,pocketRealmPanel,practicePanel,promisePanel,pursuitPanel,readingSalvagePanel,replacementRecognitionPanel,repositoryPanel,simulationPanel,skillExpansionPanel,statusWindow,structuredPanel,systemsWorkshopPanel,techniquePanel,titlesPanel,townPanel,villageCareerControls,villageLivesPanel,villagePanel,workLedgerPanel,worldEventFeed]) {
             if(!panel?.render) continue;
             const original = panel.render;
@@ -9661,7 +9661,6 @@ function openStepperBatch(render) {
     return () => {
         const saves = stepperSaves; stepperSaves = null;
         let failure = null; try {settleBatchValidation();} catch(error) {failure = error;}
-        stepperRenderSuppressed=false;
         const renderFailure = finishStepperRenders(expansionState, restore);
         try {flushDeferredDurable({refreshCheckpoint: !renderFailure});} catch(error) {failure ??= error;}
         if(!failure) for(const key of saves) {
@@ -9773,7 +9772,7 @@ function readTitleCounters() {
  */
 function refresh_titles({silent = false} = {}) {
     if(!silent){
-        const plan=stageTitleRecognition({state:structuredClone(expansionState),external:{money:character.money},gameplay:gameplaySnapshot()},{titles:character.titles,counters:readTitleCounters(),calendar:current_game_time});
+        const plan=stageTitleRecognition({state:cloneData(expansionState),external:{money:character.money},gameplay:gameplaySnapshot()},{titles:character.titles,counters:readTitleCounters(),calendar:current_game_time});
         if(plan.p00EarnedTitles?.length)persistExpansion(plan);
         return plan.p00EarnedTitles || [];
     }
@@ -10330,13 +10329,13 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     knownRoutesPanel=createKnownRoutesPanel({container:document.getElementById('location_actions_div'),focusFallback:document.getElementById('journal_show_notebook'),key:()=>expansionState.sequence,
         read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),
         present:snapshot=>{
-            if(snapshot.inDialogue||snapshot.inCombat)return {visible:false,section:null};
+            if(snapshot.inDialogue||snapshot.inCombat||!hasRouteOwner(snapshot.state))return {visible:false,section:null};
             const pocketView=pocketRealmView(snapshot.state),pocketCurrent=pocketContext(snapshot.state,snapshot.context);
             const pocketActions=pocketView.discovered?['pocket.open','pocket.enter','pocket.exit'].flatMap(id=>{
                 const action=pocketRealmActions.find(a=>a.id===id),quote=previewPocketRealmAction(snapshot.state,expeditionRegistry,id,pocketCurrent);
                 return quote.visible?[{...action,...quote,command:{id,sequence:snapshot.state.sequence}}]:[];
             }):[];
-            return knownRoutesPresentation(snapshot,{refinement:refinementPresentation(snapshot,expeditionRegistry,{base:featureWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext}),proto23:proto23Presentation(snapshot.state,expeditionRegistry,snapshot.context),pocket:{view:pocketView,actions:pocketActions}});
+            return knownRoutesPresentation(snapshot,{refinement:refinementPresentation(snapshot,expeditionRegistry,{base:routeWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext}),proto23:proto23Presentation(snapshot.state,expeditionRegistry,snapshot.context),pocket:{view:pocketView,actions:pocketActions}});
         },command:command=>command.type?actFeatureExpansion(command):actPocketRealm(command)});
     configureCheatHost({furnace:{read:()=>({cheats:cheatState,harvest:harvestOwner,clock:expansionState.clock,context:harvestContext(),quoteXP:amount=>p00NativeSkillXP('Butchering',amount,undefined,{cap:false,preparedUnlock:true}),world:expansionState.actors.player.worldId,reason:harvestBlockReason()}),advance:()=>advanceChroniclePlan({state:expansionState,external:{money:character.money},gameplay:gameplaySnapshot()},1),commit:plan=>persistExpansion(plan)},nameItem:key=>displayItemName(getItemFromKey(key)),read:()=>({'current time':current_game_time,decisions:(current_combat?.defenders||[]).filter(e=>e.is_alive&&e.rngKey).flatMap(e=>{const i=e.loot_list.findIndex(row=>!replacedHarvestDrop(e.name,row.item_name));return i<0?[]:[{id:e.rngKey,label:e.name+' · first remaining drop',key:e.rngKey+':drop:'+i,keyed:true}];}),crafting:craftingOwner,inventories:{person:{main_character:character.getItems()},storage:{player:inventories.storage.player.getItems()}},harvest:harvestOwner,expansion:expansionState,locations,levels:{person:{main_character:{skill_xp:{Crafting:character.getLevelableComponent().skill_progress.Crafting?.total_xp||0,Perception:character.getLevelableComponent().skill_progress.Perception?.total_xp||0}}}}}),
         harvestSkill:()=>harvestContext().skill,occupied:request=>!['peek','call'].includes(request.type)&&continuationOccupied(),publish:next=>{setCraftingOwner(next.crafting??null);setHarvestOwner(next.harvest??null);expansionState.streams=next.expansion.streams;harvestPanel?.render();},

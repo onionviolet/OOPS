@@ -4,6 +4,7 @@
 // (Old Neil is office staff under Dunn; Rozanne reports to him), read-only, so no edge is written for a tie the player never touched.
 // Consumers: the audience's mood toward the lead (the reader tie offers gate on, MND5) and an observer-safe reputation row ("has heard").
 // Sealed truths never enter: the only topics are things the lead did in front of someone.
+import {framedSimulationRead} from './simulation_render.js';
 import {registerNewsWorld, newsReports, newsMoodRows} from './news_reach.js';
 import {registerMemoryTopic, registerTopicPhrase} from './person_memory_effects.js';
 import {registerReputationSource} from './reputation_view.js';
@@ -47,8 +48,7 @@ export const TINGEN_NEWS = registerNewsWorld({worldId: I.world, ties: tingenNews
 // people like Old Neil through scene notes long before any known-key is written, so this is the read for news, mood and tie rows.
 export function castAcquainted(state, personId) {
     if(castKnown(state, personId)) return true;
-    for(const note of Object.values(state?.simulation?.knowledge?.player || {})) if(note?.basis?.attributedTo === personId) return true;
-    return false;
+    return framedSimulationRead(state, 'lotm.toldBy', () => new Set(Object.values(state?.simulation?.knowledge?.player || {}).map(note => note?.basis?.attributedTo)), told => told).has(personId);
 }
 // The memory store's day is the native calendar day (domain_registry memoryDay); read it the same way here.
 export function newsDay() { try { return Math.floor(calendarMinutes(current_game_time) / 1440); } catch { return null; } }

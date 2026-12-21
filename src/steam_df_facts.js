@@ -1,5 +1,5 @@
 // Pure reads and compatibility checks over the existing fact/knowledge/job owners.
-import {check} from './basics.js';
+import {check, entriesWhere} from './basics.js';
 import {STEAM_DF_IDS as I, steamDFDefinitions as D, steamDFLegacyKnowledge} from './steam_df_content.js';
 import {steamDFNatural as natural, steamDFRecord as record, sameSteamDFData as same, decodeSteamDFJSON as decode,
     steamDFStockWitness, validSteamDFWitness, steamDFSupport, steamDFCurrentReport, steamDFReportTextMatches, steamDFReportEffects} from './steam_df_runtime.js';
@@ -47,21 +47,21 @@ export function validateSteamDFState(state, registry) {
     const s = state.simulation, player = state.actors?.player, ownJobs = [];
     let activated = false;
     for (const [actorId, a] of Object.entries(state.actors || {})) {
-        for (const [key, value] of Object.entries(a.facts || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(a.facts, owned)) {
             activated = true;
             check(actorId === 'player' && [I.enrolled, I.report].includes(key) || actorId === I.owner && key === I.witness, 'Unknown offered-stock fact or owner.');
             if (key === I.enrolled) check(value === true, 'Unsupported offered-stock enrollment.');
             if (key === I.report) check(typeof value === 'string' && decode(value), 'The report must be canonical receipt JSON.');
             if (key === I.witness) check(validSteamDFWitness(decode(value), state.clock, {origin: false}), 'Invalid stock-mutation witness.');
         }
-        for (const [key, value] of Object.entries(a.completed || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(a.completed, owned)) {
             activated = true;
             check(actorId === 'player' && definitions.has(key) && natural(value) && value > 0 && (key !== I.begin || value === 1), 'Unknown offered-stock completion.');
         }
         for (const family of ['resources', 'sources', 'techniques']) check(!Object.keys(a[family] || {}).some(owned), 'This service owns no separate resources, powers or practice.');
     }
     for (const w of Object.values(state.worlds || {})) check(!Object.keys(w.facts || {}).some(owned), 'A player report is not shared world truth.');
-    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of Object.entries(records).filter(([k]) => owned(k))) {
+    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of entriesWhere(records, owned)) {
         activated = true;
         check(actorId === 'player' && [I.report, ...fixedKnowledge.keys()].includes(key), 'Unknown offered-stock knowledge owner or key.');
         if (key !== I.report) {

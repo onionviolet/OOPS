@@ -169,11 +169,12 @@ function rememberValidated(state, registry) {
     validatedSnapshots.length = Math.min(validatedSnapshots.length, 4);
 }
 
-export function validateExpansionState(state, registry, {full = false} = {}) {
-    if([1, 2, 3, 4].includes(state?.schema)) return validateExpansionState(migrateExpansionState(state), registry, {full});
+// keep: false checks as fully but takes no snapshot, for a caller whose state always changes before the next check.
+export function validateExpansionState(state, registry, {full = false, keep = true} = {}) {
+    if([1, 2, 3, 4].includes(state?.schema)) return validateExpansionState(migrateExpansionState(state), registry, {full, keep});
     if(!full && validatedBefore(state, registry)) return state;
     fullyValidateExpansionState(state, registry);
-    rememberValidated(state, registry);
+    if(keep) rememberValidated(state, registry);
     return state;
 }
 
@@ -647,7 +648,7 @@ let controllerWakeMode = true;
 export function setControllerWakeModeForTests(enabled) {
     const previous=controllerWakeMode; controllerWakeMode=!!enabled; return previous;
 }
-export function advanceSimulation(state, registry, minutes, external = {}, gameplay = {}, simulationContexts = {}) {
+export function advanceSimulation(state, registry, minutes, external = {}, gameplay = {}, simulationContexts = {}, {keepCheck = true} = {}) {
     check(integer(minutes) && state.clock + minutes <= MAX_SIMULATION_CLOCK, "Invalid simulation duration.");
     validateBudget(external);
     validateGameplaySnapshot(gameplay);
@@ -701,7 +702,7 @@ export function advanceSimulation(state, registry, minutes, external = {}, gamep
     reconcileWorldCompletionPlan(simulationPlan,registry,loreContexts());
     advanceNativeContainerClocks(simulationPlan,registry,simulationContexts);
     reconcileSystemsWorkshop(state,simulationPlan,{chest:simulationPlan.ownership?.chest||simulationContexts.player?.inventoryOwners?.chest});
-    validateExpansionState(next, registry);
+    validateExpansionState(next, registry, {keep: keepCheck});
     return {state: next, external: budgets, gameplay: owned, acquisitions, unlocks, native: simulationPlan.native, equipment: simulationPlan.equipment, ownership: simulationPlan.ownership,
         ...(simulationPlan.nativeLocation?{nativeLocation:simulationPlan.nativeLocation}:{}),
         ...(simulationPlan.nativePatch?{nativePatch:simulationPlan.nativePatch}:{}),

@@ -7,55 +7,74 @@
 export const STORED_PREFIX = 'yairpg-lz1:';
 export const COMPRESS_FROM = 256 * 1024; // characters; smaller values stay plain
 const MIN_MATCH = 4, HASH_BITS = 18, CHAIN = 12;
-const pack = out => ({
-    bits: 0, count: 0,
-    put(value, n) {
-        if (n > 15) { this.put(Math.floor(value / 32768), n - 15); n = 15; value &= 0x7fff; }
-        this.bits = (this.bits << n) | value; this.count += n;
-        while (this.count >= 15) { this.count -= 15; out.push(((this.bits >>> this.count) & 0x7fff) + 32); }
-        this.bits &= (1 << this.count) - 1;
-    },
-    end() { if (this.count) this.put(0, 15 - this.count); },
-});
 const bitLength = n => 32 - Math.clz32(n);
+// Work buffers, kept between saves: a late life compresses about 1.8M characters every played minute, and fresh
+// ones each time cost as much as part of the work. `head` is cleared per call; `prev` is only read where that call wrote it.
+const head = new Int32Array(1 << HASH_BITS), FIELDS = 1 << 14, values = new Int32Array(FIELDS), widths = new Uint8Array(FIELDS), codes = new Uint16Array(FIELDS);
+let src = new Uint16Array(0), prev = new Int32Array(0);
 // Plain string -> prefixed stored string.
 export function compressText(text) {
-    const n = text.length, src = new Uint16Array(n), out = [];
-    for (let i = 0; i < n; i++) src[i] = text.charCodeAt(i);
-    const w = pack(out);
-    w.put(n >>> 16, 16); w.put(n & 0xffff, 16);
-    const head = new Int32Array(1 << HASH_BITS).fill(-1), prev = new Int32Array(n);
-    const hash = i => (Math.imul(src[i] | (src[i + 1] << 16), 0x9e3779b1) ^ Math.imul(src[i + 2] | (src[i + 3] << 16), 0x85ebca6b)) >>> (32 - HASH_BITS);
-    const insert = i => { if (i + MIN_MATCH <= n) { const h = hash(i); prev[i] = head[h]; head[h] = i; } };
+    const n = text.length;
+    head.fill(-1);
+    if (src.length < n) { src = new Uint16Array(Math.ceil(n * 1.1)); prev = new Int32Array(src.length); }
+    const s = src, before = prev, heads = head, value = values, width = widths;
+    // The search lists what to write as fields, a value and a bit width of 15 or less each; packing them a batch at
+    // a time, 15 bits to a character, keeps both loops tight.
+    let fields = 0, bits = 0, count = 0, body = '';
+    const packFields = () => {
+        let b = bits, c = count, used = 0;
+        for (let f = 0; f < fields; f++) {
+            b = (b << width[f]) | value[f]; c += width[f];
+            if (c >= 15) { c -= 15; codes[used++] = ((b >>> c) & 0x7fff) + 32; b &= (1 << c) - 1; }
+        }
+        for (let k = 0; k < used; k += 8192) body += String.fromCharCode.apply(null, codes.subarray(k, Math.min(used, k + 8192)));
+        bits = b; count = c; fields = 0;
+    };
+    for (let i = 0; i < n; i++) s[i] = text.charCodeAt(i);
+    value[fields] = n >>> 31; width[fields++] = 1; value[fields] = (n >>> 16) & 0x7fff; width[fields++] = 15;
+    value[fields] = (n >>> 15) & 1; width[fields++] = 1; value[fields] = n & 0x7fff; width[fields++] = 15;
+    const last = n - MIN_MATCH; // the last place a match can start
     let i = 0;
     while (i < n) {
-        let bestLen = 0, bestDist = 0;
-        if (i + MIN_MATCH <= n) {
-            let cand = head[hash(i)];
-            for (let depth = 0; cand >= 0 && depth < CHAIN; depth++, cand = prev[cand]) {
+        if (fields > FIELDS - 16) packFields(); // one step writes nine fields at most
+        let bestLen = 0, bestDist = 0, h = 0;
+        if (i <= last) {
+            h = (Math.imul(s[i] | (s[i + 1] << 16), 0x9e3779b1) ^ Math.imul(s[i + 2] | (s[i + 3] << 16), 0x85ebca6b)) >>> (32 - HASH_BITS);
+            for (let cand = heads[h], depth = 0; cand >= 0 && depth < CHAIN && i + bestLen < n; depth++, cand = before[cand]) {
+                // Only a longer match counts, so a candidate that differs where it would have to be longer is out at once.
+                if (s[cand + bestLen] !== s[i + bestLen]) continue;
                 let len = 0;
-                while (i + len < n && src[cand + len] === src[i + len]) len++;
+                while (i + len < n && s[cand + len] === s[i + len]) len++;
                 if (len > bestLen) { bestLen = len; bestDist = i - cand; }
             }
         }
         if (bestLen >= MIN_MATCH) {
             const x = bestLen - MIN_MATCH + 1, xb = bitLength(x), db = bitLength(bestDist);
             if (2 + 2 * xb - 1 + 5 + db - 1 < 9 * bestLen) {
-                w.put(2, 2);
-                for (let z = xb - 1; z > 0; z -= 8) w.put(0, Math.min(8, z)); // unary part of the length
-                w.put(x, xb);
-                w.put(db, 5); if (db > 1) w.put(bestDist & ((1 << (db - 1)) - 1), db - 1);
-                for (let k = 0; k < bestLen; k++) insert(i + k);
-                i += bestLen; continue;
+                value[fields] = 2; width[fields++] = 2;
+                for (let z = xb - 1; z > 0; z -= 8) { value[fields] = 0; width[fields++] = z > 8 ? 8 : z; } // unary part of the length
+                if (xb > 15) { value[fields] = x >>> 15; width[fields++] = xb - 15; }
+                value[fields] = x & 0x7fff; width[fields++] = xb > 15 ? 15 : xb;
+                value[fields] = db; width[fields++] = 5;
+                const rest = db - 1;
+                if (rest > 15) { value[fields] = (bestDist >>> 15) & ((1 << (rest - 15)) - 1); width[fields++] = rest - 15; }
+                if (rest > 0) { const low = rest > 15 ? 15 : rest; value[fields] = bestDist & ((1 << low) - 1); width[fields++] = low; }
+                const end = i + bestLen, stop = end <= last ? end : last + 1;
+                for (; i < stop; i++) {
+                    const at = (Math.imul(s[i] | (s[i + 1] << 16), 0x9e3779b1) ^ Math.imul(s[i + 2] | (s[i + 3] << 16), 0x85ebca6b)) >>> (32 - HASH_BITS);
+                    before[i] = heads[at]; heads[at] = i;
+                }
+                i = end; continue;
             }
         }
-        const c = src[i];
-        if (c < 256) w.put(c, 9); else { w.put(3, 2); w.put(c, 16); }
-        insert(i++);
+        const c = s[i];
+        if (c < 256) { value[fields] = c; width[fields++] = 9; }
+        else { value[fields] = 6 | (c >>> 15); width[fields++] = 3; value[fields] = c & 0x7fff; width[fields++] = 15; }
+        if (i <= last) { before[i] = heads[h]; heads[h] = i; }
+        i++;
     }
-    w.end();
-    let body = '';
-    for (let k = 0; k < out.length; k += 8192) body += String.fromCharCode.apply(null, out.slice(k, k + 8192));
+    if (fields) packFields();
+    if (count) body += String.fromCharCode(((bits << (15 - count)) & 0x7fff) + 32);
     return STORED_PREFIX + body;
 }
 // Prefixed stored string -> plain string. Throws on damaged input.

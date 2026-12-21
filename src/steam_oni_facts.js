@@ -1,5 +1,5 @@
 // Optional views and exact saved contracts over existing owners.
-import {check} from './basics.js';
+import {check, entriesWhere} from './basics.js';
 import {STEAM_ONI_IDS as I, steamONIDefinitions as D} from './steam_oni_content.js';
 import {steamONINatural as natural, steamONIRecord as record, sameSteamONIData as same,
     steamONISupport, steamONITrayPresent, validSteamONIWork} from './steam_oni_runtime.js';
@@ -19,11 +19,11 @@ export function validateSteamONIState(state, registry) {
     let activated = false;
     for (const [actorId, actor] of Object.entries(state.actors || {})) {
         check(!owned(actorId), 'Nursery work creates no second actor.');
-        for (const [key, value] of Object.entries(actor.facts || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.facts, owned)) {
             activated = true;
             check(actorId === 'player' && [I.enrolled, I.built].includes(key) && value === true, 'Unknown nursery fact or owner.');
         }
-        for (const [key, value] of Object.entries(actor.completed || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.completed, owned)) {
             activated = true;
             const d = definitions.get(key);
             check(actorId === 'player' && d && natural(value) && value > 0 && (!d.once || value === 1), 'Unknown or replayed nursery completion.');
@@ -31,7 +31,7 @@ export function validateSteamONIState(state, registry) {
         for (const family of ['resources', 'sources', 'techniques']) check(!Object.keys(actor[family] || {}).some(owned), 'Nursery work owns no separate currency or skill.');
     }
     for (const world of Object.values(state.worlds || {})) check(!Object.keys(world.facts || {}).some(owned), 'Your nursery is not a world-wide crop.');
-    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of Object.entries(records).filter(([k]) => owned(k))) {
+    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of entriesWhere(records, owned)) {
         activated = true;
         const fixed = fixedKnowledge.get(key);
         check(actorId === 'player' && fixed, 'Unknown nursery knowledge or owner.');
@@ -45,7 +45,7 @@ export function validateSteamONIState(state, registry) {
         if (owned(job.commandId)) {activated = true; ownJobs.push(job);}
         else check(job.steamONIWork == null, 'A nursery work stamp belongs only to nursery work.');
     }
-    for (const [id, site] of Object.entries(s?.sites || {}).filter(([k]) => owned(k))) {
+    for (const [id, site] of entriesWhere(s?.sites, owned)) {
         activated = true;
         check(id === I.site && record(site) && same(Object.keys(site).sort(), ['capacity', 'owner', 'reservations']) &&
             site.owner === 'player' && site.capacity === 1 && record(site.reservations), 'Unknown nursery site or ownership.');

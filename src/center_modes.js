@@ -1,3 +1,4 @@
+import {settleReveals} from './panel_reveal.js';
 // The active structured life supplies its observer-safe place label. Native
 // location_name_span remains the fallback for ordinary lives and Village.
 export function createCenterReturnLabel(write, nativePlace) {
@@ -153,8 +154,8 @@ export function centerModes() {
             // UR152: the new view eases in (opacity and a few pixels) so the swap reads as a step, not a cut.
             if(!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches&&content.classList?.remove&&content.classList?.add){content.classList.remove('center-mode-enter');void content.offsetWidth;content.classList.add('center-mode-enter');}
             const saved=positions.get(mode);
-            if(saved) {for(const [n,open]of saved.groups)if(n.isConnected)n.open=open;for(const [cls,open]of saved.dropdowns){const n=cls&&content.querySelector('.'+cls+':not([data-choice-key])');n?.classList.toggle('location_choice_dropdown_expanded',open);}for(const [n,top,left]of saved.scroll)if(n.isConnected){n.scrollTop=top;n.scrollLeft=left;}}
-            else content.scrollTop=0;
+            if(saved) {for(const [n,open]of saved.groups)if(n.isConnected)n.open=open;for(const [cls,open]of saved.dropdowns){const n=cls&&content.querySelector('.'+cls+':not([data-choice-key])');n?.classList.toggle('location_choice_dropdown_expanded',open);}settleReveals();for(const [n,top,left]of saved.scroll)if(n.isConnected){n.scrollTop=top;n.scrollLeft=left;}}
+            else {settleReveals();content.scrollTop=0;}
             const anchor=saved?.anchor;
             if(anchor?.node.open&&content.contains(anchor.node)&&anchor.node.getClientRects().length&&
                 (content.clientWidth!==anchor.width||getComputedStyle(content).fontSize!==anchor.font)){

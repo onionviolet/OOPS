@@ -1,5 +1,5 @@
 // Optional projection and history checks over the same Eda, items and jobs.
-import {check} from './basics.js';
+import {check, entriesWhere} from './basics.js';
 import {STEAM_LAMB_IDS as I, steamLambDefinitions as D} from './steam_lamb_content.js';
 import {steamLambNatural as natural, steamLambRecord as record, sameSteamLambData as same, steamLambCauseSequence as sequence,
     steamLambSupport, steamLambQualified, steamLambOffice, steamLambApproval, steamLambInspectionAvailable,
@@ -25,11 +25,11 @@ export function validateSteamLambState(state, registry) {
     check(!Object.keys(state.worlds || {}).some(owned), 'The fitting agreement creates no separate world.');
     for (const [actorId, actor] of Object.entries(state.actors || {})) {
         check(!owned(actorId), 'The fitting agreement creates no second Eda.');
-        for (const [key, value] of Object.entries(actor.facts || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.facts, owned)) {
             activated = true;
             check((actorId === I.owner && key === I.office || actorId === 'player' && key === I.approval) && typeof value === 'boolean', 'Unknown fitting agreement fact or owner.');
         }
-        for (const [key, value] of Object.entries(actor.completed || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.completed, owned)) {
             activated = true;
             check(actorId === 'player' && definitions.has(key) && value === 1, 'Unknown or replayed fitting agreement completion.');
         }
@@ -37,7 +37,7 @@ export function validateSteamLambState(state, registry) {
     }
     for (const domain of [...Object.values(state.worlds || {}), state.campaign, state.journey].filter(Boolean))
         for (const family of ['facts', 'resources', 'completed', 'sources', 'techniques']) check(!Object.keys(domain[family] || {}).some(owned), 'This fitting agreement belongs to its actual two people.');
-    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of Object.entries(records).filter(([k]) => owned(k))) {
+    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of entriesWhere(records, owned)) {
         activated = true;
         const fixed = fixedKnowledge.get(key);
         check(actorId === 'player' && fixed, 'Unknown fitting agreement history or owner.');

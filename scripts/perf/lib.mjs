@@ -14,6 +14,10 @@ import {linkFixtureInputSync} from '../../tests/helpers/fixture_fs.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const FIXTURE_DIR = path.join(ROOT, 'tests/fixtures/perf');
 export const FIXTURES = ['fresh', 'mid', 'crowded'];
+// Lives too large or too private to commit. The file stays on the machine that has it (an exported save, or the plain
+// save text); a probe that asks for a missing one skips it. No default list names them.
+export const LOCAL_FIXTURES = {klein: process.env.YAIRPG_PERF_KLEIN || path.join(ROOT, '.local/perf/klein.save')};
+export const missingFixture = name => Object.hasOwn(LOCAL_FIXTURES, name) && !fs.existsSync(LOCAL_FIXTURES[name]);
 const require = createRequire(import.meta.url);
 const {launchOwnedChromium} = require('../owned_chrome.cjs');
 
@@ -100,7 +104,10 @@ export function serve(dir) {
 }
 
 export const gameMinutes = t => (t.day_count * 24 + t.hour) * 60 + t.minute;
-export const readFixture = name => fs.readFileSync(path.join(FIXTURE_DIR, name + '.json'), 'utf8');
+export const readFixture = name => {
+  const text = fs.readFileSync(LOCAL_FIXTURES[name] ?? path.join(FIXTURE_DIR, name + '.json'), 'utf8').trim();
+  return text.startsWith('{') ? text : Buffer.from(text.replace(/^YAIR-UTF8-1:/, ''), 'base64').toString('utf8'); // an exported save file
+};
 
 // Opens a fresh origin, seeds the fixture once (reloads keep the game's own save), clicks PLAY.
 export async function openGame(browser, url, fixtureText, {instrument = false} = {}) {
@@ -150,6 +157,7 @@ export async function idleWindow(context, page, seconds) {
     styleRecalcsPerSec: +(d('RecalcStyleCount') / sec).toFixed(1),
     longTasks: longs.length,
     longTaskMaxMs: Math.round(Math.max(0, ...longs)),
+    longTaskMedianMs: longs.length ? Math.round(median(longs)) : 0,
     storageWritesPerMin: +((c1.n - c0.n) / sec * 60).toFixed(1),
     storageKBPerMin: +(((c1.bytes - c0.bytes) * 2 / 1024) / sec * 60).toFixed(0),
     heapMB: +(m1.JSHeapUsedSize / 1048576).toFixed(1),

@@ -22,6 +22,9 @@ export function withSimulationFrame(key, run) {
     const outer = frame; frame = {key, values: new Map(), parent: outer, clock:key?.clock, sequence:key?.sequence};
     try {return run();} finally {frame = outer;}
 }
+// {...facts}: the same keys, values and order. The engine copies a dictionary that is itself such a copy in one step
+// (about 1 us for the 900 facts of one person here), and one still in the form it was built in key by key (100 us).
+export const packedCopy = facts => Object.assign({}, facts);
 export const inSimulationFrame = key => frame?.key === key;
 export function framedSimulationRead(key, name, build, copy) {
     if(readMutationDepth)return build();
@@ -30,7 +33,7 @@ export function framedSimulationRead(key, name, build, copy) {
     let owner=frame;while(owner&&owner.key!==key)owner=owner.parent;
     if(!owner) return build();
     if(owner.clock!==key?.clock||owner.sequence!==key?.sequence){owner.values.clear();owner.clock=key?.clock;owner.sequence=key?.sequence;}
-    if(!owner.values.has(name)) owner.values.set(name, build());
+    if(!owner.values.has(name)) owner.values.set(name, copy(build())); // kept as a copy, so the later ones are of packed rows
     return copy(owner.values.get(name));
 }
 // Native builders can depend on nested input supplied to a facts writer. A
@@ -81,6 +84,15 @@ export function finishStepperRenders(frameKey, restore) {
         catch(error) {return error;}
     }
     return null;
+}
+// An ordinary tick refreshes every domain panel twice in one task: once as it publishes the plan, once in the tick's
+// own pass at the end, and only the second decides the page. A panel whose refresh is costly may leave the first out
+// while this holds. A hidden document puts the second pass off, so there it never holds.
+let secondPass = false;
+export const tickPassFollows = () => secondPass && !documentHidden();
+export function beforeTickPass(advance) {
+    const outer = secondPass; secondPass = true;
+    try {return advance();} finally {secondPass = outer;}
 }
 // A hidden document keeps ticking, simulating and saving; only display refreshes wait.
 // Each skipped refresh (latest per key) runs once in the visibilitychange task that

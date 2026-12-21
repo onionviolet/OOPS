@@ -103,8 +103,8 @@ export function quotePlaceActs(state,commands,data,preview,{blocked='',decide=()
   // Public remote presence is already part of the admitted guard. Explain that
   // specific known condition, not every compiled (possibly private) prerequisite.
   const remoteRule=row.remoteSession?d.requires?.all?.find(r=>r.fact===`remote.${row.remoteSession}.ready`):null;
-  const publicFacts=row.publicReasons?facts(d):null;
-  const known=row.publicReasons?disclosedReasons(d.divination?d.requires:row.requires,publicFacts):[];
+  const disclosed=d.divination?d.requires:row.requires,publicFacts=row.publicReasons?facts(d,[disclosed,remoteRule]):null;
+  const known=row.publicReasons?disclosedReasons(disclosed,publicFacts):[];
   if(remoteRule)known.push(...disclosedReasons(remoteRule,publicFacts));
   const reasons=[...(q.reasons||[]).flatMap(r=>r==='The required knowledge, means or circumstances are missing.'&&known.length?known:[r.startsWith('Insufficient ')&&row.costReason?row.costReason:r]),...(blocked?[blocked]:[]),...(!decision.allowed?[decision.reason]:[])];
   const cost=d.divination?divinationCostText(state,d,q.eligible?q.costs:d.costs):d.procedure?.costLabel||row.costLabel||'no stock spent';

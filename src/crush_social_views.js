@@ -84,9 +84,10 @@ export function promiseReturnRecap(state, registry, context = {}) {
         terms: 'Retained reports are free to read. New work pays current wood, body effort, consent and played time; reading gives no kit, relationship reward or new agreement.'};
 }
 
+const metLio = state => state.actors?.player?.facts?.['party.met'] === true && !!known(state)['party.lio'];
 export function lioReturnRecap(state, registry, context = {}) {
-    const k = known(state), p = state.actors?.player, met = p?.facts?.['party.met'] === true && !!k['party.lio'];
-    if(!met) return {visible: false, records: [], actions: [], useful: [], comparisons: []};
+    const k = known(state), p = state.actors?.player;
+    if(!metLio(state)) return {visible: false, records: [], actions: [], useful: [], comparisons: []};
     const person = state.simulation?.people?.[PARTY_HELPER];
     const local = context.facts?.location === 'Village' && p.worldId === I.world && !state.realmPrototype?.activeVisitId &&
         person?.life === 'alive' && person.location === 'Village' && state.actors?.[PARTY_HELPER]?.worldId === I.world;
@@ -157,6 +158,9 @@ export function lioReturnRecap(state, registry, context = {}) {
             : 'Your retained accounts remain readable. Meet Lio again in the Village for current quotes and a new actual agreement.'};
 }
 
+// Whether there is anything to show, without quoting any of it. The same answer as crushSocialPresentation(...).visible.
+export const crushSocialShown = (state, registry) => !!known(state)[`${S.prefix}.home.terms`] || metLio(state) ||
+    !!registry.workPlans && crushSocialWorkPlans.some(d => d.id === state.simulation?.workPlans?.cursors.player?.definitionId);
 export function crushSocialPresentation(state, registry, context = {}) {
     context = crushSocialContext(state, context);
     const facts = state.simulation ? simulationFacts(state, context, registry) : context.facts;
@@ -204,7 +208,10 @@ export function createCrushSocialPanel({registry, read, command}) {
     const forget = button('Remove the ended preparation phase', () => ({type: 'plan_control', action: 'forget', cursorId: current.id}));
     controls.append(pause, resume, cancel, forget);
     function render() {
-        const snapshot = read(), v = crushSocialPresentation(snapshot.state, registry, snapshot.context), canWrite = snapshot.canWrite !== false && !snapshot.error;
+        const snapshot = read();
+        // Nobody reads a hidden panel; the render that shows it fills it first.
+        if(!crushSocialShown(snapshot.state, registry)) {sequence = snapshot.state.sequence; current = null; element.hidden = true; return {visible: false};}
+        const v = crushSocialPresentation(snapshot.state, registry, snapshot.context), canWrite = snapshot.canWrite !== false && !snapshot.error;
         sequence = snapshot.state.sequence; current = v.plan; element.hidden = !v.visible;
         status.textContent = snapshot.error || notice; status.hidden = !status.textContent;
         for(const p of v.plans) {

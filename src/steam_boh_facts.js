@@ -1,5 +1,5 @@
 // Optional reads and exact compatibility checks over existing saved owners.
-import {check} from './basics.js';
+import {check, entriesWhere} from './basics.js';
 import {STEAM_BOH_IDS as I, steamBOHDefinitions as D} from './steam_boh_content.js';
 import {steamBOHNatural as natural, steamBOHRecord as record, sameSteamBOHData as same,
     steamBOHSupport, steamBOHLearned, validSteamBOHWork} from './steam_boh_runtime.js';
@@ -26,14 +26,14 @@ export function validateSteamBOHState(state, registry) {
     let activated = false;
     for (const [actorId, actor] of Object.entries(state.actors || {})) {
         check(!owned(actorId), 'Clearance study creates no second actor.');
-        for (const [key, value] of Object.entries(actor.facts || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.facts, owned)) {
             activated = true;
             check(actorId === 'player' && [I.enrolled, I.diagnostic, I.prepared, I.procedure].includes(key), 'Unknown clearance fact or owner.');
             if (key === I.enrolled) check(value === true, 'Unsupported clearance enrollment.');
             else if (key === I.diagnostic) check(typeof value === 'boolean', 'A diagnostic is available or consumed, not an invented score.');
             else check(value === I.version, 'Unsupported clearance manual/procedure version.');
         }
-        for (const [key, value] of Object.entries(actor.completed || {}).filter(([k]) => owned(k))) {
+        for (const [key, value] of entriesWhere(actor.completed, owned)) {
             activated = true;
             const d = definitions.get(key);
             check(actorId === 'player' && d && natural(value) && value > 0 && (!d.once || value === 1), 'Unknown or replayed clearance completion.');
@@ -41,7 +41,7 @@ export function validateSteamBOHState(state, registry) {
         for (const family of ['resources', 'sources', 'techniques']) check(!Object.keys(actor[family] || {}).some(owned), 'Clearance study owns no separate currency, source or practice.');
     }
     for (const world of Object.values(state.worlds || {})) check(!Object.keys(world.facts || {}).some(owned), 'A learned clearance procedure is not world truth.');
-    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of Object.entries(records).filter(([k]) => owned(k))) {
+    for (const [actorId, records] of Object.entries(s?.knowledge || {})) for (const [key, known] of entriesWhere(records, owned)) {
         activated = true;
         const fixed = fixedKnowledge.get(key);
         check(actorId === 'player' && fixed, 'Unknown clearance knowledge or owner.');
@@ -51,7 +51,7 @@ export function validateSteamBOHState(state, registry) {
             causeSequence(known.cause) <= state.sequence && player?.completed?.[d.id] > 0,
             'Clearance knowledge needs its exact completed work, topic and attribution.');
     }
-    for (const [actorId, records] of Object.entries(s?.conditions || {})) for (const [key, condition] of Object.entries(records).filter(([k]) => owned(k))) {
+    for (const [actorId, records] of Object.entries(s?.conditions || {})) for (const [key, condition] of entriesWhere(records, owned)) {
         activated = true;
         const diagnostic = s?.knowledge?.player?.[`${I.prefix}diagnostic`];
         check(actorId === 'player' && key === I.fatigue && same(Object.keys(condition).sort(), ['cause', 'expiresAt', 'intensity']) &&

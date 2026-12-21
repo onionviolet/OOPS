@@ -5,6 +5,7 @@ import {lorePracticeFacts} from './lore_practice_facts.js';
 import {worldCompletionEnrolled,worldCompletionLifeFacts} from './world_completion_life_facts.js';
 import {REMAINDER_CONSEQUENCES_IDS as C} from './audit_remainder_consequences_content.js';
 import {REMAINDER_HOME_IDS as H} from './audit_remainder_home_content.js';
+import {worldCompletionLearningEnrolled} from './world_completion_learning_facts.js';
 import {worldCompletionLearningStripEvidence,worldCompletionLearningStripMatches} from './world_completion_learning_runtime.js';
 const seq=c=>/^simulation:[1-9][0-9]*$/.test(c||'');
 export function worldCompletionBridgeFacts(state,context={}){
@@ -13,8 +14,9 @@ export function worldCompletionBridgeFacts(state,context={}){
     const lore=lorePracticeFacts(state,context),sample=known['lore.warning.sample'];
     // This datum belongs to the player's performed observation and measurement.
     // A learner's own position still gates their trip, bench and work separately.
-    const observerLore=lorePracticeFacts(state,{...context,actorId:'player',facts:{...context.facts,location:s?.people?.player?.location}});
-    const current=active&&observerLore['lore.warning.currentSample']===true&&sample?.stage==='seen'&&
+    // Only an enrolled life can use the answer, so a life elsewhere does not copy its facts to ask.
+    const currentSample=()=>lorePracticeFacts(state,{...context,actorId:'player',facts:{...context.facts,location:s?.people?.player?.location}})['lore.warning.currentSample']===true;
+    const current=active&&currentSample()&&sample?.stage==='seen'&&
         sample.basis?.attributedTo==='player'&&sample.basis.situationId==='lore.warning.rain'&&seq(sample.cause)&&natural(sample.at);
     const measurement=known['world.completion.lens.measurement'],p='world.completion.lens.';
     const measured=current&&measurement?.stage==='seen'&&measurement.basis?.sampleCause===sample.cause&&
@@ -50,7 +52,8 @@ export function worldCompletionBridgeFacts(state,context={}){
         'worldCompletion.accountObserved':active&&accountObserved,
         'worldCompletion.obligationsFree':common['worldCompletion.obligationsFree']&&!outstanding&&sponsorshipSettled,
         'worldCompletion.roomSiteId':H.workshop};
-    const bound={...context,facts:{...context.facts,...projected}},strip=worldCompletionLearningStripEvidence(state,bound);
+    // No strip exists before the learning work is enrolled, so its reader needs no joined copy of the facts until then.
+    const bound=worldCompletionLearningEnrolled(state)?{...context,facts:{...context.facts,...projected}}:null,strip=bound&&worldCompletionLearningStripEvidence(state,bound);
     const matching=!!strip&&worldCompletionLearningStripMatches(state,bound);
     return {...projected,'worldCompletion.measuredStrip':matching,'worldCompletion.measuredStripKey':matching?strip.key:null};
 }

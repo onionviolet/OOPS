@@ -25,8 +25,7 @@ export function createPeopleOverview() {
     const list = node("div"); panel.append(web, list);
     let webSignature = "", webSeen = false;
     const cards = new Map();
-    function render(state, facts) {
-        const rows = knownPeopleView(state, facts);
+    function render(state, facts, rows = knownPeopleView(state, facts)) {
         // View-only: two distinct known people never share one heading.
         const shared = name => rows.filter(row => row.name === name).length > 1;
         const title = row => shared(row.name) ? `${row.name} (${row.location.replace(/^[^:]*:\s*/, "")})` : row.name;

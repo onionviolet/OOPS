@@ -140,8 +140,9 @@ export function agreedDutyRefusalEffects(state) {
 export function agreedDutyPeopleView(state) {
     const knowledge = state.simulation?.knowledge?.player || {}, specs = [
         [S.household,'Hessa, household keeper'],[S.craftsperson,'Orr, local joiner'],[S.apprentice,'Vale, prospective apprentice']];
+    const received = Object.entries(knowledge).filter(([key]) => key.startsWith(`${S.prefix}.duty.`));
     return specs.map(([id,name]) => {
-        const entries = Object.entries(knowledge).filter(([key,r]) => key.startsWith(`${S.prefix}.duty.`) && r.basis?.attributedTo === id &&
+        const entries = received.filter(([key,r]) => r.basis?.attributedTo === id &&
             (key !== I.resultKey || agreedDutyReceiptMatches(state)));
         const visibleValue = (key,r) => {
             if(key !== I.resultKey) return r.value;

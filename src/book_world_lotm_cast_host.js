@@ -79,18 +79,31 @@ export function castBodyOffers(state,preview,options={}){
  return quoteBodyCare(state,castBodyCommands.filter(d=>!d.location||d.location===here),preview,options);
 }
 export let castJourneyCommands=[];
+// Where the cast's journeys and place acts can put you. The commands change only when a cast installs, so the list is read
+// once per pair of command lists. The same object comes back each time: readers only look, and a facts frame can tell it is the same.
+let journeyNative=null;
+function castJourneyNative(){
+ const j=castJourneyCommands,o=castObjectCommands,was=journeyNative;
+ if(was&&was.journeys===j&&was.objects===o&&was.count===j.length+o.length)return was.native;
+ const locationIds=[...new Set([...j.map(d=>d.journey.to),...o.flatMap(d=>d.effects.filter(e=>e.type==='relocate'&&e.actor==='player').map(e=>e.location))])];
+ const native=locationIds.length?Object.freeze({bound:true,worldId:I.world,bodyId:'native.player.body',locationIds:Object.freeze(locationIds)}):null;
+ journeyNative={journeys:j,objects:o,count:j.length+o.length,native};
+ return native;
+}
+// The tent's facts come from the state alone, so one reading serves every actor of a pass.
+export const castSharedFacts=state=>lotmCastLife(state)&&castAvailable?tentIncidentFacts(state,castTentData):{};
 // Bind the existing native relocation capability to this world's authored routes.
-export function castJourneyContext(state,context){
+// The facts are joined into one new object: a late life holds thousands, and every actor's context comes through here each tick.
+// owned: context.facts is a fresh dictionary the caller made for this call, so it is extended in place.
+export function castJourneyContext(state,context,shared=castSharedFacts(state),owned=false){
  if(!lotmCastLife(state)||!castAvailable)return context;
- context={...context,facts:{...context.facts,...tentIncidentFacts(state,castTentData)}};
- if(context.actorId==='player'&&lotmBe(state)) {
-  context={...context,charmPresence:castCharmPresence};
-  context={...context,facts:{...context.facts,...castCharmUpkeepFacts(state,context)}};
- }
- const locationIds=[...new Set([...castJourneyCommands.map(d=>d.journey.to),...castObjectCommands.flatMap(d=>d.effects.filter(e=>e.type==='relocate'&&e.actor==='player').map(e=>e.location))])];
- if(!locationIds.length)return context;
- return {...context,structuredNative:{bound:true,worldId:I.world,bodyId:'native.player.body',locationIds},
-  facts:{...context.facts,'journey.hour':castCalendar(state).calendar.hour,'journey.money':context.external?.money||0}};
+ const player=context.actorId==='player'&&lotmBe(state),native=castJourneyNative(),facts=Object.assign(owned?context.facts:{...context.facts},shared);
+ context={...context,facts};
+ if(player){context.charmPresence=castCharmPresence;Object.assign(facts,castCharmUpkeepFacts(state,context));}
+ if(!native)return context;
+ context.structuredNative=native;
+ facts['journey.hour']=castCalendar(state).calendar.hour;facts['journey.money']=context.external?.money||0;
+ return context;
 }
 // The native completion boundary can arrive with expedition-only facts; re-read current scheduled support.
 export function castCharmUpkeepFacts(state,context={}) {
@@ -625,10 +638,11 @@ export function castBeatReports(ledger){
 }
 export function castSettledPeople(state,ledger,pack=getPrivateLotmCast()){
  if(!lotmCastLife(state)||!pack)return [];
- const reports=castBeatReports(ledger);
+ const reports=castBeatReports(ledger),known=Object.values(state.simulation?.knowledge?.player||{});
+ const beats=new Map();for(const r of reports){if(!beats.has(r.actor))beats.set(r.actor,new Set());beats.get(r.actor).add(r.beat);}
  return pack.people.filter(p=>castKnown(state,p.id)&&(!roleIds.has(p.id)||state.simulation?.people?.[p.id]?.location===state.simulation?.people?.player?.location)).map(p=>({id:p.id,name:p.name,
   location:'Known from your local meetings and received accounts',
-  details:Object.values(state.simulation?.knowledge?.player||{}).filter(k=>reports.some(r=>r.actor===p.id&&r.beat===k.cause)||k.basis?.attributedTo===p.id&&k.basis?.kind==='observation').map(k=>k.value), // LT8: observations attributed to this person too
+  details:known.filter(k=>beats.get(p.id)?.has(k.cause)||k.basis?.attributedTo===p.id&&k.basis?.kind==='observation').map(k=>k.value), // LT8: observations attributed to this person too
   memories:reports.filter(r=>r.actor===p.id).map(r=>({id:r.beat,at:r.at,text:r.text}))}));
 }
 export function planLotmCastBeats(state,ledger=newBeatState(),pack=getPrivateLotmCast()){

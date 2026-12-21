@@ -1,5 +1,6 @@
 import {evaluateAction, inspectCapabilities} from "./expansion_engine.js";
 import {setText, syncChildren} from "./dom_sync.js";
+import {rendered, shownOrDeferred} from "./panel_reveal.js";
 
 // Rendering reads snapshots. Clicks submit IDs to the host; they never mutate state.
 export function createExpeditionPanel({registry, read, command, cancel}) {
@@ -17,7 +18,7 @@ export function createExpeditionPanel({registry, read, command, cancel}) {
         if(className) node.className = className;
         return node;
     };
-    let signature, rendered = null;
+    let signature, last = null;
     let notice = "";
     const status = element("p", "", "expedition_notice");
     status.setAttribute("role", "status");
@@ -58,16 +59,18 @@ export function createExpeditionPanel({registry, read, command, cancel}) {
     const history = element("ol", "", "expedition_history"); body.append(history);
     function render(force = false) {
         if(!panel.isConnected) document.getElementById("location_actions_div").append(panel);
+        // While the Notebook page that holds it is not on screen, nothing reads it; showing the page renders it first.
+        if(!shownOrDeferred(render, () => rendered(panel.parentElement))) return;
         const {state, context, error, enabled} = read();
         // Published expansion states are replaced, not edited: the state is keyed
         // by identity, sequence and clock (as framed facts are) instead of JSON.
         // A new state always renders; the context JSON is built only to skip a
         // repeat render of the same state.
-        if(rendered && rendered.state === state && rendered.sequence === state.sequence && rendered.clock === state.clock) {
+        if(last && last.state === state && last.sequence === state.sequence && last.clock === state.clock) {
             const nextSignature = JSON.stringify([context.facts, context.external, context.gameplay, error, enabled, notice]);
             if(!force && signature === nextSignature) return;
             signature = nextSignature;
-        } else {rendered = {state, sequence: state.sequence, clock: state.clock}; signature = undefined;}
+        } else {last = {state, sequence: state.sequence, clock: state.clock}; signature = undefined;}
         const actor = state.actors.player;
         const world = state.worlds[actor.worldId];
         const jobs = state.pending.map(job => `${registry.actions.get(job.actionId)?.label || job.actionId}: ${job.due - state.clock} min remaining`);

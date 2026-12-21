@@ -24,7 +24,7 @@ function fixture() {
 test('a span publishes once before domain consumers, preserving source and consumed minutes',()=>{
     const f=fixture();
     assert.equal(f.advance(349,'travel'),349);
-    assert.deepEqual(f.events,[['advance',349,true,false],['persist',349],['tick',349],['render']]);
+    assert.deepEqual(f.events,[['advance',349,true,true],['persist',349],['tick',349],['render']]);
     assert.equal(f.clock.expansionState.clock,349);
 });
 test('live guards and decisions stop advancement without spending or publishing',()=>{
@@ -40,7 +40,7 @@ test('job and native boundaries clip the span before durable publication',()=>{
     const f=fixture();f.world.p23Leisure={pending:{due:7}};
     f.clock.mistglassNextBoundary=(_s,t)=>Math.min(3,t);
     assert.equal(f.advance(349),3);
-    assert.deepEqual(f.events,[['advance',3,false,false],['persist',3],['tick',3],['render']]);
+    assert.deepEqual(f.events,[['advance',3,false,true],['persist',3],['tick',3],['render']]);
 });
 test('natural sleep and rest requests retain their existing clock owner',()=>{
     const f=fixture();f.body.is_sleeping=true;assert.equal(f.advance(),5);
@@ -69,20 +69,26 @@ test('failed durable publication cannot tick domains or publish a successful spa
     const original=console.error;console.error=()=>{};
     try {assert.equal(f.advance(349),0);} finally {console.error=original;}
     assert.equal(f.clock.expansionState.clock,0);assert.equal(f.clock.expansionError,'fixture storage failure');
-    assert.deepEqual(f.events,[['advance',349,false,false]]);
+    assert.deepEqual(f.events,[['advance',349,false,true]]);
 });
-test('existing stepper read-frame phase is passed to the same planner and publisher',()=>{
-    const f=fixture(),frame={};f.clock.stepperRenderSuppressed=true;
+test('one read frame is passed to the planner and to the publisher of the same minute',()=>{
+    const f=fixture(),frame={};
     f.clock.createPlanningReadFrame=()=>frame;
     f.save.persistExpansion=(plan,_owners,_items,read)=>{assert.equal(read,frame);f.clock.expansionState=plan.state;};
     assert.equal(f.advance(1),1);assert.deepEqual(f.events[0],['advance',1,false,true]);
+});
+test('a chronicle response plans without a read frame',()=>{
+    const f=fixture(),passed=[];f.clock.expansionState.chronicle={};f.clock.automaticResponse=()=>'hold';
+    f.clock.makeChroniclePlan=()=>({state:{...f.clock.expansionState,clock:1}});
+    f.save.persistExpansion=(plan,_owners,_items,read)=>{passed.push(read);f.clock.expansionState=plan.state;};
+    assert.equal(f.advance(),1);assert.deepEqual(passed,[null]);
 });
 
 test('test-only dial requests individual minutes through the existing owner',()=>{
     const f=fixture();
     try {
         setClockSpanModeForTests('stepped');assert.equal(f.advance(349),1);
-        assert.deepEqual(f.events,[['advance',1,false,false],['persist',1],['tick',1],['render']]);
+        assert.deepEqual(f.events,[['advance',1,false,true],['persist',1],['tick',1],['render']]);
         assert.throws(()=>setClockSpanModeForTests('unknown'));
     } finally {setClockSpanModeForTests('span');}
     assert.equal(f.advance(349),349);

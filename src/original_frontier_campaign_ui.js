@@ -132,6 +132,7 @@ export function createOriginalFrontierPanel({registry, read, command}) {
             : currentWork ? 'Finish or cancel your accepted work first.'
             : !snapshot.enabled ? 'Current activity or save access does not allow new work.' : '';
         hide(element, !view.visible && !currentWork && !currentProgram && !hasContest);
+        if(element.hidden) return; // nobody reads a hidden panel; the render that shows it fills it first
         hide(begin, !view.canBegin);
         begin.disabled = committingBlocked;
         intro.hidden = !view.visible;

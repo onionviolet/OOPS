@@ -56,7 +56,7 @@ export function createClockOwner({clock, save, body, world, ui}) {
             try {
                 const response = clock.expansionState.chronicle && clock.automaticResponse(clock.expansionState.chronicle);
                 const pendingJourney=clock.expansionState.actors.player.facts['original_frontier.travel.remaining']>0;
-                const readFrame=clock.stepperRenderSuppressed&&!response&&!pendingJourney?clock.createPlanningReadFrame():null;
+                const readFrame=!response&&!pendingJourney?clock.createPlanningReadFrame():null;
                 const plan = response ? clock.makeChroniclePlan({type: "respond", action: response}) : pendingJourney ? clock.advanceFrontierJourney({state:clock.expansionState,external:{money:body.character.money},gameplay:save.gameplaySnapshot()},minutes) : clock.advanceChroniclePlan({state: clock.expansionState, external: {money: body.character.money}, gameplay: save.gameplaySnapshot()}, minutes, source === "travel",readFrame);
                 const consumed = plan.state.clock - clock.expansionState.clock;
                 if(heldStep&&!response){const left=heldNow-Math.min(heldStep,consumed),facts=plan.state.actors.player.facts;if(left>0)facts[TEMPO_FACT_HELD]=left;else delete facts[TEMPO_FACT_HELD];}
@@ -76,7 +76,7 @@ export function createClockOwner({clock, save, body, world, ui}) {
             }
         }
         if(save.importProbeToken||!save.ownsSave||save.foundationSaveBlocked||clock.expansionError||save.is_loading_error)return 0;
-        const readFrame=clock.stepperRenderSuppressed?clock.createPlanningReadFrame():null;
+        const readFrame=clock.createPlanningReadFrame();
         try{save.persistExpansion(clock.advanceChroniclePlan({state:clock.expansionState,external:{money:body.character.money},gameplay:save.gameplaySnapshot()},minutes,source==='travel',readFrame),{}, {},readFrame);}
         catch(error){console.error('Native clock paused:',error);ui.log_message(error.message,'notification');return 0;}
         ui.refreshCustomization();

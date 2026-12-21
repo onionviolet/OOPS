@@ -27,12 +27,12 @@ export function worldCompletionLifeFacts(state,context={}){
     const local=state.actors?.player?.worldId===I.world&&['Village','Shack'].includes(context.facts?.location)&&
         natural(frame?.clock)&&frame.clock<=state.clock&&natural(frame?.calendarMinute);
     const ownJobs=(s?.jobs||[]).filter(j=>j.commandId.startsWith('world.completion.')||j.commandId.startsWith('lore.'));
-    const endingKnown=Object.entries(f).some(([k,v])=>k.startsWith('original_frontier.ending.')&&v===true&&known[k]);
     const maturePractice=['career.dispatchMature','career.craftMature','career.inquiryMature','career.stewardMature','explore.return','control.workday','mastery.feat']
         .some(key=>f['original_frontier.'+key]===true)||
         ((state.actors.player.completed?.['world.completion.learning.make_player']>0||state.actors?.['remainder_home.neri']?.completed?.['world.completion.learning.make_neri']>0)&&
             (state.actors.player.completed?.[I.measuredLine]>0||state.actors.player.completed?.['world.completion.materials.cover_measured']>0));
-    const mature=endingKnown&&maturePractice;
+    // Every actor's context asks this on every tick, so the scan over all of the player's facts waits for the cheap half.
+    const mature=maturePractice&&Object.keys(f).some(k=>k.startsWith('original_frontier.ending.')&&f[k]===true&&!!known[k]);
     const candidate=context.worldCompletionLifeReservation,job=exactWorldCompletionLifeJob(state,candidate)?candidate:null;
     const acceptedSample=!!job&&job.commandId===I.measuredLine&&job.worldCompletionLife.bodyId===context.nativeBody?.id&&
         job.worldCompletionLife.sampleCause===context.facts?.['worldCompletion.sampleCause']&&job.worldCompletionLife.measuredCause===context.facts?.['worldCompletion.measuredCause'];

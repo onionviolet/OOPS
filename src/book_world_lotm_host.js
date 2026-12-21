@@ -17,15 +17,16 @@ import {topicTalkRecords} from './cast_topic_talk.js';
 import {channelNote} from './channels.js';
 import {commitCastAbility} from './cast_ability_adapter.js';
 import {runWaitUntil,createWaitUntil} from './wait_until.js';
-import {castTentData,castDirectShoppingData,castRecordCommands,castRecordOffers,castAbilityCommands,castAbilityOffers,castActCommands,castActOffers,castBodyCommands,castBodyOffers,castExchangeCommands,castExchangeOffers,castInferenceCommands,castInferenceOffers,castMakingCommands,castMakingOffers,castDivinationCommands,castDivinationOffers,castJourneyCommands,castJourneyOffers,castJourneyContext,castTopicOffers,castObjectOffers,castObjectCommands,castWaitOptions,nextCastBeatTime,currentCastBeatLedger} from './book_world_lotm_cast_host.js';
+import {castTentData,castDirectShoppingData,castRecordCommands,castRecordOffers,castAbilityCommands,castAbilityOffers,castActCommands,castActOffers,castBodyCommands,castBodyOffers,castExchangeCommands,castExchangeOffers,castInferenceCommands,castInferenceOffers,castMakingCommands,castMakingOffers,castDivinationCommands,castDivinationOffers,castJourneyCommands,castJourneyOffers,castJourneyContext,castSharedFacts,castTopicOffers,castObjectOffers,castObjectCommands,castWaitOptions,nextCastBeatTime,currentCastBeatLedger} from './book_world_lotm_cast_host.js';
 import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncDue,installCast,castElsewhere,castCalendar,castLocalClock,castAvailable,castPlaces,castMoves,castPlaceLabel,castWalkId,castWalkCommands,installCastWalk,lotmBe,lotmCastLife,syncLotmCast,castTalkCommands,castTalkPreview,canonActionDecision,castSourceReader,castWriteCode,castRevisionReport} from './book_world_lotm_cast_host.js';
 // Native host for the early-Tingen Seer slice (LIP3/LIP4). One authority per fact (AR3):
 // state.lotm and the simulation own the branch, the supervisor's native inventory owns the
 // finite stock, native sleep is joined to book.lotm.sleep (D4). The caller supplies ports;
 // this file imports no main.js and publishes only through the one expansion publisher.
 import {enrollSimulation,previewSimulationCommand,commitSimulationCommand,cancelSimulationJob,setSimulationProgram} from './simulation.js';
-import {simulationFacts,applySimulationEffects,inventory} from './simulation_effects.js';
+import {simulationFacts,simulationReasonFacts,cloneData,applySimulationEffects,inventory} from './simulation_effects.js';
 import {withDisplayFactsFrame} from './facts_frame.js';
+import {packedCopy} from './simulation_render.js';
 import {purseEffect} from './own_holdings.js';
 import {domainRegistry} from './domain_registry.js';
 import {registerPositionsPort,registerPositionsLifePort} from './positions_domain.js';
@@ -96,12 +97,12 @@ export function lotmSimulationContexts(state,contexts){
  if(!state.lotm)return contexts;
  // Facts depend on this state, gameplay and native stock, not the actor id.
  // Share that pure read within this call only; every recipient owns its facts.
- const reads=new Map();
+ const reads=new Map(),shared=castSharedFacts(state);
  return Object.fromEntries(Object.entries(contexts).map(([id,c])=>{
   let stocks=reads.get(c.gameplay);if(!stocks)reads.set(c.gameplay,stocks=new Map());
   const stock=c.lotmNative?.stock;
   if(!stocks.has(stock))stocks.set(stock,lotmFacts(state,c));
-  return [id,castJourneyContext(state,{...c,actorId:id,facts:{...c.facts,...stocks.get(stock)}})];
+  return [id,castJourneyContext(state,{...c,actorId:id,facts:Object.assign(packedCopy(c.facts),stocks.get(stock))},shared,true)];
  }));
 }
 const acceptIds=new Set(['book.lotm.accept_allocation',...pathwayRows.map(r=>`book.lotm.${r.ids.accept}`)]);
@@ -151,7 +152,7 @@ export function createLotmHost(ports){
   return result;
  },{...options,publish:r=>ports.logMessage?.(r.text,r.kind,{safeText:true,panelId:'known-people'})});
  const state=()=>{installCast(registry);return ports.state();};
- const castState=s=>{if(!lotmCastLife(s))return s;const projected=copy(s);syncLotmCast(projected);return projected;};
+ const castState=s=>{if(!lotmCastLife(s))return s;const projected=cloneData(s);syncLotmCast(projected);return projected;};
  const sleepingCommand=id=>id===SLEEP||registry.simulation.commands.get(id)?.group==='book_lotm'&&registry.simulation.commands.get(id)?.bodyCare?.kind==='sleep';
  const sleepJob=s=>s.simulation?.jobs?.find(j=>sleepingCommand(j.commandId)&&j.actorId==='player');
  // `shared` is one view build's read-only copy of the harm slice, its save wrapper and the journey places. The facts frame matches a
@@ -562,7 +563,7 @@ export function createLotmHost(ports){
    },{blocked:!ports.writable()?(ports.writeBlockReason?.()||'Saving is paused.'):'',decide:def=>canonActionDecision(s,def,getPrivateLotmCast(),nativeContext)}));
    const making=closed?[]:withDisplayFactsFrame(s,()=>castMakingOffers(s,def=>previewSimulationCommand(s,registry,def.id,journeyContext),{blocked:!ports.writable()?(ports.writeBlockReason?.()||'Saving is paused.'):ports.sleeping()?'You\'re asleep. Wake up first.':'',decide:def=>canonActionDecision(s,def,getPrivateLotmCast(),journeyContext)}));
    const sealedRecords=closed?[]:withDisplayFactsFrame(s,()=>castRecordOffers(s,def=>def.targetId&&!s.simulation.people[def.targetId]?{visible:false,eligible:false,reasons:[]}:previewSimulationCommand(s,registry,def.id,{...journeyContext,targetId:def.targetId||null}),{facts:def=>simulationFacts(s,{...journeyContext,targetId:def.targetId||null},registry,[def.requires]),blocked:!ports.writable()?(ports.writeBlockReason?.()||'Saving is paused.'):ports.sleeping()?'You\'re asleep. Wake up first.':'',decide:def=>canonActionDecision(s,def,getPrivateLotmCast(),journeyContext)}));
-   const objectActs=withDisplayFactsFrame(s,()=>castObjectOffers(s,def=>previewSimulationCommand(s,registry,def.id,{...journeyContext,targetId:def.targetId||null}),{facts:def=>simulationFacts(s,{...journeyContext,targetId:def.targetId||null},registry,[def.requires]),blocked:!ports.writable()?(ports.writeBlockReason?.()||'Saving is paused.'):ports.sleeping()?'You\'re asleep. Wake up first.':'',decide:def=>canonActionDecision(s,def,getPrivateLotmCast(),journeyContext)}));
+   const objectActs=withDisplayFactsFrame(s,()=>castObjectOffers(s,def=>previewSimulationCommand(s,registry,def.id,{...journeyContext,targetId:def.targetId||null}),{facts:(def,rules)=>simulationReasonFacts(s,{...journeyContext,targetId:def.targetId||null},registry,[def.requires],rules),blocked:!ports.writable()?(ports.writeBlockReason?.()||'Saving is paused.'):ports.sleeping()?'You\'re asleep. Wake up first.':'',decide:def=>canonActionDecision(s,def,getPrivateLotmCast(),journeyContext)}));
    const jobs=s.simulation.jobs.filter(j=>[...lotmBeSpellCommands,...castBodyCommands,...castWalkCommands,...castObjectCommands,...castTalkCommands,...castJourneyCommands,...castDivinationCommands,...castActCommands,...castRecordCommands,...castMakingCommands,...castInferenceCommands,...castExchangeCommands,...castAbilityCommands].some(d=>d.id===j.commandId)).map(j=>({id:j.id,commandId:j.commandId,label:registry.simulation.commands.get(j.commandId)?.label||'Saved walk',due:j.due,left:Math.max(0,j.due-s.clock),cancellation:j.cancellation,refundsInputs:!!j.costs?.length,cancellable:[...lotmBeSpellCommands,...castBodyCommands,...castActCommands,...castRecordCommands,...castMakingCommands,...castExchangeCommands,...castAbilityCommands,...castObjectCommands,...castTalkCommands.filter(d=>d.topicTalk)].some(d=>d.id===j.commandId)&&['refund','forfeit'].includes(j.cancellation)}));
    const records=[...Object.entries(know).filter(([k])=>k.startsWith('book.lotm.history.')).map(([id,r])=>({id,text:r.value,at:r.at})),...placeActRecords(s,pack?.householdActs),...placeActRecords(s,castTentData),...placeActRecords(s,castDirectShoppingData),...topicTalkRecords(s,castTalkCommands)];
    const region=lotmRegionAt(s.simulation.people.player.location,{hour:castCalendar(s).calendar.hour,money:nativeContext.external?.money??0,restrictions:lotmRestrictions({state:s,days:getPrivateLotmCast()?.bindings?.days||[]})});

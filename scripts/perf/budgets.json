@@ -6,5 +6,9 @@
   "fresh": {"nodeTickMs": 1, "taskBusyPct": 13, "scriptBusyPct": 7, "layoutsPerSec": 90, "longTasks": 2, "storageWritesPerMin": 62, "storageKBPerMin": 8200},
   "mid": {"nodeTickMs": 12, "taskBusyPct": 58, "scriptBusyPct": 53, "layoutsPerSec": 70, "longTasks": 14, "storageWritesPerMin": 62, "storageKBPerMin": 7700},
   "crowded": {"nodeTickMs": 17, "taskBusyPct": 78, "scriptBusyPct": 72, "layoutsPerSec": 188, "longTasks": 12, "storageWritesPerMin": 62, "storageKBPerMin": 25500}
+ },
+ "proposed": {
+  "_status": "PROPOSAL 2026-12-21 by an agent, not accepted. Reported by save_probe.mjs only; the gate and the push gate read `fixtures` alone. A local save: README.md, Local fixtures. longTaskMedianMs is the target for an idle played minute; busy % is the max of the first two runs x 1.25; later runs were 31 and 32 busy.",
+  "klein": {"longTaskMedianMs": 200, "taskBusyPct": 42, "scriptBusyPct": 36, "storageWritesPerMin": 62}
  }
 }

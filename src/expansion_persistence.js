@@ -20,7 +20,7 @@ export function persistExpansionPlan(plan, options) {
     if(plan.defeat) { let committed; publishDefeat(plan.defeat, () => { committed = writeExpansionPlan(plan, options); }); return committed; }
     return writeExpansionPlan(plan, options);
 }
-function writeExpansionPlan(plan, {createSave, storage, key, bindings, ownershipBindings, validateEnvelope, unlockPublication, equipmentPublication, nativePublication}) {
+function writeExpansionPlan(plan, {createSave, storage, key, bindings, ownershipBindings, validateEnvelope, unlockPublication, equipmentPublication, nativePublication, returnSerialized = true}) {
     validateExpansionState(plan.state);
     domainRegistry.stage(plan);
     const serialized = createSave();
@@ -71,9 +71,10 @@ function writeExpansionPlan(plan, {createSave, storage, key, bindings, ownership
         known[traitKey] ||= {stage:'seen',value:trait,at:plan.state.clock,cause:'memory.observed'};
     }
     if(validateEnvelope) validateEnvelope(envelope);
-    const committed = JSON.stringify(envelope);
     // Native life-save ownership can consume the already detached envelope.
     // Keep the serialized return and validation point identical to string stores.
+    // The game itself reads no return, and its store serializes the envelope before it writes: once is enough there.
+    const committed = storage.setEnvelope && !returnSerialized ? undefined : JSON.stringify(envelope);
     if(storage.setEnvelope) storage.setEnvelope(key, envelope);
     else storage.setItem(key, committed);
     if(memoryCandidate) domainRegistry.command('memory','publish')?.(memoryCandidate.memory);

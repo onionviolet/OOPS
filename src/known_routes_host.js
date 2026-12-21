@@ -97,6 +97,8 @@ function routeOwner(state, family) {
     if (family === 'pocket') return state.realmPrototype;
     return null;
 }
+/** Whether this life has entered or been offered any world with a way back. Without one no action below can be a route. */
+export const hasRouteOwner = state => familyRoutes.some(row => routeOwner(state, row.family) != null);
 function currentDestination(snapshot, {refinement, pocket, proto23}) {
     const state = snapshot?.state;
     const worldId = state?.actors?.player?.worldId;

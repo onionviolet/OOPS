@@ -41,6 +41,7 @@ export function createFieldPanel({registry,read,command,openWorkshop,localAction
         const session=s?.sessions.player?.definitionId === "field.assessment" ? s.sessions.player : null;
         panel.hidden=snapshot.inDialogue || (!context.facts["village.craftsmanMet"] && !view.introduced) || !["Village","Shack"].includes(context.facts.location) && !job && !session;
         if(!panel.isConnected)document.getElementById("location_actions_div")?.append(panel);
+        if(panel.hidden)return; // nobody reads a hidden panel; the render that shows it fills it first
         intro.textContent=view.member ? `Your ${view.entry === "craft" ? "supplied brace" : "route findings"} earned access. The workshop and its people remain part of this local campaign.` : "A small field association needs route findings or a sound brace. Joining opens optional methods and a shared workshop project.";
         begin.hidden=view.introduced;begin.disabled=!enabled || !!error || context.facts.location !== "Village" || !context.facts["village.craftsmanMet"];
         for(const [id,c] of controls) {

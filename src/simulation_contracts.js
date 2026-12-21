@@ -45,8 +45,10 @@ function validateJsonValue(value, depth) {
     if(value === null || typeof value === "boolean" || typeof value === "string") return;
     if(typeof value === "number") {assert(finite(value), "Nonfinite simulation value."); return;}
     assert(Array.isArray(value) || record(value), "Simulation data must be JSON.");
-    for(const [key, child] of Object.entries(value)) {
-        assert(!["__proto__", "constructor", "prototype"].includes(key), "Unsafe simulation key.");
+    for(const key of Object.keys(value)) {
+        assert(key !== "__proto__" && key !== "constructor" && key !== "prototype", "Unsafe simulation key.");
+        const child = value[key];
+        if(child === null || typeof child === "boolean" || typeof child === "string") continue;
         try {
             validateJsonValue(child, depth + 1);
         } catch (error) {

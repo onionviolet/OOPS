@@ -32,8 +32,8 @@ export function validateMolLoreRecords(state) {
     return true;
 }
 export function molLoreEvidence(state, observerId = 'player') {
-    const accounts = Object.entries(state.simulation?.knowledge?.[observerId] || {})
-        .filter(([id]) => id.startsWith(MOL_LORE_PREFIX))
+    const known = state.simulation?.knowledge?.[observerId] || {};
+    const accounts = Object.keys(known).filter(id => id.startsWith(MOL_LORE_PREFIX)).map(id => [id, known[id]])
         .map(([id, entry]) => ({...parseMolLore(id, entry.value), at: entry.at, stage: entry.stage, basis: structuredClone(entry.basis || null)}));
     // Roots identify shared provenance, not votes for a claim's truth. Two
     // editions from one author can revise each other without corroboration.
@@ -76,7 +76,9 @@ export function evaluateMolCredential(state, account, {ownedLamp = false} = {}) 
 export function molLoreInstitutionFacts(state, {ownedLamp = false} = {}) {
     const world = state.worlds?.['book.mol.cyoria']?.facts || {};
     const standard = world[MOL_LORE_PREFIX + 'institutionStandard'] ?? 1;
-    const account = molLoreEvidence(state).accounts.find(r => r.id === MOL_LORE_PREFIX + 'credential.academy.r' + standard);
+    // The one paper this standard reads. Every Cyoria quote asks, so it never lists the whole record book.
+    const id = MOL_LORE_PREFIX + 'credential.academy.r' + standard, entry = state.simulation?.knowledge?.player?.[id];
+    const account = entry && {...parseMolLore(id, entry.value), basis: entry.basis || null};
     return {'mol.lore.jigWorn': world[MOL_LORE_PREFIX + 'jigRestored'] !== true,
         'mol.lore.institutionStandard': standard,
         'mol.lore.currentDeviceCertificate': evaluateMolCredential(state, account, {ownedLamp}).eligible};
