@@ -33,14 +33,6 @@ const el = (tag, text) => {const n = document.createElement(tag); if(text != nul
 const labels = {attack_points:'Attack precision',cold_tolerance:'Cold tolerance',crit_resistance:'Critical resistance',damage_taken:'Damage taken',min_damage_share:'Minimum share of a hit',stamina_efficiency:'Stamina efficiency',attack_speed:'Attack speed',attack_power:'Attack power'};
 const select = label => {const n = el('select'); n.setAttribute('aria-label', label); return n;};
 const choice = (value, label) => {const n = el('option', label); n.value = value; return n;};
-// OOPS-R2 prototype flag: off by default, so the shipped bench is unchanged until Weibao adopts it.
-const FLAG='yair.benchCompare';
-export const compareOn=()=>{try{return localStorage.getItem(FLAG)==='1'||new URLSearchParams(location.search).has('bench_compare');}catch{return false;}};
-function compareToggle() {
-    const label=el('label'),box=el('input');box.type='checkbox';box.checked=compareOn();box.dataset.benchCompareToggle='';
-    box.onchange=()=>{try{box.checked?localStorage.setItem(FLAG,'1'):localStorage.removeItem(FLAG);}catch{}box.dispatchEvent(new CustomEvent('bench-compare',{bubbles:true}));};
-    label.append(box,document.createTextNode(' Compare routes (prototype)'));return label;
-}
 // One line per known route for this hide: route · result · loss · time, a button, and the math on demand.
 // A list, not a table: the bench column is too narrow for columns.
 export function compareTable(compare,{fold,batch}) {
@@ -64,7 +56,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     focus.append(choice('', 'Work by hand'), choice('focus', 'Use measured focus for precision'));
     const inspect = el('div'), details = el('div'), notice = el('p'), run = el('button', 'Apply quoted process'), hides = el('div'), outcome = el('div');
     let fresh = null; // PS249: the mark just struck, shown old beside new until kept or hammered back
-    panel.classList.add('ui-workbench');panel.addEventListener('bench-compare',()=>{signature='';render();});
+    panel.classList.add('ui-workbench');
     const subject=panelSection('1 · Current item'), process=panelSection('2 · Plan the change'), review=panelSection('3 · Quoted change and cost');
     const subjectFields=el('div'),processFields=el('div');subjectFields.className=processFields.className='ui-field-grid';
     subjectFields.append(labelControl(maker,'Maker'),labelControl(items,'Carried equipment'));
@@ -216,7 +208,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             const named=methods.some(m=>m.saved),compact=named&&focusRepeat;
             lead=compact&&reviewingBinding;
             const trial=panelSection(compact?'Bind a leatherworking kit':'Try a different binding',{disclosure:true,description:!stock.length?'Bring an untreated pelt or hide to test how it bends.':compact?'':
-                compareOn()&&view.binding.compare?'Pick a route for the selected hide.':'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.'});
+                view.binding.compare?'Pick a route for the selected hide.':'Test a raw hide before cutting. Each kit takes one hide and one rough wood log.'});
             trial.node.dataset.workshopSection='binding';
             const picker=el('div');
             if(named) {
@@ -351,8 +343,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
                 manual.append(el('summary',strip?'Manual cuts · cut a reinforcing strip':'Manual cuts and calculations'));
                 trial.body.append(manual);
             }
-            if(stock.length) manual.append(compareToggle());
-            if(compare && compareOn()) manual.append(compareTable(compare,{fold:id=>activate(choices,repairer)(id),
+            if(compare) manual.append(compareTable(compare,{fold:id=>activate(choices,repairer)(id),
                 batch:id=>{const h=(view.hides||[]).find(r=>'batch:'+r.id===id);if(h)activate(view.hides,prepareHide)(h.id);}}));
             else for(const row of choices) {
                 const {quote:offer}=row;
