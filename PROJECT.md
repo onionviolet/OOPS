@@ -24,7 +24,7 @@ The one-realm/one-prestige first milestone is no longer a required gate ([direct
 
 **Nov 24 to 26 receipt.** [Landed work and remaining checks](docs/gm/ABSORB_2026-11-26.md).
 
-**December delivery.** The [Dec 3 milestone record](docs/gm/MAJOR_GOALS_2026-12-03.md) owns the Atlas and integrated release candidate. The [reconciled weekend handoff](docs/gm/WEEKEND_RUN_2026-12-04.md#reconciled-state-dec-6) owns the YAIR absorb, later play/UI changes, local verification, and remaining decisions. Klein's newer private play frontier is KJ3BP, official English ch172 P072.
+**December delivery.** The [Dec 3 milestone record](docs/gm/MAJOR_GOALS_2026-12-03.md) owns the Atlas and integrated release candidate. The [weekend handoff](docs/gm/WEEKEND_RUN_2026-12-04.md#resume-block) owns the YAIR absorb, later play/UI changes, local verification, and remaining decisions. Klein's newer private play frontier is KJ3BP, official English ch172 P072.
 
 **Continuous improvement.** Replay an ordinary day and a plausible alternative, including idle time. Check the [standing activity and mechanic direction](docs/USER_VISION.md#nov-26-coordination-direction). See the procedural story roadmap and writing workshop (local proposal).
 
@@ -71,7 +71,7 @@ The first OOPS release, `v0.1.0`, waits for genuinely playable work at the scale
 
 **December 21 local build.** Start with `23d2d7b94` for the combined Tingen thought gate, idle simulation, route map, Village and Atlas work. The rebuilt bundle and focused tests supersede the December 18 failure list. The world search checks use the local Atlas snapshot and its reader generation. For local research and verification, see `.local/settle-1221/README.md`. No release or push was made.
 
-[Dec 6 state](docs/gm/WEEKEND_RUN_2026-12-04.md#reconciled-state-dec-6) · [November reconciliation](docs/RECONCILE_2026-11-26.md)
+[Weekend run](docs/gm/WEEKEND_RUN_2026-12-04.md#resume-block) · [November reconciliation](docs/RECONCILE_2026-11-26.md)
 
 Release verification and the selected push boundary are recorded in the [November 4 release reconciliation](docs/audits/RELEASE_RECONCILIATION_2026-11-04.md). Repository publication and installed-app adoption are separate states. The [JavaScript/UI task record](docs/gm/dispatch/js-ui-performance-2026-11-06/CHECKPOINT.md) records the November 6 installed package and verified frozen build `v0.6-231c350d8838` (clean `04c5fd798` plus this task's source changes); saves are unchanged, agent-verified and not human-reviewed. Later unrelated primary-checkout work is not included.
 
