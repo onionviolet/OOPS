@@ -1,3 +1,5 @@
+// A title names sustained practice: about six game hours of one activity, weighted toward recent ones.
+export const TITLE_MINIMUM = 360;
 export const activityTitles = {
     'base.frontier': {halfLife:720, names:{combat:'Field veteran', work:'Village hand', rest:'Rest keeper', reading:'Book learner', travel:'Road walker'}},
     'book.lotm.tingen': {halfLife:1440, names:{combat:'Street defender', work:'Office regular', rest:'Quiet lodger', reading:'Archive reader', travel:'City walker'}},
@@ -19,6 +21,6 @@ export function scoreActivity(rule, previous, life, kind, minutes) {
     return {revision:1,life,scores};
 }
 export function dominantTitle(rule,state) {
-    const winner=Object.keys(rule.names).filter(k=>state.scores[k]>0).sort((a,b)=>state.scores[b]-state.scores[a])[0];
+    const winner=Object.keys(rule.names).filter(k=>state.scores[k]>=TITLE_MINIMUM).sort((a,b)=>state.scores[b]-state.scores[a])[0];
     return rule.names[winner];
 }
