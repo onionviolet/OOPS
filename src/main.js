@@ -144,7 +144,7 @@ import {prepareContextualBalmNative} from './contextual_balm_native.js';
 import {coolingRefinementContext,commitCoolingRefinementCommand} from './cooling_refinement_host.js';
 import {commitAgreedDutyAction} from './agreed_duty_host.js';
 import {createKnownRoutesPanel} from './known_routes_ui.js';
-import {knownRoutesPresentation} from './known_routes_host.js';
+import {hasRouteOwner,knownRoutesPresentation} from './known_routes_host.js';
 import {pocketRealmView,pocketRealmActions,previewPocketRealmAction,commitPocketRealmAction,pocketContext} from './pocket_realm_host.js';
 import {proto23Presentation} from './proto23_world_host.js';
 import {gameAbsorptionAssayContext,commitGameAbsorptionAssayCommand,cancelGameAbsorptionAssayJob} from './game_absorption_assay_host.js';
@@ -234,7 +234,7 @@ import {createInkNarrativeUI} from './ink_narrative_ui.js';
 import {beginFeatureObjects,commitFeatureObjectCommand,validateFeatureObjectState,featureObjectContext} from './feature_expansion_objects_host.js';
 import {commitSocietyAction,societyContext} from './feature_expansion_society_host.js';
 import {createFeatureExpansionPanel} from './feature_expansion_ui.js';
-import {featureWavePresentation} from './feature_expansion_wave_host.js';
+import {featureWavePresentation,routeWavePresentation} from './feature_expansion_wave_host.js';
 import NPC from './models/npc.js';
 import {SafeLocation, CombatZone} from './models/location.js';
 import {TraderComponent} from './components/trader_component.js';
@@ -10326,16 +10326,16 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         cancelDuty: () => {const j = expansionState.pending.find(j => j.actionId === "chronicle.archive_duty"); if(j) cancelExpedition(j.id, expansionState.sequence);},
         exportSave: () => {const serialized = create_save(); if(!serialized) return; const url = URL.createObjectURL(new Blob([encodeSaveFile(serialized)], {type: "text/plain"})); const a = document.createElement("a"); a.href = url; a.download = "YAIRPG-ended-life.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);}, reset: hard_reset,
         beginHeir, heirPreview: previewHeir,beginIndependent:beginIndependentLife,archiveExports:listStructuredLifeArchives({storage:localStorage,key:is_on_dev()?dev_save_key:save_key}).map(a=>({label:a.label,export:()=>{const url=URL.createObjectURL(new Blob([encodeSaveFile(a.serialized)],{type:'text/plain'}));const link=document.createElement('a');link.href=url;link.download='YAIRPG-archived-life.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}))});
-    knownRoutesPanel=createKnownRoutesPanel({container:document.getElementById('location_actions_div'),focusFallback:document.getElementById('journal_show_notebook'),key:()=>expansionState.sequence,frame:run=>withDisplayFactsFrame(expansionState,run),
+    knownRoutesPanel=createKnownRoutesPanel({container:document.getElementById('location_actions_div'),focusFallback:document.getElementById('journal_show_notebook'),key:()=>expansionState.sequence,
         read:()=>({...readProgression(),context:featureWaveContext(),inDialogue:!!current_dialogue_source.id,inCombat:!!current_combat,canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken}),
         present:snapshot=>{
-            if(snapshot.inDialogue||snapshot.inCombat)return {visible:false,section:null};
+            if(snapshot.inDialogue||snapshot.inCombat||!hasRouteOwner(snapshot.state))return {visible:false,section:null};
             const pocketView=pocketRealmView(snapshot.state),pocketCurrent=pocketContext(snapshot.state,snapshot.context);
             const pocketActions=pocketView.discovered?['pocket.open','pocket.enter','pocket.exit'].flatMap(id=>{
                 const action=pocketRealmActions.find(a=>a.id===id),quote=previewPocketRealmAction(snapshot.state,expeditionRegistry,id,pocketCurrent);
                 return quote.visible?[{...action,...quote,command:{id,sequence:snapshot.state.sequence}}]:[];
             }):[];
-            return knownRoutesPresentation(snapshot,{refinement:refinementPresentation(snapshot,expeditionRegistry,{base:featureWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext}),proto23:proto23Presentation(snapshot.state,expeditionRegistry,snapshot.context),pocket:{view:pocketView,actions:pocketActions}});
+            return knownRoutesPresentation(snapshot,{refinement:refinementPresentation(snapshot,expeditionRegistry,{base:routeWavePresentation,relayHost,referenceDeskHost,replacementContext:backlogContext}),proto23:proto23Presentation(snapshot.state,expeditionRegistry,snapshot.context),pocket:{view:pocketView,actions:pocketActions}});
         },command:command=>command.type?actFeatureExpansion(command):actPocketRealm(command)});
     configureCheatHost({furnace:{read:()=>({cheats:cheatState,harvest:harvestOwner,clock:expansionState.clock,context:harvestContext(),quoteXP:amount=>p00NativeSkillXP('Butchering',amount,undefined,{cap:false,preparedUnlock:true}),world:expansionState.actors.player.worldId,reason:harvestBlockReason()}),advance:()=>advanceChroniclePlan({state:expansionState,external:{money:character.money},gameplay:gameplaySnapshot()},1),commit:plan=>persistExpansion(plan)},nameItem:key=>displayItemName(getItemFromKey(key)),read:()=>({'current time':current_game_time,decisions:(current_combat?.defenders||[]).filter(e=>e.is_alive&&e.rngKey).flatMap(e=>{const i=e.loot_list.findIndex(row=>!replacedHarvestDrop(e.name,row.item_name));return i<0?[]:[{id:e.rngKey,label:e.name+' · first remaining drop',key:e.rngKey+':drop:'+i,keyed:true}];}),crafting:craftingOwner,inventories:{person:{main_character:character.getItems()},storage:{player:inventories.storage.player.getItems()}},harvest:harvestOwner,expansion:expansionState,locations,levels:{person:{main_character:{skill_xp:{Crafting:character.getLevelableComponent().skill_progress.Crafting?.total_xp||0,Perception:character.getLevelableComponent().skill_progress.Perception?.total_xp||0}}}}}),
         harvestSkill:()=>harvestContext().skill,occupied:request=>!['peek','call'].includes(request.type)&&continuationOccupied(),publish:next=>{setCraftingOwner(next.crafting??null);setHarvestOwner(next.harvest??null);expansionState.streams=next.expansion.streams;harvestPanel?.render();},

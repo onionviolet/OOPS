@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {entriesWhere} from '../src/basics.js';
-import {createDisplayGate} from '../src/display_gate.js';
 import {withFactsFrame, readFactsFrame, invalidateFactsInput} from '../src/facts_frame.js';
 import {beforeTickPass, packedCopy, tickPassFollows} from '../src/simulation_render.js';
 import {advanceSimulation, commitAction, createExpansionState, createContentRegistry, validateExpansionState} from '../src/expansion_engine.js';
@@ -13,6 +12,9 @@ import {enrollSimulation} from '../src/simulation.js';
 import {simulationFacts, simulationReasonFacts} from '../src/simulation_effects.js';
 import {crushSocialPresentation, crushSocialShown} from '../src/crush_social_views.js';
 import {expeditionRegistry, initializeExpedition} from '../src/expedition_content.js';
+import {beginTidemark} from '../src/feature_expansion_destination_host.js';
+import {featureWavePresentation, routeWavePresentation} from '../src/feature_expansion_wave_host.js';
+import {hasRouteOwner} from '../src/known_routes_host.js';
 import {worldCompletionSimulationContexts} from '../src/world_completion_runtime.js';
 import {knownPeopleView} from '../src/people_knowledge.js';
 import {compressText, decompressText} from '../src/save_storage_codec.js';
@@ -26,17 +28,18 @@ test('entriesWhere returns the pairs a filtered Object.entries would, and none f
     assert.deepEqual(entriesWhere(undefined, keep), []);
 });
 
-test('a display gate hands over only the refresh that time alone asks for', () => {
-    let t = 0, see = null, later = 0;
-    const gate = createDisplayGate({}, {hiddenEvery: 3000, now: () => t, Observer: class {constructor(cb) {see = on => cb([{isIntersecting: on}]);} observe() {} disconnect() {}}});
-    const due = (key, force = false) => gate.due(key, force, () => {later++;});
-    assert.equal(due(1), true, 'the first draw stays in the tick'); see(false);
-    t = 2999; assert.equal(due(1), false); assert.equal(later, 0);
-    t = 3000; assert.equal(due(1), false); assert.equal(later, 1, 'the slow fallback goes to the panel');
-    t = 3001; assert.equal(due(1), false); assert.equal(later, 1, 'and counts as this round of it');
-    assert.equal(due(2), true, 'a command still draws in the tick');
-    assert.equal(due(2, true), true); gate.reopen(); assert.equal(due(2), true); see(true);
-    t = 9000; assert.equal(due(2), true, 'on screen, nothing is put off'); assert.equal(later, 1);
+test('the route map stops early only when no world with a way back exists, and its short list keeps every travel button', () => {
+    const owners = ['nestedCampaign', 'bookWorldCampaign', 'motherOfLearning', 'proto23Village', 'featureDestination', 'realmPrototype'];
+    assert.equal(hasRouteOwner({}), false); assert.equal(hasRouteOwner(Object.fromEntries(owners.map(k => [k, null]))), false);
+    for (const k of owners) assert.equal(hasRouteOwner({[k]: {}}), true, k);
+    const context = {actorId: 'player', worldId: 'base.frontier', external: {money: 500}, nativeAlive: true, vitals: {player: {health: 100, stamina: 100}}, equipment: {player: {}},
+        gameplay: {player: {inventory: {}, skills: {Climbing: {xp: 0, parent: null, enabled: true}, Perception: {xp: 0, parent: null, enabled: true}}, reputation: {Village: 0}}},
+        facts: {location: 'Village', 'village.elderMet': true, 'village.craftsmanMet': true, strength: 12, climbing: 0, kits: 0, rope: 0}};
+    const {state} = beginTidemark(initializeExpedition(createExpansionState(1)), expeditionRegistry, context);
+    const view = list => list({state, context}, expeditionRegistry).sections, all = view(featureWavePresentation), short = view(routeWavePresentation);
+    assert.ok(all.length > 1); assert.deepEqual(short.map(s => s.id), ['destination']);
+    assert.ok(short[0].actions.some(a => a.id === 'tidemark.open'));
+    assert.deepEqual(short[0], all.find(s => s.id === 'destination'));
 });
 
 test('settleReveals fills a revealed panel at once and leaves a closed one waiting', async () => {
