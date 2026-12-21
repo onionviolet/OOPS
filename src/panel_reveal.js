@@ -38,6 +38,9 @@ function recheck() {
     }
     if(!waiting.size) {observer?.disconnect(); observer = null;}
 }
+// For code that opens a panel and then reads it (picks a focus target, restores a scroll offset): whatever the
+// opening revealed renders now instead of on the next frame.
+export function settleReveals() {if(waiting.size) recheck();}
 // True when the work should run now. Otherwise remembers render until shown() holds.
 export function shownOrDeferred(render, shown) {
     // Already waiting: the frame recheck decides, which also catches reveals the

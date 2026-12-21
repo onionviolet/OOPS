@@ -103,6 +103,7 @@ import {syncEquipSources} from './implant_service.js';
 // object or plain array (Map, Date, null prototype, class instance, function)
 // goes through structuredClone itself, so its result and errors are unchanged.
 const plainObject = Object.prototype, plainArray = Array.prototype;
+const nested = v => typeof v === "object" && v !== null || typeof v === "function"; // everything else is its own copy
 export function cloneData(value) {
     if(typeof value !== "object" || value === null) return typeof value === "function" ? structuredClone(value) : value;
     const seen = new Map();
@@ -113,15 +114,16 @@ export function cloneData(value) {
         const proto = Object.getPrototypeOf(v);
         if(proto === plainArray) {
             const n = v.length; c = new Array(n); seen.set(v, c);
-            for(let i = 0; i < n; i++) if(i in v) c[i] = visit(v[i]);
+            for(let i = 0; i < n; i++) if(i in v) {const x = v[i]; c[i] = nested(x) ? visit(x) : x;}
             if(Object.keys(v).length !== n) {c = structuredClone(v); seen.set(v, c);}
             return c;
         }
         if(proto !== plainObject) {c = structuredClone(v); seen.set(v, c); return c;}
         c = {}; seen.set(v, c);
         for(const k of Object.keys(v)) {
-            if(k === "__proto__") Object.defineProperty(c, k, {value: visit(v[k]), writable: true, enumerable: true, configurable: true});
-            else c[k] = visit(v[k]);
+            const x = v[k], y = nested(x) ? visit(x) : x;
+            if(k === "__proto__") Object.defineProperty(c, k, {value: y, writable: true, enumerable: true, configurable: true});
+            else c[k] = y;
         }
         return c;
     };
@@ -209,6 +211,19 @@ export function simulationRuleFacts(state, context, registry, rule) {
     for(const name of factsReadBy(rule, new Set())) if(Object.hasOwn(shared, name)) facts[name] = shared[name];
     return facts;
 }
+// What simulationFacts(state, context, registry, predicates) says about the names `rules` read, for telling reasons.
+export function simulationReasonFacts(state, context, registry, predicates, rules) {
+    return simulationFactsFor(state, context, registry, predicates, factsReadBy(rules, new Set())) || simulationFacts(state, context, registry, predicates);
+}
+// The names a record's facts go by, spelled once per id. A late life names about 17,000 facts, and spelling
+// them again on every build took most of the build. Ids come from content, so the lists stay small.
+const factNames = (...forms) => {
+    const names = new Map();
+    return id => {let list = names.get(id); if(!list) names.set(id, list = forms.map(form => form(id))); return list;};
+};
+const actorName = factNames(k => `actor.${k}`), completedName = factNames(id => `completed.${id}`);
+const knowledgeNames = factNames(id => `knowledge.${id}.seen`, id => `knowledge.${id}.understood`, id => `knowledge.${id}.value`,
+    id => `knowledge.${id}.basis`, id => `knowledge.${id}.attributedTo`);
 function buildSimulationFacts(state, context, registry) {
     const s = state.simulation, actor = context.actorId, a = state.actors[actor];
     assert(s && a, "Enroll the living-world services first.");
@@ -239,18 +254,20 @@ function buildSimulationFacts(state, context, registry) {
         if(canonical!==key)facts[`item.${canonical}`]=(facts[`item.${canonical}`]||0)+count;
     }
     facts["actor.busyOrder"] = !!a.facts["work.order"];
-    for(const [k,v] of Object.entries(a.facts)) facts[`actor.${k}`] = v;
-    for(const [id,receipt] of Object.entries(a.completed || {})) if(receipt) facts[`completed.${id}`] = true;
+    for(const k of Object.keys(a.facts)) facts[actorName(k)[0]] = a.facts[k];
+    for(const id of Object.keys(a.completed || {})) if(a.completed[id]) facts[completedName(id)[0]] = true;
     for(const [k,v] of Object.entries(a.resources)) facts[`resource.${k}`] = v;
     for(const [id,e] of Object.entries(s.energies?.[actor] || {})) {facts[`energy.${id}.known`] = true; facts[`energy.${id}.reserve`] = e.reserve; facts[`energy.${id}.strain`] = e.strain;}
     for(const [k,v] of Object.entries(s.people[actor]?.body || {})) facts[`body.${k}`] = v;
     for(const [k,v] of Object.entries(context.vitals?.[actor] || s.people[actor]?.vitals || {})) facts[`vital.${k}`] = v;
     for(const [id,c] of Object.entries(s.custody)) {facts[`custody.${id}.owner`] = c.owner; facts[`custody.${id}.holder`] = c.holder;}
     for(const scope of ["world", "campaign", "journey"]) for(const [k,v] of Object.entries((scope === "world" ? state.worlds[a.worldId] : state[scope]).facts)) facts[`${scope}.${k}`] = v;
-    for(const [id,d] of Object.entries(s.knowledge[actor] || {})) {
-        facts[`knowledge.${id}.seen`] = true; facts[`knowledge.${id}.understood`] = d.stage === "understood";
-        facts[`knowledge.${id}.value`] = d.value;
-        if(d.basis) {facts[`knowledge.${id}.basis`] = d.basis.kind; facts[`knowledge.${id}.attributedTo`] = d.basis.attributedTo;}
+    const known = s.knowledge[actor] || {};
+    for(const id of Object.keys(known)) {
+        const d = known[id], [seen, understood, value, basis, attributedTo] = knowledgeNames(id);
+        facts[seen] = true; facts[understood] = d.stage === "understood";
+        facts[value] = d.value;
+        if(d.basis) {facts[basis] = d.basis.kind; facts[attributedTo] = d.basis.attributedTo;}
     }
     for(const [id,p] of Object.entries(s.powers[actor] || {})) {facts[`power.${id}.owned`] = p.owned; facts[`power.${id}.mastery`] = p.mastery; facts[`power.${id}.fragments`] = p.fragments.length;}
     for(const [id,f] of Object.entries(s.faculties[actor] || {})) {

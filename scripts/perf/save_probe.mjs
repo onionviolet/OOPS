@@ -4,22 +4,27 @@
 //   - durable writes per minute in an idle window
 //   - which save parts change between consecutive durable saves (the payoff of rebuilding changed parts only)
 //   - size efficiency: raw, gzip and base64 export sizes
+//   - for a fixture with `proposed` limits in budgets.json, how the idle window compares; it reports and never fails
 //   - with --profile: a CPU profile of the idle window, self time by function, from an unminified temp build
 // Read-only for the checkout: nothing in dist/ or index.html changes.
+// `klein` is a late life kept on this machine only (lib.mjs LOCAL_FIXTURES); without the file it is skipped.
 //   node scripts/perf/save_probe.mjs [--rev HEAD|WORKTREE] [--fixtures fresh,mid,crowded] [--saves 15] [--idle 15] [--profile] [--profile-out prefix] [--tmp dir]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import {prepareTree, build, serve, launchChrome, openGame, idleWindow, readFixture, median} from './lib.mjs';
+import {ROOT, LOCAL_FIXTURES, prepareTree, build, serve, launchChrome, openGame, idleWindow, missingFixture, readFixture, median} from './lib.mjs';
 import {splitSave, changedParts} from '../../src/save_parts.js';
 
 const arg = (name, fallback) => {const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback;};
 const rev = arg('rev', 'HEAD'), names = arg('fixtures', 'fresh,mid,crowded').split(','), saves = Number(arg('saves', 15)), idle = Number(arg('idle', 15));
 const profile = process.argv.includes('--profile');
+const proposed = JSON.parse(fs.readFileSync(new URL('./budgets.json', import.meta.url), 'utf8')).proposed || {};
 const tmp = arg('tmp', fs.mkdtempSync(path.join(os.tmpdir(), 'yairpg-save-probe-')));
 
 const dir = prepareTree(rev, path.join(tmp, 'tree'));
+// A local life may need this machine's private packs to load. The temp build links them; nothing copies them.
+if(names.some(name => Object.hasOwn(LOCAL_FIXTURES, name)) && fs.existsSync(path.join(ROOT, 'private_packs'))) fs.symlinkSync(path.join(ROOT, 'private_packs'), path.join(dir, 'private_packs'));
 if(profile) {
     // Temp copy only: readable function names in the profile.
     const file = path.join(dir, 'build.js');
@@ -62,6 +67,7 @@ function topSelf(cpu, limit = 15) {
 
 try {
     for(const name of names) {
+        if(missingFixture(name)) {report.fixtures[name] = {skipped: 'This machine has no such local save (scripts/perf/README.md, Local fixtures).'}; continue;}
         const {context, page, errors} = await openGame(browser, server.url, readFixture(name), {instrument: true});
         await page.waitForTimeout(2000);
         const samples = await page.evaluate(n => {
@@ -96,7 +102,8 @@ try {
             manualSaveMs: {best: +Math.min(...samples.map(s => s.total)).toFixed(1), median: +median(samples.map(s => s.total)).toFixed(1)},
             storageWriteMs: +median(samples.map(s => s.storage)).toFixed(2),
             idle: {storageWritesPerMin: window_.storageWritesPerMin, scriptBusyPct: window_.scriptBusyPct, taskBusyPct: window_.taskBusyPct,
-                longTasks: window_.longTasks, longTaskMaxMs: window_.longTaskMaxMs, layoutsPerSec: window_.layoutsPerSec, heapMB: window_.heapMB, domNodes: window_.domNodes},
+                longTasks: window_.longTasks, longTaskMedianMs: window_.longTaskMedianMs, longTaskMaxMs: window_.longTaskMaxMs, layoutsPerSec: window_.layoutsPerSec, heapMB: window_.heapMB, domNodes: window_.domNodes},
+            ...(proposed[name] ? {proposed: Object.entries(proposed[name]).map(([metric, limit]) => ({metric, value: window_[metric], limit, within: window_[metric] <= limit}))} : {}),
             churn: churn(texts),
             ...(cpu ? {profileTopSelf: topSelf(cpu)} : {}),
             pageErrors: errors.length,

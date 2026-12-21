@@ -13,6 +13,7 @@ export function createObservationPanel({registry,read,command}){
  }
  function render(){const focused=document.activeElement,snap=read(),{state,error,canWrite}=snap,base=exchangeContext(state,snap.context),context={...base,facts:{...base.facts,'observation.handsUsable':base.facts['exchange.handsUsable']}},view=observationView(state);
   panel.hidden=!observerView(state).knows('exchange.lens_lead')||snap.inDialogue||snap.inCombat||context.facts.location!=='Village';
+  if(panel.hidden)return; // nobody reads a hidden panel; the render that shows it fills it first
   intro.textContent=['open','answered'].includes(view.phase)?`The live image has ${Math.max(0,view.deadline-state.clock)} played minutes before the preset shutter. Pictures and messages can return; a body cannot pass through this instrument.`:view.introduced?'The same visitor and his possessions persist after the stream closes. Reading old impressions is separate from sampling him now.':'Iona pointed out a public viewing instrument. A visitor behind a screen sometimes writes into its image.';
   const next=JSON.stringify(view.details);if(next!==signature){signature=next;records.replaceChildren(...view.details.map(r=>node('p',r.text)));}
   open.hidden=view.introduced;open.disabled=!canWrite||!!error||!!context.busy;if(open.hidden&&focused===open)summary.focus();

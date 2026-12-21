@@ -27,9 +27,12 @@ export function createDisplayGate(element, {hiddenEvery = HIDDEN_EVERY_MS, onSho
     observer?.observe(element);
     const gate = {
         // True when the caller should render now. `key` changes when the world changed by more than time.
-        due(key, force = false) {
-            const run = force || open || !observer || seen !== false || key !== lastKey || now() - lastRun >= hiddenEvery;
+        // A costly panel passes `later`: when only time asks for a refresh (nobody sees it), the gate calls that instead,
+        // so the panel can run its costly part as a task of its own rather than lengthen the tick that noticed it.
+        due(key, force = false, later = null) {
+            const wanted = force || open || !observer || seen !== false || key !== lastKey, run = wanted || now() - lastRun >= hiddenEvery;
             if(run) {open = false; lastKey = key; lastRun = now();}
+            if(run && !wanted && later) {later(); return false;}
             return run;
         },
         reopen() {open = true;},

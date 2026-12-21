@@ -11,7 +11,7 @@ const node = (tag, text = '', className = '') => {
 const reasonsText = rows => (rows || []).map(row => typeof row === 'string' ? row : row?.text || '').filter(Boolean).join(' ');
 
 /** Mount a compact read-only route overview inside the existing Notebook. */
-export function createKnownRoutesPanel({ container, read, present, command, focusFallback = null, key = null }) {
+export function createKnownRoutesPanel({ container, read, present, command, focusFallback = null, key = null, frame = run => run() }) {
     if (!container || typeof read !== 'function' || typeof present !== 'function' || typeof command !== 'function') {
         throw new TypeError('Known Routes needs the existing Notebook container, reader, presenter and command dispatcher.');
     }
@@ -58,7 +58,7 @@ export function createKnownRoutesPanel({ container, read, present, command, focu
         render(true);
     }
     function render(force = false) {
-        if (!gate.due(key?.(), force)) return;
+        if (!gate.due(key?.(), force, () => setTimeout(() => frame(() => render(true))))) return;
         // This projection owns discovery. The workspace parks undiscovered panels
         // in its hidden vault, so waiting for a visible parent would prevent the
         // first known route from ever revealing this panel. Native presenters

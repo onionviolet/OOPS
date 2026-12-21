@@ -45,6 +45,8 @@ export function createFrontierCampaignPanel({registry,read,command}) {
         const snapshot=read(),{state,context,error}=snapshot,f=state.actors.player.facts,session=state.simulation?.sessions.player;
         const managed=session?.nativeBattle?.schema===1?session.nativeBattle:null,p=pursuitView(state,RIVAL_PURSUIT),canWrite=snapshot.canWrite;
         panel.hidden=!f["field.member"] || snapshot.inDialogue || snapshot.inCombat && !managed;
+        // Nobody reads a hidden panel; the render that shows it fills it first. Reviewed terms still lapse meanwhile.
+        if(panel.hidden){if(preview && preview.sequence !== state.sequence)preview=null;return;}
         notice.textContent=error || message;notice.hidden=!notice.textContent;
         report.textContent=p ? `${p.text} ${f["rival.lastResult"] ? `Last duel: ${f["rival.lastResult"]}.` : ""}` : "An association route has drawn another scout's interest. An optional meeting begins this local rivalry.";
         const observed=rehearsedFoeObservation(state);if(observed)report.textContent+=' '+observed;

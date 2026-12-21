@@ -54,8 +54,22 @@ function inputs(frame, state, context, registry) {
     }
     return values;
 }
+// The same vector with fields in the order they came. Most reads spread one context again, and proving that
+// needs no sort; a context that differs only in order still meets its row through the sorted vector.
+function listedInputs(frame, state, context, registry) {
+    const keys = Object.keys(context), values = [state.clock, state.sequence, frame.versions.get(state) || 0,
+        frame.versions.get(registry) || 0, frame.versions.get(context) || 0, keys.length];
+    for(const key of keys) {
+        const value = context[key];
+        if(key === 'facts' && value && typeof value === 'object') {
+            const names = Object.keys(value);
+            values.push(key, factFields, names.length, frame.versions.get(value) || 0);
+            for(const name of names) values.push(name, value[name]);
+        } else values.push(key, value, frame.versions.get(value) || 0);
+    }
+    return values;
+}
 function frameRow(frame, state, context, registry, build) {
-    const dependencies = inputs(frame, state, context, registry);
     // Keep one compact identity vector per read, rather than a Map node per
     // field/value. Large native contexts made that trie far larger than the
     // facts it cached. Actor/target buckets keep comparison lists local; every
@@ -66,8 +80,11 @@ function frameRow(frame, state, context, registry, build) {
     if(!targets)actors.set(context.actorId,targets=new Map());
     let rows=targets.get(context.targetId);
     if(!rows)targets.set(context.targetId,rows=[]);
+    const listed=listedInputs(frame,state,context,registry);
+    for(const row of rows)if(sameInputs(row.listed,listed))return row.value;
+    const dependencies=inputs(frame,state,context,registry);
     for(const row of rows)if(sameInputs(row.dependencies,dependencies))return row.value;
-    const value=build();rows.push({dependencies,value});return value;
+    const value=build();rows.push({dependencies,listed,value});return value;
 }
 function sameInputs(a,b){
     if(a.length!==b.length)return false;

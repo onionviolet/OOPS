@@ -3,6 +3,7 @@ import {setLocked,lockReason,sayReason} from './locked_control.js';
 import {resolvePanel,selectSection,foldOf} from './panel_folds.js';
 import {seatAllowsPanel,panelPerspective} from './seat_profiles.js';
 import {centerModes} from './center_modes.js';
+import {settleReveals} from './panel_reveal.js';
 import {moduleHasShownTab} from './ui/box_tabs.js';
 import {growEmpty} from './ui/grow_columns.js';
 import {deferSimulationRender} from './simulation_render.js';
@@ -639,6 +640,7 @@ export function openWorkspaceModule(requested) {
     if (!target || (module.eligible() === false && !moduleHasShownTab(id))) return false;
     if (module.hosted) { module.reveal?.(); return true; }
     if (owner && target.classList.contains('workspace-floating')) { owner.front = (owner.front || 200) + 1; target.style.zIndex=owner.front; }
+    settleReveals();
     target.scrollIntoView?.({block:'nearest',behavior:'instant'});
     const first = module.node.querySelector('button:not([hidden]):not(:disabled),summary,input:not([hidden]):not(:disabled),select:not([hidden]):not(:disabled),[data-native-keyboard]');
     const focus = owner && owner.layout.mode !== 'classic' && owner.editing ? module.shell.querySelector('.workspace-drag-handle') : first;

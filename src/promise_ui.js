@@ -42,6 +42,7 @@ export function createPromisePanel({registry,read,command}) {
         const job=s?.jobs.find(j=>j.actorId === "player" && registry.simulation.commands.get(j.commandId)?.group === "promise");
         panel.hidden=!!snapshot.inDialogue || !!snapshot.inCombat || !view.introduced && !context.facts["village.elderMet"] || context.facts.location !== "Village" && !job;
         if(!panel.isConnected)document.getElementById("location_actions_div")?.append(panel);
+        if(panel.hidden)return; // nobody reads a hidden panel; the render that shows it fills it first
         begin.hidden=view.introduced;begin.disabled=!enabled || !!error || context.facts.location !== "Village";
         if(begin.hidden && focused === begin)panel.querySelector("summary").focus();
         const situation=s?.situations?.[promiseId];

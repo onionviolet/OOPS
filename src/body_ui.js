@@ -24,6 +24,7 @@ export function createBodyPanel({registry,read,command}) {
         const job=s?.jobs.find(j=>j.actorId === "player" && registry.simulation.commands.get(j.commandId)?.group === "body");
         panel.hidden=snapshot.inDialogue || !context.facts["village.elderMet"] || !["Village","Shack"].includes(context.facts.location) && !job;
         if(!panel.isConnected) document.getElementById("location_actions_div")?.append(panel);
+        if(panel.hidden) return; // nobody reads a hidden panel; the render that shows it fills it first
         scene.textContent=bodyScene(state);
         status.textContent=error || notice || (job ? `${job.label} · ${Math.max(0,job.due-state.clock)} min remaining` : "");status.hidden=!status.textContent;
         for(const [id,card] of cards) {

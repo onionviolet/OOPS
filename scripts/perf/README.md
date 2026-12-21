@@ -93,6 +93,36 @@ mid reproduces the audit's developed-save effect (about 5x fresh idle busy)
 from clock 10. The other lanes' developed fixture (the workshop proof's
 natural-final-save, clock 66) is not committed; mid is the committed stand-in.
 
+## Local fixtures (proposal)
+
+Proposal, 2026-12-21, agent; it waits for Weibao's yes. `crowded` has 68 actors but few
+facts and records, so it misses what a long story life costs: one such life blocked the
+page for 720 ms every played minute while every `crowded` limit passed.
+
+`klein` is a late Tingen life of about 1.84 million characters. The save needs a private
+pack and stays off the repository. Put an exported save, or the plain save text, at
+`.local/perf/klein.save` (ignored by Git), or name it in `YAIRPG_PERF_KLEIN`, then:
+
+```bash
+node scripts/perf/save_probe.mjs --rev WORKTREE --fixtures klein
+```
+
+The probe links this machine's `private_packs/` into its temporary build, reports the idle
+window as usual and adds a `proposed` list: each limit from the `proposed` block in
+[budgets.json](budgets.json), the value and whether it is within. It only reports. Without the file the
+fixture is skipped, no default list names it, and neither the gate nor the push gate reads
+the block. `longTaskMedianMs` is what an ordinary played minute blocks for.
+
+Measured 2026-12-21, same machine, 1-min load 3 to 6, 15 s idle window:
+
+| Build | Median block ms | Longest ms | Task busy % | Script busy % |
+| --- | --- | --- | --- | --- |
+| c0078eec3, before | 722 | 947 | 93 | 91 |
+| after, two runs | 164, 164 | 172, 175 | 34, 33 | 29, 29 |
+
+Accepting it would mean moving `klein` into `fixtures` and letting a machine that has the
+save fail on it. A committed synthetic life of the same size would cover the other machines.
+
 ## PF3 overlay
 
 Design only: [PERF_OVERLAY_DESIGN.md](PERF_OVERLAY_DESIGN.md).

@@ -105,7 +105,7 @@ export function diluteComposition(p,water){validateProduct(p);if(!Number.isSafeI
 export function validateMixtureEnvelope(envelope){
     const s=envelope.mixtures;if(s!=null)validateMixtureState(s);
     if(s?.ruleLaws&&(!envelope.expansion?.streams||s.ruleLaws.root!==villageRuleRoot(envelope.expansion)))fail('Missing or mismatched saved rule root.');
-    function visit(value){if(typeof value==='string'&&value.startsWith('{')){let k;try{k=JSON.parse(value);}catch{return;}if(k.id===MIXTURE_ID||k.mixture!=null)productFromKey(s,value);}else if(value&&typeof value==='object'){for(const [key,v]of Object.entries(value)){visit(key);visit(v);}}}
+    function visit(value){if(typeof value==='string'&&value.startsWith('{')){let k;try{k=JSON.parse(value);}catch{return;}if(k.id===MIXTURE_ID||k.mixture!=null)productFromKey(s,value);}else if(value&&typeof value==='object'){for(const key of Object.keys(value)){if(key.startsWith('{'))visit(key);const v=value[key];if(typeof v==='object'||typeof v==='string')visit(v);}}}
     // All holders, including vendor/chest inventories and job reservations.
     visit(envelope);
     for(const [id,e]of Object.entries(envelope.active_effects||{}))if(e.mixtureExposure){validateExposure(e,s?.products?.[e.mixtureExposure.product]);if(id!=='Village mixture exposure'||!s?.products[e.mixtureExposure.product]||JSON.stringify(e.mixtureExposure.dose)!==JSON.stringify(s.products[e.mixtureExposure.product].dose))fail('Dangling consumed-product exposure.');}

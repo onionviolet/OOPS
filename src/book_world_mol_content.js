@@ -15,7 +15,7 @@ export const molDefinitions={people:installed.definitions.people,sites:installed
 export const MOL_ITEM_SPECIFICATIONS=installed.items;
 export function registerMolItems({itemTemplates,OtherItem}){for(const spec of MOL_ITEM_SPECIFICATIONS){if(itemTemplates[spec.id])throw Error(`Duplicate Mother of Learning item ${spec.id}.`);itemTemplates[spec.id]=new OtherItem(spec);}}
 
-registerPeopleSource('mol',40,(state,{knowledge,personAccounts})=>molDefinitions.people.flatMap(person=>{
-    const received=Object.entries(knowledge).filter(([key,r])=>key.startsWith('book.mol.')&&r.basis?.attributedTo===person.id);
+registerPeopleSource('mol',40,(state,{knowledge,personAccounts})=>{const known=Object.entries(knowledge).filter(([key])=>key.startsWith('book.mol.'));return molDefinitions.people.flatMap(person=>{
+    const received=known.filter(([,r])=>r.basis?.attributedTo===person.id);
     return received.length?[{id:person.id,name:person.label,location:'Known from your received Cyoria meeting or attributed report',details:received.map(([,r])=>r.value),accounts:personAccounts(received),memories:received.map(([id,r])=>({id,at:r.at,text:r.value}))}]:[];
-}));
+});});

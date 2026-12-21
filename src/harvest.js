@@ -171,6 +171,6 @@ export function validateHarvest(s,clock=Number.MAX_SAFE_INTEGER){
 }
 export function validateHarvestEnvelope(envelope,clock=Number.MAX_SAFE_INTEGER){
     validateHarvest(envelope.harvest,clock);
-    function visit(v){if(typeof v==='string'&&v.startsWith('{')){let parsed;try{parsed=JSON.parse(v);}catch{return;}if(parsed.completeness!=null||GRADED_IDS.includes(parsed.id)&&parsed.quality!=null)validateGradedKey(v);}else if(v&&typeof v==='object')for(const [k,x]of Object.entries(v)){visit(k);visit(x);}}
+    function visit(v){if(typeof v==='string'&&v.startsWith('{')){let parsed;try{parsed=JSON.parse(v);}catch{return;}if(parsed.completeness!=null||GRADED_IDS.includes(parsed.id)&&parsed.quality!=null)validateGradedKey(v);}else if(v&&typeof v==='object')for(const k of Object.keys(v)){if(k.startsWith('{'))visit(k);const x=v[k];if(typeof x==='object'||typeof x==='string')visit(x);}}
     visit(envelope);return envelope;
 }

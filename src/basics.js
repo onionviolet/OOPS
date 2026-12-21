@@ -13,6 +13,9 @@ export const finite = v => Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_
 // Strict boolean: a non-null, non-array object. Never returns the operand.
 export const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+// The [key, value] pairs whose key passes `keep`. Pairs only what it returns: validators ask this of dictionaries with thousands of keys.
+export const entriesWhere = (rows, keep) => Object.keys(rows || {}).filter(key => keep(key)).map(key => [key, rows[key]]);
+
 // Copies and freezing.
 export const copy = v => structuredClone(v);
 // JSON round trip: drops undefined, turns NaN/Infinity into null. Not interchangeable with copy.

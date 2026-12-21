@@ -1,4 +1,5 @@
 import {simulationValidationMemo} from './simulation_render.js';
+import {cloneData} from './simulation_effects.js';
 // Retired prototype content stays recoverable without registering playable content.
 const RETIRED_IDS = new Set(["Jade Hollow", "Dewleaf", "Dewleaf tea", "Meridian pellet"]);
 
@@ -18,7 +19,7 @@ function classifyRetiredKey(key) {
 }
 
 export function prepareFoundationSave(original) {
-    const save = structuredClone(original);
+    const save = cloneData(original);
     const retired = structuredClone(save.retired_content || {schema: 1, entries: []});
     if(retired.schema !== 1 || !Array.isArray(retired.entries)) {
         throw new Error("Unsupported retired-content schema; original save must be preserved.");
@@ -50,32 +51,20 @@ export function prepareFoundationSave(original) {
         }
     }
     // Includes inventory keys, recipe/location IDs, favorites and discovery logs.
+    // One traversal cursor: a path is allocated only for an actual retired entry,
+    // and that entry owns its copy, so sibling traversal cannot change it.
     const detach = (node, path = []) => {
-        if(!node || typeof node !== "object" || Array.isArray(node)) return;
-        for(const key of Object.keys(node)) {
-            const childPath = [...path, key];
-            if(retiredKey(key)) {
-                keep(childPath, node[key]);
-                delete node[key];
-            } else detach(node[key], childPath);
-        }
-    };
-    // Suppressed rendering already scopes the pure classifier memo. Reuse a
-    // traversal cursor there, allocating paths only for actual retired entries.
-    // Each retained path owns its copy; sibling traversal cannot change it.
-    const detachBatched = (node, path = []) => {
         if(!node || typeof node !== "object" || Array.isArray(node)) return;
         for(const key of Object.keys(node)) {
             path.push(key);
             if(retiredKey(key)) {
                 keep([...path], node[key]);
                 delete node[key];
-            } else detachBatched(node[key], path);
+            } else detach(node[key], path);
             path.pop();
         }
     };
-    if(simulationValidationMemo(retiredKey)) detachBatched(save);
-    else detach(save);
+    detach(save);
     return {save, retired};
 }
 

@@ -106,20 +106,20 @@ export const commissionDeliverEffects=(id,text)=>{const c=com(id);return [fact(c
 export const commissionDeliverRequires=id=>({all:[{fact:`lotm.commission.${id}.status`,op:'eq',value:'open'},{fact:`lotm.commission.${id}.ready`,op:'eq',value:true,reason:'The work is not ready yet.'}]});
 // ---------------------------------------------------------------- facts, view, assertions
 const noteAt=(state,k)=>state.simulation?.knowledge?.player?.[k]?.at;
-const idsIn=(pf,prefix,reg)=>[...new Set([...reg.map(x=>x.id),...Object.keys(pf).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length).split('.')[0]).filter(Boolean)])];
+const idsIn=(pf,prefix,reg,keys=Object.keys(pf))=>[...new Set([...reg.map(x=>x.id),...keys.filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length).split('.')[0]).filter(Boolean)])];
 export function payFacts(state,f){
- const pf=state.actors?.player?.facts||{};
- for(const id of idsIn(pf,PAY_PREFIX,PAY_LINES)){
+ const pf=state.actors?.player?.facts||{},keys=Object.keys(pf);
+ for(const id of idsIn(pf,PAY_PREFIX,PAY_LINES,keys)){
   const st=pf[pkey(id,'status')]==='started'?'started':'none',at=noteAt(state,pkey(id,'start'));
   f[`lotm.pay.${id}.status`]=st;f[`lotm.pay.${id}.paid`]=pf[pkey(id,'paid')]??0;
   f[`lotm.pay.${id}.weeks`]=st==='started'&&at!=null?Math.max(0,Math.floor((state.clock-at)/WEEK_MINUTES)):0;
  }
- for(const id of idsIn(pf,COMMISSION_PREFIX,COMMISSIONS)){
+ for(const id of idsIn(pf,COMMISSION_PREFIX,COMMISSIONS,keys)){
   const s=pf[ckey(id,'status')],st=s==='open'||s==='done'?s:'none',c=comById.get(id),at=noteAt(state,ckey(id,'opened'));
   f[`lotm.commission.${id}.status`]=st;
   f[`lotm.commission.${id}.ready`]=st==='open'&&at!=null&&!!c?.lead&&state.clock-at>=c.lead.days*DAY_MINUTES;
   for(const stg of c?.stages||[])f[`lotm.commission.${id}.stage.${stg.id}`]=pf[ckey(id,'stage.'+stg.id)]==='paid'?'paid':'none';
-  for(const k of Object.keys(pf))if(k.startsWith(ckey(id,'stage.')))f[`lotm.${k.slice('book.lotm.'.length)}`]=pf[k]==='paid'?'paid':'none';
+  for(const k of keys)if(k.startsWith(ckey(id,'stage.')))f[`lotm.${k.slice('book.lotm.'.length)}`]=pf[k]==='paid'?'paid':'none';
  }
 }
 // Read-only reading for Reports and the U4 ledger: open instalments with their state, due in words. Nothing is saved from it.

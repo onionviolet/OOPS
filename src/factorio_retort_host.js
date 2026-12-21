@@ -1,6 +1,6 @@
 // Original opt-in retort host. Shared registry, native-envelope reader, UI,
 // clock and durable publication are root-owned integrations. No storage writes.
-import {sameJson as same} from './basics.js';
+import {entriesWhere, sameJson as same} from './basics.js';
 import {FACTORIO_RETORT_IDS as I, FACTORIO_RETORT_KEYS as K, FACTORIO_RETORT_TERMS as T,
     factorioRetortDefinitions, factorioRetortPlanDefinitions} from './factorio_retort_content.js';
 import {factorioRetortFacts, factorioRetortBenchSupported} from './factorio_retort_facts.js';
@@ -61,9 +61,9 @@ export function validateFactorioRetortAcceptedJob(job, state, registry) {
 
 export function validateFactorioRetortState(state = {}, registry) {
     const r = state.referenceGameplay?.retort, s = state.simulation, a = state.actors?.player;
-    const ownCounts = Object.entries(a?.completed || {}).filter(([id]) => id.startsWith(I.prefix));
-    const ownFacts = Object.entries(a?.facts || {}).filter(([id]) => id.startsWith(I.prefix));
-    const knowledge = Object.entries(s?.knowledge?.player || {}).filter(([id]) => id.startsWith(I.prefix));
+    const ownCounts = entriesWhere(a?.completed, id => id.startsWith(I.prefix));
+    const ownFacts = entriesWhere(a?.facts, id => id.startsWith(I.prefix));
+    const knowledge = entriesWhere(s?.knowledge?.player, id => id.startsWith(I.prefix));
     const jobs = (s?.jobs || []).filter(j => j.commandId?.startsWith(I.prefix) || j.siteId === I.site ||
         [...(j.costs || []), ...(j.effects || [])].some(e => e.type === 'item' && [...itemIDs.values()].includes(e.key)));
     const cursors = Object.values(s?.workPlans?.cursors || {}).filter(c => c.definitionId?.startsWith(I.prefix) ||

@@ -249,20 +249,25 @@ export async function importSaveFile(encoded, {currentVersion, preflight, storag
 // Conservative shared origin budget, measured in UTF-16 storage bytes. Browsers
 // may enforce a smaller quota; their failure is handled without deleting saves.
 export const SAVE_STORAGE_BUDGET = 4 * 1024 * 1024;
+const wantSave = serialized => {if(typeof serialized !== 'string') throw new Error('No save was written.');};
 export function measureSaveSize(serialized) {
-    if(typeof serialized !== 'string') throw new Error('No save was written.');
+    wantSave(serialized);
     return {utf8Bytes:new TextEncoder().encode(serialized).length,storageBytes:serialized.length*2};
 }
 export function checkSaveSize(serialized,{storage,key,budget=SAVE_STORAGE_BUDGET}={}) {
-    const size=measureSaveSize(serialized);let total=2*(storage?.storedLength?.(serialized) ?? serialized.length)+2*(key?.length || 0);
+    return {...measureSaveSize(serialized),originStorageBytes:checkRoom(serialized,{storage,key,budget}),budget};
+}
+// The limit itself. Every played minute asks it, so it leaves out the UTF-8 measure, which only a report shows.
+function checkRoom(serialized,{storage,key,budget=SAVE_STORAGE_BUDGET}) {
+    wantSave(serialized);let total=2*(storage?.storedLength?.(serialized) ?? serialized.length)+2*(key?.length || 0);
     if(storage && Number.isInteger(storage.length) && typeof storage.key==='function') {
         for(let i=0;i<storage.length;i++) {const k=storage.key(i);if(k!==null && k!==key)total+=2*(k.length+((storage.getStoredItem?storage.getStoredItem(k):storage.getItem(k))?.length || 0));}
     }
     if(total>budget) throw Object.assign(new Error('There is no room to safely keep this life in your browser. Export your save to a file before continuing; your last saved life is still safe.'),{code:'SAVE_STORAGE_FULL'});
-    return {...size,originStorageBytes:total,budget};
+    return total;
 }
 export function writeGuardedSave(storage,key,serialized) {
-    checkSaveSize(serialized,{storage,key});
+    checkRoom(serialized,{storage,key});
     try {storage.setItem(key,serialized);}
     catch(error) {
         if(error?.name==='QuotaExceededError') throw Object.assign(new Error('Your browser has no room for this life. Export your save to a file; your last saved life is still safe.',{cause:error}),{code:'SAVE_STORAGE_FULL'});

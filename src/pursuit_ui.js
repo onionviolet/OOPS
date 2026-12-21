@@ -23,6 +23,7 @@ export function createPursuitPanel({registry,read,command}) {
     function render() {
         const snapshot=read(),{state,context,enabled,error}=snapshot,s=state.simulation,session=s?.sessions.player?.pursuitId && !s.sessions.player.nativeBattle ? s.sessions.player : null;
         panel.hidden=(!state.actors.player.facts["field.member"] && !s?.pursuits) || snapshot.inDialogue || snapshot.inCombat && !session;
+        if(panel.hidden)return; // nobody reads a hidden panel; the render that shows it fills it first
         notice.textContent=error || message;notice.hidden=!notice.textContent;
         for(const [id,row] of rows) {
             const view=pursuitView(state,id),start=[...registry.simulation.commands.values()].find(d=>d.group === "pursuit" && (d.trackId || "village.trail_test") === id && d.once);

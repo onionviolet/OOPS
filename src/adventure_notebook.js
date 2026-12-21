@@ -7,6 +7,7 @@ import {isFeatureBattleSchema} from './feature_expansion_battle.js';
 import {activePractice} from "./techniques.js";
 import {createPeopleOverview} from "./people_ui.js";
 import {sayReason} from './locked_control.js';
+import {settleReveals} from './panel_reveal.js';
 
 const views = [["here", "Here"], ["practice", "Practice"], ["people", "People"]];
 const panels = [
@@ -84,9 +85,9 @@ export function createAdventureNotebook({registry, read}) {
 
     function render() {
         const snapshot = read(), {state,context,error} = snapshot, actor = state.actors.player, location = context.facts.location;
-        const knownPeople = people.render(state, context.facts);
+        const known = knownPeopleView(state, context.facts), knownPeople = people.render(state, context.facts, known);
         // Sort only witnessed rows, using existing memory times. Untimed ties keep source order.
-        const peopleRows = knownPeopleView(state, context.facts).map((row, order) => ({...row, order,
+        const peopleRows = known.map((row, order) => ({...row, order,
             recent: Math.max(0, ...row.memories.map(m => Number(m.at) || 0))}));
         peopleRows.sort((a, b) => getDisplaySetting('panel.known-people.sort') === 'name'
             ? (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : a.order - b.order)
@@ -137,7 +138,7 @@ export function createAdventureNotebook({registry, read}) {
         for(const [id,button] of buttons) {const isSelected=id===selected; button.setAttribute("aria-selected",String(isSelected)); button.tabIndex=isSelected ? 0 : -1; sections.get(id).hidden=!isSelected;}
         const message = error || active?.text || ""; if(status.textContent !== message) status.textContent=message; status.hidden=!message;
     }
-    function open(view = selected) {openWorkspaceModule('notebook');render(); if(buttons.has(view) && !buttons.get(view).disabled) {selected=view; render();} document.getElementById("journal_show_notebook")?.click();}
+    function open(view = selected) {openWorkspaceModule('notebook');render(); if(buttons.has(view) && !buttons.get(view).disabled) {selected=view; render();} document.getElementById("journal_show_notebook")?.click(); settleReveals();}
     render();
     // Discovered: the notebook once its journal control shows (familiar, from saved state); people and routes once they have had content (sticky per session).
     definePanel({id:'notebook',role:'records',unavailableReason:()=> 'Nothing noted here yet',title:'Notes, practice & people',node:root,home:'right',eligible:()=>!root.hidden,discovered:()=>{const c=document.getElementById('journal_show_notebook');return c?!c.hidden:!root.hidden;}});

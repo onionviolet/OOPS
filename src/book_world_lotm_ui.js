@@ -3,6 +3,7 @@ import {tentReport,leadSceneOffers} from './lotm_day.js';
 import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
+import {tickPassFollows} from './simulation_render.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
 import {renderCharmLoan} from './ui/lotm_charm_loan.js';
 import {renderPersonalShopping} from './ui/lotm_personal_shopping.js';
@@ -298,7 +299,8 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  function render(){
   const now=pulse?.(),quiet=now!==undefined&&now===beat;beat=now;
   if(shownOrDeferred(render,()=>rendered(panel))||!quiet){renderNow();return;}
-  const v=closedView();stale=true;closedJobs=v.jobs||[];syncOutside(v);
+  stale=true;if(tickPassFollows())return;
+  const v=closedView();closedJobs=v.jobs||[];syncOutside(v);
  }
  function renderNow(){
   stale=false;
