@@ -180,6 +180,11 @@ test('a spend says what it produced, and "all" plays the whole bank', async () =
     const after = {money: 127, level: 1, xp: 14, deaths: 1, skills: {Running: {name: 'Running', level: 1, xp: 63}}, items: {bread: {name: 'Stale bread', count: 3}, reed: {name: 'Low reed', count: 2}}};
     assert.deepEqual(describeSpend(before, after), ['You reached level 1.', 'Running 0 → 1.', 'Purse +2C 5W.', '−2 Stale bread, +2 Low reed.', 'You were knocked out once.']);
     assert.deepEqual(describeSpend(before, before), ['Nothing changed: no routine was running.']);
+    const hidden = {...before, skills: {...before.skills, Secret: {name: '?????', level: 0, xp: 9}}};
+    assert.deepEqual(describeSpend(before, hidden), ['Practice you cannot name yet.']);
+    // The card only fills in if the running game hands its snapshot through to the bank.
+    const {readFileSync} = await import('node:fs');
+    assert.match(readFileSync(new URL('../src/native_tool_domains.js', import.meta.url), 'utf8'), /configureAwayBank\(\{[^}]*tally: operations\.tally/);
     load({schema: 1, bankedMinutes: 480, remainderMs: 0});
     stopAt = Infinity; calls = [];
     await domainRegistry.command('awayBank', 'spend')('all');

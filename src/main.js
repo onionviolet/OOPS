@@ -9706,7 +9706,7 @@ const yieldToBrowser = () => globalThis.scheduler?.yield ? globalThis.scheduler.
 function awayTally() {
     const levelable=character.getLevelableComponent();
     return {money:character.money,level:levelable.current_level,xp:levelable.total_xp,deaths:game_stats.total_deaths,
-        skills:Object.fromEntries(Object.entries(levelable.skill_progress).map(([id,row])=>[id,{name:skills[id]?.name()??id,level:row.current_level,xp:row.total_xp}])),
+        skills:Object.fromEntries(Object.entries(levelable.skill_progress).map(([id,row])=>[id,{name:skills[id]?.getName(row)??id,level:row.current_level,xp:row.total_xp}])),
         items:Object.fromEntries(Object.entries(character.getItems()).map(([key,row])=>[key,{name:row.item.getName(),count:row.count}]))};
 }
 

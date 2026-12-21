@@ -14,7 +14,10 @@ export function describeSpend(before, after) {
         const was = before.skills[id] ?? {level: 0, xp: 0};
         return {name: now.name, level: now.level, from: was.level, gained: now.xp - was.xp};
     }).filter(s => s.gained > 0).sort((a, b) => (b.level - b.from) - (a.level - a.from) || b.gained - a.gained);
-    if (skills.length) lines.push(listed(skills.map(s => s.level > s.from ? `${s.name} ${s.from} → ${s.level}` : `${s.name} ${signed(s.gained)} XP`), 4).join(', ') + '.');
+    // A skill the player cannot name yet shows as "?????" on the Skills panel; the card leaves it out.
+    const named = skills.filter(s => s.name !== '?????');
+    if (!named.length && skills.length) lines.push('Practice you cannot name yet.');
+    if (named.length) lines.push(listed(named.map(s => s.level > s.from ? `${s.name} ${s.from} → ${s.level}` : `${s.name} ${signed(s.gained)} XP`), 4).join(', ') + '.');
     if (after.money !== before.money) lines.push(`Purse ${after.money > before.money ? '+' : '−'}${moneyText(Math.abs(after.money - before.money))}.`);
     const items = [...new Set([...Object.keys(before.items), ...Object.keys(after.items)])].map(key => {
         const change = (after.items[key]?.count ?? 0) - (before.items[key]?.count ?? 0);
