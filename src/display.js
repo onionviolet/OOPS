@@ -71,7 +71,7 @@ import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
 import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
 import {readPort,ports,whenPortsReady} from './ui_ports.js';
-import {mountTalkView} from './talk_dialogue_host.js';
+import {mountTalkView, dialogueBoxText} from './talk_dialogue_host.js';
 import {craftCue} from "./craft_cues.js";
 import {renderCraftingDetail, focusFirstBlocker, craftReceiptText, UNKNOWN_MATERIAL_LABEL} from "./crafting_detail.js";
 import { effect_templates } from "./active_effects.js";
@@ -5573,17 +5573,13 @@ function fill_action_box({content_type, data}) {
 
     if(content_type === "dialogue") {
         update_displayed_dialogue({npc_id: data.npc_id, interactable_id: data.interactable_id});
-        if(!text) {
-            if(data.npc_id) {
-                const npc = NPCRegistry.get(data.npc_id);
-                text = npc.getDescription();
-                // A4 (2026-12-13): a trader with no lines of its own showed "text not found"; say what opens the stall.
-                if(!text && npc.tags?.trader) text = npc.getTraderAvailability().is_unlocked ? '"Have a look at the stall."' : '"Not open to you yet. Ask the elder about better gear; he decides who trades here."';
-            } else if(data.interactable_id) {
-                text = interactableRegistry.get(data.interactable_id).getDescription();
-            }
-        }
-        update_displayed_textline_answer({text, is_description: true});
+        update_displayed_textline_answer(dialogueBoxText({message: text, reply: data.text, description: () => {
+            if(!data.npc_id) return interactableRegistry.get(data.interactable_id).getDescription();
+            const npc = NPCRegistry.get(data.npc_id), about = npc.getDescription();
+            // A4 (2026-12-13): a trader with no lines of its own showed "text not found"; say what opens the stall.
+            if(about || !npc.tags?.trader) return about;
+            return npc.getTraderAvailability().is_unlocked ? '"Have a look at the stall."' : '"Not open to you yet. Ask the elder about better gear; he decides who trades here."';
+        }}));
     } else if(content_type === "dialogue_answer" || content_type === "dialogue_branch") {
         update_displayed_dialogue({npc_id: data.npc_id, interactable_id: data.interactable_id, textlines: data.textlines, branching_textline: data.branching_textline});
         if(!text) {

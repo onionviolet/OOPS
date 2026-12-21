@@ -147,3 +147,10 @@ test('PX42: a dialogue line reads as prose, never as a missing-text marker', asy
     }
     assert.equal(translationManager.getText('The elder points out the herb bed.'), 'The elder points out the herb bed.');
 });
+
+test('the box answers the line you picked, and introduces the person only before you have said anything', async () => {
+    const {dialogueBoxText} = await import('../src/talk_dialogue_host.js'), description = () => 'An older man with dull, heavy horns.';
+    assert.deepEqual(dialogueBoxText({description}), {text: description(), is_description: true});
+    assert.deepEqual(dialogueBoxText({reply: 'Glad to see you got better.', description}), {text: 'Glad to see you got better.', is_description: false});
+    assert.deepEqual(dialogueBoxText({message: 'You lost the bout.', reply: 'Earlier reply.', description}), {text: 'You lost the bout.', is_description: true});
+});

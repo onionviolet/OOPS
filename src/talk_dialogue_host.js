@@ -28,6 +28,11 @@ export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
     return {lines, hiddenMore: hidden};
 }
 
+/** What the box under a name says: a result handed up from another view, else the reply to the line just picked, else who you are looking at. */
+export function dialogueBoxText({message = '', reply = '', description}) {
+    if (message) return {text: message, is_description: true};
+    return reply ? {text: reply, is_description: false} : {text: description(), is_description: true};
+}
 // parts: {actionDiv, npcId, name, role, place, dialogue, translate, choose}. Deeds come from the same storyRecap the person card uses (one authority).
 export function mountTalkView({actionDiv, npcId, name, role, place, dialogue, translate, choose}) {
     const natives = [...actionDiv.querySelectorAll(':scope > .dialogue_textline[data-textline]')];
