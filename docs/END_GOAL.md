@@ -8,7 +8,9 @@
 
 (2026-11-26 01:50.) You live different lives under each world's rules: a protagonist, a minor character or an ordinary local, with choices that change a shared world ([player-directed lives](USER_VISION.md#player-directed-lives)).
 
-Current direction for the next one to two weeks:
+Current direction (2026-12-21): a good foundation whose procedural systems can serve different representations later, with realism where it makes play fun ([his words](gm/USER_VISION_LOG_2026-12.md#procedural-foundations-that-can-take-other-representations-2026-12-21)). The [roadmap](MAIN_GAME_ROADMAP.md#now--one-full-loop) holds the next playable step and the long-term track.
+
+Earlier direction, for one to two weeks from 2026-11-26:
 
 > Foundation and making atlas actually reflect my vision? Standardizing UI and more?
 

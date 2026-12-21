@@ -1,5 +1,24 @@
 # Main game capability roadmap
 
+## Now · one full loop
+
+December 21, 2026. One life, played end to end: **come back, see what changed, make a real choice, gain something new.**
+
+1. **Come back.** Banked time plays in one press and stops at a choice.
+2. **See what changed.** The return card lists what the time produced.
+3. **Make a real choice.** Something that happened while away offers options with different costs and results. This is the gap.
+4. **Gain something new.** The choice leads to a thing, skill, relationship or place the life did not have, and it survives save, reload, export and import.
+
+Done when a fresh life and an older save can each go through all four from the normal entry. Steps 1 and 2 are in ([What's new](../changelog.html)); 3 and 4 are not yet checked as a loop.
+
+## Later
+
+Further detail on [hides](#p12c--a-vest-from-separate-harvests), kits ([using the kit](#p12-follow-through--using-the-kit)) and [shop orders](#p12i--keep-or-sell-the-next-pack). The records below stay as written.
+
+## Long-term track · procedural foundations
+
+Build shared rules that different representations can read later, text first ([direction](USER_VISION.md#foundation-representations-2026-12-21), [foundation plan](PROCEDURAL_FOUNDATION_PLAN.md)). Ideas to explore, none accepted as rules: attack velocity affecting damage; outer and inner damage, extending [overall HP plus part damage](gm/USER_VISION_LOG_2026-10.md#injuries-overall-hp-plus-part-damage-where-it-matters-2026-10-30); bending; particles; realism where it makes play fun. A card-novel world in another of Weibao's projects is a long-term example of a world implemented with its own rules, perhaps beyond text.
+
 ## Village arrival and return
 
 December 14, 2026 · Current checkpoint. The P1.4 pause below is historical. The reserve correction was replayed with prepared stock. W-OOPS3 then reached a torn fold and two different kits from fresh play using distinct harvests. The boar route remains open. After Weibao’s feedback on the plain center and crowded Here, [B5](VILLAGE_BOARD_ROADMAP.md#b5--open-balance-question) offers a reversible Village board. Ways out uses spare room in Actions and returns to Here beside other work. Journal keeps the active quest visible.

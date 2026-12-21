@@ -6,7 +6,7 @@ OOPS (Optimistic Progression Simulator) is Weibao's fork of Miktaew's Yet Anothe
 
 ## Pillars
 
-- **Current coordination focus.** Advance procedural foundations in the game, make the Atlas traceable to Weibao's vision, and standardize desktop and laptop UI. OOPS remains a progression RPG with idle play. Check YAIR and OOPS before adding a mechanic. [Direction](USER_VISION.md#nov-26-coordination-direction)
+- **Current focus (2026-12-21).** A good foundation whose procedural systems can serve other representations later, with realism where it makes play fun (velocity and damage, outer and inner harm, bending, particles are ideas to explore). OOPS remains a progression RPG with idle play. Check YAIR and OOPS before adding a mechanic. [Direction](USER_VISION.md#foundation-representations-2026-12-21) · earlier: [Nov 26 focus](USER_VISION.md#nov-26-coordination-direction)
 
 - **Individual physical resources.** A partly used or entrusted object keeps the state that makes its next use different. The player can act on that particular piece and see what remains. [Direction](USER_VISION.md#individual-physical-resources)
 

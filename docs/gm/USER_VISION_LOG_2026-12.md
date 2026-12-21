@@ -1,5 +1,38 @@
 # December 2026 direction log
 
+<a id="procedural-foundations-that-can-take-other-representations-2026-12-21"></a>
+
+## 2026-12-21 · Procedural foundations that can take other representations
+
+> OOPs, becoming a good foundation and building the procedural systems that can be used for different representations down the line, considering the cool aspects of realism in like physics and partiicals and more? Like implemeiting realism where it makes it fun, like for example the bendings, maybe like the velocity of a attack can determin its damage too, and then the external damage and internal dmaage since the skinb and the internals are different
+
+About a world built from a card novel in another of his projects:
+
+> can also serve as how a world is implemented in a way fitting it that can be useful for OOPS down the line for implementing different worl;ds and rules, perhjaps beyond just text?
+
+On finishing and recording work:
+
+> some stuff might benefit from being small and subtle?
+
+> fix all of those accordingly
+
+> fix the other findings in the reports too, also consider the weaknesses of prior work like bad ui or bad modelinbg and more
+
+> Save and reconcile accordingly, updating and recording user vision
+
+> turn on the finished stuff that's hidden by default
+
+> Without changelogs or stuff its easy for those to get lost
+
+Agent interpretation, December 21
+
+- **Status:** active direction for the foundation goal. The named mechanics are ideas to explore, not accepted rules.
+- **Current interpretation:** OOPS should become a good procedural foundation whose systems can later be shown in different ways, text being one. Add realism where it makes play fun. Candidates: attack velocity affecting damage, separate outer and inner damage, bending, and particles.
+- **Connects to:** [overall HP plus part damage where it matters (10-30)](USER_VISION_LOG_2026-10.md#injuries-overall-hp-plus-part-damage-where-it-matters-2026-10-30). Outer and inner damage would extend that model, for bodies and worlds that read it. HP stays the overall pool.
+- **World implementation:** the card-novel world is a long-term example of how one world's own rules could be implemented. Nothing is built or changed from it now.
+- **Finish and visibility:** quiet, small presentation can be the better answer; finished work should be on by default and listed where he can find it ([What's new](../../changelog.html)).
+- **Open questions:** which of these ideas is fun enough to build first, and whether it starts in combat or elsewhere.
+
 <a id="five-reading-layers"></a>
 
 ## 2026-12-13 · Five layers and what they make possible
