@@ -23,7 +23,7 @@ test('a page-wide question becomes a mark of the same strength; the rest of the 
 });
 
 test('questions the marks could not answer exactly keep the browser\'s own :has()', () => {
-    for (const same of ['.row:has(.x) b', 'body:has(button:hover) p', 'body:has(li:first-child) p', '#a:has(> i) p', 'body:has(.a:has(.b)) p', ':is(#a .b:has(.c)) p'])
+    for (const same of ['.row:has(.x) b', 'body:has(button:hover) p', 'body:has(li:first-child) p', '#a:has(> i) p', 'body:has(.a:has(.b)) p', '#tools:has(+ #list) b', '#a:has(~ .b[data-c="1"]) p', '#a:has(.b + .c) p', ':is(#a .b:has(.c)) p'])
         assert.deepEqual(mark(same), {out: same, asked: []}, same);
 });
 
@@ -32,7 +32,7 @@ test('marks follow the page: added, moved out, changed attribute; an edit that a
     const doc = dom.document, $ = id => doc.getElementById(id), rule = selectorText => ({selectorText});
     const rules = [rule('#board:has(#left .open) p'), rule('#right:has([data-on="1"]) p'), rule('.row:has(.open) p')];
     Object.defineProperty(doc, 'styleSheets', {value: [{cssRules: rules}, {get cssRules() { throw Error('another origin'); }}], configurable: true});
-    const had = globalThis.MutationObserver; let tell; globalThis.MutationObserver = class { constructor(f) { tell = f; } observe() {} };
+    const had = globalThis.MutationObserver; let tell; globalThis.MutationObserver = class { constructor(f) { tell = f; } observe() {} takeRecords() { return []; } };
     try {
         assert.equal(keepHasMarks(doc).length, 2);
         assert.match(rules[0].selectorText, /data-has~="1"/); assert.match(rules[1].selectorText, /data-has~="2"/); assert.equal(rules[2].selectorText, '.row:has(.open) p');
@@ -43,6 +43,18 @@ test('marks follow the page: added, moved out, changed attribute; an edit that a
         node.setAttribute('data-on', '1'); tell([{type: 'attributes', target: node, attributeName: 'data-on', oldValue: null}]); assert.deepEqual(marks(), [null, '2'], 'attribute set');
         let asked = 0; const ask = doc.querySelectorAll.bind(doc); doc.querySelectorAll = selector => { asked++; return ask(selector); };
         const line = doc.createElement('i'); $('log').append(line); child($('log'), [line]); tell([{type: 'attributes', target: line, attributeName: 'class', oldValue: ''}]); assert.equal(asked, 0, 'a log line asks nothing');
+    } finally { globalThis.MutationObserver = had; }
+});
+
+test('code that edits and then focuses or measures in the same handler finds the marks already right', () => {
+    const dom = createDom(); dom.loadHTML('<html><body><div id="board"><i id="late"></i></div></body></html>'); const doc = dom.document, board = doc.getElementById('board');
+    let waiting = [], called = 0; class Element { get scrollTop() { return board.getAttribute('data-has'); } focus() { called++; return board.getAttribute('data-has'); } }
+    Object.defineProperty(doc, 'styleSheets', {value: [{cssRules: [{selectorText: '#board:has(.open) p'}]}], configurable: true}); Object.defineProperty(doc, 'defaultView', {value: {Element, HTMLElement: Element}, configurable: true});
+    const had = globalThis.MutationObserver; globalThis.MutationObserver = class { observe() {} takeRecords() { const r = waiting; waiting = []; return r; } };
+    try {
+        keepHasMarks(doc); const el = new Element(), late = doc.getElementById('late'), set = (name, was) => { late.className = name; waiting.push({type: 'attributes', target: late, attributeName: 'class', oldValue: was}); };
+        assert.equal(el.scrollTop, null); set('open', ''); assert.equal(board.getAttribute('data-has'), null, 'the observer has not been told yet');
+        assert.equal(el.scrollTop, '1', 'reading a position catches up first'); set('', 'open'); assert.equal(el.focus(), null, 'so does focus'); assert.equal(called, 1);
     } finally { globalThis.MutationObserver = had; }
 });
 

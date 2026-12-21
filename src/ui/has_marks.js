@@ -4,10 +4,10 @@
 // whole page again after every node a tick adds or removes, and then to restyle all of it: about 20 ms an edit in a first fight, dozens of
 // times a second. The styles stay written with :has(). At start this module reads them, and where the asking element is a page-wide
 // container it swaps `:has(X)` for a mark of the same strength, `data-has~="3"`, and keeps that mark true as the page changes.
-// Anything it cannot answer exactly (hover, counting positions, nested rules, sheets it may not read) keeps the browser's own :has().
+// Anything it cannot answer exactly (hover, counting positions, neighbours, nested rules, sheets it may not read) keeps the browser's own :has().
 const MARK = 'data-has';
 const PAGE_WIDE = /^(body|html|:root)|#[\w-]+|\.(workspace-|parity-region|nearby-|combat-focus-view|enemy-|scene-place-head|ui-list-tools)|\[data-(region|module|main-box)/;
-const UNSURE = /:(?!not\(|is\(|where\()[a-z-]+|:has\(/; // live states, positions, emptiness, a :has() inside a :has()
+const UNSURE = /:(?!not\(|is\(|where\()[a-z-]+|:has\(|[+~]/; // live states, positions, emptiness, neighbours, a :has() inside a :has()
 
 /** Walks a selector and calls back with every character that is not inside quotes or an attribute's brackets. */
 function walk(text, visit, from = 0) {
@@ -91,14 +91,29 @@ function styleRules(sheet, visit) {
     }
 }
 
+// An observer hears of an edit only when the current handler has finished, but a handler may edit and then focus, scroll or measure at
+// once, and the browser's own :has() is already right by then. So the marks catch up before anything that reads the layout.
+const LAYOUT = {
+    Element: 'getBoundingClientRect getClientRects checkVisibility scrollIntoView scrollTo scrollBy scroll scrollTop scrollLeft scrollWidth scrollHeight clientWidth clientHeight clientTop clientLeft',
+    HTMLElement: 'focus offsetParent offsetTop offsetLeft offsetWidth offsetHeight innerText', Document: 'elementFromPoint elementsFromPoint', Window: 'getComputedStyle scrollTo scrollBy scroll',
+};
+function beforeLayout(view, catchUp) {
+    for (const [type, names] of Object.entries(LAYOUT)) for (const name of names.split(' ')) {
+        const owner = type === 'Window' ? view : view?.[type]?.prototype, was = owner && Object.getOwnPropertyDescriptor(owner, name);
+        if (!was?.configurable) continue;
+        const first = f => f && function (...args) { catchUp(); return f.apply(this, args); };
+        Object.defineProperty(owner, name, was.get ? {...was, get: first(was.get), set: first(was.set)} : {...was, value: first(was.value)});
+    }
+}
+
 /** Swaps the page's own style rules over and keeps the marks true. Returns the questions it answers, for checks. */
 export function keepHasMarks(doc = globalThis.document) {
     if (!doc?.styleSheets || typeof MutationObserver === 'undefined') return [];
     const questions = new Map(), ask = (owner, text) => {
         let q = questions.get(text);
         if (!q) {
-            const list = parts(text), beside = list.some(t => /^[+~]/.test(t));
-            q = {n: questions.size + 1, text, owners: new Set(), beside, plain: list.every(t => !/^[>+~]/.test(t) && !/[\s>+~]/.test(t.replace(/\[[^\]]*\]|\([^]*\)/g, ''))), hits: list.map(t => t.replace(/^[>+~]\s*/, '')).join(', '), on: new Set()};
+            const list = parts(text);
+            q = {n: questions.size + 1, text, owners: new Set(), plain: list.every(t => !/^>/.test(t) && !/[\s>]/.test(t.replace(/\[[^\]]*\]|\([^]*\)/g, ''))), hits: list.map(t => t.replace(/^>\s*/, '')).join(', '), on: new Set()};
             questions.set(text, q);
         }
         q.owners.add(owner); return q.n;
@@ -110,7 +125,7 @@ export function keepHasMarks(doc = globalThis.document) {
     const all = [...questions.values()]; if (!all.length) return all;
     const byAttribute = new Map(), about = (name, q, who) => { if (!byAttribute.has(name)) byAttribute.set(name, new Map()); const m = byAttribute.get(name); m.set(q, m.has(q) && !(m.get(q) && who) ? '' : [m.get(q), who].filter(Boolean).join(', ')); }; // question -> who may carry it, '' for anyone
     for (const q of all) {
-        q.owner = [...q.owners].join(', '); q.finds = [...parts(q.hits).map(t => elements(t).at(-1)), ...q.beside ? [q.owner] : []].join(', '); // the last element alone: a node already moved out no longer has its old ancestors
+        q.owner = [...q.owners].join(', '); q.finds = parts(q.hits).map(t => elements(t).at(-1)).join(', '); // the last element alone: a node already moved out no longer has its old ancestors
         q.classes = new Set();
         for (const el of [...elements(q.text), ...elements(q.owner)]) {
             const who = outside(el).match(/[#.][\w-]+/g)?.join('') || '';
@@ -140,8 +155,7 @@ export function keepHasMarks(doc = globalThis.document) {
         const moved = new Set();
         for (const q of dirty) {
             const on = new Set();
-            if (q.beside) { for (const el of doc.querySelectorAll(q.owner)) if (el.matches(`:has(${q.text})`)) on.add(el); }
-            else for (const hit of doc.querySelectorAll(q.hits)) for (let el = hit.parentElement; el && !on.has(el); el = el.parentElement) if (el.matches(q.owner) && (q.plain || el.matches(`:has(${q.text})`))) on.add(el);
+            for (const hit of doc.querySelectorAll(q.hits)) for (let el = hit.parentElement; el && !on.has(el); el = el.parentElement) if (el.matches(q.owner) && (q.plain || el.matches(`:has(${q.text})`))) on.add(el);
             for (const el of on) if (!q.on.has(el)) moved.add(el);
             for (const el of q.on) if (!on.has(el)) moved.add(el);
             q.on = on;
@@ -149,7 +163,9 @@ export function keepHasMarks(doc = globalThis.document) {
         for (const el of moved) { const marks = marksOf(el); if (marks) el.setAttribute(MARK, marks); else el.removeAttribute(MARK); }
     };
     settle(all);
-    new MutationObserver(records => { const dirty = new Set(); for (const record of records) touched(record, dirty); if (dirty.size) settle(dirty); })
-        .observe(doc.documentElement, {subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: [...byAttribute.keys()]});
+    const follow = records => { const dirty = new Set(); for (const record of records) touched(record, dirty); if (dirty.size) settle(dirty); };
+    const watch = new MutationObserver(follow);
+    watch.observe(doc.documentElement, {subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: [...byAttribute.keys()]});
+    beforeLayout(doc.defaultView, () => { const late = watch.takeRecords(); if (late.length) follow(late); });
     return all;
 }
