@@ -17,9 +17,22 @@ function status() {
 
 // A tab's reason sits beside its tab bar, on the bar's own row, so it never covers the panel the tab
 // opened; anything else sits under its control. Either way it stays inside the viewport.
-function place(node, anchor) {
+// A route can be asked through a button that is not drawn (a shortcut, or a tab that forwards to the
+// named route): the line goes to the drawn button for the same route instead of the window corner.
+function drawn(anchor) {
+    if (!anchor?.getClientRects || anchor.getClientRects().length) return anchor;
+    const path = anchor.dataset?.panelPath;
+    return path ? [...document.querySelectorAll(`[data-panel-path="${path}"]`)].find(e => e.getClientRects().length) ?? null : null;
+}
+
+function place(node, target) {
+    const anchor = drawn(target);
     const box = anchor?.getBoundingClientRect?.();
-    if (!box) return;
+    if (!box) { // nothing drawn to sit beside: low and centred, over no control's own place
+        node.style.left = '0px';
+        node.style.left = `${Math.max(4, Math.round((window.innerWidth - node.offsetWidth) / 2))}px`;
+        node.style.top = `${Math.round(window.innerHeight - node.offsetHeight - 64)}px`; return;
+    }
     node.style.left = '0px'; // measure the line at full width, not shrink-wrapped against its last place
     const width = node.offsetWidth, room = window.innerWidth - 4 - width;
     const bar = anchor.closest?.('[role="tablist"]');
@@ -30,7 +43,9 @@ function place(node, anchor) {
         const limit = Math.min(window.innerWidth - 4, bar.getBoundingClientRect().right);
         if (end && end + 8 + width <= limit) { node.style.left = `${Math.round(end + 8)}px`; node.style.top = `${Math.round(box.top)}px`; return; }
     }
-    node.style.left = `${Math.round(Math.min(Math.max(4, box.left), Math.max(4, room)))}px`; node.style.top = `${Math.round(box.bottom + 4)}px`;
+    // Under its control, or above it when the control sits on the bottom edge.
+    const below = box.bottom + 4, top = below + node.offsetHeight <= window.innerHeight - 4 ? below : Math.max(4, box.top - node.offsetHeight - 4);
+    node.style.left = `${Math.round(Math.min(Math.max(4, box.left), Math.max(4, room)))}px`; node.style.top = `${Math.round(top)}px`;
 }
 
 /** Show `text` under `anchor` (beside it for a tab) for a few seconds. */
