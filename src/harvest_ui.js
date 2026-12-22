@@ -29,16 +29,16 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
     routine.dataset.harvestRoutine='';routine.append(progress);
     const label=document.createElement('label'),target=document.createElement('input');
     target.type='number';target.min='1';target.max='10000';target.value='5';target.dataset.harvestTarget='';
-    const goal=document.createElement('select');
+    const goal=kitElement('select');
     goal.dataset.harvestGoal='';
     goal.setAttribute('aria-label','What to count');
     for(const [value,name] of [['carcasses','carcasses'],['whole','whole pelts'],['any','pelts in any condition']]){
-        const option=document.createElement('option');
-        option.value=value;option.textContent=name;goal.append(option);
+        const option=kitElement('option','',name);
+        option.value=value;goal.append(option);
     }
     goal.value='carcasses';
     label.append('Stop after ',target);
-    const order=document.createElement('span');
+    const order=kitElement('span');
     order.append(label,' ',goal,' ');
     const start=document.createElement('button');
     start.textContent='Butcher whole carcasses';start.dataset.harvest='routine';
