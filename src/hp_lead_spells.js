@@ -409,7 +409,7 @@ export const heldReason = 'Choose End hold in your spellbook before moving it.';
 const aloftReason = 'You’re in the air. Choose Set down in your spellbook before you leave.';
 export function casterHoldReason(state) {
     const {holdLeft} = benchThing(state,'player');
-    if (holdLeft) return `You’re held fast and can’t move or cast for another ${holdLeft} min.`;
+    if (holdLeft) return `Still held fast · ${holdLeft} min left.`;
 }
 
 // Read the registered commands after the optional hall exits are installed.
