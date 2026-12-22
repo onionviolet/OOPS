@@ -3,7 +3,7 @@ import {natural} from '../basics.js';
 import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
 import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
-import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,recordRunner} from '../neighbors.js';
+import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,neighborWorld,recordRunner} from '../neighbors.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
 // persists native diffs and this state together before publishing either.
@@ -362,6 +362,32 @@ export function localLifeAction(raw,c,id) {
     return {...p,ok:true};
 }
 
+function runnerOptions(s,c) {
+    const {helpCost,helpXp}=LOCAL_LIFE_BALANCE;
+    const available=ready(c)&&c.location==='Village';
+    return [
+        {id:'help',label:`Offer a meal (${helpCost} coins, +${helpXp} Perception XP and a meal ticket)`,
+            disabled:!available||!finite(c.money)||c.money<helpCost||s.helped===Number.MAX_SAFE_INTEGER},
+        {id:'decline',label:'Wish the runner well (free, keep your coins)',disabled:!available}
+    ];
+}
+
+// One live invitation. The first runner's news also enters Reports through neighborDigestRows.
+export function localLifeWaiting(s,c,act) {
+    if(c.worldId!=='base.frontier'||!c.alive) return null;
+    const away=c.location!=='Village';
+    const reason=away?'Return to the Village first.':!ready(c)?'Finish your current action first.':'';
+    const world=s.neighbors&&c.day>0&&neighborWorld(s.neighbors,c.day);
+    if(world?.parcel) {
+        return {key:'runner-parcel',who:'Hesk',where:'Village',reason:world.news.find(n=>n.who==='runner').text,
+            hint:reason,actions:[{id:'neighbor:claim:parcel',label:'Collect the parcel (free)',disabled:!!reason}],act};
+    }
+    if(!s.encounter) return null;
+    const actions=runnerOptions(s,c);
+    return {key:`runner-${s.hubDay}`,who:'A supply runner',where:'Village well',reason:'The runner is waiting for a meal before heading back out.',
+        hint:reason||(actions[0].disabled?'You need five coins to offer a meal.':''),actions,act};
+}
+
 export function localLifeView(raw,c) {
     const s=normalizeLocalLife(raw),visible=c.worldId==='base.frontier' && (!!places[c.location]||c.location==='Eastern mill');
     const available=ready(c),found=!!s.searches[c.location]?.found;
@@ -393,8 +419,7 @@ export function localLifeView(raw,c) {
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
                 {id:'meal',label:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open},
                 ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use runner meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; 1 coin → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
-                ...(s.encounter?[{id:'help',label:'Offer runner a meal (5 coins; Perception +2 XP; one meal ticket)',disabled:!available||!(c.money>=5)},
-                    {id:'decline',label:'Let the runner continue (free)',disabled:!available}]:[])]:[])],
+                ...(s.encounter?runnerOptions(s,c):[])]:[])],
         encounter:c.location==='Village'?s.encounter?'A supply runner is waiting by the well.':'Now and then a runner stops by when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
 }

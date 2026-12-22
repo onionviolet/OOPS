@@ -365,3 +365,11 @@ html.load-failed {overflow:hidden;}
 #message_log_div #return_digest .return-digest-body {overflow:visible;}
 #message_log_div #return_digest .return-digest-keys {position:sticky;bottom:0;padding-block:var(--ui-space-2);background:var(--p23-context, var(--ui-fill));}
 #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
+#return_digest .return-digest-waiting {
+    margin-block:var(--ui-space-2);
+    padding-inline-start:var(--ui-space-3);
+    border-inline-start:2px solid var(--ui-accent);
+    color:var(--ui-text);
+}
+#return_digest .return-digest-options {display:flex;flex-wrap:wrap;gap:var(--ui-space-2);margin-top:var(--ui-space-1);}
+#return_digest .return-digest-options button {white-space:normal;max-width:100%;}

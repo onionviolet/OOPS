@@ -1,5 +1,6 @@
 // "While you were away" row (RPT6, LTU3). Home: pinned at the top of Reports, above the stream that
 // keeps the raw lines. Plain DOM lists, so the row is its own text form.
+import {readPort} from './ui_ports.js';
 import {formatCount, formatDuration} from './number_format.js';
 
 // UR161: time away reads in human units; from a day up the exact minute count rides beside it.
@@ -36,26 +37,82 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
     const keys = node(doc, 'div', '', 'return-digest-keys'); // pinned at the foot while the rest scrolls in a short window
     keys.append(spend, spendAll, stop, bankStatus, button);
-    body.append(heading, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
+    const invitation = node(doc, 'div', '', 'return-digest-waiting');
+    invitation.setAttribute('aria-live', 'polite');
+    invitation.tabIndex = -1;
+    body.append(heading, invitation, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
     root.append(body, actions, keys);
     let signature = '';
     let read = false;
+    let lastOffer = '', offerKey, receipt = '', retry = '', playing = false;
+    // The supplier owns eligibility and execution. Re-read it on click, even for an old mounted button.
+    function showWaiting(offer, locked) {
+        if (offerKey !== offer?.key) {
+            offerKey = offer?.key;
+            retry = '';
+            if (offer) receipt = '';
+        }
+        const next = JSON.stringify([offer, locked, receipt, retry]);
+        if (next === lastOffer) return;
+        lastOffer = next;
+        invitation.hidden = !offer && !receipt;
+        const parts = [];
+        if (receipt) parts.push(node(doc, 'div', receipt));
+        if (offer) {
+            parts.push(node(doc, 'strong', `${offer.who} · ${offer.where}`), node(doc, 'div', offer.reason));
+            const options = node(doc, 'div', '', 'return-digest-options');
+            for (const action of offer.actions) {
+                const choice = node(doc, 'button', action.label);
+                choice.type = 'button';
+                choice.dataset.returnAction = action.id;
+                choice.disabled = locked || action.disabled;
+                choice.addEventListener('click', () => {
+                    if (playing || choice.disabled || lastOffer !== next) return;
+                    const live = readPort('returnWaiting');
+                    if (live?.key !== offer.key || !live.actions.some(a => a.id === action.id && !a.disabled)) {
+                        refresh();
+                        return;
+                    }
+                    choice.disabled = true;
+                    try {
+                        receipt = live.act(action.id).messages.join(' ');
+                        retry = '';
+                    } catch (error) { retry = error.message; }
+                    lastOffer = '';
+                    refresh();
+                    invitation.focus?.({preventScroll: true});
+                });
+                options.append(choice);
+            }
+            parts.push(options);
+            if (offer.hint || retry) parts.push(node(doc, 'div', retry || offer.hint));
+        }
+        invitation.replaceChildren(...parts);
+        if (!invitation.hidden && !locked) root.scrollTop = 0;
+    }
+    let refresh = () => {};
     button.addEventListener('click', () => {
-        try {markRead(); status.textContent = ''; read = true;} // the welcome ends with it
+        try {markRead(); status.textContent = ''; read = true; receipt = ''; refresh();} // the welcome ends with it
         catch (error) {status.textContent = error.message;}
     });
     const play = amount => async () => {
+        playing = true; receipt = retry = ''; refresh();
         spend.disabled = spendAll.disabled = true; bankStatus.textContent = 'Playing banked time…';
         stop.disabled = false; stop.hidden = !stopBank;
+        let failure = '';
         try {await spendBank(amount, (done, total) => {bankStatus.textContent = `Playing banked time… ${formatDuration(done)} of ${formatDuration(total)}`;});}
-        catch (error) {bankStatus.textContent = error.message;}
-        finally {stop.hidden = true;}
+        catch (error) {failure = error.message;}
+        finally {stop.hidden = true; playing = false; refresh(); if (failure) bankStatus.textContent = failure;}
     };
     spend.addEventListener('click', play());
     spendAll.addEventListener('click', play('all'));
-    return {node: root, update(digest, {writable = true, bank = null, recovery = null} = {}) {
-        const shown = !!digest?.visible, banked = !!bank && (bank.bankedMinutes > 0 || !!bank.lastReturn);
-        root.hidden = !shown && !banked;
+    function update(digest, {writable = true, bank = null, recovery = null} = {}) {
+        refresh = () => update(digest, {writable, bank, recovery});
+        const shown = !!digest?.visible, banked = !!bank && (bank.bankedMinutes > 0 || !!bank.lastReturn || !!bank.lastSpend);
+        // Someone who never left meets visitors in the place itself; this card is only for coming back.
+        const offer = banked ? readPort('returnWaiting') : null;
+        showWaiting(offer, playing || !!bank?.busy || !writable || bank?.writable === false);
+        root.hidden = !shown && !banked && invitation.hidden;
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
         const canSpend = banked && bank.spendMinutes > 0;
@@ -93,7 +150,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
         } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
-        button.hidden = status.hidden = !shown && !welcoming;
+        button.hidden = status.hidden = !shown && !welcoming && !receipt;
         button.disabled = !writable;
         button.title = writable ? 'Hide this until more time passes.' : 'Saving is unavailable, so this stays unread.';
         if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
@@ -119,5 +176,6 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             item.append(who, lines);
             return item;
         }));
-    }};
+    }
+    return {node: root, update};
 }

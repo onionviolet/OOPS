@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDom} from '../scripts/headless/dom.mjs';
+import {configureUiPorts} from '../src/ui_ports.js';
+import {createReturnDigestRow} from '../src/return_digest_ui.js';
+import {normalizeLocalLife, localLifeAction, localLifeWaiting} from '../src/absorb_c2/local_life.js';
+
+function setup(t) {
+    const c = {worldId:'base.frontier', location:'Village', alive:true, idle:true, day:1, clock:15, calendarMinute:735, money:10};
+    let state = normalizeLocalLife({schema:1, encounter:'runner'});
+    function act(id) {
+        const plan = localLifeAction(state, c, id);
+        if (plan.ok === false) throw Error(plan.messages.join(' '));
+        state = plan.state;
+        c.money += plan.native.money;
+        return plan;
+    }
+    configureUiPorts({returnWaiting:() => localLifeWaiting(state,c,act)});
+    t.after(() => configureUiPorts(null));
+    const card = () => {
+        const row = createReturnDigestRow({doc:createDom().document, markRead() {}});
+        const update = bank => row.update(null, {bank:{bankedMinutes:0, lastReturn:null, lastSpend:'Spent 9 h of banked time.', ...bank}});
+        update();
+        return {update, node:row.node, choice:id => row.node.querySelector(`[data-return-action="${id}"]`)};
+    };
+    return {c, act, card, state:() => state, reload() {state = normalizeLocalLife(JSON.parse(JSON.stringify(state))); return card();}};
+}
+
+test('old waiting runner survives reload, one payment, later parcel through Hesk', t => {
+    const f = setup(t);
+    assert.match(f.card().node.textContent, /Village well/);
+    const row = f.reload(), pay = row.choice('help');
+    assert.match(pay.textContent, /5 coins.*2 Perception XP.*ticket/);
+    pay.click();
+    pay.click();
+    assert.equal(f.c.money, 5);
+    assert.equal(f.state().runnerMealsIssued, 1);
+    assert.match(row.node.textContent, /You pay five coins/);
+    assert.equal(f.reload().choice('help'), null);
+    f.c.day = 4;
+    row.update();
+    assert.match(row.node.textContent, /warned Harl/);
+    row.choice('neighbor:claim:parcel').click();
+    assert.match(row.node.textContent, /two golmoon leaves/);
+    assert.equal(f.reload().choice('neighbor:claim:parcel'), null);
+});
+
+test('poor runner host can decline for free, cannot pay or answer outside Village', t => {
+    const f = setup(t), row = f.card();
+    f.c.location = 'Shack';
+    row.choice('help').click();
+    assert.ok(row.choice('decline').disabled);
+    f.c.location = 'Village';
+    f.c.money = 4;
+    row.update();
+    assert.ok(row.choice('help').disabled);
+    assert.match(row.node.textContent, /need five coins/);
+    row.choice('decline').click();
+    assert.equal(f.c.money, 4);
+    assert.equal(f.state().runnerMealsIssued, 0);
+    assert.match(row.node.textContent, /wish the runner well/);
+    assert.equal(f.reload().choice('decline'), null);
+});
+
+test('busy bank locks replies and a prior answer at the well invalidates mounted buttons', t => {
+    const f = setup(t), row = f.card();
+    row.update({busy:true});
+    assert.ok(row.choice('help').disabled);
+    row.update();
+    const old = row.choice('help');
+    f.act('decline');
+    old.click();
+    assert.equal(row.choice('help'), null);
+    assert.equal(f.c.money, 10);
+    assert.equal(f.state().declined, 1);
+});
+
+test('someone who never left sees no return card, and a waiting runner does not open one', t => {
+    setup(t);
+    const row = createReturnDigestRow({doc:createDom().document, markRead() {}});
+    row.update(null, {bank:{bankedMinutes:0, lastReturn:null, lastSpend:''}});
+    assert.equal(row.node.hidden, true);
+    row.update(null, {bank:{bankedMinutes:60, lastReturn:{minutes:60, dropped:0}, lastSpend:''}});
+    assert.equal(row.node.hidden, false);
+    assert.match(row.node.textContent, /Village well/);
+});
