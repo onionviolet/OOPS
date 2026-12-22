@@ -1013,7 +1013,7 @@ The table below records the initial state. The resume line and run record carry 
 | --- | --- | --- | --- |
 | 1 | Ledger states computed by the runner | `npm run check:coverage` | The runner computes 38 of 80 `hp_spells` rows as expressed in its vocabulary probe. Running cases through the common engine-world constructor remains open. The other six ledgers have no cases yet |
 | 1 | A settled spell changes a world through one host | Focused tests | Met in the engine (Waves 10 to 12). Hosting on the game's spellbook cast is tie-in work (PC95) |
-| 1 | Compression ledger prints with a baseline | `npm run report:compression` | Met (Wave 10): C1 36, C2 65, C3 5, C4 4, C5 10, C6 0 of 7 |
+| 1 | Compression ledger prints with a baseline | `npm run report:compression` | Met. On 2026-12-22: C1 28, C2 70, C3 5, C4 2, C5 4, C6 7 of 7 |
 | 1 | Absorption matrix prints | | Withdrawn (PC94) |
 | 1 | Coupling map prints | `npm run report:couplings` | Met (Wave 10): 11 packs, 5 cross-domain couplings, 1 pack loaded |
 | 2 | Moonlight Gu at D7 | Runner, matrix | Open |
@@ -1025,7 +1025,7 @@ The table below records the initial state. The resume line and run record carry 
 | 3 | C1 and C3 at their floors for Gu | Compression ledger | Open: 37 and 5 |
 | 3 | Unanswered publishes per owner | Runner | Open: 57 counted in PC7 |
 | 3 | Techniques, identity and contest loaded with a second consumer | Matrix | Open |
-| 4 | Generated Gu, move, potion and spell reachable in play | Runner, reachability | Open |
+| 4 | Generated Gu, move, potion and spell reachable in play | Runner, reachability | Open on 2026-12-22: none of these four generators is reachable from `src/main.js` |
 | 4 | Soak reports discovered chains from all three sources | Emergence harness | Open |
 | 3 | Data already read is in the ledgers (PC85) | Coverage README | Open: 177 potions on `formula-in-notes`, of which the share with a formula in the table is uncounted; no `canon_negatives` ledger |
 | Reading | Chapter-checked share of Gu kinds, moves and ingredients | Coverage README | 78 of 1,466 kinds; 23 of 776 moves; 20 of 409 ingredients running, 79 more with evidence rows |
