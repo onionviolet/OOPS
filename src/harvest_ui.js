@@ -1,5 +1,5 @@
 import {createChainInspector} from './chain_inspector_ui.js';
-import {HARVEST_SPECIES,HARVEST_CAP,HARVEST_PARTS,partNames,planHarvest,harvestProgress,harvestWorkStages} from './harvest.js';
+import {HARVEST_SPECIES,HARVEST_CAP,HARVEST_PARTS,partNames,planHarvest,lastPeltCause,harvestProgress,harvestWorkStages} from './harvest.js';
 import {createWorkStatusView} from './work_status_view.js';
 import {createMeterBar} from './meter_bar.js';
 import {definePanel} from './panel_kit.js';
@@ -51,7 +51,7 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
         check.checked=s.auto;
         check.disabled=!frame.writable;
         cycles.textContent=`Butchered so far: ${s.processed}.${s.auto?' Unticking it stops after the carcass in hand.':''}`;
-        const r=s.routine;
+        const r=s.routine, cause=lastPeltCause(s);
         progress.replaceChildren();
         if(r){
             const {value,damaged,scraps}=harvestProgress(r);
@@ -59,8 +59,18 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
             const unit=r.peltGoal==='whole'?'whole pelt':'pelt';
             const waiting=r.peltGoal?`Out of carcasses. Still need ${missing} ${unit}${missing===1?'':'s'}.`:'waiting for another supported carcass';
             const status=r.status==='active'?!frame.writable?'paused: player unavailable':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?waiting:'active':r.status;
-            routineMeter.update({id:'harvest-routine',label:r.peltGoal?`${unit==='pelt'?'Pelts in any condition':'Whole pelts'} · ${status}`:`Finite routine · ${status}`,kind:'track',value,max:r.target,discrete:r.target<=24,note:r.peltGoal?'Only pelts from this order count. You keep every part.':'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});progress.append(routineMeter.node);
+            const heading=r.peltGoal?(r.peltGoal==='any'?'Pelts in any condition':'Whole pelts'):'Finite routine';
+            if(r.peltGoal&&value===0&&r.completed){
+                // A zero track says "not started" even after real work. Show the actual work instead.
+                progress.append(kitElement('p','',`${heading} · ${status} · Butchered ${r.completed}`));
+            }else{
+                routineMeter.update({id:'harvest-routine',label:`${heading} · ${status}`,kind:'track',value,max:r.target,
+                    discrete:r.target<=24,note:r.peltGoal?'Only pelts from this order count. You keep every part.':'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});
+                progress.append(routineMeter.node);
+            }
             const tally=document.createElement('p');tally.textContent=r.peltGoal?`${value} of ${r.target} ${unit}${r.target===1?'':'s'} · ${damaged} damaged${scraps?` · ${scraps} in scraps`:''}`:'Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
+            if(r.peltGoal==='whole'&&missing&&r.completed&&r.status!=='cancelled'&&cause)
+                tally.append(` · Last hide: ${cause}`);
             for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Cancel routine and return current carcass']]:r.status==='paused'?[['resume-routine','Recheck and resume routine'],['cancel-routine','Cancel routine and return current carcass']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});progress.append(b);}
         }
         if(!s.job&&(!r||['complete','cancelled'].includes(r.status))){
@@ -87,7 +97,10 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
             // UIC195: the reason the choices wait is said once, above them; each button points at it so no copy repeats under every button.
             for(const choice of ['whole',...partNames(species)]){const plan=planHarvest(selected,choice,frame.context);const line=document.createElement('div');const button=document.createElement('button');button.dataset.harvestChoice=choice;button.textContent=choice==='whole'?'Process whole':`Take only ${choice}`;button.disabled=!frame.ready||!!s.job;why(button,blockedWhy);if(button.disabled&&blockedWhy)button.setAttribute('aria-describedby',shared.id);button.onclick=()=>run({type:'begin',species,choice,specimenKey:selected.key});const forecast=document.createElement('span');forecast.textContent=`${plan.minutes} min, ${plan.xp} Butchering XP; `+plan.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}: ${o.completeness}, quality ${o.quality}%`).join('; ');line.append(button,forecast);row.append(line);}
             body.append(row);}
-        if(s.last){const receipt=document.createElement('p');receipt.id='harvest_receipt';receipt.textContent=`Butchered ${s.last.species} (${s.last.choice}), ${formatDuration(Math.max(0,s.last.clock-s.last.specimen.born))} old: `+s.last.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}, ${o.completeness}, quality ${o.quality}%`).join('; ');body.append(receipt);}
+        if(s.last){const receipt=document.createElement('p');receipt.id='harvest_receipt';receipt.textContent=`Butchered ${s.last.species} (${s.last.choice}), ${formatDuration(Math.max(0,s.last.clock-s.last.specimen.born))} old: `+s.last.outputs.map(o=>`${o.count} ${HARVEST_PARTS[o.part].id}, ${o.completeness}, quality ${o.quality}%`).join('; ');
+            if(cause)receipt.append('. ',cause);
+            body.append(receipt);
+        }
         if (s.last?.appraisal) {
             const {quality, completeness} = s.last.appraisal;
             const appraisal = kitElement('p', '', `Dunstan: “Quality ${quality}%, ${completeness}. You may have got lucky with the animal. The hide is all I saw.”`);

@@ -32,10 +32,26 @@ export function drawSpecimen({species,key,clock,damage},random){
     const draw=random(`harvest:${key}:specimen`);
     return {species,key,born:clock,draw,size:draw<.2?'small':draw>.8?'large':'ordinary',condition:draw<.1?'frail':draw>.9?'robust':'ordinary',variant:draw>.97?'unusual':'ordinary',damage:damage??{hits:1,crits:0,overkill:0,type:'physical'}};
 }
+// Keep the grade's addition order. Equal losses use the first mark in this order.
+function hideLosses(d){
+    return {force:Math.min(d.overkill,2)*35,hits:Math.max(0,d.hits-1)*3,
+        critical:d.crits*8,type:({physical:0,cut:8,blunt:16,fire:40,magic:25}[d.type]??0)};
+}
+export function lastPeltCause(state){
+    const pelt=lastHarvestPelt(state),d=state?.last?.specimen?.damage;
+    if(!d||!['damaged','scraps'].includes(pelt?.completeness))return '';
+    const losses=hideLosses(d);
+    const largest=Math.max(...Object.values(losses));
+    if(!(largest>0))return '';
+    if(losses.force===largest)return 'One hard blow split the hide.';
+    if(losses.hits===largest)return d.type==='cut'?'Too many cuts across the hide.':'The hide is battered all over.';
+    if(losses.critical===largest)return 'Deep wounds at the weak spots.';
+    return {cut:'A long slit in the hide.',blunt:'The hide is crushed.',fire:'The hide is scorched.',magic:'Spell marks mar the hide.'}[d.type]??'';
+}
 export function harvestGrade(specimen,{clock,skill=0,tool=0},part){
-    const d=specimen.damage;
+    const {force,hits,critical,type}=hideLosses(specimen.damage);
     const sensitivity={pelt:1,tail:.65,fang:.35}[part];
-    const integrity=clamp(100-sensitivity*(Math.min(d.overkill,2)*35+Math.max(0,d.hits-1)*3+d.crits*8+({physical:0,cut:8,blunt:16,fire:40,magic:25}[d.type]??0)),0,100);
+    const integrity=clamp(100-sensitivity*(force+hits+critical+type),0,100);
     const completeness=integrity>=75?'whole':integrity>=40?'damaged':'scraps';
     const freshness=clamp(1-Math.max(0,clock-specimen.born)/240,0,1);
     const quality=Math.round(clamp(45+Math.min(skill,100)*.6+Math.min(tool,150)*.15+freshness*25+(specimen.condition==='robust'?5:specimen.condition==='frail'?-5:0),10,150)/5)*5;
