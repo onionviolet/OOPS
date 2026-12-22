@@ -43,7 +43,13 @@ export function nativeSpellbook({read,structuredContext,featureWaveContext,asser
                 return {eligible:q.visible&&q.eligible,reasons:q.reasons,costs,duration:q.duration};
             }):null;
             const bench=open && rules.bench && (record.extensions.some(pin=>pin.id===rules.bench.id)
-                ? rules.bench.view(state,book.experiments,choice)
+                ? rules.bench.view(state,book.experiments,choice,({id,cost,facts})=>{
+                    if (!current.canWrite || book.status==='pending') return false;
+                    const context=structuredContext();
+                    if (context.vitals.player.stamina<cost) return false;
+                    const q=previewSimulationCommand(state,registry,id,{...context,facts:{...context.facts,...facts}});
+                    return q.visible && q.eligible;
+                })
                 : {error:'Take a class wand, then choose Charm experiments in Beginning.'});
             return {...book,quote,bench,world:rules.world,
                 methods:methods.get(rules).filter(method=>rules.knows(current.state,method.id)),canWrite:current.canWrite};

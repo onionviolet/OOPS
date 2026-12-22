@@ -1,17 +1,13 @@
-// Proposal. A book entry freezes the judged sentence, never a second copy of
+// A book entry freezes the judged sentence, never a second copy of
 // the room. Both preview and settlement bind it to today's native facts.
 import {fitGrammar} from './procedural_grammar.js';
 import {defineSpellGrammar,labelSpellRow} from './spell_grammar.js';
-import {compareSentences,sentenceFromIntent,sharedEffect} from './spell_effects.js';
+import {compareSentences,sentenceFromIntent} from './spell_effects.js';
 import {HP_SPELL_ROWS,HP_SPELL_WORLD,HP_ROOT_LEXICON} from './spell_pack_hogwarts.js';
 import {judgeSpell} from './spell_invention.js';
-import {quoteSpells,spellEffectMethod} from './spell_law.js';
-import {beginWorking,settleWorking} from './kernel_working.js';
-import {createEngineWorld} from './engine_world.js';
-import {landEffect} from './effect_host.js';
-import {EFFECT_SHARED,HP_KEYS} from './world_effect_packs.js';
-import {HP_EXPERIMENT,benchPrices,benchSources,benchThing,benchChange,heldReason,weightPathOpen,
-    casterHoldReason,personCharmMinutes,
+import {ids,kind,destinations,snapshot,key,changed,position,noun,disabled,attempt,setDown,endControl} from './spell_bench_rules.js';
+import {HP_EXPERIMENT,benchPrices,benchSources,benchThings as targets,benchChange,weightPathOpen,
+    personCharmMinutes,joinedWeights,joinedResult,joinedPractice,joinedCommand,
     castChoice,castChance,castWorked,hpExperimentExtension,benchGuards} from './hp_lead_spells.js';
 
 export async function registerSpellBench(register,lead,domains) {
@@ -20,11 +16,6 @@ export async function registerSpellBench(register,lead,domains) {
         domains.registerDomain({id:HP_EXPERIMENT,commandGuards:benchGuards(lead)});
 }
 
-const targets = {
-    board:{label:'Practice board',kind:'object'}, weight:{label:'Brass weight',kind:'object'},
-    ron:{label:'Ron',kind:'body'}, player:{label:'Yourself',kind:'self'},
-};
-const destinations = {up:'air',toward_caster:'hand'};
 const forms = HP_SPELL_ROWS.flatMap(row=>row.forms);
 const canon = new Set(forms.map(name=>name.toLowerCase()));
 const rows = new Map(HP_SPELL_ROWS.map(row=>[row.id,row]));
@@ -41,7 +32,7 @@ function devise(source,target) {
     if (judged.has(id)) return judged.get(id);
     fitted ??= fitGrammar(defineSpellGrammar({dials:HP_SPELL_WORLD.dials}),
         HP_SPELL_ROWS.map(row=>({id:row.id,parts:parts(row)})));
-    const candidate = judgeSpell(fitted,{...parts(rows.get(source)),target:targets[target].kind},{
+    const candidate = judgeSpell(fitted,{...parts(rows.get(source)),target:kind(target)},{
         world:'hogwarts',anchor:{sentence:sentenceFromIntent(parts(rows.get('levitation'))),amount:1},
         lexicon:HP_ROOT_LEXICON,canonForms:forms,root:HP_EXPERIMENT,at:id,cause:{kind:'inventor',id},
     });
@@ -53,143 +44,239 @@ function devise(source,target) {
     return spell;
 }
 
-function aim(state,spell) {
-    const {target:id,sentence} = spell;
-    const thing = benchThing(state,id), to = destinations[sentence.direction];
-    const ron = state.simulation.people['book.hp.lead.ron'];
-    const blocked = thing.held ? heldReason : thing.place==='under' && !weightPathOpen(state)
-        ? 'The board covers the brass weight. Move the board first.' : '';
-    const ports = {read:ref=>ref.id===id && ref.kind===targets[id].kind ? {...ref,blocks:blocked?['move']:[]} : null};
-    const details = {target:{shape:'holder',id},place:thing.place,mark:sentence.object,...(to?{to}:{})};
-    const spells = [{sentence,target:{id},details}];
-    let reason = casterHoldReason(state);
-    if (reason) return {reason};
-    if (thing.taken) reason='You already took the brass weight.';
-    else if (id==='ron' && (ron?.life!=='alive'||ron.location!==state.simulation.people.player.location))
-        reason='Wait until Ron is here to practise with you.';
-    else if (!quoteSpells(spells,{ports,at:state.clock}).ok) reason=blocked||empty;
-    else if (to===thing.place) reason=thing.place===thing.home ? 'Already there. Choose another target.' :
-        'Already there. Choose Set down or another target.';
-    else if (!to && thing.held) reason='Already held. Choose End hold first.';
-    return {reason,ports,spells,thing};
-}
-
-function position(id,{place,held,taken}) {
-    const where = {air:'in the air',hand:targets[id].kind==='object'?'in your hand':'beside you',
-        desk:id==='ron'?'by the desk':'on the desk',under:'beneath the board'};
-    return [taken?'collected':id==='player' && place==='hand'?'on your feet':where[place],held?'held fast':''].filter(Boolean).join(', ');
-}
-
-function land(state,spell) {
-    const {ports,spells,thing,reason} = aim(state,spell);
-    if (reason) return null;
-    const {law,method,bindings} = spellEffectMethod(spells);
-    const record = beginWorking(law,method,{bindings,id:HP_EXPERIMENT,at:state.clock,ports});
-    const effect = settleWorking(law,record,{now:state.clock,ports}).effects[0]?.effect;
-    if (!effect) return null;
-    const id = effect.details.target.id;
-    const holders = ['desk','under','air','hand'].map(id=>({id,kind:'place'}));
-    holders.push({id,kind:targets[id].kind==='object'?'thing':'body',place:thing.place,
-        properties:{marks:thing.held?['motion']:[]}});
-    const engine = createEngineWorld({packs:['l.living_body','a.mind'],shared:EFFECT_SHARED,holders});
-    const result = landEffect(engine.rules,engine.world,effect,{cause:HP_EXPERIMENT,by:'player',
-        keys:HP_KEYS,read:sharedEffect,entry:HP_EXPERIMENT,law:law.ref});
-    if (result.status!=='landed') return null;
-    const after = result.world.holders[id];
-    const change = {place:after.place,held:after.properties.marks.includes('motion')};
-    if (change.place===thing.place && change.held===thing.held) return null;
-    return {effects:benchChange(state,id,change),text:targets[id].label+' · '+position(id,change)+'.'};
-}
-
 function valid(spell) {
     if (!spell || !Object.hasOwn(targets,spell.target) || !benchSources.some(s=>s.id===spell.source) ||
         typeof spell.name!=='string' || !benchPrices.includes(spell.cost)) return false;
     const s = spell.sentence;
-    return s?.target===targets[spell.target].kind && s.cost==='stamina' && s.carrier==='wand' &&
+    return s?.target===kind(spell.target) && s.cost==='stamina' && s.carrier==='wand' &&
         (s.verb==='move' && s.object==='position' && Object.hasOwn(destinations,s.direction) ||
          s.verb==='bind' && s.object==='motion' && s.direction===null);
 }
+const stepsOf = charm=>charm.steps??[charm];
+const price = steps=>steps.reduce((sum,s)=>sum+s.cost,0);
+const sourceOf = s=>benchSources.find(m=>m.id===s.source);
+const observation = s=>s.source+'.'+s.target;
+const describe = (s,lower=false)=>(lower?sourceOf(s).label.toLowerCase():sourceOf(s).label)+' '+noun(s.target);
+const wording = steps=>describe(steps[0])+(steps[1]?', then '+describe(steps[1],true):'');
+const fields = ([first,second])=>({source:first.source,target:first.target,second:second?.source,other:second?.target});
+const matches = (entry,choice)=>same(stepsOf(entry)[0],choice) &&
+    (entry.steps ? entry.steps[1].source===choice.second && entry.steps[1].target===choice.other : !choice.second);
+const sameCharm = (a,b)=>matches(a,fields(stepsOf(b)));
 function readable(page) {
-    return !page || page.schema===1 && Array.isArray(page.kept) && page.kept.every(valid) &&
-        (!page.last || valid(page.last)) && typeof page.message==='string';
+    const isCharm = c=>c?.steps===undefined ? valid(c) : (page.schema===2 && typeof c?.name==='string' &&
+        Array.isArray(c.steps) && c.steps.length===2 && c.steps.every(valid) && c.cost===price(c.steps));
+    return !page || (page.schema===1 || page.schema===2 && Array.isArray(page.seen) && page.seen.every(x=>typeof x==='string')) &&
+        Array.isArray(page.kept) && page.kept.every(isCharm) && (!page.last || isCharm(page.last)) && typeof page.message==='string';
+}
+function choose(learned,kept,choice) {
+    if (choice.index!=null) {
+        const saved = Number.isInteger(choice.index) && kept[choice.index];
+        if (!saved || !stepsOf(saved).every(s=>learned.includes(sourceOf(s)))) throw Error('Choose a learned charm.');
+        return structuredClone(saved);
+    }
+    const pick = (source,target)=>{
+        if (!learned.some(m=>m.id===source)) throw Error('Study that charm first.');
+        if (!Object.hasOwn(targets,target)) throw Error('Choose a target at the bench.');
+        const spell = devise(source,target);
+        if (!spell) throw Error(empty);
+        return structuredClone(spell);
+    };
+    const first = pick(choice.source,choice.target);
+    if (!choice.second) return first;
+    const steps = [first,pick(choice.second,choice.other)];
+    return {steps,cost:price(steps),name:''};
+}
+function chances(state,steps) {
+    const failure = sourceOf(steps[0]).failure(state), a = 1-failure;
+    const pct = p=>Math.round(100*p)+'%';
+    if (!steps[1]) return {failure,odds:'about '+pct(a)+' to '+sourceOf(steps[0]).label.toLowerCase()};
+    const b = 1-sourceOf(steps[1]).failure(state);
+    return {weights:[a*b,a*(1-b),failure],odds:'Steady wand · about '+pct(a*b)+' for both motions · '+pct(a*(1-b))+' for the first alone'};
 }
 
-function view(state,page,choice={}) {
+function payment(state,spell) {
+    const {weights,failure} = chances(state,stepsOf(spell));
+    const id = weights?joinedCommand(spell.cost):HP_EXPERIMENT+'.'+spell.source+'.'+spell.cost;
+    const odds = weights?Object.fromEntries(joinedWeights.map((k,i)=>[k,weights[i]])):{[castChance]:failure};
+    return {id,cost:spell.cost,facts:{[castChoice]:id,...odds}};
+}
+
+// A bounded search over actual landings. A whole-method forecast alone
+// would read the closed lid twice. Neither prices nor practice are scenery.
+export const optionsFor = learned=>learned.flatMap(m=>ids.map(id=>devise(m.id,id)).filter(Boolean));
+export function ordinary(scene,options) {
+    const results = new Set([key(scene)]), expanded = new Set();
+    for (const first of options) {
+        const next = attempt(scene,[first]);
+        const end = key(next.scene);
+        if (!next.ok || expanded.has(end)) continue;
+        expanded.add(end);
+        results.add(end);
+        for (const second of options) {
+            if (!disabled(next.scene,second)) results.add(key(attempt(next.scene,[second]).scene));
+        }
+    }
+    return results;
+}
+
+// Reuse physical results while selecting a wish. Odds and knowledge always
+// come from the current player. Retain at most one bench arrangement.
+let previous;
+function candidates(scene,learned) {
+    const stamp = [key(scene),scene.ron.away,...learned.map(m=>m.id)].join('|');
+    if (previous?.stamp===stamp) return previous.list;
+    const options = optionsFor(learned), list = [];
+    for (const first of options) {
+        if (disabled(scene,first)) continue;
+        const single = attempt(scene,[first]);
+        if (!single.ok) continue;
+        list.push({steps:[first],scene:single.scene});
+        for (const second of options) {
+            const steps = [first,second];
+            const result = attempt(scene,steps);
+            if (result.ok) list.push({steps,scene:result.scene});
+        }
+    }
+    previous = {stamp,list};
+    return list;
+}
+function wishes(id,t) {
+    const labels = {hand:kind(id)==='object'?'In my hand':kind(id)==='self'?'On my feet':'Beside me',air:targets[id].counterpan?'Box open':'In the air',
+        bowl:'In the dipper',pan:'In the pan',well:'In the well',shut:'Box shut',hook:'On its hook'};
+    const wants = [];
+    if (labels[t.place]) wants.push(labels[t.place]);
+    if (t.held) wants.push(t.place==='air'?(targets[id].counterpan?'Held open':'Held in the air'):'Held fast');
+    return wants;
+}
+function planning(state,scene,learned,page,{wishTarget:id,wish},canTry) {
+    if (!Object.hasOwn(targets,id)) return {};
+    if (scene.player.held) return {unavailable:scene.player.reason};
+    if (scene[id].away) return {unavailable:'Wait until Ron is here to practise with you.'};
+    if (scene[id].taken) return {unavailable:'You have the brass weight.'};
+    const list = candidates(scene,learned);
+    const current = wishes(id,scene[id]);
+    const goals = [...new Set(list.flatMap(row=>wishes(id,row.scene[id])))].filter(g=>!current.includes(g));
+    if (!goals.includes(wish)) wish = goals[0];
+    if (!wish) return {goals};
+    const seen = new Set(page?.seen??page?.kept.map(observation));
+    const ideas = [], endings = new Set();
+    const rows = list.filter(r=>wishes(id,r.scene[id]).includes(wish) && r.steps.every(s=>seen.has(observation(s))));
+    rows.sort((a,b)=>a.steps.length-b.steps.length || price(a.steps)-price(b.steps));
+    for (const row of rows) {
+        // Skip embellishments when either motion alone grants this wish.
+        if (row.steps.length===2 && rows.some(r=>r.steps.length===1 && row.steps.some(s=>same(s,r.steps[0])))) continue;
+        const end = key(row.scene);
+        if (endings.has(end)) continue;
+        endings.add(end);
+        const {steps} = row;
+        const index = page?.kept.findIndex(entry=>matches(entry,fields(steps)))??-1;
+        const kept = page?.kept[index];
+        const name = kept?.name??(steps.length===1 ? formsFor(steps[0]) : '');
+        const label = [name,wording(steps)].filter(Boolean).join(' · ');
+        const fact = (kept?.cost??price(steps))+' stamina · '+chances(state,steps).odds;
+        ideas.push({label,fact,choice:kept?{index}:fields(steps)});
+        if (ideas.length===3) break;
+    }
+    // Give an untried example without looking at which steps solved the wish.
+    const untried = optionsFor(learned).filter(s=>!seen.has(observation(s)) && !disabled(scene,s));
+    const hint = !ideas.length && (untried.find(s=>s.target===id && canTry(s))??untried.find(canTry));
+    return {goals,wish,ideas,hint:!ideas.length && hint?'Still untried here · '+describe(hint):''};
+}
+const formsFor = s=>rows.get(s.source).forms[0];
+
+function view(state,page,choice={},canTry=()=>true) {
     if (!readable(page)) return {error:'This page is illegible. Your other workings are safe.'};
     const learned = benchSources.filter(s=>known(state,s));
     const sources = learned.map(s=>({id:s.id,label:s.label+' · '+rows.get(s.id).forms[0]}));
     if (!sources.length) return {error:'Learn a charm before experimenting.'};
-    const kept = page?.kept??[];
-    const recalled = Number.isInteger(choice.index) && kept[choice.index];
-    const source = recalled?.source ?? (sources.some(s=>s.id===choice.source)?choice.source:sources[0].id);
-    const target = recalled?.target ?? (Object.hasOwn(targets,choice.target)?choice.target:'board');
-    const spell = structuredClone(recalled || devise(source,target));
-    const motion = learned.find(s=>s.id===source);
-    // Earlier pages cached a match against the entire corpus. Only compare
-    // against other learned forms now, including when reading those pages.
-    if (spell) {
-        const other = learned.find(s=>s.id!==source && !compareSentences(spell.sentence,rows.get(s.id).truth).length);
+    const kept = page?.kept??[], scene = snapshot(state);
+    const fallback = {source:sources[0].id,target:'board'};
+    let spell;
+    try {spell = choose(learned,kept,{...fallback,...choice});}
+    catch {spell = choose(learned,kept,fallback);}
+    const steps = stepsOf(spell), selection = fields(steps), {target} = selection;
+    if (!spell.steps) {
+        const other = learned.find(s=>s.id!==spell.source && !compareSentences(spell.sentence,rows.get(s.id).truth).length);
         spell.match = other ? rows.get(other.id).forms[0] : '';
     }
-    const thing = benchThing(state,target);
-    const options = Object.entries(targets).map(([id,t])=>{
-        const item = benchThing(state,id);
-        const where = item.place==='under' && !item.held && weightPathOpen(state) ? 'in the clear' : position(id,item);
-        return {id,label:t.label+' · '+where};
+    const options = ids.map(id=>{
+        const t = scene[id];
+        const where = t.place==='under' && !t.held && weightPathOpen(state)?'in the clear':position(id,t);
+        return {id,label:targets[id].label+' · '+where};
     });
-    const reason = !spell ? empty : !motion ? 'Learn this charm first.' : aim(state,spell).reason;
-    const chance = motion && Math.round(100*(1-motion.failure(state)));
-    const odds = motion && `about ${chance}% to ${motion.label.toLowerCase()}`;
-    const duration = targets[target].kind==='object' ? '' : personCharmMinutes+' min';
-    const endLabel = thing.held ? 'End hold' : !thing.taken && thing.place!==thing.home ? 'Set down' : '';
-    return {sources,options,source,target,spell,reason,kept,odds,duration,endLabel:casterHoldReason(state)?'':endLabel,
-        path:benchThing(state,'weight').taken?'You have the brass weight.':weightPathOpen(state)?
+    const reason = steps.length===1 ? disabled(scene,spell) : attempt(scene,steps).reason;
+    const {odds} = chances(state,steps);
+    const duration = steps.some(s=>kind(s.target)!=='object')?personCharmMinutes+' min':'';
+    const loaded = scene.water.place==='pan';
+    const endLabel = endControl(scene,target);
+    const otherEnd = selection.other && selection.other!==target ? endControl(scene,selection.other) : '';
+    return {sources,options,...selection,spell,reason,kept,odds,duration,endLabel,otherEnd,
+        path:![target,selection.other].some(id=>id==='board'||id==='weight')?'':scene.weight.taken?'You have the brass weight.':weightPathOpen(state)?
             'The way to the weight is clear.':'The board covers the brass weight.',
-        message:page?.message,keep:page?.last && same(page.last,{source,target}) && !kept.some(k=>same(k,page.last)) ? page.last : null};
+        apparatus:'The pan is '+(loaded?'full':'empty')+'. The latch is '+(scene.latch.place==='air'?'up':'down')+
+            '. The token is '+position('token',scene.token)+'. The water is '+position('water',scene.water)+'.',
+        ...planning(state,scene,learned,page,choice,s=>canTry(payment(state,s))),
+        message:page?.message,keep:!scene.player.held && page?.last && sameCharm(page.last,spell) && !kept.some(k=>sameCharm(k,spell)) ? page.last : null};
 }
 
+function practice(state,steps) {
+    const effects = [];
+    for (const source of new Set(steps.map(sourceOf))) {
+        if (source.power) effects.push({type:'power',powerId:source.power,operation:'refine',amount:1});
+        else effects.push({type:'fact',scope:'actor',key:joinedPractice,value:(state.actors.player.facts[joinedPractice]??0)+1});
+    }
+    return effects;
+}
 function commit(state,book,request,{edit,cast,apply}) {
-    const page = book.experiments ??= {schema:1,kept:[],message:''};
+    const page = book.experiments ??= {schema:2,kept:[],seen:[],message:''};
     if (!readable(page)) throw Error('This page is illegible.');
-    const {action,target,index} = request;
+    if (page.schema===1) {
+        page.schema = 2;
+        page.seen = [...page.kept,...(page.last?[page.last]:[])].map(observation);
+    }
+    const {action,target} = request;
+    const before = snapshot(state);
+    if (before.player.held) throw Error(before.player.reason);
     if (action==='keep-charm') {
         const name = typeof request.name==='string' && request.name.trim().replace(/\s+/g,' ');
-        if (!page.last || !same(page.last,request)) throw Error('Try that charm successfully first.');
+        if (!page.last || !matches(page.last,request)) throw Error('Try that charm successfully first.');
         if (!name || name.length>48 || canon.has(name.toLowerCase()) || page.kept.some(k=>k.name.toLowerCase()===name.toLowerCase()))
             throw Error('Choose a short name the books and your other charms haven’t taken.');
-        if (page.kept.some(k=>same(k,page.last))) throw Error('That charm is already in your spellbook.');
+        if (page.kept.some(k=>sameCharm(k,page.last))) throw Error('That charm is already in your spellbook.');
         page.kept.push({...structuredClone(page.last),name});
         page.message='You wrote down '+name+'.';
         return edit();
     }
     if (!Object.hasOwn(targets,target)) throw Error('Choose a target at the bench.');
+    const changes = after=>ids.filter(id=>changed(before[id],after[id])).flatMap(id=>benchChange(state,id,after[id]));
     if (action==='end-charm') {
-        const reason = casterHoldReason(state);
-        if (reason) throw Error(reason);
-        const thing = benchThing(state,target);
-        if (thing.taken || (!thing.held && thing.place===thing.home)) throw Error('There is no charm to end.');
+        const result = setDown(before,target);
         const plan = edit();
-        const change = {place:thing.held?thing.place:thing.home,held:false};
-        apply(plan,benchChange(state,target,change));
-        page.message=targets[target].label+' · '+position(target,change)+'.';
+        apply(plan,changes(result.scene));
+        page.message=result.message;
         return plan;
     }
-    const source = benchSources.find(s=>s.id===request.source && known(state,s));
-    if (!source) throw Error('Study that charm first.');
-    const spell = index==null ? devise(source.id,target) : Number.isInteger(index) && page.kept[index];
-    if (!valid(spell) || !same(spell,request)) throw Error('Choose the charm again.');
-    const {reason} = aim(state,spell);
-    if (reason) throw Error(reason);
-    const id = HP_EXPERIMENT+'.'+source.id+'.'+spell.cost;
-    const plan = cast({id},{[castChoice]:id,[castChance]:source.failure(state)});
-    page.message='Your wand slipped. Practise the same motion and try again.';
-    if (plan.state.actors.player.facts[castWorked]) {
-        const result = land(plan.state,spell);
-        page.message=result?.text??empty;
-        if (result) {
-            apply(plan,result.effects);
-            page.last=structuredClone(spell);
-        }
+    const learned = benchSources.filter(s=>known(state,s));
+    const spell = choose(learned,page.kept,request);
+    if (!matches(spell,request)) throw Error('Choose the charm again.');
+    const steps = stepsOf(spell), preview = attempt(before,steps);
+    if (preview.reason) throw Error(preview.reason);
+    const {id,facts} = payment(state,spell);
+    const plan = cast({id},facts);
+    const paid = plan.state.actors.player.facts;
+    const steady = spell.steps?paid[joinedResult]:Number(paid[castWorked]);
+    const result = attempt(before,steps,steady);
+    const effects = changes(result.scene);
+    if (spell.steps) effects.push(...practice(state,steps.slice(0,result.reached)));
+    apply(plan,effects);
+    page.seen = [...new Set([...page.seen,...result.seen.map(observation)])];
+    page.message = result.message;
+    page.last = null;
+    if (result.ok) {
+        if (key(before)===key(result.scene)) page.message += ' Everything is back where it started.';
+        else if (spell.steps && ordinary(before,optionsFor(learned)).has(key(result.scene))) {
+            page.message += ' You can do the same with one charm or two cast in turn.';
+        } else page.last = spell;
     }
     return plan;
 }

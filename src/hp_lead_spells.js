@@ -365,7 +365,21 @@ export function hpLeadPracticeExtension(base) {
 export const HP_EXPERIMENT = 'book.hp.lead.charm_experiments';
 const heldKey = id => HP_EXPERIMENT + '.held.' + id;
 const placeKey = id => HP_EXPERIMENT + '.place.' + id;
-const homes = {board:'desk', weight:'under', ron:'desk', player:'hand'};
+// Proposed apparatus. The pan pulls up the latch, and the dipper swings
+// above the well on a spring. The token never leaves the practice bench.
+export const benchThings = {
+    board:{label:'Practice board',home:'desk',covers:'under',obstacle:'The board covers the brass weight.'},
+    weight:{label:'Brass weight',home:'under',collect:'hand'},
+    ron:{label:'Ron',home:'desk',kind:'body'}, player:{label:'Yourself',home:'hand',kind:'self'},
+    latch:{label:'Latch',home:'shut',returns:true,vertical:true,counterpan:'pan',covers:'box',
+        raised:'The full pan pulled the latch up.',obstacle:'The token knocked against the lid.',
+        rebound:'The latch snapped shut.'},
+    token:{label:'Token',home:'box'},
+    water:{label:'Water',home:'well',falls:{air:'well',hand:'pan'},rim:{well:'hand'},
+        landing:{pan:'The water fell into the pan.',well:'The water fell back into the well.'}},
+    dipper:{label:'Dipper',home:'hook',returns:true,vertical:true,catches:'air',bowl:'bowl',
+        rebound:'The dipper swung back to its hook.'},
+};
 // Proposal: long enough for a second try, short enough to wait out alone.
 // Time support and restraint independently. Pinning someone in the air
 // does not buy more lift. Old untimed effects on people have already ended.
@@ -374,8 +388,8 @@ const person = id => id === 'player' || id === 'ron';
 export function benchThing(state, id) {
     const facts = state.worlds?.[WORLD]?.facts ?? {};
     const taken = id === 'weight' && facts[WEIGHT_TAKEN] === true;
-    const place = taken ? 'hand' : id === 'board' && facts[BOARD] ? 'air' : facts[placeKey(id)] ?? homes[id];
-    const held = facts[heldKey(id)] === true, home = homes[id];
+    const place = taken ? 'hand' : id === 'board' && facts[BOARD] ? 'air' : facts[placeKey(id)] ?? benchThings[id].home;
+    const held = facts[heldKey(id)] === true, home = benchThings[id].home;
     if (!person(id)) return {place,held,taken,home};
     const left = key => {
         const at = facts[key+'.at'];
@@ -401,7 +415,7 @@ export function benchChange(state, id, {place,held}) {
         effects.push(boardEffect(place === 'air'));
         if (place !== 'air') effects.push(angleEffect(false));
         // Only the existing support fact records a lift, so the old release clears it.
-        if (place === 'air') place = homes.board;
+        if (place === 'air') place = benchThings.board.home;
     }
     return [...effects,fact(placeKey(id),place)];
 }
@@ -443,7 +457,9 @@ export function benchGuards(lead) {
 export const benchPrices = [1,2,4];
 // Accio borrows the first-year practice curve. Count attempts across prices.
 function summoningFailure(state) {
-    const tries = benchPrices.reduce((sum,cost)=>sum+(state.actors.player.completed[HP_EXPERIMENT+'.summoning.'+cost] ?? 0),0);
+    const player = state.actors.player;
+    const tries = benchPrices.reduce((sum,cost)=>sum+(player.completed[HP_EXPERIMENT+'.summoning.'+cost] ?? 0),
+        player.facts[joinedPractice] ?? 0);
     return Math.max(0, 0.6 - 0.1 * tries - hpStudyBonus(state,'charms'));
 }
 export const benchSources = [
@@ -455,6 +471,10 @@ export const benchSources = [
 export const castWorked = HP_EXPERIMENT+'.worked';
 export const castChoice = HP_EXPERIMENT+'.choice';
 export const castChance = HP_EXPERIMENT+'.failure';
+export const joinedPractice = HP_EXPERIMENT+'.joined.summoning';
+export const joinedResult = HP_EXPERIMENT+'.landed';
+export const joinedWeights = ['both','first','neither'].map(key=>HP_EXPERIMENT+'.chance.'+key);
+export const joinedCommand = cost=>HP_EXPERIMENT+'.joined.'+cost;
 export function hpExperimentExtension(base) {
     // Fixed denominations keep the pin independent of future grammar fits.
     const commands = benchSources.flatMap(source => benchPrices.map(cost => {
@@ -469,6 +489,18 @@ export function hpExperimentExtension(base) {
                 {id:'fizzled',weight:{fact:castChance},effects:result(false)}],
         },[heldWand,{fact:extensionFact(HP_EXPERIMENT),op:'eq',value:true},...(source.knowledge ? [knowsAccio] : [])]);
     }));
+    // The draw pays the whole price once. Only the spellbook knows which
+    // sources were reached, so it applies their practice with the landing.
+    const sums = new Set(benchPrices.flatMap(a=>benchPrices.map(b=>a+b)));
+    for (const cost of sums) {
+        const id = joinedCommand(cost);
+        commands.push(benchAction({
+            id,label:'Try a joined charm',visibleWhen:{fact:castChoice,op:'eq',value:id},
+            costs:[{type:'vital',key:'stamina',amount:-cost}],
+            outcomes:joinedWeights.map((fact,i)=>({id:['both','first','neither'][i],weight:{fact},
+                effects:[{type:'fact',scope:'actor',key:joinedResult,value:2-i}]})),
+        },[heldWand,{fact:extensionFact(HP_EXPERIMENT),op:'eq',value:true}]));
+    }
     return {schema:1,id:HP_EXPERIMENT,revision:1,dependsOn:[HP_SPELL_PRACTICE],
         base:{id:base.id,revision:base.revision,contentHash:base.contentHash},
         label:'Charm experiments',description:'Open your spellbook in the Great Hall to try a familiar charm on a new target.',

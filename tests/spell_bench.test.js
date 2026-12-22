@@ -17,11 +17,12 @@ import {createDom} from '../scripts/headless/dom.mjs';
 import {createSpellbookPanel} from '../src/spellbook_ui.js';
 import {unregisterWorkspaceModule} from '../src/workspace_layout.js';
 import {nativeSpellbook} from '../src/spellbook_host.js';
-import {registerSpellBench} from '../src/spell_bench.js';
+import {attempt,key,release,snapshot} from '../src/spell_bench_rules.js';
+import {optionsFor,ordinary,registerSpellBench} from '../src/spell_bench.js';
 import {configureInquiry} from '../src/inquiry.js';
 import {hpStudyRows,hpStudyStart} from '../src/book_world_hp_inquiry.js';
 import {hpLeadPracticeExtension,HP_SPELL_PRACTICE as P,HP_LIFT_BOARD_COMMAND,HP_EXPERIMENT,
-    benchSources,benchThing,weightPathOpen,personCharmMinutes,HP_FEATHER_CAST,castWorked} from '../src/hp_lead_spells.js';
+    benchSources,benchThing,weightPathOpen,personCharmMinutes,HP_FEATHER_CAST,castWorked,joinedPractice,joinedResult,joinedCommand} from '../src/hp_lead_spells.js';
 
 const registry=createContentRegistry({worlds:[{id:'base.frontier',label:'Frontier'}]});
 const definitions=new Map();
@@ -119,11 +120,13 @@ test('a hold leaves the path shut and refuses both kinds of lift until released'
     accio(f);
     assert.ok(f.plan.state.simulation.knowledge.player[P+'.trial.accio.weight.failed']);
     const before=stamina(f);
-    assert.throws(()=>cast(f,'levitation','board'),/hold/);
+    cast(f,'levitation','board');
+    assert.match(view(f).message,/End hold/);
+    assert.equal(thing(f,'board').place,'desk');
     assert.throws(()=>run(f,HP_LIFT_BOARD_COMMAND),/hold/);
     run(f,P+'.start_draft');
     assert.throws(()=>run(f,P+'.try.spoken.standard.raise'),/hold/);
-    assert.equal(stamina(f),before);
+    assert.equal(stamina(f),before-1);
     end(f,'board');
     assert.ok(preview(f,HP_LIFT_BOARD_COMMAND).eligible);
     cast(f,'levitation','board');
@@ -134,7 +137,12 @@ test('a hold leaves the path shut and refuses both kinds of lift until released'
 
 test('the covered weight cannot rise or reach the hand, even on a direct cast',()=>{
     const f=fresh();
-    for(const source of ['levitation','summoning'])assert.throws(()=>cast(f,source,'weight'),/board covers/);
+    for(const source of ['levitation','summoning']){
+        const before=stamina(f);
+        cast(f,source,'weight');
+        assert.match(view(f).message,/board covers/);
+        assert.equal(stamina(f),before-1);
+    }
     assert.equal(thing(f,'weight').place,'under');
     accio(f);
     assert.equal(f.plan.gameplay.player.inventory[inventoryKey],undefined);
@@ -206,7 +214,7 @@ test('the mounted spellbook changes target, names a success, sets down and recal
         const field=id=>panel.querySelector('[data-bench-field="'+id+'"]');
         const select=(key,value)=>{const el=field(key);el.value=value;el.onchange();};
         select('target','weight');
-        assert.ok(field('try-charm').disabled);
+        assert.equal(field('try-charm').disabled,false);
         select('target','ron');
         assert.doesNotMatch(panel.textContent,/Levicorpus|Same effect as/);
         const costs=panel.querySelector('.kit-row__fact');
@@ -267,7 +275,9 @@ test('a weight held in the open resists retrieval until freed',()=>{
     cast(f,'body-bind','weight');
     assert.ok(weightPathOpen(f.plan.state));
     assert.throws(()=>accio(f),/hold/);
-    assert.throws(()=>cast(f,'summoning','weight'),/hold/);
+    cast(f,'summoning','weight');
+    assert.match(view(f).message,/End hold/);
+    assert.equal(thing(f,'weight').place,'under');
     end(f,'weight');
     accio(f);
     assert.equal(f.plan.gameplay.player.inventory[inventoryKey],1);
@@ -452,4 +462,286 @@ test('the quoted odds bracket the native roll before and after practice for each
             assert.notEqual(view(f,{source,target}).odds,odds);
         }
     }
+});
+
+const lift='levitation', summon='summoning', bind='body-bind';
+const pair=(source,target,second,other)=>({source,target,second,other});
+const fetchToken=pair(lift,'latch',summon,'token');
+const openBox=pair(lift,'latch',bind,'latch');
+const fillPan=pair(lift,'water',summon,'water');
+const catchDrop=pair(lift,'water',lift,'dipper');
+const join=(f,c,seed=1)=>{
+    f.plan.state.simulation.seed=seed;
+    act(f,'try-charm',c);
+};
+const pageOf=f=>host(f).read(true).experiments;
+const mastery=(f,source)=>f.plan.state.simulation.powers.player[benchSources.find(s=>s.id===source).power].mastery??0;
+
+test('the second motion reads the open lid, the latch snaps back, and a named pair survives a round trip',()=>{
+    const f=fresh(), before=stamina(f), quote=view(f,fetchToken);
+    join(f,fetchToken);
+    assert.equal(stamina(f),before-quote.spell.cost);
+    assert.equal(thing(f,'token').place,'hand');
+    assert.equal(thing(f,'latch').place,'shut');
+    assert.match(view(f).message,/latch rose.*token flew.*latch snapped/);
+    assert.deepEqual(view(f,fetchToken).keep.steps,quote.spell.steps);
+    assert.throws(()=>act(f,'keep-charm',{...fetchToken,name:'Accio'}),/name/);
+    act(f,'keep-charm',{...fetchToken,name:'Quick fingers'});
+    const copy=restore(f);
+    assert.equal(pageOf(copy).schema,2);
+    assert.deepEqual(view(copy,{index:0}).spell,{...quote.spell,name:'Quick fingers'});
+    end(copy,'token');
+    assert.match(view(copy).message,/in the box/);
+    const available=stamina(copy);
+    join(copy,{...fetchToken,index:0});
+    assert.equal(stamina(copy),available-quote.spell.cost);
+    assert.equal(thing(copy,'token').place,'hand');
+    assert.deepEqual(copy.plan.gameplay.player.inventory,start.plan.gameplay.player.inventory);
+    end(copy,'token');
+    join(copy,{source:bind,target:'latch'});
+    join(copy,{...fetchToken,index:0});
+    assert.match(view(copy).message,/held fast/);
+    assert.equal(thing(copy,'token').place,'box');
+});
+
+test('pinning the raised latch survives leaving and resting, reversing the pair stops at the hold',()=>{
+    const f=fresh();
+    join(f,openBox);
+    run(f,dorm);
+    wait(f,10);
+    const copy=restore(f);
+    run(copy,'book.hp.lead.leave_dormitory');
+    assert.equal(thing(copy,'latch').place,'air');
+    assert.equal(thing(copy,'latch').held,true);
+    join(copy,{source:summon,target:'token'});
+    assert.equal(thing(copy,'token').place,'hand');
+    end(copy,'latch');
+    assert.equal(thing(copy,'latch').place,'shut');
+    join(copy,pair(bind,'latch',lift,'latch'));
+    assert.match(view(copy).message,/froze.*held fast/);
+    assert.equal(thing(copy,'latch').place,'shut');
+    assert.equal(view(copy,openBox).keep,null);
+    join(copy,{source:bind,target:'board'});
+    assert.throws(()=>run(copy,HP_LIFT_BOARD_COMMAND),/End hold/);
+    end(copy,'board');
+    join(copy,{source:lift,target:'board'});
+    join(copy,{source:bind,target:'weight'});
+    assert.throws(()=>accio(copy),/End hold/);
+});
+
+test('a closed box teaches on contact, a slip teaches nothing and choosing an idea is free',()=>{
+    const f=fresh(), wish={wishTarget:'token',wish:'In my hand'};
+    const ideas=()=>view(f,wish).ideas;
+    assert.deepEqual(ideas(),[]);
+    join(f,{source:lift,target:'latch'});
+    join(f,{source:summon,target:'token'},12345);
+    assert.deepEqual(ideas(),[]);
+    const before=stamina(f);
+    join(f,{source:summon,target:'token'});
+    assert.equal(stamina(f),before-1);
+    assert.match(view(f).message,/knocked against the lid/);
+    assert.match(ideas()[0].label,/Lift the latch, then summon the token/);
+    assert.match(ideas()[0].fact,/stamina.*%/);
+    assert.deepEqual(ideas()[0].choice,fetchToken);
+    assert.equal(stamina(f),before-1);
+    join(f,fetchToken);
+    assert.ok(!view(f,wish).goals.includes(wish.wish));
+});
+
+test('water clears the rim, pulls up the latch or lands in the dipper, and can be set down',()=>{
+    const f=fresh(), before=key(snapshot(f.plan.state));
+    join(f,{source:summon,target:'water'});
+    assert.match(view(f).message,/rim/);
+    join(f,fillPan);
+    assert.match(view(f).message,/rose.*flew.*pan.*latch/);
+    assert.equal(thing(f,'water').place,'pan');
+    assert.equal(thing(f,'latch').place,'air');
+    end(f,'water');
+    assert.equal(key(snapshot(f.plan.state)),before);
+    const prior=mastery(f,lift);
+    join(f,catchDrop);
+    assert.equal(mastery(f,lift),prior+1);
+    assert.equal(thing(f,'water').place,'bowl');
+    assert.equal(thing(f,'dipper').place,'hook');
+    assert.match(view(f).message,/dipper caught.*swung back/);
+    join(f,{source:summon,target:'water'});
+    assert.equal(thing(f,'water').place,'pan');
+    end(f,'water');
+    assert.equal(key(snapshot(f.plan.state)),before);
+    const scene={bob:{place:'air',held:false}};
+    release(scene,{bob:{returns:true,home:'rest',rebound:'It dropped.'}});
+    assert.equal(scene.bob.place,'rest');
+});
+
+test('one native roll pays the sum, practises only reached sources and preserves the first landing on a slip',()=>{
+    assert.deepEqual(experiments.commands.filter(c=>c.id===joinedCommand(-c.costs[0].amount))
+        .map(c=>-c.costs[0].amount).sort(),[2,3,4,5,6,8]);
+    const c=pair(lift,'board',summon,'weight');
+    for(const [draw,steady] of [[0.15,2],[0.17,1],[0.39,1],[0.41,0]]){
+        const f=fresh(), before=stamina(f), prior=mastery(f,lift);
+        const q=view(f,c);
+        assert.match(q.odds,/16% for both motions.*24% for the first alone/);
+        let seed=1;
+        while(seed<20000 && Math.abs(xorshift32(seed)/2**32-draw)>0.001)seed++;
+        assert.ok(seed<20000);
+        join(f,c,seed);
+        assert.equal(f.plan.state.simulation.seed,xorshift32(seed));
+        assert.equal(stamina(f),before-q.spell.cost);
+        assert.equal(f.plan.state.actors.player.completed[joinedCommand(q.spell.cost)],1);
+        assert.equal(f.plan.state.actors.player.facts[joinedResult],steady);
+        assert.equal(mastery(f,lift),prior+1);
+        assert.equal(f.plan.state.actors.player.facts[joinedPractice]??0,steady?1:0);
+        assert.equal(thing(f,'board').place,steady?'air':'desk');
+        assert.equal(thing(f,'weight').taken,steady===2);
+        assert.equal(pageOf(f).seen.length,steady);
+        assert.equal(view(f,c).keep,null);
+        if(steady===2)assert.match(view(f).message,/in turn/);
+        if(steady===1){
+            assert.match(view(f).message,/board rose.*second motion/);
+            const g=fresh();
+            join(g,fetchToken,seed);
+            assert.match(view(g).message,/latch rose.*second motion.*snapped shut/);
+            assert.equal(thing(g,'latch').place,'shut');
+            assert.equal(thing(g,'token').place,'box');
+        }
+    }
+    const f=fresh(), expensive=pair(bind,'ron',bind,'player');
+    assert.equal(view(f,expensive).spell.cost,6);
+    const initial=stamina(f);
+    join(f,expensive);
+    assert.equal(stamina(f),initial-6);
+    assert.equal(thing(f,'player').held,true);
+    assert.equal(thing(f,'ron').held,true);
+});
+
+test('a reverse ordinary run, a single cast and an unchanged arrangement all rule out Keep',()=>{
+    const f=fresh();
+    join(f,catchDrop);
+    join(f,catchDrop);
+    assert.equal(view(f,catchDrop).keep,null);
+    assert.match(view(f).message,/back where/);
+    join(f,{source:lift,target:'latch'});
+    assert.equal(view(f,{source:lift,target:'latch'}).keep,null);
+    assert.match(view(f).message,/snapped shut\. Everything is back/);
+    join(f,fillPan);
+    assert.equal(view(f,fillPan).keep,null);
+    const reverse=pair(lift,'water',summon,'token');
+    join(f,reverse);
+    assert.equal(thing(f,'token').place,'hand');
+    assert.equal(view(f,reverse).keep,null);
+    assert.match(view(f).message,/\. You can do the same .* in turn/);
+});
+
+test('a schema one page retains single charms and upgrades on the next edit',()=>{
+    const f=fresh(), facts=f.plan.state.actors.player.facts;
+    const kept={...view(f).spell,name:'Old lift'};
+    facts['spellbook.hogwarts.workings']=JSON.stringify({schema:1,draft:[],records:[],trial:null,
+        experiments:{schema:1,kept:[kept],message:''}});
+    const oldPage=restore(f);
+    assert.equal(view(oldPage,{index:0}).spell.name,'Old lift');
+    join(oldPage,fetchToken);
+    assert.equal(pageOf(oldPage).schema,2);
+    assert.deepEqual(pageOf(oldPage).kept,[kept]);
+    assert.ok(pageOf(oldPage).seen.includes('levitation.board'));
+});
+
+test('the shipped bench preserves all four shapes across the four round-one censuses',()=>{
+    const options=optionsFor(benchSources);
+    assert.equal(options.length,32);
+    const move=s=>s.sentence.direction??s.sentence.verb;
+    const names=([a,b])=>[move(a),a.target,move(b),b.target].join('.');
+    // Singles, joined end states (including interruptions), pairs differing
+    // in order by source / motion, pairs beyond all singles and doubles, outcomes.
+    for(const [setup,expected] of [
+        [null,[14,101,11,8,11,8,7]],
+        [openBox,[15,111,7,5,7,5,4]],
+        [catchDrop,[16,126,15,10,10,6,6]],
+        [fillPan,[17,140,11,8,6,4,3]],
+    ]){
+        const f=fresh();
+        run(f,'book.hp.lead.jinx.leg_lock.read');
+        if(setup)join(f,setup);
+        const scene=snapshot(f.plan.state), singles=new Set(), pairs=new Set(), separate=new Set([key(scene)]);
+        const different=[],results=[];
+        for(const a of options){
+            const first=attempt(scene,[a]).scene;
+            singles.add(key(first));
+            separate.add(key(first));
+            for(const b of options){
+                const result=attempt(scene,[a,b]), end=key(result.scene);
+                const apart=key(attempt(first,[b]).scene);
+                pairs.add(end);
+                separate.add(apart);
+                if(result.ok && end!==apart)different.push({steps:[a,b],end});
+            }
+        }
+        assert.deepEqual(ordinary(scene,options),separate);
+        results.push(...different.filter(r=>!separate.has(r.end)));
+        const motions=list=>new Set(list.map(r=>names(r.steps)));
+        assert.deepEqual([singles.size,pairs.size,different.length,motions(different).size,
+            results.length,motions(results).size,new Set(results.map(r=>r.end)).size],expected);
+        if(!setup){
+            const unique=motions(results);
+            for(const example of ['up.latch.toward_caster.token','up.latch.bind.latch',
+                'up.water.toward_caster.water','up.water.up.dipper'])assert.ok(unique.has(example),example);
+        }
+    }
+});
+
+test('the mounted wish fills two controls without casting, then names, resets and recalls the pair',()=>{
+    const f=fresh(),dom=createDom(),previous=globalThis.document;
+    dom.loadHTML('<html><body></body></html>');
+    dom.setWindow(new dom.classes.EventTarget());
+    globalThis.document=dom.document;
+    join(f,{source:lift,target:'latch'});
+    join(f,{source:summon,target:'token'});
+    const {panel,stop}=createSpellbookPanel(host(f));
+    try {
+        dom.document.body.append(panel);
+        panel.open=true;
+        panel.ontoggle();
+        const field=id=>panel.querySelector('[data-bench-field="'+id+'"]');
+        const select=(key,value)=>{const el=field(key);el.value=value;el.onchange();};
+        select('wishTarget','token');
+        select('wish','In my hand');
+        const before=stamina(f);
+        assert.equal(field('idea0').textContent,'Lift the latch, then summon the token');
+        field('idea0').click();
+        assert.equal(stamina(f),before);
+        assert.equal(thing(f,'token').place,'box');
+        for(const [k,v] of Object.entries(fetchToken))assert.equal(field(k).value,v);
+        f.plan.state.simulation.seed=1;
+        field('try-charm').focus();
+        field('try-charm').click();
+        assert.equal(dom.document.activeElement,field('target'));
+        assert.equal(thing(f,'token').place,'hand');
+        field('name').value='Out you come';
+        field('keep-charm').click();
+        field('end-other').click();
+        assert.equal(thing(f,'token').place,'box');
+        select('second','');
+        assert.ok(!field('other'));
+        select('index','0');
+        for(const [k,v] of Object.entries(fetchToken))assert.equal(field(k).value,v);
+        assert.match(panel.textContent,/Out you come/);
+    } finally {
+        stop();
+        unregisterWorkspaceModule('spellbook');
+        globalThis.document=previous;
+    }
+});
+
+test('hints require an available try, and a familiar single is named before a pair',()=>{
+    const f=fresh(),wish={wishTarget:'board',wish:'In the air'};
+    const tired=fresh();
+    tired.plan.vitals.player.stamina=0;
+    assert.ok(!view(tired,wish).hint);
+    assert.throws(()=>join(tired,fetchToken),/stamina/);
+    assert.ok(!pageOf(tired));
+    assert.match(view(f,wish).hint,/Lift the practice board/);
+    join(f,{source:lift,target:'board'});
+    end(f,'board');
+    assert.match(view(f,wish).ideas[0].label,/Wingardium Leviosa/);
+    f.plan.state.simulation.people['book.hp.lead.ron'].location='book.hp.lead.dormitory';
+    assert.ok(!view(f,{wishTarget:'ron'}).hint);
 });

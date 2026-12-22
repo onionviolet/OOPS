@@ -46,9 +46,20 @@ export function createSpellbookPanel({read,command}) {
             const section=add('section','');
             section.className='ui-panel-section';
             add('h3','Charm experiments',section);
-            const {source,target,spell,kept}=bench;
+            const {source,target,second,other,spell,kept}=bench;
+            const selected={source,target,second,other};
+            const goal={wishTarget:choice.wishTarget,wish:bench.wish};
+            const choose=next=>{
+                choice=next;
+                nickname=undefined;
+                notice.textContent='';
+                signature=null;
+                render();
+            };
+            let fields=section;
+            const grid=()=>{fields=add('div','',section);fields.className='ui-field-grid';};
             const controlField=(text,tag)=>{
-                const row=add('label','',section);
+                const row=add('label','',fields);
                 row.className='ui-control-field';
                 add('span',text,row);
                 return add(tag,'',row);
@@ -58,38 +69,59 @@ export function createSpellbookPanel({read,command}) {
                 field.dataset.benchField=key;
                 for(const item of items)add('option',item.label,field).value=item.id;
                 field.value=value;
-                field.onchange=()=>{
-                    choice=onChange(field.value);
-                    nickname=undefined;
-                    notice.textContent='';
-                    signature=null;
-                    render();
-                };
+                field.onchange=()=>choose(onChange(field.value));
             };
+            add('p','A cord runs from the latch over a peg to a small pan. Fill the pan and its weight lifts the latch.',section);
+            add('p',bench.apparatus,section);
+            grid();
+            pick('I want','wishTarget',[{id:'',label:'Choose a thing'},...bench.options],choice.wishTarget??'',
+                wishTarget=>({...choice,wishTarget,wish:undefined}));
+            if(choice.wishTarget){
+                if(bench.goals?.length){
+                    pick('Wish','wish',bench.goals.map(id=>({id,label:id})),bench.wish,wish=>({...choice,wish}));
+                    for(const [i,idea] of bench.ideas.entries()){
+                        const row=kitRow({label:idea.label,fact:idea.fact,action:{run:()=>choose({...goal,...idea.choice})}});
+                        row.querySelector('button').dataset.benchField='idea'+i;
+                        section.append(row);
+                    }
+                    if(!bench.ideas.length)add('p',bench.hint||'You have no ideas for that yet.',section);
+                }else if(!bench.unavailable || bench.unavailable!==bench.reason){
+                    add('p',bench.unavailable||'There is nothing else you can do with that here.',section);
+                }
+            }
+            fields=section;
             if(kept.length)pick('Recall','index',[{id:'',label:'New attempt'},
                 ...kept.map((k,i)=>({id:i,label:k.name+' · '+k.cost+' stamina'}))],
-                choice.index??'',value=>value===''?{source,target}:{index:Number(value)});
-            pick('Motion','source',bench.sources,source,value=>({source:value,target}));
-            pick('Target','target',bench.options,target,value=>({source,target:value}));
-            const button=(label,action,fields,disabled=false)=>{
+                choice.index??'',value=>value===''?{...goal,...selected}:{...goal,index:Number(value)});
+            grid();
+            pick('Motion','source',bench.sources,source,value=>({...goal,...selected,source:value}));
+            pick('Target','target',bench.options,target,value=>({...goal,...selected,target:value}));
+            grid();
+            pick('Then','second',[{id:'',label:'No second motion'},...bench.sources],second??'',
+                value=>({...goal,source,target,second:value,other:value?other??target:undefined}));
+            if(second)pick('Target','other',bench.options,other,value=>({...goal,...selected,other:value}));
+            const button=(label,action,fields,disabled=false,key=action)=>{
                 const control=kitControl(act(label,action,fields,pending||disabled,section));
-                control.dataset.benchField=action;
+                control.dataset.benchField=key;
             };
             section.append(kitRow({label:choice.index!=null?spell?.name:'This try',
                 fact:spell?[spell.cost+' stamina',bench.odds,bench.duration].filter(Boolean).join(' · '):'',
                 from:spell?.match?'Same effect as '+spell.match:''}));
-            if(!bench.reason?.startsWith(bench.path))add('p',bench.path,section);
+            if(bench.path && !bench.reason?.startsWith(bench.path))add('p',bench.path,section);
             if(bench.reason)add('p',bench.reason,section);
-            button('Try charm','try-charm',()=>({source,target,index:choice.index}),!!bench.reason);
-            if(bench.endLabel)button(bench.endLabel,'end-charm',()=>({target}));
+            button('Try charm','try-charm',()=>({...selected,index:choice.index}),!!bench.reason);
+            const title=id=>bench.options.find(item=>item.id===id).label.split(' · ')[0];
+            if(bench.endLabel)button(bench.endLabel+(second?' · '+title(target):''),'end-charm',()=>({target}));
+            if(bench.otherEnd)button(bench.otherEnd+' · '+title(other),'end-charm',()=>({target:other}),false,'end-other');
             if(bench.message)add('p','Last entry · '+bench.message,section).setAttribute('role','status');
             if(bench.keep){
+                fields=section;
                 const input=controlField('Name','input');
                 input.maxLength=48;
                 input.dataset.benchField='name';
                 input.value=nickname??bench.keep.name;
                 input.oninput=()=>{nickname=input.value;};
-                button('Keep charm','keep-charm',()=>({source,target,name:input.value}));
+                button('Keep charm','keep-charm',()=>({...selected,name:input.value}));
             }
             if(focus){
                 const prior=section.querySelector('[data-bench-field="'+focus+'"]');
