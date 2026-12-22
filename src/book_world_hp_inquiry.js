@@ -8,6 +8,7 @@
 // has no opening hours beyond "in term"; the bonus and the sessions are dials, not source numbers.
 import {registerInquiry} from './inquiry.js';
 import {HP_STUDY, hpLibraryReason} from './book_world_hp_lessons.js';
+import {casterHoldReason} from './hp_lead_spells.js';
 import {HP_LEVITATION} from './world_packs/book_hp_lead_life_data.js';
 
 const SESSION = 60;
@@ -34,7 +35,7 @@ export const HP_STUDY_TOPICS = Object.freeze(TOPICS.map(t => registerInquiry({
     sources: [{kind: 'book', id: `hp.lead.library.${t.topic}`, coverage: `a first-year text on ${t.label} (authored)`}, {kind: 'lesson', id: `hp.lead.lesson.${t.topic}`, coverage: 'what you have done in class'}],
     need: t.need, risk: t.risk, leads: t.leads, session: {minutes: SESSION},
     outputs: [{key: HP_STUDY[t.topic].key, stage: 'understood', value: t.value}],
-    gate: state => hpLibraryReason(state), evidence: t.evidence})).map(d => Object.freeze({topic: d.id.split('.').pop(), id: d.id, label: TOPICS.find(t => d.id.endsWith(t.topic)).label})));
+    gate: state => hpLibraryReason(state) || casterHoldReason(state), evidence: t.evidence})).map(d => Object.freeze({topic: d.id.split('.').pop(), id: d.id, label: TOPICS.find(t => d.id.endsWith(t.topic)).label})));
 
 // Panel read model and starts, through the inquiry domain's commands (the panel never touches the slice or the clock itself).
 const ask = (registry, name) => registry.command('inquiry', name);

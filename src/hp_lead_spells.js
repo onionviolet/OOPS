@@ -406,6 +406,7 @@ export function benchChange(state, id, {place,held}) {
     return [...effects,fact(placeKey(id),place)];
 }
 export const heldReason = 'Choose End hold in your spellbook before moving it.';
+const aloftReason = 'You’re in the air. Choose Set down in your spellbook before you leave.';
 export function casterHoldReason(state) {
     const {holdLeft} = benchThing(state,'player');
     if (holdLeft) return `You’re held fast and can’t move or cast for another ${holdLeft} min.`;
@@ -420,13 +421,13 @@ export function benchGuards(lead) {
         if (command.actorId!=='player' || command.location!==HALL) continue;
         const changes = [...(command.effects ?? []), ...(command.outcomes ?? []).flatMap(o => o.effects)];
         const leaves = changes.some(e=>e.type==='relocate' && ['player','$actor'].includes(e.actor) && e.location!==HALL);
-        const usesWand = command.powerId || command.requires?.all?.some(rule=>rule.fact===heldWand.fact);
         const moves = key => changes.some(e => e.type === 'fact' && e.key === key);
         const id = moves(BOARD) ? 'board' : moves(WEIGHT_TAKEN) ? 'weight' : null;
-        if (!id && !leaves && !usesWand && !moves(STANCE)) continue;
+        // A hold stops everything he could do in the hall, reading included.
         guards[command.id] = state => {
             const reason = casterHoldReason(state);
             if (reason) return [reason];
+            if (leaves && benchThing(state,'player').place === 'air') return [aloftReason];
             if (!id) return [];
             const thing = benchThing(state,id);
             if (thing.held) return [heldReason];

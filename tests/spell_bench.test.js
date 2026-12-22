@@ -18,6 +18,8 @@ import {createSpellbookPanel} from '../src/spellbook_ui.js';
 import {unregisterWorkspaceModule} from '../src/workspace_layout.js';
 import {nativeSpellbook} from '../src/spellbook_host.js';
 import {registerSpellBench} from '../src/spell_bench.js';
+import {configureInquiry} from '../src/inquiry.js';
+import {hpStudyRows,hpStudyStart} from '../src/book_world_hp_inquiry.js';
 import {hpLeadPracticeExtension,HP_SPELL_PRACTICE as P,HP_LIFT_BOARD_COMMAND,HP_EXPERIMENT,
     benchSources,benchThing,weightPathOpen,personCharmMinutes,HP_FEATHER_CAST,castWorked} from '../src/hp_lead_spells.js';
 
@@ -337,6 +339,37 @@ test('a held Harry cannot cast or leave the hall and waiting frees him across re
     assert.ok(preview(loaded,HP_LIFT_BOARD_COMMAND).eligible);
     run(loaded,dorm);
     assert.equal(at(loaded).facts.location,'book.hp.lead.dormitory');
+});
+
+test('a held Harry cannot start any act in the hall, library study included, and a floating Harry cannot walk out',()=>{
+    const f=fresh();
+    adopt(f,timetable);
+    adopt(f,tower);
+    adopt(f,library);
+    const hall=[...base.simulation.commands,...base.extensions.flatMap(e=>e.commands)]
+        .filter(c=>c.actorId==='player' && c.location==='book.hp.lead.school_hall');
+    const open=copy=>hall.filter(c=>preview(copy,c.id).eligible).map(c=>c.id);
+    const study=()=>{
+        configureInquiry({plan:()=>structuredClone(f.plan),commit:()=>assert.fail('a quote never commits'),writable:()=>true});
+        return hpStudyRows(domainRegistry);
+    };
+    const before=open(f);
+    assert.ok(before.includes('book.hp.lead.jinx.leg_lock.read') && before.includes(dorm));
+    assert.deepEqual(study().map(row=>row.eligible),[true,true]);
+    const aloft=structuredClone(f);
+    cast(aloft,'levitation','player');
+    assert.throws(()=>run(aloft,dorm),/in the air.*Set down/);
+    end(aloft,'player');
+    run(aloft,dorm);
+    cast(f,'body-bind','player');
+    assert.deepEqual(open(f),[]);
+    for(const row of study()){
+        assert.match(row.reason,/held fast/);
+        assert.throws(()=>hpStudyStart(domainRegistry,row.id),/held fast/);
+    }
+    wait(f,personCharmMinutes);
+    assert.ok(open(f).includes('book.hp.lead.jinx.leg_lock.read'));
+    assert.deepEqual(study().map(row=>row.eligible),[true,true]);
 });
 
 test('Ron comes down while Harry is away, even after reload, and objects stay put',()=>{
