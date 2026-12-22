@@ -37,7 +37,7 @@ function actHarvest(request){
     if(!ports.harvestWritable())throw Error('Processing requires a living player in the writable frontier game.');
     if(request.type==='begin'&&!ports.harvestReady())throw Error('Finish the current activity before processing.');
     ports.harvestTransaction(()=>{harvestOwner??=createHarvest();
-    if(request.type==='routine')setHarvestRoutine(harvestOwner,request.target,ports.clock());
+    if(request.type==='routine')setHarvestRoutine(harvestOwner,request.target,ports.clock(),request.peltGoal);
     else if(request.type==='pause-routine')pauseHarvestRoutine(harvestOwner);
     else if(request.type==='resume-routine')resumeHarvestRoutine(harvestOwner);
     else if(request.type==='cancel-routine')cancelHarvestRoutine(harvestOwner);

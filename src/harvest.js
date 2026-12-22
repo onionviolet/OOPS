@@ -62,13 +62,28 @@ export function planHarvest(specimen,choice,context){
     return {outputs,minutes,xp:parts.reduce((n,p)=>n+HARVEST_PARTS[p].minutes,0)*2,choice};
 }
 // Finite routine uses the existing native processing clock and publication.
-export function setHarvestRoutine(state,target,clock){
+// completed remains the number of carcasses. Pelt orders count this order's yield, not prior stock.
+export function harvestProgress(r){
+    if(!r.peltGoal)return {value:r.completed};
+    let whole=0,damaged=0,scraps=0;
+    for(const [key,n] of Object.entries(r.outputs)){
+        const item=JSON.parse(key);
+        if(item.id!==HARVEST_PARTS.pelt.id)continue;
+        if(item.completeness==='whole')whole+=n;
+        else if(item.completeness==='damaged')damaged+=n;
+        else scraps+=n;
+    }
+    return {value:r.peltGoal==='whole'?whole:whole+damaged+scraps,whole,damaged,scraps};
+}
+const validGoal=goal=>goal==='whole'||goal==='any';
+export function setHarvestRoutine(state,target,clock,peltGoal){
     if(state.job)throw Error('Finish or cancel the current carcass before choosing a new routine.');
-    if(!Number.isSafeInteger(target)||target<1||target>10000)throw Error('Choose 1 to 10000 carcasses.');
-    state.routine={target,completed:0,outputs:{},started:clock,status:'active'};state.auto=true;state.sequence++;
+    if(!Number.isSafeInteger(target)||target<1||target>10000)throw Error('Choose a number from 1 to 10000.');
+    if(peltGoal!==undefined&&!validGoal(peltGoal))throw Error('Choose whole pelts or pelts in any condition.');
+    state.routine={target,completed:0,outputs:{},started:clock,status:'active',...(peltGoal?{peltGoal}:{})};state.auto=true;state.sequence++;
 }
 export function pauseHarvestRoutine(state){state.auto=false;if(state.routine?.status==='active')state.routine.status='paused';state.sequence++;}
-export function resumeHarvestRoutine(state){if(!state.routine||!['paused','active'].includes(state.routine.status)||state.routine.completed>=state.routine.target)throw Error('Choose a new finite routine.');state.routine.status='active';state.auto=true;state.sequence++;}
+export function resumeHarvestRoutine(state){if(!state.routine||!['paused','active'].includes(state.routine.status)||harvestProgress(state.routine).value>=state.routine.target)throw Error('Choose a new finite routine.');state.routine.status='active';state.auto=true;state.sequence++;}
 export function cancelHarvestRoutine(state){cancelHarvest(state);state.auto=false;if(state.routine&&state.routine.status!=='complete')state.routine.status='cancelled';state.sequence++;}
 export function harvestWorkStages(job){
     if(!job?.total)return [];
@@ -82,7 +97,15 @@ export function settledHarvestPlan(specimen,choice,context){
 export function finishHarvest(state,specimen,choice,context){
     const plan=settledHarvestPlan(specimen,choice,context);state.processed++;state.sequence++;
     const r=state.routine;
-    if(r&&['active','paused'].includes(r.status)&&r.completed<r.target){r.completed++;for(const o of plan.outputs)r.outputs[o.item_key]=(r.outputs[o.item_key]??0)+o.count;if(r.completed===r.target){r.status='complete';state.auto=false;}}
+    if(r&&['active','paused'].includes(r.status)){
+        r.completed++;
+        for(const o of plan.outputs){
+            // A pelt order may wait indefinitely. Group its tally by grade, keeping exact lineage in inventory.
+            const key=r.peltGoal?gradedKey(HARVEST_PARTS[o.part].id,o.quality,o.completeness):o.item_key;
+            r.outputs[key]=(r.outputs[key]??0)+o.count;
+        }
+        if(harvestProgress(r).value===r.target){r.status='complete';state.auto=false;}
+    }
     state.last={specimen:structuredClone(specimen),key:specimen.key,species:specimen.species,choice,outputs:plan.outputs,damage:specimen.damage,draw:specimen.draw,skill:context.skill,tool:context.tool,clock:context.clock};
     return plan;
 }
@@ -104,7 +127,16 @@ export function addCarcass(state,specimen,context){
     const lot=state.lots[specimen.species]??=[];
     const cap=HARVEST_CAP-Number(state.job?.specimen.species===specimen.species);
     state.sequence++;
-    if(lot.length>=cap){if(state.auto&&(!state.routine||!['active','paused'].includes(state.routine.status)||state.routine.completed+Number(!!state.job)<state.routine.target))return finishHarvest(state,specimen,'whole',context);state.left++;return null;}
+    if(lot.length>=cap){
+        const r=state.routine;
+        // A pending job reserves one carcass, but cannot promise a particular grade.
+        if(state.auto&&(!r||r.peltGoal||r.completed+Number(!!state.job)<r.target)){
+            const plan=finishHarvest(state,specimen,'whole',context);
+            if(r?.peltGoal&&r.status==='complete'&&state.job?.automatic)cancelHarvest(state);
+            return plan;
+        }
+        state.left++;return null;
+    }
     lot.push(specimen);return null;
 }
 export function beginHarvest(state,species,choice,context,automatic=false,specimenKey=null){
@@ -156,7 +188,23 @@ export function validateSpecimen(s,clock=Number.MAX_SAFE_INTEGER){
 export function validateHarvest(s,clock=Number.MAX_SAFE_INTEGER){
     if(s==null)return null;
     if(!object(s)||s.schema!==1||s.revision!==1||!natural(s.sequence)||!natural(s.left)||!natural(s.processed)||typeof s.auto!=='boolean'||!object(s.lots))fail();
-    if(s.routine!=null){const r=s.routine;if(!object(r)||Object.keys(r).some(k=>!['target','completed','outputs','started','status'].includes(k))||!Number.isSafeInteger(r.target)||r.target<1||r.target>10000||!natural(r.completed)||r.completed>r.target||r.completed>s.processed||!natural(r.started)||r.started>clock||!['active','paused','complete','cancelled'].includes(r.status)||!object(r.outputs)||Object.keys(r.outputs).length>r.target*5||r.status==='complete'&&r.completed!==r.target||r.completed===r.target&&r.status!=='complete'||r.status==='active'&&!s.auto||['paused','complete','cancelled'].includes(r.status)&&s.auto)fail();let count=0;for(const [key,n]of Object.entries(r.outputs)){const v=validateGradedKey(key);if(!['Rat pelt','Rat tail','Rat fang'].includes(v.id)||v.completeness==null||!Number.isSafeInteger(n)||n<1)fail();count+=n;}if(count<r.completed||count>r.completed*5)fail();}
+    if(s.routine!=null){
+        const r=s.routine;
+        if(!object(r)||Object.keys(r).some(k=>!['target','completed','outputs','started','status','peltGoal'].includes(k))||
+            ('peltGoal' in r&&!validGoal(r.peltGoal))||!Number.isSafeInteger(r.target)||r.target<1||r.target>10000||
+            !natural(r.completed)||r.completed>s.processed||!natural(r.started)||r.started>clock||
+            !['active','paused','complete','cancelled'].includes(r.status)||!object(r.outputs)||
+            Object.keys(r.outputs).length>r.completed*5||s.auto!==(r.status==='active'))fail();
+        let count=0,pelts=0;
+        for(const [key,n] of Object.entries(r.outputs)){
+            const v=validateGradedKey(key);
+            if(!['Rat pelt','Rat tail','Rat fang'].includes(v.id)||v.completeness==null||!Number.isSafeInteger(n)||n<1)fail();
+            if(v.id===HARVEST_PARTS.pelt.id)pelts+=n;
+            count+=n;
+        }
+        const {value}=harvestProgress(r);
+        if(count<r.completed||count>r.completed*5||pelts>r.completed||value>r.target||(value===r.target)!==(r.status==='complete'))fail();
+    }
     const keys=new Set();const visit=x=>{validateSpecimen(x,clock);if(keys.has(x.key))fail();keys.add(x.key);};
     for(const [species,lot] of Object.entries(s.lots)){if(!supportedHarvest(species)||!Array.isArray(lot)||lot.length>HARVEST_CAP)fail();for(const x of lot){if(x.species!==species)fail();visit(x);}}
     if(s.job!=null){const j=s.job;if(!object(j)||typeof j.automatic!=='boolean'||!Number.isFinite(j.remaining)||j.remaining<=0)fail();visit(j.specimen);const plan=planHarvest(j.specimen,j.choice,{clock,skill:0,tool:0});if(j.remaining>plan.minutes||(s.lots[j.specimen.species]?.length??0)+1>HARVEST_CAP)fail();if(j.total!=null&&(![plan.minutes,plan.minutes/2].includes(j.total)||j.remaining>j.total))fail();}

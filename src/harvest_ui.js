@@ -1,5 +1,5 @@
 import {createChainInspector} from './chain_inspector_ui.js';
-import {HARVEST_SPECIES,HARVEST_CAP,HARVEST_PARTS,partNames,planHarvest,harvestWorkStages} from './harvest.js';
+import {HARVEST_SPECIES,HARVEST_CAP,HARVEST_PARTS,partNames,planHarvest,harvestProgress,harvestWorkStages} from './harvest.js';
 import {createWorkStatusView} from './work_status_view.js';
 import {createMeterBar} from './meter_bar.js';
 import {definePanel} from './panel_kit.js';
@@ -29,10 +29,20 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
     routine.dataset.harvestRoutine='';routine.append(progress);
     const label=document.createElement('label'),target=document.createElement('input');
     target.type='number';target.min='1';target.max='10000';target.value='5';target.dataset.harvestTarget='';
-    label.append('Stop after carcasses: ',target);
+    const goal=document.createElement('select');
+    goal.dataset.harvestGoal='';
+    goal.setAttribute('aria-label','What to count');
+    for(const [value,name] of [['carcasses','carcasses'],['whole','whole pelts'],['any','pelts in any condition']]){
+        const option=document.createElement('option');
+        option.value=value;option.textContent=name;goal.append(option);
+    }
+    goal.value='carcasses';
+    label.append('Stop after ',target);
+    const order=document.createElement('span');
+    order.append(label,' ',goal,' ');
     const start=document.createElement('button');
-    start.textContent='Start finite whole-carcass routine';start.dataset.harvest='routine';
-    start.onclick=()=>run({type:'routine',target:Number(target.value)});
+    start.textContent='Butcher whole carcasses';start.dataset.harvest='routine';
+    start.onclick=()=>run({type:'routine',target:Number(target.value),...(goal.value==='carcasses'?{}:{peltGoal:goal.value})});
     controls.append(text,auto,cycles,routine,body);
     panel.append(controls);
     function render(force=false){inspector.render();const frame=read(),s=frame.state;panel.hidden=!s; if(!panel.isConnected)container.append(panel);if(!s)return;
@@ -44,18 +54,22 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
         const r=s.routine;
         progress.replaceChildren();
         if(r){
-            const status=r.status==='active'?!frame.writable?'paused: player unavailable':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?'waiting for another supported carcass':'active':r.status;
-            routineMeter.update({id:'harvest-routine',label:`Finite routine · ${status}`,kind:'track',value:r.completed,max:r.target,discrete:r.target<=24,note:'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});progress.append(routineMeter.node);
-            const tally=document.createElement('p');tally.textContent='Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
+            const {value,damaged,scraps}=harvestProgress(r);
+            const missing=r.target-value;
+            const unit=r.peltGoal==='whole'?'whole pelt':'pelt';
+            const waiting=r.peltGoal?`Out of carcasses. Still need ${missing} ${unit}${missing===1?'':'s'}.`:'waiting for another supported carcass';
+            const status=r.status==='active'?!frame.writable?'paused: player unavailable':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?waiting:'active':r.status;
+            routineMeter.update({id:'harvest-routine',label:r.peltGoal?`${unit==='pelt'?'Pelts in any condition':'Whole pelts'} · ${status}`:`Finite routine · ${status}`,kind:'track',value,max:r.target,discrete:r.target<=24,note:r.peltGoal?'Only pelts from this order count. You keep every part.':'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});progress.append(routineMeter.node);
+            const tally=document.createElement('p');tally.textContent=r.peltGoal?`${value} of ${r.target} ${unit}${r.target===1?'':'s'} · ${damaged} damaged${scraps?` · ${scraps} in scraps`:''}`:'Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
             for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Cancel routine and return current carcass']]:r.status==='paused'?[['resume-routine','Recheck and resume routine'],['cancel-routine','Cancel routine and return current carcass']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});progress.append(b);}
         }
         if(!s.job&&(!r||['complete','cancelled'].includes(r.status))){
-            if(!start.parentNode)routine.append(label,start);
+            if(!start.parentNode)routine.append(order,start);
             start.disabled=!frame.writable;
             if(start.disabled)why(start,UNWRITABLE);
             else {delete start.dataset.disabledReason;start.removeAttribute('title');}
         } else {
-            label.remove();start.remove();
+            order.remove();start.remove();
         }
         if(s.job){const job=document.createElement('p');job.id='harvest_job';job.textContent=`${s.job.specimen.species}: ${s.job.choice}, ${formatDuration(Math.ceil(s.job.remaining))} to go${s.job.automatic?' (automatic)':''}.`;const stop=document.createElement('button');stop.dataset.harvest='cancel';stop.textContent='Cancel and return carcass';stop.disabled=!frame.writable;stop.title='Returns this carcass to its lot. Its age keeps following played time.';why(stop,UNWRITABLE);stop.onclick=()=>run({type:'cancel'});job.append(stop);body.append(job);
             if(s.job.total!=null){work.update({subject:s.job.specimen.key,label:`${s.job.specimen.species}: ${s.job.choice}`,total:s.job.total,remaining:s.job.remaining,unit:'min',pausedReason:!frame.writable?'processing unavailable':s.job.automatic&&!frame.automaticReady?'finish the current activity or return to idle fighting':'',cycle:{completed:s.processed,label:'carcasses'},stages:harvestWorkStages(s.job),stage:{index:1,count:1,label:'Processing selected carcass'}});body.append(work.node);}
