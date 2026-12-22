@@ -38,7 +38,7 @@ The reviewer checks the file hash, observation index, field, subject and line be
 
 Two browser exports were checked against the scoped build. Audrey's reaction at ¶64 recovered one texture note. The library question at book two, ch. 9 ¶56 recovered eleven nearby observations across four passes with `harry-library` as a personal comparison. The lunch and detention evidence suggests a scheduling question. The 15 and 30 minute activity costs come from OOPS. The reader has no basis here to give them canonical status.
 
-Local implementation `e6e37825c` and the reader question follow-up passed 95 focused tests in the shared checkout. Architecture and rules checks passed. The shared docs check still reported 27 findings in other files, starting at `docs/research/BATCH_READING_WORKFLOW.md:77`. Browser and offline checks use `.local/canvas-goal/review.log`, `feedback-example-review.json`, `library-question-review.json` and `delivery.log`. Visual taste and the value of the next paid pass remain open.
+Local implementation `461125f83` and the reader question follow-up passed 95 focused tests in the shared checkout. Architecture and rules checks passed. The shared docs check still reported 27 findings in other files, starting at `docs/research/BATCH_READING_WORKFLOW.md:77`. Browser and offline checks use `.local/canvas-goal/review.log`, `feedback-example-review.json`, `library-question-review.json` and `delivery.log`. Visual taste and the value of the next paid pass remain open.
 
 ### What would disprove progress
 

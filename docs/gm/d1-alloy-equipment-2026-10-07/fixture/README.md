@@ -66,7 +66,7 @@ The generator also retains ten ticks in Shack, road-offer/location checks, basel
 
 ## December 14, 2026 · Saved visit replay
 
-The headless fixture now loads the visit module so it registers the commands used by native save and load. The broad UI stub had removed those commands before the equipped brace could be tested. The storage guard still runs. The replay failed on both `30d854b7e` and the working checkout before the fix and passed on both with it applied. All eight equipment and visit checks passed together. The supplied saves are unchanged.
+The headless fixture now loads the visit module so it registers the commands used by native save and load. The broad UI stub had removed those commands before the equipped brace could be tested. The storage guard still runs. The replay failed on both `e53a558f4` and the working checkout before the fix and passed on both with it applied. All eight equipment and visit checks passed together. The supplied saves are unchanged.
 
 ## Content reconciliation B489: later authority and exact remaining proof
 

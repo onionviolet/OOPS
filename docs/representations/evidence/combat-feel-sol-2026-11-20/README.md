@@ -2,7 +2,7 @@
 
 ## November 21 corrections
 
-**MT1 and MT2.** An eight-opponent pack opens with two visible entries. Each opponent reserves a compact row up to the room above the moves, with a six-row minimum. During five Quick strikes, the visible entries grew from two to seven. The test measured the top of the move strip and the Quick strike button after each painted turn. Target selection kept focus, scroll and the existing fighter and group nodes. The health words sat at the left inset on both kinds of row. The reference diffs were `3edfaeb2d`, `4b752f611` and `a2e137432`. [Browser check](../../../../tests/combat_situation_page.browser.mjs) · [All twelve position samples](strip-positions.json)
+**MT1 and MT2.** An eight-opponent pack opens with two visible entries. Each opponent reserves a compact row up to the room above the moves, with a six-row minimum. During five Quick strikes, the visible entries grew from two to seven. The test measured the top of the move strip and the Quick strike button after each painted turn. Target selection kept focus, scroll and the existing fighter and group nodes. The health words sat at the left inset on both kinds of row. The reference diffs were `5d18bf9a1`, `4b752f611` and `a2e137432`. [Browser check](../../../../tests/combat_situation_page.browser.mjs) · [All twelve position samples](strip-positions.json)
 
 | Viewport | Rows reserved | Roster height | Strip y at open / after five | Quick strike y at open / after five | Screenshots |
 | --- | ---: | ---: | ---: | ---: | --- |

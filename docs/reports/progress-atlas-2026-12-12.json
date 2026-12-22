@@ -1,7 +1,7 @@
 {
  "about": "December 12 focused update for Atlas scene choices. Other entries are historical November 14 assessments, carried forward without a new verification.",
  "snapshot": "2026-12-12",
- "commit": "951df9a60 + local changes",
+ "commit": "2b27dfb98 + local changes",
  "report": "docs/audits/ATLAS_TO_PLAY_2026-12-12.md",
  "columns": {
   "built": "In code",

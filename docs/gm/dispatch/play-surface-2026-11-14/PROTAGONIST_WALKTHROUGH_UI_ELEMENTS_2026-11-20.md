@@ -651,7 +651,7 @@ Weibao plans to play normally to find gaps. Things these discussions predict, wo
 Weibao: "update ideas and implementation accordingly? /more-to-consider".
 
 - **MT1. ACT NOW, done: the fold moved the buttons.** Splits added rows, so the move strip dropped 84 px mid-fight in the mock, against RS and FT9. The mock now reserves the roster's height at fight open and the buttons stayed put through five strikes (pack mock round 3). The brief's item 13 carries it. Cost: the fold saves rows to read, not height, unless FT9 later reserves fewer rows than opponents.
-- **MT2. ACT NOW, done: absorbing the mock.** Merging the mock branch would bring its snapshot base of 422 uncommitted files. The brief now names the three commits to take and says not to merge. I also corrected FT10's commit hash (`4b752f611`, not the stack branch's `6dad665e9`).
+- **MT2. ACT NOW, done: absorbing the mock.** Merging the mock branch would bring its snapshot base of 422 uncommitted files. The brief now names the three commits to take and says not to merge. I also corrected FT10's commit hash (`4b752f611`, not the stack branch's `2ab4ccce4`).
 - **MT3. ACCOUNT FOR NOW: guards and wards don't show on the row.** A raised guard or ward shows as a log line and nowhere else, because the row's conditions list body parts. SH1's "stay a word" assumed a place that doesn't exist yet. Added to the brief's item 1 (VR01).
 - **MT4. ACCOUNT FOR NOW: reload and the sticky split.** The mock keeps "has split" on the roster element for one fight. Hurt, conditions and observations are saved, so those splits survive reload; a rat that split because it was targeted earlier re-folds after reload. That's a row moving on load, which GP3 would catch. Accept it, or record "was targeted" in the fight's saved state (a save change, MC3).
 - **MT5. ACCOUNT FOR NOW: the shield bar's thin-bar meaning.** The fight card already uses a thin bar for timing. A thin shield bar above health makes "thin bar" mean two things; the tint and its word ("Ward 3 hits") tell them apart, and the shield bar sits above while timing sits below. Check it in a mock beside the timing bar before building.
@@ -721,7 +721,7 @@ Weibao: "How about no splitting? rats? more to consider?" Today a pack folds int
 - **NS8. It extends TF3 to every pack fight.** The target slot appears whenever a row holds more than one foe. A fight against one wolf has no slot, because its row is the target. This reverses more of FT3 ("no target strip"), and the slot earns it by holding the detail the rows give up.
 - **NS9. Unusual option: no pack rows at all.** The pack becomes a strip of letter chips with mini bars, like a party frame, and the target slot is the one full row. It is denser again, and it may read as too abstract for a first fight.
 
-Built 2026-11-21 (Weibao: "Build both"): NS1 to NS8, without NS3's fill under the letter or the "differs" dot, which read as noise. Branch `feat/packs-and-away-2026-11-21`, commit `c5a5c54f5`; [receipt](../../../representations/evidence/packs-and-away-2026-11-21/README.md).
+Built 2026-11-21 (Weibao: "Build both"): NS1 to NS8, without NS3's fill under the letter or the "differs" dot, which read as noise. Branch `feat/packs-and-away-2026-11-21`, commit `aad9f4488`; [receipt](../../../representations/evidence/packs-and-away-2026-11-21/README.md).
 
 ### Away time that scrolls away (RS1 to RS5, discussion 2026-11-21)
 
@@ -837,7 +837,7 @@ Weibao: "MOre to consider?" Focused on FTL5 and FTL7 first, then the card around
 
 ### The empty slot and auto attacks (SLT1 to SLT3, AUT1 to AUT9, 2026-11-21)
 
-Weibao, looking at the layered-bar mock (`mock/fight-card-2026-11-21`, commit `2fc13842a`): "I not sure what the empty slot under bar means, also, consider what it takes for auto attacks and more? more to consider? Best way to go about this?"
+Weibao, looking at the layered-bar mock (`mock/fight-card-2026-11-21`, commit `28740f0ea`): "I not sure what the empty slot under bar means, also, consider what it takes for auto attacks and more? more to consider? Best way to go about this?"
 
 **The slot.** The target slot is the blank strip between the wolf-pack bar and the Body row, about 54 px tall in `fcd-open-1920.png`.
 
@@ -926,7 +926,7 @@ Weibao, on SLT and AUT above: "consider the other options and more? other stuff?
 2. Capture the same wolf-pack moments at 1920 and 1280 side by side, and let Weibao pick.
 3. Hold FRS12 until one of those has been played, since it is the most design work.
 
-**Mocked (2026-11-21).** After "Yes, mock both", FRS10 and FRS11 were built behind `?mock_frs=10` and `?mock_frs=11` on `mock/fight-card-2026-11-21` (commit `56cc1b6f0`). The frames and the receipt are in `docs/representations/evidence/fight-card-frs-2026-11-21/` on that branch. There were 0 page errors at 1920 and 1280.
+**Mocked (2026-11-21).** After "Yes, mock both", FRS10 and FRS11 were built behind `?mock_frs=10` and `?mock_frs=11` on `mock/fight-card-2026-11-21` (commit `9cfd8d5fa`). The frames and the receipt are in `docs/representations/evidence/fight-card-frs-2026-11-21/` on that branch. There were 0 page errors at 1920 and 1280.
 
 - Auto play fed the Gu, threw Moonblade, then paused itself at "You have taken a new injury" about 3 turns in. Against a pack, the stop rules fire too often for auto to feel idle (CBD56 needs a sense of what this fight is expected to cost).
 - FRS11's scene below is thin at the academy (two collapsed groups). The band also keeps the card's vertical layout.

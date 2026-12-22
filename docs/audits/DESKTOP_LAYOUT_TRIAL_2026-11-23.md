@@ -41,7 +41,7 @@ Open the printed loopback port and set the Gothic text size to 21px in Appearanc
 
 ## Richer Reports and a tighter Here
 
-Weibao supplied the colourful lightning-wolf Reports capture and asked to improve Here and avoid repeated “Next:” prompts. The trial now uses the candidate's RC1–RC10 report tones and optional highlights from `335eec50a`, with its purple feed, coloured lines and edges, item colours and coloured filter chips. The trial keeps its compact header control.
+Weibao supplied the colourful lightning-wolf Reports capture and asked to improve Here and avoid repeated “Next:” prompts. The trial now uses the candidate's RC1–RC10 report tones and optional highlights from `c5b22e6a4`, with its purple feed, coloured lines and edges, item colours and coloured filter chips. The trial keeps its compact header control.
 
 - **Reports** A loot line offers its primary action directly. A second action sits under **More uses**, which appears only when there is a second use. Real wolf loot showed three different actions and zero “Next:” labels. The final exchange and loot stay in the feed, with the detailed outcome still in the existing fight presentation. The optional per-profile highlight key supports older saves on the trial. A profile saved with highlights requires a build that knows that key.
 - **Here** The shorter travel subline keeps the duration, arrival time and danger hint. Inspecting the exit still gives its full account. **Enter**, **Go** and **Cross** were all hit-testable before scrolling in the Village fixture. Back from Mixing still restored focus to the native station opener.

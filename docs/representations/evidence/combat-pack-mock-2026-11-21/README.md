@@ -10,9 +10,9 @@ Weibao: "Yes, mock in game". Question: how does a pack of identical foes fit on 
 
 | Variant | Branch | Commit | What is real |
 | --- | --- | --- | --- |
-| Master | `mock/combat-pack-2026-11-21` base | `741731ec4` | Snapshot of the primary checkout's uncommitted work on 2026-11-21, including the combat fix pass. Nothing changed. |
-| Fold (ST2 to ST7) | `mock/combat-pack-2026-11-21` | `3edfaeb2d` | Real. A display change in `src/combat_situation_ui.js` and `styles/combat_page.css`, derived from fight state with no save field. |
-| Stack (MS1) | `mock/combat-pack-stack-2026-11-21` | `40798ec52` | A picture of the display. One segmented bar per kind. The mechanic (hits land on the front, no spill, front width) is not built: hits still go to the chosen rat, and the mock keeps the front as the target. |
+| Master | `mock/combat-pack-2026-11-21` base | `f84eb19a2` | Snapshot of the primary checkout's uncommitted work on 2026-11-21, including the combat fix pass. Nothing changed. |
+| Fold (ST2 to ST7) | `mock/combat-pack-2026-11-21` | `5d18bf9a1` | Real. A display change in `src/combat_situation_ui.js` and `styles/combat_page.css`, derived from fight state with no save field. |
+| Stack (MS1) | `mock/combat-pack-stack-2026-11-21` | `6eedb0f75` | A picture of the display. One segmented bar per kind. The mechanic (hits land on the front, no spill, front width) is not built: hits still go to the chosen rat, and the mock keeps the front as the target. |
 
 ## Fixture and replay
 
@@ -58,9 +58,9 @@ Weibao: "maybe we dont need to center text describing their state? Also for stac
 | Variant | Branch | Commit | Change |
 | --- | --- | --- | --- |
 | Fold | `mock/combat-pack-2026-11-21` | `4b752f611` | The state word ("Fresh", "Hurt", "All fresh") sits at the bar's left edge. |
-| Layered | `mock/combat-pack-stack-2026-11-21` | `dad3ef8f6` | Replaces the six segments with one bar. The front rat's health is the top layer; where it has drained, a deeper red layer shows instead of empty track. A "×6" chip at the left edge carries the count in words, and the name drops its own count. Still a picture of the display. |
+| Layered | `mock/combat-pack-stack-2026-11-21` | `be2dcd4dc` | Replaces the six segments with one bar. The front rat's health is the top layer; where it has drained, a deeper red layer shows instead of empty track. A "×6" chip at the left edge carries the count in words, and the name drops its own count. Still a picture of the display. |
 
-(`6dad665e9` is the same change carried onto the stack branch.) Same fixture and steps. Both run clean at 1920 and 1280 with no page errors; roster height is unchanged from round 1 (fold 207 px, layered 86 px at 1920). [1920 comparison](layered-compare-1920.png) · [1280 comparison](layered-compare-1280.png) · [layered frame](layered-1920.png) · [fold frame](fold-left-1920.png). Layered bundle prefix `307ac77d4bd39355`; the fold's JavaScript is unchanged (`978b0571af2f9b00`), since the change is CSS.
+(`2ab4ccce4` is the same change carried onto the stack branch.) Same fixture and steps. Both run clean at 1920 and 1280 with no page errors; roster height is unchanged from round 1 (fold 207 px, layered 86 px at 1920). [1920 comparison](layered-compare-1920.png) · [1280 comparison](layered-compare-1280.png) · [layered frame](layered-1920.png) · [fold frame](fold-left-1920.png). Layered bundle prefix `307ac77d4bd39355`; the fold's JavaScript is unchanged (`978b0571af2f9b00`), since the change is CSS.
 
 - **F7. The left word reads faster.** Name, then state, then the fill, in reading order. It also clears the bar's middle for the RV1 harm-preview stripe and keeps the word clear of the drain edge.
 - **F8. The layered bar reads as "a crowd, partly worn".** The bar keeps colour while layers remain, which matches how a crowd feels. The front rat's own drain is visible; how many layers sit behind is in the chip. F3 still holds: a single rat's condition has no place, so this suits crowds without individual state.
@@ -71,4 +71,4 @@ Weibao: "maybe we dont need to center text describing their state? Also for stac
 - **F10. The fold moved the move buttons.** Measured from the round 2 frames at x=560: on master the move strip's top stays at y=460 all fight. In the fold it started at y=217 and dropped to y=301 after the first strike, because splits add rows to a roster that sized to its content. That breaks the fixed-place rule (RS, FT9).
 - **Fix, commit `a2e137432`:** the roster reserves its height once when the fight opens (one row per opponent present, under the six-row cap), so splits fill reserved space. Replayed: the move strip stayed at y=460 at open, after the first strike, after the second and after five strikes, with no page errors. [Frame](fold-reserved-1920.png) · [log](fold-reserved-1920.log).
 - **What that costs.** For this seven-rat pack the roster is as tall as today's. What the fold buys is no scrollbar, and three to four rows to read instead of seven. The height saving comes back when FT9 sizes the roster to fewer rows than the opponents present, which needs a rule for how many splits to expect. Not decided.
-- **Absorbing.** Don't merge either branch: the base commit `741731ec4` is a snapshot of 422 uncommitted files. Take the two source files' changes from `3edfaeb2d`, `4b752f611` and `a2e137432`.
+- **Absorbing.** Don't merge either branch: the base commit `f84eb19a2` is a snapshot of 422 uncommitted files. Take the two source files' changes from `5d18bf9a1`, `4b752f611` and `a2e137432`.

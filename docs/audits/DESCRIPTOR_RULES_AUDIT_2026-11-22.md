@@ -48,7 +48,7 @@ These come from habit, not from a rule, so a rewrite alone won't remove them:
 - 2026-11-22, Weibao: "Yes, start there" (DR3, S3, S2).
   - DR3 is rewritten in UR166, PS297 and PS300 (uncommitted in the primary checkout).
   - S3 and S2 touch `combat_versus.js`, `combat_situation.js` and `combat_situation_ui.js`, which the fight-card sessions are changing on their branches, so the code change went to that session's owner rather than a second writer.
-  - S3 and S2 are done on `mock/fight-card-2026-11-21`, commit `99f1d211c` (not merged or pushed). The threat words are kept: they judge danger to you and don't sit on a bar. The page test now fails on any "Fresh" in the fight card.
+  - S3 and S2 are done on `mock/fight-card-2026-11-21`, commit `50ce81d96` (not merged or pushed). The threat words are kept: they judge danger to you and don't sit on a bar. The page test now fails on any "Fresh" in the fight card.
 
 ## Order if this is taken up
 
