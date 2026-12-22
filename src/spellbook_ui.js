@@ -1,3 +1,4 @@
+import {kitControl,kitRow} from './ui/kit.js';
 import {registerWorkspaceModule} from './workspace_layout.js';
 
 export function createSpellbookPanel({read,command}) {
@@ -8,17 +9,18 @@ export function createSpellbookPanel({read,command}) {
     const body=document.createElement('div'),notice=document.createElement('p');
     notice.setAttribute('role','status');
     panel.append(summary,body,notice);
-    let signature;
+    let signature,choice={},nickname;
     const openMethods=new Set();
     const evidenceLabels={observed:'Observed',inference:'Interpretation',original:'Practice rule'};
     function render(){
-        const view=read(panel.open);
+        const view=read(panel.open,choice);
         panel.hidden=!view;
         const next=JSON.stringify(view);
         if(next===signature)return;
         signature=next;
+        const focus=document.activeElement?.dataset?.benchField;
         body.replaceChildren();
-        if(!view){notice.textContent='';return;}
+        if(!view){choice={};nickname=undefined;notice.textContent='';return;}
         if(view.error){notice.textContent=view.error;return;}
         const add=(tag,text,parent=body)=>{
             const node=document.createElement(tag);
@@ -35,8 +37,67 @@ export function createSpellbookPanel({read,command}) {
                 catch(error){notice.textContent=error.message;}
                 render();
             };
+            return button;
         };
         const pending=view.status==='pending';
+        const bench=view.bench;
+        if(bench?.error) add('p',bench.error);
+        else if(bench){
+            const section=add('section','');
+            section.className='ui-panel-section';
+            add('h3','Charm experiments',section);
+            const {source,target,spell,kept}=bench;
+            const controlField=(text,tag)=>{
+                const row=add('label','',section);
+                row.className='ui-control-field';
+                add('span',text,row);
+                return add(tag,'',row);
+            };
+            const pick=(label,key,items,value,onChange)=>{
+                const field=controlField(label,'select');
+                field.dataset.benchField=key;
+                for(const item of items)add('option',item.label,field).value=item.id;
+                field.value=value;
+                field.onchange=()=>{
+                    choice=onChange(field.value);
+                    nickname=undefined;
+                    notice.textContent='';
+                    signature=null;
+                    render();
+                };
+            };
+            if(kept.length)pick('Recall','index',[{id:'',label:'New attempt'},
+                ...kept.map((k,i)=>({id:i,label:k.name+' · '+k.cost+' stamina'}))],
+                choice.index??'',value=>value===''?{source,target}:{index:Number(value)});
+            pick('Motion','source',bench.sources,source,value=>({source:value,target}));
+            pick('Target','target',bench.options,target,value=>({source,target:value}));
+            const button=(label,action,fields,disabled=false)=>{
+                const control=kitControl(act(label,action,fields,pending||disabled,section));
+                control.dataset.benchField=action;
+            };
+            section.append(kitRow({label:choice.index!=null?spell?.name:'This try',
+                fact:spell?[spell.cost+' stamina',bench.odds,bench.duration].filter(Boolean).join(' · '):'',
+                from:spell?.match?'Same effect as '+spell.match:''}));
+            if(!bench.reason?.startsWith(bench.path))add('p',bench.path,section);
+            if(bench.reason)add('p',bench.reason,section);
+            button('Try charm','try-charm',()=>({source,target,index:choice.index}),!!bench.reason);
+            if(bench.endLabel)button(bench.endLabel,'end-charm',()=>({target}));
+            if(bench.message)add('p','Last entry · '+bench.message,section).setAttribute('role','status');
+            if(bench.keep){
+                const input=controlField('Name','input');
+                input.maxLength=48;
+                input.dataset.benchField='name';
+                input.value=nickname??bench.keep.name;
+                input.oninput=()=>{nickname=input.value;};
+                button('Keep charm','keep-charm',()=>({source,target,name:input.value}));
+            }
+            if(focus){
+                const prior=section.querySelector('[data-bench-field="'+focus+'"]');
+                // A second Enter must not undo the cast that just succeeded.
+                const next=prior && !prior.disabled ? prior : section.querySelector('[data-bench-field="target"]');
+                next.focus({preventScroll:true});
+            }
+        }
         for(const method of view.methods){
             const card=add('details','');
             card.open=openMethods.has(method.id);
@@ -91,5 +152,7 @@ export function createSpellbookPanel({read,command}) {
     }
     render();
     registerWorkspaceModule({id:'spellbook',title:'Spellbook',node:panel,home:'right',eligible:()=>!panel.hidden});
-    setInterval(render,250);
+    panel.ontoggle=render;
+    const timer=setInterval(render,250);
+    return {panel,stop:()=>clearInterval(timer)};
 }

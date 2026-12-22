@@ -1,3 +1,4 @@
+import {spellBench} from './spell_bench.js';
 import {HP_SPELL_PRACTICE, HP_LIFT_BOARD_COMMAND} from './hp_lead_spells.js';
 import {MOL_LIGHT_PREFIX} from './mol_light_research.js';
 import {MOL_IDS,MOL_LOCATIONS} from './book_world_mol_ids.js';
@@ -16,6 +17,7 @@ const known = (state,key) => state.simulation?.knowledge?.player?.[key]?.stage==
 
 export const hogwartsSpellRules = {
     world:'hogwarts',
+    bench:spellBench,
     worldId:'book.hp.lead.world',
     location:'book.hp.lead.school_hall',
     target:targetResolver({board:'object',weight:'object',rail:'place'}),

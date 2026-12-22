@@ -1025,7 +1025,7 @@ The table below records the initial state. The resume line and run record carry 
 | 3 | C1 and C3 at their floors for Gu | Compression ledger | Open: 37 and 5 |
 | 3 | Unanswered publishes per owner | Runner | Open: 57 counted in PC7 |
 | 3 | Techniques, identity and contest loaded with a second consumer | Matrix | Open |
-| 4 | Generated Gu, move, potion and spell reachable in play | Runner, reachability | Open on 2026-12-22: none of these four generators is reachable from `src/main.js` |
+| 4 | Generated Gu, move, potion and spell reachable in play | Runner, reachability | Open on 2026-12-22: spells are reachable through the Charm experiments bench, three learned motions on four targets. Gu, moves and potions are not reachable |
 | 4 | Soak reports discovered chains from all three sources | Emergence harness | Open |
 | 3 | Data already read is in the ledgers (PC85) | Coverage README | Open: 177 potions on `formula-in-notes`, of which the share with a formula in the table is uncounted; no `canon_negatives` ledger |
 | Reading | Chapter-checked share of Gu kinds, moves and ingredients | Coverage README | 78 of 1,466 kinds; 23 of 776 moves; 20 of 409 ingredients running, 79 more with evidence rows |

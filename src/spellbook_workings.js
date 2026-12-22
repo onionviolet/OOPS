@@ -60,13 +60,19 @@ export function spellbookMethods(rules) {
     }));
 }
 
-export function commitSpellbookWorking(state,rules,request,{edit,cast}) {
+export function commitSpellbookWorking(state,rules,request,{edit,cast,bench,apply}) {
     const book=read(state,rules.world);
     if(!book)throw Error('This spellbook entry could not be read.');
     const status=result(state,rules,book.trial);
     if(status==='pending') throw Error('Wait for the current spell to finish.');
     let plan;
     switch(request.action){
+        case 'try-charm':
+        case 'end-charm':
+        case 'keep-charm':
+            if(!bench || bench!==rules.bench) throw Error('Choose Charm experiments in Beginning first.');
+            plan=bench.commit(state,book,request,{edit,cast,apply});
+            break;
         case 'append': {
             const {method,revision,bindings}=request.step;
             const entry=spellDictionary.find(row=>row.id===method&&row.revision===revision&&row.world===rules.world);

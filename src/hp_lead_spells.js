@@ -54,7 +54,7 @@ export function hpLeadFeatherPractice(state) {
     return {tries: power.mastery ?? 0, chance: Math.round(100 * (1 - featherFacts(state)[hpLeadChanceFact(castId)]))};
 }
 
-export const hpLeadSpellFacts = state => ({...featherFacts(state), ...hpLeadAdditionalSpellFacts(state), ...labTrialFacts(state), [pathBlocked]: state.worlds?.[WORLD]?.facts?.[BOARD]===true?0:1, ...levitationFacts(state, benchSpells, {chanceFact: benchChanceFact, powerOf: () => HP_LEVITATION}), ...jinxFacts(state)});
+export const hpLeadSpellFacts = state => ({...featherFacts(state), ...hpLeadAdditionalSpellFacts(state), ...labTrialFacts(state), [pathBlocked]: weightPathOpen(state)?0:1, ...levitationFacts(state, benchSpells, {chanceFact: benchChanceFact, powerOf: () => HP_LEVITATION}), ...jinxFacts(state)});
 
 // A second application of the learned charm, not a second learned power. The
 // lesson supplier issues one practice feather; the transfer owner conserves it.
@@ -156,7 +156,7 @@ export const hpLeadJinxRows = state => {
 hpLeadSpellCommands.push(...hpLeadJinxReadCommands, ...hpLeadJinxCommands);
 
 // The practice board is an authored object in the school hall. Its one saved
-// fact is the board's current support, read by both release and retrieval.
+// support fact stays authoritative for both kinds of cast.
 const BOARD = HP_SPELL_PRACTICE + '.board_aloft';
 const boardNote = value => ({type: 'knowledge', key: HP_SPELL_PRACTICE + '.last', stage: 'understood', value});
 const ANGLE = HP_SPELL_PRACTICE + '.board_tilted';
@@ -358,4 +358,118 @@ export function hpLeadPracticeExtension(base) {
         items: [practiceWand, brassWeight].map(({name, ...item}) => ({...item, label: name})),
         commands: hpLeadBenchCommands,
     };
+}
+
+// Optional bench experiments (proposal). The issued practice commands and their
+// content pin stay byte-identical. A guard checks the old controls too.
+export const HP_EXPERIMENT = 'book.hp.lead.charm_experiments';
+const heldKey = id => HP_EXPERIMENT + '.held.' + id;
+const placeKey = id => HP_EXPERIMENT + '.place.' + id;
+const homes = {board:'desk', weight:'under', ron:'desk', player:'hand'};
+// Proposal: long enough for a second try, short enough to wait out alone.
+// Time support and restraint independently. Pinning someone in the air
+// does not buy more lift. Old untimed effects on people have already ended.
+export const personCharmMinutes = 5;
+const person = id => id === 'player' || id === 'ron';
+export function benchThing(state, id) {
+    const facts = state.worlds?.[WORLD]?.facts ?? {};
+    const taken = id === 'weight' && facts[WEIGHT_TAKEN] === true;
+    const place = taken ? 'hand' : id === 'board' && facts[BOARD] ? 'air' : facts[placeKey(id)] ?? homes[id];
+    const held = facts[heldKey(id)] === true, home = homes[id];
+    if (!person(id)) return {place,held,taken,home};
+    const left = key => {
+        const at = facts[key+'.at'];
+        return Number.isSafeInteger(at) && at<=state.clock ? Math.max(0,at+personCharmMinutes-state.clock) : 0;
+    };
+    const holdLeft = held ? left(heldKey(id)) : 0;
+    const moveLeft = place!==home ? left(placeKey(id)) : 0;
+    return {place:moveLeft ? place : home, held:holdLeft>0, taken, home, holdLeft, moveLeft};
+}
+export function weightPathOpen(state) {
+    return benchThing(state,'board').place !== 'desk' || benchThing(state,'weight').place !== 'under';
+}
+export function benchChange(state, id, {place,held}) {
+    const fact = (key,value) => ({type:'fact',scope:'world',key,value});
+    const effects = [fact(heldKey(id),held)];
+    if (person(id)) {
+        const before = benchThing(state,id);
+        if (held && !before.held) effects.push(fact(heldKey(id)+'.at',state.clock));
+        if (place !== before.place && place !== before.home) effects.push(fact(placeKey(id)+'.at',state.clock));
+    }
+    if (id === 'weight' && place === 'hand') return [...effects, ...takeWeightEffects];
+    if (id === 'board') {
+        effects.push(boardEffect(place === 'air'));
+        if (place !== 'air') effects.push(angleEffect(false));
+        // Only the existing support fact records a lift, so the old release clears it.
+        if (place === 'air') place = homes.board;
+    }
+    return [...effects,fact(placeKey(id),place)];
+}
+export const heldReason = 'Choose End hold in your spellbook before moving it.';
+export function casterHoldReason(state) {
+    const {holdLeft} = benchThing(state,'player');
+    if (holdLeft) return `You’re held fast and can’t move or cast for another ${holdLeft} min.`;
+}
+
+// Read the registered commands after the optional hall exits are installed.
+// Guard preview and execution alike without changing any saved definition.
+export function benchGuards(lead) {
+    const guards = {};
+    const commands = [...lead.simulation.commands,...lead.extensions.flatMap(e=>e.commands)];
+    for (const command of commands) {
+        if (command.actorId!=='player' || command.location!==HALL) continue;
+        const changes = [...(command.effects ?? []), ...(command.outcomes ?? []).flatMap(o => o.effects)];
+        const leaves = changes.some(e=>e.type==='relocate' && ['player','$actor'].includes(e.actor) && e.location!==HALL);
+        const usesWand = command.powerId || command.requires?.all?.some(rule=>rule.fact===heldWand.fact);
+        const moves = key => changes.some(e => e.type === 'fact' && e.key === key);
+        const id = moves(BOARD) ? 'board' : moves(WEIGHT_TAKEN) ? 'weight' : null;
+        if (!id && !leaves && !usesWand && !moves(STANCE)) continue;
+        guards[command.id] = state => {
+            const reason = casterHoldReason(state);
+            if (reason) return [reason];
+            if (!id) return [];
+            const thing = benchThing(state,id);
+            if (thing.held) return [heldReason];
+            if (id === 'board' && thing.place === 'hand') return ['Choose Set down in your spellbook to return the board to the desk.'];
+            return [];
+        };
+    }
+    return guards;
+}
+
+// Each price is an ordinary stamina reservation. Only the spellbook supplies
+// the selected command and live odds. Accio is book knowledge, without a power.
+export const benchPrices = [1,2,4];
+// Accio borrows the first-year practice curve. Count attempts across prices.
+function summoningFailure(state) {
+    const tries = benchPrices.reduce((sum,cost)=>sum+(state.actors.player.completed[HP_EXPERIMENT+'.summoning.'+cost] ?? 0),0);
+    return Math.max(0, 0.6 - 0.1 * tries - hpStudyBonus(state,'charms'));
+}
+export const benchSources = [
+    {id:'levitation', label:'Lift', power:HP_LEVITATION, failure:state => featherFacts(state)[hpLeadChanceFact(castId)]},
+    {id:'summoning', label:'Summon', knowledge:ACCIO, failure:summoningFailure},
+    ...JINXES.map(j => ({id:j.row, label:'Bind', power:jinxPower(j),
+        failure:state => jinxFacts(state)[jinxChanceFact(jinxSet.ids[j.key].command)]})),
+];
+export const castWorked = HP_EXPERIMENT+'.worked';
+export const castChoice = HP_EXPERIMENT+'.choice';
+export const castChance = HP_EXPERIMENT+'.failure';
+export function hpExperimentExtension(base) {
+    // Fixed denominations keep the pin independent of future grammar fits.
+    const commands = benchSources.flatMap(source => benchPrices.map(cost => {
+        const id = HP_EXPERIMENT+'.'+source.id+'.'+cost;
+        const result = value => [{type:'fact',scope:'actor',key:castWorked,value},
+            ...(source.power ? [{type:'power',powerId:source.power,operation:'refine',amount:1}] : [])];
+        return benchAction({
+            id,label:'Try a charm from your spellbook', visibleWhen:{fact:castChoice,op:'eq',value:id},
+            ...(source.power ? {powerId:source.power} : {}),
+            costs:[{type:'vital',key:'stamina',amount:-cost}],
+            outcomes:[{id:'cast',weight:{fact:castChance,scale:-1,add:1},effects:result(true)},
+                {id:'fizzled',weight:{fact:castChance},effects:result(false)}],
+        },[heldWand,{fact:extensionFact(HP_EXPERIMENT),op:'eq',value:true},...(source.knowledge ? [knowsAccio] : [])]);
+    }));
+    return {schema:1,id:HP_EXPERIMENT,revision:1,dependsOn:[HP_SPELL_PRACTICE],
+        base:{id:base.id,revision:base.revision,contentHash:base.contentHash},
+        label:'Charm experiments',description:'Open your spellbook in the Great Hall to try a familiar charm on a new target.',
+        requires:heldWand,reason:'Take a class wand from the Charms practice bench first.',commands};
 }

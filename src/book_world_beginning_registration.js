@@ -18,6 +18,7 @@ import {registerDomain, domainRegistry} from './domain_registry.js';
 import {packNative} from './world_pack_registry.js';
 import {loadHpLeadCast,withHpLeadCast,getHpLeadCast} from './book_world_hp_lead_pack.js';
 import {declareSupplementIds} from './content_packs.js';
+import {registerSpellBench} from './spell_bench.js';
 import {hpLeadPracticeExtension} from './hp_lead_spells.js';
 import {hpLeadDayExtension} from './world_packs/book_hp_lead_day.js';
 import {hpLeadLibraryExtension} from './hp_library_work.js';
@@ -196,6 +197,7 @@ export async function registerBookBeginnings(register, choices, hpPorts = null) 
     await registerHpLeadFlamel(register, lead);
     await registerHpLeadNorbert(register, lead);
     await registerHpLeadFinale(register, lead);
+    if(register.bundledInstantExtension)await registerSpellBench(register,lead,domainRegistry);
     // The domain registry is process-wide and rejects a repeated id, so a second call keeps the first registration.
     if (!domainRegistry.list().some(d => d.id === 'hp')) registerHpLeadDomain(registerDomain, hpPorts?.state ?? (() => null), hpPorts);
     if (hpPorts) { registerHpLifeHoldings(); registerBookLifeHoldings(); }
