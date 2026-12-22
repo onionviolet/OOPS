@@ -23,7 +23,7 @@ export function insightMilestones(save) {
         {id:'practised-perception',label:'Learn through perception',met:(xp.Perception||0)>0},
         {id:'learned-method',label:'Learn a written method',met:(save.crafting?.references?.learned?.player?.length||0)>0},
         {id:'recorded-pattern',label:'Retain a readable design',met:(save.cheats?.held?.['pattern-book']?.card.state.patterns.length||0)>0},
-        {id:'completed-routine',label:'Complete an entrusted finite routine',met:save.harvest?.routine?.status==='complete'},
+        {id:'completed-routine',label:'Finish a routine you were trusted with',met:save.harvest?.routine?.status==='complete'},
     ];
     return rows.map(row=>({...row,met:evaluateGate(defineGate({id:`cheat.insight.${row.id}`,kind:'knowledge',reason:row.label,requires:{fact:row.id,op:'eq',value:true},routes:[{id:'live',reason:'Reflect on relevant lived experience.',cost:'Practice and attention.'}]}),{[row.id]:row.met},{knows:()=>true}).met}));
 }

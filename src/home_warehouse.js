@@ -1,5 +1,6 @@
 // A private chest keeps its existing Home stock owner. A real buyer reserves
 // her own time; settlement moves goods and finite coins atomically, or holds them.
+import {formatDuration} from './number_format.js';
 import {check,natural} from './basics.js';
 const ROOM='Arlmere family manor',M='home.manor.supplier',S='home.manor.steward',C='home.manor.cook',K='home.manor.keeper';
 export const WAREHOUSE_JOB='home.warehouse.appraise',WOOD=JSON.stringify({id:'Rough wood log'});
@@ -57,9 +58,9 @@ export function stageWarehouse(plan,c,homes,{applyEffects,stageJob}){
  if(before!==JSON.stringify([w,h.stock]))homes.revision++;
 }
 export function renderWarehouse({host,view,home,el,action}){
- if(home.id!=='manor'||!home.fixtures.box)return;const c=view.context,w=home.warehouse||fresh(c),d=warehouseDecision(home,c),box=el('details');box.append(el('summary','Private warehouse contracts'),el('p',`Actual stored rough logs ${home.stock[WOOD]||0}, reserve ${w.keep}. ${d.reason} A ripe appointment never creates a buyer purse or replaces missing goods. Other stored items stay outside this offer. The two work buffers share donated logs by saved rotation, one per actual funded shortage.`));host.append(box);
+ if(home.id!=='manor'||!home.fixtures.box)return;const c=view.context,w=home.warehouse||fresh(c),d=warehouseDecision(home,c),box=el('details');box.append(el('summary','Private warehouse contracts'),el('p',`Rough logs in store: ${home.stock[WOOD]||0}, with ${w.keep} held back. ${d.reason} When a buyer is due, they pay from their own purse and only for goods you have. Other stored items are not part of this offer. The two work buffers take turns with donated logs, one for each paid shortage.`));host.append(box);
  action(box,'warehouse_start','Allow standing one-coin rough-log sales',{type:'warehouse_start'});action(box,'warehouse_stop','Stop sales and cancel the unfinished assessment',{type:'warehouse_stop'});
  for(const keep of [0,1,3])action(box,'warehouse_keep:'+keep,`Keep ${keep} stored logs untouched`,{type:'warehouse_keep',keep});
  action(box,'warehouse_allocate','Fairly supply funded cook/repair wood shortages',{type:'warehouse_allocate'});if(w.last)box.append(el('p',`Minute ${w.last.at}: ${w.last.reason}`));
- if(w.pending){const j=c.jobs.find(j=>j.id===w.pending.id);box.append(el('p',`Mara’s actual assessment: ${j?Math.max(0,j.due-c.clock)+' played minutes remain':'settling'}. Current quoted reserve ${w.pending.keep}.`));}
+ if(w.pending){const j=c.jobs.find(j=>j.id===w.pending.id);box.append(el('p',`Mara’s assessment: ${j?formatDuration(j.due-c.clock)+' left':'finishing'}. Held back in this quote: ${w.pending.keep}.`));}
 }

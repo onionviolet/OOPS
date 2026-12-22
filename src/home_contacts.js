@@ -1,5 +1,6 @@
 // Delayed letters use the simulation event director; introductions name the
 // willing seller and actual remaining stock, rather than granting cargo.
+import {formatDuration} from './number_format.js';
 import {domainRegistry} from './domain_registry.js';
 import {eqRaw as eq} from './basics.js';
 const S='home.manor.steward',T='home.manor.tutor',M='home.manor.supplier',ROOM='Arlmere family manor';
@@ -37,11 +38,11 @@ export function planHomeContacts(s,r,c,out){
  return true;
 }
 export function renderHomeContacts({staff,view,el,action}){
- const c=view.context,v=contactView(c);staff.append(el('h3','Household contacts'),el('p',`Known living household regard ${v.total}. Rowan’s regard ${v.steward}. ${v.introduced?'Mara’s direct provision introduction is retained.':'Rowan can introduce a trusted household contact to Mara.'} Dated report thank-you letters received ${c.resources['home.receivedReportLetters']||0}. Sera can send a coin from her own wages a played day after your personal report; the letter waits for living contacts in the Frontier and actual funds.`));
+ const c=view.context,v=contactView(c);staff.append(el('h3','Household contacts'),el('p',`Your household’s regard for you, as far as you know: ${v.total}. Rowan’s regard ${v.steward}. ${v.introduced?'You have been introduced to Mara.':'Rowan can introduce a trusted household contact to Mara.'} Thank-you letters received: ${c.resources['home.receivedReportLetters']||0}. A day after you report in person, Sera can send a coin from her own wages. The letter waits until she has the money and you are both alive and in the Frontier.`));
  action(staff,'contacts_rumor','Compare the household’s accounts · 12 total positive regard',{type:'contacts_rumor'});
  action(staff,'contacts_introduce','Ask Rowan to introduce Mara · trusted regard 8',{type:'contacts_introduce'});
  action(staff,'contacts_trade','Meet Mara in Village · 2 meat, 3 coins, 5 min',{type:'contacts_trade'});
- for(const j of c.jobs.filter(j=>j.commandId==='home.contacts.mara_trade')){staff.append(el('p',`${j.label}: ${Math.max(0,j.due-c.clock)} played minutes remain.`));action(staff,'contacts_cancel:'+j.id,'Cancel the direct purchase',{type:'contacts_cancel',job:j.id});}
+ for(const j of c.jobs.filter(j=>j.commandId==='home.contacts.mara_trade')){staff.append(el('p',`${j.label}: ${formatDuration(j.due-c.clock)} left.`));action(staff,'contacts_cancel:'+j.id,'Cancel the direct purchase',{type:'contacts_cancel',job:j.id});}
 }
 
 export function renderVillageContacts({host,view,action}){

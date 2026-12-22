@@ -1,4 +1,5 @@
 // Recipient medicines use the same formulation law and each actual person's body.
+import {formatDuration} from './number_format.js';
 import {bodyKey,consumeTablet,freshTreatment} from './craft_body_treatment.js';
 import {productFromNativeKey} from './crafting_frontier_runtime.js';
 const recipientNames={'home.manor.steward':'Rowan','home.manor.cook':'Iven','home.manor.keeper':'Toma','home.manor.tutor':'Sera'};
@@ -40,10 +41,10 @@ export function renderHomeMedicine({staff,view,el,action}){
  const c=view.context,tablets=Object.keys(c.inventory).filter(key=>{try{return productFromNativeKey(key)?.outputs.permanent?.conditioning>0;}catch{return false;}});
  for(const id of MEDICINE_PEOPLE){if(!c.people?.[id])continue;const b=householdTreatment(c,id),name=recipientNames[id];
   if(!tablets.length&&!b.conditioning&&!b.impurity)continue;
-  staff.append(el('p',`${name}: conditioning ${b.conditioning}; medicinal residue ${b.impurity}/${b.capacity}; work-energy capacity ${householdEnergyCap(c,id)}; supported lifespan +${householdLongevity(c,id)} years. These belong to the actual recipient body.`));
+  staff.append(el('p',`${name}: conditioning ${b.conditioning}; medicinal residue ${b.impurity}/${b.capacity}; work-energy capacity ${householdEnergyCap(c,id)}; lifespan +${householdLongevity(c,id)} years. These stay with the body that received them.`));
   for(const key of tablets)action(staff,`medicine_dose:${id}:${key}`,'Offer '+name+' one carried conditioning tablet',{type:'medicine_dose',actor:id,key});
   action(staff,'medicine_purge:'+id,'Commission residue purge · 12 min, 2 Charcoal, 2 estate coins',{type:'medicine_purge',actor:id});
   action(staff,'medicine_capacity:'+id,'Commission expanded residue capacity · 24 min, 4 Charcoal, 3 estate coins',{type:'medicine_capacity',actor:id});
  }
- for(const j of c.jobs.filter(j=>j.commandId.startsWith('home.medicine.'))){staff.append(el('p',`${j.label}: ${Math.max(0,j.due-c.clock)} played minutes remain.`));action(staff,'medicine_cancel:'+j.id,'Cancel this medicinal appointment',{type:'medicine_cancel',job:j.id});}
+ for(const j of c.jobs.filter(j=>j.commandId.startsWith('home.medicine.'))){staff.append(el('p',`${j.label}: ${formatDuration(j.due-c.clock)} left.`));action(staff,'medicine_cancel:'+j.id,'Cancel this medicinal appointment',{type:'medicine_cancel',job:j.id});}
 }

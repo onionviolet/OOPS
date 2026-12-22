@@ -14,7 +14,7 @@ const webForms = new Map(); // form chosen per figure id, kept across redraws (b
 const node = (tag, text = "") => {const n = document.createElement(tag); n.textContent = text; return n;};
 export function createPeopleOverview() {
     const panel = node("section"); panel.id = "known_people_panel"; panel.className = "expedition_panel known_people_panel";
-    panel.append(node("h3", "People you know"), node("p", "What you have learned and what happened between you. Locations are last known or agreed, rather than live reports."));
+    panel.append(node("h3", "People you know"), node("p", "What you have learned and what happened between you. Places are where you last knew them to be or agreed to meet. They may have moved."));
     // RPX11 web: a sibling of the cards, never inside one; redrawn only when its spec changes. It opens once,
     // the first time two or more people are known (COV4: the best figure is not hidden); after that the player's
     // own open or close stays. The text form stays closed, so the panel adds few visible words.

@@ -10,7 +10,7 @@ export function createSkillExpansionPanel({registry,read,command}){
  const button=(text,c)=>{const b=node('button',text);b.type='button';b.addEventListener('click',()=>run(c));return b;};
  const enroll=button('Follow local people and work',{type:'enroll'});panel.append(enroll);
  const cancel=button('Cancel accepted work',{type:'cancel'});work.append(cancel);
- const workText=node('p'),recovery=node('p','For your own recovery, use native Rest or Sleep. Restore an acquired source before attempting its method.');work.prepend(workText);panel.append(recovery);
+ const workText=node('p'),recovery=node('p','Use Rest or Sleep to recover yourself. Restore a source you have before you try its method.');work.prepend(workText);panel.append(recovery);
  const withdraw=button('Withdraw from the agreed press · keep spent inputs',{type:'withdraw'});contest.append(withdraw);
  function render(){const snapshot=read(),{state,context,error,enabled}=snapshot,view=skillExpansionPresentation(state,registry,context),focused=document.activeElement;
   panel.hidden=!view.panel||snapshot.inDialogue||snapshot.inCombat||!!state.realmPrototype?.activeVisitId;

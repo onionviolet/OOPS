@@ -1,3 +1,4 @@
+import {formatDuration} from './number_format.js';
 import {object as commandPresent} from './basics.js';
 import {causalStoryPresentation} from './causal_story_host.js';
 import {CAUSAL_STORY_LIMITS} from './causal_story_ids.js';
@@ -80,7 +81,7 @@ export function createCausalStoryUI({read, registry, command, container} = {}) {
     const summary = node('summary', 'Village crossroads');
     summary.tabIndex = 0;
     const source = node('p', 'Three couriers, one keeper, and work that can carry on without you.');
-    const terms = node('p', `Joining is optional. Each begun case has a ${CAUSAL_STORY_LIMITS.clockWindow}-played-minute window. Time advances during supported play; closing the browser does not advance these cases.`, 'expedition_preview');
+    const terms = node('p', `Joining is optional. Once you begin a case you have ${formatDuration(CAUSAL_STORY_LIMITS.clockWindow)} to see it through. That time only runs while you play; it stops when the game is closed.`, 'expedition_preview');
     const status = node('p', '', 'expedition_notice');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');

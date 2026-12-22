@@ -57,21 +57,21 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
             const {value,damaged,scraps}=harvestProgress(r);
             const missing=r.target-value;
             const unit=r.peltGoal==='whole'?'whole pelt':'pelt';
-            const waiting=r.peltGoal?`Out of carcasses. Still need ${missing} ${unit}${missing===1?'':'s'}.`:'waiting for another supported carcass';
-            const status=r.status==='active'?!frame.writable?'paused: player unavailable':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?waiting:'active':r.status;
-            const heading=r.peltGoal?(r.peltGoal==='any'?'Pelts in any condition':'Whole pelts'):'Finite routine';
+            const waiting=r.peltGoal?`Out of carcasses. Still need ${missing} ${unit}${missing===1?'':'s'}.`:'waiting for another carcass';
+            const status=r.status==='active'?!frame.writable?'paused: you cannot work right now':!frame.automaticReady?'paused: finish the current activity':!s.job&&!Object.values(s.lots).some(l=>l.length)?waiting:'active':r.status;
+            const heading=r.peltGoal?(r.peltGoal==='any'?'Pelts in any condition':'Whole pelts'):'Carcasses butchered';
             if(r.peltGoal&&value===0&&r.completed){
                 // A zero track says "not started" even after real work. Show the actual work instead.
                 progress.append(kitElement('p','',`${heading} · ${status} · Butchered ${r.completed}`));
             }else{
                 routineMeter.update({id:'harvest-routine',label:`${heading} · ${status}`,kind:'track',value,max:r.target,
-                    discrete:r.target<=24,note:r.peltGoal?'Only pelts from this order count. You keep every part.':'One step is one actual completed carcass. Every output goes to carried inventory. The stop target survives saves.'});
+                    discrete:r.target<=24,note:r.peltGoal?'Only pelts from this order count. You keep every part.':'Counts finished carcasses. Everything you cut goes into your pack, and the order is still here after you save and reload.'});
                 progress.append(routineMeter.node);
             }
-            const tally=document.createElement('p');tally.textContent=r.peltGoal?`${value} of ${r.target} ${unit}${r.target===1?'':'s'} · ${damaged} damaged${scraps?` · ${scraps} in scraps`:''}`:'Routine output to carried inventory: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
+            const tally=document.createElement('p');tally.textContent=r.peltGoal?`${value} of ${r.target} ${unit}${r.target===1?'':'s'} · ${damaged} damaged${scraps?` · ${scraps} in scraps`:''}`:'Into your pack so far: '+(Object.entries(r.outputs).map(([key,count])=>{const item=JSON.parse(key);return `${count} ${item.id} (${item.completeness}, ${item.quality}%)`;}).join('; ')||'none yet');progress.append(tally);
             if(r.peltGoal==='whole'&&missing&&r.completed&&r.status!=='cancelled'&&cause)
                 tally.append(` · Last hide: ${cause}`);
-            for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Cancel routine and return current carcass']]:r.status==='paused'?[['resume-routine','Recheck and resume routine'],['cancel-routine','Cancel routine and return current carcass']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});progress.append(b);}
+            for(const [type,label]of r.status==='active'?[['pause-routine','Pause after current carcass'],['cancel-routine','Stop and put this carcass back']]:r.status==='paused'?[['resume-routine','Carry on'],['cancel-routine','Stop and put this carcass back']]:[]){const b=document.createElement('button');b.dataset.harvest=type;b.textContent=label;b.disabled=!frame.writable;why(b,UNWRITABLE);b.onclick=()=>run({type});progress.append(b);}
         }
         if(!s.job&&(!r||['complete','cancelled'].includes(r.status))){
             if(!start.parentNode)routine.append(order,start);
@@ -81,7 +81,7 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
         } else {
             order.remove();start.remove();
         }
-        if(s.job){const job=document.createElement('p');job.id='harvest_job';job.textContent=`${s.job.specimen.species}: ${s.job.choice}, ${formatDuration(Math.ceil(s.job.remaining))} to go${s.job.automatic?' (automatic)':''}.`;const stop=document.createElement('button');stop.dataset.harvest='cancel';stop.textContent='Cancel and return carcass';stop.disabled=!frame.writable;stop.title='Returns this carcass to its lot. Its age keeps following played time.';why(stop,UNWRITABLE);stop.onclick=()=>run({type:'cancel'});job.append(stop);body.append(job);
+        if(s.job){const job=document.createElement('p');job.id='harvest_job';job.textContent=`${s.job.specimen.species}: ${s.job.choice}, ${formatDuration(Math.ceil(s.job.remaining))} to go${s.job.automatic?' (automatic)':''}.`;const stop=document.createElement('button');stop.dataset.harvest='cancel';stop.textContent='Cancel and return carcass';stop.disabled=!frame.writable;stop.title='Returns this carcass to its lot. It keeps ageing while you play.';why(stop,UNWRITABLE);stop.onclick=()=>run({type:'cancel'});job.append(stop);body.append(job);
             if(s.job.total!=null){work.update({subject:s.job.specimen.key,label:`${s.job.specimen.species}: ${s.job.choice}`,total:s.job.total,remaining:s.job.remaining,unit:'min',pausedReason:!frame.writable?'processing unavailable':s.job.automatic&&!frame.automaticReady?'finish the current activity or return to idle fighting':'',cycle:{completed:s.processed,label:'carcasses'},stages:harvestWorkStages(s.job),stage:{index:1,count:1,label:'Processing selected carcass'}});body.append(work.node);}
         }
         for(const species of HARVEST_SPECIES){const lot=s.lots[species];if(!lot?.length)continue;const row=document.createElement('div');row.style.cssText='border-top:1px solid #888;padding:6px 0;';row.dataset.harvestSpecies=species;
@@ -114,5 +114,5 @@ export function createHarvestPanel({container,read,act,developer=false,readInspe
         if(notice){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=notice;body.append(status);}
         if(focus&&!active.isConnected){const target=(items,key,value)=>Array.from(controls.querySelectorAll(items)).find(el=>el.dataset[key]===value);const restored=(focus.specimen&&target('select[data-harvest-specimen]','harvestSpecimen',focus.specimen))||(focus.choice&&target('button[data-harvest-choice]','harvestChoice',focus.choice))||(focus.action&&target('[data-harvest]','harvest',focus.action));(restored||panel.querySelector('summary'))?.focus();}
     }
-    container.append(panel);definePanel({id:'carcass-processing',title:'Carcass processing',role:'actions',node:panel,home:document.getElementById('main_content'),discovered:()=>!!read().state,eligible:()=>!!read().state,unavailableReason:()=> 'Find a supported carcass to process.'});setInterval(()=>render(),500);render();return {render};
+    container.append(panel);definePanel({id:'carcass-processing',title:'Carcass processing',role:'actions',node:panel,home:document.getElementById('main_content'),discovered:()=>!!read().state,eligible:()=>!!read().state,unavailableReason:()=> 'Find a carcass you can butcher.'});setInterval(()=>render(),500);render();return {render};
 }

@@ -102,9 +102,9 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
         const benefits = element('section', ''); benefits.setAttribute('aria-label', 'Acquired functions');
         element('h4', 'Acquisition and execution', benefits);
         if (view.benefits?.precision) element('p', view.benefits.precision, benefits);
-        else element('p', state.precisionKnown ? 'Precision method acquired permanently. Native crafting can use it with a valid recipe and inputs.' : 'Precision method not acquired. The shop price is 2 ledger points.', benefits);
+        else element('p', state.precisionKnown ? 'You know the precision method for good. It improves your odds when you craft items.' : 'Precision method not acquired. The shop price is 2 ledger points.', benefits);
         if (view.benefits?.assist) element('p', view.benefits.assist, benefits);
-        else element('p', !state.assistUnlocked ? 'Woodworking assistance not acquired. The shop price is 2 ledger points.' : state.connection === 'connected' ? 'Woodworking assistance acquired; the connected service can assist native component work.' : 'Woodworking assistance acquired; execution is unavailable while disconnected.', benefits);
+        else element('p', !state.assistUnlocked ? 'Woodworking assistance not acquired. The shop price is 2 ledger points.' : state.connection === 'connected' ? 'You have woodworking help. It assists when you make components while connected.' : 'Woodworking assistance acquired; execution is unavailable while disconnected.', benefits);
         const actions = element('div', ''); actions.className = 'work-ledger-actions';
         for (const row of view.actions || []) {
             if (row.hidden) continue;

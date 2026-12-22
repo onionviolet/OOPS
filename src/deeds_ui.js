@@ -21,7 +21,7 @@ export function liveDeedFacts() {
 
 function createPanel() {
     const panel = node('section', null, {id: 'deeds_panel', class: 'reference-panel expedition_panel'});
-    const intro = node('p', 'What you have done, across every life and world. Deeds are kept on this device and grant no power.');
+    const intro = node('p', 'What you have done, across every life and world. Deeds are kept on this device and grant no power.'); // player-text: allow the setting is kept per browser, and that is the fact
     const toast = node('p', '', {role: 'status', 'aria-live': 'polite', 'data-deed-toast': ''}), body = node('div', null, {'data-deed-groups': ''});
     panel.append(node('h2', 'Deeds'), intro, toast, body);
     const feedback = createNativeDiscoveryFeedback({container: panel, readSettings: () => readPort('presentation') || {}, eventType: 'native-deed-discovery',

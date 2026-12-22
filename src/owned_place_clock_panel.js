@@ -7,7 +7,7 @@ const PLACE='cottage';
 const nameOf=key=>{try{return JSON.parse(key).id;}catch{return '';}};
 export function createPlaceClockPanel({read,state,quote,execute,project}) {
     const panel=el('section');panel.id='place_clock_panel';panel.className='expedition_panel';
-    const title=el('h2','Hearthside clock'),notice=el('p'),intro=el('p',`${PLACE_DIALS[PLACE].why} Ratios, prices and shelf lives are proposed balance.`);
+    const title=el('h2','Hearthside clock'),notice=el('p'),intro=el('p',`${PLACE_DIALS[PLACE].why} Ratios, prices and shelf lives may still change.`);
     notice.setAttribute('role','status');
     const route=el('select');route.setAttribute('aria-label','How you read the hearth');
     for(const id of Object.keys(OBSERVER_ROUTES)){const o=el('option',id==='present'?'By eye':'By sand glass');o.value=id;route.append(o);}

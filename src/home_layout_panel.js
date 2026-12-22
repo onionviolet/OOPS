@@ -21,7 +21,7 @@ export function createHomeLayoutPanel({read,adopt,quote,execute}){
             const b=el('button','Lay out the manor · free');b.type='button';b.dataset.layoutAdopt='manor';
             b.onclick=()=>{try{adopt({home:'manor'});notice.textContent='';signature='';render();}catch(e){notice.textContent=e.message;}};body.append(b);return;
         }
-        body.append(el('p',`Sleep from the room: ${sign(view.bedDelta)} · ${view.moves} move${view.moves===1?'':'s'} made · ${view.fee} coins to haul a fixture.`));
+        body.append(el('p',`Sleep from the room: ${sign(view.bedDelta)} · ${view.moves} move${view.moves===1?'':'s'} made · ${view.fee} coins to haul a fixture.`)); // player-text: allow furniture
         const bar=el('div');bar.style.display='flex';bar.style.gap='var(--ui-space-3)';
         for(const s of view.slots){const b=el('button',s.label);b.type='button';b.dataset.layoutSlot=s.id;b.setAttribute('aria-pressed',String(slot===s.id));
             b.onclick=()=>{slot=slot===s.id?null:s.id;pending=null;signature='';render();};bar.append(b);}

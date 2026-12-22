@@ -29,5 +29,5 @@ export function readTemperature(doc = document) {
     const cold = coldApplies(temperature,tolerance,threshold);
     return {cold, temperature, tolerance, threshold,
         label: `${weather.dataset.temperatureLabel} · ${cold ? 'cold' : 'comfortable'}`,
-        description: `Cold tolerance: ${tolerance} °C difference. Cold exposure applies at ${threshold - tolerance} °C or below. Existing cold effects keep their native recovery rules.`};
+        description: `You get cold at ${threshold - tolerance} °C or below. Your cold tolerance is ${tolerance} °C. A chill you already have wears off in its own time.`};
 }

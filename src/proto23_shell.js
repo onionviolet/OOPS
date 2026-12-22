@@ -65,7 +65,7 @@ function mountAttributeInspector(){
             const pinned=getDisplaySetting(pinKey(row.id))==='on';
             const pin=action(pinned?'Unpin row':'Pin row',()=>{setDisplaySettings({[pinKey(row.id)]:pinned?'off':'on'});paint();});
             pin.dataset.pinAttribute=row.id;pin.setAttribute('aria-pressed',String(pinned));
-            reading.append(pin,node('p','Pinned rows stay in You, or Condition for rates. This browser owns pins; display export/import includes them and Reset this browser’s display settings clears them.','attribute-note'));
+            reading.append(pin,node('p','Pinned rows stay in You, or Condition for rates. Pins are saved in this browser; exporting your display settings includes them and Reset this browser’s display settings clears them.','attribute-note')); // player-text: allow the setting is kept per browser, and that is the fact
         }
         reading.scrollTop=top;
     }
@@ -117,7 +117,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     statsObserver?.observe(document.getElementById('character_stats_div'),{subtree:true,childList:true,characterData:true,attributes:true});
     const attributeInspector=mountAttributeInspector();
     const details=action('Attributes ›',()=>{if(expandWorkspaceModule('preparation')){document.getElementById('character_show_stats')?.click();attributeInspector.refresh();}});
-    details.className='shell-attributes-open';details.title='Inspect all supported native attributes and their modifiers';
+    details.className='shell-attributes-open';details.title='See every attribute and what changes it';
     const gear=node('details',null,'shell-gear-disclosure');gear.open=false;let gearChosen=false;const gearSummary=node('summary','Equipment');gear.append(gearSummary,equipment);gearSummary.addEventListener('click',()=>{gearChosen=true;});
     const wornSummary=node('div',null,'shell-worn-summary');wornSummary.setAttribute('aria-label','Worn equipment');
     const characterTools=node('div',null,'shell-character-tools');characterTools.append(details,gear);player.append(statline,secondary,wornSummary,characterTools);
@@ -157,7 +157,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
             contextPreview.append(node('strong','Active effects'));
             for(const effect of native.querySelectorAll('.active_effect_tooltip')){const copy=descriptionCopy(effect);if(effect.dataset.effectKind)copy.prepend(node('small',effect.dataset.effectKind==='debuff'?'Debuff':effect.dataset.effectKind==='buff'?'Buff':'Condition','context-effect-kind'));contextPreview.append(copy);}
         }else if(source.dataset.effectAnchor==='opponent-name'){
-            const focus=document.getElementById('current_focus');contextPreview.append(node('strong',source.textContent),node('p',focus.querySelector('.combat-focus-view > p')?.textContent||''),node('p',[...focus.querySelectorAll('dl > div')].map(n=>[...n.children].map(c=>c.textContent).join(': ')).join(' · ')),node('small','Native compatibility readout. Knowledge and appraisal depend on the world and observer. Inspection does not change attack targeting.'));
+            const focus=document.getElementById('current_focus');contextPreview.append(node('strong',source.textContent),node('p',focus.querySelector('.combat-focus-view > p')?.textContent||''),node('p',[...focus.querySelectorAll('dl > div')].map(n=>[...n.children].map(c=>c.textContent).join(': ')).join(' · ')),node('small','What you can tell about an opponent depends on you and the world you are in. Looking does not change who you attack.'));
         }else if(source.placeTypeView){
             const type=source.placeTypeView;contextPreview.append(node('strong',`Place type: ${type.label}`),node('p',type.description));
             for(const effect of type.effects)contextPreview.append(node('p',placeTypeEffectText(effect)));
@@ -166,7 +166,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         }else{
             const tooltip=source.dataset.nativeStat?document.querySelector(`#character_stats_div #${source.dataset.nativeStat}`)?.closest('.stat_slot_div')?.querySelector('.stat_tooltip'):source.querySelector('.stat_tooltip,[id$="_tooltip"]');
             if(tooltip)contextPreview.append(descriptionCopy(tooltip,{omitTitle:false}));
-            else contextPreview.append(node('strong',source.matches('dl > div')?[...source.children].map(n=>n.textContent).join(': '):source.textContent.trim()),node('p',source.title||'Known native combat facts.'));
+            else contextPreview.append(node('strong',source.matches('dl > div')?[...source.children].map(n=>n.textContent).join(': '):source.textContent.trim()),node('p',source.title||'What you know about this fight.'));
         }
         for(const n of contextPreview.querySelectorAll('[id]'))n.removeAttribute('id');
         const region=source.closest('[data-custom-palette]')||document.getElementById('location_related_div'),css=getComputedStyle(region);
@@ -267,7 +267,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     const inventoryComposition=mountInventoryComposition({list:inventoryList,tabs:tabs.node,detail});
     const storageComparison=mountStorageComparison({host:document.getElementById('storage_comparison'),carried:inventoryList,chest:document.getElementById('storage_inventory_div'),transfer:transferStorage,active:storageOpen});
     const renderChest=()=>storageComparison.open(selected?.key);
-    tabs.node.title='Item colors: gold equipment, green usable, blue components, violet books. Quality keeps its native percentage and color; color does not imply rarity of other items.';
+    tabs.node.title='Item colors: gold equipment, green usable, blue components, violet books. Quality keeps its own percentage and color; color does not imply rarity of other items.';
     compact.append(tabs.node);
     // R22c (FC17): a fight opens Inventory on Usable (when you hold any) and leaving it returns the
     // tab you had; the stored preference stays the idle tab. Browser-local presentation only.
@@ -382,7 +382,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
             if(!record){const button=node('button',null,'shell-secondary-stat');button.type='button';button.dataset.attributePreview=id;button.append(node('span',label),node('strong'));(isRate(id)?rateGrid:secondaryGrid).append(button);record={button,value:button.lastChild};secondaryRecords.set(id,record);}
             if(isRate(id))hiddenWhen(record.button,false);
             const text=(isRate(id)&&row.value>0?'+':'')+row.formatted.replace('°C difference','°C Δ').replace(/% max (stamina|hp|mana)\/s/,'% /s').replace('stamina/s','/s').replace('mana/s','/s').replace(' damage','');
-            if(isRate(id)){const sign=row.value>0?'gain':row.value<0?'loss':'zero';if(record.button.dataset.rateSign!==sign)record.button.dataset.rateSign=sign;attributeWhen(record.button,'title','Regeneration contribution around zero, in the named native unit. Other simultaneous effects can change the net result.');}
+            if(isRate(id)){const sign=row.value>0?'gain':row.value<0?'loss':'zero';if(record.button.dataset.rateSign!==sign)record.button.dataset.rateSign=sign;attributeWhen(record.button,'title','What this adds or takes away over time. Other effects can change the total.');}
             if(record.value.textContent!==text)record.value.textContent=text;
             attributeWhen(record.button,'aria-label',row.label+': '+row.formatted);
         }
@@ -421,7 +421,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         for(const[id,record]of secondaryRecords)if(!isRate(id)&&record.button!==document.activeElement&&contextSource!==record.button)hiddenWhen(record.button,!fitted.has(id));
         hiddenWhen(secondary,![...secondaryGrid.children].some(n=>!n.hidden));
         const omitted=ordered.length-fitted.size;const detailsText='Attributes ›';if(details.textContent!==detailsText)details.textContent=detailsText;
-        attributeWhen(details,'title',omitted>0?`All attributes · ${omitted} additional rows available`:'All attributes');
+        attributeWhen(details,'title',omitted>0?`All attributes · ${omitted} more inside`:'All attributes');
         hiddenWhen(rateSection,![...rateGrid.children].some(n=>!n.hidden));
         // Whole rows yield with an explicit Attributes count; focused/inspected rows stay mounted.
         const count=String([...secondaryGrid.children].filter(n=>!n.hidden).length);if(root.dataset.secondaryShown!==count)root.dataset.secondaryShown=count;
@@ -463,7 +463,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         if(hovered){if(!hovered.isConnected)hidePreview();else showPreview(hovered);}
         const frame=read();const nextPlayer=JSON.stringify(frame);
         if(nextPlayer!==playerSignature){playerSignature=nextPlayer;
-            const worn=frame.equipment.filter(s=>s.name).length;gearSummary.textContent=`Gear · ${worn}`;gearSummary.setAttribute('aria-label',`Equipment · ${worn} worn`);gearSummary.title=`${worn} worn items. Open native equipment slots.`;
+            const worn=frame.equipment.filter(s=>s.name).length;gearSummary.textContent=`Gear · ${worn}`;gearSummary.setAttribute('aria-label',`Equipment · ${worn} worn`);gearSummary.title=`${worn} worn items. Opens your equipment slots.`;
             const wornIdentity=JSON.stringify(frame.equipment.filter(s=>s.name).map(s=>[s.id,s.name]));
             if(root.dataset.shellWorn!==wornIdentity)root.dataset.shellWorn=wornIdentity;
             player.dataset.effectAnchor='player-stats';
