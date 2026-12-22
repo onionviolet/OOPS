@@ -12,46 +12,46 @@
 
 *`runs` and `expressed` are computed: a row counts only when it carries a `case` that executes and its `expect` holds through the case runner (`runs` also needs the case module reachable from `src/main.js`). `typed` is the old hand-typed `runs-*` label (rows demoted to `catalogued` keep it in their `typed` field); it is shown beside the computed numbers and is never a runs count. Shares are over the world's things (rows that are not `not-a-thing`).*
 
-All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4%), typed 2178 (3.1%).
+All worlds: 71349 things, computed runs 757 (1.1%), computed expressed 1737 (2.4%), typed 2502 (3.5%).
 
 | World | Things | Computed runs | Runs share | Computed expressed | Expressed share | Typed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Numenera (Ninth World) | 5079 | 0 | 0% | 184 | 3.6% | 0 |
+| Numenera (Ninth World) | 5079 | 74 | 1.5% | 184 | 3.6% | 74 |
 | Ars Magica 5e | 4773 | 0 | 0% | 68 | 1.4% | 0 |
-| Warhammer 40,000, the 41st millennium (9th edition core, Rogue Trader, Wrath & Glory, Imperium Maledictum) | 4747 | 0 | 0% | 115 | 2.4% | 0 |
+| Warhammer 40,000, the 41st millennium (9th edition core, Rogue Trader, Wrath & Glory, Imperium Maledictum) | 4747 | 34 | 0.7% | 115 | 2.4% | 34 |
 | Pathfinder 1e (d20pfsrd pages) | 4567 | 0 | 0% | 89 | 1.9% | 0 |
-| Forgotten Realms (3e campaign setting and Grand History) | 3934 | 0 | 0% | 86 | 2.2% | 0 |
+| Forgotten Realms (3e campaign setting and Grand History) | 3934 | 18 | 0.5% | 86 | 2.2% | 18 |
 | Reverend Insanity | 3653 | 17 | 0.5% | 92 | 2.5% | 1741 |
 | D&D 5e 2014 core and supplements (design reference; PHB, DMG, MM, Xanathar, Fizban, MotM) | 3598 | 0 | 0% | 52 | 1.4% | 0 |
-| Mystara (Gazetteers GAZ1-GAZ14) | 3353 | 0 | 0% | 68 | 2% | 0 |
-| Eclipse Phase (2nd edition) | 2912 | 0 | 0% | 108 | 3.7% | 0 |
-| The Strange (recursions) | 2342 | 0 | 0% | 126 | 5.4% | 0 |
+| Mystara (Gazetteers GAZ1-GAZ14) | 3353 | 25 | 0.7% | 68 | 2% | 25 |
+| Eclipse Phase (2nd edition) | 2912 | 14 | 0.5% | 108 | 3.7% | 14 |
+| The Strange (recursions) | 2342 | 31 | 1.3% | 126 | 5.4% | 31 |
 | Harry Potter | 2191 | 202 | 9.2% | 208 | 9.5% | 223 |
-| Eberron (Rising from the Last War) | 1991 | 0 | 0% | 53 | 2.7% | 0 |
+| Eberron (Rising from the Last War) | 1991 | 19 | 1% | 53 | 2.7% | 19 |
 | D&D 5.2.1 SRD | 1847 | 0 | 0% | 12 | 0.6% | 0 |
-| Wildemount (Explorer's Guide) | 1590 | 0 | 0% | 47 | 3% | 0 |
+| Wildemount (Explorer's Guide) | 1590 | 6 | 0.4% | 47 | 3% | 6 |
 | Cyberpunk (RED and 2020) | 1495 | 0 | 0% | 21 | 1.4% | 0 |
-| The Dark Eye 5e (Aventuria) | 1397 | 0 | 0% | 25 | 1.8% | 0 |
-| Warhammer Age of Sigmar: the Mortal Realms (Soulbound) | 1353 | 0 | 0% | 36 | 2.7% | 0 |
+| The Dark Eye 5e (Aventuria) | 1397 | 7 | 0.5% | 25 | 1.8% | 7 |
+| Warhammer Age of Sigmar: the Mortal Realms (Soulbound) | 1353 | 30 | 2.2% | 36 | 2.7% | 30 |
 | Shadow Slave | 1237 | 0 | 0% | 48 | 3.9% | 0 |
 | Ward | 1217 | 0 | 0% | 0 | 0% | 0 |
 | Fate SRD | 1216 | 0 | 0% | 7 | 0.6% | 0 |
-| Ravenloft (Van Richten's Guide) | 1207 | 0 | 0% | 48 | 4% | 0 |
+| Ravenloft (Van Richten's Guide) | 1207 | 14 | 1.2% | 48 | 4% | 14 |
 | Lord of the Mysteries | 1112 | 208 | 18.7% | 0 | 0% | 208 |
 | A Certain Magical Index and Railgun | 1071 | 0 | 0% | 0 | 0% | 0 |
 | Cypher Reference Document | 1069 | 0 | 0% | 12 | 1.1% | 0 |
-| Warhammer: the Old World (WFRP 4e Up in Arms; core not yet read) | 991 | 0 | 0% | 9 | 0.9% | 0 |
-| Golarion (Inner Sea World Guide and Lost Omens World Guide) | 966 | 0 | 0% | 12 | 1.2% | 0 |
-| Theros (Mythic Odysseys) | 959 | 0 | 0% | 21 | 2.2% | 0 |
-| Stars Without Number (Revised, free edition) | 873 | 0 | 0% | 22 | 2.5% | 0 |
+| Warhammer: the Old World (WFRP 4e Up in Arms; core not yet read) | 991 | 3 | 0.3% | 9 | 0.9% | 3 |
+| Golarion (Inner Sea World Guide and Lost Omens World Guide) | 966 | 5 | 0.5% | 12 | 1.2% | 5 |
+| Theros (Mythic Odysseys) | 959 | 20 | 2.1% | 21 | 2.2% | 20 |
+| Stars Without Number (Revised, free edition) | 873 | 7 | 0.8% | 22 | 2.5% | 7 |
 | The Legendary Mechanic | 799 | 0 | 0% | 9 | 1.1% | 0 |
 | I Am the Fated Villain | 740 | 0 | 0% | 13 | 1.8% | 0 |
 | Circle of Inevitability | 722 | 6 | 0.8% | 35 | 4.8% | 6 |
 | A Regressor's Tale of Cultivation | 698 | 0 | 0% | 15 | 2.1% | 0 |
-| Strixhaven (Curriculum of Chaos) | 677 | 0 | 0% | 37 | 5.5% | 0 |
+| Strixhaven (Curriculum of Chaos) | 677 | 4 | 0.6% | 37 | 5.5% | 4 |
 | Wish Upon the Stars | 648 | 0 | 0% | 0 | 0% | 0 |
-| Spelljammer (Adventures in Space) | 623 | 0 | 0% | 13 | 2.1% | 0 |
-| Planescape (Adventures in the Multiverse, 2023) | 559 | 0 | 0% | 13 | 2.3% | 0 |
+| Spelljammer (Adventures in Space) | 623 | 7 | 1.1% | 13 | 2.1% | 7 |
+| Planescape (Adventures in the Multiverse, 2023) | 559 | 6 | 1.1% | 13 | 2.3% | 6 |
 | Basic Roleplaying ORC | 513 | 0 | 0% | 6 | 1.2% | 0 |
 | JoJo's Bizarre Adventure | 376 | 0 | 0% | 0 | 0% | 0 |
 | Mother of Learning | 371 | 0 | 0% | 9 | 2.4% | 0 |
@@ -114,11 +114,11 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [regressors_tale_artifacts](regressors_tale_artifacts.jsonl) | A | 674 | 674 | 0 | 0 | 0 | 201 | 160 | 0 | 100% | 0% |
 | [shadow_slave_creatures](shadow_slave_creatures.jsonl) | L | 365 | 365 | 0 | 0 | 0 | 283 | 22 | 0 | 100% | 0% |
 | [shadow_slave_echoes](shadow_slave_echoes.jsonl) | L | 37 | 37 | 0 | 0 | 0 | 27 | 2 | 0 | 100% | 0% |
-| [aos_soulbound_artifacts](aos_soulbound_artifacts.jsonl) |  | to build | 230 | 0 | 0 | 0 | 87 | 0 | 0 | 100% | 0% |
-| [aos_soulbound_creatures](aos_soulbound_creatures.jsonl) |  | to build | 264 | 0 | 0 | 0 | 97 | 0 | 0 | 100% | 0% |
+| [aos_soulbound_artifacts](aos_soulbound_artifacts.jsonl) |  | to build | 230 | 0 | 7 | 0 | 80 | 0 | 0 | 100% | 3% |
+| [aos_soulbound_creatures](aos_soulbound_creatures.jsonl) |  | to build | 264 | 0 | 4 | 0 | 93 | 0 | 0 | 100% | 1.5% |
 | [aos_soulbound_institutions](aos_soulbound_institutions.jsonl) |  | to build | 175 | 0 | 0 | 0 | 14 | 1 | 0 | 100% | 0% |
-| [aos_soulbound_places](aos_soulbound_places.jsonl) |  | to build | 210 | 0 | 0 | 0 | 12 | 0 | 0 | 100% | 0% |
-| [aos_soulbound_powers](aos_soulbound_powers.jsonl) |  | to build | 401 | 0 | 0 | 0 | 226 | 11 | 0 | 100% | 0% |
+| [aos_soulbound_places](aos_soulbound_places.jsonl) |  | to build | 210 | 0 | 2 | 0 | 10 | 0 | 0 | 100% | 1% |
+| [aos_soulbound_powers](aos_soulbound_powers.jsonl) |  | to build | 401 | 0 | 17 | 0 | 209 | 11 | 0 | 100% | 4.4% |
 | [aos_soulbound_rules](aos_soulbound_rules.jsonl) |  | to build | 94 | 0 | 0 | 0 | 42 | 9 | 0 | 100% | 0% |
 | [ars_magica_conditions](ars_magica_conditions.jsonl) |  | to build | 577 | 0 | 0 | 0 | 388 | 0 | 0 | 100% | 0% |
 | [ars_magica_creatures](ars_magica_creatures.jsonl) |  | to build | 471 | 0 | 0 | 0 | 323 | 0 | 0 | 100% | 0% |
@@ -168,17 +168,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [dnd_srd_powers](dnd_srd_powers.jsonl) |  | to build | 494 | 0 | 0 | 0 | 220 | 0 | 0 | 100% | 0% |
 | [dnd_srd_spells](dnd_srd_spells.jsonl) |  | to build | 339 | 0 | 0 | 0 | 272 | 0 | 0 | 100% | 0% |
 | [dnd_srd_surge_tables](dnd_srd_surge_tables.jsonl) |  | to build | 17 | 0 | 0 | 0 | 10 | 0 | 0 | 100% | 0% |
-| [eberron_artifacts](eberron_artifacts.jsonl) |  | to build | 357 | 0 | 0 | 0 | 159 | 2 | 0 | 100% | 0% |
-| [eberron_creatures](eberron_creatures.jsonl) |  | to build | 398 | 0 | 0 | 0 | 108 | 1 | 0 | 100% | 0% |
+| [eberron_artifacts](eberron_artifacts.jsonl) |  | to build | 357 | 0 | 3 | 0 | 156 | 2 | 0 | 100% | 0.8% |
+| [eberron_creatures](eberron_creatures.jsonl) |  | to build | 398 | 0 | 2 | 0 | 106 | 1 | 0 | 100% | 0.5% |
 | [eberron_institutions](eberron_institutions.jsonl) |  | to build | 289 | 0 | 0 | 0 | 8 | 1 | 0 | 100% | 0% |
 | [eberron_places](eberron_places.jsonl) |  | to build | 438 | 0 | 0 | 0 | 37 | 3 | 0 | 100% | 0% |
-| [eberron_powers](eberron_powers.jsonl) |  | to build | 400 | 0 | 0 | 0 | 245 | 9 | 0 | 100% | 0% |
+| [eberron_powers](eberron_powers.jsonl) |  | to build | 400 | 0 | 14 | 0 | 231 | 9 | 0 | 100% | 3.6% |
 | [eberron_rules](eberron_rules.jsonl) |  | to build | 125 | 0 | 0 | 0 | 55 | 0 | 0 | 100% | 0% |
-| [eclipse_phase_artifacts](eclipse_phase_artifacts.jsonl) |  | to build | 719 | 0 | 0 | 0 | 216 | 1 | 0 | 100% | 0% |
-| [eclipse_phase_creatures](eclipse_phase_creatures.jsonl) |  | to build | 474 | 0 | 0 | 0 | 92 | 20 | 0 | 100% | 0% |
-| [eclipse_phase_institutions](eclipse_phase_institutions.jsonl) |  | to build | 414 | 0 | 0 | 0 | 22 | 2 | 0 | 100% | 0% |
+| [eclipse_phase_artifacts](eclipse_phase_artifacts.jsonl) |  | to build | 719 | 0 | 3 | 0 | 213 | 1 | 0 | 100% | 0.4% |
+| [eclipse_phase_creatures](eclipse_phase_creatures.jsonl) |  | to build | 474 | 0 | 1 | 0 | 91 | 20 | 0 | 100% | 0.2% |
+| [eclipse_phase_institutions](eclipse_phase_institutions.jsonl) |  | to build | 414 | 0 | 2 | 0 | 20 | 2 | 0 | 100% | 0.5% |
 | [eclipse_phase_places](eclipse_phase_places.jsonl) |  | to build | 346 | 0 | 0 | 0 | 13 | 0 | 0 | 100% | 0% |
-| [eclipse_phase_powers](eclipse_phase_powers.jsonl) |  | to build | 547 | 0 | 0 | 0 | 244 | 0 | 0 | 100% | 0% |
+| [eclipse_phase_powers](eclipse_phase_powers.jsonl) |  | to build | 547 | 0 | 8 | 0 | 236 | 0 | 0 | 100% | 1.5% |
 | [eclipse_phase_qs_conditions](eclipse_phase_qs_conditions.jsonl) |  | to build | 16 | 0 | 0 | 0 | 7 | 0 | 0 | 100% | 0% |
 | [eclipse_phase_qs_creatures](eclipse_phase_qs_creatures.jsonl) |  | to build | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 100% | 0% |
 | [eclipse_phase_qs_items](eclipse_phase_qs_items.jsonl) |  | to build | 48 | 0 | 0 | 0 | 28 | 0 | 0 | 100% | 0% |
@@ -189,17 +189,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [fate_items](fate_items.jsonl) |  | to build | 71 | 0 | 0 | 0 | 37 | 0 | 0 | 100% | 0% |
 | [fate_powers](fate_powers.jsonl) |  | to build | 940 | 0 | 0 | 0 | 505 | 0 | 0 | 100% | 0% |
 | [fate_spells](fate_spells.jsonl) |  | to build | 15 | 0 | 0 | 0 | 13 | 0 | 0 | 100% | 0% |
-| [forgotten_realms_artifacts](forgotten_realms_artifacts.jsonl) |  | to build | 530 | 0 | 0 | 0 | 215 | 0 | 0 | 100% | 0% |
+| [forgotten_realms_artifacts](forgotten_realms_artifacts.jsonl) |  | to build | 530 | 0 | 2 | 0 | 213 | 0 | 0 | 100% | 0.4% |
 | [forgotten_realms_creatures](forgotten_realms_creatures.jsonl) |  | to build | 868 | 0 | 0 | 0 | 152 | 1 | 0 | 100% | 0% |
 | [forgotten_realms_institutions](forgotten_realms_institutions.jsonl) |  | to build | 531 | 0 | 0 | 0 | 12 | 2 | 0 | 100% | 0% |
 | [forgotten_realms_places](forgotten_realms_places.jsonl) |  | to build | 1234 | 0 | 0 | 0 | 52 | 4 | 0 | 100% | 0% |
-| [forgotten_realms_powers](forgotten_realms_powers.jsonl) |  | to build | 638 | 0 | 0 | 0 | 342 | 2 | 0 | 100% | 0% |
+| [forgotten_realms_powers](forgotten_realms_powers.jsonl) |  | to build | 638 | 0 | 16 | 0 | 326 | 2 | 0 | 100% | 2.5% |
 | [forgotten_realms_rules](forgotten_realms_rules.jsonl) |  | to build | 153 | 0 | 0 | 0 | 58 | 11 | 0 | 100% | 0% |
-| [golarion_artifacts](golarion_artifacts.jsonl) |  | to build | 49 | 0 | 0 | 0 | 31 | 0 | 0 | 100% | 0% |
-| [golarion_creatures](golarion_creatures.jsonl) |  | to build | 201 | 0 | 0 | 0 | 35 | 0 | 0 | 100% | 0% |
-| [golarion_institutions](golarion_institutions.jsonl) |  | to build | 165 | 0 | 0 | 0 | 7 | 0 | 0 | 100% | 0% |
+| [golarion_artifacts](golarion_artifacts.jsonl) |  | to build | 49 | 0 | 1 | 0 | 30 | 0 | 0 | 100% | 2% |
+| [golarion_creatures](golarion_creatures.jsonl) |  | to build | 201 | 0 | 1 | 0 | 34 | 0 | 0 | 100% | 0.5% |
+| [golarion_institutions](golarion_institutions.jsonl) |  | to build | 165 | 0 | 1 | 0 | 6 | 0 | 0 | 100% | 0.6% |
 | [golarion_places](golarion_places.jsonl) |  | to build | 407 | 0 | 0 | 0 | 41 | 0 | 0 | 100% | 0% |
-| [golarion_powers](golarion_powers.jsonl) |  | to build | 107 | 0 | 0 | 0 | 57 | 0 | 0 | 100% | 0% |
+| [golarion_powers](golarion_powers.jsonl) |  | to build | 107 | 0 | 2 | 0 | 55 | 0 | 0 | 100% | 1.9% |
 | [golarion_rules](golarion_rules.jsonl) |  | to build | 37 | 0 | 0 | 0 | 20 | 0 | 0 | 100% | 0% |
 | [ironsworn_conditions](ironsworn_conditions.jsonl) |  | to build | 8 | 0 | 0 | 0 | 2 | 0 | 0 | 100% | 0% |
 | [ironsworn_creatures](ironsworn_creatures.jsonl) |  | to build | 39 | 0 | 0 | 0 | 16 | 0 | 0 | 100% | 0% |
@@ -207,17 +207,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [ironsworn_powers](ironsworn_powers.jsonl) |  | to build | 128 | 0 | 0 | 0 | 58 | 0 | 0 | 100% | 0% |
 | [mm3e_conditions](mm3e_conditions.jsonl) |  | to build | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 100% | 0% |
 | [mm3e_powers](mm3e_powers.jsonl) |  | to build | 157 | 0 | 0 | 0 | 103 | 0 | 0 | 100% | 0% |
-| [mystara_artifacts](mystara_artifacts.jsonl) |  | to build | 542 | 0 | 0 | 0 | 162 | 2 | 0 | 100% | 0% |
-| [mystara_creatures](mystara_creatures.jsonl) |  | to build | 641 | 0 | 0 | 0 | 109 | 3 | 0 | 100% | 0% |
+| [mystara_artifacts](mystara_artifacts.jsonl) |  | to build | 542 | 0 | 2 | 0 | 160 | 2 | 0 | 100% | 0.4% |
+| [mystara_creatures](mystara_creatures.jsonl) |  | to build | 641 | 0 | 1 | 0 | 108 | 3 | 0 | 100% | 0.2% |
 | [mystara_institutions](mystara_institutions.jsonl) |  | to build | 510 | 0 | 0 | 0 | 4 | 0 | 0 | 100% | 0% |
 | [mystara_places](mystara_places.jsonl) |  | to build | 792 | 0 | 0 | 0 | 29 | 7 | 0 | 100% | 0% |
-| [mystara_powers](mystara_powers.jsonl) |  | to build | 542 | 0 | 0 | 0 | 281 | 3 | 0 | 100% | 0% |
+| [mystara_powers](mystara_powers.jsonl) |  | to build | 542 | 0 | 22 | 0 | 259 | 3 | 0 | 100% | 4.1% |
 | [mystara_rules](mystara_rules.jsonl) |  | to build | 374 | 0 | 0 | 0 | 83 | 33 | 0 | 100% | 0% |
-| [numenera_artifacts](numenera_artifacts.jsonl) |  | to build | 1746 | 0 | 0 | 0 | 728 | 0 | 0 | 100% | 0% |
+| [numenera_artifacts](numenera_artifacts.jsonl) |  | to build | 1746 | 0 | 40 | 0 | 688 | 0 | 0 | 100% | 2.3% |
 | [numenera_creatures](numenera_creatures.jsonl) |  | to build | 933 | 0 | 0 | 0 | 297 | 1 | 0 | 100% | 0% |
 | [numenera_institutions](numenera_institutions.jsonl) |  | to build | 179 | 0 | 0 | 0 | 17 | 1 | 0 | 100% | 0% |
-| [numenera_places](numenera_places.jsonl) |  | to build | 622 | 0 | 0 | 0 | 66 | 3 | 0 | 100% | 0% |
-| [numenera_powers](numenera_powers.jsonl) |  | to build | 1114 | 0 | 0 | 0 | 417 | 9 | 0 | 100% | 0% |
+| [numenera_places](numenera_places.jsonl) |  | to build | 622 | 0 | 3 | 0 | 63 | 3 | 0 | 100% | 0.5% |
+| [numenera_powers](numenera_powers.jsonl) |  | to build | 1114 | 0 | 31 | 0 | 386 | 9 | 0 | 100% | 2.8% |
 | [numenera_rules](numenera_rules.jsonl) |  | to build | 528 | 0 | 0 | 0 | 207 | 29 | 0 | 100% | 0% |
 | [pf1_conditions](pf1_conditions.jsonl) |  | to build | 170 | 0 | 0 | 0 | 136 | 0 | 0 | 100% | 0% |
 | [pf1_creatures](pf1_creatures.jsonl) |  | to build | 125 | 0 | 0 | 0 | 106 | 0 | 0 | 100% | 0% |
@@ -225,16 +225,16 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [pf1_powers](pf1_powers.jsonl) |  | to build | 411 | 0 | 0 | 0 | 240 | 0 | 0 | 100% | 0% |
 | [pf1_spells](pf1_spells.jsonl) |  | to build | 1710 | 0 | 0 | 0 | 1508 | 0 | 0 | 100% | 0% |
 | [planescape_artifacts](planescape_artifacts.jsonl) |  | to build | 47 | 0 | 0 | 0 | 18 | 2 | 0 | 100% | 0% |
-| [planescape_creatures](planescape_creatures.jsonl) |  | to build | 245 | 0 | 0 | 0 | 37 | 0 | 0 | 100% | 0% |
+| [planescape_creatures](planescape_creatures.jsonl) |  | to build | 245 | 0 | 4 | 0 | 33 | 0 | 0 | 100% | 1.6% |
 | [planescape_institutions](planescape_institutions.jsonl) |  | to build | 46 | 0 | 0 | 0 | 4 | 1 | 0 | 100% | 0% |
-| [planescape_places](planescape_places.jsonl) |  | to build | 158 | 0 | 0 | 0 | 26 | 0 | 0 | 100% | 0% |
-| [planescape_powers](planescape_powers.jsonl) |  | to build | 17 | 0 | 0 | 0 | 15 | 0 | 0 | 100% | 0% |
+| [planescape_places](planescape_places.jsonl) |  | to build | 158 | 0 | 1 | 0 | 25 | 0 | 0 | 100% | 0.6% |
+| [planescape_powers](planescape_powers.jsonl) |  | to build | 17 | 0 | 1 | 0 | 14 | 0 | 0 | 100% | 5.9% |
 | [planescape_rules](planescape_rules.jsonl) |  | to build | 49 | 0 | 0 | 0 | 24 | 0 | 0 | 100% | 0% |
-| [ravenloft_artifacts](ravenloft_artifacts.jsonl) |  | to build | 196 | 0 | 0 | 0 | 44 | 0 | 0 | 100% | 0% |
-| [ravenloft_creatures](ravenloft_creatures.jsonl) |  | to build | 354 | 0 | 0 | 0 | 135 | 0 | 0 | 100% | 0% |
-| [ravenloft_institutions](ravenloft_institutions.jsonl) |  | to build | 73 | 0 | 0 | 0 | 7 | 0 | 0 | 100% | 0% |
+| [ravenloft_artifacts](ravenloft_artifacts.jsonl) |  | to build | 196 | 0 | 4 | 0 | 40 | 0 | 0 | 100% | 2% |
+| [ravenloft_creatures](ravenloft_creatures.jsonl) |  | to build | 354 | 0 | 1 | 0 | 134 | 0 | 0 | 100% | 0.3% |
+| [ravenloft_institutions](ravenloft_institutions.jsonl) |  | to build | 73 | 0 | 1 | 0 | 6 | 0 | 0 | 100% | 1.4% |
 | [ravenloft_places](ravenloft_places.jsonl) |  | to build | 233 | 0 | 0 | 0 | 28 | 1 | 0 | 100% | 0% |
-| [ravenloft_powers](ravenloft_powers.jsonl) |  | to build | 251 | 0 | 0 | 0 | 118 | 0 | 0 | 100% | 0% |
+| [ravenloft_powers](ravenloft_powers.jsonl) |  | to build | 251 | 0 | 8 | 0 | 110 | 0 | 0 | 100% | 3.2% |
 | [ravenloft_rules](ravenloft_rules.jsonl) |  | to build | 101 | 0 | 0 | 0 | 62 | 0 | 0 | 100% | 0% |
 | [ravnica_artifacts](ravnica_artifacts.jsonl) |  | to build | 5 | 0 | 0 | 0 | 4 | 0 | 0 | 100% | 0% |
 | [ravnica_creatures](ravnica_creatures.jsonl) |  | to build | 47 | 0 | 0 | 0 | 5 | 0 | 0 | 100% | 0% |
@@ -242,61 +242,61 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | [ravnica_places](ravnica_places.jsonl) |  | to build | 24 | 0 | 0 | 0 | 0 | 0 | 0 | 100% | 0% |
 | [ravnica_powers](ravnica_powers.jsonl) |  | to build | 88 | 0 | 0 | 0 | 38 | 0 | 0 | 100% | 0% |
 | [ravnica_rules](ravnica_rules.jsonl) |  | to build | 5 | 0 | 0 | 0 | 3 | 0 | 0 | 100% | 0% |
-| [spelljammer_artifacts](spelljammer_artifacts.jsonl) |  | to build | 115 | 0 | 0 | 0 | 24 | 0 | 0 | 100% | 0% |
-| [spelljammer_creatures](spelljammer_creatures.jsonl) |  | to build | 187 | 0 | 0 | 0 | 33 | 0 | 0 | 100% | 0% |
+| [spelljammer_artifacts](spelljammer_artifacts.jsonl) |  | to build | 115 | 0 | 2 | 0 | 22 | 0 | 0 | 100% | 1.7% |
+| [spelljammer_creatures](spelljammer_creatures.jsonl) |  | to build | 187 | 0 | 1 | 0 | 32 | 0 | 0 | 100% | 0.5% |
 | [spelljammer_institutions](spelljammer_institutions.jsonl) |  | to build | 33 | 0 | 0 | 0 | 0 | 0 | 0 | 100% | 0% |
 | [spelljammer_places](spelljammer_places.jsonl) |  | to build | 82 | 0 | 0 | 0 | 4 | 0 | 0 | 100% | 0% |
-| [spelljammer_powers](spelljammer_powers.jsonl) |  | to build | 155 | 0 | 0 | 0 | 74 | 0 | 0 | 100% | 0% |
+| [spelljammer_powers](spelljammer_powers.jsonl) |  | to build | 155 | 0 | 4 | 0 | 70 | 0 | 0 | 100% | 2.6% |
 | [spelljammer_rules](spelljammer_rules.jsonl) |  | to build | 55 | 0 | 0 | 0 | 23 | 4 | 0 | 100% | 0% |
-| [stars_without_number_artifacts](stars_without_number_artifacts.jsonl) |  | to build | 427 | 0 | 0 | 0 | 51 | 0 | 0 | 100% | 0% |
+| [stars_without_number_artifacts](stars_without_number_artifacts.jsonl) |  | to build | 427 | 0 | 3 | 0 | 48 | 0 | 0 | 100% | 0.7% |
 | [stars_without_number_creatures](stars_without_number_creatures.jsonl) |  | to build | 80 | 0 | 0 | 0 | 7 | 0 | 0 | 100% | 0% |
 | [stars_without_number_institutions](stars_without_number_institutions.jsonl) |  | to build | 42 | 0 | 0 | 0 | 0 | 0 | 0 | 100% | 0% |
 | [stars_without_number_places](stars_without_number_places.jsonl) |  | to build | 52 | 0 | 0 | 0 | 0 | 0 | 0 | 100% | 0% |
-| [stars_without_number_powers](stars_without_number_powers.jsonl) |  | to build | 139 | 0 | 0 | 0 | 69 | 0 | 0 | 100% | 0% |
+| [stars_without_number_powers](stars_without_number_powers.jsonl) |  | to build | 139 | 0 | 4 | 0 | 65 | 0 | 0 | 100% | 2.9% |
 | [stars_without_number_rules](stars_without_number_rules.jsonl) |  | to build | 169 | 0 | 0 | 0 | 20 | 36 | 0 | 100% | 0% |
 | [strixhaven_artifacts](strixhaven_artifacts.jsonl) |  | to build | 117 | 0 | 0 | 0 | 50 | 0 | 0 | 100% | 0% |
 | [strixhaven_creatures](strixhaven_creatures.jsonl) |  | to build | 158 | 0 | 0 | 0 | 60 | 0 | 0 | 100% | 0% |
 | [strixhaven_institutions](strixhaven_institutions.jsonl) |  | to build | 42 | 0 | 0 | 0 | 0 | 1 | 0 | 100% | 0% |
 | [strixhaven_places](strixhaven_places.jsonl) |  | to build | 58 | 0 | 0 | 0 | 7 | 0 | 0 | 100% | 0% |
-| [strixhaven_powers](strixhaven_powers.jsonl) |  | to build | 277 | 0 | 0 | 0 | 147 | 1 | 0 | 100% | 0% |
+| [strixhaven_powers](strixhaven_powers.jsonl) |  | to build | 277 | 0 | 4 | 0 | 143 | 1 | 0 | 100% | 1.4% |
 | [strixhaven_rules](strixhaven_rules.jsonl) |  | to build | 37 | 0 | 0 | 0 | 12 | 10 | 0 | 100% | 0% |
 | [the_dark_eye_artifacts](the_dark_eye_artifacts.jsonl) |  | to build | 235 | 0 | 0 | 0 | 43 | 0 | 0 | 100% | 0% |
 | [the_dark_eye_creatures](the_dark_eye_creatures.jsonl) |  | to build | 212 | 0 | 0 | 0 | 30 | 0 | 0 | 100% | 0% |
 | [the_dark_eye_institutions](the_dark_eye_institutions.jsonl) |  | to build | 116 | 0 | 0 | 0 | 2 | 1 | 0 | 100% | 0% |
 | [the_dark_eye_places](the_dark_eye_places.jsonl) |  | to build | 145 | 0 | 0 | 0 | 5 | 1 | 0 | 100% | 0% |
-| [the_dark_eye_powers](the_dark_eye_powers.jsonl) |  | to build | 523 | 0 | 0 | 0 | 205 | 1 | 0 | 100% | 0% |
+| [the_dark_eye_powers](the_dark_eye_powers.jsonl) |  | to build | 523 | 0 | 7 | 0 | 198 | 1 | 0 | 100% | 1.3% |
 | [the_dark_eye_rules](the_dark_eye_rules.jsonl) |  | to build | 189 | 0 | 0 | 0 | 39 | 20 | 0 | 100% | 0% |
-| [the_strange_artifacts](the_strange_artifacts.jsonl) |  | to build | 489 | 0 | 0 | 0 | 213 | 2 | 0 | 100% | 0% |
-| [the_strange_creatures](the_strange_creatures.jsonl) |  | to build | 458 | 0 | 0 | 0 | 144 | 2 | 0 | 100% | 0% |
+| [the_strange_artifacts](the_strange_artifacts.jsonl) |  | to build | 489 | 0 | 6 | 0 | 207 | 2 | 0 | 100% | 1.2% |
+| [the_strange_creatures](the_strange_creatures.jsonl) |  | to build | 458 | 0 | 3 | 0 | 141 | 2 | 0 | 100% | 0.7% |
 | [the_strange_institutions](the_strange_institutions.jsonl) |  | to build | 160 | 0 | 0 | 0 | 5 | 1 | 0 | 100% | 0% |
 | [the_strange_places](the_strange_places.jsonl) |  | to build | 365 | 0 | 0 | 0 | 55 | 1 | 0 | 100% | 0% |
-| [the_strange_powers](the_strange_powers.jsonl) |  | to build | 585 | 0 | 0 | 0 | 230 | 2 | 0 | 100% | 0% |
+| [the_strange_powers](the_strange_powers.jsonl) |  | to build | 585 | 0 | 22 | 0 | 208 | 2 | 0 | 100% | 3.8% |
 | [the_strange_rules](the_strange_rules.jsonl) |  | to build | 305 | 0 | 0 | 0 | 133 | 12 | 0 | 100% | 0% |
-| [theros_artifacts](theros_artifacts.jsonl) |  | to build | 82 | 0 | 0 | 0 | 25 | 0 | 0 | 100% | 0% |
-| [theros_creatures](theros_creatures.jsonl) |  | to build | 305 | 0 | 0 | 0 | 83 | 0 | 0 | 100% | 0% |
-| [theros_institutions](theros_institutions.jsonl) |  | to build | 75 | 0 | 0 | 0 | 6 | 0 | 0 | 100% | 0% |
-| [theros_places](theros_places.jsonl) |  | to build | 131 | 0 | 0 | 0 | 23 | 0 | 0 | 100% | 0% |
-| [theros_powers](theros_powers.jsonl) |  | to build | 280 | 0 | 0 | 0 | 136 | 0 | 0 | 100% | 0% |
+| [theros_artifacts](theros_artifacts.jsonl) |  | to build | 82 | 0 | 1 | 0 | 24 | 0 | 0 | 100% | 1.2% |
+| [theros_creatures](theros_creatures.jsonl) |  | to build | 305 | 0 | 3 | 0 | 80 | 0 | 0 | 100% | 1% |
+| [theros_institutions](theros_institutions.jsonl) |  | to build | 75 | 0 | 1 | 0 | 5 | 0 | 0 | 100% | 1.3% |
+| [theros_places](theros_places.jsonl) |  | to build | 131 | 0 | 4 | 0 | 19 | 0 | 0 | 100% | 3.1% |
+| [theros_powers](theros_powers.jsonl) |  | to build | 280 | 0 | 11 | 0 | 125 | 0 | 0 | 100% | 3.9% |
 | [theros_rules](theros_rules.jsonl) |  | to build | 86 | 0 | 0 | 0 | 51 | 0 | 0 | 100% | 0% |
 | [toaru_powers](toaru_powers.jsonl) |  | to build | 1071 | 0 | 0 | 0 | 304 | 0 | 0 | 100% | 0% |
 | [ward_powers](ward_powers.jsonl) |  | to build | 1217 | 0 | 0 | 0 | 349 | 0 | 0 | 100% | 0% |
-| [warhammer_40k_artifacts](warhammer_40k_artifacts.jsonl) |  | to build | 1216 | 0 | 0 | 0 | 274 | 16 | 0 | 100% | 0% |
+| [warhammer_40k_artifacts](warhammer_40k_artifacts.jsonl) |  | to build | 1216 | 0 | 6 | 0 | 268 | 16 | 0 | 100% | 0.5% |
 | [warhammer_40k_creatures](warhammer_40k_creatures.jsonl) |  | to build | 546 | 0 | 0 | 0 | 116 | 2 | 0 | 100% | 0% |
 | [warhammer_40k_institutions](warhammer_40k_institutions.jsonl) |  | to build | 653 | 0 | 0 | 0 | 24 | 14 | 0 | 100% | 0% |
 | [warhammer_40k_places](warhammer_40k_places.jsonl) |  | to build | 560 | 0 | 0 | 0 | 41 | 2 | 0 | 100% | 0% |
-| [warhammer_40k_powers](warhammer_40k_powers.jsonl) |  | to build | 1284 | 0 | 0 | 0 | 458 | 1 | 0 | 100% | 0% |
+| [warhammer_40k_powers](warhammer_40k_powers.jsonl) |  | to build | 1284 | 0 | 28 | 0 | 430 | 1 | 0 | 100% | 2.2% |
 | [warhammer_40k_rules](warhammer_40k_rules.jsonl) |  | to build | 564 | 0 | 0 | 0 | 164 | 41 | 0 | 100% | 0% |
 | [wfrp4e_artifacts](wfrp4e_artifacts.jsonl) |  | to build | 287 | 0 | 0 | 0 | 29 | 6 | 0 | 100% | 0% |
-| [wfrp4e_creatures](wfrp4e_creatures.jsonl) |  | to build | 197 | 0 | 0 | 0 | 26 | 1 | 0 | 100% | 0% |
+| [wfrp4e_creatures](wfrp4e_creatures.jsonl) |  | to build | 197 | 0 | 1 | 0 | 25 | 1 | 0 | 100% | 0.5% |
 | [wfrp4e_institutions](wfrp4e_institutions.jsonl) |  | to build | 167 | 0 | 0 | 0 | 0 | 1 | 0 | 100% | 0% |
 | [wfrp4e_places](wfrp4e_places.jsonl) |  | to build | 176 | 0 | 0 | 0 | 4 | 0 | 0 | 100% | 0% |
-| [wfrp4e_powers](wfrp4e_powers.jsonl) |  | to build | 136 | 0 | 0 | 0 | 64 | 27 | 0 | 100% | 0% |
+| [wfrp4e_powers](wfrp4e_powers.jsonl) |  | to build | 136 | 0 | 2 | 0 | 62 | 27 | 0 | 100% | 1.8% |
 | [wfrp4e_rules](wfrp4e_rules.jsonl) |  | to build | 83 | 0 | 0 | 0 | 2 | 20 | 0 | 100% | 0% |
-| [wildemount_artifacts](wildemount_artifacts.jsonl) |  | to build | 205 | 0 | 0 | 0 | 80 | 3 | 0 | 100% | 0% |
+| [wildemount_artifacts](wildemount_artifacts.jsonl) |  | to build | 205 | 0 | 2 | 0 | 78 | 3 | 0 | 100% | 1% |
 | [wildemount_creatures](wildemount_creatures.jsonl) |  | to build | 461 | 0 | 0 | 0 | 103 | 1 | 0 | 100% | 0% |
 | [wildemount_institutions](wildemount_institutions.jsonl) |  | to build | 175 | 0 | 0 | 0 | 9 | 0 | 0 | 100% | 0% |
 | [wildemount_places](wildemount_places.jsonl) |  | to build | 473 | 0 | 0 | 0 | 13 | 1 | 0 | 100% | 0% |
-| [wildemount_powers](wildemount_powers.jsonl) |  | to build | 198 | 0 | 0 | 0 | 86 | 5 | 0 | 100% | 0% |
+| [wildemount_powers](wildemount_powers.jsonl) |  | to build | 198 | 0 | 4 | 0 | 82 | 5 | 0 | 100% | 2.1% |
 | [wildemount_rules](wildemount_rules.jsonl) |  | to build | 99 | 0 | 0 | 0 | 41 | 11 | 0 | 100% | 0% |
 | [wus_powers](wus_powers.jsonl) |  | to build | 648 | 0 | 0 | 0 | 247 | 0 | 0 | 100% | 0% |
 
@@ -307,11 +307,11 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | Ledger | Typed runs | Computed expressed | Computed runs | Typed runs, no case |
 | --- | ---: | ---: | ---: | ---: |
 | a_novel_concept_powers | 0 | 0 | 0 | 0 |
-| aos_soulbound_artifacts | 0 | 8 | 0 | 0 |
-| aos_soulbound_creatures | 0 | 12 | 0 | 0 |
+| aos_soulbound_artifacts | 7 | 15 | 7 | 0 |
+| aos_soulbound_creatures | 4 | 16 | 4 | 0 |
 | aos_soulbound_institutions | 0 | 0 | 0 | 0 |
-| aos_soulbound_places | 0 | 1 | 0 | 0 |
-| aos_soulbound_powers | 0 | 15 | 0 | 0 |
+| aos_soulbound_places | 2 | 3 | 2 | 0 |
+| aos_soulbound_powers | 17 | 32 | 17 | 0 |
 | aos_soulbound_rules | 0 | 0 | 0 | 0 |
 | ars_magica_conditions | 0 | 2 | 0 | 0 |
 | ars_magica_creatures | 0 | 8 | 0 | 0 |
@@ -365,17 +365,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd_srd_powers | 0 | 2 | 0 | 0 |
 | dnd_srd_spells | 0 | 7 | 0 | 0 |
 | dnd_srd_surge_tables | 0 | 0 | 0 | 0 |
-| eberron_artifacts | 0 | 14 | 0 | 0 |
-| eberron_creatures | 0 | 17 | 0 | 0 |
+| eberron_artifacts | 3 | 17 | 3 | 0 |
+| eberron_creatures | 2 | 19 | 2 | 0 |
 | eberron_institutions | 0 | 0 | 0 | 0 |
 | eberron_places | 0 | 3 | 0 | 0 |
-| eberron_powers | 0 | 18 | 0 | 0 |
+| eberron_powers | 14 | 32 | 14 | 0 |
 | eberron_rules | 0 | 1 | 0 | 0 |
-| eclipse_phase_artifacts | 0 | 17 | 0 | 0 |
-| eclipse_phase_creatures | 0 | 46 | 0 | 0 |
-| eclipse_phase_institutions | 0 | 5 | 0 | 0 |
+| eclipse_phase_artifacts | 3 | 20 | 3 | 0 |
+| eclipse_phase_creatures | 1 | 47 | 1 | 0 |
+| eclipse_phase_institutions | 2 | 7 | 2 | 0 |
 | eclipse_phase_places | 0 | 0 | 0 | 0 |
-| eclipse_phase_powers | 0 | 36 | 0 | 0 |
+| eclipse_phase_powers | 8 | 44 | 8 | 0 |
 | eclipse_phase_qs_conditions | 0 | 0 | 0 | 0 |
 | eclipse_phase_qs_creatures | 0 | 0 | 0 | 0 |
 | eclipse_phase_qs_items | 0 | 0 | 0 | 0 |
@@ -388,17 +388,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | fate_spells | 0 | 1 | 0 | 0 |
 | fated_villain_artifacts | 0 | 0 | 0 | 0 |
 | fated_villain_powers | 0 | 13 | 0 | 0 |
-| forgotten_realms_artifacts | 0 | 16 | 0 | 0 |
+| forgotten_realms_artifacts | 2 | 18 | 2 | 0 |
 | forgotten_realms_creatures | 0 | 37 | 0 | 0 |
 | forgotten_realms_institutions | 0 | 1 | 0 | 0 |
 | forgotten_realms_places | 0 | 2 | 0 | 0 |
-| forgotten_realms_powers | 0 | 29 | 0 | 0 |
+| forgotten_realms_powers | 16 | 45 | 16 | 0 |
 | forgotten_realms_rules | 0 | 1 | 0 | 0 |
-| golarion_artifacts | 0 | 2 | 0 | 0 |
-| golarion_creatures | 0 | 2 | 0 | 0 |
-| golarion_institutions | 0 | 0 | 0 | 0 |
+| golarion_artifacts | 1 | 3 | 1 | 0 |
+| golarion_creatures | 1 | 3 | 1 | 0 |
+| golarion_institutions | 1 | 1 | 1 | 0 |
 | golarion_places | 0 | 0 | 0 | 0 |
-| golarion_powers | 0 | 8 | 0 | 0 |
+| golarion_powers | 2 | 10 | 2 | 0 |
 | golarion_rules | 0 | 0 | 0 | 0 |
 | gu_generated | 0 | 0 | 0 | 0 |
 | gu_kinds | 17 | 17 | 17 | 0 |
@@ -423,17 +423,17 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | mm3e_powers | 0 | 4 | 0 | 0 |
 | mother_of_learning_artifacts | 0 | 0 | 0 | 0 |
 | mother_of_learning_powers | 0 | 9 | 0 | 0 |
-| mystara_artifacts | 0 | 11 | 0 | 0 |
-| mystara_creatures | 0 | 24 | 0 | 0 |
+| mystara_artifacts | 2 | 13 | 2 | 0 |
+| mystara_creatures | 1 | 25 | 1 | 0 |
 | mystara_institutions | 0 | 0 | 0 | 0 |
 | mystara_places | 0 | 0 | 0 | 0 |
-| mystara_powers | 0 | 33 | 0 | 0 |
+| mystara_powers | 22 | 55 | 22 | 0 |
 | mystara_rules | 0 | 0 | 0 | 0 |
-| numenera_artifacts | 0 | 90 | 0 | 0 |
+| numenera_artifacts | 40 | 130 | 40 | 0 |
 | numenera_creatures | 0 | 40 | 0 | 0 |
 | numenera_institutions | 0 | 1 | 0 | 0 |
-| numenera_places | 0 | 6 | 0 | 0 |
-| numenera_powers | 0 | 46 | 0 | 0 |
+| numenera_places | 3 | 9 | 3 | 0 |
+| numenera_powers | 31 | 77 | 31 | 0 |
 | numenera_rules | 0 | 1 | 0 | 0 |
 | omniscient_reader_powers | 0 | 2 | 0 | 0 |
 | perfect_run_powers | 0 | 0 | 0 | 0 |
@@ -443,16 +443,16 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | pf1_powers | 0 | 1 | 0 | 0 |
 | pf1_spells | 0 | 60 | 0 | 0 |
 | planescape_artifacts | 0 | 1 | 0 | 0 |
-| planescape_creatures | 0 | 9 | 0 | 0 |
+| planescape_creatures | 4 | 13 | 4 | 0 |
 | planescape_institutions | 0 | 1 | 0 | 0 |
-| planescape_places | 0 | 1 | 0 | 0 |
-| planescape_powers | 0 | 0 | 0 | 0 |
+| planescape_places | 1 | 2 | 1 | 0 |
+| planescape_powers | 1 | 1 | 1 | 0 |
 | planescape_rules | 0 | 1 | 0 | 0 |
-| ravenloft_artifacts | 0 | 4 | 0 | 0 |
-| ravenloft_creatures | 0 | 21 | 0 | 0 |
-| ravenloft_institutions | 0 | 2 | 0 | 0 |
+| ravenloft_artifacts | 4 | 8 | 4 | 0 |
+| ravenloft_creatures | 1 | 22 | 1 | 0 |
+| ravenloft_institutions | 1 | 3 | 1 | 0 |
 | ravenloft_places | 0 | 1 | 0 | 0 |
-| ravenloft_powers | 0 | 17 | 0 | 0 |
+| ravenloft_powers | 8 | 25 | 8 | 0 |
 | ravenloft_rules | 0 | 3 | 0 | 0 |
 | ravnica_artifacts | 0 | 0 | 0 | 0 |
 | ravnica_creatures | 0 | 0 | 0 | 0 |
@@ -471,61 +471,61 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | solo_leveling_powers | 0 | 3 | 0 | 0 |
 | speedrunning_multiverse_artifacts | 0 | 0 | 0 | 0 |
 | speedrunning_multiverse_powers | 0 | 3 | 0 | 0 |
-| spelljammer_artifacts | 0 | 6 | 0 | 0 |
-| spelljammer_creatures | 0 | 4 | 0 | 0 |
+| spelljammer_artifacts | 2 | 8 | 2 | 0 |
+| spelljammer_creatures | 1 | 5 | 1 | 0 |
 | spelljammer_institutions | 0 | 0 | 0 | 0 |
 | spelljammer_places | 0 | 0 | 0 | 0 |
-| spelljammer_powers | 0 | 3 | 0 | 0 |
+| spelljammer_powers | 4 | 7 | 4 | 0 |
 | spelljammer_rules | 0 | 0 | 0 | 0 |
-| stars_without_number_artifacts | 0 | 11 | 0 | 0 |
+| stars_without_number_artifacts | 3 | 14 | 3 | 0 |
 | stars_without_number_creatures | 0 | 1 | 0 | 0 |
 | stars_without_number_institutions | 0 | 1 | 0 | 0 |
 | stars_without_number_places | 0 | 0 | 0 | 0 |
-| stars_without_number_powers | 0 | 9 | 0 | 0 |
+| stars_without_number_powers | 4 | 13 | 4 | 0 |
 | stars_without_number_rules | 0 | 0 | 0 | 0 |
 | strixhaven_artifacts | 0 | 14 | 0 | 0 |
 | strixhaven_creatures | 0 | 6 | 0 | 0 |
 | strixhaven_institutions | 0 | 0 | 0 | 0 |
 | strixhaven_places | 0 | 0 | 0 | 0 |
-| strixhaven_powers | 0 | 17 | 0 | 0 |
+| strixhaven_powers | 4 | 21 | 4 | 0 |
 | strixhaven_rules | 0 | 0 | 0 | 0 |
 | the_dark_eye_artifacts | 0 | 6 | 0 | 0 |
 | the_dark_eye_creatures | 0 | 3 | 0 | 0 |
 | the_dark_eye_institutions | 0 | 1 | 0 | 0 |
 | the_dark_eye_places | 0 | 0 | 0 | 0 |
-| the_dark_eye_powers | 0 | 15 | 0 | 0 |
+| the_dark_eye_powers | 7 | 22 | 7 | 0 |
 | the_dark_eye_rules | 0 | 0 | 0 | 0 |
-| the_strange_artifacts | 0 | 33 | 0 | 0 |
-| the_strange_creatures | 0 | 40 | 0 | 0 |
+| the_strange_artifacts | 6 | 39 | 6 | 0 |
+| the_strange_creatures | 3 | 43 | 3 | 0 |
 | the_strange_institutions | 0 | 4 | 0 | 0 |
 | the_strange_places | 0 | 11 | 0 | 0 |
-| the_strange_powers | 0 | 33 | 0 | 0 |
+| the_strange_powers | 22 | 55 | 22 | 0 |
 | the_strange_rules | 0 | 5 | 0 | 0 |
-| theros_artifacts | 0 | 3 | 0 | 0 |
-| theros_creatures | 0 | 6 | 0 | 0 |
-| theros_institutions | 0 | 0 | 0 | 0 |
-| theros_places | 0 | 0 | 0 | 0 |
-| theros_powers | 0 | 10 | 0 | 0 |
+| theros_artifacts | 1 | 4 | 1 | 0 |
+| theros_creatures | 3 | 9 | 3 | 0 |
+| theros_institutions | 1 | 1 | 1 | 0 |
+| theros_places | 4 | 4 | 4 | 0 |
+| theros_powers | 11 | 21 | 11 | 0 |
 | theros_rules | 0 | 2 | 0 | 0 |
 | toaru_powers | 0 | 0 | 0 | 0 |
 | ward_powers | 0 | 0 | 0 | 0 |
-| warhammer_40k_artifacts | 0 | 18 | 0 | 0 |
+| warhammer_40k_artifacts | 6 | 24 | 6 | 0 |
 | warhammer_40k_creatures | 0 | 19 | 0 | 0 |
 | warhammer_40k_institutions | 0 | 3 | 0 | 0 |
 | warhammer_40k_places | 0 | 0 | 0 | 0 |
-| warhammer_40k_powers | 0 | 75 | 0 | 0 |
+| warhammer_40k_powers | 28 | 103 | 28 | 0 |
 | warhammer_40k_rules | 0 | 0 | 0 | 0 |
 | wfrp4e_artifacts | 0 | 1 | 0 | 0 |
-| wfrp4e_creatures | 0 | 2 | 0 | 0 |
+| wfrp4e_creatures | 1 | 3 | 1 | 0 |
 | wfrp4e_institutions | 0 | 0 | 0 | 0 |
 | wfrp4e_places | 0 | 0 | 0 | 0 |
-| wfrp4e_powers | 0 | 6 | 0 | 0 |
+| wfrp4e_powers | 2 | 8 | 2 | 0 |
 | wfrp4e_rules | 0 | 0 | 0 | 0 |
-| wildemount_artifacts | 0 | 11 | 0 | 0 |
+| wildemount_artifacts | 2 | 13 | 2 | 0 |
 | wildemount_creatures | 0 | 26 | 0 | 0 |
 | wildemount_institutions | 0 | 2 | 0 | 0 |
 | wildemount_places | 0 | 0 | 0 | 0 |
-| wildemount_powers | 0 | 8 | 0 | 0 |
+| wildemount_powers | 4 | 12 | 4 | 0 |
 | wildemount_rules | 0 | 0 | 0 | 0 |
 | worm_powers | 0 | 0 | 0 | 0 |
 | wus_powers | 0 | 0 | 0 | 0 |
@@ -533,7 +533,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 
 ## Reachability from `src/main.js` (PC14)
 
-`node scripts/reachable.mjs`: 1711 of 1933 src files reachable. Imports with a computed path cannot be followed, so any pack loaded through one is a gap in this number, not a verdict:
+`node scripts/reachable.mjs`: 1927 of 2158 src files reachable. Imports with a computed path cannot be followed, so any pack loaded through one is a gap in this number, not a verdict:
 
 - `src/translation.js`: `` import(`../locales/${language}.js`) ``
 
@@ -824,7 +824,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | hp_ingredients | 0 | 0 | | | | | none yet |
 | hp_objects | 0 | 0 | | | | | none yet |
 | hp_potions | 4 | 17 | 11 of 17 | 11 of 17 | 15 of 17 | 13 of 17 | Among evidence-labelled rows in the five mechanisms whose family was not set by an override, the first row by id in each mechanism is the tuning sample; every other such row is held out. |
-| hp_spells | 6 | 99 | 33 of 99 | 22 of 99 (targeting) | 13 of 99 (82 cannot run) | not an engine distinction | Among rows whose label is evidence-backed (no effectSource naming an authored ruling or reading) and that are not in a reserved family, the first row by id in each of the six families is the tuning sample; every other evidence-labelled row is held out. |
+| hp_spells | 6 | 99 | 45 of 99 | 33 of 99 (targeting) | 21 of 99 (76 cannot run) | not an engine distinction | Among rows whose label is evidence-backed (no effectSource naming an authored ruling or reading) and that are not in a reserved family, the first row by id in each of the six families is the tuning sample; every other evidence-labelled row is held out. |
 | ironsworn_conditions | 0 | 0 | | | | | none yet |
 | ironsworn_creatures | 0 | 0 | | | | | none yet |
 | ironsworn_items | 0 | 0 | | | | | none yet |
@@ -992,115 +992,112 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 
 | Held-out matches | Held out | Verb and object | Outcome (verb, object, direction) | Targeting | Time | Whole sentence | Engine outcome |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| All held-out rows | 99 | 33 | 33 | 22 | 26 | 9 | 13 (82 cannot run) |
-| Without the 58 rows whose intent only that row uses | 46 | 13 | 13 | 12 | | | |
+| All held-out rows | 99 | 48 | 45 | 33 | 36 | 12 | 21 (76 cannot run) |
+| Without the 58 rows whose intent only that row uses | 46 | 21 | 19 | 16 | | | |
 
 - **Split rule** (`src/spell_heldout.js`): Among rows whose label is evidence-backed (no effectSource naming an authored ruling or reading) and that are not in a reserved family, the first row by id in each of the six families is the tuning sample; every other evidence-labelled row is held out.
-- **Tuned on** (6): apparition (move, B6 pp3321-3324); anti-apparition (defend, B5 pp2771-2772); alarm (see, B7 pp4180–4182); blasting (make, B7 p3981); anapneo (mind, B6 p3018); lock (access, B5 p2737). Diagnostic on the tuning rows, reported apart: outcome 2 of 6, targeting 2; engine outcome 1 of 6.
-- **Rule**: identity (roots and the English name words) -> intent (`inferIntent` over the tuning corpus plus the blind gloss lexicon `docs/gm/dispatch/foundation-s-2026-11-12/evidence/blind_root_lexicon.json`, written from word strings and the intent list only) -> verb, object, direction from `INTENT_LAW` -> target and time from the tuning rows sharing the intent (else all tuning rows) -> the grammar's own checks. The family field is never read. The hand-written `HP_ROOT_LEXICON` is not used: it maps roots to the rows' own intents.
+- **Tuned on** (6): apparition (move, B6 pp3321-3324); anti-apparition (defend, B5 pp2771-2772); alarm (see, B7 pp4180–4182); blasting (make, B7 p3981); anapneo (mind, B6 p3018); lock (access, B5 p2737). Diagnostic on the tuning rows, reported apart: outcome 4 of 6, targeting 4; engine outcome 2 of 6.
+- **Rule**: identity (roots and the English name words) -> intent (`inferIntent` over the tuning corpus plus the blind gloss lexicon `docs/gm/dispatch/foundation-s-2026-11-12/evidence/blind_root_lexicon_v2.json`, written from word strings and the intent list only) -> verb, object, direction from `INTENT_LAW` -> target and time from the tuning rows sharing the intent (else all tuning rows) -> the grammar's own checks. The family field is never read. The hand-written `HP_ROOT_LEXICON` is not used: it maps roots to the rows' own intents.
 - **Leak, stated**: `INTENT_LAW` has an entry coined for each of 58 intents that exactly one row uses (EF2), and the blind reader saw the intent list, so a correct guess on such a row gets its sentence by construction. The second table line leaves those rows out. This wave cannot show the law predicting an effect it was not written for; it shows how far identity alone reaches. Not comparable to the leave-one-out GL2 line (33 of 80 verb and object): that fit trains on 79 rows, this one on 6.
 - **Outcome** = verb, object and direction agree; **targeting** = target agrees (the spell's carrier is the wand on every row, so carrier is not scored). Time is mostly an authored or inferred default in the pack notes and stays out of the headline.
 - **Engine**: the predicted sentence is landed on a probe built from fixed dials for its world-term class (position, vitality, form, mark-add, mark-drop); the label, read in world terms, is the `expect`. The probes are validated by running each class on its own label (39 of 39 evidence-labelled rows with a template run and match). Targeting is not an engine distinction (the target is a bound holder), so no engine targeting score. "Cannot run" is a prediction or a label whose object has no generic probe, never forced.
 - **Out of scope** (label is an author's ruling or reading, not evidence): salvio, cave, aparecium. The 6 not-a-thing rows and 3 exception rows have no truth sentence.
 - **Held out** (99): amplify, animate, banishing, bat-bogey, bedazzling, bird, blind, body-bind, boggart, boils, brake, bubble-head, cheer, clean, confuse, control, counter-spell, dance, dangling, dangling-release, dark-mark, defodio, deprimo, descend, disarm, disillusion, dolohov, duplicate, duro, engorge, episkey, erecto, expulso, extension, extinguish, ferula, fidelius, fiendfyre, fire, flame-freezing, flowers, freezing, glisseo, history-release, hover, impediment, jelly-legs, kill, leg-lock, legilimency, levitation, light, locomotion, mark, memory, mend, mobiliarbus, mobilicorpus, muffle, muggle-repelling, obliterate-trace, oppugno, pain, patronus, perimeter, person-reveal, point, portkey, project, properties-reveal, protean, quiet, reduce, reducto, relash, revive, rope, sectum, serpent, sever, shield, silence, statue-passage, sticking, stun, summoning, taboo, teeth, tickle, tongue-lock, trace, unjinx-weather, unlock, vanish, wand-history, water, waterproof, wipe, wound-countercurse.
-- **Miss categories** (90 rows miss outcome, targeting or time): wrong rule 42, missing data 37, undecidable default 11. Missing mechanism applies to the engine only (see the cannot-run reasons). Author's exception: none identified from the notes. Undecidable defaults are design choices for the creative director and are not picked here.
+- **Miss categories** (87 rows miss outcome, targeting or time): wrong rule 64, missing data 12, undecidable default 11. Missing mechanism applies to the engine only (see the cannot-run reasons). Author's exception: none identified from the notes. Undecidable defaults are design choices for the creative director and are not picked here.
 
 **Sorted misses** (category, then id; none fixed):
 
 | Row | Category | Field | Predicted | Actual | Why | Engine outcome |
 | --- | --- | --- | --- | --- | --- | --- |
-| bat-bogey | wrong rule | outcome | add force creature instant | transform form creature timed body | identity voted strike; no vote named the true intent afflict | cannot: no generic probe for the predicted add force |
+| amplify | wrong rule | targeting | add voice body instant | add voice self sustained | target body from the tuning rows, label self | cannot: the engine has no generic world term for add voice |
+| animate | wrong rule | outcome | move position creature instant to_place | animate agent object sustained | identity voted travel; no vote named the true intent animate | cannot: the engine has no generic world term for animate agent |
+| bat-bogey | wrong rule | time | transform form creature instant body | transform form creature timed body | time instant from the tuning rows, label timed | match |
 | bedazzling | wrong rule | outcome | block sight body instant | alter_law presence object sustained wearer | identity voted blind; no vote named the true intent conceal_wearer | cannot: the engine has no generic world term for alter_law presence |
-| blind | wrong rule | outcome | conceal presence object instant | block sight object lasting | identity voted conceal; no vote named the true intent blind | cannot: the engine has no generic world term for block sight |
-| boggart | wrong rule | outcome | move position creature instant away | transform form creature instant | identity voted send; no vote named the true intent reshape | mismatch |
-| brake | wrong rule | outcome | move position object instant down | alter_law motion body sustained slower | identity voted lower; no vote named the true intent brake | cannot: the engine has no generic world term for alter_law motion |
+| bird | wrong rule | outcome | add material creature instant | add agent place instant | identity voted conjure; no vote named the true intent summon_agent | cannot: the engine has no generic world term for add agent |
+| blind | wrong rule | outcome | remove light place instant | block sight object lasting | identity voted darken; no vote named the true intent blind | cannot: the engine has no generic world term for block sight |
+| body-bind | wrong rule | outcome | transform material creature instant harder | bind motion body lasting | intent harden outranked the true intent hold | cannot: no generic probe for the predicted transform material |
+| boggart | wrong rule | outcome | transform mood creature instant up | transform form creature instant | identity voted cheer; no vote named the true intent reshape | cannot: no generic probe for the predicted transform mood |
+| boils | wrong rule | targeting | transform form creature instant body | transform form body lasting body | target creature from the tuning rows, label body | match |
+| brake | wrong rule | targeting | alter_law motion object instant slower | alter_law motion body sustained slower | target object from the tuning rows, label body | cannot: the engine has no generic world term for alter_law motion |
+| bubble-head | wrong rule | time | alter_law airway self instant air_supply | alter_law airway self sustained air_supply | time instant from the tuning rows, label sustained | cannot: the engine has no generic world term for alter_law airway |
 | cheer | wrong rule | targeting | transform mood body instant up | transform mood creature timed up | target body from the tuning rows, label creature | cannot: the engine has no generic world term for transform mood |
 | control | wrong rule | targeting | command mind body instant | command mind creature sustained | target body from the tuning rows, label creature | cannot: the engine has no generic world term for command mind |
-| counter-spell | wrong rule | targeting | end effect object instant | end effect effect instant | target object from the tuning rows, label effect | cannot: the engine has no generic world term for end effect |
-| dangling | wrong rule | targeting | move position object instant up | move position body sustained up | target object from the tuning rows, label body | match |
-| dangling-release | wrong rule | targeting | end effect object instant | end effect effect instant | target object from the tuning rows, label effect | cannot: the engine has no generic world term for end effect |
-| dark-mark | wrong rule | outcome | remove vitality body instant | add mark place lasting | identity voted hurt; no vote named the true intent mark | mismatch |
-| defodio | wrong rule | targeting | remove material object instant carve | remove material place instant carve | target object from the tuning rows, label place | cannot: the engine has no generic world term for remove material |
+| counter-spell | wrong rule | outcome | block magic object instant | end effect effect instant | intent counter outranked the true intent end | cannot: the engine has no generic world term for end effect |
+| dangling | wrong rule | targeting | move position object instant along | move position body sustained up | target object from the tuning rows, label body | match |
+| dangling-release | wrong rule | outcome | move position creature instant along | end effect effect instant | intent carry outranked the true intent free | cannot: the engine has no generic world term for end effect |
+| dark-mark | wrong rule | outcome | end effect creature instant | add mark place lasting | identity voted end; no vote named the true intent mark | cannot: no generic probe for the predicted end effect |
 | deprimo | wrong rule | outcome | move position object instant down | remove integrity place instant burst | identity voted lower; no vote named the true intent blast | cannot: the engine has no generic world term for remove integrity |
 | disarm | wrong rule | targeting | move custody object instant away | move custody creature instant away | target object from the tuning rows, label creature | cannot: the engine has no generic world term for move custody |
-| episkey | wrong rule | outcome | sense answer object instant | transform vitality body instant restore | identity voted divine; no vote named the true intent heal | cannot: the engine has no generic world term for transform vitality |
+| disillusion | wrong rule | outcome | alter_law presence self instant wearer | conceal presence body lasting | identity voted conceal_wearer; no vote named the true intent conceal | cannot: the engine has no generic world term for conceal presence |
+| episkey | wrong rule | targeting | transform vitality creature instant restore | transform vitality body instant restore | target creature from the tuning rows, label body | cannot: the engine has no generic world term for transform vitality |
 | expulso | wrong rule | outcome | move position object instant away | remove integrity object instant burst | identity voted send; no vote named the true intent blast | cannot: the engine has no generic world term for remove integrity |
-| extension | wrong rule | outcome | conceal presence object instant | transform capacity object lasting up | identity voted conceal; no vote named the true intent extend_interior | cannot: the engine has no generic world term for transform capacity |
+| extension | wrong rule | outcome | conceal presence place instant | transform capacity object lasting up | intent conceal outranked the true intent extend_interior | cannot: the engine has no generic world term for transform capacity |
+| ferula | wrong rule | outcome | remove vitality creature instant | add material body instant | identity voted hurt; no vote named the true intent conjure | cannot: the engine has no generic world term for add material |
+| fidelius | wrong rule | outcome | conceal presence place instant | alter_law access place lasting keeper | intent conceal outranked the true intent entrust_secret | cannot: the engine has no generic world term for alter_law access |
+| fiendfyre | wrong rule | targeting | alter_law fire object instant spread | alter_law fire place sustained spread | target object from the tuning rows, label place | cannot: the engine has no generic world term for alter_law fire |
 | flame-freezing | wrong rule | outcome | add cold object instant | block fire self sustained | identity voted chill; no vote named the true intent temper_flames | cannot: the engine has no generic world term for block fire |
+| flowers | wrong rule | targeting | add material object instant | add material place instant | target object from the tuning rows, label place | cannot: the engine has no generic world term for add material |
 | freezing | wrong rule | outcome | add cold object instant | bind motion creature timed | identity voted chill; no vote named the true intent hold | cannot: no generic probe for the predicted add cold |
-| history-release | wrong rule | targeting | end effect object instant | end effect effect instant | target object from the tuning rows, label effect | cannot: the engine has no generic world term for end effect |
-| hover | wrong rule | outcome | bind motion object instant | move position object sustained up | identity voted hold; no vote named the true intent raise | mismatch |
-| impediment | wrong rule | targeting | bind motion object instant | bind motion creature timed | target object from the tuning rows, label creature | match |
-| kill | wrong rule | outcome | end effect object instant | remove vitality creature instant | identity voted end; no vote named the true intent hurt | cannot: no generic probe for the predicted end effect |
-| legilimency | wrong rule | outcome | sense mark object instant | sense mind creature sustained | intent read outranked the true intent read_mind | cannot: the engine has no generic world term for sense mind |
+| glisseo | wrong rule | outcome | bind mind body instant footing | transform form object lasting | identity voted unsettle_footing; no vote named the true intent reshape | cannot: no generic probe for the predicted bind mind |
+| history-release | wrong rule | outcome | release mark object instant | end effect effect instant | identity voted erase_trace; no vote named the true intent end | cannot: the engine has no generic world term for end effect |
+| impediment | wrong rule | time | bind motion creature instant | bind motion creature timed | time instant from the tuning rows, label timed | match |
+| jelly-legs | wrong rule | outcome | bind mind creature instant legs | bind mind creature timed footing | direction legs vs footing | cannot: the engine has no generic world term for bind mind |
+| kill | wrong rule | outcome | end effect creature instant | remove vitality creature instant | identity voted end; no vote named the true intent hurt | cannot: no generic probe for the predicted end effect |
+| leg-lock | wrong rule | outcome | move position creature instant to_place | bind motion body timed | identity voted travel; no vote named the true intent hold | mismatch |
+| legilimency | wrong rule | targeting | sense mind body instant | sense mind creature sustained | target body from the tuning rows, label creature | cannot: the engine has no generic world term for sense mind |
 | levitation | wrong rule | time | move position object instant up | move position object sustained up | time instant from the tuning rows, label sustained | match |
+| locomotion | wrong rule | outcome | move position object instant to_place | move position object sustained along | direction to_place vs along | match |
 | mark | wrong rule | outcome | add fire object instant | add mark place lasting | identity voted kindle; no vote named the true intent mark | cannot: no generic probe for the predicted add fire |
-| muggle-repelling | wrong rule | outcome | block magic object instant | alter_law access place lasting | identity voted counter; no vote named the true intent ward | cannot: the engine has no generic world term for alter_law access |
-| obliterate-trace | wrong rule | outcome | end effect object instant | release mark place instant | identity voted end; no vote named the true intent erase_trace | cannot: no generic probe for the predicted end effect |
-| oppugno | wrong rule | outcome | add force object instant | command agent creature instant | identity voted strike; no vote named the true intent direct | cannot: the engine has no generic world term for command agent |
-| pain | wrong rule | targeting | add pain body instant | add pain creature sustained | target body from the tuning rows, label creature | cannot: the engine has no generic world term for add pain |
+| mobiliarbus | wrong rule | targeting | move position creature instant along | move position object sustained along | target creature from the tuning rows, label object | match |
+| mobilicorpus | wrong rule | targeting | move position creature instant along | move position body sustained along | target creature from the tuning rows, label body | match |
+| muggle-repelling | wrong rule | outcome | block magic creature instant | alter_law access place lasting | identity voted counter; no vote named the true intent ward | cannot: the engine has no generic world term for alter_law access |
+| obliterate-trace | wrong rule | targeting | release mark object instant | release mark place instant | target object from the tuning rows, label place | match |
+| oppugno | wrong rule | outcome | add force creature instant | command agent creature instant | identity voted strike; no vote named the true intent direct | cannot: the engine has no generic world term for command agent |
+| pain | wrong rule | outcome | remove vitality creature instant | add pain creature sustained | intent hurt outranked the true intent torment | cannot: the engine has no generic world term for add pain |
+| patronus | wrong rule | outcome | alter_law access creature lasting | add agent self sustained | intent ward outranked the true intent summon_agent | cannot: the engine has no generic world term for add agent |
 | person-reveal | wrong rule | targeting | sense presence object instant | sense presence area instant | target object from the tuning rows, label area | cannot: the engine has no generic world term for sense presence |
-| point | wrong rule | outcome | command agent object instant | transform orientation implement instant north | identity voted direct; no vote named the true intent orient | cannot: the engine has no generic world term for transform orientation |
+| point | wrong rule | outcome | sense position object instant | transform orientation implement instant north | intent guide outranked the true intent orient | cannot: the engine has no generic world term for transform orientation |
 | properties-reveal | wrong rule | outcome | sense presence object instant | sense composition object instant | identity voted reveal; no vote named the true intent inspect_properties | cannot: the engine has no generic world term for sense composition |
 | protean | wrong rule | outcome | transform form object instant | alter_law mark object lasting follow_source | identity voted reshape; no vote named the true intent link_inscription | cannot: the engine has no generic world term for alter_law mark |
-| reducto | wrong rule | outcome | transform size implement instant down | remove integrity object instant burst | identity voted shrink; no vote named the true intent blast | cannot: the engine has no generic world term for remove integrity |
-| sectum | wrong rule | outcome | remove integrity object instant | remove vitality body lasting | identity voted sever; no vote named the true intent hurt | cannot: no generic probe for the predicted remove integrity |
+| quiet | wrong rule | outcome | block voice body instant | end effect effect instant | identity voted silence; no vote named the true intent end | cannot: the engine has no generic world term for end effect |
+| reduce | wrong rule | outcome | remove integrity object instant burst | transform size creature lasting down | intent blast outranked the true intent shrink | cannot: no generic probe for the predicted remove integrity |
+| revive | wrong rule | outcome | bind mind creature instant | end effect creature instant mind | identity voted stun; no vote named the true intent revive | cannot: the engine has no generic world term for end effect |
+| sectum | wrong rule | outcome | remove integrity creature instant | remove vitality body lasting | identity voted sever; no vote named the true intent hurt | cannot: no generic probe for the predicted remove integrity |
+| serpent | wrong rule | targeting | add agent creature instant | add agent place instant | target creature from the tuning rows, label place | cannot: the engine has no generic world term for add agent |
 | statue-passage | wrong rule | outcome | move position object instant away | add access object instant | identity voted send; no vote named the true intent open | mismatch |
-| stun | wrong rule | targeting | bind mind body instant | bind mind creature timed | target body from the tuning rows, label creature | cannot: the engine has no generic world term for bind mind |
-| teeth | wrong rule | outcome | add voice body instant | transform form body lasting body | identity voted amplify; no vote named the true intent afflict | cannot: no generic probe for the predicted add voice |
-| tickle | wrong rule | outcome | transform mood body instant up | bind mind creature timed laughter | identity voted cheer; no vote named the true intent tickle | cannot: the engine has no generic world term for bind mind |
+| stun | wrong rule | time | bind mind creature instant | bind mind creature timed | time instant from the tuning rows, label timed | cannot: the engine has no generic world term for bind mind |
+| teeth | wrong rule | outcome | transform size creature instant up | transform form body lasting body | identity voted enlarge; no vote named the true intent afflict | match |
+| tickle | wrong rule | time | bind mind creature instant laughter | bind mind creature timed laughter | time instant from the tuning rows, label timed | cannot: the engine has no generic world term for bind mind |
 | tongue-lock | wrong rule | outcome | remove access object lasting | bind motion body timed | identity voted seal; no vote named the true intent hold | match |
-| trace | wrong rule | outcome | add mark object instant | alter_law magic body sustained detect | identity voted mark; no vote named the true intent trace_magic | cannot: the engine has no generic world term for alter_law magic |
-| amplify | missing data | outcome | none | add voice self sustained | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| animate | missing data | outcome | none | animate agent object sustained | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| bird | missing data | outcome | none | add agent place instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| boils | missing data | outcome | none | transform form body lasting body | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| bubble-head | missing data | outcome | none | alter_law airway self sustained air_supply | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
+| trace | wrong rule | outcome | release mark object instant | alter_law magic body sustained detect | intent erase_trace outranked the true intent trace_magic | cannot: the engine has no generic world term for alter_law magic |
+| unjinx-weather | wrong rule | outcome | block magic object instant | end effect effect instant | identity voted counter; no vote named the true intent end | cannot: the engine has no generic world term for end effect |
+| unlock | wrong rule | outcome | release custody object instant | add access object instant | identity voted unfasten; no vote named the true intent open | match |
+| water | wrong rule | targeting | add water object instant | add water place instant | target object from the tuning rows, label place | cannot: the engine has no generic world term for add water |
 | dance | missing data | outcome | none | bind mind creature timed legs | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| disillusion | missing data | outcome | none | conceal presence body lasting | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | dolohov | missing data | outcome | none | remove vitality body lasting | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | duro | missing data | outcome | none | transform material object lasting harder | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | erecto | missing data | outcome | none | transform form object lasting pitched | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | extinguish | missing data | outcome | none | remove light effect instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| ferula | missing data | outcome | none | add material body instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| fidelius | missing data | outcome | none | alter_law access place lasting keeper | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| fiendfyre | missing data | outcome | none | alter_law fire place sustained spread | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | fire | missing data | outcome | none | add fire place instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| flowers | missing data | outcome | none | add material place instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| glisseo | missing data | outcome | none | transform form object lasting | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| jelly-legs | missing data | outcome | none | bind mind creature timed footing | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| leg-lock | missing data | outcome | none | bind motion body timed | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | light | missing data | outcome | none | add light implement sustained | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| locomotion | missing data | outcome | none | move position object sustained along | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| mobiliarbus | missing data | outcome | none | move position object sustained along | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| mobilicorpus | missing data | outcome | none | move position body sustained along | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| patronus | missing data | outcome | none | add agent self sustained | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | portkey | missing data | outcome | none | bind mark object lasting | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| project | missing data | outcome | none | move position object instant away | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| quiet | missing data | outcome | none | end effect effect instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | relash | missing data | outcome | none | release custody object instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| revive | missing data | outcome | none | end effect creature instant mind | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| serpent | missing data | outcome | none | add agent place instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| taboo | missing data | outcome | none | alter_law voice place lasting detect | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| unjinx-weather | missing data | outcome | none | end effect effect instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| unlock | missing data | outcome | none | add access object instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | wand-history | missing data | outcome | none | alter_law effect implement sustained echo | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| water | missing data | outcome | none | add water place instant | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | waterproof | missing data | outcome | none | block water object sustained | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
 | wound-countercurse | missing data | outcome | none | transform vitality body sustained restore | no blind gloss or tuning row names an intent for this identity | cannot: no prediction (no identity evidence named an intent) |
-| body-bind | undecidable default | time | bind motion body instant | bind motion body lasting | the row note marks the time as authored or inferred | match |
 | confuse | undecidable default | targeting | transform mind body instant | transform mind creature timed | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for transform mind |
 | engorge | undecidable default | targeting | transform size object instant up | transform size creature lasting up | the row note marks the target as authored or inferred | match |
+| hover | undecidable default | time | move position object instant up | move position object sustained up | the row note marks the time as authored or inferred | match |
 | memory | undecidable default | targeting | transform memory body instant | transform memory creature lasting | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for transform memory |
 | muffle | undecidable default | targeting | block sound object instant | block sound area sustained | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for block sound |
 | perimeter | undecidable default | targeting | block harm object instant | block harm place sustained | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for block harm |
-| reduce | undecidable default | targeting | transform size object instant down | transform size creature lasting down | the row note marks the target as authored or inferred | match |
-| rope | undecidable default | targeting | bind motion object instant | bind motion body lasting | the row note marks the target as authored or inferred | match |
-| shield | undecidable default | targeting | block harm implement instant | block harm self sustained | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for block harm |
+| rope | undecidable default | targeting | bind motion creature instant | bind motion body lasting | the row note marks the target as authored or inferred | match |
+| shield | undecidable default | targeting | block harm object instant | block harm self sustained | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for block harm |
 | silence | undecidable default | targeting | block voice body instant | block voice creature timed | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for block voice |
 | sticking | undecidable default | time | bind motion object instant | bind motion object lasting | the row note marks the time as authored or inferred | match |
+| taboo | undecidable default | targeting | alter_law voice body instant detect | alter_law voice place lasting detect | the row note marks the target as authored or inferred | cannot: the engine has no generic world term for alter_law voice |
 
-**Engine cannot-run reasons** (held out): no prediction (no identity evidence named an intent) (37); the engine has no generic world term for remove integrity (4); the engine has no generic world term for remove material (4); the engine has no generic world term for end effect (3); no generic probe for the predicted end effect (2); the engine has no generic world term for bind mind (2); the engine has no generic world term for block harm (2); no generic probe for the predicted add cold (1); no generic probe for the predicted add fire (1); no generic probe for the predicted add force (1); no generic probe for the predicted add voice (1); no generic probe for the predicted remove integrity (1); the engine has no generic world term for add pain (1); the engine has no generic world term for alter_law access (1); the engine has no generic world term for alter_law magic (1); the engine has no generic world term for alter_law mark (1); the engine has no generic world term for alter_law motion (1); the engine has no generic world term for alter_law presence (1); the engine has no generic world term for block fire (1); the engine has no generic world term for block sight (1); the engine has no generic world term for block sound (1); the engine has no generic world term for block voice (1); the engine has no generic world term for command agent (1); the engine has no generic world term for command mind (1); the engine has no generic world term for copy form (1); the engine has no generic world term for move custody (1); the engine has no generic world term for sense composition (1); the engine has no generic world term for sense mind (1); the engine has no generic world term for sense presence (1); the engine has no generic world term for transform capacity (1); the engine has no generic world term for transform memory (1); the engine has no generic world term for transform mind (1); the engine has no generic world term for transform mood (1); the engine has no generic world term for transform orientation (1); the engine has no generic world term for transform vitality (1).
+**Engine cannot-run reasons** (held out): no prediction (no identity evidence named an intent) (12); the engine has no generic world term for end effect (6); the engine has no generic world term for remove integrity (4); the engine has no generic world term for remove material (4); the engine has no generic world term for add agent (3); the engine has no generic world term for bind mind (3); no generic probe for the predicted end effect (2); no generic probe for the predicted remove integrity (2); the engine has no generic world term for add material (2); the engine has no generic world term for alter_law access (2); the engine has no generic world term for block harm (2); no generic probe for the predicted add cold (1); no generic probe for the predicted add fire (1); no generic probe for the predicted bind mind (1); no generic probe for the predicted transform material (1); no generic probe for the predicted transform mood (1); the engine has no generic world term for add pain (1); the engine has no generic world term for add voice (1); the engine has no generic world term for add water (1); the engine has no generic world term for alter_law airway (1); the engine has no generic world term for alter_law fire (1); the engine has no generic world term for alter_law magic (1); the engine has no generic world term for alter_law mark (1); the engine has no generic world term for alter_law motion (1); the engine has no generic world term for alter_law presence (1); the engine has no generic world term for alter_law voice (1); the engine has no generic world term for animate agent (1); the engine has no generic world term for block fire (1); the engine has no generic world term for block sight (1); the engine has no generic world term for block sound (1); the engine has no generic world term for block voice (1); the engine has no generic world term for command agent (1); the engine has no generic world term for command mind (1); the engine has no generic world term for conceal presence (1); the engine has no generic world term for copy form (1); the engine has no generic world term for move custody (1); the engine has no generic world term for sense composition (1); the engine has no generic world term for sense mind (1); the engine has no generic world term for sense presence (1); the engine has no generic world term for transform capacity (1); the engine has no generic world term for transform memory (1); the engine has no generic world term for transform mind (1); the engine has no generic world term for transform mood (1); the engine has no generic world term for transform orientation (1); the engine has no generic world term for transform vitality (1).
 
 ### gu_kinds
 
@@ -1261,7 +1258,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | rezero_powers | effect-unknown | 59 |
 | dnd5e_2014_spells | area-field | 58 |
 | dnd5e_2014_creatures | creature-control | 58 |
-| numenera_artifacts | divination | 58 |
 | ars_magica_conditions | negative-effect-drift | 58 |
 | forgotten_realms_artifacts | item-bound-power | 57 |
 | numenera_powers | mind-binding | 57 |
@@ -1315,13 +1311,11 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | ars_magica_spells | protection-field | 43 |
 | numenera_artifacts | spatial-storage | 43 |
 | pf1_items | body-form | 42 |
-| numenera_powers | divination | 42 |
 | lotm_artifacts | effect-unknown | 42 |
 | mother_of_learning_artifacts | effect-unknown | 42 |
 | mystara_powers | mind-binding | 41 |
 | ars_magica_powers | plant-or-creature-target | 41 |
 | dnd5e_2014_powers | power-granting | 41 |
-| warhammer_40k_powers | divination | 40 |
 | lotm_powers | divination-fate | 40 |
 | eclipse_phase_artifacts | effect-unknown | 40 |
 | the_strange_powers | mind-binding | 40 |
@@ -1373,7 +1367,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | forgotten_realms_creatures | soul-state | 32 |
 | ars_magica_powers | spirit-contract-judgement | 32 |
 | mm3e_powers | conceal-or-sense | 31 |
-| the_strange_powers | divination | 31 |
 | golarion_powers | effect-unknown | 31 |
 | ars_magica_spells | familiar-summon | 31 |
 | numenera_artifacts | form-transformation | 31 |
@@ -1430,8 +1423,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | theros_creatures | soul-state | 27 |
 | ars_magica_powers | vow-cost | 27 |
 | pf1_powers | conceal-or-sense | 26 |
-| forgotten_realms_powers | divination | 26 |
-| mystara_powers | divination | 26 |
 | wildemount_artifacts | effect-unknown | 26 |
 | ars_magica_powers | form-transformation | 26 |
 | circle_of_inevitability_powers | mind-binding | 26 |
@@ -1442,7 +1433,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | numenera_artifacts | time-manipulation | 26 |
 | dnd5e_2014_creatures | area-field | 25 |
 | pf1_items | containment-rule | 25 |
-| eberron_powers | divination | 25 |
 | ravenloft_powers | effect-unknown | 25 |
 | speedrunning_multiverse_artifacts | effect-unknown | 25 |
 | spelljammer_powers | effect-unknown | 25 |
@@ -1530,7 +1520,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | jojo_powers | concept-law | 19 |
 | ars_magica_spells | creature-control | 19 |
 | dnd5e_2014_class_features | creature-control | 19 |
-| aos_soulbound_powers | divination | 19 |
 | eberron_creatures | effect-unknown | 19 |
 | shadow_slave_echoes | effect-unknown | 19 |
 | dnd5e_2014_items | familiar-summon | 19 |
@@ -1556,6 +1545,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | warhammer_40k_rules | area-field | 18 |
 | wildemount_powers | area-field | 18 |
 | dnd5e_2014_powers | body-form | 18 |
+| numenera_artifacts | divination | 18 |
 | ars_magica_creatures | form-transformation | 18 |
 | dnd5e_2014_powers | item-bound-power | 18 |
 | strixhaven_artifacts | item-bound-power | 18 |
@@ -1571,7 +1561,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | pf1_spells | spatial-storage | 18 |
 | ars_magica_conditions | vow-cost | 18 |
 | theros_powers | area-field | 17 |
-| eclipse_phase_powers | divination | 17 |
 | fated_villain_powers | divination-fate | 17 |
 | brp_items | item-bound-power | 17 |
 | numenera_rules | item-bound-power | 17 |
@@ -1621,7 +1610,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd_srd_creatures | containment-rule | 15 |
 | jojo_powers | creature-control | 15 |
 | fate_powers | dimension-travel | 15 |
-| ravenloft_powers | divination | 15 |
 | theros_creatures | effect-unknown | 15 |
 | ars_magica_creatures | familiar-summon | 15 |
 | dnd5e_2014_class_features | familiar-summon | 15 |
@@ -1649,7 +1637,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | worm_powers | area-field | 14 |
 | numenera_rules | containment-rule | 14 |
 | dnd_srd_creatures | creature-control | 14 |
-| theros_powers | divination | 14 |
 | ironsworn_powers | divination-fate | 14 |
 | dnd5e_2014_creatures | familiar-summon | 14 |
 | mystara_powers | familiar-summon | 14 |
@@ -1693,7 +1680,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_powers | concept-law | 13 |
 | fate_powers | containment-rule | 13 |
 | dnd5e_2014_creatures | dimension-travel | 13 |
-| the_dark_eye_powers | divination | 13 |
 | dnd_srd_items | familiar-summon | 13 |
 | the_dark_eye_creatures | familiar-summon | 13 |
 | cyberpunk_artifacts | item-bound-power | 13 |
@@ -1724,7 +1710,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | cypher_items | conceal-or-sense | 12 |
 | speedrunning_multiverse_powers | concept-law | 12 |
 | eberron_rules | containment-rule | 12 |
-| aos_soulbound_artifacts | divination | 12 |
+| warhammer_40k_powers | divination | 12 |
 | dnd_srd_spells | divination-fate | 12 |
 | stars_without_number_powers | effect-unknown | 12 |
 | the_dark_eye_artifacts | effect-unknown | 12 |
@@ -1772,6 +1758,8 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | eberron_artifacts | containment-rule | 11 |
 | eclipse_phase_rules | containment-rule | 11 |
 | ars_magica_spells | dimension-travel | 11 |
+| eberron_powers | divination | 11 |
+| numenera_powers | divination | 11 |
 | dnd5e_2014_spells | divination-fate | 11 |
 | circle_of_inevitability_powers | familiar-summon | 11 |
 | dnd5e_2014_powers | familiar-summon | 11 |
@@ -1815,8 +1803,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | pf1_spells | construct-upkeep | 10 |
 | numenera_artifacts | containment-rule | 10 |
 | the_strange_rules | containment-rule | 10 |
-| strixhaven_powers | divination | 10 |
-| the_strange_artifacts | divination | 10 |
+| forgotten_realms_powers | divination | 10 |
 | dnd5e_2014_powers | divination-fate | 10 |
 | mother_of_learning_powers | divination-fate | 10 |
 | theros_artifacts | effect-unknown | 10 |
@@ -1877,6 +1864,8 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_class_features | dimension-travel | 9 |
 | dnd5e_2014_spells | dimension-travel | 9 |
 | lotm_powers | dimension-travel | 9 |
+| eclipse_phase_powers | divination | 9 |
+| the_strange_powers | divination | 9 |
 | golarion_artifacts | effect-unknown | 9 |
 | stars_without_number_artifacts | effect-unknown | 9 |
 | aos_soulbound_powers | familiar-summon | 9 |
@@ -1940,8 +1929,6 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd_srd_spells | dimension-travel | 8 |
 | mother_of_learning_powers | dimension-travel | 8 |
 | pf1_powers | dimension-travel | 8 |
-| spelljammer_powers | divination | 8 |
-| warhammer_40k_artifacts | divination | 8 |
 | fate_powers | divination-fate | 8 |
 | planescape_powers | effect-unknown | 8 |
 | ravnica_powers | effect-unknown | 8 |
@@ -2029,6 +2016,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_class_features | death-checkpoint-rewind | 7 |
 | hp_objects | divination | 7 |
 | lotm_artifacts | divination | 7 |
+| ravenloft_powers | divination | 7 |
 | aos_soulbound_creatures | familiar-summon | 7 |
 | eberron_creatures | familiar-summon | 7 |
 | numenera_powers | familiar-summon | 7 |
@@ -2120,12 +2108,8 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | gu_kinds | creature-control | 6 |
 | pf1_creatures | creature-control | 6 |
 | fated_villain_powers | dimension-travel | 6 |
-| aos_soulbound_creatures | divination | 6 |
-| eberron_artifacts | divination | 6 |
-| ravenloft_artifacts | divination | 6 |
-| theros_creatures | divination | 6 |
-| theros_places | divination | 6 |
-| wildemount_powers | divination | 6 |
+| strixhaven_powers | divination | 6 |
+| the_dark_eye_powers | divination | 6 |
 | ars_magica_creatures | divination-fate | 6 |
 | forgotten_realms_places | effect-unknown | 6 |
 | golarion_places | effect-unknown | 6 |
@@ -2243,8 +2227,7 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | ars_magica_conditions | dimension-travel | 5 |
 | cypher_powers | dimension-travel | 5 |
 | mm3e_powers | dimension-travel | 5 |
-| golarion_powers | divination | 5 |
-| numenera_places | divination | 5 |
+| aos_soulbound_artifacts | divination | 5 |
 | the_dark_eye_artifacts | divination | 5 |
 | theros_rules | divination | 5 |
 | ars_magica_conditions | divination-fate | 5 |
@@ -2395,13 +2378,11 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_items | dimension-travel | 4 |
 | dnd_srd_creatures | dimension-travel | 4 |
 | circle_of_inevitability_artifacts | divination | 4 |
-| eclipse_phase_artifacts | divination | 4 |
-| forgotten_realms_artifacts | divination | 4 |
 | gu_kinds | divination | 4 |
-| mystara_artifacts | divination | 4 |
+| mystara_powers | divination | 4 |
 | numenera_creatures | divination | 4 |
-| planescape_creatures | divination | 4 |
-| stars_without_number_powers | divination | 4 |
+| spelljammer_powers | divination | 4 |
+| the_strange_artifacts | divination | 4 |
 | cypher_spells | divination-fate | 4 |
 | dnd5e_2014_class_features | divination-fate | 4 |
 | dnd_srd_items | divination-fate | 4 |
@@ -2607,17 +2588,14 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_surge_tables | dimension-travel | 3 |
 | dnd_srd_items | dimension-travel | 3 |
 | legendary_mechanic_powers | dimension-travel | 3 |
-| eberron_creatures | divination | 3 |
+| eberron_artifacts | divination | 3 |
+| golarion_powers | divination | 3 |
 | jojo_powers | divination | 3 |
 | legendary_mechanic_artifacts | divination | 3 |
 | mystara_rules | divination | 3 |
-| ravenloft_creatures | divination | 3 |
 | shadow_slave_artifacts | divination | 3 |
-| spelljammer_creatures | divination | 3 |
-| stars_without_number_artifacts | divination | 3 |
-| the_strange_creatures | divination | 3 |
-| wfrp4e_powers | divination | 3 |
-| wildemount_artifacts | divination | 3 |
+| theros_creatures | divination | 3 |
+| theros_powers | divination | 3 |
 | ars_magica_items | divination-fate | 3 |
 | jojo_powers | divination-fate | 3 |
 | pf1_powers | divination-fate | 3 |
@@ -2890,21 +2868,25 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd5e_2014_backgrounds_species | dimension-travel | 2 |
 | dnd_srd_surge_tables | dimension-travel | 2 |
 | pf1_creatures | dimension-travel | 2 |
-| aos_soulbound_places | divination | 2 |
-| eclipse_phase_institutions | divination | 2 |
+| aos_soulbound_creatures | divination | 2 |
+| aos_soulbound_powers | divination | 2 |
 | eclipse_phase_rules | divination | 2 |
 | fated_villain_artifacts | divination | 2 |
+| forgotten_realms_artifacts | divination | 2 |
 | forgotten_realms_places | divination | 2 |
-| golarion_creatures | divination | 2 |
-| mystara_creatures | divination | 2 |
+| mystara_artifacts | divination | 2 |
+| numenera_places | divination | 2 |
 | numenera_rules | divination | 2 |
-| planescape_places | divination | 2 |
 | planescape_rules | divination | 2 |
+| ravenloft_artifacts | divination | 2 |
+| ravenloft_creatures | divination | 2 |
 | ravenloft_rules | divination | 2 |
-| spelljammer_artifacts | divination | 2 |
+| spelljammer_creatures | divination | 2 |
 | strixhaven_artifacts | divination | 2 |
-| theros_artifacts | divination | 2 |
+| theros_places | divination | 2 |
+| warhammer_40k_artifacts | divination | 2 |
 | warhammer_40k_rules | divination | 2 |
+| wildemount_powers | divination | 2 |
 | brp_powers | divination-fate | 2 |
 | dnd5e_2014_backgrounds_species | divination-fate | 2 |
 | dnd5e_2014_creatures | divination-fate | 2 |
@@ -3343,18 +3325,18 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | dnd_srd_feats | dimension-travel | 1 |
 | ironsworn_powers | dimension-travel | 1 |
 | aos_soulbound_rules | divination | 1 |
+| eberron_creatures | divination | 1 |
 | eberron_places | divination | 1 |
-| eclipse_phase_creatures | divination | 1 |
+| eclipse_phase_artifacts | divination | 1 |
 | forgotten_realms_creatures | divination | 1 |
 | forgotten_realms_rules | divination | 1 |
-| golarion_artifacts | divination | 1 |
-| golarion_institutions | divination | 1 |
+| golarion_creatures | divination | 1 |
 | golarion_places | divination | 1 |
 | mother_of_learning_artifacts | divination | 1 |
+| mystara_creatures | divination | 1 |
 | mystara_places | divination | 1 |
 | numenera_institutions | divination | 1 |
-| planescape_powers | divination | 1 |
-| ravenloft_institutions | divination | 1 |
+| planescape_places | divination | 1 |
 | ravnica_powers | divination | 1 |
 | regressors_tale_artifacts | divination | 1 |
 | rezero_powers | divination | 1 |
@@ -3366,9 +3348,10 @@ All worlds: 71349 things, computed runs 433 (0.6%), computed expressed 1737 (2.4
 | the_dark_eye_institutions | divination | 1 |
 | the_strange_places | divination | 1 |
 | the_strange_rules | divination | 1 |
-| theros_institutions | divination | 1 |
+| theros_artifacts | divination | 1 |
 | warhammer_40k_institutions | divination | 1 |
-| wfrp4e_creatures | divination | 1 |
+| wfrp4e_powers | divination | 1 |
+| wildemount_artifacts | divination | 1 |
 | wildemount_creatures | divination | 1 |
 | brp_items | divination-fate | 1 |
 | brp_spells | divination-fate | 1 |

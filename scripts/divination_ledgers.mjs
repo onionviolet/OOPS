@@ -11,6 +11,8 @@ import {isTest} from './law_defaults.mjs';
 import {DIVINATION_CASE_MODULE, divinationBlocker, divinationCaseId} from '../src/divination_law.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// A runs-* row names the test that runs it (PC10); this one runs every row on the law.
+const DIVINATION_TEST = 'tests/divination_law.test.js#every ledger row on this law runs to the state it records';
 const label = /Effect ([a-z]+)\.([a-z]+)\/([a-z]+)(?:\/([a-z]+))?/;
 const memo = new Map(); // a case id runs once: the state is the case's, not the row's
 const sentenceOf = row => {const m = row.note?.match(label); return m && {verb: m[1], object: m[2], target: m[3], time: m[4]};};
@@ -30,6 +32,7 @@ export async function attachDivination(row) {
         next.mechanisms = [...new Set([...(row.mechanisms ?? []), 'divination_law'])];
         next.note = `${row.note.replace(/\s+$/, '')} Divination law (Wave 23, proposal): the stated reading runs as a divination working that publishes information to the observer; reliability, cost and clock are authored dials, agent-verified only.`;
     }
+    if (/^runs-/.test(next.state)) next.test = row.test ?? DIVINATION_TEST;
     if (!/^(expressed|runs)-/.test(next.state)) return {skipped: `${row.id}: ${next.state} ${result.detail}`};
     return next;
 }

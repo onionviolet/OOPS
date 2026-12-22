@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {advanceEngineWorld, createEngineWorld, engineReceipts, restoreEngineWorld,
     serializeEngineWorld, startEngineWorking} from '../src/engine_world.js';
 import {recordsOf} from '../src/knowledge_record.js';
-import {runCase} from '../scripts/coverage_report.mjs';
+import {readLedgers, runCase} from '../scripts/coverage_report.mjs';
+import {reachableFrom} from '../scripts/reachable.mjs';
 import {DIVINATION_CASE_MODULE, DIVINATION_DIALS, DIVINATION_LAW, canRunDivination,
     divinationBlocker, divinationCaseId, divinationMethod} from '../src/divination_law.js';
 
@@ -57,4 +58,16 @@ test('only stated information readings enter this law', async () => {
     const result = await runCase(row, {reachable: new Set()});
     // Wave 23 fold: the runner knows the divination family (scripts/case_runner.mjs), so a stated reading expresses.
     assert.equal(result.state, 'expressed-authored');
+});
+
+// The ledgers sat stale for weeks after the law became reachable from the game (2026-12-22), so this reads the committed rows.
+test('every ledger row on this law runs to the state it records', async () => {
+    const reachable = reachableFrom(), computed = new Map();
+    const rows = readLedgers().flatMap(l => l.rows).filter(row => row.case?.module === DIVINATION_CASE_MODULE);
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+        const {id} = row.case;
+        if (!computed.has(id)) computed.set(id, (await runCase(row, {reachable})).state);
+        assert.equal(row.state, computed.get(id), row.id);
+    }
 });
