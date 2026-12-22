@@ -5,9 +5,13 @@ import {check} from './basics.js';
 export const freshJournal=()=>({schema:1,text:''});
 export function validateJournal(j){check(j&&Object.keys(j).filter(k=>k!=='regions').sort().join(',')==='schema,text'&&j.schema===1&&typeof j.text==='string'&&j.text.length<=20000,'Invalid personal journal.');validateRegionPostures(j.regions);return j;}
 export const writeJournal=(text,prior=freshJournal())=>validateJournal({...prior,schema:1,text});
-export function discoveredAtlas(locations={}){
- const known=Object.entries(locations).filter(([,l])=>{try{return !!l.isUnlocked?.();}catch{return false;}}),ids=new Set(known.map(([id])=>id));
- return known.map(([id,l])=>({id,name:l.name||id,routes:[...(l.connected_locations||[]),...(l.parent_location?[{location:l.parent_location}]:[])].map(r=>r.location?.id||r.location||r.id).filter(id=>ids.has(id))})).sort((a,b)=>a.name.localeCompare(b.name));
+// An open door is not a visit: other worlds ship their places unlocked. List only what open roads reach from `from`.
+export function discoveredAtlas(locations={},from=[]){
+ const open=new Map(Object.entries(locations).filter(([,l])=>{try{return !!l.isUnlocked?.();}catch{return false;}}));
+ const routes=id=>{const l=open.get(id);return [...(l.connected_locations||[]),...(l.parent_location?[{location:l.parent_location}]:[])].map(r=>r.location?.id||r.location||r.id).filter(id=>open.has(id));};
+ const reached=new Set(from.filter(id=>open.has(id)));
+ for(const id of reached)for(const next of routes(id))reached.add(next);
+ return [...reached].map(id=>({id,name:open.get(id).name||id,routes:routes(id)})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 const xml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 export function characterCard({name,world,stats,stage,knownPlaces,palette={background:'Canvas',border:'CanvasText',text:'CanvasText'}}){

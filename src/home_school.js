@@ -1,3 +1,4 @@
+import {formatDuration} from './number_format.js';
 import {planSchoolCircuit,renderSchoolCircuit} from './home_school_circuit.js';
 import {planSchoolOffice,renderSchoolOffices} from './home_school_offices.js';
 import {SCHOOL_ROSTER,SCHOOL_STUDENTS,SCHOOL_VISITOR,SCHOOL_ROOM,SCHOOL_STEWARD as S} from './home_school_content.js';
@@ -73,5 +74,5 @@ export function renderHomeSchool({staff,view,el,action}){
  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)action(panel,'school_meet:'+i+':'+j,`Host ${SCHOOL_STUDENTS[i][1]} / ${SCHOOL_STUDENTS[j][1]} · 30 min, 4 estate coins`,{type:'school_meet',actor:ids[i],other:ids[j]});
  renderSchoolOffices({panel,c,el,action});
  renderSchoolCircuit({panel,c,view,el,action});
- for(const j of c.jobs.filter(j=>j.commandId.startsWith('home.school.'))){panel.append(el('p',`${j.label}: ${Math.max(0,j.due-c.clock)} played minutes remain.`));action(panel,'school_cancel:'+j.id,'Cancel this school appointment',{type:'school_cancel',job:j.id});}
+ for(const j of c.jobs.filter(j=>j.commandId.startsWith('home.school.'))){panel.append(el('p',`${j.label}: ${formatDuration(j.due-c.clock)} left.`));action(panel,'school_cancel:'+j.id,'Cancel this school appointment',{type:'school_cancel',job:j.id});}
 }

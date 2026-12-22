@@ -10606,7 +10606,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     }});
     createWorkspaceViews({read:()=>({inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',
         work:[current_activity?nativeWorkLabel(current_activity):null,current_game_action?.name,
-            harvestOwner?.job?`${harvestOwner.job.automatic?'Auto-processing':'Processing'} ${harvestOwner.job.specimen.species}: ${harvestOwner.job.choice}, ${Math.ceil(harvestOwner.job.remaining)} min remaining`:null,
+            harvestOwner?.job?`Butchering ${harvestOwner.job.specimen.species}${harvestOwner.job.automatic?' on repeat':''}: ${harvestOwner.job.choice}, ${formatDuration(Math.ceil(harvestOwner.job.remaining))} left`:null,
             is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue_source.id?'Conversation in progress':null,
             current_combat?'Combat in progress':null,
             ...expansionState.pending.filter(j=>j.context.actorId==='player').map(j=>`${expeditionRegistry.actions.get(j.actionId)?.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),

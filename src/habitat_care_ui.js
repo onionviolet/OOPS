@@ -19,8 +19,8 @@ export function createHabitatPanel({parent,read,act}){
     const body=node('div'),status=node('div'),controls=node('div'),notice=node('p');notice.setAttribute('role','status');
     controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
     const policy=node('details');policy.append(node('summary','Care and away policy'),
-        node('p','Policy: one hay bundle feeds the sheep for 12 played minutes, and six fed minutes grow one fleece of 5 Wool. Progress pauses while it is hungry; at most one fleece waits. Brushing does not grow wool: it builds the sheep\'s tie to you and lifts its mood, and both decide how fine the fleece is and whether it comes in dense (2 more Wool). A missed meal costs a short sour spell, never the tie, and an ignored sheep still gives plain wool. Welfare stays safe in the shelter even when routine care lapses.'),
-        node('p','Away policy: the open game’s native calendar advances care and production while you work or travel elsewhere. Closed-game wall time adds nothing. No offline feed use, harm, automatic collection or stock. Ready wool remains available when care expires.'));
+        node('p','One hay bundle feeds the sheep for 12 min, and six fed minutes grow one fleece of 5 Wool. Progress pauses while it is hungry; at most one fleece waits. Brushing does not grow wool: it builds the sheep\'s tie to you and lifts its mood, and both decide how fine the fleece is and whether it comes in dense (2 more Wool). A missed meal costs a short sour spell, never the tie, and an ignored sheep still gives plain wool. Welfare stays safe in the shelter even when routine care lapses.'),
+        node('p','While the game is open, care and production carry on as you work or travel. While it is closed nothing moves: no feed is used, nothing is hurt, and nothing is collected or stocked for you. Ready wool stays when care runs out.'));
     const weave=node('button','Review Wool cloth');
     weave.type='button';
     weave.dataset.knownRecipe=encodeURIComponent(JSON.stringify({category:'crafting',subcategory:'items',recipe_id:'Wool cloth'}));

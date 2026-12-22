@@ -36,6 +36,7 @@ export const ENGINE_WORDS = [
   'runtime', 'registry', 'host\\b', 'adapter', 'validated', 'atomically',
   // PX47 (2026-11-10 playtest): prototype talk and hedges that reached the player.
   'prototype', 'represented', 'authority-backed', 'played minutes', 'makes no claim', 'past history', 'text not found',
+  'finite routine', 'supported carcass', 'native unit',
   // UIC167 (2026-11-13 panel pass): build notes that read as the game explaining itself.
   'browser', 'played time', 'this panel', 'panel list', 'pack slice', 'slice coins', 'proposed balance', 'on this device',
 ];
@@ -45,6 +46,18 @@ const FIELDS = 'description|text|label|title|reason|summary|line|body|flavour|fl
 const fieldRe = new RegExp(`\\b(?:${FIELDS})\\s*:\\s*(["'\`])((?:\\\\.|(?!\\1)[^\\\\\\n])*)\\1`, 'g');
 // PX47: text set straight on a node (`intro.textContent = '...'`, `a ? '...' : ...`) reaches the player the same way.
 const assignRe = /\b(?:textContent|innerText)\s*=\s*(?:[^;\n]*?[?:]\s*)?(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+// 2026-12-22: hover text, spoken labels and panel paragraphs are set through these calls, and the two patterns above
+// never saw them ("Your native character." shipped that way). Every string literal in the call is read.
+const ARGS = String.raw`((?:(["'\`])(?:\\.|(?!\2)[^\\\n])*\2|[^;\n"'\`])*)`;
+const callRes = [
+  String.raw`\.(?:title|ariaLabel|placeholder)\s*=(?!=)`,
+  String.raw`setAttribute\(\s*['"](?:title|aria-label|placeholder)['"]\s*,`,
+  String.raw`\b(?:attributeWhen|setProperty|setText)\(`,
+  String.raw`\b(?:node|n|el|element|kitElement)\(\s*['"](?:p|h[1-6]|small|span|summary|strong|caption|label|button|li|th|td)['"]\s*,`,
+].map(head => new RegExp(head + ARGS, 'g'));
+const literalRe = /(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+// The player never reads the code inside `${...}`, only the strings it can pick from.
+const spoken = text => text.replace(/\$\{[^}]*(?:\}|$)/g, code => ` ${[...code.matchAll(literalRe)].map(m => m[2]).join(' ')} `);
 const MIN_LEN = 25;
 
 const sha = s => createHash('sha256').update(s).digest('hex').slice(0, 12);
@@ -54,10 +67,18 @@ export function scanSource(name, source) {
   const lineStarts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') lineStarts.push(i + 1);
   const lineOf = idx => { let lo = 0, hi = lineStarts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= idx) lo = mid; else hi = mid - 1; } return lo; };
-  for (const m of [...source.matchAll(fieldRe), ...source.matchAll(assignRe)]) {
-    const text = m[2];
+  const found = new Map([...source.matchAll(fieldRe), ...source.matchAll(assignRe)].map(m => [m.index + m[0].lastIndexOf(m[2]), {index: m.index, text: m[2]}]));
+  for (const re of callRes) for (const call of source.matchAll(re)) {
+    const start = call.index + call[0].length - call[1].length;
+    for (const m of call[1].matchAll(literalRe)) {
+      const at = start + m.index + 1;
+      if (!found.has(at)) found.set(at, {index: at, text: m[2]});
+    }
+  }
+  for (const m of found.values()) {
+    const {text} = m;
     if (text.length < MIN_LEN) continue;
-    const word = text.match(wordRe);
+    const word = spoken(text).match(wordRe);
     if (!word) continue;
     const ln = lineOf(m.index);
     const lineText = source.slice(lineStarts[ln], lineStarts[ln + 1] ?? source.length);

@@ -34,12 +34,12 @@ export function finishReview(s,id,outcome){
 }
 export function diagnoseCombat(r){
  const dealt=r.dealt/Math.max(1,r.outgoing),taken=r.taken/Math.max(1,r.incoming),kill=dealt>0?r.foeHP/dealt:null,fall=taken>0?r.heroHP/taken:null;
- let cause='measured',advice='Compare the observed exchange costs with your available recovery and withdrawal route.';
- if(!r.outgoing){cause='tempo';advice='No player attack was observed. The opponent acted before your own recorded exchange.';}
- else if(r.misses/r.outgoing>=0.4){cause='accuracy';advice='Misses consumed at least 40% of your observed attacks. Check attack rating against this opponent’s evasion.';}
- else if(r.blocks/r.outgoing>=0.4){cause='guard';advice='Full blocks stopped at least 40% of your observed attacks. A different attack or enough force to pass the shield may help.';}
- else if(kill!==null&&fall!==null&&kill>fall){cause='endurance';advice='At the observed mean damage, defeating the group needed more exchanges than your starting health could endure. Compare protection, damage, speed and recovery.';}
- else if(r.outcome==='won'){cause='advantage';advice='Your actual exchanges defeated this group. Future rolls, equipment condition and other opponents can change the result.';}
+ let cause='measured',advice='Weigh what that fight cost you against how fast you heal and whether you can get away.';
+ if(!r.outgoing){cause='tempo';advice='You never got an attack in. They were faster.';}
+ else if(r.misses/r.outgoing>=0.4){cause='accuracy';advice='At least 40% of your attacks missed. Check your attack rating against their evasion.';}
+ else if(r.blocks/r.outgoing>=0.4){cause='guard';advice='At least 40% of your attacks were fully blocked. A different attack or enough force to pass the shield may help.';}
+ else if(kill!==null&&fall!==null&&kill>fall){cause='endurance';advice='You would have fallen before you beat them at that rate. Look at protection, damage, speed and healing.';}
+ else if(r.outcome==='won'){cause='advantage';advice='You beat this group. Luck, worn gear or different opponents could change that next time.';}
  return {cause,advice,exchangesToKill:kill,exchangesToFall:fall,damagePerOutgoing:dealt,damagePerIncoming:taken};
 }
 export function ownDefenseRows(hero){

@@ -143,7 +143,7 @@ export function quoteGearWork({request, inventory, templates, maker, condition =
     if (!law) return block('This world has no authored workshop process yet.');
     if (!record(request) || !GEAR_ACTIONS[request.action] || typeof request.key !== 'string') return block('Choose a carried item and a supported process.');
     const held = inventory[request.key];
-    if (!held?.item?.tags?.equippable || held.item.tags.structuredEquipment) return block('Choose native equipment carried in your pack. Unequip it first.');
+    if (!held?.item?.tags?.equippable || held.item.tags.structuredEquipment) return block('Choose ordinary gear from your pack, not a piece built from parts. Take it off first if you are wearing it.');
     const item = held.item, key = JSON.parse(request.key);
     if (!item.components) return block('This process needs material-filled components.');
     const parts = Object.values(item.components).map(id => templates[id]);

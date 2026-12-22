@@ -115,7 +115,7 @@ export const simulationDefinitions = {
             {type: "relationship", target: "oldCraftsman", axis: "respect", amount: 1, text: "Covered the bench during the shower."}]},
         {id: "wait", label: "Let it dry naturally", effects: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: false}]}],
         onExpire: [{type: "world", worldId: "base.frontier", key: "workbench.wet", value: false},
-            {type: "knowledge", key: "missed.shower", stage: "seen", value: "The shower passed; the craftsman dried his bench. No missed reward is owed."}]}, ...helperDefinitions.events,...fieldDefinitions.events,...encounterDefinitions.events]
+            {type: "knowledge", key: "missed.shower", stage: "seen", value: "The shower passed and the craftsman dried his bench. You lost nothing by missing it."}]}, ...helperDefinitions.events,...fieldDefinitions.events,...encounterDefinitions.events]
 };
 
 // Directly selected opt-in families. Registration itself provisions nothing.

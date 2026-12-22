@@ -160,7 +160,7 @@ export function createChroniclePanel({read, command, duty, cancelDuty, exportSav
         independentButton.hidden=!localEnd||!beginIndependent;independentButton.disabled=!canWrite;resetButton.hidden=!!localEnd;graveText.hidden=bequestText.hidden=legacyHelp.hidden=!!localEnd;
         end.hidden = !ended; setPageInert(ended);
         heirButton.hidden=!beginHeir||!!localEnd&&c?.life.endedAt==null;
-        setText(legacyHelp, beginHeir ? 'An heir begins with their own body, skills and starting things. They also receive what this life actually left behind:' : 'What this life left behind waits for someone to claim it. Export these memories to keep the whole life.');
+        setText(legacyHelp, beginHeir ? 'An heir begins with their own body, skills and starting things. They also receive what this life left behind:' : 'What this life left behind waits for someone to claim it. Export these memories to keep the whole life.');
         if(ended&&!localEnd){const grave=lifeGrave(c,context.heroName);setText(graveText, `A quiet grave. ${grave.epitaph}`);
             let lines;try{lines=heirPreview?heirPreview():[];}catch(e){lines=[e.message];}
             syncChildren(bequestText, lines.map(t=>node('li',t)));

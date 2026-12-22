@@ -195,7 +195,7 @@ const careers = [
     cmd({id:P + ".fund_next_local_need",label:"Fund three new local reserve checks · 3 coins to Mira",once:true,
         targetId:M,coLocated:true,participants:["$target"],visibleWhen:w("institution.settled"),
         requires:all(settled,any(w("institution.kind","small_public"),w("institution.kind","resilient_public"),w("institution.kind","private"))),
-        description:"Voluntarily transfer three coins to Mira's existing purse in one transaction. She consents to three local checks, each using her reserve log and paying one coin. A finite routine defaults to three; it pauses without source, stock, stamina, funds, demand, contact, site or supported clock. It never accepts new work or refills a budget.",
+        description:"Voluntarily transfer three coins to Mira's existing purse in one transaction. She consents to three local checks, each using her reserve log and paying one coin. The routine is three checks unless you change it. It pauses if the source, stock, stamina, money, demand, contact or site runs out. It never accepts new work or refills a budget.",
         costs:[money(-3)],effects:[coin(M,3),res(M,"localCheckDemand",3),af("routine.funded"),wf("routine.funded"),
             know("routine.terms","Transferred three coins into Mira's own purse for three newly consented reserve checks. Each future unit reserves exact physical goods, her one wage and one remaining need. Default target three; cancellation refunds only current reserved means and grants no output/pay.")]}),
     ...[["ordinary",4,learned],["frame",2,a("material.frame")]].map(([id,duration,method]) => cmd({

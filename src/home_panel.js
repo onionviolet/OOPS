@@ -99,7 +99,7 @@ export function createHomePanel({read,quote,execute}) {
         } else detail.append(el('p','Visit the Village home supplier or choose an optional fresh home beginning. The original Shack remains available through its ordinary route.'));
         for(const [id,p]of nativeHomeEntries())if(p.legacy&&c.nativeRights?.[id]&&!view.state.properties[id]&&c.location===p.location)action(detail,'register:'+id,'Register this existing home in Homes',{type:'register',home:id});
         buildingBody.replaceChildren();building.hidden=c.world!=='base.frontier';
-        buildingBody.append(el('p',`Visit ${HOME_SITE} through native travel. This authored unclaimed site offers forked branches for a nest, dry diggable roots for a burrow and a clearing for a lean-to. Materials are gathered in small carried bundles; construction spends real materials and played time, without coins.`));
+        buildingBody.append(el('p',`Travel to ${HOME_SITE}. Nobody has claimed it, and it offers forked branches for a nest, dry diggable roots for a burrow and a clearing for a lean-to. Materials are gathered in small carried bundles; building takes materials and time, but no coins.`));
         if(c.location===HOME_SITE){
             for(const [id,m]of Object.entries(M))if(m.forms.includes(c.body.form))action(buildingBody,'gather:'+id,`Gather ${m.name.toLowerCase()} · ${m.minutes} min`,{type:'gather',item:id});
             for(const [id,b]of Object.entries(B))if(b.form===c.body.form){buildingBody.append(el('p',b.reason));action(buildingBody,'build:'+id,`${b.name} · ${Object.entries(b.costs).map(([id,n])=>`${n} ${M[id].name}`).join(' + ')||'your paws'} · ${b.minutes} min`,{type:'build',home:id});}

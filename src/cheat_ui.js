@@ -1,3 +1,4 @@
+import {formatDuration} from './number_format.js';
 import {definePanel} from './panel_kit.js';
 import {centerModes} from './center_modes.js';
 const moment=at=>{const day=Math.floor(at/1440),year=Math.floor(day/360),within=day%360;return `Y${year} ${Math.floor(within/30)+1}/${within%30+1} ${String(Math.floor(at/60)%24).padStart(2,'0')}:${String(at%60).padStart(2,'0')}`;};
@@ -87,7 +88,7 @@ export function createCheatPanel({read,act,nameItem}) {
             }
             if(card.id==='freshness-sense'){
                 if(!s.freshness.length)section.append(node('p','Retain an observation to sense its age.'));
-                for(const r of s.freshness)section.append(node('p',`${r.label}: ${r.ageMinutes===null?'source clock cannot be compared here':r.ageMinutes+' played minutes old'} · recorded ${moment(r.at)}.`));
+                for(const r of s.freshness)section.append(node('p',`${r.label}: ${r.ageMinutes===null?'age unknown here':formatDuration(r.ageMinutes)+' old'} · recorded ${moment(r.at)}.`));
             }
             if(card.id==='patient-furnace'){section.append(node('p',`Retained time: ${card.state.away.bank} min · spent forward: ${card.state.away.spent} min. ${card.state.away.stop}`),button('Assign current routine · 1 charge',{type:'assign-furnace'},!card.state.charges||!!s.reason),button('Spend up to 30 retained minutes',{type:'settle-furnace'},!card.state.away.bank||!!s.reason));}
             if(card.id==='heirloom-compact'){

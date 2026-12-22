@@ -365,6 +365,14 @@ html.load-failed {overflow:hidden;}
 #message_log_div #return_digest .return-digest-body {overflow:visible;}
 #message_log_div #return_digest .return-digest-keys {position:sticky;bottom:0;padding-block:var(--ui-space-2);background:var(--p23-context, var(--ui-fill));}
 #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
+/* Someone waiting comes first. Pinned buttons covered their offer on a short screen, so until it is answered the buttons
+   follow the offer and the older news comes after them. */
+#message_log_div #return_digest:has(.return-digest-options) {display:flex;flex-direction:column;align-items:stretch;}
+#message_log_div #return_digest:has(.return-digest-options) .return-digest-body {display:contents;}
+#message_log_div #return_digest:has(.return-digest-options) > *,
+#message_log_div #return_digest:has(.return-digest-options) .return-digest-body > * {flex:none;order:2;}
+#message_log_div #return_digest:has(.return-digest-options) .return-digest-body > :is(strong, .return-digest-waiting) {order:0;}
+#message_log_div #return_digest:has(.return-digest-options) .return-digest-keys {position:static;order:1;}
 #return_digest .return-digest-waiting {
     margin-block:var(--ui-space-2);
     padding-inline-start:var(--ui-space-3);

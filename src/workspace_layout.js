@@ -397,7 +397,7 @@ export function updateWorkspace() {
             const visibleRace=race?[...race.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').replace(/^[^:]*:\s*/,'').trim():'';
             const heading=shell.querySelector('.workspace-module-header > strong');
             heading.dataset.characterIdentity=owner.parity&&visibleRace?` · ${visibleRace}`:'';
-            setProperty(heading,'title','Your native character. Open Stats for biography, attributes and equipment.');
+            setProperty(heading,'title','Your character. Open Stats for biography, attributes and equipment.');
         }
         const placedHidden=owner.parity&&owner.root.dataset.parity==='r3'&&currentPlacement()?.companions?.[Object.keys(LEADS).find(b=>LEADS[b]===state.id)]==='hidden';
         setProp(shell,'hidden',state.hidden || placedHidden || (hereBare&&state.id==='focus') || !eligible || parked || (composed&&!owner.parity&&state.id==='belongings'&&document.documentElement.style.getPropertyValue('--inventory_div_display')==='none')); shell.classList.toggle('workspace-floating', state.dock === 'float' && !owner.narrow); shell.classList.toggle('workspace-collapsed', state.collapsed);

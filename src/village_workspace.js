@@ -25,7 +25,7 @@ import {paintVillageSky} from './ui/village_sky.js';import {showStage} from './u
 import {currentTitle} from './activity_title_native.js';
 import {villageWork} from './ui/village_arrival.js';
 import {refreshCenterReturnLabel} from './center_modes.js';
-const factHelp=label=>({'Attack':'Damage per connected attack, before your damage reduction.','Defense':'Damage reduction.','Speed':'Attack rate, in attacks per second.','Hit you':'This opponent’s chance to connect against you. Shield block is separate.','Evade you':'This opponent’s chance to evade your attack.','You hit them':'Your native chance to connect against this inspected opponent, before damage reduction or block. Inspection does not select an attack target.','Attack rating':'Native attack points, a rating rather than a percentage.','Evasion rating':'Native evasion points, a rating rather than a percentage.'})[label]||'';
+const factHelp=label=>({'Attack':'Damage per connected attack, before your damage reduction.','Defense':'Damage reduction.','Speed':'Attack rate, in attacks per second.','Hit you':'This opponent’s chance to connect against you. Shield block is separate.','Evade you':'This opponent’s chance to evade your attack.','You hit them':'Your chance to hit this opponent, before damage reduction or block. Looking does not change who you attack.','Attack rating':'Attack points: a rating, not a percentage.','Evasion rating':'Evasion points: a rating, not a percentage.'})[label]||'';
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 
 // The current world's public calendar/weather own the header. In particular,
@@ -261,7 +261,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             const previous=conditions.querySelector('[data-condition=temperature]');
             const badges=conditionRows.filter(([kind])=>kind!=='temperature').map(([kind,value])=>{
                 const symbol={'Rain':'☂','Snow':'❄'}[value];
-                const badge=node('span');if(symbol){const icon=node('span',symbol);icon.setAttribute('aria-hidden','true');badge.append(icon,document.createTextNode(' '));}badge.append(document.createTextNode(value));badge.dataset.conditionValue=value.toLowerCase();badge.dataset.condition=kind;const said=value+(frame.weatherWords!=null?': the local climate, shown for its feel.':': this weather changes nothing here yet.');badge.title=said;badge.dataset.say=said;badge.tabIndex=0;badge.setAttribute('aria-label',said);return badge;
+                const badge=node('span');if(symbol){const icon=node('span',symbol);icon.setAttribute('aria-hidden','true');badge.append(icon,document.createTextNode(' '));}badge.append(document.createTextNode(value));badge.dataset.conditionValue=value.toLowerCase();badge.dataset.condition=kind;const said=value+(frame.weatherWords!=null?': the local climate, shown for its feel.':': this weather has no effect here.');badge.title=said;badge.dataset.say=said;badge.tabIndex=0;badge.setAttribute('aria-label',said);return badge;
             });
             if(temperature){const badge=previous||node('button');badge.type='button';badge.dataset.condition='temperature';badge.dataset.contextPreview='temperature';badge.dataset.temperatureState=nativeTemperatureState;
                 setText(badge,temperature.label);setTitle(badge,temperature.description);badges.push(badge);

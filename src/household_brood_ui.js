@@ -1,9 +1,9 @@
 export function renderHouseholdBrood({staff,view,el,action}){
  const c=view.context,h=view.homes.find(h=>h.id==='manor');if(!h?.fixtures.qi)return;
- staff.append(el('h3','Cloudseed brood chamber'),el('p','Imported beetles need 60 actual field minutes to hatch, then 120 played minutes to mature. The six-place household chamber keeps each body, parents and inherited qualities. A paid clutch brings eggs, never grown companions.'));
+ staff.append(el('h3','Cloudseed brood chamber'),el('p','Imported beetles need 60 minutes in the field to hatch, then 120 more to mature. The chamber holds six and keeps track of each one’s parents and inherited qualities. A clutch you pay for comes as eggs, never grown companions.'));
  action(staff,'brood_stock','Place one owned Cloudseed clutch in the chamber',{type:'brood_stock'});
  const v=h.broodPublic;if(!v)return;
- staff.append(el('p',`Allocated grain ${v.food}; ${v.births} actual pairings; ${v.breeding?'automatic pairing permitted':'pairing stopped'}; ${v.stop}. Juveniles grow on the shared clock; adults practice in the actual field. Attending circulation also needs field qi at the bed in the room plan.`));
+ staff.append(el('p',`Allocated grain ${v.food}; ${v.births} pairings; ${v.breeding?'automatic pairing permitted':'pairing stopped'}; ${v.stop}. The young grow as time passes; adults practice in the field. Attending circulation also needs field qi at the bed in the room plan.`));
  action(staff,'brood_feed','Allocate one carried bread ration to a future pairing',{type:'brood_feed'});
  action(staff,'brood_breed',v.breeding?'Stop automatic pairing':'Permit funded automatic pairing',{type:'brood_breed'});
  action(staff,'brood_release','Let the attending creature return to the chamber',{type:'brood_release'});

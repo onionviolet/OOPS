@@ -76,7 +76,7 @@ export function createVillagePanel({registry, read, command, cancel, readBook}) 
         setText(scene, villageScene(state, facts));
         const teacher = teacherWindow(state, facts);
         teaching.hidden = chapter.hidden = opportunities.hidden = !facts["village.craftsmanMet"] || !state.actors.player.facts["village.discovered"];
-        setText(teaching, `Proposal · ${teacher.text} Bench orders: Notebook → People → Craftsman & workshop → Commission a kit.`);
+        setText(teaching, `${teacher.text} Bench orders: Notebook → People → Craftsman & workshop → Commission a kit.`);
         setText(chapter, `Story phase: ${teacher.phase}. Route: ${teacher.learned.known ? "learned" : "not yet understood"}. This chapter does not change teaching hours or reset methods and rewards.`);
         setText(opportunities, teacher.preview);
         const jobs = state.pending.filter(j => j.context.actorId === "player");

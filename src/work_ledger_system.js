@@ -125,7 +125,7 @@ export function observeWorkLedgerCraft(state,evidence,context) {
         const def=termsFor(next,id);
         const c=next.commissions[id];
         if(c.status==='accepted'&&c.acceptedSequence<evidence.sequence&&def.category===evidence.category&&def.subcategory===evidence.subcategory&&def.recipeId===evidence.recipeId) {
-            c.status='completed';events.push(receipt(`completed-${id}`,next.actorId,next.sequence,`Native crafting completed ${def.title}. Its ${def.reward}-point reward is ready to claim.`));
+            c.status='completed';events.push(receipt(`completed-${id}`,next.actorId,next.sequence,`You finished ${def.title}. Its ${def.reward}-point reward is ready to claim.`));
         }
     }
     if(evidence.outputs>0&&evidence.successes>0&&next.precisionKnown&&evidence.subcategory==='items'&&number(evidence.chanceBefore,0,1)&&number(evidence.chanceAfter,0,1)&&evidence.chanceAfter===Math.min(1,evidence.chanceBefore+precisionBonus(next))&&evidence.chanceAfter>evidence.chanceBefore) events.push(receipt('applied-precision',next.actorId,next.sequence,`Your taught precision method aided this native ${evidence.recipeId} craft.`,{before:evidence.chanceBefore,after:evidence.chanceAfter}));
@@ -136,8 +136,8 @@ export function observeWorkLedgerCraft(state,evidence,context) {
     // Output decides the receipt: partial-result recipes can produce output with 0 whole successes.
     const succeeded=evidence.outputs>0;
     const text=succeeded
-        ? `Craft settled: ${output} ×${evidence.outputs} from ${evidence.attempts} attempt${evidence.attempts===1?'':'s'}.`
-        : `Craft settled: no output from ${output}. 0/${evidence.attempts} attempts succeeded.`;
+        ? `Made ${output} ×${evidence.outputs} in ${evidence.attempts} attempt${evidence.attempts===1?'':'s'}.`
+        : `Made no ${output}. ${evidence.attempts===1?'The attempt':`All ${evidence.attempts} attempts`} failed.`;
     events.push(receipt(succeeded?'native-craft':'native-craft-failed',next.actorId,next.sequence,text,succeeded?{}:{motif:'closing'}));
     return finish(next,events);
 }

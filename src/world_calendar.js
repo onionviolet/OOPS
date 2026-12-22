@@ -54,7 +54,7 @@ export function projectCalendar(profile, {elapsed = 0, unit = 'played_minutes', 
         weekday: profile.week?.[day_count % profile.week.length] ?? null, showWeekday: profile.showWeekday === true,
         seasonId, monthLabel: months[month - 1].label ?? null, dayOfYear: absoluteLocalDay % yearLength, yearLength,
         precision: profile.precision, label: profile.label, format: profile.format,
-        description: profile.format === 'elapsed' ? 'Local elapsed shift date; civil calendar unknown.' : 'Authored legacy numeric calendar; not a sourced civil date.'};
+        description: profile.format === 'elapsed' ? 'Days counted since this began. The calendar date is unknown.' : 'This world’s own count of days and months.'};
 }
 export function formatCalendar(view, {time = false} = {}) {
     if (!view) return 'Local date unavailable';

@@ -30,7 +30,7 @@ function makePanel() {
     close.autofocus = true;
     const header = element('header');
     header.append(title, close);
-    const instructions = element('p', 'Select a key, then press its replacement. Fight keys follow the slots from left to right. Number shortcuts stay fixed. Changes save in this browser.');
+    const instructions = element('p', 'Select a key, then press its replacement. Fight keys follow the slots from left to right. Number shortcuts stay fixed. Changes save in this browser.'); // player-text: allow the setting is kept per browser, and that is the fact
     const status = element('p');
     status.setAttribute('role', 'status');
     const fields = [];

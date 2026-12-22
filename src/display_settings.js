@@ -108,7 +108,7 @@ export function mountDisplaySettings(host) {
     const section = document.createElement('fieldset'); section.className = 'display-settings';
     const legend = document.createElement('legend'); legend.textContent = 'This browser'; section.append(legend);
     // Stored here, applied at once. The old paragraph is the legend's tooltip; Effects off above still caps every motion.
-    legend.title = 'Stored in this browser. Changes apply at once. Effects off above turns off every motion here.';
+    legend.title = 'Stored in this browser. Changes apply at once. Effects off above turns off every motion here.'; // player-text: allow the setting is kept per browser, and that is the fact
     const controls = {};
     const row = (key, label, control, description) => {
         const line = document.createElement('div'); line.className = 'display-setting-row';

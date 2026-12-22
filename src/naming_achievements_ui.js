@@ -34,7 +34,7 @@ function createPanel() {
     const intro = node('p', 'Name a piece of gear you carry. A name is yours; wear and use are what earn a piece a quality.');
     const opp = node('p', '', {'data-naming-opportunities': ''}), list = node('ul', null, {'aria-label': 'Gear you can name'});
     const status = node('p', '', {role: 'status', 'aria-live': 'polite'}), toast = node('p', '', {role: 'status', 'aria-live': 'polite', 'data-achievement-toast': ''}), achTitle = node('h3', 'Achievements'), ach = node('ul', null, {'aria-label': 'Achievements'});
-    const achNote = node('p', 'Kept on this device for you, across lives. Achievements grant no power by themselves.');
+    const achNote = node('p', 'Kept on this device for you, across lives. Achievements grant no power by themselves.'); // player-text: allow the setting is kept per browser, and that is the fact
     panel.append(node('h2', 'Naming and achievements'), intro, opp, list, status, achTitle, toast, achNote, ach);
     const feedback = createNativeDiscoveryFeedback({container: panel, readSettings: () => readPort('presentation') || {}, eventType: 'native-achievement-discovery',
         anchorAttribute: 'data-achievement-id', singular: 'Achievement unlocked', plural: 'achievements',

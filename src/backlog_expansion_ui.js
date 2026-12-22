@@ -8,7 +8,7 @@ const strings = value => Array.isArray(value) ? value.filter(v => typeof v === '
 export function createBacklogExpansionPanel({registry,read,command,parent,opening = false,preview = previewBacklogAction}) {
     const panel = node('details'), summary = node('summary','Optional lives and local experiments');
     panel.className = 'expedition_panel'; panel.id = opening ? 'backlog_opening_panel' : 'backlog_expansion_panel';
-    const intro = node('p','These original proposals use your actual belongings and local people. Choose a proof to read its terms before committing.'), records = node('div'), status = node('p');
+    const intro = node('p','These use your own belongings and the people around you. Choose a proof to read its terms before you commit.'), records = node('div'), status = node('p');
     status.setAttribute('role','status'); status.setAttribute('aria-live','polite'); panel.append(summary,intro,records);
     const groups = new Map(), controls = new Map(); let message = '', signature = '';
     for(const action of backlogActions()) {

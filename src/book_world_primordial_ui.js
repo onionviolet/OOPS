@@ -14,7 +14,7 @@ export function createPrimordialPanel({read, request, askRule, startShift, repay
         wallet.replaceChildren(node('h3', 'Contribution points and the mission'));
         wallet.append(node('p', `CP in hand: ${f(v.cp)}. Missions done: ${v.shifts}. Rent is ${d.rent.value} CP a month (SOURCE, recorded only, not charged here).`, {'data-primordial-cp': ''}));
         const left = v.shift ? Math.max(0, Math.ceil((v.shift.startedAt + d.taskMinutes.value - v.now) / 60)) : 0;
-        wallet.append(node('p', `${v.task.label}: ${d.taskMinutes.value / 60} game hours, pays ${d.taskPay.value} CP less ${d.taskCost.value} CP for lamp oil, ${d.taskPerDay.value} a day. Prototype rates (AUTHORED, see the list at the foot). ${v.shift ? `In progress: about ${left} game hours left.` : 'Not started.'}`, {'data-primordial-task': ''}));
+        wallet.append(node('p', `${v.task.label}: ${d.taskMinutes.value / 60} game hours, pays ${d.taskPay.value} CP less ${d.taskCost.value} CP for lamp oil, ${d.taskPerDay.value} a day. These rates are the game’s own; see the list at the foot. ${v.shift ? `In progress: about ${left} game hours left.` : 'Not started.'}`, {'data-primordial-task': ''}));
         const sb = node('button', 'Start the mission', {type: 'button', 'data-primordial-start-task': ''}); sb.disabled = !!v.shift; sb.onclick = () => act(startShift, 'You take the mission; it ends after eight game hours.'); wallet.append(sb);
         const rb = node('button', `Rush an extra posting today (${d.rushFee.value} CP)`, {type: 'button', 'data-primordial-rush-task': ''}); rb.disabled = !!v.shift || v.cp < d.rushFee.value; rb.onclick = () => act(() => startShift({rush: true}), 'You pay the elder for a rush posting; it ends after eight game hours.'); wallet.append(rb);
         hall.replaceChildren(node('h3', 'Treasure hall · spend contribution points'));
@@ -56,7 +56,7 @@ export function createPrimordialPanel({read, request, askRule, startShift, repay
             pay.onclick = () => act(() => { const n = Number(input.value); const paid = repay(n); draft = ''; note.textContent = `Paid ${paid} CP.`; }, '');
             const all = node('button', `Repay the whole obligation (${f(v.loan.totalRemaining)} CP)`, {type: 'button', 'data-primordial-repay-all': ''});
             all.onclick = () => act(() => { const paid = repay(v.loan.totalRemaining); draft = ''; note.textContent = `Paid ${paid} CP.`; }, '');
-            repayBox.append(node('p', `Interest is covered first inside an installment (AUTHORED). A refused payment changes nothing. You hold ${f(v.cp)} CP.`), input, pay, all);
+            repayBox.append(node('p', `Each installment covers the interest first. A refused payment changes nothing. You hold ${f(v.cp)} CP.`), input, pay, all);
         } else repayBox.append(node('p', 'Nothing to repay.'));
         held.replaceChildren(node('h3', 'Held'));
         const keys = Object.keys(v.held);

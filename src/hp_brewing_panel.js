@@ -350,7 +350,7 @@ export function createHpBrewingPanel({read, quote, execute}) {
         }
         parts.push(el('p', 'A separate practice bench, outside Harry’s school timetable. The Polyjuice method comes from Chamber of Secrets; the bean exercise draws on Half-Blood Prince. Bench costs and measurements are original.'));
         if(!v.begun) {
-            const intro = section('Begin', el('p', v.waiting ? 'The game clock is not ready yet.' : 'Set up a small bench, a purse of slice coins and three classmates who might lend a sample. Lots, prices and consequences are original proposals around the sourced formula.'));
+            const intro = section('Begin', el('p', v.waiting ? 'The game clock is not ready yet.' : 'Set up a small bench, a purse of coins and three classmates who might lend a sample. The formula comes from the book; the lots, prices and consequences are this game’s own.'));
             button('Set up the practice bench', {type: 'begin'}, intro, {id: 'begin'}); parts.push(intro);
         } else {
             parts.push(renderDraught(v, draughtNotice && notice ? status : null));
@@ -425,7 +425,7 @@ export function createHpBrewingPanel({read, quote, execute}) {
                 if(selected) for(const row of selected.debits) brew.append(el('p', `${row.name}${row.key.startsWith('hp:') ? '' : ` [${stockHandle(row.key)}]`} · ${row.qty} selected · ${row.custody}${row.stockReason ? ` · ${row.stockReason}` : ''}`, 'hp-note'));
                 if(selected) for(const fact of selected.evidence.uncertainConditions) brew.append(el('p', fact.reason || 'Nobody has tried this mix yet, so the result is unknown.', 'hp-note'));
                 if(sel.choiceId && !selected) brew.append(el('p', 'The selected comparison option is no longer available. Its exact request is retained; clear or replace the selected inputs.', 'hp-note'));
-                if(sel.materialInputs.length) brew.append(el('p', `Native portions selected: ${sel.materialInputs.map(x => `${x.qty} from carried stock ${stockHandle(x.key)}`).join(', ')}. Native amounts are rechecked before payment.`, 'hp-note'));
+                if(sel.materialInputs.length) brew.append(el('p', `Portions selected: ${sel.materialInputs.map(x => `${x.qty} from carried stock ${stockHandle(x.key)}`).join(', ')}. Amounts are checked again before you pay.`, 'hp-note'));
             }
             const clear = el('button', 'Clear selected inputs'); clear.type = 'button'; clear.dataset.hpAction = 'clear-selection';
             clear.onclick = () => {sel.slots = {}; sel.materialInputs = []; sel.choiceId = ''; signature = ''; render();}; brew.append(clear);
@@ -541,7 +541,7 @@ export function createHpBrewingPanel({read, quote, execute}) {
             if(practice.stage === 'hot') button('Ask the instructor to freeze the egg', {type: 'companionFreeze'}, materials, {id: 'companion-freeze'});
             if(['frozen', 'scorched', 'missed'].includes(practice.stage))
                 button(practice.stage === 'frozen' ? 'Discard the frozen egg' : 'Clear the spent exercise', {type: 'companionClear'}, materials, {id: 'companion-clear'});
-            materials.append(el('p', practice.patient ? `Teaching case: ${practice.patient}.` : 'Choose a teaching case to compare with a healthy baseline.'));
+            materials.append(el('p', practice.patient ? `Teaching case: ${practice.patient}.` : 'Choose a teaching case to compare with a healthy one.'));
             if(!practice.patient) {
                 button('Study Alihotsy exposure', {type: 'companionPatient', condition: 'hysteria'}, materials, {id: 'companion-hysteria'});
                 button('Study ague', {type: 'companionPatient', condition: 'ague'}, materials, {id: 'companion-ague'});

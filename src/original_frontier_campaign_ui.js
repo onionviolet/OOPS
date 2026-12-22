@@ -22,7 +22,7 @@ export function createOriginalFrontierPanel({registry, read, command}) {
     element.id = 'original_frontier_panel';
     const summary = node('summary', 'Local work & findings');
     summary.tabIndex = 0;
-    const intro = node('p', 'Local work follows the people, supplies and routes you have actually reached.');
+    const intro = node('p', 'Local work follows the people, supplies and routes you have reached.');
     const status = node('p', '', 'expedition_notice');
     status.setAttribute('role', 'status');
     const quest = node('section', '', 'expedition_card'), questLabel = node('h4'), questStage = node('p'), questDetails = node('p');
@@ -33,7 +33,7 @@ export function createOriginalFrontierPanel({registry, read, command}) {
     const actions = node('div');
     const records = node('details', '', 'notebook_preparation'), recordList = node('div', '', 'expedition_history');
     records.append(node('summary', 'Your recorded findings'), recordList);
-    const recovery = node('p', 'Use native Rest or Sleep for your own recovery.');
+    const recovery = node('p', 'Use Rest or Sleep to recover yourself.');
     element.append(summary, intro, status, quest, work, routine, contest, actions, records, recovery);
 
     let notice = '', currentWork = null, currentProgram = null, advancing = false;
