@@ -34,3 +34,27 @@ test('PS193: the row follows upstream order, then Ready and Story, then BGM; a n
         assert.equal(document.documentElement.classList.contains('report-hide-story'), false);
     } finally { setTag('story', true, null); setTag('ready', true, null); globalThis.document = previous; }
 });
+
+test('Reports View toggles all eight kinds in place and announces hidden kinds', async t => {
+    const {boot} = await import('../scripts/headless/runner.mjs');
+    const g = await boot(null, {seed:19});
+    t.after(() => g.close());
+    const chips = [...g.document.querySelectorAll('#control_box_reports [data-report-kind]')];
+    assert.equal(chips.length, 8);
+    const label = () => g.$('[data-control-box="reports"] .control-box-label').textContent;
+    for (const chip of chips) {
+        if (chip.getAttribute('aria-pressed') === 'false') chip.click();
+    }
+    for (const [i,chip] of chips.entries()) {
+        chip.click();
+        assert.equal(chip.getAttribute('aria-pressed'), 'false', chip.dataset.reportKind);
+        assert.match(label(),new RegExp(`${7-i}/8`));
+    }
+    assert.equal(g.$('.shell-reports-empty').hidden,false);
+    for (const chip of chips) {
+        chip.click();
+        assert.equal(chip.getAttribute('aria-pressed'),'true');
+    }
+    assert.doesNotMatch(label(),/\/8/);
+    assert.deepEqual(g.errors,[]);
+});

@@ -149,7 +149,6 @@
    maxed skill reads "Max" in the capped colour. */
 :root:not([data-look-rows="spacing"]):not([data-variant="ps217"]) #skill_list[data-skill-wide="true"] .skill_bar_max {position:relative;}
 :root:not([data-look-rows="spacing"]):not([data-variant="ps217"]) #skill_list[data-skill-wide="true"] .skill_bar_current {height:var(--ui-line-prose, 1.4em);}
-:root:not([data-look-rows="spacing"]):not([data-variant="ps217"]) #skill_list[data-skill-wide="true"] .skill_bar_xp {position:absolute;right:var(--ui-space-2);bottom:0;padding:0;line-height:var(--ui-line-prose, 1.4em);text-shadow:0 0 var(--ui-space-2) var(--ui-navy);}
 #main_content .skill_bar_capped .skill_bar_xp {font-weight:var(--ui-weight-strong);}
 /* SKC1 (Weibao 2026-11-22, reference picture: one bar per skill, "Sleeping 19: 4k/7k" written over its fill): the fill is
    the row's full height and the name, level and counts sit on it, name left and counts right. Row style Spacing keeps its
@@ -169,3 +168,17 @@
     grid-template-columns:var(--shell-lend-columns, var(--shell-columns));
  }
 }
+
+#skill_list .skill_category_div:not(:has(.skill_div)) {display:none;}
+/* The star and Open Growth sit inside the bar's own line, so neither makes a skill row taller. */
+#main_content.workspace-active #skill_list :is([data-skill-pin],[data-skill-evolution] button) {flex:none;min-height:0;min-width:0;margin:0;padding:0 var(--ui-space-1);font:inherit;line-height:var(--ui-line-prose, 1.4em);background:transparent;border:0;box-shadow:none;cursor:pointer;}
+#main_content.workspace-active #skill_list [data-skill-pin] {color:var(--ui-muted)!important;border:0!important;background:transparent!important;}
+#main_content.workspace-active #skill_list [data-skill-pin]:is([aria-pressed="true"],:hover,:focus-visible) {color:var(--ui-accent)!important;}
+#skill_list .skill_bar_name {flex:1;}
+#skill_list .skill_category_expanded .skill_div:has([data-skill-evolution]:not([hidden]) button:not([hidden])):not([hidden],.ui-list-filtered) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+}
+#skill_list .skill_div:has([data-skill-evolution] button:not([hidden])) .skill_bar_max {width:100%;min-width:0;box-sizing:border-box;}
+#skill_list [data-skill-evolution]:not([hidden]):has(button:not([hidden])) {display:contents;}
+#skill_list [data-skill-evolution] small {grid-column:1/-1;}
+#skill_list [data-skill-evolution] small:empty {display:none;}

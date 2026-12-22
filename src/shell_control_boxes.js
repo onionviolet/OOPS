@@ -43,9 +43,8 @@ export function mountShellControlBoxes({compact, tabs, sortHome, sort, reverse, 
     const reports = createControlBox({id: 'reports', title: 'Reports view', triggerLabel: 'View', placement: 'beside'});
     const reportsRow = document.createElement('span'); reportsRow.className = 'shell-header-tools';
     reportsRow.append(reports.node);
-    // PS193: the kinds are a row of toggles at the foot of Reports (upstream's filters plus Ready and Story); the box keeps follow, stop and clear.
     const kinds = mountReportFilters({onChange: () => render()}), toggles = kinds.row;
-    const hiddenReports = document.createElement('p'); hiddenReports.className = 'shell-reports-empty'; hiddenReports.textContent = 'All report kinds are hidden. Choose kinds at the foot of Reports to show existing history.'; hiddenReports.hidden = true;
+    const hiddenReports = document.createElement('p'); hiddenReports.className = 'shell-reports-empty'; hiddenReports.textContent = 'All report kinds are hidden. Choose a kind in View to show its history.'; hiddenReports.hidden = true;
     const options = document.createElement('div'); options.className = 'control-box-options';
     let wasParity = null, folded = null, lastSize = '';
     // Weibao 2026-10-17: the You header is the place to type your name (Proto23's "You" title).
@@ -87,9 +86,7 @@ export function mountShellControlBoxes({compact, tabs, sortHome, sort, reverse, 
         const header = document.querySelector('.workspace-module[data-module="messages"] > .workspace-module-header');
         if (header && reportsRow.parentNode !== header) header.querySelector('strong')?.after(reportsRow);
         if (log.latest.parentNode !== reportsRow) reportsRow.append(log.latest);
-        const foot = document.getElementById('message_controls');
-        if (foot && toggles.previousElementSibling !== foot) foot.after(toggles);
-        if (options.parentNode !== reports.body) reports.body.append(hiddenReports, options);
+        if (toggles.parentNode !== reports.body) reports.body.append(toggles, hiddenReports, options);
         for (const n of [log.follow, log.combatLog, log.clearLog]) if (n.parentNode !== options) options.append(n);
     };
     function render() {
@@ -109,7 +106,10 @@ export function mountShellControlBoxes({compact, tabs, sortHome, sort, reverse, 
         const enabled = kinds.render();
         const reportText = reportsLabel({enabled, total: kinds.chips.size, follow: log.follow.value, combatStopped: log.combatLog.getAttribute('aria-pressed') === 'true'});
         hiddenReports.hidden = enabled !== 0;
-        reports.setLabel(reportText, `${reportText}. Opens follow, stop combat log and clear. The kinds are toggles at the foot of Reports.`);
+        // The header is narrow, and this is the only sign that a kind is hidden, so the count comes first and never shrinks.
+        const hiding = enabled < kinds.chips.size;
+        reports.node.toggleAttribute('data-hiding', hiding);
+        reports.setLabel(hiding ? reportText.replace(' kinds', '') : reportText.replace('All reports', 'All'), `${reportText}. Choose report kinds, follow, stop combat log or clear.`);
     }
     return {render, inventory, reports, folded: () => folded};
 }

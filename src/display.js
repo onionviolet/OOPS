@@ -65,7 +65,7 @@ import { expo, format_reading_time, stat_names, round_item_price, format_working
 //import { stances } from "./combat_stances.js";
 import { reportTags } from "./ui/report_filters.js";
 import { channelNote } from "./channels.js";
-import { watchSkillColumn, fullNameOnHover, shortCount } from "./ui/skill_row.js";
+import { watchSkillColumn, fullNameOnHover, addSkillPin, skillCategories, shortCount } from "./ui/skill_row.js";
 import { inventoryNameParts, inventoryControls } from "./ui/inventory_row.js";
 import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
@@ -5790,6 +5790,7 @@ function create_new_skill_bar(skill) {
     skill_bar_divs[skill.category][skill.skill_id].setAttribute("data-skill", skill.skill_id);
     skill_bar_divs[skill.category][skill.skill_id].classList.add("skill_div");
     skill_list.querySelector(`[data-skill_category=${skill.category}]`).querySelector("[data-skill_category_skills]").appendChild(skill_bar_divs[skill.category][skill.skill_id]);
+    addSkillPin(skill_list,skill_bar_divs[skill.category][skill.skill_id],()=>sort_displayed_skills({sort_by:skill_sorting}));
     attachSkillEvolution(skill,skill_bar_divs[skill.category][skill.skill_id],openSkillGrowth);
 
     //sorts skill_list div alphabetically
@@ -5897,7 +5898,9 @@ function update_displayed_skill_level(skill) {
         html_content += ` <b>[${bonus>0?"+":""}${bonus}]</b>`;
     }
 
-    set_HTML(skill_bar_divs[skill.category][skill.skill_id].children[0].children[0].children[0], html_content);
+    const row=skill_bar_divs[skill.category][skill.skill_id];
+    set_HTML(row.children[0].children[0].children[0], html_content);
+    row.querySelector('[data-skill-pin]')?.setAttribute('aria-label','Pin '+skill.getName());
 }
 
 function update_displayed_skill_description(skill) {
@@ -5954,7 +5957,9 @@ function sort_displayed_skills({sort_by="name", change_direction=false}) {
     let minus = skill_sorting_direction==="asc"?-1:1;
     for(let i = 0; i < skill_list.children.length; i++) {
         
-        [...skill_list.children[i].querySelector("[data-skill_category_skills]").children].sort((a,b) => {
+        const holder=skill_list.children[i].querySelector("[data-skill_category_skills]");
+        const active=document.activeElement;
+        [...holder.children].sort((a,b) => {
             let elem_a;
             let elem_b;
             if (sort_by === "level") {
@@ -5980,7 +5985,8 @@ function sort_displayed_skills({sort_by="name", change_direction=false}) {
             }
     
     
-        }).forEach(node=>skill_list.children[i].querySelector("[data-skill_category_skills").appendChild(node));
+        }).forEach((node,index)=>{if(holder.children[index]!==node)holder.insertBefore(node,holder.children[index]);});
+        if(active&&holder.contains(active)&&document.activeElement!==active)active.focus({preventScroll:true});
     }
 }
 
@@ -5988,7 +5994,8 @@ function sort_displayed_skills({sort_by="name", change_direction=false}) {
  * sorts displayed skill categories alphabeticaly
  */
 function sort_displayed_skill_categories() {
-    [...skill_list.children].sort((a, b) => {
+    const active=document.activeElement;
+    skillCategories(skill_list).sort((a, b) => {
 
         let pos_a = skill_category_order.indexOf(a.dataset.skill_category);
         let pos_b = skill_category_order.indexOf(b.dataset.skill_category);
@@ -6000,12 +6007,16 @@ function sort_displayed_skill_categories() {
         else {
             return pos_a > pos_b ? 1 : -1;
         }
-    }).forEach(node=>skill_list.appendChild(node));
+    }).forEach((node,i)=>{
+        const current=skill_list.children[i+Number(skill_list.firstElementChild?.hasAttribute('data-pinned-skills'))];
+        if(node!==current)skill_list.insertBefore(node,current);
+    });
+    if(active&&skill_list.contains(active)&&document.activeElement!==active)active.focus({preventScroll:true});
 }
 
 function update_skill_category_order() {
     skill_category_order.length = 0;
-    [...skill_list.children].forEach((elem, idx) => {
+    skillCategories(skill_list).forEach((elem, idx) => {
         skill_category_order[idx] = elem.dataset.skill_category;
     });
 }

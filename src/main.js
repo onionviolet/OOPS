@@ -1,4 +1,5 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
+import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
 import {configureLearning} from "./skill_learning_native.js";
 import {applyVillagePatronage} from './village_patronage.js';
@@ -7027,10 +7028,7 @@ function create_save({forExport = false, planned = false} = {}) { // planned: pe
             crafting: document.documentElement.style.getPropertyValue('--message_crafting_display') !== "none",
         };
 
-        save_data["skill_list_state"] = {};
-        for (let i = 0; i < skill_list.childElementCount; i++) {
-            save_data["skill_list_state"][i] = skill_list.children[i].classList.contains("skill_category_expanded");
-        }
+        save_data.skill_list_state=Object.fromEntries(skillCategories(skill_list).map((group,i)=>[i,group.classList.contains("skill_category_expanded")]));
 
         save_data.equipment_durability=durability.serialize();
         save_data.pacing_e1=getPacingState();
@@ -8893,6 +8891,7 @@ function load(save_data) {
             })
         }
 
+        restoreSkillPins(skill_list);
         tidemarkNative.restore(save_data);
         nestedNative.restore(save_data);
         paradiseNative.restore(save_data);

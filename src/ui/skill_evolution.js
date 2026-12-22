@@ -87,10 +87,10 @@ export function mountGrowthQueue(skillList,onOpen) {
 }
 
 export function mountSkillGrowth(parent,row,open) {
-    const container=node('div'),button=kitControl(node('button','Open Growth')),description=node('small');
+    const container=node('div'),button=kitControl(node('button','Growth')),description=node('small');
     container.dataset.skillEvolution=row.id;
     container.hidden=true;
-    button.type='button';
+    button.type='button';button.title='Open Growth to choose how this skill develops';
     button.addEventListener('click',open);
     container.append(button,description);
     parent.append(container);

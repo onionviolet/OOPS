@@ -373,3 +373,6 @@ html.load-failed {overflow:hidden;}
 }
 #return_digest .return-digest-options {display:flex;flex-wrap:wrap;gap:var(--ui-space-2);margin-top:var(--ui-space-1);}
 #return_digest .return-digest-options button {white-space:normal;max-width:100%;}
+/* Reports keeps its filters in View, so View always shows how many kinds are on. */
+#main_content.workspace-active [data-control-box="reports"] {flex:none;}
+#main_content.workspace-active [data-control-box="reports"][data-hiding] .control-box-label {color:var(--ui-accent);}
