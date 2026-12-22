@@ -39,3 +39,9 @@ test('Known places keep to the map piece the player stands in, in both link dire
     assert.deepEqual([...reachableFrom('Tingen.workroom', locations)], ['Tingen.workroom']);
     assert.equal(reachableFrom(undefined, locations), null);
 });
+
+test('a name typed in full beats one that only matches through its count', () => {
+    const lots = [1, 2].map(n => ({label: `Lot ${n} · Rat fang (damaged, 85% quality) ×2`, group: 'Items'}));
+    assert.equal(rankEntries(lots, 'Lot 2 · Rat fang (damaged, 85% quality)')[0], lots[1]);
+    assert.equal(rankEntries(lots, 'lot 1')[0], lots[0]);
+});

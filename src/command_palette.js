@@ -49,15 +49,16 @@ export function browseEntries(entries) {
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).flatMap(([, rows]) => rows.slice(0, BROWSE_CAP)).slice(0, BROWSE_TOTAL);
 }
 
-// Every word of the query must appear; names that start with it, or a word that does, rank first.
+// Every word of the query must appear. A name holding the whole query as typed ranks first ("Lot 2" is not a lot of ×2),
+// then names that start with it, or a word that does.
 export function rankEntries(entries, query) {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return browseEntries(entries);
-    const scored = [];
+    const scored = [], phrase = words.join(' ');
     for (const entry of entries) {
         const text = `${entry.label} ${entry.detail || ''}`.toLowerCase(), name = entry.label.toLowerCase();
         if (!words.every(word => text.includes(word))) continue;
-        const score = (name.startsWith(words[0]) ? 0 : name.split(/\s+/).some(part => part.startsWith(words[0])) ? 1 : name.includes(words[0]) ? 2 : 3);
+        const score = (words.length > 1 && name.includes(phrase) ? -1 : name.startsWith(words[0]) ? 0 : name.split(/\s+/).some(part => part.startsWith(words[0])) ? 1 : name.includes(words[0]) ? 2 : 3);
         scored.push({entry, score});
     }
     return scored.sort((a, b) => a.score - b.score).map(row => row.entry).slice(0, 40);

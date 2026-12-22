@@ -22,6 +22,7 @@ const proof=s=>({
     favorites:hash(s.favourite_items),money:s.character.money,
     learned:hash(s.expansion.actors.player.facts['mender.method.fold'])
 });
+const harvestFolded='[data-harvest-part][data-harvest-folded]';
 const snapshot=p=>p.evaluate(()=>simulationTestHooks.snapshot());
 const key=async n=>{assert.ok(await n.isVisible(),n.toString()+' must be visible');await n.press('Enter');};
 const frame=p=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
@@ -80,7 +81,7 @@ async function checkBoard(p,label){
 async function ordinary(p){
     const q=s=>p.locator(s);
     await checkBoard(p,'board');
-    assert.equal(await q('[data-harvest-group]').count(),3);
+    assert.equal(await q('[data-harvest-group]').count(),5);
     if(!await q('[data-nearby-verb=gear-workshop]').isVisible())await key(q('[data-board-group=services]'));
     await key(q('[data-nearby-verb=gear-workshop]'));
     await q('#gear_workshop').waitFor({state:'visible'});
@@ -117,9 +118,10 @@ async function pickPair(p){
     });
     assert.equal(findPair.length,2);
     const carried=q('#inventory_content_div');
-    assert.equal(await carried.locator('[data-harvest-folded]').count(),892);
-    assert.deepEqual(await q('[data-harvest-group] button').allTextContents(),
-        ['Rat fang ×528 · 264 lots','Rat pelt ×364 · 364 lots','Rat tail ×264 · 264 lots']);
+    // Worn gear and the two matching leather lots fold too, so count the harvest parts on their own.
+    assert.equal(await carried.locator(harvestFolded).count(),892);
+    assert.deepEqual((await q('[data-harvest-group] button').allTextContents()).sort(),
+        ['Piece of wolf rat leather 75% ×2 1C 5W','Rat fang ×528 · 264 lots','Rat pelt ×364 · 364 lots','Rat tail ×264 · 264 lots','Worn 5 pieces']);
     assert.equal(await q('#storage_comparison option').count(),0);
     assert.equal(await q(parts+' .known-item-binding').count(),0);
     const folder=q(heading+' button'),grade=q(heading+' select');
@@ -131,14 +133,18 @@ async function pickPair(p){
     const [a,b]=await found.evaluateAll(rows=>rows.map(r=>r.dataset.character_item));
     assert.deepEqual([a,b].sort(),findPair.sort());
     const names=await found.locator('.item_name').allTextContents();
-    const lotNumbers=names.map(name=>name.match(/batch (\d+)/)[1]);
+    for(const name of names)assert.doesNotMatch(name,/batch \d+/);
+    assert.notEqual(names[0],names[1]);
+    // Chest search still uses the original batch identity.
+    const lotNumbers=[a,b].map(key=>String(JSON.parse(key).lineage.history.at(-1).at));
     assert.notEqual(lotNumbers[0],lotNumbers[1]);
+    const lotName=names[1];
     await shot(p,'twins');
     await key(found.nth(1));await shot(p,'cut');
-    assert.ok((await q('#proto23_item_detail').innerText()).includes(lotNumbers[1]));
+    assert.equal(await q('#proto23_item_detail .shell-item-title').textContent(),lotName);
     assert.deepEqual(proof(await snapshot(p)),proof(first),'looking at a lot spends nothing');
-    log('same grade',lotNumbers,'inspect',lotNumbers[1]);
-    return {a,b,lotNumbers};
+    log('same grade',lotNumbers,'inspect',lotNumbers[1],names);
+    return {a,b,lotNumbers,lotName};
 }
 
 let active;
@@ -160,14 +166,15 @@ try{
     await browser.close();for(const host of hosts)await host.close();
 }
 
-async function checkPack(p,{b,lotNumbers}){
+async function checkPack(p,{b,lotName}){
     const q=s=>p.locator(s);
     const folder=q(heading+' button');
     await key(folder);
-    assert.equal(await q('[data-harvest-folded]').count(),892);
+    assert.equal(await q(harvestFolded).count(),892);
     await p.keyboard.press('Control+k');
     const search=q('#command_palette input');
-    await search.fill('Rat fang '+lotNumbers[1]);await shot(p,'find');
+    await search.fill(lotName);await shot(p,'find');
+    log('Find offers',(await q('#command_palette_list [role=option]').allTextContents()).slice(0,4));
     await search.press('Enter');await settle(p);
     const actual=await p.evaluate(()=>document.activeElement.closest('[data-character_item]')?.dataset.character_item);
     log('Find target',await p.evaluate(()=>[document.activeElement.tagName,document.activeElement.className,document.activeElement.querySelector('.item_name')?.textContent]));
@@ -195,9 +202,24 @@ async function checkPack(p,{b,lotNumbers}){
     assert.match(await q('#continuation_view').innerText(),/Connected baggage/);
     await key(q('#center_mode_back'));
     assert.deepEqual(proof(await snapshot(p)),proof(original));
+
+    // Last, on the disposable copy only. A visible control that leaves a
+    // tool equipped is the same failure as an absent one.
+    await key(q('[data-harvest-group="Worn"] button'));
+    for(const [slot,item] of Object.entries(original.character.equipment)){
+        if(!item)continue;
+        const row=q('#inventory_content_div > .equipped_item_control[data-item_slot="'+slot+'"]');
+        const key=await row.getAttribute('data-character_item');
+        const count=stock(bag(await snapshot(p)),key);
+        await row.locator('.unequip_item_button').click();
+        await settle(p);
+        const after=await snapshot(p);
+        assert.ok(!after.character.equipment[slot],slot+' came off');
+        assert.equal(stock(bag(after),key),count+1,slot+' returned to the pack');
+    }
 }
 
-async function checkChest(p,{a,b,lotNumbers}){
+async function checkChest(p,{a,b,lotNumbers,lotName}){
     const q=s=>p.locator(s);
     const route=q(travel('Shack'));
     if(!await route.isVisible())await key(q('[data-board-group=exits]'));
@@ -244,7 +266,7 @@ async function checkChest(p,{a,b,lotNumbers}){
     await key(q('#center_mode_back'));await settle(p);
     assert.equal(await q('#open_storage_div').isVisible(),true);
     assert.equal(await q('#proto23_item_detail .shell-item-description').isVisible(),true);
-    assert.ok((await q('#proto23_item_detail').innerText()).includes(lotNumbers[1]));
+    assert.equal(await q('#proto23_item_detail .shell-item-title').textContent(),lotName);
     await p.getByRole('button',{name:'Save',exact:true}).click();
     await p.reload({timeout});await enter(p);
     assert.deepEqual(proof(await snapshot(p)),proof(saved),'saved and reloaded');

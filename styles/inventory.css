@@ -95,3 +95,64 @@
 /* Folded categories already live in a narrow popover. Three equal columns
    give the longer short label room at the 21px native strike. */
 #main_content.workspace-active[data-parity="r3"] .control-box-body .inventory-tabs {grid-template-columns:repeat(3,minmax(0,1fr));}
+
+/* Picker screens have always omitted equipped tools. */
+#main_content:is(:not([data-parity="r3"]),[data-center-task="trade"],[data-center-task="storage"],[data-center-task="crafting"],[data-center-task="mixing"]) #inventory_content_div > [data-worn-tool] {display:none!important;}
+
+/* Only the name gives up width. Keep the worn action, quantity and price on
+   the same baseline, including when the composition and density rules apply. */
+@media (min-width:1001px) {
+#main_content.workspace-active[data-parity="r3"]:not([data-center-task="trade"],[data-center-task="storage"],[data-center-task="crafting"],[data-center-task="mixing"]) #inventory_content_div[data-inventory-category] {
+    > .inventory_item_control {
+        grid-template-columns:minmax(0,1fr) max-content;
+        align-items:center;
+        column-gap:var(--ui-space-2);
+        line-height:var(--ui-line-body);
+        padding-block:var(--ui-space-hairline);
+    }
+    .inventory_item_name {
+        display:flex;
+        flex:1;
+        min-width:0;
+        flex-wrap:nowrap;
+        align-items:baseline;
+        gap:var(--ui-space-1);
+    }
+    .inventory_item_control :is(.item_slot,.item_category) {display:none;}
+    .inventory_item_name .item_name, .pack-name, .pack-grade {
+        min-width:0;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+    }
+    .item_value {width:max-content;flex:none;}
+    :is(.item_count,.item_quality,.pack-total) {flex:none;white-space:nowrap;}
+    > .inventory_item_control > .item_additional_content {
+        padding:0;
+        flex-direction:row;
+        align-items:center;
+        gap:var(--ui-space-2);
+    }
+    > .pack-kind {
+        font-size:var(--ui-type-small);
+        color:var(--p23-muted);
+        font-weight:var(--ui-weight-strong);
+        padding-top:var(--ui-space-1);
+    }
+    > [data-harvest-group] {padding:0;gap:0;}
+    > [data-harvest-group] > button {
+        display:flex;
+        align-items:baseline;
+        gap:var(--ui-space-1);
+        min-width:0;
+        width:100%;
+        min-height:var(--ui-control-target);
+        padding:var(--ui-space-hairline) var(--ui-space-1);
+        line-height:var(--ui-line-body);
+    }
+    .pack-name {flex-shrink:1;}
+    .pack-grade {flex:0 1000 auto;min-width:4ch;}
+    .pack-grade:empty {display:none;}
+    .pack-total {margin-inline-start:auto;}
+}
+}

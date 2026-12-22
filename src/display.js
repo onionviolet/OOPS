@@ -52,7 +52,7 @@ import {patrolPayText,WATCHCRAFT_PRACTICE} from './village_career.js';
 import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP} from "./native_view.js";
 import {translate} from "./native_translation.js";
 import { activities } from "./activities.js";
-import { format_time, current_game_time, seasons, is_night } from "./game_time.js";
+import { format_time, materialStamp, current_game_time, seasons, is_night } from "./game_time.js";
 import { LAYOUT_SPEC } from "./layout_spec.js";
 import { book_stats, item_templates, Weapon, Armor, Shield, rarity_multipliers, getItemRarity, getItemFromKey, item_log } from "./items.js";
 import { favourite_locations, location_types, locations } from "./data/locations.js";
@@ -66,6 +66,7 @@ import { expo, format_reading_time, stat_names, round_item_price, format_working
 import { reportTags } from "./ui/report_filters.js";
 import { channelNote } from "./channels.js";
 import { watchSkillColumn, fullNameOnHover, addSkillPin, skillCategories, shortCount } from "./ui/skill_row.js";
+import { describePackRow } from "./harvest_pack.js";
 import { inventoryNameParts, inventoryControls } from "./ui/inventory_row.js";
 import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
@@ -1593,7 +1594,9 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
         return;
     }
 
-    const ordered=[...target.children].filter(row=>!row.hasAttribute('data-harvest-group')).sort((a,b) => {
+    // Displayed lot numbers are local to this view, never sort keys.
+    const sortName=row=>(row.packInfo?.batch?row.packInfo.original:row.querySelector(".item_name")?.textContent||"").toLowerCase().replaceAll('"',"");
+    const ordered=[...target.children].filter(row=>!row.hasAttribute('data-harvest-group')&&!row.hasAttribute('data-pack-heading')).sort((a,b) => {
         //equipped items on top
         if(a.classList.contains("equipped_item_control") && !b.classList.contains("equipped_item_control")) {
             return -1;
@@ -1705,8 +1708,8 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
         }
 
         if(sort_by === "name" || sort_by === "type") {
-            const name_a = a.querySelector(".item_name").textContent.toLowerCase().replaceAll('"',"");
-            const name_b = b.querySelector(".item_name").textContent.toLowerCase().replaceAll('"',"");
+            const name_a = sortName(a);
+            const name_b = sortName(b);
             if(name_a > name_b) {
                 return plus;
             } else if(name_a < name_b) {
@@ -1734,8 +1737,8 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
                 return shown_a ? -1 : 1;
             }
             const name_order = () => {
-                const name_a = a.querySelector(".item_name")?.textContent.toLowerCase().replaceAll('"',"") || "";
-                const name_b = b.querySelector(".item_name")?.textContent.toLowerCase().replaceAll('"',"") || "";
+                const name_a = sortName(a);
+                const name_b = sortName(b);
                 return name_a === name_b ? 0 : (name_a > name_b ? 1 : -1);
             };
             if(!shown_a) {
@@ -1752,15 +1755,14 @@ function sort_displayed_inventory({sort_by, target = "character", change_directi
             return name_order() * plus;
         }
     });
+    if(target.harvestPack)return target.harvestPack.refresh(ordered);
     // A single new lot should not detach hundreds of retained rows or lose focus.
     let next=target.firstElementChild;
     for(const row of ordered){
-        while(next?.hasAttribute('data-harvest-group'))next=next.nextElementSibling;
         if(row===next)next=row.nextElementSibling;
         else if(target.moveBefore)target.moveBefore(row,next);
         else target.insertBefore(row,next);
     }
-    target.harvestPack?.refresh();
 }
 
 // Counts can change on either side of a trade, including a partial pick
@@ -1986,11 +1988,6 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
         Object.keys(equipment).forEach(eq_slot => {
             if(!item_divs[eq_slot]) {
                 if(equipment[eq_slot]) {
-                    if(equipment[eq_slot]?.tags.tool) {
-                        //don't display the equipped tools
-                        return;
-                    }
-    
                     item_divs[eq_slot] = create_inventory_item_div({key: eq_slot, target: "character", is_equipped: true,is_trade});
                     inventory_div.appendChild(item_divs[eq_slot]);
                     was_anything_new_added = true;
@@ -2013,6 +2010,8 @@ function update_displayed_character_inventory({item_key, equip_slot, character_s
     positionFocusedItemDetail();
     if(was_anything_new_added && !skip_sorting) {
         sort_displayed_inventory({target: "character", sort_by: character_sorting, direction: sorting_direction});
+    } else if(item_key||equip_slot) {
+        inventory_div.harvestPack?.refresh();
     }
 }
 
@@ -2268,6 +2267,13 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
 
     item_additional.appendChild(item_value_span);
     item_control_div.appendChild(item_additional);
+    if(target==="character" && trade_index===undefined) {
+        // Native Gear delegates Take off only for armor and weapons. Keep
+        // the inventory action available for occupied tool slots too.
+        if(is_equipped&&target_item.tags.tool)item_control_div.dataset.wornTool='';
+        const at=target_item.materialLineage?.history.at(-1)?.at;
+        item_control_div.packInfo=describePackRow(target_item,name_text,is_equipped,materialStamp(at));
+    }
 
     if(typeof trade_index !== "undefined") {
         item_control_div.classList.add('item_to_trade');

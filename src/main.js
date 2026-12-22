@@ -272,11 +272,12 @@ import { which_skills_affect_skill } from "./models/skill.js";
 import { Enemy, enemy_killcount, enemy_templates, tags_for_droprate_modifier_skills } from "./enemies.js";
 import { current_trader,is_in_trade, start_trade, cancel_trade, accept_trade, exit_trade,
          add_to_buying_list, remove_from_buying_list, add_to_selling_list, remove_from_selling_list, bindTradeHost, sayTradeReason} from "./trade.js";
-bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,
-    canOfferHarvest(key){
-        if(favourite_items[key])return false;
-        try {assertNativeItemDisposition(expansionState,key);return true;} catch {return false;}
-    }});
+function canOfferHarvest(key){
+    if(favourite_items[key])return false;
+    try {assertNativeItemDisposition(expansionState,key);return true;} catch {return false;}
+}
+bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,canOfferHarvest});
+document.getElementById("inventory_content_div").canFoldLot=canOfferHarvest;
 import { character, 
          time_until_wet,
          cold_status_temperatures,
