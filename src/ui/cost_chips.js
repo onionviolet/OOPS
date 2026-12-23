@@ -19,11 +19,11 @@ export function shortNames(costs) {
 export function costTags({label = '', duration = 0, costs = []}, names = shortNames(costs)) {
     const sum = new Map(); for (const text of costs) { const c = readCost(text), key = c.kind + c.name, had = sum.get(key); if (had && c.count !== null) had.count += c.count; else sum.set(key, {...c}); }
     const time = duration > 0 ? formatDuration(duration) : ''; return [...(time && !label.includes(time) && !label.includes(`${duration} min`) ? [{text: time, full: `Takes ${time}`, kind: 'time'}] : []),
-        ...[...sum.values()].map(({count, name, kind}) => { const verb = {lend: 'lend ', give: 'give '}[kind] || '', n = count === null ? '' : `${count} `, short = names.get(name) || name; return {text: count === 1 && /[^s]s$/.test(short) ? `${verb}${short} ×1` : `${verb}${n}${short}`, full: `${{lend: 'Lent for this work: ', give: 'Given away: '}[kind] || 'Uses '}${n}${name}`, kind}; })];
+        ...[...sum.values()].map(({count, name, kind}) => { const verb = {lend: 'lend '}[kind] || '', n = count === null ? '' : `${count} `, short = names.get(name) || name; return {text: count === 1 && /[^s]s$/.test(short) ? `${verb}${short} ×1` : `${verb}${n}${short}`, full: `${{lend: 'Lent for this work: ', give: 'Given away: '}[kind] || 'Uses '}${n}${name}`, kind}; })];
 }
 /** Write one row's tags. Acts that share a name also keep the line that tells them apart. */
 export function costChips(row, action, shared, names) {
     const tags = costTags(action, names), says = shared ? action.description || '' : '', key = JSON.stringify([says, tags]); if (row.chips === key) return; row.chips = key;
     const make = (tag, text, name) => { const n = document.createElement(tag); n.textContent = text; n.className = name; return n; };
-    row.quote.replaceChildren(...(says ? [make('span', says, 'cost-says')] : []), ...tags.map(t => { const n = make('span', t.text, 'cost-tag'); n.title = t.full; n.dataset.cost = t.kind; return n; }));
+    row.quote.replaceChildren(...(says ? [make('span', says, 'cost-says')] : []), ...tags.flatMap((t, i) => { const n = make('span', t.text, 'cost-tag'); n.title = t.full; n.dataset.cost = t.kind; return i === tags.findIndex(x => x.kind !== 'time') && t.kind !== 'lend' ? [make('span', 'costs', 'cost-lead'), n] : [n]; }));
 }

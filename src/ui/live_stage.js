@@ -48,7 +48,8 @@ export function eventOfLine({outcome, direction, subject, kind = '', text = ''})
 }
 
 /** Pure: an act's words for the picture. The name you just pressed is left out when the game says what came of it. */
-export const captionOf = ({label = '', text = ''}) => { const lead = `Done: ${label}. `; return text?.startsWith(lead) && text.length > lead.length ? text.slice(lead.length) : text || ''; };
+// The caption stays up while the work runs, so it never says how long is left: the row below counts that down.
+export const captionOf = ({label = '', text = ''}) => { if (text?.startsWith('Started: ')) return text.replace(/ [^.]* to go\.$/, ''); const lead = `Done: ${label}. `; return text?.startsWith(lead) && text.length > lead.length ? text.slice(lead.length) : text || ''; };
 const now = () => performance.now() / 1000;
 /** One canvas that plays a scene: it sizes itself to its host, moves only while it is seen and motion is allowed, and otherwise
     paints once per change. The centre's stage and the title screen are both one of these. */

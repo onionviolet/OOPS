@@ -207,6 +207,7 @@ test('fog fills the city street only in its own hours, and only when asked', () 
 test('the caption leads with what came of an act, and keeps a bare result whole', () => {
     assert.equal(captionOf({label: 'Cast it', text: 'Done: Cast it. The feather rose.'}), 'The feather rose.');
     assert.equal(captionOf({label: 'Buy oil', text: 'Done: Buy oil.'}), 'Done: Buy oil.'); assert.equal(captionOf({}), '');
+    assert.equal(captionOf({label: 'Ride · 8 h', text: 'Started: Ride · 8 h. 8 h to go.'}), 'Started: Ride · 8 h.', 'the caption never goes stale');
 });
 
 test('the feather and the jinxes follow the words the game itself draws', () => {

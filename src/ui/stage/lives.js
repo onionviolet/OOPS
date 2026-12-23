@@ -78,6 +78,8 @@ function doorway(p, x, y, w, h, {left, tried}, far, near, rnd) {
         }
         p.set(X, Y, c, near + 1, glow);
     }
+    // The door itself, swung back against the wall on its hinges.
+    const leaf = Math.max(4, Math.round(w * .42)), hinge = x + w + post; for (let i = 0; i < leaf; i++) { const u = i / leaf, top = y - h - Math.round(u * h * .05), foot = y + Math.round(u * h * .07); p.rect(hinge + i, top, 1, foot - top, i === leaf - 1 ? [186, 112, 84] : i % 4 === 3 ? [92, 42, 40] : [134, 64, 54], near + 2); for (const v of [.16, .8]) p.rect(hinge + i, y - h + h * v, 1, 1.4, [70, 66, 72], near + 2); } p.rect(hinge + leaf - 3, y - h * .46, 1.4, 2, GOLD, near + 3);
     if (left) { p.light(x + w / 2, y - h * .5, h * 1.25, far === 'shop' ? [150, 226, 206] : [255, 186, 110], {power: .32 + left * .2, flicker: .12}); p.door = {x, y: y - h, w, h, left}; }
 }
 function table(p, x, y, w, s, near) { p.rect(x - w / 2, y - 13 * s, w, 3 * s + 1, WOOD[3], near); p.rect(x - w / 2, y - 13 * s, w, 1, WOOD[4], near + 1); for (const d of [-.42, .38]) p.rect(x + w * d, y - 10 * s, Math.max(2, 2.4 * s), 10 * s, WOOD[1], near - 1); }
@@ -114,7 +116,7 @@ const PAINT = {
         p.rect(deskX + dw * .4, dy - 18 * s, 1, 18 * s, [156, 162, 172], 219); p.rect(deskX + dw * .26, dy - 19 * s, dw * .15, 2, [156, 162, 172], 219); p.rect(deskX + dw * .22, dy - 18 * s, 8 * s, 3 * s, [60, 64, 78], 220); p.light(deskX + dw * .2, dy - 10 * s, 46 * s + 6, [255, 220, 160], {power: .95});
         for (let i = 0; i < weave.shards; i++) { const x = deskX - dw * .4 + i * 6 * s, tall = (9 - (i % 2) * 2.4) * s; for (let j = 0; j < tall; j++) { const half = Math.min(j * .5, 1.9 * s); p.rect(x - half, dy - tall + j, half * 2 + 1, 1, [150, 206, 236], 222, 170); } p.set(x, dy - tall * .6, [240, 252, 255], 223, 230); p.light(x, dy - 4 * s, 12 * s + 4, [140, 200, 240], {power: .6, flicker: .2}); }
         if (weave.donor) { p.disc(deskX + dw * .06, dy - 6.4 * s, 5.6 * s, [58, 52, 66], 221); p.disc(deskX + dw * .06, dy - 6.4 * s, 4.4 * s, [82, 74, 88], 222); p.rect(deskX + dw * .02, dy - 1, 6 * s, 1, [40, 38, 46], 222); }
-        p.weave = {coat: {x: sx, y: g - 48 * s, w: 11.5 * s, h: 38 * s}, gloves: {x: gx, y: g - 37 * s, w: 7 * s, h: 12 * s}, donor: weave.donor ? {x: deskX + dw * .06, y: dy - 10.6 * s, w: 4.2 * s, h: 8.4 * s} : null, pattern: {x: deskX - dw * .27, y: dy - 44 * s, w: 13 * s, h: 24 * s}, s};
+        p.weave = {coat: {x: sx, y: g - 48 * s, w: 11.5 * s, h: 38 * s, open: true}, gloves: {x: gx, y: g - 37 * s, w: 7 * s, h: 12 * s, open: true}, donor: weave.donor ? {x: deskX + dw * .06, y: dy - 10.6 * s, w: 4.2 * s, h: 8.4 * s} : null, pattern: {x: deskX - dw * .27, y: dy - 44 * s, w: 13 * s, h: 24 * s}, s};
         p.placed = {attendant: [.58, -5], iven: [.58, -5]};
     },
     // Alden's room. The rain is on the glass, the console is lit until you switch it off, and whoever you let in comes in.
@@ -195,7 +197,7 @@ export const LIFE_KINDS = Object.freeze(Object.keys(PAINT));
 // ------------------------------------------------------------------ what moves in them
 /** Threads of a weave over a piece, `share` of it laid from the hem up. An awake bond shines and breathes; a quiet one only shows its lines. */
 function lattice(put, box, {share = 1, awake = false, faint = false, torn = false}, t) {
-    const {x, y, w, h} = box, step = Math.max(4, Math.round(w * .55)); for (let j = 0; j < h; j++) {
+    const {x, y, w, h} = box, step = Math.max(4, Math.round(w * (box.open ? .95 : .55))); for (let j = 0; j < h; j++) {
         if (1 - j / h > share) continue; const row = Math.round(y + j), fresh = share < 1 && 1 - j / h > share - 2.4 / h; for (let i = -Math.floor(w); i <= w; i++) {
             const a = ((i + j) % step + step) % step === 0, b = ((i - j) % step + step) % step === 0; if (!a && !b || torn && noise(i * .7, j * .7, 3) < .5) continue; const wave = awake ? .74 + .26 * Math.sin(t * 2.2 - j * .32) : 1;
             put(x + i, row, a && b ? [255, 246, 214] : awake ? THREAD : faint ? QUIET : mixColor(QUIET, THREAD, .5), fresh ? 1 : (a && b ? .95 : .72) * (faint ? .55 : 1) * wave);
