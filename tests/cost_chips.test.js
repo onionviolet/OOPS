@@ -15,3 +15,7 @@ test('no short name could mean two things, and an unknown shape is shown whole',
     assert.equal(n.get('Blue moon orchid'), 'Blue moon orchid'); assert.equal(n.get('Red moon orchid'), 'Red moon orchid'); assert.equal(n.get('coins'), 'coins'); assert.equal(n.get('Flask of Cure for Boils'), 'Flask of Cure for Boils');
     assert.equal(readCost('a favor owed').name, 'a favor owed'); assert.equal(costTags({costs: ['a favor owed']})[0].text, 'a favor owed');
 });
+
+test('one of something named in the plural never reads "1 slugs"', () => {
+    assert.deepEqual(costTags({costs: ['1 × stewed horned slugs', '2 × dried nettles', '1 × glass']}).map(t => t.text), ['slugs ×1', '2 nettles', '1 glass']);
+});

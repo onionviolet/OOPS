@@ -19,7 +19,7 @@ export function shortNames(costs) {
 export function costTags({label = '', duration = 0, costs = []}, names = shortNames(costs)) {
     const sum = new Map(); for (const text of costs) { const c = readCost(text), key = c.kind + c.name, had = sum.get(key); if (had && c.count !== null) had.count += c.count; else sum.set(key, {...c}); }
     const time = duration > 0 ? formatDuration(duration) : ''; return [...(time && !label.includes(time) && !label.includes(`${duration} min`) ? [{text: time, full: `Takes ${time}`, kind: 'time'}] : []),
-        ...[...sum.values()].map(({count, name, kind}) => { const verb = {lend: 'lend ', give: 'give '}[kind] || '', n = count === null ? '' : `${count} `; return {text: `${verb}${n}${names.get(name) || name}`, full: `${{lend: 'Lent for this work: ', give: 'Given away: '}[kind] || 'Uses '}${n}${name}`, kind}; })];
+        ...[...sum.values()].map(({count, name, kind}) => { const verb = {lend: 'lend ', give: 'give '}[kind] || '', n = count === null ? '' : `${count} `, short = names.get(name) || name; return {text: count === 1 && /[^s]s$/.test(short) ? `${verb}${short} ×1` : `${verb}${n}${short}`, full: `${{lend: 'Lent for this work: ', give: 'Given away: '}[kind] || 'Uses '}${n}${name}`, kind}; })];
 }
 /** Write one row's tags. Acts that share a name also keep the line that tells them apart. */
 export function costChips(row, action, shared, names) {

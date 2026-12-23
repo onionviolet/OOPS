@@ -34,6 +34,9 @@
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 auto;min-width:0;max-width:100%;margin:0;display:flex;flex-wrap:wrap;gap:var(--ui-space-1);}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote:empty {display:none;}
 .cost-says {flex-basis:100%;}
+/* The line that tells two like-named acts apart sits under the act, so "Details" keeps its place beside the name. */
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card:has(.cost-says) > .action-legibility__quote {flex-basis:100%;order:1;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card:has(.cost-says) > :is(p, .action-legibility__details[open]) {order:2;}
 .cost-tag {white-space:nowrap;padding:0 var(--ui-space-1);border:var(--ui-space-hairline) solid var(--p23-line);background:var(--workspace-surface);color:var(--ui-text);}
 .cost-tag[data-cost="time"] {border-color:transparent;color:inherit;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin-inline-start:auto;}
