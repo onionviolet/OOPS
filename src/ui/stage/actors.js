@@ -177,11 +177,13 @@ export function beast(s, b, {gait = 0, bite = 0, t = 0, down = false} = {}) {
     const r = 7 + Math.sin(t * 1.6) * .5; for (let i = 0; i < 7; i++) s.disc(-6 + i * 2 + Math.sin(t * 2 + i) * .6, -5 - Math.sin(i / 6 * Math.PI) * r + bite, 4, [34, 30, 46]); s.set(3 + bite * 3, -9, [236, 226, 190], 3); s.set(6 + bite * 3, -9, [236, 226, 190], 3);
 }
 /** Pure: which figure stands for a named opponent. */
-export function creatureOf(name = '') {
-    const n = String(name).toLowerCase(), size = /giant|elite|guardian|matriarch|grand|queen|hunter/.test(n) ? 1.22 : /starving|young/.test(n) ? .86 : 1;
-    const table = [[/wolf rat|wall rat|\brat\b/, 'rat'], [/direwolf/, 'direwolf'], [/wolf|hound|dog/, 'wolf'], [/warthog/, 'warthog'], [/boar|pig/, 'boar'], [/goat|ram|sheep/, 'goat'], [/owlbear/, 'owlbear'], [/bear/, 'bear'], [/frog|toad/, 'frog'], [/ant queen|queen ant/, 'antqueen'], [/\bants?\b/, 'ant'], [/dragonfly queen/, 'dragonflyqueen'], [/dragonfly/, 'dragonfly'], [/squirrel/, 'squirrel'], [/bandersnatch|panther|lynx/, 'cat'], [/basilisk|lizard|drake|alligator|crocodile/, 'lizard'], [/snake|serpent|viper/, 'snake'], [/turtle|tortoise/, 'turtle'], [/catoblepas|bull|ox/, 'bull'], [/unicorn|horse/, 'unicorn'], [/almiraj|hare|rabbit/, 'hare'], [/crab/, 'crab'], [/wall/, 'wall']];
-    const hit = table.find(([re]) => re.test(n)); if (hit) return {beast: hit[1], size, starving: /starving/.test(n)};
-    if (/skeleton|skeletal/.test(n)) return {person: 'skeleton', weapon: /guard/.test(n) ? 'sword' : 'dagger', size};
+// Shapes and sizes that come with "Other worlds in view". Off, a name is drawn as it always was.
+const OWN_SHAPES = [[/alligator|crocodile/, 'lizard'], [/snake|serpent|viper/, 'snake'], [/turtle|tortoise/, 'turtle']];
+export function creatureOf(name = '', own = false) {
+    const n = String(name).toLowerCase(), size = /elite|guardian|matriarch|grand|queen|hunter/.test(n) || own && /giant/.test(n) ? 1.22 : /starving|young/.test(n) ? .86 : 1;
+    const table = [[/wolf rat|wall rat|\brat\b/, 'rat'], [/direwolf/, 'direwolf'], [/wolf|hound|dog/, 'wolf'], [/warthog/, 'warthog'], [/boar|pig/, 'boar'], [/goat|ram|sheep/, 'goat'], [/owlbear/, 'owlbear'], [/bear/, 'bear'], [/frog|toad/, 'frog'], [/ant queen|queen ant/, 'antqueen'], [/\bants?\b/, 'ant'], [/dragonfly queen/, 'dragonflyqueen'], [/dragonfly/, 'dragonfly'], [/squirrel/, 'squirrel'], [/bandersnatch|panther|lynx/, 'cat'], [/basilisk|lizard|drake/, 'lizard'], [/catoblepas|bull|ox/, 'bull'], [/unicorn|horse/, 'unicorn'], [/almiraj|hare|rabbit/, 'hare'], [/crab/, 'crab'], [/wall/, 'wall']];
+    const find = rows => rows.find(([re]) => re.test(n)), hit = find(table) || own && find(OWN_SHAPES); if (hit) return {beast: hit[1], size, starving: /starving/.test(n)};
+    if (own && /skeleton|skeletal/.test(n)) return {person: 'skeleton', weapon: /guard/.test(n) ? 'sword' : 'dagger', size};
     if (/guard.*(quick|scout)/.test(n)) return {person: 'scout', weapon: 'spear', size}; if (/guard|soldier|knight/.test(n)) return {person: 'guard', weapon: 'sword', size};
     if (/thug|bandit|man|woman|cultist|robber|mercenary|fighter|hunter|person/.test(n)) return {person: 'thug', weapon: 'dagger', size}; return {beast: 'unknown', size};
 }

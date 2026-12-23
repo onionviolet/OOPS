@@ -23,8 +23,10 @@ const WORDS = [
     [/shack|house|home|\bflat\b|\broom|\binn\b|caf[eé]|shop|store|guild|temple|office|hall\b|class|library|dojo|tavern|kitchen|dormitory|chapel|church|company|club|study|ward\b|clinic/, at('room')],
     [/willow/, at('willow')], [/waterfall/, at('water', {fall: true})], [/swamp|marsh|\bbog\b|miasma/, at('swamp')], [/lake|river|shore|beach|stream|harbou?r|dock|pond/, at('water')], [/clearing|glade/, at('forest', {clearing: true})], [/forest|wood|grove|thicket/, at('forest')], [/mountain|slope|cliff|canyon|peak|\bridge\b|pass\b/, at('mountain')], [/farm|field|orchard|\bmill\b/, at('field')], [/slum|outskirts|shanty/, at('town', {poor: true})], [/town|square|quarter|district|market|street/, at('town')], [/village|hamlet/, at('village')], [/castle|academy|school|keep\b/, at('castle')], [/road|path|meadow|camp/, at('meadow')],
 ];
-const WORLDS = [[/lotm|tingen|backlund/, {home: at('gaslight'), look: 'gaslight', moon: [214, 74, 70], street: /street|road|avenue|square|district|market|town|village|station|bridge|quarter|school|headquarters/}], [/\bhp\b|book\.hp/, {home: at('castle'), look: 'robe', street: /street|drive|alley|whinging|surrey|number four|station|underground|\bcar\b|courtyard/, streets: at('gaslight')}], [/\bri\b|book\.ri|reverend/, {home: at('clan'), look: 'clan', street: /village|clan|street|square/}], [/worm|legendary|omniscient|paradise|book\.su\b/, {home: at('city'), look: 'modern', street: /street|road|square|district|market|town/}], [/labyrinth/, {home: at('ruin'), look: 'hero'}], [/mol|cyoria/, {home: at('town'), look: 'robe'}], [/mistglass/, {home: at('clan'), look: 'clan', street: /village|street|square/}]];
-export const worldStyle = worldId => WORLDS.find(([re]) => re.test(String(worldId || '').toLowerCase()))?.[1] || null;
+const WORLDS = [[/lotm|tingen|backlund/, {home: at('gaslight'), look: 'gaslight', moon: [214, 74, 70], street: /street|road|avenue|square|district|market|town|village|station|bridge|quarter|school|headquarters/}], [/\bhp\b|book\.hp/, {home: at('castle'), look: 'robe', street: /street|drive|alley|whinging|surrey|number four|station|underground|\bcar\b|courtyard/, streets: at('gaslight')}], [/\bri\b|book\.ri|reverend/, {home: at('clan'), look: 'clan', street: /village|clan|street|square/}], [/worm|legendary|omniscient|paradise/, {home: at('city'), look: 'modern', street: /street|road|square|district|market|town/}], [/labyrinth/, {home: at('ruin'), look: 'hero'}], [/mol|cyoria/, {home: at('town'), look: 'robe'}], [/mistglass/, {home: at('clan'), look: 'clan', street: /village|street|square/}]];
+// Su's world id names no city, so it gets one only with other worlds in view.
+const CITY = WORLDS.find(([re]) => re.test('paradise'))[1];
+export const worldStyle = (worldId, own = false) => { const id = String(worldId || '').toLowerCase(); return WORLDS.find(([re]) => re.test(id))?.[1] || (own && /book\.su\b/.test(id) ? CITY : null); };
 // Rooms of a world's own, tried in order: [world, words in the place or the work, picture]. Used only when the player asks for them.
 const OWN = [
     [/\bhp\b/, [[/potion|dungeon|simmer|cauldron|brew/, at('dungeon')], [/librar|read up|study/, at('library')], [/common room/, at('commonroom')], [/dormitor/, at('dormitory')], [/great hall|hogwarts/, at('greathall')], [/under the stairs|cupboard/, at('cupboard')], [/kitchen/, at('suburb', {kitchen: true})], [/front door|\bhall\b/, at('suburb')]]],
@@ -42,7 +44,7 @@ export function ownPicture({worldId, place = '', job = ''}) {
 const INDOORS = /(?:work|wash|class|bed|sick)room|corridor|lodging/;
 /** Pure: the picture for a place. A name the table knows, else its own words, else the world's usual view. */
 export function pictureFor({worldId = 'base.frontier', place = '', roofed = false, types = [], own = false} = {}) {
-    const world = worldStyle(worldId), name = String(place).toLowerCase();
+    const world = worldStyle(worldId, own), name = String(place).toLowerCase();
     if (!world && FRONTIER[place]) return FRONTIER[place]; if (own && INDOORS.test(name)) return at('room'); if (world?.street?.test(name)) return world.streets || world.home;
     const hit = WORDS.find(([re]) => re.test(name)); if (hit) return hit[1]; if (world) return world.home;
     if (roofed) return types.some(t => /narrow|dark/.test(t)) ? at('cave') : at('room'); return at('meadow');
@@ -95,13 +97,13 @@ export class Scene {
         const old = this.state, asleep = partFor(state) === 'sleep', job = WORK[state.work]?.view, mine = state.own ? ownPicture(state) : null, here = mine || pictureFor(state), base = job && ['village', 'town', 'meadow'].includes(here.kind) ? job : here, picture = asleep && !mine && !['mountain', 'cave', 'ruin', 'swamp'].includes(base.kind) ? at('room') : base;
         const view = JSON.stringify([picture, state.season, w, h]), light = JSON.stringify([view, Math.floor(state.hour * 6), state.weather, state.worldId]);
         if (view !== this.view) { this.view = view; this.painting = paintPlace({...picture, season: state.season, w, h}); this.light = null; }
-        if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
+        if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId, state.own)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
         if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
         const part = partFor(state); if (part !== this.part) { this.part = part; this.partAt = now; }
         this.picture = picture; this.away = base !== here; if (state.talking && state.reply && state.reply !== old?.reply) this.saidAt = now; this.state = state; const ids = new Set();
         (state.enemies || []).forEach((e, i) => {
             const id = e.id || `slot-${i}`; ids.add(id); const known = this.foes.get(id);
-            if (!known || known.name !== e.name) this.foes.set(id, {...e, id, born: now + i * .07, slot: i, look: creatureOf(e.name)}); else { if (e.health > 0 && known.health <= 0) { known.born = now; } Object.assign(known, e, {id, slot: i}); }
+            const look = creatureOf(e.name, state.own); if (!known || known.name !== e.name) this.foes.set(id, {...e, id, born: now + i * .07, slot: i, look}); else { if (e.health > 0 && known.health <= 0) { known.born = now; } Object.assign(known, e, {id, slot: i, look}); }
         });
         for (const [id, foe] of this.foes) if (!ids.has(id)) { if (!foe.down) this.fallen.push({...foe, down: now}); this.foes.delete(id); }
         this.fallen = this.fallen.filter(f => now - f.down < 1.1);
@@ -165,7 +167,7 @@ export class Scene {
         if (p.wind) for (let i = 0; i < 5; i++) { const u = (t * .34 + i * .21) % 1, y = h * (.3 + i * .1), x = u * (w + 40) - 20; for (let k = 0; k < 14; k++) blend(out, w, h, x - k | 0, y + Math.sin((x - k) / 12) * 2 | 0, [232, 240, 246], .2 * (1 - k / 14)); }
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
-    look() { const s = this.state, world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
+    look() { const s = this.state, world = worldStyle(s.worldId, s.own); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};

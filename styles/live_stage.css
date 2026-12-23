@@ -22,9 +22,11 @@
 /* A row reached by keyboard stops below the pinned picture, not under it. */
 #structured_pack_panel > #live_stage:not([hidden]) ~ div :is(button, summary) {scroll-margin-top:16rem;}
 .live-stage-said {position:absolute;inset:auto 0 0;margin:0;padding:var(--ui-space-1) var(--ui-space-2);background:color-mix(in srgb, var(--workspace-surface) 84%, transparent);color:var(--ui-text);}
+/* Two lines at most, so a long result never covers the hero. The list keeps every word. */
+.live-stage-said:not([hidden]) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;padding-bottom:0;border-bottom:var(--ui-space-1) solid transparent;overflow:hidden;}
 .live-stage-said[hidden], [data-region="actions"] > #live_stage > .live-stage-said {display:none;}
-/* What an act came to is read where the player is, not below the end of the list. The picture's own caption takes over when it is there. */
-#structured_pack_panel:not(:has(> #live_stage:not([hidden]) > .live-stage-said:not([hidden]))) > div:not([data-pupil]) > p[data-theme-state]:not([hidden]) {position:sticky;bottom:0;z-index:var(--ui-layer-sticky);margin:0;padding:var(--ui-space-2);background:var(--workspace-surface);border-top:var(--ui-space-hairline) solid var(--p23-line);}
+/* With other worlds in view, what an act came to is read where the player is, not below the end of the list. The picture's own caption takes over when it is there. */
+:root[data-feel-worlds="on"] #structured_pack_panel:not(:has(> #live_stage:not([hidden]) > .live-stage-said:not([hidden]))) > div:not([data-pupil]) > p[data-theme-state]:not([hidden]) {position:sticky;bottom:0;z-index:var(--ui-layer-sticky);margin:0;padding:var(--ui-space-2);background:var(--workspace-surface);border-top:var(--ui-space-hairline) solid var(--p23-line);}
 /* "Story list: one line each". */
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card[data-structured-row]:not([hidden]) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-2);}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 5em;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;}

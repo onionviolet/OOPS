@@ -3,10 +3,12 @@ import {evaluateRule} from './rules.js';
 // A reusable action need not be immediately repeatable from its own outcome.
 // This is a conservative UI forecast, not a replacement for execution checks.
 const directEffects=new Set(['relocate','fact','knowledge','item','xp','resource','vital','relationship','energy','claim']);
+// A weekly class that is over before another can be sat. The rule lives here because the class data is part of what a save checks.
+const oneSitting=new Set(['book.hp.lead.lesson_potions']);
 export function structuredQueueRepeatable(action,duration=action.duration) {
     // This quote covers the entire missing reserve. A second refill needs
     // something else to spend essence between runs.
-    if(action.once||action.queueRepeatable===false||action.durationRecovery||!(duration>0))return false;
+    if(action.once||action.queueRepeatable===false||oneSitting.has(action.id)||action.durationRecovery||!(duration>0))return false;
     if(action.outcomes?.length)return true;
     const effects=action.effects||[];
     if(effects.some(effect=>!directEffects.has(effect.type)))return true;
