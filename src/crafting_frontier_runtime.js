@@ -113,7 +113,8 @@ export function projectCrafting(owner,inventory) {
    const {material}=materialFromKey(key,owner),subject=owner?.materials?.[material.id]?material.id:`authored:${material.id}`;
    return {key,count,...projectMaterial(owner,catalogue,material.id,'player'),props:propertyView(catalogue,material,owner?.knowledge?.player?.[subject]?.facts??[])};}),
   products:Object.entries(inventory).filter(([key])=>isCraftedKey(key)).map(([key,count])=>{
-   const p=productFromNativeKey(key,owner),view=projectProduct(owner,catalogue,p.id,'player');
+   // Readings are what a drink delivers, after opposite effects cancel; the stored product keeps the raw ones.
+   const p=productFromNativeKey(key,owner),view=projectProduct({...owner,products:{[p.id]:{...p,outputs:cancelOutputs(doseRules,p.outputs).outputs}}},catalogue,p.id,'player');
    const seen=new Set((owner?.knowledge?.player?.[p.id]?.facts??[]).filter(f=>f.startsWith('effect:')).map(f=>f.slice(7)));
    return {key,count,...view,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
   references:Object.entries(inventory).filter(([key])=>referenceIdOf(key)).map(([key,count])=>({key,count,...REFERENCES[referenceIdOf(key)],read:(owner?.references?.read?.[ACTOR]??[]).includes(referenceIdOf(key))})),

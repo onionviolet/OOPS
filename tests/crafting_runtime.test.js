@@ -107,3 +107,23 @@ test('a layered brew drawn across two lots of one material equals the same total
  }
  throw Error('no split lots in 40 roots');
 });
+test('the bench reads a preparation as the drink delivers it, not before opposite effects cancel',async()=>{
+ const {cancelOutputs}=await import('../src/craft_dose_rules.js'),{frontierDoseRules}=await import('../src/craft_content_frontier.js');
+ for(let root=1;root<80;root++){
+  const c={...context,root};let owner=null,inventory={};
+  for(let i=0;i<8;i++){const q=quoteCrafting(owner,inventory,{type:'harvest'},c);if(!q.eligible)break;const p=stageCrafting(owner,inventory,q,c);owner=p.state;inventory=apply(inventory,p);}
+  for(const key of Object.keys(inventory)){
+   const q=quoteCrafting(owner,inventory,{type:'craft',inputs:[{key,qty:1}]},c);if(!q.eligible)continue;
+   const made=stageCrafting(owner,inventory,q,c),product=made.batch?.product;if(!product?.outputs.oral?.poison||!product.outputs.oral.health)continue;
+   const vial=made.items.find(i=>i.amount>0).key,have=apply(inventory,made);
+   const used=stageCrafting(made.state,have,quoteCrafting(made.state,have,{type:'use',key:vial},c),c);
+   const held={...have};const view=projectCrafting(used.state,held).products[0];
+   const oral=cancelOutputs(frontierDoseRules,product.outputs).outputs.oral;
+   assert.deepEqual(Object.fromEntries(view.effects.map(e=>[e.effect,e.value])),oral);
+   assert.doesNotMatch(view.composition,oral.poison?/(?!)/:/poison/);
+   assert.deepEqual(used.state.products,made.state.products);
+   return;
+  }
+ }
+ throw Error('no mixed preparation');
+});

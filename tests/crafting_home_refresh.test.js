@@ -40,6 +40,20 @@ test('DRC9: Drink one names observed effects and stays plain when nothing is kno
  }finally{globalThis.document=previous;}
 });
 
+test('a dulled body is told it will take less than the observed reading',async()=>{
+ const previous=globalThis.document,dom=createDom();dom.loadHTML('<html><body><div id="main_content"></div></body></html>');globalThis.document=dom.document;
+ try{
+  const {createCraftingHome}=await import('../src/crafting_home.js');
+  let tolerance=[{id:'health',effect:'restorative',level:60,overdoseAt:60}];
+  const products=[{key:'k',count:1,name:'Steep',effects:[{route:'oral',effect:'health',value:15},{route:'oral',effect:'poison',value:1}]}];
+  const panel=createCraftingHome({read:()=>({materials:[],products,depth:{tolerance,deductions:[],trials:1},blocked:'',world:'base.frontier',location:'Village',discovered:true}),quote:()=>({eligible:true,reason:''}),execute:()=>{}});
+  panel.render();
+  assert.match(document.getElementById('crafting_engine_home').textContent,/Observed health: 15 · Observed poison: 1\. Your body takes less health than this right now\./);
+  tolerance=[];panel.render();
+  assert.doesNotMatch(document.getElementById('crafting_engine_home').textContent,/takes less/);
+ }finally{globalThis.document=previous;}
+});
+
 test('hidden experiments skip quotes and reveal current readiness before paint, including return to Village',async()=>{
  const previous={document:globalThis.document,MutationObserver:globalThis.MutationObserver},dom=createDom();dom.loadHTML('<html><body><div id="main_content"></div></body></html>');globalThis.document=dom.document;
  try{

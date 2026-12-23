@@ -13,7 +13,7 @@ export function setDepthOwner(value){depth=value??freshDepth();}
 const effectName=id=>rules.names[id.split('.')[1]]??id;
 // What the panel shows: remaining tolerance per effect at the given minute, and deductions from the player's own trials.
 export function depthView(at,owner){
- const tolerance=Object.entries(depth.dose.levels).map(([effect,e])=>({effect:rules.names[effect]??effect,level:Math.max(0,e.level-Math.floor((at-e.at)/MINUTES_PER_DAY)*rules.tolerance[effect].decayPerDay),overdoseAt:rules.tolerance[effect].overdoseAt})).filter(t=>t.level>0);
+ const tolerance=Object.entries(depth.dose.levels).map(([effect,e])=>({id:effect,effect:rules.names[effect]??effect,level:Math.max(0,e.level-Math.floor((at-e.at)/MINUTES_PER_DAY)*rules.tolerance[effect].decayPerDay),overdoseAt:rules.tolerance[effect].overdoseAt})).filter(t=>t.level>0);
  const deductions=deduce(depth.log).map(d=>({material:materialName(d.material,owner),effect:effectName(d.effect),status:d.status,hits:d.hits,withCount:d.withCount}));
  return {tolerance,deductions,trials:depth.log.entries.length};
 }
