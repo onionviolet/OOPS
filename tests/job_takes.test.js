@@ -76,6 +76,6 @@ test('a price only a rehearsal can find stays on its row while another job runs'
 });
 
 test('only what comes back exactly was lent; what is spent in work that also pays you the same thing was spent', () => {
-    const use = back => describeTakes({id: 'x'}, {start: new Map([['item:stone', 29]]), branches: [new Map([['item:stone', back]])]}, state, {stone: 'Primeval stone'}).map(t => [t.use, t.amount]);
+    const use = back => describeTakes({id: 'x'}, {start: new Map([['item:stone', 29]]), branches: [new Map([['item:stone', back]])]}, {}, {stone: 'Primeval stone'}).map(t => [t.use, t.amount]);
     assert.deepEqual(use(29), [['borrows', 29]]); assert.deepEqual(use(39), [['uses', 29]]); assert.deepEqual(use(0), [['uses', 29]]);
 });
