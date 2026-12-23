@@ -20,6 +20,7 @@ import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
 import {shortNames,costChips} from './ui/cost_chips.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
+const NO_REASON='The required knowledge, means or circumstances are missing.';
 // What finished work came to, once or as a batch.
 const resultOf=(work,view,times,note,last,total='')=>pupilResult(view,work.id,times)||(times>1?batchResult(work,view,times,note,last):`Done: ${work.label}.${total}${note?' '+note:''}`);
 function batchResult(batch,view,times,note,last){
@@ -124,7 +125,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);tellDeed({label:before?.label||'',text:notice});
                 const started=actual.type==='action'&&times===1&&after.jobs.find(j=>j.commandId===actual.id);timed=started?{id:actual.id,jobId:started.id,label:before?.label||started.label,completed:before?.completed||0,status:prior.status}:null;
                 if(times>1){const job=after.jobs.find(j=>j.commandId===actual.id);
-                    if(job)repetition={id:actual.id,label:before.label.split(' · ')[0],remaining:times-1,jobId:job.id,
+                    if(job)repetition={id:actual.id,label:before.label.split(' · ')[0],remaining:times-1,planned:times,jobId:job.id,
                         completed:before.completed,startCount:before.completed,status:prior.status,
                         stock:prior.stock,minutes:job.remaining,effort:[...job.effort]};}
             }catch{noticeError=true;notice=projected().error||'The action could not be saved.';}render(true);
@@ -159,7 +160,9 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             if(!view.canWrite||view.error||!a?.eligible||!a.queueRepeatable||a.completed!==repetition.completed+1){
                 // Say what did get done before saying why the rest will not run.
                 const plan=repetition,done=view.error?'':settledLine(plan,view,a);repetition=null;
-                notice=(done?done+' ':'')+'Repeated work stopped. '+(view.error||a?.reasons?.join(' ')||'The work is no longer available.');
+                const why=view.error||a?.reasons?.join(' ')||'The work is no longer available.';
+                // Keep it short after a result: which one it stopped at, and the reason only when it says something.
+                notice=done?`${done} Stopped after ${plan.planned-plan.remaining} of ${plan.planned}.${why===NO_REASON?'':' '+why}`:'Repeated work stopped. '+why;
                 if(done)tellDeed({label:plan.label,text:notice});
             }else{
                 const pending=repetition;repetition=null;

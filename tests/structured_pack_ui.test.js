@@ -111,7 +111,7 @@ test('repeated work rechecks completion and eligibility, including host reentran
     const element=host.children[0];find(element,'structuredRepeat','work').click();assert.equal(calls,1);assert.match(text(element),/2 further repetitions/);
     v.jobs=[];v.actions[0].completed=1;tick();assert.equal(calls,2);assert.match(text(element),/1 further repetitions/);
     v.jobs=[];v.actions[0].completed=2;v.actions[0].eligible=false;v.actions[0].reasons=['No stock remains.'];tick();
-    assert.equal(calls,2);assert.match(text(element),/Done: Prepare supplies\. Completed 2 times in 6 min\..*Repeated work stopped.*No stock remains/);panel.destroy();
+    assert.equal(calls,2);assert.match(text(element),/Done: Prepare supplies\. Completed 2 times in 6 min\. Stopped after 2 of 3\. No stock remains/);panel.destroy();
 }));
 
 test('the final repair reports both completions and the pane on the panel and stage',()=>withDom(({host,find,text,tick})=>{
@@ -393,5 +393,5 @@ test('a repeat that stops after one says what that one came to, then why it stop
     const panel=createStructuredPackPanel({read:()=>v,command:()=>{v.jobs=[{id:'job.1',commandId:'work',label:a.label,remaining:3,duration:3,cancellable:true}];}}),element=host.children[0];
     find(element,'structuredRepeat','work').click();
     v.jobs=[];Object.assign(a,{completed:1,eligible:false,reasons:['The class is over.']});v.status=[{label:'Lesson',value:'You took notes.',note:true}];tick();
-    assert.match(text(element),/Done: Attend a lesson\. You took notes\. Repeated work stopped\. The class is over\./);panel.destroy();
+    assert.match(text(element),/Done: Attend a lesson\. You took notes\. Stopped after 1 of 3\. The class is over\./);panel.destroy();
 }));

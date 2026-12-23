@@ -102,7 +102,7 @@ function mountStage(task) {
     if (!stage) {
         const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); const said = kitElement('p'); said.className = 'live-stage-said'; said.setAttribute('aria-hidden', 'true'); said.hidden = true; box.append(picture, said); stage = new Picture(box);
         // The act plays once; the words are the list's own result line, so an error replaces an older success. The list keeps that line for a screen reader.
-        let label = ''; onLine(({text, error}) => { said.textContent = captionOf({label, text}); said.hidden = !text; said.dataset.long = String(said.textContent.length > 160); said.dataset.themeState = error ? 'error' : 'status'; });
+        let label = ''; onLine(({text, error}) => { said.textContent = captionOf({label, text}); said.hidden = !text; said.dataset.themeState = error ? 'error' : 'status'; });
         onDeed(act => { label = act.label; if (!worlds()) return; const {text} = act, deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
         const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }

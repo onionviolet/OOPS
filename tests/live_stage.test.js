@@ -190,10 +190,13 @@ test('the picture reads a life only from what its panel already shows', () => {
     assert.equal('own' in stageState(frame(), sky), false);
 });
 
-test('named beasts and the fort\'s dead have their own shapes', () => {
+test('named beasts and the fort\'s dead have their own shapes only with other worlds in view', () => {
     const unknown = JSON.stringify(creatureOf('Something unseen'));
-    for (const name of ['Alligator', 'Snapping turtle', 'Giant snake', 'Fort skeleton', 'Fort chained skeleton', 'Fort skeleton guard']) assert.notEqual(JSON.stringify(creatureOf(name)), unknown, name);
-    assert.equal(creatureOf('Fort skeleton guard').person, 'skeleton');
+    for (const name of ['Alligator', 'Snapping turtle', 'Giant snake', 'Fort skeleton', 'Fort chained skeleton', 'Fort skeleton guard']) assert.notEqual(JSON.stringify(creatureOf(name, true)), unknown, name);
+    for (const name of ['Alligator', 'Snapping turtle', 'Giant snake', 'Fort skeleton']) assert.equal(JSON.stringify(creatureOf(name)), unknown, name);
+    assert.equal(creatureOf('Giant crab').size, 1); assert.equal(creatureOf('Giant crab', true).size, 1.22);
+    assert.equal(worldStyle('book.su.lead.world'), null); assert.equal(worldStyle('book.su.lead.world', true).look, 'modern');
+    assert.equal(creatureOf('Fort skeleton guard', true).person, 'skeleton'); assert.equal(creatureOf('Fort skeleton guard').person, 'guard');
 });
 
 test('fog fills the city street only in its own hours, and only when asked', () => {
