@@ -101,7 +101,7 @@ export class Scene {
         const view = JSON.stringify([picture, state.season, w, h]), light = JSON.stringify([view, Math.floor(state.hour * 6), state.weather, state.worldId]);
         if (view !== this.view) { this.view = view; this.last = this.still?.rgba; this.painting = paintPlace({...picture, season: state.season, w, h}); this.light = null; }
         if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.timeless && !life ? null : state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId, state.own)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
-        if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.through = from?.door && this.painting.door && this.frame && this.last?.length === this.frame.length ? {was: this.last, a: from.door, at: now} : null; this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
+        if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.through = from?.door && this.painting.gate && this.frame && this.last?.length === this.frame.length ? {was: this.last, a: from.door, at: now} : null; this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
         const part = partFor(state); if (part !== this.part) { this.part = part; this.partAt = now; }
         this.picture = picture; this.away = base !== here; if (state.talking && state.reply && state.reply !== old?.reply) this.saidAt = now; this.state = state; const ids = new Set();
         (state.enemies || []).forEach((e, i) => {
@@ -187,7 +187,7 @@ export class Scene {
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
-        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.door ? p.door.x + p.door.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t), {flip: back})); return; }
+        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.gate ? p.gate.x + p.gate.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t), {flip: back})); return; }
         if (part === 'fight') return this.heroFights(push, x, y, look, t);
         if (p.ride && this.picture.life) { const {seat} = p.ride, jolt = Math.sin(t * 7) > .93 ? 1 : 0; this.stand = seat; return push(seat.y + 1, () => this.figure(seat.x, seat.y + 10 - jolt, s => person(s, {...POSES.sit(t), up: 0, near: [1.45, 1.45], far: [1.3, 1.3], head: Math.sin(t * .3) > 0 ? .12 : -.12}, look, t), {}, 0)); }
         if (p.seat && this.picture.life) return this.abed(push, look, t);

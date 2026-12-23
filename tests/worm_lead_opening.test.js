@@ -46,6 +46,10 @@ function begin(raw = wormLeadLife, admitted = null) {
         reload() {plan.state = loadExpansionState(JSON.parse(JSON.stringify(plan.state)), registry);}
     };
 }
+test('the insects around Taylor are never handed to the picture as people', () => {
+    const run = begin(); assert.equal(run.swarm, run.location); assert.deepEqual(run.view().present, []);
+    assert.ok(run.view().people.some(p => p.name === 'Gathered insects'), 'the text still lists them');
+});
 test('Taylor chooses whether to clear the room; leaving cannot imply dispersal', () => {
     const run = begin();
     assert.equal(run.swarm, id('washroom'));

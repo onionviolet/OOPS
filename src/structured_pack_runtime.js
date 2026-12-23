@@ -141,6 +141,9 @@ export function beginStructuredCampaign(state,d,context,receipt,selection=null) 
 // frame for the whole view lets those reads share one build per actor and target instead of building them again per command,
 // which on a long Gu life kept the page from ever going idle (the G18 shape, in the life panel's per-tick read).
 export function structuredCampaignView(state,d,record,context) {return withDisplayFactsFrame(state,()=>structuredCampaignViewIn(state,d,record,context));}
+// Most people here state no body, and one actor without a body is a swarm. A picture draws a person only for a person.
+const SWARMS=new Set(['book.worm.lead.insects']);
+export const drawnAsPerson=person=>(person.body?.form||'human')==='human'&&!SWARMS.has(person.id);
 function structuredCampaignViewIn(state,d,record,context) {
     if(!record)return {available:!!d,active:false,title:d?.title||'A new beginning',description:d?.description||'Begin a separate life here. What you have done so far stays in this save.',people:[],status:[],actions:[],jobs:[]};
     requireStructuredContent(record,new Map([[d.id,d]]),state);
@@ -155,7 +158,7 @@ function structuredCampaignViewIn(state,d,record,context) {
         const key=peoplePresentation[p.id].introductionKnowledgeKey;
         // LT8: what the player saw of this person (observations attributed to them, such as person_ties notes), after the introduction.
         // Someone the player has met and who is in the same place now: the only people a picture may show.
-        if(known[key]&&(p.body?.form||'human')==='human'&&state.simulation.people[p.id]?.life==='alive'&&state.simulation.people[p.id].location===state.simulation.people.player.location)present.push({id:p.id,name:p.label});
+        if(known[key]&&drawnAsPerson(p)&&state.simulation.people[p.id]?.life==='alive'&&state.simulation.people[p.id].location===state.simulation.people.player.location)present.push({id:p.id,name:p.label});
         if(known[key])people.push({name:p.label,details:[known[key].value,...Object.entries(known).filter(([k,r])=>k!==key&&r.basis?.attributedTo===p.id).map(([,r])=>r.value)]});
     }
     const location=state.simulation.people.player.location;
