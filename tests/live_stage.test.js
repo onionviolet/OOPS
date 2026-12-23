@@ -184,7 +184,8 @@ test('an act plays as the game told it, plays once, and an unknown one plays not
 
 test('the picture reads a life only from what its panel already shows', () => {
     assert.equal(storyOf({active: false, jobs: []}), null);
-    assert.deepEqual(storyOf({active: true, jobs: [{label: 'Attend Potions'}], house: {gu: [{label: 'Moonlight Gu', kept: true, alive: true, willEat: false}, {label: 'Moth', kept: false, alive: true}]}}), {job: 'Attend Potions', gu: [{name: 'Moonlight Gu', hungry: true}]});
+    assert.deepEqual(storyOf({active: true, jobs: [{label: 'Attend Potions'}], house: {gu: [{label: 'Moonlight Gu', kept: true, alive: true, willEat: false}, {label: 'Moth', kept: false, alive: true}]}}),
+        {job: 'Attend Potions', act: '', progress: 0, done: {}, stock: {}, offers: [], people: [], gu: [{name: 'Moonlight Gu', hungry: true}]});
     assert.equal(WORLD_KINDS.length, 10);
     assert.equal('own' in stageState(frame(), sky), false);
 });

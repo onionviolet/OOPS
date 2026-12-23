@@ -48,7 +48,7 @@ function clouds() {
 
 /** The still picture: every pixel lit for this minute. The moving parts are drawn over a copy. */
 export function relight(p, {hour, weather = 'Dry', season = 'Summer', moon = [246, 238, 206]}) {
-    const {w, h} = p, out = new Uint8ClampedArray(w * h * 4), lamp = new Float32Array(w * h * 3), sky = lightAt(hour, weather);
+    const {w, h} = p, out = new Uint8ClampedArray(w * h * 4), lamp = new Float32Array(w * h * 3), sky = lightAt(hour ?? 12, weather);
     const indoors = p.indoors, sun = indoors ? mixColor(indoors === 'room' ? [.72, .66, .62] : [.56, .6, .72], sky.sun, indoors === 'room' ? .3 : 0) : sky.sun, dark = indoors && indoors !== 'room' ? 1 : sky.dark;
     const hazeColor = p.haze || sky.haze, hazeAmount = p.hazeAmount ?? (weather === 'Dry' ? .74 : .9);
     for (const l of p.lights) {
@@ -59,14 +59,14 @@ export function relight(p, {hour, weather = 'Dry', season = 'Summer', moon = [24
             lamp[k] += l.color[0] / 255 * f; lamp[k + 1] += l.color[1] / 255 * f; lamp[k + 2] += l.color[2] / 255 * f;
         }
     }
-    const horizon = p.horizon ?? h * .6, body = skyBody(hour), bx = Math.round(body.x * w), by = Math.round(6 + body.y * (horizon - 10)), stars = seeded(41);
+    const horizon = p.horizon ?? h * .6, body = skyBody(hour ?? 12), bx = Math.round(body.x * w), by = Math.round(6 + body.y * (horizon - 10)), stars = seeded(41);
     const snowy = weather === 'Snow', wet = weather === 'Rain' && !indoors, starAt = new Set(); if (!body.day) for (let i = 0; i < w * horizon / 90; i++) starAt.add(stars.int(0, w) + stars.int(0, Math.max(4, horizon * .8 | 0)) * w);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x, k = i * 3, o = i * 4; let r, g, b;
         if (!p.near[i]) {
             const t = dither(clamp(y / Math.max(8, horizon)), x, y, 14), c = t < .55 ? mixColor(sky.top, sky.middle, t / .55) : mixColor(sky.middle, sky.low, (t - .55) / .45);
             [r, g, b] = c;
-            if (weather === 'Dry') {
+            if (weather === 'Dry' && hour !== null) { // with no hour known, the sky keeps an even light and no sun or moon
                 const d = Math.hypot(x - bx, y - by), color = body.day ? mixColor([255, 238, 190], sky.low, .25) : moon, R = body.day ? 6.4 : 5.2;
                 if (starAt.has(i) && d > R + 2) { const v = 130 + (i * 7 % 110); r = Math.max(r, v); g = Math.max(g, v); b = Math.max(b, v + 14); }
                 const halo = dither(clamp(1 - d / (body.day ? 54 : 34)) ** 2, x, y, 8) * (body.day ? .55 : .3); r += (color[0] - r) * halo; g += (color[1] - g) * halo; b += (color[2] - b) * halo;

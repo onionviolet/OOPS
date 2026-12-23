@@ -4,6 +4,7 @@
 import {clamp, mix, mixColor, shade, noise, seeded, smooth} from './pixels.js';
 import {paintPlace} from './places.js';
 import './worlds.js';
+import {lifePicture, lifeLook, heroLook, drawLife} from './lives.js';
 import {drawRoomAir, drawGu, drawDeed, DEED_TIME} from './world_air.js';
 import {relight, drawClouds, drawWater, drawWeather, drawFlicker, blend} from './light.js';
 import {Sprite, person, beast, POSES, LOOKS, BEASTS, creatureOf, groundShadow, villagerLook} from './actors.js';
@@ -88,15 +89,17 @@ const PROPS = {
 const VILLAGE_LOOKS = {villageElder: 'elder', 'village elder': 'elder', 'village trader': 'trader', villageTrader: 'trader'};
 const lookOfPerson = p => /elder/i.test(p.id) || /elder/i.test(p.role || '') ? LOOKS.elder : /trader|merchant/i.test(`${p.id} ${p.role}`) ? LOOKS.trader : /short|child|small/i.test(p.name || '') ? LOOKS.small : /guard/i.test(`${p.id} ${p.role}`) ? LOOKS.guard : LOOKS[VILLAGE_LOOKS[p.id]] || villagerLook(p.id);
 
+const STEP = .9; // seconds to pass through the magic door
 export class Scene {
     constructor() { this.sprite = new Sprite(); this.state = null; this.events = []; this.foes = new Map(); this.fallen = []; this.heroX = null; this.arrived = -9; this.part = 'idle'; this.partAt = 0; this.shake = -9; this.moments = []; this.stand = null; this.deeds = []; }
     /** Hand over the newest facts. Repainting happens only when the view, its light or its size really changed. */
     update(state, w, h, now) {
-        const old = this.state, asleep = partFor(state) === 'sleep', job = WORK[state.work]?.view, mine = state.own ? ownPicture(state) : null, here = mine || pictureFor(state), base = job && ['village', 'town', 'meadow'].includes(here.kind) ? job : here, picture = asleep && !mine && !['mountain', 'cave', 'ruin', 'swamp'].includes(base.kind) ? at('room') : base;
+        const life = state.own ? lifePicture(state) : null; if (life?.sky && state.timeless) state = {...state, hour: life.sky.hour, weather: life.sky.weather || 'Dry'};
+        const old = this.state, from = this.painting, asleep = partFor(state) === 'sleep', job = WORK[state.work]?.view, mine = life || (state.own ? ownPicture(state) : null), here = mine || pictureFor(state), base = job && ['village', 'town', 'meadow'].includes(here.kind) ? job : here, picture = asleep && !mine && !['mountain', 'cave', 'ruin', 'swamp'].includes(base.kind) ? at('room') : base;
         const view = JSON.stringify([picture, state.season, w, h]), light = JSON.stringify([view, Math.floor(state.hour * 6), state.weather, state.worldId]);
-        if (view !== this.view) { this.view = view; this.painting = paintPlace({...picture, season: state.season, w, h}); this.light = null; }
-        if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
-        if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
+        if (view !== this.view) { this.view = view; this.last = this.frame; this.painting = paintPlace({...picture, season: state.season, w, h}); this.light = null; }
+        if (light !== this.light) { this.light = light; this.still = relight(this.painting, {hour: state.timeless && !life ? null : state.hour, weather: state.weather, season: state.season, moon: worldStyle(state.worldId)?.moon}); this.still.standing = new Uint8Array(w * h); this.frame = new Uint8ClampedArray(this.still.rgba.length); }
+        if (old && (old.place !== state.place || old.worldId !== state.worldId)) { this.through = from?.door && this.painting.door && this.frame && this.last?.length === this.frame.length ? {was: this.last, a: from.door, at: now} : null; this.arrived = now; this.foes.clear(); this.fallen = []; this.events = []; }
         const part = partFor(state); if (part !== this.part) { this.part = part; this.partAt = now; }
         this.picture = picture; this.away = base !== here; if (state.talking && state.reply && state.reply !== old?.reply) this.saidAt = now; this.state = state; const ids = new Set();
         (state.enemies || []).forEach((e, i) => {
@@ -106,6 +109,8 @@ export class Scene {
         for (const [id, foe] of this.foes) if (!ids.has(id)) { if (!foe.down) this.fallen.push({...foe, down: now}); this.foes.delete(id); }
         this.fallen = this.fallen.filter(f => now - f.down < 1.1);
     }
+    /** A still picture has no arrival to play: everyone is already where they stand. */
+    settle() { this.arrived = -9; this.through = null; }
     /** One line of the fight log: {outcome, by, target, amount, critical}; 'you' is the hero. */
     event(e, now) { const lag = this.events.filter(x => x.by === e.by && x.at > now - .1).length; this.events.push({...e, at: now + lag * .16, seed: this.events.length + 1}); if (e.critical || (e.outcome === 'hit' && e.target === 'you' && e.heavy)) this.shake = now; if (this.events.length > 24) this.events.splice(0, this.events.length - 24); }
     /** Something you just gained: {kind: 'raise', amount} for a level, {kind: 'loot'} for a find. */
@@ -146,11 +151,21 @@ export class Scene {
         if (p.shafts && !night && dry && w > 60) for (let s = 0; s < 4; s++) { const x0 = w * (.18 + s * .22) + Math.sin(t * .2 + s) * 4, a = (.07 + .05 * Math.sin(t * .5 + s * 2)) * (1 - still.dark); for (let y = 0; y < floor; y++) for (let x = 0; x < 9 + y * .06; x++) blend(out, w, h, x0 + x - y * .36 | 0, y, [255, 238, 176], a * (1 - y / floor * .6)); }
         if (p.fall) for (let y = p.fall.y0 | 0; y < p.fall.y1; y++) for (let x = -p.fall.half | 0; x < p.fall.half; x++) if (noise(x * .9, y * .12 - t * 6, 4) > .58) blend(out, w, h, p.fall.x + x | 0, y, [244, 250, 252], .5);
         for (const f of p.fires || []) this.flame(out, w, h, f, t);
-        drawRoomAir(out, still, t, state); const cast = []; this.neighbours(cast, t); this.hero(cast, t); this.opponents(cast, t); cast.sort((a, b) => a.y - b.y); for (const c of cast) c.draw();
+        drawRoomAir(out, still, t, state); if (this.picture.life) drawLife(out, still, t, state); const cast = []; this.neighbours(cast, t); this.hero(cast, t); this.opponents(cast, t); cast.sort((a, b) => a.y - b.y); for (const c of cast) c.draw();
         drawWater(out, still, t, still.standing); for (const c of cast) c.after?.();
-        this.air(out, w, h, t); drawFlicker(out, still, t); drawWeather(out, still, t); const spot = this.stand || {x: this.heroSpot(), y: floor}; if (state.gu?.length) drawGu(out, still, t, state.gu, spot.x, spot.y); for (const d of this.deeds) if (t >= d.at && t - d.at < DEED_TIME) drawDeed(out, still, d, t - d.at, t, spot.x, spot.y); this.gains(out, w, h, t); this.numbers(out, w, h, t);
+        this.air(out, w, h, t); drawFlicker(out, still, t); drawWeather(out, still, t); const spot = this.stand || {x: this.heroSpot(), y: floor}; if (state.gu?.length) drawGu(out, still, t, state.gu, spot.x, spot.y); for (const d of this.deeds) if (t >= d.at && t - d.at < DEED_TIME) drawDeed(out, still, d, t - d.at, t, spot.x, spot.y); this.gains(out, w, h, t); this.numbers(out, w, h, t); this.stepThrough(out, w, h, t);
         const hit = t - this.shake; if (hit >= 0 && hit < .22) { const d = Math.round(Math.sin(hit * 70) * 1.6 * (1 - hit / .22)); if (d) this.shove(out, w, h, d); }
         return out;
+    }
+    /** Through the magic door: the room you left swings past its frame, and the far room, small in the doorway until now, becomes the one you stand in. */
+    stepThrough(out, w, h, t) {
+        const go = this.through; if (!go) return; const age = (t - go.at) / STEP; if (age < 0 || age >= 1) { this.through = null; return; }
+        const e = smooth(age) ** 1.4, {a, was} = go, x0 = mix(a.x, 0, e), y0 = mix(a.y, 0, e), rw = mix(a.w, w, e), rh = mix(a.h, h, e), next = this.beyond?.length === out.length ? this.beyond : this.beyond = new Uint8ClampedArray(out.length); next.set(out);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const u = (x - x0) / rw, v = (y - y0) / rh, inside = u >= 0 && u < 1 && v >= 0 && v < 1, k = (y * w + x) * 4, far = inside ? smooth(clamp(age * 4)) : 0;
+            const ox = clamp(Math.floor(a.x + u * a.w), 0, w - 1), oy = clamp(Math.floor(a.y + v * a.h), 0, h - 1), i = (oy * w + ox) * 4, j = inside ? (Math.floor(v * h) * w + Math.floor(u * w)) * 4 : 0;
+            for (let c = 0; c < 3; c++) out[k + c] = far ? mix(was[i + c], next[j + c], far) : was[i + c];
+        }
     }
     shove(out, w, h, d) { for (let y = 0; y < h; y++) { const a = y * w * 4; if (d > 0) out.copyWithin(a + d * 4, a, a + (w - d) * 4); else out.copyWithin(a, a - d * 4, a + w * 4); } }
     birds(out, w, h, t) { for (let i = 0; i < 4; i++) { const u = (t * .018 + i * .021) % 1.3 - .15, x = u * w, y = h * .16 + Math.sin(t * .7 + i * 2) * 3 + i * 3, up = Math.sin(t * 7 + i * 1.6) > 0; for (const [a, b] of up ? [[-2, -1], [-1, 0], [1, 0], [2, -1]] : [[-2, 1], [-1, 0], [1, 0], [2, 1]]) if (!this.painting.near[(y + b | 0) * w + (x + a | 0)]) blend(out, w, h, x + a | 0, y + b | 0, [44, 48, 64], .8); } }
@@ -165,13 +180,14 @@ export class Scene {
         if (p.wind) for (let i = 0; i < 5; i++) { const u = (t * .34 + i * .21) % 1, y = h * (.3 + i * .1), x = u * (w + 40) - 20; for (let k = 0; k < 14; k++) blend(out, w, h, x - k | 0, y + Math.sin((x - k) / 12) * 2 | 0, [232, 240, 246], .2 * (1 - k / 14)); }
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
-    look() { const s = this.state, world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
+    look() { const s = this.state, own = s.own && heroLook(s.worldId); if (own) return own; const world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
-        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5; x = mix(-12, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t))); return; }
+        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.door ? p.door.x + p.door.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t), {flip: back})); return; }
         if (part === 'fight') return this.heroFights(push, x, y, look, t);
+        if (p.seat && this.picture.life) return this.abed(push, look, t);
         if (part === 'sleep') {
             const bed = p.bed, bx = bed ? bed.x + 8 : x, by = bed ? bed.y + 1 : y; if (!bed) push(y - 1, () => this.figure(x, y, PROPS.bedroll, {}, 16));
             push(bed ? y - 20 : y, () => { const s = this.sprite.clear(), r = Math.sin(t * 1.5) * .5; s.disc(-9, -3, 2.8, look.skin); s.disc(-10.4, -3.6, 2.8, look.hair, 2.6); s.set(-8, -2.6, shade(look.skin, .6), 2); for (let i = 0; i < 24; i++) s.limb(-5 + i, -3.4 - r * Math.sin(i / 24 * Math.PI), -5 + i, 0, .8, i % 6 === 5 ? [148, 82, 80] : [128, 66, 68]); s.finish().blit(out, this.still, bx + 4, by + (bed ? 0 : -3)); });
@@ -203,6 +219,11 @@ export class Scene {
         if (part === 'busy') { push(y - .5, () => this.figure(x + 12, y, PROPS.bench, {}, 9)); return push(y, () => this.figure(x, y, s => person(s, POSES.swing(t, 'hammer', 5), look, t))); }
         push(y, () => this.figure(x, y, s => person(s, this.state.weapon ? {...POSES.idle(t), arm: [.1, .2], hold: this.state.weapon, holdAngle: this.state.weapon === 'spear' || this.state.weapon === 'staff' ? Math.PI : -.5} : POSES.idle(t), look, t)));
     }
+    /** Sitting up in bed: the figure above the blanket, and the console in both hands while it is still on. */
+    abed(push, look, t) {
+        const {seat} = this.painting, x = seat.x, y = seat.y, lit = seat.lit; this.stand = {x, y};
+        push(y, () => { const s = this.sprite.clear(); person(s, {...POSES.idle(t), arm: [.7, .9], back: [.6, .9], head: lit ? .2 : 0}, look, t); s.finish(); const cut = s.oy - (y - seat.blanket); for (let j = Math.max(0, cut | 0); j < s.h; j++) for (let i = 0; i < s.w; i++) s.on[j * s.w + i] = 0; s.blit(this.frame, this.still, x, y); if (lit) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) blend(this.frame, this.still.w, this.still.h, x + 5 + i | 0, seat.blanket - 5 + j | 0, i % 5 && j % 3 ? [150, 236, 200] : [58, 62, 80], i % 5 && j % 3 ? .75 + .25 * Math.sin(t * 6) : 1); });
+    }
     heroFights(push, x, y, look, t) {
         const hold = this.state.weapon || null, mine = this.events.filter(e => e.by === 'you' && t >= e.at - .12 && t < e.at + .3).at(-1), hurt = this.events.filter(e => e.target === 'you' && e.outcome === 'hit' && t >= e.at && t < e.at + .28).at(-1), dodge = this.events.filter(e => e.target === 'you' && e.outcome !== 'hit' && t >= e.at - .05 && t < e.at + .28).at(-1);
         let pose = POSES.guard(t, hold), dx = 0, o = {}; if (mine) { const u = clamp((t - mine.at + .12) / .42); pose = POSES.strike(u, hold); dx = Math.sin(u * Math.PI) * 9; } else if (hurt) { const u = clamp((t - hurt.at) / .28); pose = {...POSES.hurt(u), hold, holdAngle: 2.4}; dx = -Math.sin(u * Math.PI) * 5; o = {flash: u < .25 ? .75 : 0, tint: [226, 60, 60, .35 * (1 - u)]}; } else if (dodge) { const u = clamp((t - dodge.at + .05) / .33); pose = {...pose, lean: -.34 * Math.sin(u * Math.PI)}; dx = -Math.sin(u * Math.PI) * 6; }
@@ -224,8 +245,18 @@ export class Scene {
         }
         for (const foe of this.fallen) { const u = clamp((t - foe.down) / 1.05); if (foe.x) cast.push({y: foe.y - .5, draw: () => this.drawFoe(foe, foe.x + u * 6, foe.y + Math.min(1, u * 3), t * .2, {alpha: 1 - u, squash: Math.min(.55, u * 1.8), tint: [90, 60, 60, .5]})}); }
     }
+    /** A short life's own people, each at the place its room keeps for them. */
+    company(cast, t, placed) {
+        const {painting: p, still} = this, width = still.w;
+        for (const [i, who] of this.state.people.entries()) {
+            const spot = placed[String(who.id).split('.').at(-1)], look = lifeLook(who.id); if (!spot || !look) continue; const x = Math.round(width * spot[0]), y = p.floor + spot[1], sit = spot[2] === 'sit', pose = {...POSES.idle(t + i * 1.7), ...(sit ? {near: [1.4, 1.4], far: [1.25, 1.3], up: -2, sit: true} : {}), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})};
+            const cut = spot[4] ? Math.round(y - spot[4]) : 0;
+            cast.push({y, draw: () => this.figure(x, y, q => { person(q, pose, look, t + i); if (cut) q.below(cut); }, {flip: spot[3] ?? x > width * .48}, cut ? 0 : 6)});
+        }
+    }
     neighbours(cast, t) {
         const s = this.state; if (this.part === 'fight' || this.part === 'sleep' || this.away || !s.people?.length || this.still.w < 110 && !s.talking) return; const w = this.still.w, floor = this.painting.floor, spots = [[.72, -5], [.27, -7], [.86, -3], [.14, -4]];
+        const placed = this.picture.life && this.painting.placed; if (placed) return this.company(cast, t, placed);
         const partner = this.part === 'talk' && s.people.find(p => p.id === s.talking);
         if (partner) { // face to face, a step apart; a new reply lifts a speech bubble over them for a moment
             const x = Math.round(w * .5 + 15), look = lookOfPerson(partner), age = t - (this.saidAt ?? -9), speaking = age >= 0 && age < 2.6, base = POSES.idle(t + 1), pose = {...base, ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : speaking ? {arm: [.8 + Math.sin(t * 5) * .22, 1]} : {})};

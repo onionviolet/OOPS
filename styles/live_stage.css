@@ -27,10 +27,15 @@
 #structured_pack_panel:not(:has(> #live_stage:not([hidden]) > .live-stage-said:not([hidden]))) > div:not([data-pupil]) > p[data-theme-state]:not([hidden]) {position:sticky;bottom:0;z-index:var(--ui-layer-sticky);margin:0;padding:var(--ui-space-2);background:var(--workspace-surface);border-top:var(--ui-space-hairline) solid var(--p23-line);}
 /* "Story list: one line each". */
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card[data-structured-row]:not([hidden]) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-2);}
-#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 5em;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 auto;min-width:0;max-width:100%;margin:0;display:flex;flex-wrap:wrap;gap:var(--ui-space-1);}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote:empty {display:none;}
+.cost-says {flex-basis:100%;}
+.cost-tag {white-space:nowrap;padding:0 var(--ui-space-1);border:var(--ui-space-hairline) solid var(--p23-line);background:var(--workspace-surface);color:var(--ui-text);}
+.cost-tag[data-cost="time"] {border-color:transparent;color:inherit;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details {margin-inline-start:auto;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin:0;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > :is(p, .action-legibility__details[open]) {flex-basis:100%;margin:0;}
 #structured_pack_panel [data-story-rows="short"] {container-type:inline-size;}
-@container (max-width: 34rem) {
-    #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex-basis:35%;}
-}
+/* Phones: the picture takes the place card's two lines of cut-off text; the whole text is one tap away, as it was. */
+#main_content:not([data-parity="r3"])[data-stage="true"] #location_div > #live_stage:not([hidden]) {display:block;position:relative;height:6rem;margin:var(--ui-space-1) 0 0;overflow:hidden;}
+#main_content:not([data-parity="r3"])[data-stage="true"] #location_div:has(> #live_stage:not([hidden])[data-fits="true"]) > #location_description_div:not([data-prose-open="true"]) {max-height:0;min-height:0;margin:0;padding:0;overflow:hidden;}

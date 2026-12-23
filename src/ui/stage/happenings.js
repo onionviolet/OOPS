@@ -12,5 +12,9 @@ export const onLine = fn => { reader = fn; fn(line); };
 /** Pure: the facts of a life's panel that a picture can show, or null when no life is under way. */
 export function storyOf(view) {
     if (!view?.active) return null;
-    return {job: view.jobs?.[0]?.label || '', gu: (view.house?.gu || []).filter(g => g.kept && g.alive).map(g => ({name: g.label, hungry: !g.willEat}))};
+    const job = view.jobs?.[0], short = id => String(id).split('.').at(-1), done = {}, stock = {};
+    for (const [id, n] of Object.entries(view.completions || {})) done[short(id)] = n;
+    for (const [id, {count}] of Object.entries(view.stock || {})) stock[short(id)] = count;
+    return {job: job?.label || '', act: job?.commandId ? short(job.commandId) : '', progress: job?.duration > 0 ? Math.round((1 - job.remaining / job.duration) * 24) / 24 : 0,
+        done, stock, offers: (view.actions || []).map(a => short(a.id)), people: view.present || [], gu: (view.house?.gu || []).filter(g => g.kept && g.alive).map(g => ({name: g.label, hungry: !g.willEat}))};
 }

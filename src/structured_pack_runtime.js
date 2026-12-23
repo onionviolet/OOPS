@@ -147,13 +147,15 @@ function structuredCampaignViewIn(state,d,record,context) {
     // Restore can publish the validated life pin before its native simulation.
     // Keep the saved life, but expose no observations or actions in that window.
     if(!state.simulation)return {available:false,active:true,loading:true,title:d.title||'Local life',description:'Restoring this life.',people:[],status:[],actions:[],jobs:[],extensions:[]};
-    const known=state.simulation.knowledge.player||{},people=[];
+    const known=state.simulation.knowledge.player||{},people=[],present=[];
     const peoplePresentation=structuredPeoplePresentation(d,record);
     const admitted=(d.extensions||[]).filter(e=>record.extensions?.some(pin=>pin.id===e.id));
     const admittedPeople=admitted.flatMap(e=>e.roles||[]);
     for(const p of [...(d.simulation.people||[]),...admittedPeople]) {
         const key=peoplePresentation[p.id].introductionKnowledgeKey;
         // LT8: what the player saw of this person (observations attributed to them, such as person_ties notes), after the introduction.
+        // Someone the player has met and who is in the same place now: the only people a picture may show.
+        if(known[key]&&state.simulation.people[p.id]?.life==='alive'&&state.simulation.people[p.id].location===state.simulation.people.player.location)present.push({id:p.id,name:p.label});
         if(known[key])people.push({name:p.label,details:[known[key].value,...Object.entries(known).filter(([k,r])=>k!==key&&r.basis?.attributedTo===p.id).map(([,r])=>r.value)]});
     }
     const location=state.simulation.people.player.location;
@@ -211,7 +213,7 @@ function structuredCampaignViewIn(state,d,record,context) {
     const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:(j.costs||[]).map(e=>effortCost(e,state)).filter(Boolean),remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));
     const description=structuredDescription(validateStructuredBootstrap(d,record.startId),known,house,location);
-    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,status,actions,jobs,completions,stock,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
+    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,present,status,actions,jobs,completions,stock,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
 }
 
 // An item no longer held has no fact, so a missing fact reads as none in hand.

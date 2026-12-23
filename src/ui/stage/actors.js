@@ -11,6 +11,8 @@ export class Sprite {
     disc(cx, cy, rx, c, ry = rx, flag = 1) { if (rx < .7 && ry < .7) return this.set(cx, cy, c, flag); for (let y = Math.floor(cy - ry); y <= cy + ry + .5; y++) for (let x = Math.floor(cx - rx); x <= cx + rx + .5; x++) if (((x - cx) / (rx + .2)) ** 2 + ((y - cy) / (ry + .2)) ** 2 <= 1) this.set(x, y, c, flag); }
     limb(x0, y0, x1, y1, r0, c, r1 = r0, flag = 1) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.6)); for (let i = 0; i <= n; i++) { const t = i / n; this.disc(mix(x0, x1, t), mix(y0, y1, t), mix(r0, r1, t), c, undefined, flag); } }
     rect(x, y, w, h, c, flag = 1) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c, flag); }
+    /** Leave out the lowest `n` rows, for someone behind a counter or under a blanket. */
+    below(n) { for (let i = Math.max(0, Math.round(this.oy - n)) * this.w; i < this.on.length; i++) this.on[i] = 0; return this; }
     /** flag 1 takes light and shade, 2 keeps its colour (eyes, blades), 3 shines by itself. */
     finish() {
         const {w, h, on, rgb} = this, src = rgb.slice(), empty = (x, y) => !on[y * w + x];
