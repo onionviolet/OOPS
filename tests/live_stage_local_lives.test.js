@@ -23,7 +23,7 @@ test('both lives have a room for each of their places, and the old picture retur
 });
 test('the acts, things and people these rooms answer to are real ones', () => {
     const last = new Set([...strings([hall.riverwardHall, bank.createLocalLivelihoodContent()])].map(s => s.split('.').at(-1)));
-    for (const name of ['fill_vessel', 'shape_pitcher', 'pour_measure', 'reverse_shape', 'empty_cup', 'withdraw_witness', 'seat_replacement', 'light_senna', 'light_elio', 'repair_basket', 'deliver_basket', 'repair_crate', 'joint_crate', 'deliver_crate', 'deliver_crate_joint', 'basket_worn', 'basket_fixed', 'crate_worn', 'crate_fixed', 'coat']) assert.ok(last.has(name), name);
+    for (const name of ['fill_vessel', 'shape_pitcher', 'pour_measure', 'reverse_shape', 'empty_cup', 'withdraw_witness', 'seat_replacement', 'light_senna', 'light_elio', 'repair_basket', 'deliver_basket', 'repair_crate', 'joint_crate', 'deliver_crate', 'deliver_crate_joint', 'basket_worn', 'basket_fixed', 'crate_worn', 'crate_fixed']) assert.ok(last.has(name), name);
     for (const who of ['keeper', 'treasurer', 'senna', 'elio', 'mara', 'sella']) assert.ok(lifeLook('x.' + who) && last.has(who), who);
 });
 test('the vessel is one thing: its shape and its water are the ones the hall recorded', () => {
@@ -40,6 +40,6 @@ test('the basket and the crate are where the life says, and as mended', () => {
     assert.deepEqual(carrierOf({act: 'repair_basket', progress: .5}, 'basket'), {at: 'bench', mended: .5, shared: false}); assert.equal(carrierOf({done: acts('deliver_basket')}, 'basket').at, 'round');
     assert.deepEqual(carrierOf({done: acts('joint_crate', 'deliver_crate_joint')}, 'crate'), {at: 'round', mended: 1, shared: true}); assert.equal(carrierOf({done: acts('take_basket', 'return_basket')}, 'basket').at, 'stand');
 });
-test('the work coat is worn only while it is yours', () => {
-    assert.equal(heroLook(B, 'mendstall', {stock: {coat: 1}}).coat, true); assert.ok(!heroLook(B, 'mendstall', {stock: {}}).coat);
+test('a coat in the bag is not drawn as worn', () => {
+    const at = stock => shot(state(B, 'Reedbank repair stall', {stock})); assert.deepEqual(at({coat: 1}), at({}));
 });
