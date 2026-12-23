@@ -41,3 +41,7 @@ test('an opened panel’s heading covers what scrolls under it, in the phone lay
         const fill = fillOf(document.querySelector('.expanded-panel-heading')); assert.ok(fill && !/transparent|none/.test(fill), `${data || 'no shell'}: ${fill}`);
     }
 });
+
+test('the page itself tells the picture what the hero has on', () => {
+    assert.match(readFileSync('src/main.js', 'utf8'), /worn:wornBy\(character\.getEquipment\(\)\)/);
+});
