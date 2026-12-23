@@ -36,7 +36,7 @@ export const LOCAL_LOOKS = {
     treasurer: {skin: [176, 122, 88], hair: [44, 38, 42], top: [94, 58, 92], trim: GOLD, legs: [62, 48, 66], boots: [40, 34, 40], coat: true, },
     senna: {skin: [232, 192, 160], hair: [148, 70, 44], top: [66, 124, 112], trim: [222, 214, 190], legs: [70, 74, 86], boots: [58, 46, 42]},
     elio: {skin: [150, 102, 74], hair: [36, 30, 34], top: [186, 142, 72], trim: [110, 74, 48], legs: [66, 62, 76], boots: [48, 40, 40]},
-    mara: {skin: [188, 136, 100], hair: [92, 88, 92], top: [122, 86, 60], trim: [206, 178, 126], legs: [74, 70, 70], boots: [52, 42, 38]},
+    mara: {skin: [188, 136, 100], hair: [92, 88, 92], top: [86, 100, 136], trim: [206, 178, 126], legs: [74, 70, 70], boots: [52, 42, 38]},
     sella: {skin: [236, 194, 162], hair: [206, 156, 84], top: [232, 226, 212], trim: [190, 74, 60], legs: [116, 82, 78], boots: [74, 54, 46]},
 };
 const VISITOR = {skin: [224, 180, 146], hair: [84, 58, 44], top: [136, 104, 78], trim: [88, 66, 54], legs: [70, 72, 88], boots: [54, 44, 42]}, MENDER = {...VISITOR, hair: [58, 46, 42], top: [112, 132, 120], trim: [82, 98, 92]};
@@ -56,7 +56,7 @@ export const LOCAL_ROOMS = {
         // The stair climbs away behind its own low arch.
         const sx = W * .73, top = 6 * s; p.rect(sx - 5 * s, top, W * .24 + 5 * s, foot - top, [40, 46, 58], 203); const step = 9 * s, n = 9; for (let i = 0; i < n; i++) { const x = sx + i * step * 1.02, y = foot - i * step; p.rect(x, y - step, W - x, step, STONE[1], 205); p.rect(x, y - step, W - x, 2, [186, 192, 192], 206); p.rect(x, y - step, 1, step, STONE[0], 206); }
         for (let i = 0; i <= n; i += 2) p.rect(sx + i * step * 1.02, foot - i * step - 25 * s, 2, 25 * s, WOOD[1], 209); p.line(sx, foot - 25 * s, sx + n * step * 1.02, foot - n * step - 25 * s, 1.2, WOOD[3], 210); p.rect(sx - 9 * s, top, 7 * s, foot - top, STONE[3], 207);
-        const lx = W * .56, ly = 40 * s; p.rect(lx - 1, ly, 2, 5 * s, INK, 208); p.rect(lx - 4 * s, ly + 5 * s, 8 * s, 11 * s, [255, 220, 148], 209, 190); p.rect(lx - 5 * s, ly + 4 * s, 10 * s, 2, INK, 210); p.rect(lx - 5 * s, ly + 16 * s, 10 * s, 2, INK, 210); p.light(lx, ly + 11 * s, 120 * s, [255, 206, 140], {power: .9}); p.placed = {keeper: [.63, -5], senna: [.4, -5]};
+        const lx = W * .56, ly = 40 * s; p.rect(lx - 1, ly, 2, 5 * s, INK, 208); p.rect(lx - 4 * s, ly + 5 * s, 8 * s, 11 * s, [255, 220, 148], 209, 190); p.rect(lx - 5 * s, ly + 4 * s, 10 * s, 2, INK, 210); p.rect(lx - 5 * s, ly + 16 * s, 10 * s, 2, INK, 210); p.light(lx, ly + 11 * s, 120 * s, [255, 206, 140], {power: .9}); p.placed = {keeper: [.63, -5], senna: [.37, -6]};
     },
     // The work hall: a bench made for one vessel, and the ledger table with its lamp.
     lamphall(p, rnd, season, {lit = false, seat = 'senna'} = {}) {
