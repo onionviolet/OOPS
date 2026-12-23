@@ -37,7 +37,7 @@ import {lotmPeople} from './book_world_lotm_content.js';
 import {LOTM_IDS as I,LOTM_LOCATIONS as L} from './book_world_lotm_ids.js';
 import {registerLocalClockSource} from './today_strip.js';
 import {registerOwnedWorkPanel} from './adventure_notebook.js';
-import {createCastLocationRestore} from './cast_location_restore.js';
+import {createCastLocationRestore,createAfterPlaces} from './cast_location_restore.js';
 import {placeDescriber,registerPlaceDescription,setPlaceRedraw} from './place_descriptions.js';
 import {lotmStreetLine} from './book_world_lotm_events.js';
 import {LOTM_STREET_PLACES} from './lotm_street_events.js';
@@ -60,6 +60,9 @@ function register({NPC,NPCRegistry,SafeLocation,locations}){
  for(const {id,name} of [...Object.values(L).map(id=>({id,name:id})),...castPlaces])locations[id]=new SafeLocation({id,name,is_unlocked:true,npcs:[],connected_locations:[],is_under_roof:true,is_temperature_static:true,static_temperature:20,light_level:'normal',
   tags:{book_world_lotm:true},entrance_rewards:{},description:'Gas lamps, fog and the smell of coal. The probationer branch keeps its own hours.',getDescription:describeTingen(id,'Gas lamps, fog and the smell of coal. The probationer branch keeps its own hours.'),stations:[{id:'lotm-workroom',name:'Tingen workroom',description:'Your supervisor, the bench and your lodging.',module:'lotm'}]});
 }
+const afterPlaces=createAfterPlaces();
+// main.js calls this once every place of its own is registered, before it reads a save.
+export const lotmPlacesRegistered=()=>afterPlaces.open();
 function ensureCastLocation(id){
  const row=castPlaces.find(p=>p.id===id);if(!row||!ports)return;
  castLocationRestore.ensure(row);
@@ -82,7 +85,7 @@ export function configureLotm(p){
  castLocationRestore=createCastLocationRestore({locations:p.locations,
   createLocation:definition=>new p.SafeLocation({...definition,is_unlocked:true,npcs:[],connected_locations:[],is_under_roof:true,tags:{book_world_lotm:true},entrance_rewards:{}}),
   onResolved:place=>{if(p.location()===place.id)p.refreshLocationIdentity?.(place);},describe:describeTingen});
- import('./book_world_lotm_cast_days.js').then(({whenCastLoaded})=>whenCastLoaded()).then(pack=>{if(!pack)return;installCast(p.registry);if(pack.people.length<=CAST_EAGER_PEOPLE_LIMIT)for(const {id} of castPlaces)ensureCastLocation(id);else ensureCastLocation(pack.host.profile.start);for(const id of Object.keys(p.locations))ensureCastLocation(id);panel?.render();});
+ import('./book_world_lotm_cast_days.js').then(({whenCastLoaded})=>whenCastLoaded()).then(pack=>{if(!pack)return;installCast(p.registry);afterPlaces.run(()=>{if(pack.people.length<=CAST_EAGER_PEOPLE_LIMIT)for(const {id} of castPlaces)ensureCastLocation(id);else ensureCastLocation(pack.host.profile.start);for(const id of Object.keys(p.locations))ensureCastLocation(id);panel?.render();});});
  host=createLotmHost({...p,ensureCastLocation});
  configureConstables({plan:minutes=>host.sentencePlan(minutes)});
 }

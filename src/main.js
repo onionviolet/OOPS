@@ -182,7 +182,7 @@ import {nethackFieldcraftContext,commitNethackFieldcraftCommand} from './nethack
 import {auditedWorkshopContext,commitAuditedWorkshopCommand} from './audited_workshop_host.js';
 import {startAuditedKitReserve,controlAuditedKitReserve} from './audited_kit_reserve_host.js';
 import {createParadiseNativeBindings} from './book_world_paradise_native.js';
-import {configureLotm} from './book_world_lotm_domain.js';
+import {configureLotm,lotmPlacesRegistered} from './book_world_lotm_domain.js';
 import {createMolNativeBindings} from './book_world_mol_native.js';
 import {MOL_LOCATIONS,MOL_FOOTPRINTS} from './book_world_mol_content.js';
 import {activeMolVisit,molContext,molSimulationContexts,commitMolCommand} from './book_world_mol_host.js';
@@ -10072,6 +10072,7 @@ bindTranslationReaders(() => character.getBioComponent(), () => character.name);
 await translationManager.init(language);
 translationManager.translateUI(language);
 
+lotmPlacesRegistered();
 await waitForLotmSourceJobs({storage:localStorage,keys:[save_key,dev_save_key,nativeAuthorityKey('live'),nativeAuthorityKey('dev')],probe:!!importProbeToken});
 
 // Optional authority boot never changes absent-key selection.

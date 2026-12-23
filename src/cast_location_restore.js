@@ -21,3 +21,10 @@ export function createCastLocationRestore({locations,createLocation,onResolved=(
  };
  return {retain,ensure};
 }
+
+// The cast pack arrives whenever its file does, sometimes while the game is still registering its own places. Work that
+// adds the cast's places waits here until those are all in, so a place's position never depends on which finished first.
+export function createAfterPlaces(){
+ let open=false;const waiting=[];
+ return {run(fill){if(open)fill();else waiting.push(fill);},open(){open=true;for(const fill of waiting.splice(0))fill();}};
+}

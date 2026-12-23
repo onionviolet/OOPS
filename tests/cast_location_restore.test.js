@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCastLocationRestore} from '../src/cast_location_restore.js';
+import {createCastLocationRestore,createAfterPlaces} from '../src/cast_location_restore.js';
 const make=definition=>({...definition,availability:{unlocked:true},visits:0,getDescription:()=>definition.description});
 test('late cast source hydrates the same native object without replacing its live state',()=>{
  const locations={},resolved=[];
@@ -27,4 +27,11 @@ test('missing source remains unavailable and existing authored locations retain 
  assert.equal(restore.retain(existing.id),existing);
  assert.equal(restore.ensure({id:existing.id,name:'Replacement'}),existing);
  assert.equal(existing.name,'Custom known room');assert.equal(existing.getDescription(),'An existing description.');
+});
+test('cast places join after the game\u2019s own places, whichever finishes first',()=>{
+ for(const castFirst of [true,false]){
+  const places=[],after=createAfterPlaces(),cast=()=>after.run(()=>places.push('cast'));
+  if(castFirst)cast();places.push('village','road');after.open();if(!castFirst)cast();
+  assert.deepEqual(places,['village','road','cast']);
+ }
 });

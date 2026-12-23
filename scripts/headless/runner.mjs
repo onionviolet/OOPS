@@ -10,6 +10,7 @@
 //   const saved = await game.save();                // real save_progress -> localStorage path
 //
 // One live game per process: each boot reinstalls the browser globals.
+import {setTimeout as realDelay} from 'node:timers/promises';
 import {readFile, mkdir, writeFile, readdir, stat, link, rename, rm} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {webcrypto} from 'node:crypto';
@@ -189,7 +190,8 @@ export async function boot(save = null, options = {}) {
 }
 
 export class HeadlessGame {
-    constructor({seed = 1, storage, wallStart = realDate.UTC(2026, 0, 1), invariants = [], heroName = 'Headless', url = 'http://localhost/?test_hooks=1', verbose = false} = {}) {
+    constructor({seed = 1, storage, wallStart = realDate.UTC(2026, 0, 1), invariants = [], heroName = 'Headless', url = 'http://localhost/?test_hooks=1', verbose = false, fetchDelay = null} = {}) {
+        this.fetchDelay = fetchDelay; // (pathname) => real ms to hold that file back, to test what happens when it arrives late
         this.verbose = verbose;
         this.seed = seed; this.wall = wallStart; this.invariants = [...invariants]; this.heroName = heroName; this.url = url;
         this.storage = storage instanceof MemoryStorage ? storage : new MemoryStorage(storage);
@@ -312,6 +314,7 @@ export class HeadlessGame {
             if(target.origin !== url.origin) throw new TypeError(`Headless fetch blocked for ${target.href}`);
             const path = resolve(ROOT, '.' + decodeURIComponent(target.pathname));
             if(!path.startsWith(ROOT)) return new Response(null, {status:404});
+            const held = this.fetchDelay?.(decodeURIComponent(target.pathname)); if(held > 0) await realDelay(held);
             try {return new Response(await readFile(path), {status:200});} catch {return new Response(null, {status:404});}
         });
         URL.createObjectURL = blob => {const id = `blob:headless/${this.downloads.length}`; this.downloads.push({id, blob}); return id;};
