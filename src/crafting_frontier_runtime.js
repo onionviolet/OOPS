@@ -221,7 +221,7 @@ export function stageCrafting(owner,inventory,quoted,context,depth=freshDepth())
  const items=[];let effect=null,binding=null,batch=null,overdose=null,failure=null,nextDepth=depth,grant=null,outcome=null;
  if(request.type==='harvest'){
   const source=request.source??'village-herbs',key=nodeKey(context.world,context.location,source);
-  const result=harvest(villageSources,{root:context.root,world:context.world,location:context.location,source,at,actor:{skill:0},node:next.sources.nodes[key]});
+  const result=harvest(villageSources,{root:context.root,world:context.world,location:context.location,source,at,actor:{skill:0},node:next.sources.nodes[key],known:next.materials});
   if(!result.result.items.length)fail(result.result.reason);
   next=freezeMaterials(next,catalogue,result.result.items.map(i=>i.material));next=setSourceNode(next,key,result.node);
   for(const i of result.result.items)items.push({key:materialKey(i.material,i.quality),amount:i.qty});

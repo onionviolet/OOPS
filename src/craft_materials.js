@@ -203,15 +203,23 @@ export function materialTags(catalogue, material) {
 // Seeded material generation (audit P7): a family's ranges and correlations
 // produce a coherent property bundle. Same root/scope/index/revisions give the
 // same material; callers freeze it once seen (GR3) via craft_state.
-export function generateMaterial(catalogue, familyId, {root, scope, index}) {
+// `name` keeps a name the player already knows; `taken` lists names in use
+// nearby, so a clashing draw moves to a free one. Neither changes the id or
+// the properties. When every name is taken the drawn one stands.
+export function generateMaterial(catalogue, familyId, {root, scope, index, name: known = null, taken = []}) {
     const family = catalogue.families[familyId] ?? fail(`Unknown family: ${familyId}.`);
     text(scope, 'Generation scope');
     if(!nat(index)) fail('Generation index must be a non-negative integer.');
     const base = address('craft.material', catalogue.ref, family.ref, scope, index);
     const id = `gen:${family.id}:${hex(root, base)}`;
+    const {prefix, root: roots} = family.names;
+    const pick = (list, key) => list[indexFromU32(drawU32(root, address(base, key)), list.length)];
+    let name = known ?? `${pick(prefix, 'name.prefix')} ${pick(roots, 'name.root')}`;
+    if(known == null && taken.includes(name)) {
+        const free = prefix.flatMap(p => roots.map(r => `${p} ${r}`)).filter(n => !taken.includes(n));
+        if(free.length) name = pick(free, 'name.free');
+    }
     const make = (properties, attempt) => {
-        const name = `${family.names.prefix[indexFromU32(drawU32(root, address(base, 'name.prefix')), family.names.prefix.length)]} ${
-            family.names.root[indexFromU32(drawU32(root, address(base, 'name.root')), family.names.root.length)]}`;
         return {id, revision: 1, name, family: family.id, tags: [], phase: family.phase, properties,
             origin: {generator: MATERIAL_GENERATOR, catalogue: catalogue.ref, family: family.ref, scope, index, ...(attempt == null ? {fallback: true} : {})}};
     };

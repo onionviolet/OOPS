@@ -101,12 +101,23 @@ export function sourcesAt(table, locationTags) {
 
 // Regional variants (audit P7): the same family yields different, coherent
 // local materials per world/location. Callers freeze the ones the player sees.
-export function localVariants(table, sourceId, {root, world, location, instanceId}) {
+// Neighbours get different names. `known` is the save's frozen materials by id:
+// a name already in a save never changes, even if an older one was shared.
+export function localVariants(table, sourceId, {root, world, location, instanceId, known = {}}) {
     const source = table.sources[sourceId] ?? fail(`Unknown source: ${sourceId}.`);
     const out = {};
     for(const [family, count] of Object.entries(source.variants)) {
-        out[family] = Array.from({length: count}, (_, index) =>
-            generateMaterial(table.catalogue, family, {root, scope: `${text(world, 'World')}/${instanceId ? text(instanceId, 'Instance') + '/' : ''}${text(location, 'Location')}`, index}).value);
+        const scope = `${text(world, 'World')}/${instanceId ? text(instanceId, 'Instance') + '/' : ''}${text(location, 'Location')}`;
+        const make = (index, names) => generateMaterial(table.catalogue, family, {root, scope, index, ...names}).value;
+        const drawn = Array.from({length: count}, (_, index) => make(index));
+        const taken = drawn.filter(m => known[m.id]).map(m => known[m.id].name);
+        out[family] = drawn.map((material, index) => {
+            const kept = known[material.id]?.name;
+            const named = kept === material.name || (kept == null && !taken.includes(material.name)) ? material
+                : make(index, kept == null ? {taken} : {name: kept});
+            if(kept == null) taken.push(named.name);
+            return named;
+        });
     }
     return out;
 }
@@ -202,9 +213,9 @@ export function forecastHarvest(table, sourceId, {at, actor, node, calendar} = {
             misses: state.misses} : null};
 }
 
-function resolveYield(table, y, {root, world, location, instanceId, source}, key) {
+function resolveYield(table, y, {root, world, location, instanceId, source, known}, key) {
     if(y.material) return table.catalogue.materials[y.material];
-    const variants = localVariants(table, source.id, {root, world, location, instanceId})[y.family];
+    const variants = localVariants(table, source.id, {root, world, location, instanceId, known})[y.family];
     return variants[indexFromU32(drawU32(root, address(key, 'variant')), variants.length)];
 }
 
@@ -212,13 +223,13 @@ function resolveYield(table, y, {root, world, location, instanceId, source}, key
 // [{material, qty, quality}] with full material records so the caller can
 // freeze generated ones on reveal (GR3). Depleted or fully gated nodes
 // return an empty result with reasons instead of throwing.
-export function harvest(table, {root, world, location, source: sourceId, at, actor, node, calendar}) {
+export function harvest(table, {root, world, location, source: sourceId, at, actor, node, calendar, known}) {
     const source = table.sources[sourceId] ?? fail(`Unknown source: ${sourceId}.`);
     const who = actorOf(table, actor), state = nodeAt(source, node, at, calendar);
     if(source.calendar && world !== source.calendar.worldId) fail('Source belongs to a different world.');
     const instanceId = source.calendar ? calendar.instanceId : null;
     const key = address('craft.harvest', table.ref, text(world, 'World'), text(location, 'Location'), sourceId, {...(instanceId ? {instanceId} : {}), at, n: state.harvests});
-    const where = {root, world, location, instanceId, source};
+    const where = {root, world, location, instanceId, source, known};
     if(!state.stock) return {result: {items: [], reason: 'depleted', nextAt: source.regenPerDay ? state.updatedAt + Math.ceil(((state.calendar?.minutesPerDay ?? MINUTES_PER_DAY) - (state.carry ?? 0)) / source.regenPerDay) : null},
         node: state, receipt: {address: key}};
     const open = source.yields.filter(y => !gate(y, who, at, source, calendar).length);
@@ -255,7 +266,7 @@ export function harvest(table, {root, world, location, source: sourceId, at, act
 
 // Idle gathering: repeat at an interval from `from` to `to`, stopping on
 // depletion, gating or the GR11 budget. Pure; combines identical stacks.
-export function gatherIdle(table, {root, world, location, source, from, to, every, actor, node, calendarAt, budget = MAX_IDLE_HARVESTS}) {
+export function gatherIdle(table, {root, world, location, source, from, to, every, actor, node, calendarAt, known, budget = MAX_IDLE_HARVESTS}) {
     // Dial: default 500 harvests per run; stamina, food or a crew raise it (hard stop at 100000 for the save-size and time guard).
     if(!pos(budget) || budget > 100000) fail('The harvest budget must be a whole number from 1 to 100000.');
     if(!nat(from) || !nat(to) || to < from || !pos(every)) fail('Idle gathering needs from <= to and a positive interval.');
@@ -264,7 +275,7 @@ export function gatherIdle(table, {root, world, location, source, from, to, ever
     const stacks = new Map();
     while(at <= to) {
         if(count >= budget) { stopped = 'budget'; break; }
-        const step = harvest(table, {root, world, location, source, at, actor, node: current, calendar: calendarAt?.(at)});
+        const step = harvest(table, {root, world, location, source, at, actor, node: current, calendar: calendarAt?.(at), known});
         current = step.node;
         if(!step.result.items.length) {
             stopped = step.result.reason;

@@ -158,6 +158,50 @@ test('harvest: location sources, regional variants and deterministic rolls', () 
     assert.notEqual(again.receipt.address, a.receipt.address, 'same minute, next harvest ordinal');
 });
 
+test('neighbouring herbs never share a name, and only the name moves', () => {
+    let clashes = 0;
+    for(let root = 1; root <= 400; root++) {
+        const herbs = localVariants(sources, 'reed-patch', {root, ...where}).reedherb, drawn = [0, 1].map(i => herbAt(root, i));
+        assert.notEqual(herbs[0].name, herbs[1].name, `root ${root}`);
+        assert.equal(herbs[0].name, drawn[0].name);
+        assert.deepEqual(herbs.map(({name, ...rest}) => rest), drawn.map(({name, ...rest}) => rest));
+        if(drawn[0].name === drawn[1].name) clashes++;
+        else assert.equal(herbs[1].name, drawn[1].name, 'a clear name stays as drawn');
+        // Whichever herb is picked first, the other is still told apart.
+        for(const first of herbs) {
+            const later = localVariants(sources, 'reed-patch', {root, ...where, known: {[first.id]: first}}).reedherb;
+            assert.deepEqual(later.map(m => m.name), herbs.map(m => m.name));
+        }
+    }
+    assert.ok(clashes > 0, 'the sweep includes worlds that used to clash');
+});
+
+test('a save keeps its herb names, shared or not, and can go on gathering', () => {
+    let root = 1;
+    while(herbAt(root, 0).name !== herbAt(root, 1).name) root++;
+    const old = [herbAt(root, 0), herbAt(root, 1)], base = createCraftState({world: 'base.frontier', life: 0});
+    // Both herbs already in the save: neither changes, and freezing them again is accepted.
+    const both = roundTrip(freezeMaterials(base, cat, old));
+    const names = known => localVariants(sources, 'reed-patch', {root, ...where, known}).reedherb;
+    assert.deepEqual(roundTrip(names(both.materials)), roundTrip(old));
+    // Only one in the save, whichever it is: it keeps its name and the new one gets another.
+    for(const i of [0, 1]) {
+        let state = roundTrip(freezeMaterials(base, cat, [old[i]])), node;
+        const herbs = names(state.materials);
+        assert.equal(herbs[i].name, old[i].name);
+        assert.notEqual(herbs[1 - i].name, old[i].name);
+        for(let n = 0; n < 12; n++) {
+            const step = harvest(sources, {root, ...where, source: 'reed-patch', at: 600 + n * 1440, node, known: state.materials});
+            node = step.node;
+            state = roundTrip(freezeMaterials(state, cat, step.result.items.map(item => item.material)));
+        }
+        const kept = Object.values(state.materials).filter(m => m.family === 'reedherb');
+        assert.equal(kept.length, 2);
+        assert.equal(new Set(kept.map(m => m.name)).size, 2);
+        validateCraftState(state, {catalogues: {[cat.ref]: cat}, laws: {[law.ref]: law}, sourceTables: {[sources.ref]: sources}});
+    }
+});
+
 test('harvest: gates by tool, skill, hour and season, with an odds forecast', () => {
     const seam = harvest(sources, {root: 1, world: 'w', location: 'hills', source: 'ore-seam', at: 100});
     assert.deepEqual([seam.result.items.length, seam.result.reason], [0, 'nothing you can take here now']);
