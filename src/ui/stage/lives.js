@@ -6,6 +6,7 @@ import {clamp, mix, mixColor, shade, noise, seeded, smooth} from './pixels.js';
 import {blend} from './light.js';
 import {addPlaces, fire, tone} from './places.js';
 import {LOOKS, villagerLook} from './actors.js';
+import {MORE_LIVES, MORE_LOOKS, MORE_ROOMS, drawMore, moreHero} from './lives_more.js';
 import {castRoom, nearOf, courses, floorTone, sky, jar, shelf} from './worlds.js';
 
 const INK = [22, 18, 26], GOLD = [236, 190, 92], TAU = Math.PI * 2;
@@ -32,6 +33,7 @@ const LIVES = [
     [/^book\.ss\.apprentice/, [[/workroom/, s => ({kind: 'weaveroom', options: {weave: weaveOf(s)}})]]],
     [/^book\.sup\.lead/, [[/room$/, s => ({kind: 'ward', options: wardOf(s), sky: {hour: 15, weather: 'Rain'}})]]], // the life's own words: rain runs down the window
     [/^book\.twi\.door/, [[/stitchworks/, s => ({kind: 'stitchworks', options: doorOf(s), sky: {hour: 18.6}})], [/inn/, s => ({kind: 'inn', options: doorOf(s), sky: {hour: 18.6}})]]], // supper time, as its opening says
+    ...MORE_LIVES,
 ];
 /** Pure: the picture a short life has of its own, with what the player has changed in it, or null. */
 export function lifePicture(s) { const rooms = LIVES.find(([re]) => re.test(String(s.worldId || '')))?.[1], row = rooms?.find(([re]) => re.test(String(s.place || '').toLowerCase())); const picture = row?.[1](s); return picture ? {life: true, ...picture} : null; }
@@ -50,7 +52,7 @@ export const LIFE_LOOKS = {
 };
 const WHO = {iven: 'attendant', attendant: 'attendant', amanda: 'nurse', hannah: 'visitor', moore: 'halfgiant', lyonette: 'barmaid', octavia: 'alchemist'};
 /** Pure: the look of someone a short life names, or null. */
-export const lifeLook = id => LIFE_LOOKS[WHO[String(id).split('.').at(-1)]] || null;
+export const lifeLook = id => { const name = String(id).split('.').at(-1); return LIFE_LOOKS[WHO[name]] || MORE_LOOKS[name] || null; };
 // School robes belong to the school; before it Harry has his cousin's old clothes, and his guardians wear what the street wears.
 const HAND_ME_DOWN = {skin: [230, 188, 152], hair: [34, 30, 36], top: [126, 122, 112], trim: [98, 94, 88], legs: [84, 92, 112], boots: [96, 84, 76], scale: .84}, RED_HAIR = [204, 96, 48];
 const SCHOOL = new Set(['greathall', 'dungeon', 'library', 'commonroom', 'dormitory', 'castle']);
@@ -60,7 +62,7 @@ export function dressOf(worldId, kind, id) {
     if (/\bhp\b/.test(worldId)) return SCHOOL.has(kind) ? {...as(LOOKS.robe), scale: .86, ...(/\bron\b|weasley/.test(id) ? {hair: RED_HAIR} : {})} : face;
     return /\bri\b/.test(worldId) ? as(LOOKS.clan) : null;
 }
-export const heroLook = (worldId, kind) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : null;
+export const heroLook = (worldId, kind) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : moreHero(worldId, kind);
 
 // ------------------------------------------------------------------ the rooms
 /** The far side of the magic door, small: the place itself, dimmer as the door runs down, and bare wall once it cannot reach. */
@@ -191,7 +193,7 @@ const PAINT = {
         p.placed = {};
     },
 };
-addPlaces(PAINT);
+Object.assign(PAINT, MORE_ROOMS); addPlaces(PAINT);
 export const LIFE_KINDS = Object.freeze(Object.keys(PAINT));
 
 // ------------------------------------------------------------------ what moves in them
@@ -218,13 +220,15 @@ export function drawLife(out, still, t, state) {
     }
     if (p.ride) { // the country going past, nearest fastest, in the light of the real hour
         const {x: X, y: Y, w: W, h: H, s} = p.ride, sun = still.sky.sun, haze = still.sky.haze, lit = (c, far) => { const k = [c[0] * sun[0], c[1] * sun[1], c[2] * sun[2]]; return mixColor(k, haze, far); }, curtain = Math.floor(8 * s);
+        const near = [[44, 66, 36], [62, 88, 42], [84, 112, 54]].map(q => lit(q, 0)), roof = lit([112, 62, 52], .15), wall = lit([176, 158, 130], .15), hedge = lit([58, 84, 48], .16), stubble = lit([134, 142, 74], .14), pasture = lit([98, 128, 66], .14), ridge = lit([92, 112, 104], .42), post = lit([62, 48, 42], 0), wire = lit([46, 42, 48], 0);
         for (let i = curtain; i < W - curtain; i++) {
             const far = i + t * 5, mid = i + t * 17, by = i + t * 58, a = H * (.6 - noise(far / 34, 1, 3) * .3), b = H * (.72 - noise(mid / 26, 4, 5) * .16), c = H * (.9 - noise(by / 9, 6, 8) * .1), farm = Math.floor(mid / 74), at = mid - farm * 74, barn = noise(farm, 9, 2) > .5 && at > 30 && at < 41, tree = noise(Math.floor(mid / 9), 2, 7), crown = tree > .62 ? H * .1 * Math.sin((mid / 9 % 1) * Math.PI) : 0;
-            for (let j = Math.floor(Math.min(a, b - crown, b - 8 * s)); j < H; j++) { let color = null; if (j >= c) color = lit(tone([[44, 66, 36], [62, 88, 42], [84, 112, 54]], noise(by / 4, j / 3, 4)), 0); else if (barn && j > b - 8 * s && j < b + 2) color = j < b - 5 * s ? lit([112, 62, 52], .15) : lit([176, 158, 130], .15); else if (j >= b - crown) color = j < b + 1 ? lit([58, 84, 48], .16) : lit((Math.floor(mid / 21) + Math.floor((j - b) / (6 * s))) & 1 ? [134, 142, 74] : [98, 128, 66], .14); else if (j >= a) color = lit([92, 112, 104], .42); if (color) put(X + i, Y + j, color, 1); }
-            const pole = by % 96; if (pole < 2) for (let j = Math.floor(H * .16); j < H; j++) put(X + i, Y + j, lit([62, 48, 42], 0), 1); const sag = H * (.24 + Math.sin(pole / 96 * Math.PI) * .07); put(X + i, Y + sag, lit([46, 42, 48], 0), .8);
+            for (let j = Math.floor(Math.min(a, b - crown, b - 8 * s)); j < H; j++) { let color = null; if (j >= c) color = tone(near, noise(by / 4, j / 3, 4)); else if (barn && j > b - 8 * s && j < b + 2) color = j < b - 5 * s ? roof : wall; else if (j >= b - crown) color = j < b + 1 ? hedge : (Math.floor(mid / 21) + Math.floor((j - b) / (6 * s))) & 1 ? stubble : pasture; else if (j >= a) color = ridge; if (color) put(X + i, Y + j, color, 1); }
+            const pole = by % 96; if (pole < 2) for (let j = Math.floor(H * .16); j < H; j++) put(X + i, Y + j, post, 1); const sag = H * (.24 + Math.sin(pole / 96 * Math.PI) * .07); put(X + i, Y + sag, wire, .8);
         }
         for (let i = 0; i < 9; i++) { const u = (t * .5 + i / 9) % 1; for (let j = -3; j <= 3; j++) for (let k = -5; k <= 5; k++) { const x = W * (1.1 - u * 1.3) + k, y = H * (.1 + noise(i, 3, 1) * .08) + j; if (x > curtain && x < W - curtain && y >= 0 && Math.hypot(k / 5, j / 3) < .5 + u * .5) put(X + x, Y + y, mixColor([236, 236, 238], haze, .3), .16 * (1 - u)); } } // steam from the engine
     }
     if (p.pane) for (let i = 0; i < p.pane.w / 3; i++) { const a = noise(i * 3.7, 1, 4), x = p.pane.x + 1 + (i * 3 + a * 3) % (p.pane.w - 2), y = ((t * (7 + a * 16) + a * 97) % (p.pane.h + 12)) - 6; for (let j = 0; j < 5; j++) if (y - j >= 0 && y - j < p.pane.h) put(x + Math.sin((y - j) / 6 + i) * 1.1, p.pane.y + y - j, [222, 236, 244], .55 * (1 - j / 5)); }
     if (p.door) { const {x, y, w: a, h: b, left} = p.door; for (let j = 0; j < b; j++) for (const d of [0, a - 1]) put(x + d, y + j, [206, 240, 255], (.18 + left * .09) * (.6 + .4 * Math.sin(t * 2.4 + j * .3))); for (let i = 0; i < 4 + left * 3; i++) { const u = (t * .16 + noise(i, 2, 5)) % 1; put(x + noise(i, 7, 3) * a, y + b * (1 - u), [226, 246, 255], Math.sin(u * Math.PI) * (.3 + left * .16)); } if (left === 1) { const v = Math.floor(t * 1.3) % 5 === 0 ? .4 : 0; for (let j = 0; j < b; j++) for (let i = 1; i < a - 1; i++) put(x + i, y + j, [18, 16, 30], v * noise(i / 3, j / 2 + t * 9, 6)); } }
+    drawMore(p, {put, glow, w, h}, t, state);
 }

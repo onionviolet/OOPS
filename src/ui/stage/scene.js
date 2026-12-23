@@ -96,7 +96,7 @@ export class Scene {
     constructor() { this.sprite = new Sprite(); this.state = null; this.events = []; this.foes = new Map(); this.fallen = []; this.heroX = null; this.arrived = -9; this.part = 'idle'; this.partAt = 0; this.shake = -9; this.moments = []; this.stand = null; this.deeds = []; }
     /** Hand over the newest facts. Repainting happens only when the view, its light or its size really changed. */
     update(state, w, h, now) {
-        const life = state.own ? lifePicture(state) : null; if (life?.sky && state.timeless) state = {...state, hour: life.sky.hour, weather: life.sky.weather || 'Dry'};
+        const life = state.own ? lifePicture(state) : null; if (life?.sky && state.timeless) state = {...state, hour: life.sky.hour, weather: life.sky.weather || 'Dry', season: life.sky.season || state.season};
         const old = this.state, from = this.painting, asleep = partFor(state) === 'sleep', job = WORK[state.work]?.view, mine = life || (state.own ? ownPicture(state) : null), here = mine || pictureFor(state), base = job && ['village', 'town', 'meadow'].includes(here.kind) ? job : here, picture = asleep && !mine && !['mountain', 'cave', 'ruin', 'swamp'].includes(base.kind) ? at('room') : base;
         const view = JSON.stringify([picture, state.season, w, h]), light = JSON.stringify([view, Math.floor(state.hour * 6), state.weather, state.worldId]);
         if (view !== this.view) { this.view = view; this.last = this.still?.rgba; this.painting = paintPlace({...picture, season: state.season, w, h}); this.light = null; }
@@ -220,17 +220,19 @@ export class Scene {
             push(h, () => { for (let i = 0; i < 5; i++) { const u = (t * .3 + i / 5) % 1; blend(out, w, h, x + 20 + Math.sin(u * 7 + i) * 2.4 | 0, y - 15 - u * 20 | 0, [214, 226, 232], Math.sin(u * Math.PI) * .5); } }); return;
         }
         if (part === 'busy') { push(y - .5, () => this.figure(x + 12, y, PROPS.bench, {}, 9)); return push(y, () => this.figure(x, y, s => person(s, POSES.swing(t, 'hammer', 5), look, t))); }
-        push(y, () => this.figure(x, y, s => person(s, this.state.weapon ? {...POSES.idle(t), arm: [.1, .2], hold: this.state.weapon, holdAngle: this.state.weapon === 'spear' || this.state.weapon === 'staff' ? Math.PI : -.5} : POSES.idle(t), look, t)));
+        if (p.fallen) return push(y, () => this.figure(x, y, s => this.lying(s, look), {}, 13));
+        push(y, () => this.figure(x, y, s => person(s, p.holds ? {...POSES.idle(t), arm: [.7, .5], hold: p.holds, holdAngle: Math.PI} : this.state.weapon ? {...POSES.idle(t), arm: [.1, .2], hold: this.state.weapon, holdAngle: this.state.weapon === 'spear' || this.state.weapon === 'staff' ? Math.PI : -.5} : POSES.idle(t), look, t)));
     }
     /** Sitting up in bed: the figure above the blanket, and the console in both hands while it is still on. */
     abed(push, look, t) {
         const {seat} = this.painting, x = seat.x, y = seat.y, lit = seat.lit; this.stand = {x, y};
         push(y, () => { const s = this.sprite.clear(); person(s, {...POSES.idle(t), arm: [.7, .9], back: [.6, .9], head: lit ? .2 : 0}, look, t); s.finish(); const cut = s.oy - (y - seat.blanket); for (let j = Math.max(0, cut | 0); j < s.h; j++) for (let i = 0; i < s.w; i++) s.on[j * s.w + i] = 0; s.blit(this.frame, this.still, x, y); if (lit) for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) blend(this.frame, this.still.w, this.still.h, x + 5 + i | 0, seat.blanket - 5 + j | 0, i % 5 && j % 3 ? [150, 236, 200] : [58, 62, 80], i % 5 && j % 3 ? .75 + .25 * Math.sin(t * 6) : 1); });
     }
+    lying(s, look) { s.limb(-9, -2, 5, -2, 2, look.top); s.limb(5, -2, 13, -1, 1.2, look.legs); s.disc(-12, -2.4, 2.6, look.skin); s.disc(-13, -3, 2.6, look.hair); }
     heroFights(push, x, y, look, t) {
         const hold = this.state.weapon || null, mine = this.events.filter(e => e.by === 'you' && t >= e.at - .12 && t < e.at + .3).at(-1), hurt = this.events.filter(e => e.target === 'you' && e.outcome === 'hit' && t >= e.at && t < e.at + .28).at(-1), dodge = this.events.filter(e => e.target === 'you' && e.outcome !== 'hit' && t >= e.at - .05 && t < e.at + .28).at(-1);
         let pose = POSES.guard(t, hold), dx = 0, o = {}; if (mine) { const u = clamp((t - mine.at + .12) / .42); pose = POSES.strike(u, hold); dx = Math.sin(u * Math.PI) * 9; } else if (hurt) { const u = clamp((t - hurt.at) / .28); pose = {...POSES.hurt(u), hold, holdAngle: 2.4}; dx = -Math.sin(u * Math.PI) * 5; o = {flash: u < .25 ? .75 : 0, tint: [226, 60, 60, .35 * (1 - u)]}; } else if (dodge) { const u = clamp((t - dodge.at + .05) / .33); pose = {...pose, lean: -.34 * Math.sin(u * Math.PI)}; dx = -Math.sin(u * Math.PI) * 6; }
-        if (this.state.heroDown) return push(y, () => this.figure(x, y, s => { s.limb(-9, -2, 5, -2, 2, look.top); s.limb(5, -2, 13, -1, 1.2, look.legs); s.disc(-12, -2.4, 2.6, look.skin); s.disc(-13, -3, 2.6, look.hair); }, {}, 13));
+        if (this.state.heroDown) return push(y, () => this.figure(x, y, s => this.lying(s, look), {}, 13));
         push(y, () => this.figure(x + dx, y, s => person(s, pose, look, t), o));
         if (mine?.outcome === 'hit') push(this.still.h, () => { const u = (t - mine.at) / .16; if (u >= 0 && u < 1) for (let i = 0; i < 30; i++) { const a = -1.5 + i / 30 * 2.3, r = 15 + Math.sin(i / 30 * Math.PI) * 2.6; if (i / 30 < u * 1.5) blend(this.frame, this.still.w, this.still.h, x + dx + Math.cos(a) * r | 0, y - 13 + Math.sin(a) * r * .85 | 0, mine.critical ? [255, 220, 120] : [244, 248, 255], (1 - u) * .9); } });
     }
