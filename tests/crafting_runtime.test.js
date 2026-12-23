@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {quoteCrafting,stageCrafting,validateCraftingEnvelope,projectCrafting,validateCraftedExposure,craftedExposure,bindingExposure,shortenPoison,BIND_ID,materialKey,catalogue,materialFromKey} from '../src/crafting_frontier_runtime.js';
+import {forecastCraft,noteBatch} from '../src/craft_ledger_domain.js';
 import {SALT_STEEP} from '../src/craft_reference_content.js';
 const context={blocked:'',world:'base.frontier',location:'Village',clock:51000000,root:123};
 function apply(inventory,plan){const next={...inventory};for(const i of plan.items){next[i.key]=(next[i.key]||0)+i.amount;if(!next[i.key])delete next[i.key];}return next;}
@@ -82,4 +83,27 @@ test('a named-method quote refuses exactly what its commit refuses (one method c
  // Funded treatment never carries a method; a stray recipe must not crash the quote.
  const t=quoteCrafting(owner,inventory,{type:'treatment',action:'x',recipe:SALT_STEEP.id},context);
  assert.doesNotMatch(t.reason,/lots is not defined/);
+});
+// Lots of one material differ only in quality; the bench draws one quantity across them.
+test('a layered brew drawn across two lots of one material equals the same total from one lot',()=>{
+ for(let root=1;root<40;root++){
+  const c={...context,root};let owner=null,inventory={};
+  for(let i=0;i<8;i++){const q=quoteCrafting(owner,inventory,{type:'harvest'},c);if(!q.eligible)break;const p=stageCrafting(owner,inventory,q,c);owner=p.state;inventory=apply(inventory,p);}
+  const lots=Object.keys(inventory).map(key=>({key,id:materialFromKey(key,owner).material.id}));
+  const split=lots.filter(a=>lots.some(b=>b.id===a.id&&b.key!==a.key)),other=lots.find(l=>split[0]&&l.id!==split[0].id);
+  if(!split.length||!other)continue;
+  const [a,b]=split.filter(l=>l.id===split[0].id);
+  inventory={...inventory,[a.key]:2,[b.key]:2,[JSON.stringify({id:'Charcoal'})]:2};
+  for(const type of ['craft','begin_firing']){
+   const brew=inputs=>{const q=quoteCrafting(owner,inventory,{type,layered:true,process:[{op:'heat',level:2}],inputs},c);assert.equal(q.reason,'');return stageCrafting(owner,inventory,q,c);};
+   const two=brew([{key:a.key,qty:1},{key:other.key,qty:1},{key:b.key,qty:1}]),one=brew([{key:a.key,qty:2},{key:other.key,qty:1}]);
+   assert.deepEqual(two.state.products,one.state.products);
+   // A failure recorded for one lot's worth is recognised when the same total is drawn from two.
+   const product=Object.values(one.state.products).at(-1);
+   noteBatch({product:{...product,outputs:{}},trace:[]});
+   assert.equal(forecastCraft({layered:true,control:product.thermal.control,process:[{op:'heat',level:2}],inputs:[{key:a.key},{key:other.key},{key:b.key}]},owner).verdict,'known-fail');
+  }
+  return;
+ }
+ throw Error('no split lots in 40 roots');
 });

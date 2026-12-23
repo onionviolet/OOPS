@@ -129,7 +129,7 @@ export const ROUGH_BATCH={floor:14,code:'thin',reason:'The steep came out too th
 export function roughBatch(product){if(product.outputs.permanent?.conditioning>0)return null;if(product.order)return Math.max(0,...Object.values(product.outputs.oral??{}))<1?ROUGH_BATCH:null;return Math.max(0,...Object.values(product.outputs.oral??{}))<ROUGH_BATCH.floor?ROUGH_BATCH:null;}
 // The first failing native gate leads; place comes after it.
 function eligibility(context){return context.blocked||(context.world==='base.frontier'&&context.location==='Village'?'':'Return to Village to experiment.');}
-function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:lots.map(l=>l.material.id),control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
+function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:[...new Set(lots.map(l=>l.material.id))],control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
 function inputLots(request,owner,inventory) {
  if(!Array.isArray(request.inputs)||!request.inputs.length||request.inputs.length>12)fail('Select at least one carried material for an experiment.');
  const unique=new Set();return request.inputs.map(({key,qty})=>{
