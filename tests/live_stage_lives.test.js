@@ -49,6 +49,7 @@ test('each room paints at a phone size and a wide one without a hole, and moves'
 test('only people who are here are drawn, and stepping through the door settles in the new room', () => {
     const [inn, shop] = labels(wanderingInnDoor), who = n => ({id: `book.twi.door.${n}`, name: n}), with_ = people => { const s = new Scene(); s.update(own(wanderingInnDoor, inn, {people}), 200, 90, 0); return s.draw(9).slice(); };
     assert.notDeepEqual(with_([who('moore')]), with_([])); assert.deepEqual(with_([who('octavia')]), with_([]), 'she keeps the shop, not the inn');
+    const at = people => { const s = new Scene(); s.update(own(wanderingInnDoor, shop, {people}), 200, 90, 0); return s.draw(9).slice(); }; assert.deepEqual(at([]), at([who('octavia')]), 'the place says she is at her bench from the first visit');
     const scene = new Scene(); scene.update(own(wanderingInnDoor, inn), 200, 90, 0); scene.draw(5); const next = own(wanderingInnDoor, shop, {done: {out_first: 1}}); scene.update(next, 200, 90, 6); assert.ok(scene.through); scene.draw(6.3); scene.draw(8);
     assert.equal(scene.through, null); const calm = new Scene(); calm.update(own(wanderingInnDoor, inn), 200, 90, 0); calm.draw(1); calm.update(next, 200, 90, 1000); calm.settle(); const plain = new Scene(); plain.update(next, 200, 90, 0); plain.settle(); assert.deepEqual(calm.draw(1000).slice(), plain.draw(1000).slice(), 'a still picture shows the finished step');
 });

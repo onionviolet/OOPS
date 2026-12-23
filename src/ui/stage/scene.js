@@ -250,15 +250,15 @@ export class Scene {
     }
     /** A short life's own people, each at the place its room keeps for them. */
     company(cast, t, placed) {
-        const {painting: p, still} = this, width = still.w;
-        for (const [i, who] of this.state.people.entries()) {
+        const {painting: p, still} = this, width = still.w, met = this.state.people || [], people = p.keeper && !met.some(q => String(q.id).endsWith(`.${p.keeper}`)) ? [...met, {id: p.keeper}] : met;
+        for (const [i, who] of people.entries()) {
             const spot = placed[String(who.id).split('.').at(-1)], look = lifeLook(who.id); if (!spot || !look) continue; const x = Math.round(width * spot[0]), y = p.floor + spot[1], sit = spot[2] === 'sit', pose = {...POSES.idle(t + i * 1.7), ...(sit ? {near: [1.4, 1.4], far: [1.25, 1.3], up: -2, sit: true} : {}), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})};
             const cut = spot[4] ? Math.round(y - spot[4]) : 0;
             cast.push({y, draw: () => this.figure(x, y, q => { person(q, pose, look, t + i); if (cut) q.below(cut); }, {flip: spot[3] ?? x > width * .48}, cut ? 0 : 6)});
         }
     }
     neighbours(cast, t) {
-        const s = this.state; if (this.part === 'fight' || this.part === 'sleep' || this.away || !s.people?.length || this.still.w < 110 && !s.talking) return; const w = this.still.w, floor = this.painting.floor, spots = [[.72, -5], [.27, -7], [.86, -3], [.14, -4]];
+        const s = this.state; if (this.part === 'fight' || this.part === 'sleep' || this.away || !s.people?.length && !this.painting.keeper || this.still.w < 110 && !s.talking) return; const w = this.still.w, floor = this.painting.floor, spots = [[.72, -5], [.27, -7], [.86, -3], [.14, -4]];
         const placed = this.picture.life && this.painting.placed; if (placed) return this.company(cast, t, placed);
         const partner = this.part === 'talk' && s.people.find(p => p.id === s.talking);
         if (partner) { // face to face, a step apart; a new reply lifts a speech bubble over them for a moment

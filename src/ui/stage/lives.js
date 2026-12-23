@@ -168,7 +168,8 @@ const PAINT = {
         const cx = W * .73, cw = 92 * s, cy = F - 23 * s; p.rect(cx - cw / 2, cy, cw, 3 * s + 1, WOOD[4], 220); p.rect(cx - cw / 2 + 2, cy + 3 * s, cw - 4, 21 * s, WOOD[2], 218); for (let i = 0; i < 5; i++) p.rect(cx - cw / 2 + (6 + i * 18) * s, cy + 6 * s, 13 * s, 13 * s, WOOD[1], 219); p.fumes = [];
         const pot = (o, r, c) => { const x = cx + o * s, y = cy; p.disc(x, y - r * s, r * s + .4, c, 222, 190); p.rect(x - .7, y - r * 2.7 * s, 1.6, r * .9 * s, [206, 224, 226], 222); p.light(x, y - r * s, 17 * s + 4, c, {power: .7}); return {x, y: y - r * 2.7 * s, r: 1.8 * s, tall: 28 * s, color: c}; }; p.fumes.push(pot(20, 4.6, [226, 120, 92])); pot(33, 3.4, [146, 142, 232]); p.rect(cx - 6 * s, cy - 2, 15 * s, 2, [230, 222, 198], 221); p.rect(cx + 10 * s, cy - 5 * s, 1, 5 * s, [186, 190, 198], 221); if (door.sample === 'shop') bottle(p, cx - 26 * s, cy, s * 1.15, 224);
         for (const a of [-.34, .5]) { const x = W / 2 + a * box.hw, y = box.vy - box.ht * .9; p.rect(x, 0, 1, y, INK, 126); p.mass(x, y + 3 * s, 4 * s + 1, 5 * s + 1, [[214, 150, 76], [255, 206, 122]], 130, .05, 2); p.light(x, y + 4 * s, 84 * s, [255, 206, 132], {power: .95, flicker: .15}); }
-        p.placed = {octavia: [(cx + 2 * s) / W, -12, 'stand', true, cy - 1]}; p.spots = [[.55, -4], [.9, -4], [.3, -5], [.1, -4]];
+        // The place's own description, shown from the first visit, says she works here, so she is drawn before you are introduced.
+        p.keeper = 'octavia'; p.placed = {octavia: [(cx + 2 * s) / W, -12, 'stand', true, cy - 1]}; p.spots = [[.55, -4], [.9, -4], [.3, -5], [.1, -4]];
     },
     // The compartment on the way north: two facing benches, your trunk in the rack, and a window the country goes past.
     train(p, rnd) {
