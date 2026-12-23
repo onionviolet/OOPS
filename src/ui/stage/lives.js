@@ -28,12 +28,13 @@ export function doorOf(s) {
 export const wardOf = s => ({console: !did(s, 'console_off'), chair: did(s, 'welcome_hannah')});
 
 const LIVES = [
+    [/^book\.hp\.lead/, [[/^/, s => /^take the train to\b/i.test(s.job || '') ? {kind: 'train', options: {}} : null]]], // eight hours on the way: neither the cupboard nor the castle
     [/^book\.ss\.apprentice/, [[/workroom/, s => ({kind: 'weaveroom', options: {weave: weaveOf(s)}})]]],
     [/^book\.sup\.lead/, [[/room$/, s => ({kind: 'ward', options: wardOf(s), sky: {hour: 15, weather: 'Rain'}})]]], // the life's own words: rain runs down the window
     [/^book\.twi\.door/, [[/stitchworks/, s => ({kind: 'stitchworks', options: doorOf(s), sky: {hour: 18.6}})], [/inn/, s => ({kind: 'inn', options: doorOf(s), sky: {hour: 18.6}})]]], // supper time, as its opening says
 ];
 /** Pure: the picture a short life has of its own, with what the player has changed in it, or null. */
-export function lifePicture(s) { const rooms = LIVES.find(([re]) => re.test(String(s.worldId || '')))?.[1], row = rooms?.find(([re]) => re.test(String(s.place || '').toLowerCase())); return row ? {life: true, ...row[1](s)} : null; }
+export function lifePicture(s) { const rooms = LIVES.find(([re]) => re.test(String(s.worldId || '')))?.[1], row = rooms?.find(([re]) => re.test(String(s.place || '').toLowerCase())); const picture = row?.[1](s); return picture ? {life: true, ...picture} : null; }
 
 // ------------------------------------------------------------------ who they are
 export const LIFE_LOOKS = {
@@ -169,6 +170,23 @@ const PAINT = {
         for (const a of [-.34, .5]) { const x = W / 2 + a * box.hw, y = box.vy - box.ht * .9; p.rect(x, 0, 1, y, INK, 126); p.mass(x, y + 3 * s, 4 * s + 1, 5 * s + 1, [[214, 150, 76], [255, 206, 122]], 130, .05, 2); p.light(x, y + 4 * s, 84 * s, [255, 206, 132], {power: .95, flicker: .15}); }
         p.placed = {octavia: [(cx + 2 * s) / W, -12, 'stand', true, cy - 1]}; p.spots = [[.55, -4], [.9, -4], [.3, -5], [.1, -4]];
     },
+    // The compartment on the way north: two facing benches, your trunk in the rack, and a window the country goes past.
+    train(p, rnd) {
+        const W = p.w, H = p.h, s = H / 186, g = p.horizon = Math.round(H * .7), F = Math.round(H * .86), red = [[74, 26, 34], [112, 38, 44], [146, 54, 56], [178, 82, 74]]; p.indoors = 'room'; p.window = true; p.hazeAmount = .05;
+        for (let y = 0; y < g; y++) for (let x = 0; x < W; x++) { const board = Math.floor(x / (13 * s + 3)); p.set(x, y, x % Math.round(13 * s + 3) === 0 ? WOOD[0] : tone(WOOD, clamp(.42 + (noise(board * 3.3, y / 40, 4) - .5) * .28)), 200); }
+        for (let y = g; y < H; y++) for (let x = 0; x < W; x++) { const d = (y - g) / (H - g), lane = (x - W / 2) / (15 + d * 16); p.set(x, y, Math.abs(lane) < 2.1 ? tone(red, .2 + (Math.abs(lane) > 1.9 ? .5 : 0) + noise(x / 7, y / 3, 3) * .06) : tone(WOOD, clamp(.2 + noise(Math.floor(lane), y / 30, 7) * .24)), 226); }
+        // The window, wide as the wall between the benches.
+        const ww = Math.round(Math.min(W * .5, 250 * s)), wh = Math.round(84 * s), wx = Math.round(W / 2 - ww / 2), wy = Math.round(g - 8 * s - wh); p.rect(wx - 4, wy - 4, ww + 8, wh + 8, WOOD[4], 204); p.rect(wx - 2, wy - 2, ww + 4, wh + 4, WOOD[1], 205);
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) sky(p, wx + x, wy + y); p.rect(wx - 7, wy + wh + 3, ww + 14, 3 * s + 1, WOOD[3], 206); p.rect(wx, wy + wh * .2, ww, 1, GOLD, 206); p.ride = {x: wx, y: wy, w: ww, h: wh, s}; p.horizon = wy + Math.round(wh * .62);
+        for (const d of [-1, 1]) for (let j = -3; j < wh + 2; j++) { const wide = (11 + Math.sin(j / wh * 3) * 3) * s; for (let i = 0; i < wide; i++) p.set(d < 0 ? wx - 2 + i : wx + ww + 1 - i, wy + j, shade(red[2], .72 + .4 * Math.sin(i * 1.1 + 1)), 208); }
+        // The rack above, and the trunk up there.
+        for (const y of [wy - 13 * s, wy - 10 * s]) p.rect(W * .06, y, W * .88, 1, GOLD, 207); for (let x = W * .08; x < W * .94; x += 26 * s) p.rect(x, wy - 13 * s, 1, 7 * s, GOLD, 207);
+        const tx = W * .24, ty = wy - 13 * s; p.rect(tx, ty - 15 * s, 40 * s, 15 * s, [58, 78, 82], 209); p.rect(tx, ty - 15 * s, 40 * s, 1, [118, 146, 146], 210); for (const u of [.18, .76]) p.rect(tx + 40 * s * u, ty - 15 * s, 2, 15 * s, [168, 122, 76], 210); p.rect(tx + 18 * s, ty - 9 * s, 3 * s, 3 * s, GOLD, 211);
+        // The benches face each other, seen from the corridor door.
+        for (const d of [-1, 1]) { const back = W / 2 + d * (ww / 2 + 27 * s), x0 = d < 0 ? back : back - 12 * s; p.rect(x0, F - 62 * s, 12 * s, 58 * s, red[1], 214); p.rect(x0, F - 62 * s, 12 * s, 2, red[3], 215); p.rect(d < 0 ? x0 + 11 * s : x0, F - 62 * s, 1, 42 * s, red[3], 215); for (let j = 0; j < 3; j++) p.disc(x0 + 6 * s, F - (52 - j * 13) * s, 1, red[0], 216); const sx = d < 0 ? x0 : x0 - 24 * s; p.rect(sx, F - 20 * s, 36 * s, 9 * s, red[2], 216); p.rect(sx, F - 20 * s, 36 * s, 1, red[3], 217); p.rect(sx + 2 * s, F - 11 * s, 32 * s, 9 * s, WOOD[1], 215); p.rect(x0 - 2 * s, F - 66 * s, 16 * s, 4 * s, WOOD[4], 217); if (d < 0) p.ride.seat = {x: x0 + 21 * s, y: F - 20 * s}; }
+        for (const u of [.13, .87]) { const x = W * u, y = wy + 16 * s; p.rect(x - 1, y, 2, 7 * s, GOLD, 210); p.disc(x, y - 2 * s, 4.4 * s + .6, [255, 226, 160], 211, 100); p.light(x, y, 84 * s, [255, 198, 120], {atNight: true, power: 1.2, flicker: .1}); }
+        p.placed = {};
+    },
 };
 addPlaces(PAINT);
 export const LIFE_KINDS = Object.freeze(Object.keys(PAINT));
@@ -194,6 +212,15 @@ export function drawLife(out, still, t, state) {
         for (const [n, box] of [['coat', coat], ['gloves', gloves]]) { const q = v[n], now = act === 'fit_' + n; if (!q.here || !q.fitted && !now) continue; lattice(put, box, {share: now && !q.fitted ? Math.max(.05, far) : 1, awake: q.awake, faint: q.bound && !q.awake}, t); if (q.awake) glow(box.x, box.y + box.h * .5, box.h * .8, THREAD, .2 + .05 * Math.sin(t * 2.2)); }
         // A bond is a thread from one piece to the other. Severed, it is not there.
         const binding = /^(?:bind_pair|rebind_)/.test(act), pair = v.coat.bound && v.gloves.bound; if (pair || binding) { const x0 = coat.x + coat.w, y0 = coat.y + coat.h * .3, x1 = gloves.x, y1 = gloves.y, n = 26, on = v.coat.awake && v.gloves.awake; for (let i = 0; i <= n; i++) { const u = i / n; if (!pair && u > far) break; put(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s + Math.sin(t * 1.6 + u * 6) * .7, on ? THREAD : QUIET, on ? .95 : .7); } if (on) for (let i = 0; i < 2; i++) { const u = (t * .35 + i / 2) % 1; glow(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s, 3, [255, 246, 214], .9); } }
+    }
+    if (p.ride) { // the country going past, nearest fastest, in the light of the real hour
+        const {x: X, y: Y, w: W, h: H, s} = p.ride, sun = still.sky.sun, haze = still.sky.haze, lit = (c, far) => { const k = [c[0] * sun[0], c[1] * sun[1], c[2] * sun[2]]; return mixColor(k, haze, far); }, curtain = Math.floor(8 * s);
+        for (let i = curtain; i < W - curtain; i++) {
+            const far = i + t * 5, mid = i + t * 17, by = i + t * 58, a = H * (.6 - noise(far / 34, 1, 3) * .3), b = H * (.72 - noise(mid / 26, 4, 5) * .16), c = H * (.9 - noise(by / 9, 6, 8) * .1), farm = Math.floor(mid / 74), at = mid - farm * 74, barn = noise(farm, 9, 2) > .5 && at > 30 && at < 41, tree = noise(Math.floor(mid / 9), 2, 7), crown = tree > .62 ? H * .1 * Math.sin((mid / 9 % 1) * Math.PI) : 0;
+            for (let j = Math.floor(Math.min(a, b - crown, b - 8 * s)); j < H; j++) { let color = null; if (j >= c) color = lit(tone([[44, 66, 36], [62, 88, 42], [84, 112, 54]], noise(by / 4, j / 3, 4)), 0); else if (barn && j > b - 8 * s && j < b + 2) color = j < b - 5 * s ? lit([112, 62, 52], .15) : lit([176, 158, 130], .15); else if (j >= b - crown) color = j < b + 1 ? lit([58, 84, 48], .16) : lit((Math.floor(mid / 21) + Math.floor((j - b) / (6 * s))) & 1 ? [134, 142, 74] : [98, 128, 66], .14); else if (j >= a) color = lit([92, 112, 104], .42); if (color) put(X + i, Y + j, color, 1); }
+            const pole = by % 96; if (pole < 2) for (let j = Math.floor(H * .16); j < H; j++) put(X + i, Y + j, lit([62, 48, 42], 0), 1); const sag = H * (.24 + Math.sin(pole / 96 * Math.PI) * .07); put(X + i, Y + sag, lit([46, 42, 48], 0), .8);
+        }
+        for (let i = 0; i < 9; i++) { const u = (t * .5 + i / 9) % 1; for (let j = -3; j <= 3; j++) for (let k = -5; k <= 5; k++) { const x = W * (1.1 - u * 1.3) + k, y = H * (.1 + noise(i, 3, 1) * .08) + j; if (x > curtain && x < W - curtain && y >= 0 && Math.hypot(k / 5, j / 3) < .5 + u * .5) put(X + x, Y + y, mixColor([236, 236, 238], haze, .3), .16 * (1 - u)); } } // steam from the engine
     }
     if (p.pane) for (let i = 0; i < p.pane.w / 3; i++) { const a = noise(i * 3.7, 1, 4), x = p.pane.x + 1 + (i * 3 + a * 3) % (p.pane.w - 2), y = ((t * (7 + a * 16) + a * 97) % (p.pane.h + 12)) - 6; for (let j = 0; j < 5; j++) if (y - j >= 0 && y - j < p.pane.h) put(x + Math.sin((y - j) / 6 + i) * 1.1, p.pane.y + y - j, [222, 236, 244], .55 * (1 - j / 5)); }
     if (p.door) { const {x, y, w: a, h: b, left} = p.door; for (let j = 0; j < b; j++) for (const d of [0, a - 1]) put(x + d, y + j, [206, 240, 255], (.18 + left * .09) * (.6 + .4 * Math.sin(t * 2.4 + j * .3))); for (let i = 0; i < 4 + left * 3; i++) { const u = (t * .16 + noise(i, 2, 5)) % 1; put(x + noise(i, 7, 3) * a, y + b * (1 - u), [226, 246, 255], Math.sin(u * Math.PI) * (.3 + left * .16)); } if (left === 1) { const v = Math.floor(t * 1.3) % 5 === 0 ? .4 : 0; for (let j = 0; j < b; j++) for (let i = 1; i < a - 1; i++) put(x + i, y + j, [18, 16, 30], v * noise(i / 3, j / 2 + t * 9, 6)); } }

@@ -187,6 +187,7 @@ export class Scene {
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
         if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.door ? p.door.x + p.door.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t), {flip: back})); return; }
         if (part === 'fight') return this.heroFights(push, x, y, look, t);
+        if (p.ride && this.picture.life) { const {seat} = p.ride, jolt = Math.sin(t * 7) > .93 ? 1 : 0; this.stand = seat; return push(seat.y + 1, () => this.figure(seat.x, seat.y + 10 - jolt, s => person(s, {...POSES.sit(t), up: 0, near: [1.45, 1.45], far: [1.3, 1.3], head: Math.sin(t * .3) > 0 ? .12 : -.12}, look, t), {}, 0)); }
         if (p.seat && this.picture.life) return this.abed(push, look, t);
         if (part === 'sleep') {
             const bed = p.bed, bx = bed ? bed.x + 8 : x, by = bed ? bed.y + 1 : y; if (!bed) push(y - 1, () => this.figure(x, y, PROPS.bedroll, {}, 16));

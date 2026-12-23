@@ -29,7 +29,7 @@ test('the hero plays the most pressing fact: a fight, then sleep, reading, work,
     assert.equal(partFor({}), 'idle');
 });
 
-test('the train keeps the departure picture until Harry reaches Hogwarts', () => {
+test('without its own room the train keeps the departure picture until Harry reaches Hogwarts', () => {
     const train = hpLeadSchoolCommands.find(a => a.id.endsWith('.arrive_school'));
     const place = id => hpLeadLife.locations.find(p => p.id === id).label;
     const picture = (location, jobs) => ownPicture({worldId: train.worldId, place: place(location), ...storyOf({active: true, jobs})}).kind;

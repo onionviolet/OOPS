@@ -70,3 +70,10 @@ test('everyone gets clothes, whatever their name adds up to, and wears what fits
     const hp = 'book.hp.lead.world'; assert.ok(heroLook(hp, 'greathall').scarf); assert.equal(heroLook(hp, 'cupboard').scarf, undefined);
     assert.ok(dressOf(hp, 'greathall', 'book.hp.lead.ron').coat); assert.equal(dressOf(hp, 'suburb', 'book.hp.lead.vernon').scarf, undefined); assert.equal(dressOf('base.frontier', 'village', 'x'), null);
 });
+
+test('the train ride is drawn as the train, in the light of the real hour, and stops when the ride does', () => {
+    const ride = {worldId: 'book.hp.lead.world', place: 'Your room under the stairs', job: 'Take the train to Hogwarts · 8 h'};
+    assert.equal(lifePicture(ride).kind, 'train'); assert.equal(lifePicture({...ride, job: ''}), null); assert.equal(lifePicture({...ride, place: 'Hogwarts, the Great Hall', job: 'Attend Potions'}), null);
+    const at = (hour, t = 4) => { const s = new Scene(); s.update({...ride, own: true, hour, season: 'Autumn', weather: 'Dry', enemies: [], people: [], types: []}, 160, 80, 0); s.settle(); return s.draw(t).slice(); };
+    assert.notDeepEqual(at(10), at(20)); assert.notDeepEqual(at(10), at(10, 4.5));
+});
