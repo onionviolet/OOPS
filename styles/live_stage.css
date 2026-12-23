@@ -25,6 +25,6 @@
 #structured_pack_panel > div:not([data-pupil]) > p[data-theme-state]:not([hidden]) {position:sticky;bottom:0;z-index:var(--ui-layer-sticky);margin:0;padding:var(--ui-space-2);background:var(--workspace-surface);border-top:var(--ui-space-hairline) solid var(--p23-line);}
 /* "Story list: one line each". */
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card[data-structured-row]:not([hidden]) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-2);}
-#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 10em;margin:0;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__quote {flex:1 1 5em;min-width:0;margin:0;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin:0;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > :is(p, .action-legibility__details[open]) {flex-basis:100%;margin:0;}
