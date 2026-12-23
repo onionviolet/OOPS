@@ -1,5 +1,15 @@
 import {kitControl,kitRow} from './ui/kit.js';
-import {registerWorkspaceModule} from './workspace_layout.js';
+import {registerWorkspaceModule,expandWorkspaceModule,openWorkspaceModule} from './workspace_layout.js';
+
+// The page leaves the document while its panel is put away, so other panels ask here.
+let shown;
+export const spellbookReady=()=>!!shown && !shown.hidden;
+export function openSpellbook() {
+    if(!spellbookReady())return false;
+    const opened=expandWorkspaceModule('spellbook')||openWorkspaceModule('spellbook');
+    if(opened)shown.open=true;
+    return opened;
+}
 
 export function createSpellbookPanel({read,command}) {
     const panel=document.createElement('details');
@@ -71,7 +81,7 @@ export function createSpellbookPanel({read,command}) {
                 field.value=value;
                 field.onchange=()=>choose(onChange(field.value));
             };
-            add('p','A cord runs from the latch over a peg to a small pan. Fill the pan and its weight lifts the latch.',section);
+            add('p','A small pan hangs between the well and you. A cord runs from it over a peg to the latch. Fill the pan and its weight lifts the latch.',section);
             add('p',bench.apparatus,section);
             grid();
             pick('I want','wishTarget',[{id:'',label:'Choose a thing'},...bench.options],choice.wishTarget??'',
@@ -101,19 +111,29 @@ export function createSpellbookPanel({read,command}) {
                 value=>({...goal,source,target,second:value,other:value?other??target:undefined}));
             if(second)pick('Target','other',bench.options,other,value=>({...goal,...selected,other:value}));
             const button=(label,action,fields,disabled=false,key=action)=>{
-                const control=kitControl(act(label,action,fields,pending||disabled,section));
+                // Keep these picks even when the page opened on them by itself.
+                const send=()=>{
+                    if(choice.index==null)choice={...goal,...selected};
+                    return fields();
+                };
+                const control=kitControl(act(label,action,send,pending||disabled,section));
                 control.dataset.benchField=key;
             };
             section.append(kitRow({label:choice.index!=null?spell?.name:'This try',
                 fact:spell?[spell.cost+' stamina',bench.odds,bench.duration].filter(Boolean).join(' · '):'',
                 from:spell?.match?'Same effect as '+spell.match:''}));
             if(bench.path && !bench.reason?.startsWith(bench.path))add('p',bench.path,section);
-            if(bench.reason)add('p',bench.reason,section);
+            // The result below already says so when this charm has just worked.
+            if(bench.reason && !bench.settled)add('p',bench.reason,section);
             button('Try charm','try-charm',()=>({...selected,index:choice.index}),!!bench.reason);
             const title=id=>bench.options.find(item=>item.id===id).label.split(' · ')[0];
             if(bench.endLabel)button(bench.endLabel+(second?' · '+title(target):''),'end-charm',()=>({target}));
             if(bench.otherEnd)button(bench.otherEnd+' · '+title(other),'end-charm',()=>({target:other}),false,'end-other');
-            if(bench.message)add('p','Last entry · '+bench.message,section).setAttribute('role','status');
+            if(bench.message){
+                const result=add('p','',section);
+                result.setAttribute('role','status');
+                add('strong',bench.message,result);
+            }
             if(bench.keep){
                 fields=section;
                 const input=controlField('Name','input');
@@ -183,6 +203,7 @@ export function createSpellbookPanel({read,command}) {
         });
     }
     render();
+    shown=panel;
     registerWorkspaceModule({id:'spellbook',title:'Spellbook',node:panel,home:'right',eligible:()=>!panel.hidden});
     panel.ontoggle=render;
     const timer=setInterval(render,250);

@@ -2,11 +2,12 @@ import {homeModelLines} from './home_overview_model.js';
 import {renderHomeView} from './ui/home_view.js';
 import {definePanel} from './panel_kit.js';
 import {setWorkspaceModuleTitle} from './workspace_layout.js';
+import {openSpellbook,spellbookReady} from './spellbook_ui.js';
 import {shortActionLabel} from './ui/action_label.js';
 import {renderHpSchoolDay} from './ui/hp_school_day.js';
 import {registerOwnedWorkPanel} from './adventure_notebook.js';
 import {hpLeadTieCommands,hpLeadMakingCommands} from './world_packs/book_hp_lead_life_data.js';
-import {hpLeadSpellCommands,hpLeadBenchCommands,HP_FEATHER_CAST,HP_SPELL_PRACTICE} from './hp_lead_spells.js';
+import {hpLeadSpellCommands,hpLeadBenchCommands,HP_FEATHER_CAST,HP_SPELL_PRACTICE,HP_EXPERIMENT} from './hp_lead_spells.js';
 import {HP_LEAD_MAKING} from './hp_lead_making.js';
 import {HP_LEAD_FLIGHT,isHpSchoolPassage} from './book_world_hp_lead_flight.js';
 import {isHpDuelPassage} from './book_world_hp_lead_duel.js';
@@ -200,6 +201,11 @@ export function createHpLeadPanel({project,read,command,keepSlot,study,homeAct})
    if(bench?.eligible&&v.atCharmsBench){const b=node('button','Open the Charms practice bench');b.type='button';b.disabled=!campaign.canWrite;
     b.onclick=()=>{try{command({type:'adopt-extension',id:bench.id,revision:bench.revision,contentHash:bench.contentHash});notice='';}catch(e){notice=e.message;}render();};practice.append(b);}
   for(const c of hpLeadBenchCommands)renderCharm(practice,c);
+  // Trying charms on new things happens in the spellbook, so the bench leads there.
+  const trial=(campaign.extensions||[]).find(e=>e.id===HP_EXPERIMENT);
+  if(!bench&&v.atCharmsBench&&spellbookReady()&&(!trial||trial.eligible)){const row=node('div'),b=node('button','Try your charms on other things');row.dataset.panelRow='';b.type='button';b.dataset.hpCharmTrials='';b.disabled=!!trial&&!campaign.canWrite;
+   b.onclick=()=>{try{if(trial)command({type:'adopt-extension',id:trial.id,revision:trial.revision,contentHash:trial.contentHash});notice='';openSpellbook();}catch(e){notice=e.message;}render();};
+   row.append(b,node('p','Join two motions in one cast, and name what you find.'));practice.prepend(row);}
   if(practice.childElementCount){practice.prepend(node('h3','Charms practice bench'));
    if(v.boardResult)practice.append(node('p',v.boardResult));
    if(v.trialJournal.length){const journal=node('details');journal.append(node('summary','Cast observations'));
