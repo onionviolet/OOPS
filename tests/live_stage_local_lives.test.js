@@ -32,6 +32,7 @@ test('the vessel is one thing: its shape and its water are the ones the hall rec
     const at = done => shot(state(H, 'Riverward work hall', {done})); assert.notDeepEqual(at({}), at(acts('fill_vessel'))); assert.notDeepEqual(at(acts('fill_vessel')), at(acts('fill_vessel', 'shape_pitcher')));
 });
 test('the lamp is dark until somebody in the witness seat lights it', () => {
+    const lit = done => { const q = new Scene(); q.update(state(H, 'Riverward work hall', {done}), 187, 70, 0); q.draw(3); return !!q.painting.lamp; }; assert.equal(lit({}), false); assert.equal(lit(acts('light_senna')), true);
     assert.deepEqual(hallOf({}), {lit: false, seat: 'senna'}); assert.equal(hallOf({done: acts('withdraw_witness')}).seat, null); assert.deepEqual(hallOf({done: acts('withdraw_witness', 'seat_replacement', 'light_elio')}), {lit: true, seat: 'elio'});
 });
 test('the basket and the crate are where the life says, and as mended', () => {
