@@ -1,6 +1,7 @@
 // "Story list: Short rows": what an act takes, as one small tag per thing, so a long price wraps between tags and is never cut.
 // The game's own wording stays in Details; here "1 Rank-one primeval essence, 1 Rank-one primeval essence" is "2 essence".
 import {formatDuration} from '../number_format.js';
+import {kitElement} from './kit.js';
 
 const PLAIN = /^(\d[\d,.]*) (?:× )?(.+?)( to recipient)?$/, LENT = /^Entrust (\d[\d,.]*) × (.+) for this work$/;
 /** Pure: one cost as the runtime words it, in parts, or the whole text when it has another shape. */
@@ -24,6 +25,6 @@ export function costTags({label = '', duration = 0, costs = []}, names = shortNa
 /** Write one row's tags. Acts that share a name also keep the line that tells them apart. */
 export function costChips(row, action, shared, names) {
     const tags = costTags(action, names), says = shared ? action.description || '' : '', key = JSON.stringify([says, tags]); if (row.chips === key) return; row.chips = key;
-    const make = (tag, text, name) => { const n = document.createElement(tag); n.textContent = text; n.className = name; return n; };
+    const make = (tag, text, name) => { const n = kitElement(tag); n.textContent = text; n.className = name; return n; };
     row.quote.replaceChildren(...(says ? [make('span', says, 'cost-says')] : []), ...tags.flatMap((t, i) => { const n = make('span', t.text, 'cost-tag'); n.title = t.full; n.dataset.cost = t.kind; return i === tags.findIndex(x => !['time', 'lend'].includes(x.kind)) ? [make('span', 'costs', 'cost-lead'), n] : [n]; }));
 }
