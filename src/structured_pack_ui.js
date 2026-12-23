@@ -66,7 +66,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     body.insertBefore(craft.element,message);
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
-    const shop=document.createElement('details'),shopSummary=node('summary',shop),shopList=node('div',shop);shop.className='action-legibility__not-yet story-shopping';
+    const shop=kitElement('details'),shopSummary=node('summary',shop),shopList=node('div',shop);shop.className='action-legibility__not-yet story-shopping';
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
     const visitNote=document.createElement('p');visitNote.dataset.gu='visit-note';visitNote.setAttribute('role','status');
     const trim=(cache,ids)=>{
