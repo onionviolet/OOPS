@@ -69,8 +69,8 @@ test('a binding cast ends the fight with the foe unharmed, and a spent means blo
     const gu = {moonblade: {label: 'Moonblade', text: 'A crescent of light.', cost: 5, power: 1.6, spends: {essence: 4}, why: 'Moonglow Gu.'}};
     plan = fight({stakes: {preset: 'hunt'}, player: {kit: gu, means: {essence: 3}, meansLabels: {essence: 'essence'}}});
     const row = tempoView(plan.state.simulation.sessions.player.nativeBattle).moves.find(m => m.id === 'moonblade');
-    assert.equal(row.usable, false); assert.equal(row.why, 'Needs 4 essence; 3 left.');
-    assert.throws(() => commitTempoMove(plan.state, registry, context, {moveId: 'moonblade'}), /Needs 4 essence/);
+    assert.equal(row.usable, false); assert.equal(row.why, 'Costs 4 essence; 3 left.');
+    assert.throws(() => commitTempoMove(plan.state, registry, context, {moveId: 'moonblade'}), /Costs 4 essence/);
 });
 
 test('a Gu move spends essence on use, a killer move names the Gu that fill it, and the run policy uses the kit', () => {

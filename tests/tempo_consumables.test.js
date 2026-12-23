@@ -78,8 +78,8 @@ test('without petals the row is shown blocked with the count, and refusing it ch
     const {begun, context} = fight({petals: 0});
     const feed = row(begun, 'feed_moonglow');
     assert.equal(feed.usable, false);
-    assert.equal(feed.why, 'Needs 2 Moon Orchid petals; 0 left.');
-    assert.throws(() => move(begun, context, {moveId: 'feed_moonglow'}), /Needs 2 Moon Orchid petals/);
+    assert.equal(feed.why, 'Costs 2 Moon Orchid petals; 0 left.');
+    assert.throws(() => move(begun, context, {moveId: 'feed_moonglow'}), /Costs 2 Moon Orchid petals/);
 });
 
 test('Fight on feeds a hungry Gu first, by a dial with its reason', () => {

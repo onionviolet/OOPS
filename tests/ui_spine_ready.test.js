@@ -105,7 +105,7 @@ test('Gu care: a missed meal is urgent; with too little food the gap names it, h
     const [row] = guCareRows(leadState(), pack, () => true);
     assert.equal(row.label, 'Feed the Moonglow Gu');
     assert.equal(row.state, 'near'); assert.equal(row.urgent, true);
-    assert.equal(row.gap, `needs ${moonglow.perMeal} ${moonglow.foodLabel}; you have 1`);
+    assert.equal(row.gap, `costs ${moonglow.perMeal} ${moonglow.foodLabel}; you have 1`);
     const fed = {...pack, [JSON.stringify({id: moonglow.food})]: 5};
     assert.equal(guCareRows(leadState(), fed, () => true)[0].state, 'ready');
     assert.deepEqual(guCareRows(leadState(), fed, () => false), [], 'without the life panel\'s rows, a fed-able Gu is left to its own Feed button');

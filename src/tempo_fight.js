@@ -54,7 +54,7 @@ export const TEMPO_MOVES = {
         text: 'Step in as their blow goes wide. Strike before they find their feet.'},
     swing: {label: 'Heavy swing', kind: 'strike', cost: 6, power: 1.4, safe: false, text: 'A slow, hard blow. Leaves you open longer.'},
     guard: {label: 'Brace', kind: 'guard', cost: 2, safe: true, text: 'Take the next blow better. Costs a little time.'},
-    tend: {label: 'Tend a wound', kind: 'remedy', cost: 5, heal: .15, stamina: 2, safe: true, text: 'Stop the worst of the bleeding. Needs two stamina.'},
+    tend: {label: 'Tend a wound', kind: 'remedy', cost: 5, heal: .15, stamina: 2, safe: true, text: 'Stop the worst of the bleeding. Costs 2 stamina.'},
     bind_wound: {label: 'Bind the tear', kind: 'bind_wound', cost: 3, stamina: 2, safe: true, text: 'Restore the missing health capacity. Then tend the wound to fill it.'},
     read_stance: {label: 'Read stance', kind: 'read_stance', cost: 2, safe: true, text: 'Watch the opponent’s stance and find an opening.'},
     strike_opening: {label: 'Strike the opening', kind: 'strike', cost: 3, power: 1.8, safe: false, text: 'Use the opening you read. This hit bypasses a brace.'},
@@ -734,12 +734,12 @@ function runMove(plan, registry, command, publish, vitalsBefore) {
         foe.ink = 'read';
         say(b, `You see ${foe.name.replace(/^(The|A|An) /, w => w.toLowerCase())} lean onto the back foot. Strike the opening before they can brace.`);
     } else if(move.kind === 'bind_wound') {
-        check(f.torn > 0 && f.stamina >= move.stamina, `Binding the tear needs an open tear and ${move.stamina} stamina.`);
+        check(f.torn > 0 && f.stamina >= move.stamina, `Binding the tear needs an open tear and costs ${move.stamina} stamina.`);
         f.stamina -= move.stamina;
         f.torn = 0;
         say(b, 'You bind the tear. You can heal past the old limit.');
     } else if(move.kind === 'remedy') {
-        check(f.stamina >= move.stamina, 'Tending a wound needs two stamina.');
+        check(f.stamina >= move.stamina, `Tending a wound costs ${move.stamina} stamina.`);
         check(!f.torn || f.hp < healthCeiling(f), 'Bind the tear to heal any more.');
         f.stamina -= move.stamina; f.hp = Math.min(healthCeiling(f), round1(f.hp + f.maxHp * move.heal));
         say(b, `${name} tend${id === 'player' ? '' : 's'} a wound.`);
@@ -1052,7 +1052,7 @@ export function tempoView(b) {
         if(id === 'strike_opening' && targetFoe?.ink !== 'read') return 'Read the stance first.';
         if(id === 'read_stance' && targetFoe?.ink !== 'unread' && targetFoe?.ink !== 'spent') return 'You have already read this stance.';
         if(id === 'bind_wound' && !me.torn) return 'The tear is bound.';
-        if(id === 'bind_wound' && me.stamina < TEMPO_MOVES.bind_wound.stamina) return `Needs ${TEMPO_MOVES.bind_wound.stamina} stamina.`;
+        if(id === 'bind_wound' && me.stamina < TEMPO_MOVES.bind_wound.stamina) return `Costs ${TEMPO_MOVES.bind_wound.stamina} stamina; you have ${Math.floor(me.stamina)}.`;
         if(id === 'tend' && me.torn && me.hp >= healthCeiling(me)) return 'Bind the tear to heal any more.';
         return stockWhy(id);
     }
@@ -1083,7 +1083,7 @@ export function tempoView(b) {
             usable: (id !== 'tend' || me.stamina >= TEMPO_MOVES.tend.stamina) && (TEMPO_MOVES[id].kind !== 'strike' || oddsOf(me).allowed) && !moveBlocker(id) && !(id === 'plead' && pleaWhy(b)),
             odds: id === 'withdraw' ? oddsWord(leaveChance(b, me, x => oddsOf(x).speed)) : id === 'yield' ? oddsWord(yieldChance(b, me)) : id === 'shoot' && foe0 ? oddsWord(st.vs[foe0].chance) : null,
             ...(id === 'shoot' || id === 'reload' ? {text: `${TEMPO_MOVES[id].text} ${st.loaded} of ${st.capacity} loaded, ${st.carried} carried (${stockKindLabel(st.kind)}).`} : {}),
-            why: id === 'plead' && pleaWhy(b) ? pleaWhy(b) : moveBlocker(id) ? moveBlocker(id) : id === 'tend' && me.stamina < TEMPO_MOVES.tend.stamina ? 'Needs two stamina.' : TEMPO_MOVES[id].kind === 'strike' && !oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you striking.` : '',
+            why: id === 'plead' && pleaWhy(b) ? pleaWhy(b) : moveBlocker(id) ? moveBlocker(id) : id === 'tend' && me.stamina < TEMPO_MOVES.tend.stamina ? `Costs ${TEMPO_MOVES.tend.stamina} stamina; you have ${Math.floor(me.stamina)}.` : TEMPO_MOVES[id].kind === 'strike' && !oddsOf(me).allowed ? `${oddsOf(me).blockedBy.reason} stops you striking.` : '',
             ...(id !== RAT_STEP_MOVE && TEMPO_MOVES[id].kind === 'strike' && b.stakes ? {detail: `${TEMPO_MOVES[id].text} ${b.stakes.lethal ? (me.holdBack ? 'You are holding back: a downing blow knocks out.' : 'In this fight a downing blow can kill, a fist included.') : 'A downing blow knocks out.'}`} : {})})) : [],
         ...(mine ? {fateMoves: fates(b, 'player').flatMap(foeId => fateIds(me, b.fighters[foeId]).map(m => ({id: m, targetId: foeId, name: b.fighters[foeId].name, label: m === 'finish' ? 'Finish' : m === 'spare' ? (b.fighters[foeId].yielding ? 'Accept' : 'Spare') : TEMPO_MOVES[m].label, ...(b.fighters[foeId].yielding ? {yielding: true} : {}),
             text: fateText(b.fighters[foeId])[m] ?? TEMPO_MOVES[m].text, ...(m === 'finish' && fateText(b.fighters[foeId]).detail ? {detail: fateText(b.fighters[foeId]).detail} : {}), cost: scaled(TEMPO_MOVES[m], me), safe: TEMPO_MOVES[m].safe, usable: true, why: '', odds: null})))} : {fateMoves: []}),

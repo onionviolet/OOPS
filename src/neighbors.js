@@ -4,6 +4,7 @@
 // the same village. Pure; the host applies the returned native changes.
 import {moneyText} from './reveal_chain.js';
 import {natural} from './basics.js';
+import {counted} from './ui/cost_chips.js';
 import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL, REGARD_BANDS, FRIEND_REGARD} from './neighbors_content.js';
 
 export const TAIL_REST = 5;      // days of ordinary life between the later, smaller troubles
@@ -123,10 +124,10 @@ export function whyNot(option, state, world, c) {
     if (c.location !== 'Village') return 'Go to the Village to help with this.';
     if (option.regard !== undefined && (world.regard[c.who] || 0) < option.regard) return 'They do not know you well enough yet.';
     if (option.skill && !((c.level?.(option.skill[0]) ?? 0) >= option.skill[1])) return `Needs ${option.skill[0]} ${option.skill[1]}.`;
-    if (option.coins && !(c.money >= option.coins)) return `Needs ${moneyText(option.coins)}.`;
+    if (option.coins && !(c.money >= option.coins)) return `Costs ${moneyText(option.coins)}; you have ${moneyText(c.money || 0)}.`;
     for (const [id, n] of option.items || []) {
         const have = c.have?.(id) ?? 0;
-        if (have < n) return `Needs ${id} ×${n}. You have ${have}.`;
+        if (have < n) return `Costs ${counted(n, id)}; you have ${have}.`;
     }
     if (option.work && state.work) return 'You are already lending a hand elsewhere.';
     return '';
@@ -231,8 +232,8 @@ function costWords(o) {
     const parts = [];
     if (o.work) parts.push(`${span(o.work)} of work`);
     if (o.coins) parts.push(moneyText(o.coins));
-    for (const [id, n] of o.items || []) parts.push(`${id} ×${n}`);
-    if (o.skill) parts.push(`${o.skill[0]} ${o.skill[1]}`);
+    for (const [id, n] of o.items || []) parts.push(counted(n, id));
+    if (o.skill) parts.push(`needs ${o.skill[0]} ${o.skill[1]}`);
     return parts.join(' · ');
 }
 

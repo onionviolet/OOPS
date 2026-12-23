@@ -65,7 +65,7 @@ test('helping changes what happens next and how the person treats you', () => {
 
 test('a choice costs what it says and refuses with a reason the player can act on', () => {
     const n = fresh(), world = neighborWorld(n, 1), timber = CHAPTERS['wend.roof'].help.find(o => o.id === 'timber');
-    assert.equal(whyNot(timber, n, world, frame()), 'Needs Rough wood log ×3. You have 0.');
+    assert.equal(whyNot(timber, n, world, frame()), 'Costs 3 Rough wood logs; you have 0.');
     assert.equal(whyNot(timber, n, world, frame({have: () => 3})), '');
     assert.equal(whyNot(timber, n, world, frame({location: 'Shack'})), 'Go to the Village to help with this.');
     const paid = neighborAction(n, frame({have: () => 5}), 'help:wend.roof:timber');
@@ -197,7 +197,7 @@ test('the view shows who needs help, what it costs and what already happened', (
     assert.equal(view.needing, 2);
     const wend = view.people.find(p => p.id === 'wend');
     assert.equal(wend.trouble.title, 'The leaking roof');
-    assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['Rough wood log ×3', true], ['2C 5W', false]]);
+    assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['3 Rough wood logs', true], ['2C 5W', false]]);
     const later = neighborView(fresh(), frame({day: 6}));
     assert.ok(later.people.find(p => p.id === 'wend').history[0].text);
 });

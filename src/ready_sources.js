@@ -95,7 +95,7 @@ export function guCareRows(state, carried = null, withLifeRows = () => readySour
         if (enough && !lifeRows) return [];
         return [{id: d.slot, label: `Feed the ${d.label}`, state: enough ? 'ready' : 'near', urgent: true,
             detail: need.stage === 'starved' ? 'gone without for days' : 'missed a meal',
-            gap: enough ? '' : `needs ${d.perMeal} ${d.foodLabel}; you have ${have}`, uses: [d.foodLabel], open: openLife}];
+            gap: enough ? '' : `costs ${d.perMeal} ${d.foodLabel}; you have ${have}`, uses: [d.foodLabel], open: openLife}];
     });
 }
 export function spoilageRows(state) {

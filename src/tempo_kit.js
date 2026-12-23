@@ -87,7 +87,7 @@ const meansName = (f, q) => f.meansLabels?.[q] ?? q.replace(/_/g, ' ');
 export function kitWhy(f, row) {
     if(row.blocked) return row.blocked;
     for(const [q, n] of Object.entries(row.needs || {})) if((f.means?.[q] ?? 0) < n) return q === 'wand' ? 'You have no wand in hand.' : `You need ${meansName(f, q)} in hand.`;
-    for(const [q, n] of Object.entries(row.spends || {})) if((f.means?.[q] ?? 0) < n) return `Needs ${n} ${meansName(f, q)}; ${f.means?.[q] ?? 0} left.`;
+    for(const [q, n] of Object.entries(row.spends || {})) if((f.means?.[q] ?? 0) < n) return `Costs ${n} ${meansName(f, q)}; ${f.means?.[q] ?? 0} left.`;
     return '';
 }
 /** What a row costs and takes, in player words: "4 essence", "takes the wand". */

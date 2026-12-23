@@ -4,7 +4,7 @@ import {formatDuration} from '../number_format.js';
 import {kitElement} from './kit.js';
 
 // Things nobody counts, things that come in pairs, and the few plurals that do not end in s.
-const MASS = /^(?:gu|merit|essence|stamina|mana|water|wax|wine|liquor|material|meat|bamboo|grass|housing|laminate|sand|salve|parchment|supplies|lees|glass|units|health|heat|homework)$/i, PAIR = /^(?:gloves|tongs)$/i, ODD = {tooth: 'teeth', leaf: 'leaves', loaf: 'loaves'}, ONE = {teeth: 'tooth', leaves: 'leaf', loaves: 'loaf'}, PROPER = /^History of Magic/;
+const MASS = /^(?:gu|merit|essence|stamina|mana|water|wax|wine|liquor|material|meat|bread|ore|bamboo|grass|housing|laminate|sand|salve|parchment|supplies|lees|glass|units|health|heat|homework)$/i, PAIR = /^(?:gloves|tongs)$/i, ODD = {tooth: 'teeth', leaf: 'leaves', loaf: 'loaves'}, ONE = {teeth: 'tooth', leaves: 'leaf', loaves: 'loaf'}, PROPER = /^History of Magic/;
 /** Pure: a count and a thing in one form everywhere, number first: "1 fang", "2 stones", "2 jars of spirit lees", "1 pair of gloves". */
 export function counted(count, name) {
     const at = name.search(/ (?:of|for|with) /), lead = at < 0 ? name : name.slice(0, at), rest = at < 0 ? '' : name.slice(at), words = lead.split(' '), noun = words.pop(), few = noun.toLowerCase(), front = words.map(w => w + ' ').join('');
