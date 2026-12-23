@@ -33,7 +33,7 @@ test('both supported starts naturally purchase actual access and deliver a usefu
 
 test('player input quote names native coins and delivered objects without exposing NPC funds',()=>{
     const f=setup();assert.deepEqual(structuredActionCosts(preview(f,'access'),f.d),['2 coins']);first(f);
-    assert.deepEqual(structuredActionCosts({eligible:true,costs:[{type:'transfer',from:'player',to:'reedbank.sella',key:key('basket_fixed'),count:1},{type:'resource',actor:'reedbank.sella',key:'coins',amount:-4}]},f.d),['1 × Sella’s repaired basket to recipient']);
+    assert.deepEqual(structuredActionCosts({eligible:true,costs:[{type:'transfer',from:'player',to:'reedbank.sella',key:key('basket_fixed'),count:1},{type:'resource',actor:'reedbank.sella',key:'coins',amount:-4}]},f.d),['1 × Sella’s repaired basket']);
 });
 
 test('learned bracing changes execution, joint work uses independent finite means, later return unlocks funded continuation',()=>{

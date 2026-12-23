@@ -19,7 +19,7 @@ import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
 import {jobRecord,recordMark,recordsSince,plainLabel,doneLabel,stoppedWords} from './job_records.js';
-import {shortNames,costChips,alsoTakes,lateWords} from './ui/cost_chips.js';
+import {shortNames,costChips,priceWords,lateWords} from './ui/cost_chips.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 const NO_REASON='The required knowledge, means or circumstances are missing.';
 // What finished work came to, once or as a batch. `done` holds the finished jobs' own records (job_records.js); every number here is
@@ -313,11 +313,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                         setText(row.summary,lesson?'More':'Details');
                         row.summary.setAttribute('aria-label',(lesson?'More about ':'Details for ')+(lesson?.label||action.label));
                     }
-                    const also=alsoTakes(action,names);
-                    if(short&&!lesson)costChips(row,action,same.has(action.label),names);else setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}${also?' · '+also:''}`);
+                    const price=priceWords(action,names);
+                    if(short&&!lesson)costChips(row,action,same.has(action.label),names);else setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${price.map(w=>' · '+w).join('')}`);
                     const pending=view.jobs.find(j=>j.commandId===action.id);setText(row.state,pending?(view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused. ':'Running. ')+formatDuration(pending.remaining)+' to go.':action.completed>0?'Settled completions: '+action.completed+'.':action.eligible?'Available.':'Unavailable.');
                     setText(row.duration,'Takes '+(action.duration>0?`${formatDuration(action.duration)}.`:'no time.'));
-                    const later=alsoTakes(action,names,true);setText(row.costs,[...(action.costs.length||!later?['Inputs: '+(action.costs.join(', ')||'None quoted')+'.']:[]),...(later?[later[0].toUpperCase()+later.slice(1)+'.']:[])].join(' '));
+                    setText(row.costs,(priceWords(action,names,true).map(w=>w[0].toUpperCase()+w.slice(1)+'.').join(' ')||'Costs nothing.'));
                     setText(row.blockers,lesson?.gap || action.reasons.join(' '));row.blockers.hidden=!action.reasons.length||!!lesson?.shared;row.blockers.dataset.themeState='warning';
                     // During one school job the active work row explains the
                     // wait. Keep individual reasons available through More.
@@ -385,7 +385,7 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
     // the "Your day" block that sat on Here while the panel was out of view (G10, UIC196). Shut story steps stay in the panel.
     let lastView=null;
     const releasePupilClock=registerPupilClock(()=>lastView);
-    const uses=costs=>costs.map(c=>c.replace(/^Entrust /,'').replace(/ (for this work|to recipient)$/,'').replace(/^\d+(\.\d+)?\s*(× )?/,'').trim()).filter(Boolean);
+    const uses=costs=>costs.map(c=>c.replace(/^\d+(\.\d+)?\s*(× )?/,'').trim()).filter(Boolean);
     const guTab=document.createElement('section');guTab.className='gu-tab-page';let guKey='';
     const releaseGuTab=document.getElementById?.('skills_and_stances_content_div')?registerBoxTab({box:'skills',id:'gu',label:'Gu',node:guTab,when:()=>{
         // The Gu-keeper life draws its house here from render(); Fang Yuan's Gu come from his day facts (ri_gu_tab.js), redrawn on change.
@@ -394,7 +394,7 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
         const k='ri'+JSON.stringify(m);if(k!==guKey){guKey=k;guTab.replaceChildren();renderRiGuTab(guTab,m);}return true;}}):null;
     const releaseReady=registerReady({id:'life-day',label:'Your day',rows:()=>{const v=lastView;if(!v?.active)return [];
         return v.actions.filter(a=>!a.once||a.eligible||a.completed===0).map(a=>{
-            const detail=`${a.duration>0?formatDuration(a.duration):'At once'}${a.costs.length?' · needs '+a.costs.join(', '):''}`,open=()=>expandWorkspaceModule('beginning');
+            const detail=`${a.duration>0?formatDuration(a.duration):'At once'}${priceWords({...a,takes:a.takes.filter(t=>t.listed)}).map(w=>' · '+w).join('')}`,open=()=>expandWorkspaceModule('beginning');
             // PS120: each row names its verb (the pack's own, else read from the act), and every row opens, rest included.
             const verb=verbOf(a);
             if(a.eligible&&v.canWrite)return {id:a.id,label:a.label,verb,state:'ready',detail,open,act:()=>run({type:'action',id:a.id}),uses:uses(a.costs)};

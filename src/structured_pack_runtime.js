@@ -253,31 +253,28 @@ function effortCost(e,state){
 
 // Show only the acting character's executable input quote. NPC reserves and
 // counterfactual outcomes never become part of the observer projection.
+// A thing taken twice is one row with the sum. Whether it comes back is told by the act's takes (job_takes.js), not here.
 export function structuredActionCosts(quote, definition, state) {
-    const rows=[];
+    const rows={push(amount,rest){this.seen.set(rest,(this.seen.get(rest)||0)+amount);},seen:new Map()};
     for(const e of quote.costs||[]) {
         if(e.amount != null && !Number.isFinite(e.amount))continue;
         if(e.actor!=null&&!['player','$actor'].includes(e.actor))continue;
         const effort=effortCost(e,state);
-        if(effort)rows.push(`${effort.amount} ${effort.label}`);
-        else if(e.type==='resource'&&e.amount<0&&e.key.endsWith('.charges'))rows.push(`${-e.amount} charge${e.amount===-1?'':'s'}`);
-        else if(e.type==='resource'&&e.amount<0){if(e.native&&e.key==='money')rows.push(`${-e.amount} coins`);else if(resourceRole(e.key)==='ours')rows.push(`${-e.amount} ${resourceLabel(e.key,-e.amount)||'local resource units'}`);}
-        else if(e.type==='custody'&&['player','$actor'].includes(e.from)) {
+        if(effort)rows.push(effort.amount,effort.label);
+        else if(e.type==='resource'&&e.amount<0&&e.key.endsWith('.charges'))rows.push(-e.amount,resourceLabel(e.key,-e.amount)||(e.amount===-1?'charge':'charges'));
+        else if(e.type==='resource'&&e.amount<0){if(e.native&&e.key==='money')rows.push(-e.amount,'coins');else if(resourceRole(e.key)==='ours')rows.push(-e.amount,resourceLabel(e.key,-e.amount)||e.key.split('.').at(-1).replaceAll('_',' '));}
+        else if(['custody','transfer'].includes(e.type)&&['player','$actor'].includes(e.from)) {
             const item=definition.items?.find(i=>i.id===JSON.parse(e.key).id);
-            if(item)rows.push(`Entrust ${e.count} × ${item.label} for this work`);
-        }
-        else if(e.type==='transfer'&&['player','$actor'].includes(e.from)) {
-            const item=definition.items?.find(i=>i.id===JSON.parse(e.key).id);
-            if(item)rows.push(`${e.count} × ${item.label} to recipient`);
+            if(item)rows.push(e.count,`× ${item.label}`);
         }
         else if(e.type==='item'&&e.amount<0) {
             const id=JSON.parse(e.key).id;
             const item=definition.items?.find(i=>i.id===id) ??
                 definition.extensions?.flatMap(extension=>extension.items||[]).find(i=>i.id===id);
-            if(item)rows.push(`${-e.amount} × ${item.label}`);
+            if(item)rows.push(-e.amount,`× ${item.label}`);
         }
     }
-    return rows;
+    return [...rows.seen].map(([rest,n])=>`${Math.round(n*1e6)/1e6} ${rest}`);
 }
 
 export function adoptStructuredExtension(state,d,record,request,context) {

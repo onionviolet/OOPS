@@ -84,17 +84,30 @@ function costOf(life, begun, game, without) {
 }
 /** An act's own row as a player reads it before pressing: the tags of Short rows, {'item:x': {text, use}}, or the words of Full rows. */
 function rowOf(life, id, rows = 'short') {
-    const tags = {}; let row = null, words = '';
+    const tags = {}; let row = null, words = '', quote = '';
     setDisplaySettings({'panel.feel.story': rows});
     try { withPanelDom(({host, document}) => {
         const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document, style: {setProperty() {}}, classList: {add() {}, remove() {}, toggle() {}, contains: () => false}}); document.createElementNS = (_, tag) => document.createElement(tag);
         const panel = createStructuredPackPanel({read: () => life.view(), command() {}});
         row = find(host, d => d.structuredRow === id);
-        const walk = el => { if (el.dataset.takes) tags[el.dataset.takes] = {text: el.textContent.trim(), use: el.dataset.cost}; words += ` ${el.textContent || ''}`; el.children.forEach(walk); }; if (row) walk(row); panel.destroy();
+        const walk = el => { if (el.dataset.takes) tags[el.dataset.takes] = {text: el.textContent.trim(), use: el.dataset.cost}; words += ` ${el.textContent || ''}`; if (/quote/.test(el.className || '')) quote = el.textContent || ''; el.children.forEach(walk); }; if (row) walk(row); panel.destroy();
     }); } finally { setDisplaySettings({'panel.feel.story': 'full'}); }
-    return row ? {tags, words, pupil: !!life.view().pupil} : null;
+    return row ? {tags, words, quote, pupil: !!life.view().pupil} : null;
 }
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], saysIt = (label, n) => label.split(/ · |: /).slice(1).join(' ').split(/[ ,]+/).some(w => Number(w) === n || NUMBER.indexOf(w) === n);
+const stems = text => text.toLowerCase().split(/[^a-z’']+/).filter(w => w.length > 2).map(w => w.replace(/leaves$/, 'leaf').replace(/loaves$/, 'loaf').replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/s$/, ''));
+/** The words of Full rows: "costs" names only what you lose, "needs" only what you bring and keep, each thing once and in a player's words. */
+function sentenceFaults({quote, words, pupil}, ways, names) {
+    const out = [], clause = verb => (quote.split(' · ').find(p => p.startsWith(verb + ' ')) || '').slice(verb.length + 1).split(', ').filter(Boolean), costs = clause('costs'), needs = clause('needs');
+    const names_ = key => stems(names[key.slice(key.indexOf(':') + 1)] || ''), has = (list, key) => { const want = names_(key); return want.length && list.some(part => { const got = stems(part); return want.length === got.filter(w => w !== 'pair').length && want.every(w => got.includes(w)); }); };
+    const said = `${quote} ${words}`.match(/to recipient|Entrust|custody|\bheld\b[^.]*\bfor this work|\d+ × |None quoted|Inputs:|local resource/); if (said) out.push(`says "${said[0]}"`);
+    for (const list of [costs, needs]) for (const part of new Set(list)) if (list.filter(p => p === part).length > 1) out.push(`says "${part}" twice`);
+    const lost = new Set(ways.flatMap(w => Object.keys(w.lost))), lent = new Set(ways.flatMap(w => Object.keys(w.lent)).filter(key => !lost.has(key)));
+    if (/Costs nothing/.test(words) && lost.size) out.push(`says it costs nothing, but it takes ${[...lost]}`); if (pupil) return out; // the desk writes its own short lines
+    for (const key of lost) if (has(needs, key)) out.push(`"needs ${needs}" but ${key} is gone afterwards`);
+    for (const key of lent) { if (has(costs, key)) out.push(`"costs ${costs}" but ${key} comes back`); else if (key.startsWith('item:') && !has(needs, key)) out.push(`never says it needs ${key}`); }
+    return out;
+}
 /** Hold the tags against every way the act can go. */
 function rowFaults(command, {tags, words}, full, ways) {
     const out = [], early = ways[0].early, late = ways.flatMap(w => Object.keys(w.lost)).filter(key => !early[key]);
@@ -209,7 +222,7 @@ test('every number on every job\'s line, in every life, is what that job really 
                     if (r.minutes > 1 && was.completionCoLocated) unfinished(ready, command, 'moved away', now => now.move(d.locations.find(l => l.id !== command.location)?.id || 'Village'));
                     if (command.queueRepeatable !== false && !command.once) try { repeated(ready, command); } catch (e) { if (e.message !== 'out of reach') throw e; }
                 }
-                if (shown) { tally['tags read'] = (tally['tags read'] || 0) + 1; for (const f of rowFaults(command, shown, full, ways)) fault('tag', command.id, f); } else (tally.untagged ||= []).push(command.id);
+                if (shown) { tally['tags read'] = (tally['tags read'] || 0) + 1; for (const f of [...rowFaults(command, shown, full, ways), ...sentenceFaults(full, ways, namesOf(from))]) fault('tag', command.id, f); } else (tally.untagged ||= []).push(command.id);
                 reached.add(command.id); return onward;
             } catch (error) { (tally.why ||= {})[error.message.slice(0, 90)] = ((tally.why ||= {})[error.message.slice(0, 90)] || 0) + 1; return null; }
             finally { registry.simulation.commands.set(command.id, was); }

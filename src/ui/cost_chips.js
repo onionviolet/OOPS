@@ -36,15 +36,24 @@ export function costTags({label = '', duration = 0, takes = []}, names = shortNa
             const short = names.get(t.label) || t.label;
             if (t.use === 'may') return {text: `may cost ${t.more ? 'more ' : ''}${t.kind === 'wound' || t.untold ? t.label : oneOf(t, short)}`, full: `Can cost you ${t.more ? 'more ' : ''}${t.label}. How it goes is not settled yet.`, kind: 'may', id: `${t.kind}:${t.id}`};
             if (t.use === 'some') return {text: `some ${short}`, full: `Uses some ${t.label}. How much is worked out when you act.`, kind: 'uses', id: `${t.kind}:${t.id}`};
-            const n = amountOf(t, names), verb = {borrows: 'borrows ', returns: 'hand back ', leaves: 'leave ', gives: t.listed ? '' : 'give '}[t.use] || '';
+            const n = amountOf(t, names), verb = {borrows: 'needs ', returns: 'hand back ', leaves: 'leave ', gives: t.listed ? '' : 'give '}[t.use] || '';
             return {text: verb + n + (t.use === 'each' ? ` ${often(t.every)}` : ''), full: `${FULL[t.use]}${t.kind === 'wound' ? t.label : `${t.amount} ${t.label}`}${t.use === 'each' ? ` ${often(t.every)}` : ''}`, kind: t.use === 'gives' && !t.listed ? 'give' : t.use, id: `${t.kind}:${t.id}`};
         })];
 }
-/** Pure: what an act takes beyond its listed inputs, in words: "costs 10 health, may cost essence". `whole` is for Details, which also
- *  names what the act's own label says and what is handed over or set down. */
-export function alsoTakes(action, names, whole = false) {
-    const tags = costTags({label: whole ? '' : action.label, takes: (action.takes || []).filter(t => !t.listed && (whole || ['uses', 'each', 'may'].includes(t.use)))}, names), price = t => t.kind === 'uses' || t.kind === 'each', costs = tags.filter(price).map(t => t.text);
-    return [...(costs.length ? [`costs ${costs.join(', ')}`] : []), ...tags.filter(t => !price(t)).map(t => t.text)].join(', ');
+/** Pure: one listed thing under its whole name: "2 Primeval stones", "1 Half stone (5 parts left)", "3 jin of Wolf meat". */
+export function wholeCount({kind, amount, label}) {
+    if (kind === 'coins') return counted(amount, 'coin'); if (kind !== 'item') return `${amount} ${label}`;
+    const [name, ...rest] = label.split(' · '); return rest[0] === 'jin' ? `${amount} jin of ${name}` : counted(amount, name) + (rest.length ? ` (${rest.join(', ')})` : '');
+}
+const SPENT = ['uses', 'gives', 'each'];
+/** Pure: an act's whole price in words. "costs" is what you will not have afterwards, "needs" is what you must bring and keep:
+ *  ["costs 2 stamina, 1 Primeval stone", "needs 1 Shelter coat", "may cost an injury"]. `whole` is for Details, which also names what
+ *  the act's own label says and what is handed over or set down without being listed. */
+export function priceWords(action, names, whole = false) {
+    const takes = action.takes || [], listed = takes.filter(t => t.listed && t.amount != null), of = (...uses) => listed.filter(t => uses.includes(t.use)).map(wholeCount);
+    const tags = costTags({label: whole ? '' : action.label, takes: takes.filter(t => !listed.includes(t) && (whole || [...SPENT, 'may'].includes(t.use)))}, names), price = t => SPENT.includes(t.kind);
+    const costs = [...(listed.length ? of('uses', 'gives') : action.costs || []), ...tags.filter(price).map(t => t.text)], needs = of('borrows'), back = of('returns'), left = of('leaves');
+    return [...(costs.length ? [`costs ${costs.join(', ')}`] : []), ...(needs.length ? [`needs ${needs.join(', ')}`] : []), ...(back.length ? [`hand back ${back.join(', ')}`] : []), ...(left.length ? [`leave ${left.join(', ')}`] : []), ...tags.filter(t => !price(t)).map(t => t.text)];
 }
 /** Pure: what finished work took as it ended, beyond its listed inputs: "It took 25 health and left an injury." A wound the story's own
  *  line (`told`) already speaks of is left to it. */

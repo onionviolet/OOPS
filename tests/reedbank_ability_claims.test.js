@@ -34,7 +34,7 @@ const charges=f=>f.plan.state.actors.player.resources['reedbank.brace_pegs.charg
 test('A1: learned joinery spends finite pegs, refits only once empty, and leaves a price that outlives the refit',()=>{
     const f=setup();assert.equal(charges(f),2);
     toLaterWork(f,false);assert.equal(f.plan.state.simulation.faculties.player['reedbank.joinery'].active,true);
-    assert.deepEqual(structuredActionCosts(preview(f,'routine'),f.d).includes('1 charge'),true);
+    assert.deepEqual(structuredActionCosts(preview(f,'routine'),f.d).includes('1 use of the brace pegs'),true);
     assert(!preview(f,'brace_pegs.recharge').eligible,'a full set cannot be refit');
     act(f,'routine');finish(f,2);assert.equal(charges(f),1);assert(!preview(f,'brace_pegs.recharge').eligible,'a partly spent set waits until empty');
     assert.equal(f.plan.state.actors.player.facts['reedbank.pegs_sore'],true);

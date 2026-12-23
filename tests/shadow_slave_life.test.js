@@ -140,9 +140,9 @@ test('pending joint custody roundtrips with exact time; prior content receipts s
 test('revision two retains every original command contract',()=>{
     assert.equal(createHash('sha256').update(JSON.stringify(raw.simulation.commands.slice(0,3))).digest('hex'),'85517ff3e11c178fe3acb9f6720fec7d05963f47bd63c73636d596acc37ece2b');
 });
-test('player quote lists both entrusted carriers and actual retained-policy energy debit',()=>{
+test('player quote lists both carriers it needs and gives back and actual retained-policy energy debit',()=>{
     const f=fittedPair();let view=structuredCampaignView(f.p.state,f.d,f.record,f.ctx());
-    let row=view.actions.find(a=>a.id===id('bind_pair'));assert.equal(row.costs.filter(s=>s.startsWith('Entrust')).length,2);
+    let row=view.actions.find(a=>a.id===id('bind_pair'));assert.equal(row.takes.filter(t=>t.use==='borrows').length,2);
     assert(row.costs.includes('2 Apprentice soul essence'));assert(row.costs.some(s=>s.includes('Shelter coat')));assert(row.costs.some(s=>s.includes('Shelter gloves')));
     f.p.state.simulation.energies.player[id('essence')].policy.efficiencyNumerator=2;
     view=structuredCampaignView(f.p.state,f.d,f.record,f.ctx());row=view.actions.find(a=>a.id===id('bind_pair'));

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commandsOf, everyLife, Life, registry} from './helpers/every_life.mjs';
-import {costTags, alsoTakes, lateWords, shortNames} from '../src/ui/cost_chips.js';
+import {costTags, priceWords, lateWords, shortNames} from '../src/ui/cost_chips.js';
 import {describeTakes} from '../src/job_takes.js';
 import {recordMark, recordsSince} from '../src/job_records.js';
 import {withPanelDom} from './helpers/mini_dom.mjs';
@@ -21,7 +21,7 @@ test('the Second Trial names its health and its injury, before and after', () =>
     assert.deepEqual(within('book.ss.trial.steady', l => tags(l, 'book.ss.trial.steady')), ['10 health']);
     within('book.ss.trial.rushed', life => {
         assert.deepEqual(tags(life, 'book.ss.trial.rushed'), ['25 health', 'an injury']);
-        assert.equal(alsoTakes(act(life, 'book.ss.trial.rushed')), 'costs 25 health, an injury');
+        assert.deepEqual(priceWords(act(life, 'book.ss.trial.rushed')), ['costs 25 health, an injury']);
         const mark = recordMark(), after = settle(life.start('book.ss.trial.rushed')), [record] = recordsSince(mark).filter(r => r.kind === 'job');
         assert.equal(life.plan.vitals.player.health - after.plan.vitals.player.health, 25);
         assert.equal(lateWords(record.late, {}), ' It took 25 health and left an injury.');
@@ -37,7 +37,7 @@ test('things that share a name are never added up, and a debt you clear is no pr
 });
 
 test('a keepsake that comes back is borrowed, and a price the act already states is not said twice', () => {
-    assert.deepEqual(within('book.ss.apprentice.study', l => tags(l, 'book.ss.apprentice.study')), ['borrows 1 keepsake']);
+    assert.deepEqual(within('book.ss.apprentice.study', l => tags(l, 'book.ss.apprentice.study')), ['needs 1 keepsake']);
     assert.deepEqual(within('book.ss.apprentice.fit_coat', l => tags(l, 'book.ss.apprentice.fit_coat')), []);
     assert.deepEqual(costTags({label: 'Sell a fruit · receive 1 stone', takes: [{kind: 'item', id: 'stone', label: 'Stone', amount: 1, use: 'uses'}]}).map(t => t.text), ['1 stone'], 'pay is not a price');
     assert.deepEqual(costTags({label: 'Take in a Little Light Gu · 2 stones, 1 essence', takes: [{kind: 'item', id: 'stone', label: 'Primeval stone', amount: 2, use: 'gives', listed: true}]}), []);
