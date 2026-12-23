@@ -23,6 +23,8 @@ export const FEEL_SETTINGS = [
         description: 'The free space under your actions shows the place you are in, the hour, the weather and what you are doing. It takes only room nothing else needs.'},
     {key: 'worlds', label: 'Other worlds in view', default: 'off', options: [['off', 'Off'], ['on', 'On']],
         description: 'Some lives get rooms painted for their own world, the picture stays above the story list, and what you just did plays out in it. Small creatures you keep float beside you, and sink when no meal is waiting. On a phone the picture sits under the place name. Needs Living scene.'},
+    {key: 'clothes', label: 'Clothes in the picture', default: 'off', options: [['off', 'Off'], ['on', 'On']],
+        description: 'In the village and its lands, your figure wears what you have on: hat, coat, gloves, trousers, boots, cape, shield and weapon, and a scarf only when you wear one. A piece with no drawing yet is left off. Needs Living scene, and on a phone Other worlds in view too.'},
     {key: 'story', label: 'Story list', default: 'full', options: [['full', 'Full rows'], ['short', 'Short rows']],
         description: 'Short rows give every act of a life one row with its time and a small tag for each cost, keep the rest under Details, and fold buying and selling into one Shopping row.'},
     {key: 'states', label: 'Hover, pressed and focus', default: 'on', options: ON_OFF,

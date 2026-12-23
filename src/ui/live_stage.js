@@ -11,6 +11,7 @@ import {kitElement} from './kit.js';
 
 const TASKS = new Set(['activity', 'action', 'sleep', 'reading', 'mixing', 'dialogue']); // centre views that leave room for a picture; crafting's recipe list needs all of it
 const STORY = 'workspace:beginning'; // a life's own list: it keeps a band of picture above it when the player asks for one
+const clothes = () => getDisplaySetting('panel.feel.clothes') === 'on'; // the hero wears what he has on
 const worlds = () => getDisplaySetting('panel.feel.worlds') === 'on';
 // A phone has no spare column: there the picture takes the place card's own room, where the card kept two lines of a longer text.
 const onPhone = () => !!globalThis.matchMedia?.('(max-width: 48rem)')?.matches && document.getElementById('main_content')?.dataset.parity !== 'r3';
@@ -22,13 +23,15 @@ const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && get
 /** Pure: screen pixels per drawn pixel, so figures keep a readable size in a short strip and a tall one. */
 export const stageScale = height => Math.max(2, Math.min(5, Math.round(height / ROWS)));
 /** Pure: the ids of what the hero has on. A worn piece has left the bag, so the bag alone cannot tell the picture. */
+/** Pure: slot by slot, the piece the eye meets: an armour's outer part, a blade, a shield's face, or the whole garment. */
+export const gearBy = gear => Object.fromEntries(Object.entries(gear || {}).filter(([, item]) => item).map(([slot, {id, components: c}]) => [slot, c?.external || c?.head || c?.shield_base || id]));
 export const wornBy = gear => Object.values(gear || {}).filter(Boolean).map(item => item.id);
 /** Pure: the facts a scene needs, from the frame the place view reads and the clock. */
-export function stageState(frame, {hour, season, weather, timeless = false, numbers = true, task = '', reply = '', story = null}) {
+export function stageState(frame, {hour, season, weather, timeless = false, numbers = true, task = '', reply = '', story = null, clothed = false}) {
     const doing = frame.doing || {}, job = story?.job || '', own = story ? {own: true, job, gu: story.gu || [], act: story.act || '', progress: story.progress || 0, done: story.done || {}, stock: story.stock || {}, offers: story.offers || []} : {};
     return {worldId: frame.worldId, place: frame.place, types: (frame.placeTypes || []).map(t => String(t.id || t.label || t)), roofed: !!doing.roofed, hour, season, weather, numbers, ...(own.own && timeless ? {timeless} : {}),
         enemies: (frame.enemies || []).map(e => ({id: e.id, name: e.name, health: e.healthProgress ?? 100})), people: [...(story?.people || []), ...(frame.people || []).filter(p => !story?.people?.some(q => q.id === p.id)).map(({id, name, role}) => ({id, name, role}))],
-        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading || /^(read|study)\b/i.test(job), bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null, worn: doing.worn || [], ...own};
+        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading || /^(read|study)\b/i.test(job), bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null, worn: doing.worn || [], ...(clothed ? {gear: doing.gear || {}} : {}), ...own};
 }
 /** Pure: the hour, season and weather where the hero is. Another world's own calendar comes before the home clock. */
 export function stageClock(frame, header, home) {
@@ -120,7 +123,7 @@ function showTitle(state, header, visible) {
 /** Called with every place frame. Returns whether the stage is on, so the place header can drop its own small picture. */
 export function showStage(frame, header) {
     const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast, startScreen} = document.documentElement.dataset, opening = startScreen === 'open';
-    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, story: worlds() ? readStory() || {} : null, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
+    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, story: worlds() ? readStory() || {} : null, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off', clothed: clothes()}) : null;
     if (opening || title) showTitle(next, header, opening && wanted);
     const on = wanted && !opening && (onPhone() ? worlds() : !task || TASKS.has(task) || task === STORY && worlds() && root.dataset.parity === 'r3') && mountStage(task);
     if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (stage) stage.host.hidden = !on; if (!on) { stage?.rest(); return false; }

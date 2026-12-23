@@ -4,6 +4,7 @@
 import {clamp, mix, mixColor, shade, noise, seeded, smooth} from './pixels.js';
 import {paintPlace} from './places.js';
 import './worlds.js';
+import {dressed} from './clothes.js';
 import {lifePicture, lifeLook, heroLook, dressOf, drawLife} from './lives.js';
 import {drawRoomAir, drawGu, drawDeed, DEED_TIME} from './world_air.js';
 import {relight, drawClouds, drawWater, drawWeather, drawFlicker, blend} from './light.js';
@@ -59,6 +60,8 @@ const WORK = {
     'mining': {pose: t => POSES.swing(t, 'pick'), prop: 'ore', chips: [255, 214, 130]}, 'digging': {pose: t => POSES.dig(t), prop: 'mound', chips: [150, 116, 82]}, 'woodcutting': {view: at('forest'), pose: t => POSES.swing(t, 'axe'), prop: 'trunk', chips: [214, 170, 110]}, 'herbalism': {pose: POSES.pick_low, prop: 'herbs'}, 'animal care': {pose: POSES.pick_low, prop: 'animal'}, 'harvesting': {pose: POSES.pick_low, prop: 'crop'}, 'fishing': {view: at('water'), pose: POSES.fish, fish: true},
 };
 export const WORKS = Object.freeze(Object.keys(WORK));
+// A long shaft stands up and a blade hangs. Dressed, both are carried a little forward, clear of a hat's brim and a cape.
+const carry = (weapon, clothed) => { const long = weapon === 'spear' || weapon === 'staff'; return {...(clothed && {back: [.42, .7]}), arm: !clothed ? [.1, .2] : long ? [.62, .5] : [.3, .45], hold: weapon, holdAngle: long ? Math.PI : clothed ? .8 : -.5}; };
 /** Pure: the hero's part right now, most pressing first. */
 export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null, bench = null, talking = null} = {}) {
     if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return talking ? 'talk' : bench || 'idle';
@@ -182,12 +185,12 @@ export class Scene {
         if (p.wind) for (let i = 0; i < 5; i++) { const u = (t * .34 + i * .21) % 1, y = h * (.3 + i * .1), x = u * (w + 40) - 20; for (let k = 0; k < 14; k++) blend(out, w, h, x - k | 0, y + Math.sin((x - k) / 12) * 2 | 0, [232, 240, 246], .2 * (1 - k / 14)); }
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
-    look() { const s = this.state, own = s.own && heroLook(s.worldId, this.picture.kind, s); if (own) return own; const world = worldStyle(s.worldId, s.own); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
+    look() { const s = this.state, own = s.own && heroLook(s.worldId, this.picture.kind, s); if (own) return own; const world = worldStyle(s.worldId, s.own); const look = LOOKS[world?.look || 'hero'] || LOOKS.hero; return s.gear && look === LOOKS.hero ? dressed(look, s.gear) : look; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
         const out = this.frame, push = (yy, draw, after) => cast.push({y: yy, draw, after}), night = this.still.dark > .3 || p.indoors === 'cave';
-        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.gate ? p.gate.x + p.gate.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, POSES.walk(t), look, t), {flip: back})); return; }
+        if (since >= 0 && since < 1.5 && part !== 'sleep') { const u = since / 1.5, start = this.picture.life && p.gate ? p.gate.x + p.gate.w / 2 : -12, back = start > x; x = mix(start, x, u); push(y, () => this.figure(x, y, s => person(s, this.state.gear && this.state.weapon ? {...POSES.walk(t), ...carry(this.state.weapon, true)} : POSES.walk(t), look, t), {flip: back})); return; }
         if (part === 'fight') return this.heroFights(push, x, y, look, t);
         if (p.ride && this.picture.life) { const {seat} = p.ride, jolt = Math.sin(t * 7) > .93 ? 1 : 0; this.stand = seat; return push(seat.y + 1, () => this.figure(seat.x, seat.y + 10 - jolt, s => person(s, {...POSES.sit(t), up: 0, near: [1.45, 1.45], far: [1.3, 1.3], head: Math.sin(t * .3) > 0 ? .12 : -.12}, look, t), {}, 0)); }
         if (p.seat && this.picture.life) return this.abed(push, look, t);
@@ -221,7 +224,7 @@ export class Scene {
         }
         if (part === 'busy') { push(y - .5, () => this.figure(x + 12, y, PROPS.bench, {}, 9)); return push(y, () => this.figure(x, y, s => person(s, POSES.swing(t, 'hammer', 5), look, t))); }
         if (p.fallen) return push(y, () => this.figure(x, y, s => this.lying(s, look), {}, 13));
-        push(y, () => this.figure(x, y, s => person(s, p.holds ? {...POSES.idle(t), arm: [.7, .5], hold: p.holds, holdAngle: Math.PI} : this.state.weapon ? {...POSES.idle(t), arm: [.1, .2], hold: this.state.weapon, holdAngle: this.state.weapon === 'spear' || this.state.weapon === 'staff' ? Math.PI : -.5} : POSES.idle(t), look, t)));
+        push(y, () => this.figure(x, y, s => person(s, p.holds ? {...POSES.idle(t), arm: [.7, .5], hold: p.holds, holdAngle: Math.PI} : this.state.weapon ? {...POSES.idle(t), ...carry(this.state.weapon, !!this.state.gear)} : POSES.idle(t), look, t)));
     }
     /** Sitting up in bed: the figure above the blanket, and the console in both hands while it is still on. */
     abed(push, look, t) {

@@ -1,6 +1,7 @@
 // The stage's cast: one jointed figure for people and one for beasts, posed by angles instead of
 // drawn frame by frame, so every activity and creature the game names can move. Presentation only.
 import {clamp, mix, mixColor, shade, noise} from './pixels.js';
+import {drawBuild, drawCape, drawCollar, drawHeadgear, drawShield} from './clothes.js';
 
 const OUT = [18, 16, 24];
 /** A small sheet the figure is drawn on in flat colour; finish() gives it light, shade and an outline. */
@@ -66,15 +67,17 @@ export function villagerLook(id, met = '') { let n = 7; for (const c of String(i
 export function person(s, pose = {}, look = LOOKS.hero, t = 0) {
     const k = look.scale || 1, {lean = 0, up = 0, x = 0, near = [.12, 0], far = [-.12, 0], arm = [.15, .3], back = [-.15, .3], hold = null, holdAngle = 0, head = 0, sit = false, blink = false} = pose;
     const hip = [x, -10 * k - up], neck = [hip[0] + Math.sin(lean) * 7 * k, hip[1] - Math.cos(lean) * 7 * k], face = [neck[0] + Math.sin(lean + head) * 4 * k, neck[1] - Math.cos(lean + head) * 4 * k];
-    const leg = ([a, b], c, boot) => { const kn = joint(...hip, a, 5 * k), ft = joint(...kn, a - b, 5 * k); s.limb(...hip, ...kn, 1.25 * k, c); s.limb(...kn, ...ft, 1.05 * k, c); s.limb(ft[0], ft[1] - 1, ft[0] + 1.4 * k, ft[1] - .2, .9 * k, boot); return ft; };
-    const reach = ([a, b], c, hand = look.gloves || look.skin) => { const e = joint(neck[0], neck[1] + 1.4 * k, a, 4 * k), h = joint(...e, a + b, 4 * k); s.limb(neck[0], neck[1] + 1.2 * k, ...e, 1.05 * k, c); s.limb(...e, ...h, .85 * k, c); s.disc(h[0], h[1], .7, hand); return [...h, a + b]; };
+    const leg = ([a, b], c, boot) => { const kn = joint(...hip, a, 5 * k), ft = joint(...kn, a - b, 5 * k); s.limb(...hip, ...kn, 1.25 * k, c); s.limb(...kn, ...ft, 1.05 * k, c); s.limb(ft[0], ft[1] - 1, ft[0] + 1.4 * k, ft[1] - .2, .9 * k, boot); if (look.shafts) s.limb(mix(kn[0], ft[0], .35), mix(kn[1], ft[1], .35), ...ft, 1.25 * k, boot); if (look.knees) s.disc(kn[0] + .4, kn[1], 1.3 * k, look.knees); return ft; };
+    const reach = ([a, b], c, hand = look.gloves || look.skin) => { const e = joint(neck[0], neck[1] + 1.4 * k, a, 4 * k), h = joint(...e, a + b, 4 * k); s.limb(neck[0], neck[1] + 1.2 * k, ...e, 1.05 * k, c); s.limb(...e, ...h, .85 * k, c); if (look.cuffs) s.limb(mix(e[0], h[0], .4), mix(e[1], h[1], .4), ...h, 1.15 * k, hand); s.disc(h[0], h[1], look.cuffs ? 1.1 : .7, hand); return [...h, a + b]; };
     if (look.scarf) for (let i = 0; i < 9; i++) { const sw = Math.sin(t * 3.2 - i * .5) * i * .16; s.disc(neck[0] - 1.4 - i * .85, neck[1] + 1 + i * .34 + sw, i < 6 ? 1 : .6, shade(look.scarf, i > 5 ? .78 : .92)); }
     if (look.pack) { s.disc(hip[0] - 3.6, hip[1] - 4, 3, [122, 90, 60], 4); s.rect(hip[0] - 6, hip[1] - 8.6, 6, 2, [170, 140, 92]); }
-    const backHand = reach(back, shade(look.top, .72), shade(look.gloves || look.skin, .82));
+    if (look.cape) drawCape(s, look, neck, t, k);
+    const backHand = reach(back, shade(look.sleeves || look.top, .72), shade(look.gloves || look.skin, .82));
     leg(far, shade(look.legs, .74), shade(look.boots, .8)); const foot = leg(near, look.legs, look.boots);
     for (let i = 0; i <= 8; i++) { const u = i / 8, w = mix(2.1, 2.7, u) * k; s.limb(mix(hip[0], neck[0], u) - w * .6, mix(hip[1], neck[1] + 1, u), mix(hip[0], neck[0], u) + w * .55, mix(hip[1], neck[1] + 1, u), .8 * k, look.top); }
-    if (look.coat) for (let i = 0; i < 6 * k; i++) { const sw = Math.sin(t * 2.4 + i * .3) * .3 * i / 6; s.limb(hip[0] - 2.2 - i * .16 + sw, hip[1] + i, hip[0] + 1.7 + i * .1 + sw * .5, hip[1] + i, .7, look.top); }
+    const tails = look.coat ? 6 : look.skirt || 0; if (tails) for (let i = 0; i < tails * k; i++) { const sw = Math.sin(t * 2.4 + i * .3) * .3 * i / 6; s.limb(hip[0] - 2.2 - i * .16 + sw, hip[1] + i, hip[0] + 1.7 + i * .1 + sw * .5, hip[1] + i, .7, look.top); }
     s.limb(hip[0] - 2 * k, hip[1], hip[0] + 2 * k, hip[1], .6, look.trim); s.set(neck[0] + 1.4, neck[1] + 2, look.trim); s.set(neck[0] + 1.6, neck[1] + 3.4, look.trim);
+    if (look.build) drawBuild(s, look, hip, neck); if (look.cape) drawCollar(s, look, neck, hip);
     if (look.scarf) s.limb(neck[0] - 1.6, neck[1] + .4, neck[0] + 1.8, neck[1] + .6, .9, look.scarf);
     s.disc(face[0], face[1], 2.7 * k, look.skin); s.disc(face[0] - .9 * k, face[1] - 1 * k, 2.6 * k, look.hair, 2.2 * k); s.rect(face[0] + .4, face[1] - .6, 2.4 * k, 2.6 * k, look.skin); if (!blink) s.set(face[0] + 1.6 * k, face[1] - .1, [30, 24, 30], 2); else s.set(face[0] + 1.6 * k, face[1] + .3, shade(look.skin, .7), 2);
     if (look.bones) { for (let i = 0; i < 4; i++) { const u = .2 + i * .2, cx = mix(hip[0], neck[0], u), cy = mix(hip[1], neck[1] + 1, u); s.limb(cx - 1.8, cy, cx + 1.8, cy, .4, [58, 48, 54], .4, 2); } s.rect(face[0] + .8, face[1] - .8, 2, 2, [40, 32, 40]); s.set(face[0] + 1.6, face[1], [255, 156, 92], 3); s.rect(face[0] + .4, face[1] + 2, 2, 1, [70, 58, 60]); }
@@ -83,18 +86,19 @@ export function person(s, pose = {}, look = LOOKS.hero, t = 0) {
     if (look.hat === 'cap') { s.disc(face[0] - .3, face[1] - 2, 2.9, shade(look.trim, .9), 1.5); s.rect(face[0] + 1, face[1] - 1.8, 3, 1, shade(look.trim, .7)); }
     if (look.hat === 'hood') { s.disc(face[0] - 1.2, face[1] - .8, 3.2, shade(look.top, .84), 3); s.rect(face[0] + .5, face[1] - .8, 2, 2.6, look.skin); s.set(face[0] + 1.7, face[1], [30, 24, 30], 2); }
     if (look.hat === 'helmet') { s.disc(face[0] - .2, face[1] - 1.4, 3.1, [150, 160, 176], 2.3); s.rect(face[0] + 1.6, face[1] - 1.4, 1, 3, [150, 160, 176]); s.set(face[0] - .4, face[1] - 4.4, look.trim); }
+    if (look.headgear) drawHeadgear(s, look.headgear, face, look.skin, t);
     if (look.hat === 'topknot') s.disc(face[0] - 1.4, face[1] - 3.8, 1.2, look.hair);
-    if (look.shield) { s.disc(backHand[0] + 1.6, backHand[1], 3, [96, 108, 130], 4.2); s.disc(backHand[0] + 1.6, backHand[1], 1.1, look.trim); }
-    const hand = reach(arm, look.top); if (hold) tool(s, hold, hand[0], hand[1], holdAngle, t);
+    if (look.shield && look.shield !== true) drawShield(s, look, backHand); else if (look.shield) { s.disc(backHand[0] + 1.6, backHand[1], 3, [96, 108, 130], 4.2); s.disc(backHand[0] + 1.6, backHand[1], 1.1, look.trim); }
+    const hand = reach(arm, look.sleeves || look.top); if (hold) tool(s, hold, hand[0], hand[1], holdAngle, t, look.metal);
     return {hand, foot, face, hip, neck};
 }
-export function tool(s, kind, x, y, a, t = 0) {
+export function tool(s, kind, x, y, a, t = 0, metal = STEEL) {
     const dir = (l, b = 0) => [x + Math.sin(a + b) * l, y + Math.cos(a + b) * l], pole = (l0, l1, c = WOOD, r = .5) => s.limb(...dir(l0), ...dir(l1), r, c, r, 2);
-    if (kind === 'sword') { pole(-2, 1, DARKWOOD); s.limb(...dir(1.5, .9), ...dir(1.5, -.9), .5, [206, 172, 92], .5, 2); s.limb(...dir(2), ...dir(12), .8, STEEL, .5, 2); s.limb(...dir(3), ...dir(11), .4, [238, 244, 250], .4, 2); }
-    else if (kind === 'dagger') { pole(-1, 1, DARKWOOD); s.limb(...dir(1), ...dir(6), .6, STEEL, .4, 2); }
-    else if (kind === 'spear') { pole(-8, 13); s.limb(...dir(13), ...dir(18), 1.1, STEEL, .3, 2); }
-    else if (kind === 'axe') { pole(-3, 10); const [hx, hy] = dir(9); for (let i = -2; i <= 2; i++) s.limb(hx + Math.sin(a) * i, hy + Math.cos(a) * i, hx + Math.sin(a) * i * 1.5 + Math.cos(a) * -3.4, hy + Math.cos(a) * i * 1.5 + Math.sin(a) * 3.4, .5, STEEL, .5, 2); }
-    else if (kind === 'hammer') { pole(-3, 9); const [hx, hy] = dir(9.6); s.limb(hx - Math.cos(a) * 3, hy + Math.sin(a) * 3, hx + Math.cos(a) * 3, hy - Math.sin(a) * 3, 1.5, [138, 146, 160], 1.5, 2); }
+    if (kind === 'sword') { pole(-2, 1, DARKWOOD); s.limb(...dir(1.5, .9), ...dir(1.5, -.9), .5, [206, 172, 92], .5, 2); s.limb(...dir(2), ...dir(12), .8, metal, .5, 2); s.limb(...dir(3), ...dir(11), .4, metal === STEEL ? [238, 244, 250] : shade(metal, 1.24), .4, 2); }
+    else if (kind === 'dagger') { pole(-1, 1, DARKWOOD); s.limb(...dir(1), ...dir(6), .6, metal, .4, 2); }
+    else if (kind === 'spear') { pole(-8, 13); s.limb(...dir(13), ...dir(18), 1.1, metal, .3, 2); }
+    else if (kind === 'axe') { pole(-3, 10); const [hx, hy] = dir(9); for (let i = -2; i <= 2; i++) s.limb(hx + Math.sin(a) * i, hy + Math.cos(a) * i, hx + Math.sin(a) * i * 1.5 + Math.cos(a) * -3.4, hy + Math.cos(a) * i * 1.5 + Math.sin(a) * 3.4, .5, metal, .5, 2); }
+    else if (kind === 'hammer') { pole(-3, 9); const [hx, hy] = dir(9.6); s.limb(hx - Math.cos(a) * 3, hy + Math.sin(a) * 3, hx + Math.cos(a) * 3, hy - Math.sin(a) * 3, 1.5, metal === STEEL ? [138, 146, 160] : metal, 1.5, 2); }
     else if (kind === 'pick') { pole(-3, 10); const [hx, hy] = dir(10); for (let i = -6; i <= 6; i++) s.set(hx + Math.cos(a) * i - Math.sin(a) * i * i * .06, hy - Math.sin(a) * i - Math.cos(a) * i * i * .06, STEEL, 2); }
     else if (kind === 'shovel') { pole(-5, 8); const [hx, hy] = dir(10); s.disc(hx, hy, 1.8, [150, 158, 170], 2.4, 2); }
     else if (kind === 'hoe') { pole(-5, 11); const [hx, hy] = dir(11); s.limb(hx, hy, hx + Math.cos(a) * 3.4, hy - Math.sin(a) * 3.4, .7, STEEL, .7, 2); }
