@@ -125,7 +125,7 @@ test('every centre view with a picture has its layout, and the column clips what
     assert.ok(!css.includes('&'), 'scripts/headless/css.mjs reads flat rules only');
 });
 
-test('an indoor place of the fog city is a room when asked, and today's street when not', () => {
+test('an indoor place of the fog city is a room when asked, and the street of today when not', () => {
     for (const place of ['Tingen supervised workroom', 'Tingen probationer lodging', 'School corridor']) { assert.equal(pictureFor({worldId: 'book.lotm.tingen', place, own: true}).kind, 'room', place); assert.equal(pictureFor({worldId: 'book.lotm.tingen', place}).kind, 'gaslight', place); }
 });
 
