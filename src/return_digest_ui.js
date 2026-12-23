@@ -136,7 +136,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         } else recoveryLine.textContent = '';
         if (banked) {
             // What happened, in one line. The bank's rule waits behind the fold.
-            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank is full at ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
+            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank ${r.minutes - r.dropped < bank.capacity ? `already had some time in it and holds ${formatDuration(bank.capacity)}` : `is full at ${formatDuration(bank.capacity)}`}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
             bankHow.textContent = [r?.dropped && bank.capacityGrowth || '',
                 canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;

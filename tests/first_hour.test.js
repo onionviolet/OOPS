@@ -97,4 +97,5 @@ test('the way back to Old Hesk changes with the conversation, not only with the 
     assert.match(make(false), /^Talk to Old Hesk again\. Under People, choose Talk/);
     assert.match(make(true), /^Keep talking to Old Hesk\./);
     assert.equal(make(true, {id: 'need to', text: 'But I want to leave'}), 'Tell Old Hesk you want to leave. Choose “But I want to leave”.');
+    assert.equal(make(true, {id: 'need to', text: 'I can do more.'}), 'Tell Old Hesk you want to leave. Choose “I can do more”.');
 });

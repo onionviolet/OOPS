@@ -364,6 +364,9 @@ html.load-failed {overflow:hidden;}
 #message_log_div #return_digest > *,
 #message_log_div #return_digest .return-digest-body > * {flex:none;order:2;}
 #message_log_div #return_digest .return-digest-body > :is(strong, .return-digest-waiting) {order:0;}
+/* The away line explains the buttons, so it comes right before them. An empty line takes no room. */
+#message_log_div #return_digest > .return-digest-actions {order:1;}
+#message_log_div #return_digest :is(.return-digest-body, .return-digest-actions, .return-digest-keys) > :is(p, ul):empty {display:none;}
 #message_log_div #return_digest .return-digest-keys {order:1;padding-block:var(--ui-space-2);}
 #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
 #return_digest .return-digest-waiting {

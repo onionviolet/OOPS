@@ -128,7 +128,7 @@ function stepHere(doc,state) {
             const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="'+id+'"]';
             const option=doc.querySelector(reply+':enabled');
             if(option?.getClientRects().length)
-                return {...step,reply,speaker:'Old Hesk',line:'Tell Old Hesk you want to leave.',how:'Choose “'+option.textContent.trim()+'”.'};
+                return {...step,reply,speaker:'Old Hesk',line:'Tell Old Hesk you want to leave.',how:'Choose “'+option.textContent.trim().replace(/\.$/,'')+'”.'};
         }
         return {...step,line:'Keep talking to Old Hesk.',how:'Ask your questions, then say you want to leave.'};
     }
@@ -136,7 +136,7 @@ function stepHere(doc,state) {
         const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="cleared cave"]';
         const option=doc.querySelector(reply+':enabled');
         if(option?.getClientRects().length)
-            return {...step,reply,speaker:'Old Hesk',how:'Choose “'+option.textContent.trim()+'”.'};
+            return {...step,reply,speaker:'Old Hesk',how:'Choose “'+option.textContent.trim().replace(/\.$/,'')+'”.'};
     }
     // The elder offers a way onward and optional advice. Only point to a
     // public exit on this board. Away from the Village keep the journal lead.
