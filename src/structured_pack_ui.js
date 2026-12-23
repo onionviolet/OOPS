@@ -44,7 +44,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         if(actual.type==='action'&&before){
             const outcome=pupilResult(after,actual.id);
             if(outcome && after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return outcome;
-            const note=changedNote(beforeStatus,after);
+            const row=after.actions.find(a=>a.id===actual.id),note=row?.last&&row.completed>(before.completed||0)?row.last:changedNote(beforeStatus,after);
             if(note)return `Done: ${label}. ${note}`;
             if(after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return `Done: ${label}.`;
         }
@@ -85,7 +85,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
-        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null})),
+        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
         stonePieces:v.stonePieces||[],
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
         extensions:v.extensions||[],choices:v.choices||[],selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
@@ -143,7 +143,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         }
         // G16 for timed acts: when the work the player started settles, its notice turns from "to go" to what came of it (the life's note).
         if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){
-            const a=view.actions.find(a=>a.id===timed.id),note=changedNote(timed.status,view);
+            const a=view.actions.find(a=>a.id===timed.id),note=a?.last&&a.completed>timed.completed?a.last:changedNote(timed.status,view);
             const move=view.pupil?.drill && drillMove(timed.id);
             const done=move ? (view.pupil.drill.completed?.[timed.id]||0)>timed.completed :
                 a ? a.completed>timed.completed : note;

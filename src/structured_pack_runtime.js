@@ -25,6 +25,10 @@ import {evaluateRule} from './rules.js';
 import {withDisplayFactsFrame} from './facts_frame.js';
 import {requireStructuredContent,validateStructuredRecord,requireStructuredSelection,validateStructuredSelection} from './structured_pack_state.js';
 
+// An act whose outcome is drawn leaves its own words as a note, even when the same thing happens twice running. The row carries the last one.
+const drawnNote=(action,known)=>{if(!(action.outcomes?.length>1))return null;
+    const key=action.outcomes.flatMap(o=>o.effects||[]).find(e=>e.type==='knowledge'&&known[e.key]&&typeof known[e.key].value==='string'&&action.outcomes.some(o=>o.effects?.some(x=>x.key===e.key&&x.value===known[e.key].value)))?.key;
+    return key?{last:known[key].value}:null;};
 export function validateStructuredBootstrap(d, startId) {
     const starts=d.starts || [d.bootstrap];
     if(!Array.isArray(starts)||!starts.length||new Set(starts.map(b=>b?.id)).size!==starts.length)throw Error('Unsupported structured beginnings.');
@@ -184,7 +188,7 @@ function structuredCampaignViewIn(state,d,record,context) {
         const quote=previewSimulationCommand(state,context.registry,a.id,{...context,targetId:a.targetId});
         if(!quote.visible)continue;
         const reasons=quote.eligible?[...hints(a),...quote.reasons]:structuredActionReasons(a,[...hints(a),...quote.reasons],reachFacts.get(a.targetId||null)),costList=quote.costs?.length?quote.costs:a.costs;
-        actions.push({id:a.id,label:a.label,description:a.description||'',eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
+        actions.push({id:a.id,label:a.label,description:a.description||'',eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,...drawnNote(a,known),costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
     }
     const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));

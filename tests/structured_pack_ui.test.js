@@ -301,3 +301,10 @@ test('one line each folds buying into Shopping, and full rows put it back where 
         }finally{setDisplaySettings({'panel.feel.story':'full'});panel.destroy();}
     });
 });
+
+test('a drawn outcome is said every time, also when it repeats the last one',()=>withDom(({host,find,text})=>{
+    const v=view();v.jobs=[];const rose='The feather rose off the desk.';
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{v.actions[0]={...v.actions[0],completed:(v.actions[0].completed||0)+1,last:rose};}}),element=host.children[0];
+    for(let i=0;i<2;i++){find(element,'structuredAction','work').click();assert.match(text(element),/Done: Prepare supplies\. The feather rose off the desk\./);}
+    panel.destroy();
+}));
