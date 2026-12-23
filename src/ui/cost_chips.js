@@ -25,5 +25,5 @@ export function costTags({label = '', duration = 0, costs = []}, names = shortNa
 export function costChips(row, action, shared, names) {
     const tags = costTags(action, names), says = shared ? action.description || '' : '', key = JSON.stringify([says, tags]); if (row.chips === key) return; row.chips = key;
     const make = (tag, text, name) => { const n = document.createElement(tag); n.textContent = text; n.className = name; return n; };
-    row.quote.replaceChildren(...(says ? [make('span', says, 'cost-says')] : []), ...tags.flatMap((t, i) => { const n = make('span', t.text, 'cost-tag'); n.title = t.full; n.dataset.cost = t.kind; return i === tags.findIndex(x => x.kind !== 'time') && t.kind !== 'lend' ? [make('span', 'costs', 'cost-lead'), n] : [n]; }));
+    row.quote.replaceChildren(...(says ? [make('span', says, 'cost-says')] : []), ...tags.flatMap((t, i) => { const n = make('span', t.text, 'cost-tag'); n.title = t.full; n.dataset.cost = t.kind; return i === tags.findIndex(x => !['time', 'lend'].includes(x.kind)) ? [make('span', 'costs', 'cost-lead'), n] : [n]; }));
 }
