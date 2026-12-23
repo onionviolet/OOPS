@@ -32,7 +32,7 @@ test("preview is pure and explains knowledge, context, combined costs and actual
     const r = fixtureRegistry([fixtureAction({costs: [{scope: "external", key: "money", amount: 6},
         {scope: "external", key: "money", amount: 6}]})]);
     assert.equal(evaluateAction(state, r, "test.work", context(10)).eligible, false);
-    assert.throws(() => commitAction(state, r, "test.work", context(10)), /Needs 12/);
+    assert.throws(() => commitAction(state, r, "test.work", context(10)), /Costs 12/);
     assert.equal(evaluateAction(state, registry, "frontier.kit", context(7)).eligible, false);
 });
 

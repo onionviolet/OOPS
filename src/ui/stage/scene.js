@@ -60,8 +60,8 @@ const WORK = {
     'mining': {pose: t => POSES.swing(t, 'pick'), prop: 'ore', chips: [255, 214, 130]}, 'digging': {pose: t => POSES.dig(t), prop: 'mound', chips: [150, 116, 82]}, 'woodcutting': {view: at('forest'), pose: t => POSES.swing(t, 'axe'), prop: 'trunk', chips: [214, 170, 110]}, 'herbalism': {pose: POSES.pick_low, prop: 'herbs'}, 'animal care': {pose: POSES.pick_low, prop: 'animal'}, 'harvesting': {pose: POSES.pick_low, prop: 'crop'}, 'fishing': {view: at('water'), pose: POSES.fish, fish: true},
 };
 export const WORKS = Object.freeze(Object.keys(WORK));
-// A long shaft stands up and a blade hangs. Dressed, both are carried a little forward, clear of a hat's brim and a cape.
-const carry = (weapon, clothed) => { const long = weapon === 'spear' || weapon === 'staff'; return {...(clothed && {back: [.42, .7]}), arm: !clothed ? [.1, .2] : long ? [.62, .5] : [.3, .45], hold: weapon, holdAngle: long ? Math.PI : clothed ? .8 : -.5}; };
+// A long shaft stands up and a blade hangs. Dressed, both are carried a little forward, clear of a hat's brim and a cape, and an axe is held head up so its edge shows.
+const carry = (weapon, clothed) => { const long = weapon === 'spear' || weapon === 'staff' || clothed && (weapon === 'axe' || weapon === 'hammer'); return {...(clothed && {back: [.42, .7]}), arm: !clothed ? [.1, .2] : long ? [.62, .5] : [.3, .45], hold: weapon, holdAngle: long ? Math.PI : clothed ? .8 : -.5}; };
 /** Pure: the hero's part right now, most pressing first. */
 export function partFor({enemies = [], fighting = false, asleep = false, reading = false, work = null, acting = null, bench = null, talking = null} = {}) {
     if (fighting || enemies.length) return 'fight'; if (asleep) return 'sleep'; if (reading) return 'read'; if (work) return WORK[work] ? work : 'busy'; if (acting) return 'busy'; return talking ? 'talk' : bench || 'idle';

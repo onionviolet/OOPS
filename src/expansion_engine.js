@@ -520,7 +520,7 @@ export function evaluateAction(state, registry, actionId, context) {
     for(const cost of costs) {
         const available = cost.type === "item" ? context.gameplay?.[context.actorId]?.inventory[cost.key] || 0
             : resourcesFor(state, context.external || {}, cost.scope, context)[cost.key] || 0;
-        if(available < cost.amount) reasons.push(`Needs ${cost.amount} ${cost.label || cost.key}; you have ${available}.`);
+        if(available < cost.amount) reasons.push(`Costs ${cost.amount} ${cost.label || cost.key}; you have ${available}.`);
     }
     const outcomes = clone(action.outcomes);
     const contributors = [];

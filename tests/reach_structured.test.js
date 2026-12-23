@@ -15,6 +15,6 @@ test('refused visible actions retain fixed player input quotes without rewards o
 test('PS11: missing inputs read as one line, each with how many more',()=>{
  const k=id=>JSON.stringify({id}),d={items:[{id:'nettle',label:'Dried nettles'},{id:'quill',label:'Porcupine quills'},{id:'fang',label:'Crushed snake fangs'}]};
  const cmd={id:'brew',costs:[{type:'item',key:k('nettle'),amount:-2},{type:'item',key:k('quill'),amount:-1},{type:'item',key:k('fang'),amount:-1}]};
- assert.deepEqual(structuredReachabilityHints(d,cmd,{['item.'+k('nettle')]:1,['item.'+k('fang')]:1}),['Needs 1 more Dried nettles and 1 more Porcupine quills.']);
+ assert.deepEqual(structuredReachabilityHints(d,cmd,{['item.'+k('nettle')]:1,['item.'+k('fang')]:1}),['You are short 1 Dried nettle and 1 Porcupine quill.']);
  assert.deepEqual(structuredReachabilityHints(d,cmd,{['item.'+k('nettle')]:2,['item.'+k('quill')]:1,['item.'+k('fang')]:1}),[]);
 });
