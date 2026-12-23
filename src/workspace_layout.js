@@ -356,7 +356,7 @@ export function updateWorkspace() {
     setData(owner.root, 'editorReflow', String(owner.context==='authoring'&&(['customization','customization-effects','customization-rules'].some(id=>parseFloat(getComputedStyle(registry.get(id)?.node||owner.root).fontSize)>20)||window.innerWidth/presentationScale()<1100)));
     if (owner.layout.mode === 'classic') {
         owner.layout.modules.forEach(state => {
-            const module = registry.get(state.id); makeShell(module); if (module.hosted) return;
+            const module = registry.get(state.id); makeShell(module); if (module.hosted || module.expanded) return; // an opened panel keeps its contents until it is closed
             if (module.placeholder?.parentNode && module.node.previousSibling !== module.placeholder) module.placeholder.after(module.node);
             else if (!module.placeholder?.parentNode) { const home = (module.homeId && document.getElementById(module.homeId)) || module.home; if(home?.isConnected && module.node.parentNode !== home)home.append(module.node); }
             module.node.classList.toggle('workspace-user-hidden', state.hidden && !module.critical);

@@ -13,6 +13,18 @@ test('Classic is chosen the first time you pick it, from the layout the game ope
     assert.deepEqual(pick('Workspace'), ['Workspace', 'dock']); assert.deepEqual(pick('Classic'), ['Classic', 'classic']);
 });
 
+test('a panel opened in Classic shows its contents, and they go home when you close it', async t => {
+    const game = await boot(null, {seed: 3}); t.after(() => game.close());
+    const page = game.document, picker = page.querySelector('[data-workspace-action="preset"]'), panel = page.querySelector('#structured_pack_panel');
+    const nav = async () => { const go = page.querySelector('#workspace_navigation select'); go.value = 'beginning'; go.dispatchEvent(new Event('change', {bubbles: true})); };
+    const back = async () => { await game.click('#center_mode_back'); };
+    picker.value = 'Classic'; picker.dispatchEvent(new Event('change', {bubbles: true})); const home = panel.parentElement;
+    await nav(); assert.ok(panel.closest('.expanded-panel-view'), 'opened from Classic');
+    picker.value = 'Workspace'; picker.dispatchEvent(new Event('change', {bubbles: true})); picker.value = 'Classic'; picker.dispatchEvent(new Event('change', {bubbles: true}));
+    assert.ok(panel.closest('.expanded-panel-view'), 'still open after the layout changes');
+    await back(); assert.equal(panel.closest('.expanded-panel-view'), null); assert.equal(panel.parentElement, home);
+});
+
 // Which background wins on one element, by the page's own rules: important first, then the most specific, then the latest.
 const weight = selector => { const s = selector.replace(/:where\([^)]*\)/g, ''), n = re => (s.match(re) || []).length; return n(/#[\w-]+/g) * 1e4 + n(/\.[\w-]+|\[[^\]]+\]|:(?!not|is|has|:)[\w-]+/g) * 100 + n(/(?:^|[\s>+~])[a-z][\w-]*/g); };
 function fillOf(el) {
