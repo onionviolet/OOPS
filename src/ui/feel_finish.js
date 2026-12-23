@@ -24,7 +24,7 @@ export const FEEL_SETTINGS = [
     {key: 'worlds', label: 'Other worlds in view', default: 'off', options: [['off', 'Off'], ['on', 'On']],
         description: 'Some lives get rooms painted for their own world, the picture stays above the story list, and what you just did plays out in it. Small creatures you keep float beside you, and sink when no meal is waiting. On a phone the picture sits under the place name. Needs Living scene.'},
     {key: 'story', label: 'Story list', default: 'full', options: [['full', 'Full rows'], ['short', 'Short rows']],
-        description: 'Short rows give every act of a life one row with its time and cost, keep the rest under Details, and fold buying and selling into one Shopping row.'},
+        description: 'Short rows give every act of a life one row with its time and a small tag for each cost, keep the rest under Details, and fold buying and selling into one Shopping row.'},
     {key: 'states', label: 'Hover, pressed and focus', default: 'on', options: ON_OFF,
         description: 'Every button and row shows hover, pressed and keyboard focus the same way.'},
     {key: 'floats', label: 'Fight numbers', default: 'on', options: ON_OFF,

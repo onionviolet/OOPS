@@ -18,6 +18,7 @@ import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
+import {shortNames,costChips} from './ui/cost_chips.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 const NO_REASON='The required knowledge, means or circumstances are missing.';
 // What finished work came to, once or as a batch.
@@ -287,8 +288,9 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     add(renewal,'Accept renewal',{structuredRenewal:'accept'},{type:'renewal'},!view.canWrite||!view.renewal.eligible);
                 }
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
-                const short=getDisplaySetting('panel.feel.story')==='short';if(body.dataset.storyRows!==(short?'short':'full')){body.dataset.storyRows=short?'short':'full';for(const a of view.actions){const card=actionRows.get(a.id)?.card;if(card&&[actions,shopList].includes(card.parentNode))actions.append(card);}}
+                const short=getDisplaySetting('panel.feel.story')==='short';if(body.dataset.storyRows!==(short?'short':'full')){body.dataset.storyRows=short?'short':'full';for(const row of actionRows.values()){row.chips='';row.quote.replaceChildren();}for(const a of view.actions){const card=actionRows.get(a.id)?.card;if(card&&[actions,shopList].includes(card.parentNode))actions.append(card);}}
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
+                const names=short?shortNames(view.actions.flatMap(a=>a.costs)):null;
                 const visit=mothPrompt(view.house?.cooperation,view.actions);
                 if(!visit)visitNote.remove();
                 for(const action of view.actions){
@@ -307,7 +309,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                         setText(row.summary,lesson?'More':'Details');
                         row.summary.setAttribute('aria-label',(lesson?'More about ':'Details for ')+(lesson?.label||action.label));
                     }
-                    setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}`);
+                    if(short&&!lesson)costChips(row,action,same.has(action.label),names);else setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}`);
                     const pending=view.jobs.find(j=>j.commandId===action.id);setText(row.state,pending?(view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused. ':'Running. ')+formatDuration(pending.remaining)+' to go.':action.completed>0?'Settled completions: '+action.completed+'.':action.eligible?'Available.':'Unavailable.');
                     setText(row.duration,'Takes '+(action.duration>0?`${formatDuration(action.duration)}.`:'no time.'));
                     setText(row.costs,'Inputs: '+(action.costs.length?action.costs.join(', ')+'.':'None quoted.'));
