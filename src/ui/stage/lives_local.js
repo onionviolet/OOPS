@@ -40,7 +40,7 @@ export const LOCAL_LOOKS = {
     sella: {skin: [236, 194, 162], hair: [206, 156, 84], top: [232, 226, 212], trim: [190, 74, 60], legs: [116, 82, 78], boots: [74, 54, 46]},
 };
 const VISITOR = {skin: [224, 180, 146], hair: [84, 58, 44], top: [136, 104, 78], trim: [88, 66, 54], legs: [70, 72, 88], boots: [54, 44, 42]}, MENDER = {...VISITOR, hair: [58, 46, 42], top: [112, 132, 120], trim: [82, 98, 92]};
-export const localHero = worldId => /^original\.riverward_hall/.test(worldId) ? VISITOR : /^reedbank\./.test(worldId) ? MENDER : null; // no work coat: the panel tells what is in the bag, and a coat you wear has left it
+export const localHero = (worldId, {worn = []} = {}) => /^original\.riverward_hall/.test(worldId) ? VISITOR : /^reedbank\./.test(worldId) ? worn.includes('reedbank.coat') ? {...MENDER, top: [150, 104, 62], trim: [92, 62, 44], coat: true} : MENDER : null;
 
 // ------------------------------------------------------------------ the places
 const loaf = (p, x, y, s, near) => { p.mass(x, y - 2.4 * s, 4.6 * s, 2.8 * s, CRUST, near, .1, Math.round(x)); for (const d of [-1.6, 1]) p.line(x + d * s, y - 4 * s, x + (d + 1) * s, y - 2.6 * s, .5, [250, 222, 160], near + 1); };

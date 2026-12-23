@@ -208,7 +208,7 @@ function action(event) {
     if (a === 'shell-reset') { changePlacement(resetContext(owner.placement,placementContext()),`This ${contextLabel(placementContext())} layout is back to its default.`); return; }
     if (a === 'context') { setWorkspaceContext(owner.context==='authoring'?'play':'authoring'); return; }
     if (a === 'edit-layout') { if(owner.shell&&!(owner.parity&&owner.root.dataset.parity==='r3'))selectShell(false);setEditing(!owner.editing);syncShellEditing(); owner.menu.open=false; owner.menuSummary.focus({preventScroll:true}); return; }
-    if (a === 'preset') { if(owner.shell)selectShell(false);owner.composition=!owner.narrow&&control.value==='Workspace';owner.layout = makePreset(control.value); save(); updateWorkspace(); return; }
+    if (a === 'preset') { const picked=control.value;/* leaving the shell redraws this picker */if(owner.shell)selectShell(false);owner.composition=!owner.narrow&&picked==='Workspace';owner.layout = makePreset(picked); save(); updateWorkspace(); return; }
     if(a==='toggle-density'){owner.layout.density=owner.layout.density==='compact'?'comfortable':'compact';save();updateWorkspace();return;}
     if (a === 'density') { owner.layout.density = control.value; save(); updateWorkspace(); return; }
     if (a === 'craft-detail') { applyCraftDetail(control.value); try { localStorage.setItem(CRAFT_DETAIL_KEY, control.value); } catch { owner.status.textContent = 'Crafting detail placement applies for this session; browser storage is unavailable.'; } return; }

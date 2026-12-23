@@ -21,12 +21,14 @@ const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && get
 
 /** Pure: screen pixels per drawn pixel, so figures keep a readable size in a short strip and a tall one. */
 export const stageScale = height => Math.max(2, Math.min(5, Math.round(height / ROWS)));
+/** Pure: the ids of what the hero has on. A worn piece has left the bag, so the bag alone cannot tell the picture. */
+export const wornBy = gear => Object.values(gear || {}).filter(Boolean).map(item => item.id);
 /** Pure: the facts a scene needs, from the frame the place view reads and the clock. */
 export function stageState(frame, {hour, season, weather, timeless = false, numbers = true, task = '', reply = '', story = null}) {
     const doing = frame.doing || {}, job = story?.job || '', own = story ? {own: true, job, gu: story.gu || [], act: story.act || '', progress: story.progress || 0, done: story.done || {}, stock: story.stock || {}, offers: story.offers || []} : {};
     return {worldId: frame.worldId, place: frame.place, types: (frame.placeTypes || []).map(t => String(t.id || t.label || t)), roofed: !!doing.roofed, hour, season, weather, numbers, ...(own.own && timeless ? {timeless} : {}),
         enemies: (frame.enemies || []).map(e => ({id: e.id, name: e.name, health: e.healthProgress ?? 100})), people: [...(story?.people || []), ...(frame.people || []).filter(p => !story?.people?.some(q => q.id === p.id)).map(({id, name, role}) => ({id, name, role}))],
-        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading || /^(read|study)\b/i.test(job), bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null, ...own};
+        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading || /^(read|study)\b/i.test(job), bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null, worn: doing.worn || [], ...own};
 }
 /** Pure: the hour, season and weather where the hero is. Another world's own calendar comes before the home clock. */
 export function stageClock(frame, header, home) {

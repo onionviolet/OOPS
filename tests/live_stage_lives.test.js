@@ -99,3 +99,12 @@ test('the last crossing is walked too, though the door is dark on the other side
     scene.update(own(wanderingInnDoor, inn, {done: done('out_first', 'return_early')}), 200, 90, 0); scene.draw(5); scene.update(own(wanderingInnDoor, shop, {done: done('out_first', 'return_early', 'out_last')}), 200, 90, 6);
     assert.ok(scene.through); assert.equal(scene.painting.door, undefined, 'and it gives no light'); scene.draw(6.4); scene.draw(8); assert.equal(scene.through, null);
 });
+
+test('the picture is told what you are wearing, at home and in another life', async () => {
+    const {wornBy} = await import('../src/ui/live_stage.js');
+    const home = {id: 'Wolf pelt cape'}, coat = {id: 'book.ss.apprentice.coat'};
+    const told = (worldId, place, gear, story) => stageState({worldId, place, placeTypes: [], people: [], enemies: [], doing: {worn: wornBy(gear)}}, {hour: 9, season: 'Summer', weather: 'Dry', story});
+    assert.deepEqual(told('base.frontier', 'Village', {cape: home, torso: null}).worn, [home.id]); assert.deepEqual(told('base.frontier', 'Village', {}).worn, []);
+    const life = told('book.ss.apprentice.world', 'Awakened artisan workroom', {torso: coat}, {}); assert.deepEqual(life.worn, ['book.ss.apprentice.coat']);
+    assert.notDeepEqual(heroLook(life.worldId, 'weaveroom', life), heroLook(life.worldId, 'weaveroom', {...life, worn: []}), 'the coat is on you');
+});

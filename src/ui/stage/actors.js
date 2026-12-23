@@ -67,10 +67,10 @@ export function person(s, pose = {}, look = LOOKS.hero, t = 0) {
     const k = look.scale || 1, {lean = 0, up = 0, x = 0, near = [.12, 0], far = [-.12, 0], arm = [.15, .3], back = [-.15, .3], hold = null, holdAngle = 0, head = 0, sit = false, blink = false} = pose;
     const hip = [x, -10 * k - up], neck = [hip[0] + Math.sin(lean) * 7 * k, hip[1] - Math.cos(lean) * 7 * k], face = [neck[0] + Math.sin(lean + head) * 4 * k, neck[1] - Math.cos(lean + head) * 4 * k];
     const leg = ([a, b], c, boot) => { const kn = joint(...hip, a, 5 * k), ft = joint(...kn, a - b, 5 * k); s.limb(...hip, ...kn, 1.25 * k, c); s.limb(...kn, ...ft, 1.05 * k, c); s.limb(ft[0], ft[1] - 1, ft[0] + 1.4 * k, ft[1] - .2, .9 * k, boot); return ft; };
-    const reach = ([a, b], c, hand = look.skin) => { const e = joint(neck[0], neck[1] + 1.4 * k, a, 4 * k), h = joint(...e, a + b, 4 * k); s.limb(neck[0], neck[1] + 1.2 * k, ...e, 1.05 * k, c); s.limb(...e, ...h, .85 * k, c); s.disc(h[0], h[1], .7, hand); return [...h, a + b]; };
+    const reach = ([a, b], c, hand = look.gloves || look.skin) => { const e = joint(neck[0], neck[1] + 1.4 * k, a, 4 * k), h = joint(...e, a + b, 4 * k); s.limb(neck[0], neck[1] + 1.2 * k, ...e, 1.05 * k, c); s.limb(...e, ...h, .85 * k, c); s.disc(h[0], h[1], .7, hand); return [...h, a + b]; };
     if (look.scarf) for (let i = 0; i < 9; i++) { const sw = Math.sin(t * 3.2 - i * .5) * i * .16; s.disc(neck[0] - 1.4 - i * .85, neck[1] + 1 + i * .34 + sw, i < 6 ? 1 : .6, shade(look.scarf, i > 5 ? .78 : .92)); }
     if (look.pack) { s.disc(hip[0] - 3.6, hip[1] - 4, 3, [122, 90, 60], 4); s.rect(hip[0] - 6, hip[1] - 8.6, 6, 2, [170, 140, 92]); }
-    const backHand = reach(back, shade(look.top, .72), shade(look.skin, .82));
+    const backHand = reach(back, shade(look.top, .72), shade(look.gloves || look.skin, .82));
     leg(far, shade(look.legs, .74), shade(look.boots, .8)); const foot = leg(near, look.legs, look.boots);
     for (let i = 0; i <= 8; i++) { const u = i / 8, w = mix(2.1, 2.7, u) * k; s.limb(mix(hip[0], neck[0], u) - w * .6, mix(hip[1], neck[1] + 1, u), mix(hip[0], neck[0], u) + w * .55, mix(hip[1], neck[1] + 1, u), .8 * k, look.top); }
     if (look.coat) for (let i = 0; i < 6 * k; i++) { const sw = Math.sin(t * 2.4 + i * .3) * .3 * i / 6; s.limb(hip[0] - 2.2 - i * .16 + sw, hip[1] + i, hip[0] + 1.7 + i * .1 + sw * .5, hip[1] + i, .7, look.top); }

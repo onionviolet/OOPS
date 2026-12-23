@@ -40,6 +40,7 @@ test('the basket and the crate are where the life says, and as mended', () => {
     assert.deepEqual(carrierOf({act: 'repair_basket', progress: .5}, 'basket'), {at: 'bench', mended: .5, shared: false}); assert.equal(carrierOf({done: acts('deliver_basket')}, 'basket').at, 'round');
     assert.deepEqual(carrierOf({done: acts('joint_crate', 'deliver_crate_joint')}, 'crate'), {at: 'round', mended: 1, shared: true}); assert.equal(carrierOf({done: acts('take_basket', 'return_basket')}, 'basket').at, 'stand');
 });
-test('a coat in the bag is not drawn as worn', () => {
-    const at = stock => shot(state(B, 'Reedbank repair stall', {stock})); assert.deepEqual(at({coat: 1}), at({}));
+test('the Reedbank coat is drawn on you only while you wear it', () => {
+    const at = (worn, stock = {}) => shot(stageState({worldId: B, place: 'Reedbank repair stall', placeTypes: [], people: [], enemies: [], doing: {worn}, calendar: null}, {...sky, timeless: true, story: {job: '', gu: [], done: {}, offers: [], people: [], stock}}));
+    assert.deepEqual(at([], {coat: 1}), at([]), 'in the bag'); assert.notDeepEqual(at(['reedbank.coat']), at([]), 'on your back');
 });

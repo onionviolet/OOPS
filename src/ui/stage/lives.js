@@ -66,7 +66,9 @@ export function dressOf(worldId, kind, id) {
     if (/\bhp\b/.test(worldId)) return SCHOOL.has(kind) ? {...as(LOOKS.robe), scale: .86, ...(/\bron\b|weasley/.test(id) ? {hair: RED_HAIR} : {})} : face;
     return /\bri\b/.test(worldId) ? as(LOOKS.clan) : null;
 }
-export const heroLook = (worldId, kind) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : moreHero(worldId, kind) || localHero(worldId);
+// The coat and gloves are the ones on the stands: the same cloth and leather, on you instead.
+const artisanIn = ({worn = []} = {}) => ({...LIFE_LOOKS.artisan, ...(worn.includes('book.ss.apprentice.coat') ? {top: [74, 84, 108], coat: true} : {}), ...(worn.includes('book.ss.apprentice.gloves') ? {gloves: [112, 84, 66]} : {})});
+export const heroLook = (worldId, kind, state) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? artisanIn(state) : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : moreHero(worldId, kind) || localHero(worldId, state);
 
 // ------------------------------------------------------------------ the rooms
 /** The far side of the magic door, small: the place itself, dimmer as the door runs down, and bare wall once it cannot reach. */
