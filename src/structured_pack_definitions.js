@@ -40,6 +40,21 @@ const freeze = value => {
     if(object(value) || Array.isArray(value)) {Object.values(value).forEach(freeze); Object.freeze(value);}
     return value;
 };
+// Parts of an accepted definition are frozen all the way down, so an extension
+// of that life can share them. Anything else is copied before it is read.
+const accepted = new WeakSet();
+const accept = value => {
+    if((object(value) || Array.isArray(value)) && !accepted.has(value)) {
+        Object.values(value).forEach(accept);
+        accepted.add(Object.freeze(value));
+    }
+    return value;
+};
+const copyNew = value => {
+    if(value === null || typeof value !== 'object' || accepted.has(value)) return value;
+    if(Array.isArray(value)) return value.map(copyNew);
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, copyNew(child)]));
+};
 const entries = (registry, family, simulation = false) => [...((simulation ? registry?.simulation : registry)?.[family]?.values() || [])];
 
 function preflight(extra, existing) {
@@ -58,7 +73,9 @@ function preflight(extra, existing) {
 // save, native object, timer or random selection.
 export function compileStructuredPack(raw, existingRegistry = null) {
     jsonData(raw);
-    const d = structuredClone(raw);
+    // The compiler rewrites these two levels, so they are always new.
+    const d = {...copyNew(raw)};
+    if(object(d.simulation)) d.simulation = {...d.simulation};
     check(object(d) && d.schema === 2 && stableId(d.id) && Number.isSafeInteger(d.revision) && d.revision >= 1, 'Invalid structured pack header.');
     check(!['initial', 'activities', 'values', 'eval'].some(key => Object.hasOwn(d, key)), 'Scalar activities or executable evaluation are not structured definitions.');
     if(d.admission!=null)check(object(d.admission)&&Object.keys(d.admission).every(k=>['forms','lifeStages'].includes(k))&&[d.admission.forms,d.admission.lifeStages].every(rows=>Array.isArray(rows)&&rows.length>0&&new Set(rows).size===rows.length&&rows.every(v=>typeof v==='string'&&v.length>0)), 'Invalid native body admission.');
@@ -187,7 +204,10 @@ export function compileStructuredPack(raw, existingRegistry = null) {
         for(const field of ['actorId', 'targetId']) if(row[field] != null) check(participant(row[field]), 'Unknown structured definition participant.');
         for(const id of row.audience || []) check(participant(id), 'Unknown structured command audience.');
     }
-    return {definition: freeze(d), registry};
+    // The registry holds its own checked copy of each row. Keep that one in the
+    // definition too, so the next extension finds it already checked.
+    for(const family of simulationFamilies) if(d.simulation[family]) d.simulation[family] = d.simulation[family].map(row => registry.simulation[family].get(row.id));
+    return {definition: accept(d), registry};
 }
 
 // Every collision is checked before the first live Map mutation.
