@@ -42,10 +42,16 @@ export class Life {
     }
     context(id) {
         const {plan, base, d, record} = this, me = plan.state.simulation.people.player;
-        return {...base, worldId: d.world.id, nativeBody: me.body, facts: {location: me.location}, gameplay: plan.gameplay, external: plan.external, vitals: plan.vitals,
+        return {...base, worldId: d.world.id, facts: {location: me.location}, gameplay: plan.gameplay, external: plan.external, vitals: plan.vitals,
+            // The game keeps what a shelf or a sleeve holds beside the hero's bag, and reads the hero's own hands.
+            inventoryOwners: plan.ownership || Object.fromEntries([...d.simulation.containers || [], ...(d.extensions || []).flatMap(e => e.containers || [])].map(c => [c.id, {}])), nativeBody: {...me.body, hands: 2, channel: 1, control: 9, mobile: true},
             targetId: registry.simulation.commands.get(id)?.targetId, structuredNative: {...record, bound: true, bodyId: me.body.id}};
     }
-    then(plan) { plan.vitals ??= structuredClone(this.plan.vitals); publishJobRecords(plan); return new Life(this.d, plan, this.record, this.base, this.whole); }
+    then(plan) {
+        // Time hands health and stamina back as the distance from full, which the game then applies to the hero.
+        if (!plan.vitals) { const v = structuredClone(this.plan.vitals), n = plan.native || {}; plan.vitals = v; for (const [key, gap] of [['health', n.hpToFull], ['stamina', n.staminaToFull]]) if (gap != null) v.player[key] = Math.max(0, v.player[`max_${key}`] - gap); }
+        if (!plan.ownership && this.plan.ownership) plan.ownership = structuredClone(this.plan.ownership);
+        publishJobRecords(plan); return new Life(this.d, plan, this.record, this.base, this.whole); }
     can(id) { try { return previewSimulationCommand(this.plan.state, registry, id, this.context(id)).eligible; } catch { return false; } }
     start(id) { return this.then(commitSimulationCommand(this.plan.state, registry, {id}, this.context(id))); }
     cancel(id) { return this.then(cancelSimulationJob(this.plan.state, registry, id, this.context())); }

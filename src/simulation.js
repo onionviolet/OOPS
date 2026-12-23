@@ -1,5 +1,6 @@
 import {domainRegistry} from './domain_registry.js';
 import {watchJob,watchEvent} from './job_records.js';
+import {rehearsal} from './job_takes.js';
 import {actionModifiers} from './harm_state.js';
 import {normalizeResponseLoanPlan,isResponseLoanJob} from './lotm_charm_response.js';
 import {takenUseReason,settleTakenPowers} from './power_taking.js';
@@ -129,10 +130,11 @@ function commandParticipants(d, context, s) {
 }
 export function waitingSimulationChoice(state) {return Object.values(state.simulation?.events || {}).find(e => e.actorId === "player" && e.mode === "decision" && e.nonBlocking !== true && e.status === "open" && e.discoveredBy.includes("player"));}
 
-export function previewSimulationCommand(state, registry, commandId, context) {return previewCommand(state, registry, commandId, context, true);}
+// `takes` also measures what the rehearsal took from the player, for the tags shown before an act (job_takes.js).
+export function previewSimulationCommand(state, registry, commandId, context, {takes = false} = {}) {return previewCommand(state, registry, commandId, context, true, null, takes);}
 // startCommand repeats the same cost, claim and outcome trial on its own plan and
 // throws on any failure, so its internal quote skips the counterfactual copy.
-function previewCommand(state, registry, commandId, context, rehearse, knownFacts = null) {
+function previewCommand(state, registry, commandId, context, rehearse, knownFacts = null, takes = false) {
     const d = registry.simulation.commands.get(commandId); assert(d, "Unknown living-world command.");
     if(d.group==='proto23' && context.proto23Host!==true)return {visible:false,eligible:false,reasons:['Use the current Proto23 visitor controls.']};
     // Rejection reads only the facts its rules name (simulationFactsFor); an
@@ -204,24 +206,25 @@ function previewCommand(state, registry, commandId, context, rehearse, knownFact
     }
     const test = rehearse ? plan(state, context) : null;
     const resolve = effects => (alloyTechniqueEffects(d, effects, facts, value => resolveEffectAmount(value, facts, model || {})) || []).map(e => e.amount != null ? {...e, amount: resolveEffectAmount(e.amount, facts, model || {})} : copy(e));
+    const measured = takes && rehearse ? rehearsal(test) : null;
     let costs = [], effects = [], weights = null;
     try {
         const plannedCosts=reserveAmuletCosts(d.id,resolve(d.costs),context.gameplay?.player?.inventory);
         costs = resolveSimulationCostKeys(test || {state, gameplay: context.gameplay || {}},plannedCosts,context); effects = resolve(d.effects); if(d.outcomes) weights = resolveOutcomeWeights(d.outcomes, facts, model || {});
         if(rehearse) {
-        applySimulationEffects(test, costs, context, registry, "preview", {spending: true});
+        applySimulationEffects(test, costs, context, registry, "preview", {spending: true}); measured?.paid(test);
         if(d.claim && !s.claims[d.claim]) applySimulationEffects(test,[{type:"claim",operation:"acquire",key:d.claim}],context,registry,"preview");
         const possibles = (d.outcomes || [{effects:[]}]).filter((_, index) => !weights || weights[index] !== 0);
         for(const possible of possibles) {
             const candidate = possible === possibles.at(-1) ? test : trial(test); // nothing reads the plan after its last trial, so that one needs no copy
             applySimulationEffects(candidate,prepareSimulationEffects([...effects,...(possible.effects || [])],facts,registry,"preview",model || {}),context,registry,"preview");
-            validateSimulationState(candidate.state.simulation,candidate.state,registry.simulation);
+            validateSimulationState(candidate.state.simulation,candidate.state,registry.simulation); measured?.drawn(candidate);
         }
         }
     }
     catch(error) {reasons.push(error.message);}
     return {id: d.id, label: d.label, description: d.description || "", visible: meets(d.visibleWhen, facts), eligible: !reasons.length && meets(d.visibleWhen, facts),
-        reasons, costs, duration: commandDuration(state, d, context.actorId), effects, weights, revision: d.revision, model, ...(harm?.modifiers.length ? {harm: harm.modifiers} : {})};
+        reasons, costs, duration: commandDuration(state, d, context.actorId), effects, weights, revision: d.revision, model, ...(measured && !reasons.length ? {takes: measured.result()} : {}), ...(harm?.modifiers.length ? {harm: harm.modifiers} : {})};
 }
 
 function startCommand(out, registry, commandId, context, immediatePreview, contexts = {}) {

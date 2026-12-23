@@ -8,6 +8,9 @@ import {commandsOf, everyLife, Life, registry} from './helpers/every_life.mjs';
 import {createStructuredPackPanel} from '../src/structured_pack_ui.js';
 import {describeSpend} from '../src/away_tally.js';
 import {recordMark, recordsSince} from '../src/job_records.js';
+import '../src/ui/feel_finish.js';
+import {setDisplaySettings} from '../src/display_settings.js';
+import {namedResource, namedWound} from '../src/job_takes.js';
 
 const lives = await everyLife();
 const find = (el, match) => { if (match(el.dataset)) return el; for (const child of el.children) { const hit = find(child, match); if (hit) return hit; } };
@@ -19,6 +22,7 @@ function purse({plan}) {
     put('coins', plan.external.money);
     for (const [key, n] of Object.entries(plan.gameplay.player.inventory)) { let id = key; try { id = JSON.parse(key).id; } catch { /* a plain key */ } put(id, n); }
     for (const [key, n] of Object.entries(plan.state.actors.player.resources || {})) put(key, n);
+    for (const [key, n] of Object.entries(holdings({plan}))) if (/^(wound|store):/.test(key)) put(key.slice(key.indexOf(':') + 1), n);
     return out;
 }
 // A Gu's own store sits in its own corner of the save, not in the purse: every number there, by its path.
@@ -54,6 +58,64 @@ function untrue(tail, {minutes, changed, taken, stored, names}) {
         return atMost ? named.some(v => v > n) : !real.includes(n) && !(want.length && !named.length && Object.values(stored()).includes(-n));
     }).map(c => `${c.n} ${c.unit}`);
 }
+// What a player could lose, counted here from the save itself: goods, effort, health, a wound, the door's charge.
+const NOT_OURS = /\.debt$|^book\.ri_annexation\.(quarry_|stay$)/;
+function holdings({plan}) {
+    const out = {}, me = plan.state.actors.player, s = plan.state.simulation, world = plan.state.worlds[me.worldId]?.facts || {};
+    for (const [key, n] of Object.entries(plan.gameplay.player.inventory)) { const id = JSON.parse(key).id; out[`item:${id}`] = (out[`item:${id}`] || 0) + n; }
+    out['coins:coins'] = plan.external.money;
+    for (const [key, n] of Object.entries(me.resources || {})) if (!NOT_OURS.test(key)) out[`resource:${key}`] = n;
+    for (const [id, e] of Object.entries(s.energies?.player || {})) out[`energy:${id}`] = e.reserve;
+    for (const id of ['health', 'stamina']) out[`vital:${id}`] = plan.vitals.player[id];
+    for (const [id, v] of Object.entries(me.facts || {})) if (/\.(injury|injured|wound|splinters?)$/.test(id) && ['number', 'boolean'].includes(typeof v)) out[`wound:${id}`] = -Number(v);
+    for (const [id, n] of Object.entries(world)) if (/charge$/.test(id) && typeof n === 'number') out[`store:${id}`] = n;
+    return out;
+}
+const effort = key => /^(vital|energy):/.test(key);
+/** What one played act cost for good (`lost`), and what it held and gave back (`lent`). Rest during the work never hides effort it began with. */
+function costOf(life, begun, game, without) {
+    const was = holdings(life), then = holdings(begun), twin = holdings(without), now = holdings(game), lost = {}, lent = {};
+    for (const key of new Set([...Object.keys(was), ...Object.keys(twin), ...Object.keys(now)])) {
+        const first = (was[key] || 0) - (then[key] || 0), whole = (twin[key] || 0) - (now[key] || 0), n = Math.round((effort(key) ? Math.max(first, whole) : whole) * 1e6) / 1e6;
+        if (n > 0) lost[key] = n; else if (first > 0) lent[key] = first;
+    }
+    const early = {}; for (const key of Object.keys(was)) if (was[key] > (then[key] || 0) && begun !== game) early[key] = was[key] - (then[key] || 0);
+    return {lost, lent, early};
+}
+/** An act's own row as a player reads it before pressing: the tags of Short rows, {'item:x': {text, use}}, or the words of Full rows. */
+function rowOf(life, id, rows = 'short') {
+    const tags = {}; let row = null, words = '';
+    setDisplaySettings({'panel.feel.story': rows});
+    try { withPanelDom(({host, document}) => {
+        const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document, style: {setProperty() {}}, classList: {add() {}, remove() {}, toggle() {}, contains: () => false}}); document.createElementNS = (_, tag) => document.createElement(tag);
+        const panel = createStructuredPackPanel({read: () => life.view(), command() {}});
+        row = find(host, d => d.structuredRow === id);
+        const walk = el => { if (el.dataset.takes) tags[el.dataset.takes] = {text: el.textContent.trim(), use: el.dataset.cost}; words += ` ${el.textContent || ''}`; el.children.forEach(walk); }; if (row) walk(row); panel.destroy();
+    }); } finally { setDisplaySettings({'panel.feel.story': 'full'}); }
+    return row ? {tags, words, pupil: !!life.view().pupil} : null;
+}
+const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], saysIt = (label, n) => label.split(/ · |: /).slice(1).join(' ').split(/[ ,]+/).some(w => Number(w) === n || NUMBER.indexOf(w) === n);
+/** Hold the tags against every way the act can go. */
+function rowFaults(command, {tags, words}, full, ways) {
+    const out = [], early = ways[0].early, late = ways.flatMap(w => Object.keys(w.lost)).filter(key => !early[key]);
+    if (late.length && /None quoted/.test(full.words)) out.push(`Details says no price, but it takes ${late}`);
+    // The pupil's desk writes its own short lines and keeps the price under More.
+    if (full.pupil && !Object.keys(tags).length) { for (const [key, n] of Object.entries(ways[0].lost)) if (!full.words.split(/[ ,.]+/).includes(String(n))) out.push(`More never says it takes ${n} of ${key}`); return out; }
+    const ofWay = key => ways.map(w => w.lost[key] || 0);
+    for (const key of new Set(ways.flatMap(w => Object.keys(w.lost)))) {
+        const tag = tags[key], amounts = ofWay(key), sure = amounts.every(n => n === amounts[0]);
+        if (!tag) { if (!sure || !saysIt(command.label, amounts[0])) out.push(`never says it can take ${key} (${amounts})`); }
+        else if (tag.use === 'may') { if (/\d/.test(tag.text)) out.push(`"${tag.text}" puts a number on what is not settled`); }
+        else if (['borrows', 'time'].includes(tag.use) || !sure) out.push(`"${tag.text}" but it takes ${amounts} of ${key}`);
+        else if (!key.startsWith('wound:') && Number(tag.text.match(/\d[\d.]*/)?.[0]) !== amounts[0]) out.push(`"${tag.text}" but it takes ${amounts[0]}`);
+    }
+    for (const [key, tag] of Object.entries(tags)) {
+        if (tag.use === 'borrows') { if (!ways.every(w => w.lent[key])) out.push(`"${tag.text}" but it is not lent and given back`); }
+        else if (tag.use === 'each') continue; // an order's price comes due later: see the test below
+        else if (!ofWay(key).some(n => n > 0)) out.push(`"${tag.text}" but nothing was taken`);
+    }
+    return out;
+}
 const tailOf = (line, label) => { const at = label.indexOf(' · '); return at > 0 && line.includes(label.slice(at)) ? label.slice(at + 3) : ''; };
 
 /** Press the action's own button and play it out; `midway` may interfere once the work is half done. */
@@ -82,7 +144,7 @@ const names = new Map(), namesOf = life => names.get(life.d.id) || names.set(lif
 function measure(life, id, options) {
     const mark = recordMark(), {game, begun, line} = play(life, id, options), records = recordsSince(mark).filter(r => r.kind === 'job' && r.commandId === id);
     const minutes = game.plan.state.clock - life.plan.state.clock, without = minutes ? life.step(minutes) : life;
-    return {game, line, records, minutes, changed: less(purse(game), purse(without)), taken: less(body(life), body(begun)), stored: () => less(stores(begun.plan.state.simulation), stores(life.plan.state.simulation)), names: namesOf(life),
+    return {game, line, records, minutes, cost: costOf(life, begun, game, without), changed: less(purse(game), purse(without)), taken: less(body(life), body(begun)), stored: () => less(stores(begun.plan.state.simulation), stores(life.plan.state.simulation)), names: namesOf(life),
         bank: describeSpend(idle, idle, records).join(' ')};
 }
 const recorded = records => { const out = {}; for (const r of records) for (const [rows, sign] of [[r.spent, -1], [r.gained, 1]]) for (const x of rows) if (!['vital', 'energy', 'xp'].includes(x.kind)) out[x.id] = (out[x.id] || 0) + sign * x.amount; return Object.fromEntries(Object.entries(out).filter(([, n]) => n)); };
@@ -138,8 +200,9 @@ test('every number on every job\'s line, in every life, is what that job really 
                 for (const command of [...left]) for (const from of life === base ? [life] : [life, base]) {
                     const was = registry.simulation.commands.get(command.id);
                     try {
+                        const ways = [], seen = from.within(command); const shown = seen.can(command.id) ? rowOf(seen, command.id) : null, full = shown && rowOf(seen, command.id, 'full');
                         for (const outcome of command.outcomes?.length ? command.outcomes.map(o => o.id) : [null]) {
-                            const ready = from.within(command, outcome); if (!ready.can(command.id)) throw Error('out of reach'); const r = finished(ready, command, outcome);
+                            const ready = from.within(command, outcome); if (!ready.can(command.id)) throw Error('out of reach'); const r = finished(ready, command, outcome); ways.push(r.cost);
                             tally[r.minutes ? 'jobs finished' : 'instant actions'] = (tally[r.minutes ? 'jobs finished' : 'instant actions'] || 0) + 1;
                             if (r.records[0]?.worked === false) tally['did not come off'] = (tally['did not come off'] || 0) + 1;
                             if (outcome && outcome !== command.outcomes[0].id) continue;
@@ -149,6 +212,7 @@ test('every number on every job\'s line, in every life, is what that job really 
                             if (r.minutes > 1 && was.completionCoLocated) unfinished(ready, command, 'moved away', now => now.move(d.locations.find(l => l.id !== command.location)?.id || 'Village'));
                             if (command.queueRepeatable !== false && !command.once) try { repeated(ready, command); } catch (e) { if (e.message !== 'out of reach') throw e; }
                         }
+                        if (shown) { tally['tags read'] = (tally['tags read'] || 0) + 1; for (const f of rowFaults(command, shown, full, ways)) fault('tag', command.id, f); } else (tally.untagged ||= []).push(command.id);
                         reached.add(command.id); left = left.filter(c => c !== command);
                     } catch (error) { (tally.why ||= {})[error.message.slice(0, 90)] = ((tally.why ||= {})[error.message.slice(0, 90)] || 0) + 1; }
                     finally { registry.simulation.commands.set(command.id, was); }
@@ -165,4 +229,40 @@ test('every number on every job\'s line, in every life, is what that job really 
     if (process.env.WHY) t.diagnostic(JSON.stringify(why, null, 1));
     if (!process.env.LIFE) assert.ok(reached.size >= 1200 && counts['did not come off'] >= 20 && counts['moved away'] >= 500 && counts.cancelled >= 500, `The walk reaches too little to prove anything: ${reached.size} actions, ${JSON.stringify(counts)}`);
     assert.equal(faults.length, 0, `${faults.length} untrue:\n${faults.join('\n')}`);
+});
+
+// An order costs nothing when it is given and something each time it runs. Give each one with its Gu in care and food in the bag, live to
+// the minute it first falls due, and compare with the same life that never gave it.
+test('a standing order\'s tag is what one round of it takes', t => {
+    const d = [...lives.values()].find(x => x.id === 'book.ri.keeper'), base = Life.begin(d, 1).adoptAll(), orders = commandsOf(d).filter(c => /\.order(_|\.).*[._]on$/.test(c.id)), seen = [];
+    const press = (life, id) => { const c = commandsOf(d).find(x => x.id === id), was = registry.simulation.commands.get(id); try { const ready = life.within(c), next = ready.start(id), job = next.jobs.find(j => j.commandId === id); const done = job ? next.step(job.due - next.plan.state.clock) : next; return new Life(d, done.plan, life.record, life.base); } finally { registry.simulation.commands.set(id, was); } };
+    for (const command of orders) {
+        const slot = command.id.match(/\.order[_.]([a-z]+)_/)[1], took = commandsOf(d).find(c => c.id === `book.ri.keeper.take_${slot}` || c.id === `book.ri.keeper.adopt_${slot}`);
+        let life = base; if (took) life = press(life, took.id);
+        const was = registry.simulation.commands.get(command.id), view = life.within(command), {tags} = rowOf(view, command.id); registry.simulation.commands.set(command.id, was);
+        const plan = structuredClone(life.plan), bag = plan.gameplay.player.inventory;
+        for (const item of d.items) if (Object.keys(tags).includes(`item:${item.id}`)) bag[JSON.stringify({id: item.id})] = 99;
+        for (const e of Object.values(plan.state.simulation.energies.player)) e.reserve = e.policy.capacity;
+        life = new Life(d, plan, life.record, life.base);
+        const without = life, given = press(life, command.id);
+        assert.ok(Object.keys(tags).length, `${command.id} has no tag`);
+        for (const [key, tag] of Object.entries(tags)) {
+            const every = / a day$/.test(tag.text) ? 1440 : 1440 * Number(tag.text.match(/every (\d+) days$/)?.[1]);
+            // Essence refills by the hour and stops when full, which would hide what the round took. Drain it just before.
+            const drained = life => { const near = life.step(every - 30), plan = structuredClone(near.plan); for (const e of Object.values(plan.state.simulation.energies.player)) e.reserve = 3; return new Life(d, plan, near.record, near.base).step(30); };
+            const spent = (holdings(drained(without))[key] || 0) - (holdings(drained(given))[key] || 0);
+            if (spent) { seen.push(command.id); assert.equal(spent, Number(tag.text.match(/^\d+/)[0]), `${command.id} says "${tag.text}"`); }
+        }
+    }
+    t.diagnostic(`${orders.length} orders, ${seen.length} seen running: ${seen.join(' ')}`);
+    assert.ok(seen.length >= orders.length, `only ${seen.length} orders ran`);
+});
+
+// A bare number the player can lose needs a name a player can read, and a new wound needs to be known as one.
+test('every nameless number an act can take has a name', () => {
+    for (const d of lives.values()) {
+        for (const c of commandsOf(d).filter(x => x.actorId === 'player')) for (const e of [...c.costs || [], ...c.effects || [], ...(c.outcomes || []).flatMap(o => o.effects || [])])
+            if (e.type === 'resource' && !e.native && e.amount < 0 && [undefined, null, 'player', '$actor'].includes(e.actor)) assert.ok(namedResource(e.key), `${c.id} takes ${e.key}, which src/job_takes.js does not name`);
+        for (const x of d.expeditions || []) if (x.injuryKey) assert.ok(namedWound(x.injuryKey), `${x.injuryKey} is a wound src/job_takes.js does not name`);
+    }
 });

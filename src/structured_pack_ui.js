@@ -19,12 +19,12 @@ import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
 import {jobRecord,recordMark,recordsSince,plainLabel,doneLabel,stoppedWords} from './job_records.js';
-import {shortNames,costChips} from './ui/cost_chips.js';
+import {shortNames,costChips,alsoTakes,lateWords} from './ui/cost_chips.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 const NO_REASON='The required knowledge, means or circumstances are missing.';
 // What finished work came to, once or as a batch. `done` holds the finished jobs' own records (job_records.js); every number here is
 // read from them, so pay that lands in the same hour from somewhere else, or a job that never finished, cannot slip in.
-const resultOf=(work,view,done,note,last,total='')=>pupilResult(view,work.id,done.length)||(done.length>1?batchResult(work,view,done,note,last):`Done: ${doneLabel(done[0],work.label)}.${total}${note?' '+note:''}`);
+const resultOf=(work,view,done,note,last,total='')=>pupilResult(view,work.id,done.length)||(done.length>1?batchResult(work,view,done,note,last):`Done: ${doneLabel(done[0],work.label)}.${lateWords(done[0]?.late||[],view.itemNames,work.label)}${total}${note?' '+note:''}`);
 const goods=r=>r.kind==='item'||r.kind==='coins';
 const change=(names,rows)=>{
     const net=new Map();for(const {id,amount} of rows)if(names[id])net.set(id,(net.get(id)||0)+amount);
@@ -109,7 +109,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),present:v.present||[],
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
-        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
+        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],takes:a.takes||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
         stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},itemNames:v.itemNames||{},loading:v.loading,
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:j.effort||[],remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
         extensions:v.extensions||[],choices:v.choices||[],defaultTitle:v.defaultTitle||v.title,selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
@@ -292,7 +292,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
                 const short=getDisplaySetting('panel.feel.story')==='short';if(body.dataset.storyRows!==(short?'short':'full')){body.dataset.storyRows=short?'short':'full';for(const row of actionRows.values()){row.chips='';row.quote.replaceChildren();}for(const a of view.actions){const card=actionRows.get(a.id)?.card;if(card&&[actions,shopList].includes(card.parentNode))actions.append(card);}}
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
-                const names=short?shortNames(view.actions.flatMap(a=>a.costs)):null;
+                const names=shortNames(view.actions.flatMap(a=>a.takes.map(t=>t.label)));
                 const visit=mothPrompt(view.house?.cooperation,view.actions);
                 if(!visit)visitNote.remove();
                 for(const action of view.actions){
@@ -311,10 +311,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                         setText(row.summary,lesson?'More':'Details');
                         row.summary.setAttribute('aria-label',(lesson?'More about ':'Details for ')+(lesson?.label||action.label));
                     }
-                    if(short&&!lesson)costChips(row,action,same.has(action.label),names);else setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}`);
+                    const also=alsoTakes(action,names);
+                    if(short&&!lesson)costChips(row,action,same.has(action.label),names);else setText(row.quote,lesson?.detail || `${same.has(action.label)&&action.description?action.description+' · ':''}${action.duration>0?formatDuration(action.duration):'At once'}${action.costs.length?' · needs '+action.costs.join(', '):''}${also?' · '+also:''}`);
                     const pending=view.jobs.find(j=>j.commandId===action.id);setText(row.state,pending?(view.pauseReason?view.pauseReason+' ':!view.canWrite?'Paused. ':'Running. ')+formatDuration(pending.remaining)+' to go.':action.completed>0?'Settled completions: '+action.completed+'.':action.eligible?'Available.':'Unavailable.');
                     setText(row.duration,'Takes '+(action.duration>0?`${formatDuration(action.duration)}.`:'no time.'));
-                    setText(row.costs,'Inputs: '+(action.costs.length?action.costs.join(', ')+'.':'None quoted.'));
+                    const later=alsoTakes(action,names,true);setText(row.costs,[...(action.costs.length||!later?['Inputs: '+(action.costs.join(', ')||'None quoted')+'.']:[]),...(later?[later[0].toUpperCase()+later.slice(1)+'.']:[])].join(' '));
                     setText(row.blockers,lesson?.gap || action.reasons.join(' '));row.blockers.hidden=!action.reasons.length||!!lesson?.shared;row.blockers.dataset.themeState='warning';
                     // During one school job the active work row explains the
                     // wait. Keep individual reasons available through More.
