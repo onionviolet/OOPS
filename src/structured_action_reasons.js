@@ -74,8 +74,57 @@ function sequenceReason(all) {
     return [more > 0 && all[0].startsWith('First: ') ? `${all[0]} ${more === 1 ? 'One more scene comes' : `${more} more scenes come`} before this.` : all[0]];
 }
 
+// "Costs" is for what is gone afterwards, "needs" for what you keep. A story's own line often says "You need 3 stones" for stones it
+// takes, and that line is part of what a saved life is matched to, so it is put right here, on its way to the screen, and only when
+// the act really takes that amount.
+const COUNTS = {a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, twenty: 20, 'thirty-two': 32, 'thirty-eight': 38, sixty: 60};
+const COUNT = `\\d[\\d,]*|${Object.keys(COUNTS).join('|')}`;
+const amountOf = word => COUNTS[word] ?? Number(word.replace(/,/g, ''));
+const ours = e => e.actor == null && e.from == null || [e.actor, e.from].some(who => who === 'player' || who === '$actor');
+function spends(command, facts) {
+    const list = effects => (effects || []).filter(ours).flatMap(e => {
+        const [amount, fact] = e.type === 'energy' ? [e.operation === 'use' ? e.output : 0, `energy.${e.energyId}.reserve`] : e.type === 'transfer' || e.type === 'custody' ? [e.count, `item.${e.key}`]
+            : [-e.amount, e.type === 'item' ? `item.${e.key}` : e.type === 'vital' ? `vital.${e.key}` : null];
+        return amount > 0 ? [{amount, have: facts?.[fact]}] : [];
+    });
+    // What only some endings take is a risk, not a price.
+    const ends = (command.outcomes || []).map(o => list(o.effects)), always = (ends[0] || []).filter(x => ends.every(end => end.some(y => y.amount === x.amount)));
+    return [...list(command.costs), ...list(command.effects), ...always];
+}
+// Lines that name what is used up without a count, or beside something you keep.
+const SPENT_LINES = {
+    'You need both Gu, the boar king’s tusk and 144 stones to attempt the fusion.': 'Costs both Gu, the boar king’s tusk and 144 stones.',
+    'You need both Liquor Worms, all four wines and 460 stones.': 'Costs both Liquor Worms, all four wines and 460 stones.',
+    'You need sixty stones for the rocks and twenty-eight to keep back.': 'Costs sixty stones for the rocks. You need twenty-eight more to keep back.',
+    'You need thirty-two stronger parts and a place to work undisturbed.': 'Costs thirty-two stronger parts. You need a place to work undisturbed.',
+    'You need the Moonlight Gu and ten stronger parts for the chase.': 'Costs ten stronger parts. You need the Moonlight Gu for the chase.',
+    'This body needs 2 internal Qi for the full form.': 'The full form costs this body 2 internal Qi.',
+    'You need 2 handling effort to open the loaded shelf and move the plate.': 'Opening the loaded shelf and moving the plate costs 2 handling effort.',
+    'You need the unused red steel Relic Gu.': 'Costs the unused red steel Relic Gu.',
+};
+export function spentReason(reason, command, facts) {
+    if (Object.hasOwn(SPENT_LINES, reason)) return SPENT_LINES[reason];
+    if (!/^(?:You need|Needs) /.test(reason)) return reason;
+    const spent = spends(command, facts), all = [...reason.matchAll(new RegExp(`(?:^|\\W)(${COUNT}) (?=[A-Za-z])`, 'g'))].map(m => amountOf(m[1]));
+    const row = word => spent.find(x => x.amount === amountOf(word)), held = x => Number.isFinite(x.have) && x.have < x.amount ? `; you have ${x.have}` : '';
+    let m;
+    // "You need 12 stones, 1 essence and a Gu the clan still holds; ..."
+    if ((m = /^You need (\d.*) and (a Gu the clan still holds; .*)$/.exec(reason)) && all.filter(n => n >= 1).some(n => spent.some(x => x.amount === n))) return `Costs ${m[1].replace(/, /g, ' and ')}. You need ${m[2]}`;
+    // "You need this Gu in your care and 8 petals in your bag; buy some from the steward."
+    if ((m = new RegExp(`^You need (.+?),? and (${COUNT}) ([^,]+?)( in your bag)?( to [^.;]*)?([.;])(.*)$`).exec(reason)) && row(m[2])) {
+        // "..., not yet refined, 2 jars of lees and 1 essence": the last thing kept is followed by another thing spent.
+        const more = new RegExp(`^(.*), (${COUNT}) ([^,]+)$`).exec(m[1]), two = more && row(more[2]), rest = m[7].trim();
+        return `Costs ${two ? `${more[2]} ${more[3]} and ` : ''}${m[2]} ${m[3]}${two ? '' : held(row(m[2]))}. You need ${(two ? more[1] : m[1]).replace(/, (?=not yet [^,]*$)/, ' and ')}${m[5] || ''}.${rest ? ` ${rest[0].toUpperCase()}${rest.slice(1)}` : ''}`;
+    }
+    if (!(m = new RegExp(`^(?:You need|Needs) (${COUNT}) ([^,.;]+?)(?: in your sea)?(?: (?:for|to) [^.;]*)?\\.(.*)$`).exec(reason)) || / and /.test(m[2]) || !row(m[1])) return reason;
+    return `Costs ${m[1]} ${m[2]}${held(row(m[1]))}.${m[3]}`;
+}
+
 /** Replaces the engine fallback in a locked action's reasons with the table text, else the leaves' own words. */
 export function structuredActionReasons(command, reasons, facts) {
+    return ownWords(command, reasons, facts).map(r => spentReason(r, command, facts));
+}
+function ownWords(command, reasons, facts) {
     if(!reasons.includes(UNMET_REASON)) return reasons;
     const own = STRUCTURED_ACTION_REASONS[command.id] ? [STRUCTURED_ACTION_REASONS[command.id]] : facts ? sequenceReason([...authored(command.requires, facts, new Set())]) : [];
     return own.length ? [...new Set(reasons.flatMap(r => r === UNMET_REASON ? own : [r]))] : reasons;

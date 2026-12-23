@@ -33,7 +33,7 @@ test('reward caps do not forbid inspection and weak supported bodies pay actual 
 test('a shortage uses the name Inventory shows, and stamina is not quoted rounded down',()=>{
  const r=prepare();r.p.gameplay.player.inventory[wood]=1;
  const c={...r.context(),itemName:id=>id==='Rough wood log'?'Rat wood log':id};
- assert.equal(quoteDrainage(r.p.state,{id:'brace'},c).reason,'You need 2 × Rat wood log. You carry 1.');
+ assert.equal(quoteDrainage(r.p.state,{id:'brace'},c).reason,'Costs 2 × Rat wood log. You carry 1.');
  r.stats({stamina:0.9});assert.doesNotMatch(quoteDrainage(r.p.state,{id:'push',to:2},r.context()).reason,/you have \d/);
 });
 

@@ -120,7 +120,7 @@ export function quoteLevitation(s, type, {mending=false,minute=0}={}) {
             field.covering ? 'Dispel Magic cannot remove the field or reach the crate inside it.' :
             !s.support ? 'There is no ongoing Levitate spell on the crate.' : '',
         copyLevitate: s.known.includes('levitate') ? 'Levitate is already in your spellbook.' :
-            (s.study?.gp??0)<COPYING_GP ? 'You need 100 GP in copying supplies.' : mending ? 'Finish or abandon Mending first.' : '',
+            (s.study?.gp??0)<COPYING_GP ? 'Costs 100 GP in copying supplies.' : mending ? 'Finish or abandon Mending first.' : '',
         restAfterCopy: !s.known.includes('levitate') ? 'Copy Levitate before taking this rest.' :
             s.study?.rested ? 'You have already finished your rest.' : mending ? 'Finish or abandon Mending first.' : '',
         prepareLevitate: !s.known.includes('levitate') ? 'Copy Levitate into your spellbook first.' :

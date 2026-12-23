@@ -85,9 +85,9 @@ export function quoteHideTreatment({treatmentId, inventory, skillLevel, clock, w
             reason:`Learn ${skill} to level ${t.requires.level} to dress hides with oil.`};
     }
     const batch = hideBatch(inventory);
-    if (!batch) return {eligible: false, treatmentId, reason: `Needs ${HIDE_BATCH} untreated pelts or hides of one kind. Mixed grades are fine; the batch takes its weakest piece.`};
+    if (!batch) return {eligible: false, treatmentId, reason: `Costs ${HIDE_BATCH} untreated pelts or hides of one kind. Mixed grades are fine; the batch takes its weakest piece.`};
     const supply = Object.entries(inventory).find(([key, n]) => idOf(key) === t.supply && n >= 1)?.[0];
-    if (!supply) return {eligible: false, treatmentId, reason: `Needs one ${t.supply}.`};
+    if (!supply) return {eligible: false, treatmentId, reason: `Costs one ${t.supply}.`};
     const {quality, completeness, species, inputs} = batch;
     const planned = planProcessedMaterial({stock: inventory, inputs,
         supportInputs: [{item_key: supply, count: 1, disposition: 'consumed'}],

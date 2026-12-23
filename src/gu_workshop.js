@@ -92,7 +92,7 @@ function requireGu(state, id) {
 function acquire(state, kind) {
     const spec = kinds.get(kind);
     if (spec?.price === undefined) throw Error('This Gu is not sold at the workshop stall.');
-    if (state.stones < spec.price) throw Error('You need more primeval stones.');
+    if (state.stones < spec.price) throw Error(`Costs ${spec.price} primeval stones; you have ${state.stones}.`);
     state.stones -= spec.price;
     const gu = addGu(state, kind, 'stall');
     return {action: 'buy', gu: {...gu}, stonesSpent: spec.price};
@@ -160,7 +160,7 @@ function convertEssence(state, id) {
 function startColony(state, habitat) {
     if (habitat !== starFireflyFarm.id || state.colony) throw Error('Choose an unoccupied colony habitat.');
     const setupCost = 4;
-    if (state.stones < setupCost) throw Error('You need primeval stones for the ordinary insects, grass and cloud soil.');
+    if (state.stones < setupCost) throw Error(`The ordinary insects, grass and cloud soil cost ${setupCost} primeval stones.`);
     state.colony = openGuColony(starFireflyFarm, {clock: state.day, interval: 3});
     state.stones -= setupCost;
     return {action: 'start-colony', habitat, stonesSpent: setupCost, ordinary: starFireflyFarm.starterStock};
@@ -173,7 +173,7 @@ function changeColonyLight(state, light) {
 }
 
 function plantStarGrass(state) {
-    if (!state.colony || state.stones < 1) throw Error('Planting star fragment grass requires a colony and one primeval stone.');
+    if (!state.colony || state.stones < 1) throw Error('Planting star fragment grass costs one primeval stone, and you need a colony.');
     state.colony = settleGuColonyAction(state.colony, starFireflyFarm, state.day, {kind: 'plant'}).colony;
     state.stones--;
     return {action: 'plant-star-grass', starGrass: state.colony.starGrass, stonesSpent: 1};
@@ -254,7 +254,7 @@ function capture(state) {
         gu.wildPosition = 'sheltered';
         return {action: 'capture', id: gu.id, outcome: 'fled'};
     }
-    if (state.essence < 2) throw Error('You need two workshop units of essence to capture the Gu.');
+    if (state.essence < 2) throw Error('Capturing the Gu costs two workshop units of essence.');
     if (gu.creatureId) moveWorm(state, gu, 'keeper', 'workshop');
     else gu.holder = 'keeper';
     state.essence -= 2;
@@ -407,11 +407,11 @@ function refine(state, {parts, control = 'steady', recipe = 'moonglow'}) {
     const unused = [...held];
     const ingredients = Object.fromEntries(roles.map(([role, kind]) => {
         const index = unused.findIndex(gu => gu.kind === kind);
-        if (index === -1) throw Error(`This refinement needs ${Object.values(rule.ingredients).join(', ')}.`);
+        if (index === -1) throw Error(`This refinement uses up ${Object.values(rule.ingredients).join(', ')}.`);
         return [role, unused.splice(index, 1)[0].id];
     }));
     const {cost, controlFailed} = rule.attempts[control];
-    if (state.essence < cost) throw Error(`You need ${cost} workshop units of essence for this refinement.`);
+    if (state.essence < cost) throw Error(`This refinement costs ${cost} workshop units of essence.`);
     const {id: procedure, revision, kind, rank} = rule;
     // Light Source can leave half units in the workshop reserve.
     const definition = {id: procedure, revision, kind, rank, ingredients: rule.ingredients,

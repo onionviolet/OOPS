@@ -339,7 +339,7 @@ export function localLifeAction(raw,c,id) {
         if(c.location!=='Village' || !s.encounter) return fail('The runner is not waiting here.');
         if(id==='help') {
             if(s.helped===Number.MAX_SAFE_INTEGER)return fail('The runner help account is full.');
-            if(!finite(c.money) || c.money<LOCAL_LIFE_BALANCE.helpCost) return fail('You need five coins to offer a meal.');
+            if(!finite(c.money) || c.money<LOCAL_LIFE_BALANCE.helpCost) return fail('Offering a meal costs five coins.');
             p.native.money=-LOCAL_LIFE_BALANCE.helpCost;addXp(p,'Perception',LOCAL_LIFE_BALANCE.helpXp);s.helped++;s.runnerMealsIssued++;
             p.messages.push('You pay five coins for the runner’s meal and listen to their account of the road. Perception +2 XP. The runner leaves one meal ticket: later exchange it in Village with one coin for one Stale bread.');
         } else {s.declined++;p.messages.push('You wish the runner well and let them continue. No cost or penalty.');}
@@ -348,7 +348,7 @@ export function localLifeAction(raw,c,id) {
     } else if(id==='runner_meal') {
         if(c.location!=='Village')return fail('Use the runner meal ticket in Village.');
         if(s.runnerMealsUsed>=s.runnerMealsIssued)return fail('No unused runner meal ticket.');
-        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail('The runner meal ticket needs one coin.');
+        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail('Using the runner meal ticket costs one coin.');
         s.runnerMealsUsed++;p.native.money=-RUNNER_MEAL_COST;
         p.native.items.push({item_id:'Stale bread',count:1});
         p.messages.push('One runner meal ticket and one coin exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.');
@@ -385,7 +385,7 @@ export function localLifeWaiting(s,c,act) {
     if(!s.encounter) return null;
     const actions=runnerOptions(s,c);
     return {key:`runner-${s.hubDay}`,who:'A supply runner',where:'Village well',reason:'The runner is waiting for a meal before heading back out.',
-        hint:reason||(actions[0].disabled?'You need five coins to offer a meal.':''),actions,act};
+        hint:reason||(actions[0].disabled?'Offering a meal costs five coins.':''),actions,act};
 }
 
 export function localLifeView(raw,c) {

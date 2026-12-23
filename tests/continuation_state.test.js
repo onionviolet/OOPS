@@ -118,7 +118,7 @@ import {aptitudeMultipliers} from '../src/continuation_retention.js';
 test('funded learning anchors debit native money, remember practice logarithmically and carry aptitude without copying combat conditioning',()=>{
  let s=enroll();s.character.money=100;s.levels.person.main_character.skill_xp.Combat=300;observeContinuation(s,{knownSkills:['Combat']});
  const a=cmd(s,'retention:coin:Combat');assert.equal(a.character.money,50);assert.equal(a.continuation.retention.anchors.Combat,1);const echo=aptitudeMultipliers(a.continuation).Combat;assert.ok(echo>1);
- assert.throws(()=>cmd(a,'retention:coin:Combat'),/100 native coins/);assert.equal(a.character.money,50);assert.throws(()=>cmd(a,'retention:insight:Combat'),/challenge/);
+ assert.throws(()=>cmd(a,'retention:coin:Combat'),/costs 100 coins/);assert.equal(a.character.money,50);assert.throws(()=>cmd(a,'retention:insight:Combat'),/challenge/);
  const n=cmd(a,'fresh',{fresh:fresh()});assert.equal(n.levels.person.main_character.skill_xp.Combat||0,0);assert.equal(aptitudeMultipliers(n.continuation).Combat,echo);
  const c=cmd(n,'challenge:begin:trial',{fresh:fresh()});assert.deepEqual(aptitudeMultipliers(c.continuation),{});const returned=cmd(c,'challenge:cancel');assert.equal(aptitudeMultipliers(returned.continuation).Combat,echo);
  validateContinuation(JSON.parse(JSON.stringify(returned.continuation)));

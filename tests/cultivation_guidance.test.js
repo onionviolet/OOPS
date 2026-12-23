@@ -6,7 +6,7 @@ import {mistglassProfile as P,prepareEnrollment,prepareCultivationMethod,prepare
 import {armAway,validateAway} from '../src/absorb_p23/world_adaptation/away.js';
 const frame=()=>({inside:true,disabled:false,view:{supported:true,reserve:.5,ratePerMinute:.125,pending:null,technique:{id:'breath',label:'Circulation',minutes:0,nextAt:16,drills:{breath:0,settling:0},vessel:null}}});
 test('known guidance follows actual reserve, commit barriers and vessel costs without inventing hidden discoveries',()=>{
- const f=frame();assert.equal(guide({...f,inside:false}),null);assert.match(guide(f).text,/4 minutes/);f.view.reserve=1;assert.equal(guide(f).target,'method:vessel:open');f.view.pending={remainingMinutes:3};assert.equal(guide(f).target,null);assert.match(guide(f).text,/3 more/);f.view.pending=null;
+ const f=frame();assert.equal(guide({...f,inside:false}),null);assert.match(guide(f).text,/4 min at this rate/);f.view.reserve=1;assert.equal(guide(f).target,'method:vessel:open');f.view.pending={remainingMinutes:3};assert.equal(guide(f).target,null);assert.match(guide(f).text,/3 more/);f.view.pending=null;
  f.view.technique.vessel={state:{nodes:{flow:1,still:1},impurity:0,comprehension:12},nextComprehension:30,nextLawCost:2000};assert.equal(guide(f).target,'method:vessel:fuse:all');f.view.technique.vessel.state.impurity=1;f.view.purgeCost=250;assert.equal(guide(f).target,'method:vessel:purge');assert.match(guide(f).text,/0.25/);
  f.view.pathWork={prepared:{path:'settling'}};assert.equal(guide(f).target,'method:path:set');f.disabled=true;assert.equal(guide(f).target,null);
 });

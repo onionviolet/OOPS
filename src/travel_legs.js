@@ -48,14 +48,14 @@ export function quoteRoute(route, {money = Infinity, minuteOfDay = 8 * 60, propo
     const legs = route.legs.map(leg => {
         const wait = waitFor(leg.hours, clock), known = legFare(leg, route.dial.priceLevel), fare = known ?? proposedFare, reasons = [];
         if(wait) reasons.push(`Service runs ${hoursText(leg.hours)}; wait ${wait} min.`);
-        if(purse < fare) reasons.push(`Needs ${fare} money for the fare.`);
+        if(purse < fare) reasons.push(`The fare costs ${fare} money; you have ${Math.max(0, purse)}.`);
         const halt = openUnder(restrictions, {leg: leg.id, means: leg.means, hour: Math.floor((clock + wait) / 60) % 24});
         if(!halt.open) reasons.push("Halted by the day's restriction.");
         purse -= fare; totalFare += fare;
         const start = clock + wait; clock = start + leg.minutes;
         return {id: leg.id, from: leg.from, to: leg.to, means: leg.means, minutes: leg.minutes, waitMinutes: wait, fare,
             fareText: known === null ? 'Fare not recorded.' : known === 0 ? 'No fare.' : `${known} money fare.`, fareBasis: known === null ? 'proposed' : 'stated',
-            hazards: (leg.hazards || []).map(h => ({id: h.id, kind: h.kind})), eligible: purse >= 0 && !reasons.some(r => r.startsWith('Needs') || r.startsWith('Halted')), reasons, notices: halt.notices};
+            hazards: (leg.hazards || []).map(h => ({id: h.id, kind: h.kind})), eligible: purse >= 0 && !reasons.some(r => r.startsWith('The fare costs') || r.startsWith('Halted')), reasons, notices: halt.notices};
     });
     const totalMinutes = clock - minuteOfDay;
     return {id: route.id, legs, totalMinutes, totalDays: Math.ceil(totalMinutes / DAY), totalFare, eligible: legs.every(l => l.eligible), reasons: legs.flatMap(l => l.reasons)};

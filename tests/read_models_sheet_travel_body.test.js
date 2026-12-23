@@ -59,7 +59,7 @@ test('legs: rep-maps contract fields, unknown places dropped, hazards and hours 
     assert.equal(legs.length, 1);   // c is not known to the seat
     const [l] = legs;
     assert.deepEqual([l.to, l.minutes, l.means, l.moveId, l.eligible], ['b', 30, 'rail', 'move.l1', false]);
-    assert.match(l.reasons[0], /Needs 5 money/);
+    assert.match(l.reasons[0], /costs 5 money/);
     assert.deepEqual([l.cost.amount, l.window.hours], [5, [6, 22]]);
     assert.ok(!JSON.stringify(l).includes('theft'));
     const both = legsFromRoutes([{route, quote}], {labels: {b: 'B', c: 'C'}});

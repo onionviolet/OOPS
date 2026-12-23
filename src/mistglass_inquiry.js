@@ -14,7 +14,7 @@ export function inquiryView(state){
 }
 export function stageInquiry(plan,id,{reserve,debit}){
  const q=inquiryView(plan.state).find(r=>r.id===id);check(q&&q.eligible,q?.known?'This observation is already recorded.':q?.reason||'Follow the discovered evidence before this application.');
- check(reserve>=q.cost,`This comparison requires ${q.cost/1000} owned condensate.`);if(q.cost)debit(q.cost);
+ check(reserve>=q.cost,`This comparison costs ${q.cost/1000} condensate.`);if(q.cost)debit(q.cost);
  if(id==='apply')plan.state.worldAdaptation.techniques.discipline.impurity--;
  const values={observe:'A whole circuit showed that ambient reception, controlled flow and stillness act differently on this actual vessel.',compare:'Both practiced drills were compared using the same native condensate. Their control can be combined for a more precise purge.',residue:'Real residue from the owned vessel separates waste from the useful condensate. This observation is not poison tolerance.',apply:'Controlled purging removes one actual impurity for 0.25 condensate on future uses of this method; the comparison and residue test support its precision.'};
  (plan.state.simulation.knowledge.player||={})[INQUIRY_KEYS[id]]={stage:'understood',value:values[id],at:plan.state.clock,cause:`mistglass.inquiry:${plan.state.sequence}:${id}`};

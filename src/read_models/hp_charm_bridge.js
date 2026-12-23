@@ -26,7 +26,7 @@ export function hpCharmRows(state, calendar, rows, count, basket=0) {
     return rows.map(r => {
         const p = powers[`${P}.${r.key}`], name = r.label;
         if (!p?.owned) {
-            const when = count && !count('paper') ? 'The lesson needs one sheet of parchment.'
+            const when = count && !count('paper') ? 'The lesson costs one sheet of parchment.'
                 : calendar?.charms && calendar.charmsStart === false
                 ? 'There is too little time left for a full lesson with Mara.'
                 : calendar?.charms

@@ -31,7 +31,7 @@ export function projectMixtureFeedback({frame,owner,quote,queue,requirements}) {
         return {id,each,needed,owned,after:owned-needed,missing,buyCoins:missing*(INGREDIENTS.find(i=>i.id===id)?.price??0)};
     });
     const describe=rows=>rows.map(r=>`${r.needed} ${r.id} (${r.owned} free, ${r.after<0?`short ${-r.after}`:`${r.after} left`})`).join('; ');
-    const missing=selected=>materials(selected).filter(r=>r.missing).map(r=>`Next batch needs ${r.needed} ${r.id}; you have ${r.owned} (missing ${r.missing}).`).join(' ');
+    const missing=selected=>materials(selected).filter(r=>r.missing).map(r=>`Next batch costs ${r.needed} ${r.id}; you have ${r.owned} (missing ${r.missing}).`).join(' ');
     const knownRequirements=projectKnownActionRequirements(requirements?.rule,requirements?.facts,requirements?.disclosure);
     const unmet=knownRequirements.filter(r=>r.met===false).map(r=>r.text).join(' ');
     const mixBlocker=quote?.error?mixtureFailureText(quote.error):!product?"Can't mix right now":!frame.ready?"Can't mix right now":missing(inputs)||unmet;

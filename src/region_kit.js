@@ -62,7 +62,7 @@ export function readRegion(region, {reputation = 0, hour = 12, money = Infinity,
                 else if(!open) reasons.push(`Closed; open ${hoursText(hours)}.`);
                 if(!gate.ok) reasons.push(gate.reason);
                 if(!sg.ok) reasons.push(sg.reason);
-                if(natural(price) && money < price) reasons.push(`Needs ${price} money.`);
+                if(natural(price) && money < price) reasons.push(`Costs ${price} money; you have ${money}.`);
                 return {id: s.id, label: s.label, price, priceText: priceText(price, s.unit), available: !reasons.length, reasons};
             })};
     });

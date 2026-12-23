@@ -13,14 +13,14 @@ test('a spent energy names itself, the shortfall and that it recovers', () => {
     const state = {simulation: {}}, registry = {energies: new Map([[LOTM_ENERGY.id, live(LOTM_ENERGY.id)]])};
     applyEnergyEffect(state, 'player', {energyId: LOTM_ENERGY.id, operation: 'learn'}, registry);
     assert.throws(() => applyEnergyEffect(state, 'player', {energyId: LOTM_ENERGY.id, operation: 'use', output: 1, control: 1}, registry),
-        /^Error: Spirituality is too low \(0 of 3, this needs 1\)\. Sleep at your lodging to recover it\.$/);
+        /^Error: Spirituality is too low \(0 of 3, this costs 1\)\. Sleep at your lodging to recover it\.$/);
     assert.equal('recoverHint' in state.simulation.energies.player[LOTM_ENERGY.id].policy, false, 'the hint is read live, never saved');
 });
 test('the Seer pool names Cogitation as its recovery', () => {
     const state = {simulation: {}}, registry = {energies: new Map([[BE_SEER_ENERGY.id, live(BE_SEER_ENERGY.id)]])};
     applyEnergyEffect(state, 'player', {energyId: BE_SEER_ENERGY.id, operation: 'learn'}, registry);
     assert.throws(() => applyEnergyEffect(state, 'player', {energyId: BE_SEER_ENERGY.id, operation: 'use', output: 1, control: 1}, registry),
-        /^Error: Spirituality is too low \(0 of 3, this needs 1\)\. Cogitate quietly to recover it\.$/);
+        /^Error: Spirituality is too low \(0 of 3, this costs 1\)\. Cogitate quietly to recover it\.$/);
 });
 test('a policy without a hint keeps the general line', () => {
     const plain = LOTM_ENERGY, state = {simulation: {}}, registry = {energies: new Map([[plain.id, plain]])};

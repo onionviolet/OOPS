@@ -75,7 +75,7 @@ export function readWorkOrder(order, obs) {
     if(!obs.alive) return stop('dead');
     if(obs.condition < obs.sound) return stop(obs.condition <= 1 ? 'starved out; feed it' : 'too hungry to work; feed it');
     if(obs.willing === false) return stop(obs.why || 'it will not work for you');
-    if(order.essence && obs.essence < order.essence) return stop(`needs ${order.essence} essence of yours`);
+    if(order.essence && obs.essence < order.essence) return stop(`costs ${order.essence} essence of yours`);
     const mood = order.minded && band !== 'even' ? ` (${band} toward you: ${OPINION_SHIFT[band] > 0 ? 'one more' : 'one less'})` : '';
     return {order: order.id, head, will: true, reason: null, output: out,
         line: `${head} · ${obs.worked ? 'worked this window' : 'works at the next window'}: ${outputLine(out)}${mood}`};

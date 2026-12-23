@@ -44,7 +44,7 @@ function batchRow(treatmentId, facts, inventory, hideQuote, skillReady) {
     const reason = !skillReady ? `needs ${t.requires.skill} ${t.requires.level}`
         : g?.quality == null ? 'too weak'
         : same < HIDE_BATCH ? `have ${same} of ${HIDE_BATCH}`
-        : !supply ? `needs ${t.supply.toLowerCase()}` : hideQuote?.eligible ? '' : 'not ready';
+        : !supply ? `no ${t.supply.toLowerCase()}` : hideQuote?.eligible ? '' : 'not ready';
     return {id: 'batch:' + treatmentId, route, result, tone: !skillReady ? 'blocked' : g?.quality == null ? 'blocked' : g.outcome === 'partial' ? 'weak' : 'good',
         loss: `3 hides + ${treatmentId === 'smoked' ? 'log' : 'oil'}, log per kit`, time: '', reason,
         act: !reason, math: g ? `${fitLine(g)} · ${g.steps.join(' · ')} · ${planned ? 'the batch the bench would pick now' : 'this hide is the ceiling: the weakest of the three sets the batch'}${!skillReady || reason ? '. ' + (hideQuote?.reason || '') : ''}` : ''};

@@ -32,7 +32,7 @@ const need = () => { if(!ports) throw Error('Pledges are not ready yet.'); const
 const routineContext = () => ({world:ports?.world?.(),location:ports?.location?.(),blocked:!ports?'Pledges are not ready yet.':ports.blocked?.()||(ports.idle?.()===false?'Finish the current work or decision, then resume the routine.':'')});
 // One native rollback boundary: the slice and any item debit publish together or not at all.
 function transact(next, itemId = null, count = 0) {
-    if(count) { if(ports.count(itemId) < count) throw Error(`You need ${count} ${itemId.toLowerCase()}.`); ports.assertSpend(itemId); }
+    if(count) { if(ports.count(itemId) < count) throw Error(`Costs ${count} ${itemId.toLowerCase()}; you have ${ports.count(itemId)}.`); ports.assertSpend(itemId); }
     const tx = beginNativeCraftTransaction({owners: [...ports.itemOwners()], bindings: [{get: () => state, set: v => { state = v; }}]});
     try {
         state = syncTrialBody(next,chargeBinding());

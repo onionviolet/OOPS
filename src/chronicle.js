@@ -256,7 +256,7 @@ export function commandChronicle(state, command, context, expectedSequence = sta
             relationshipChange(c, "ward", {id: `take_in:${next.sequence + 1}`, axes: {trust: 1}, ties: {kinRelation: "child", kinName: "Wren", kinAge: 9}, text: "Took in Wren, a nine-year-old orphan of the Village, as your ward."}, at);
             note(c, "The elder brings a quiet nine-year-old named Wren to your door. I find a second bowl; the household has grown by one.", at, true);
         } else if(command.type === "settle") {
-            check(r.ties.grievance && context.money >= 3, "Settlement requires an unresolved grievance and three coins."); moneyDelta = -3;
+            check(r.ties.grievance && context.money >= 3, "Settling costs three coins, and only an unresolved grievance can be settled."); moneyDelta = -3;
             relationshipChange(c, "villageElder", {id: `settlement:${next.sequence + 1}`, axes: {trust: 1}, ties: {grievance: false}, text: "Made the declared three-coin restitution. The case closes; the attack remains remembered."}, at);
             note(c, "The elder accepts this settlement. His optional challenges reopen; restitution does not erase the deed or grant a lesson.", at);
         } else if(command.type === "start") {

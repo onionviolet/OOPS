@@ -164,7 +164,7 @@ function contestBlock(law, me, foes, move) {
     if (!hasMeans(me, move)) return `${move.partRequired} too hurt`;
     for (const q of Object.keys({...move.requires, ...move.costs})) {
         const need = Math.max(move.requires?.[q] ?? 0, move.costs?.[q] ?? 0), have = me.quantities[q];
-        if (have === undefined || have < need) return `needs ${need} ${q}, has ${have ?? 'none'}`;
+        if (have === undefined || have < need) return `${need > (move.costs?.[q] ?? 0) ? 'needs' : 'costs'} ${need} ${q}, has ${have ?? 'none'}`;
     }
     if (move.bridge) {
         const quote = quoteWorking(move.bridge.law, move.bridge.method, {id: 'fight.view.quote', bindings: move.bridge.bindings(me),

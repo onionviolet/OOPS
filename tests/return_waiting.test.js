@@ -54,7 +54,7 @@ test('poor runner host can decline for free, cannot pay or answer outside Villag
     f.c.money = 4;
     row.update();
     assert.ok(row.choice('help').disabled);
-    assert.match(row.node.textContent, /need five coins/);
+    assert.match(row.node.textContent, /costs five coins/);
     row.choice('decline').click();
     assert.equal(f.c.money, 4);
     assert.equal(f.state().runnerMealsIssued, 0);

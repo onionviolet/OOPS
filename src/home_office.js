@@ -52,7 +52,7 @@ export function planHomeOffice(s,r,c,out){
  }else if(r.type==='office_establish'){
   check(!worker||officer,'Earn provision-office authority before assigning an institutional steward or budget.');
   check(!holder,'the pantry office already exists');check(staffReadiness(c,STEWARD)==='willing to consider a funded request',staffReadiness(c,STEWARD));
-  check((c.staffResources?.[STEWARD]?.['home.estateFunds']||0)>=OFFICE_TERMS.establish,`the household treasury needs ${OFFICE_TERMS.establish} coins to fund the office`);
+  check((c.staffResources?.[STEWARD]?.['home.estateFunds']||0)>=OFFICE_TERMS.establish,`funding the office costs the household treasury ${OFFICE_TERMS.establish} coins`);
   out.simEffects.push(res(STEWARD,'home.estateFunds',-OFFICE_TERMS.establish),res(STEWARD,'home.officeFunds',OFFICE_TERMS.establish),fact(STEWARD,true));
   if(worker)out.simEffects.push(flag(STEWARD,'officeReserveFloor',4),flag(STEWARD,'officeReviewRequired',false),{type:'knowledge',actor:STEWARD,key:'home.office.agreement',stage:'understood',value:'Accepted provision-office terms: finite eight-coin orders; retain four office coins; review terms after succession.'});
   out.message=`Rowan takes the pantry office with ${OFFICE_TERMS.establish} household coins set aside. Whenever the kitchen falls below ${OFFICE_TERMS.threshold} meat chunks, he orders ${OFFICE_TERMS.meat} chunks and ${OFFICE_TERMS.logs} logs from Mara for ${OFFICE_TERMS.orderCost} office coins. He pauses when resting, on leave, short of funds or when Mara cannot supply.`;

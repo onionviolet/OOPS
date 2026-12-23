@@ -5,6 +5,7 @@ import {renderSeedbed} from '../../mistglass_seedbed_ui.js';
 import {renderVesselGeometry} from '../../vessel_geometry_ui.js';
 import {disciplineActions,changeDiscipline} from '../world_adaptation/discipline.js';
 import {cultivationMethods} from '../world_adaptation/index.js';
+import {formatDuration} from '../../number_format.js';
 import {createMeterBar} from '../../meter_bar.js';
 import {panelSection,quotedActionList} from '../../ui/panel_sections.js';
 // Native P12 presenter. No simulation, RNG, inventory or save writes here.
@@ -33,7 +34,7 @@ export function createMistglassPanel({host,read,act}){
         if(v){const t=v.technique;text(`${t.label}: ${t.stage}${t.id==='mist'?'':` · ${t.minutes} practiced minutes`}${t.nextAt===null?'':` · next stage at ${t.nextAt}`}.`);text(t.description);if(v.pending)text('Practice pauses during purification; the trial retains its starting odds.');}
         if(v&&f.inside){const d=v.technique.vessel,raw=d?.state;
             if(d)text(`Vessel nodes: flow ${raw.nodes.flow}, still ${raw.nodes.still}, bridge ${raw.nodes.bridge}. Impurity ${raw.impurity} (${raw.residue}/8 forced circuit). Body conditioning ${raw.bodyMinutes}/120 minutes. ${raw.paired?'Paired attention alternates minutes between both drills.':'One attention stream.'} ${raw.forced?'Forced absorption active.':'Gentle absorption.'}`);
-            if(d)text(`Selected law: ${raw.law}, depth ${raw.depth[raw.law]}. Comprehension ${raw.comprehension} played minutes; next depth needs ${d.nextComprehension} minutes and ${d.nextLawCost/1000} condensate. Flow depth adds throughput; stillness depth steadies purification. Purification ${v.technique.successThreshold/100}%; sluice cost ${(f.sluice?.cost??v.technique.workCost)/1000}.`);
+            if(d)text(`Selected law: ${raw.law}, depth ${raw.depth[raw.law]}. Comprehension ${formatDuration(raw.comprehension)} played; next depth needs ${formatDuration(d.nextComprehension)} and costs ${d.nextLawCost/1000} condensate. Flow depth adds throughput; stillness depth steadies purification. Purification ${v.technique.successThreshold/100}%; sluice cost ${(f.sluice?.cost??v.technique.workCost)/1000}.`);
             if(d?.mantra)text(`Recited mantra: ${d.mantra.name}. Throughput +${d.mantra.rate/10}%, purification +${d.mantra.odds/100} percentage points, work cost −${d.mantra.work/10}%. These are current-vessel control terms, before native rounding and the purification ceiling.`);
             if(d)renderForks({host:body,state:raw,disabled:f.disabled||!!v.pending||!!v.pathWork?.prepared||!v.supported,act,render,notice});
             if(d)renderVesselGeometry({host:body,view:d,disabled:f.disabled||!!v.pending||!!v.pathWork?.prepared||!v.supported,act,render,notice});

@@ -11,7 +11,7 @@ test('quote balances and never creates matter: credit plus debit is need, surplu
 });
 test('under-offering is a refusal with a reason, not a partial result', () => {
     const q = quoteExchange({need: 4, released: 1, stock: 2});
-    assert.deepEqual([q.ok, q.short], [false, 1]); assert.match(q.reason, /Need 3 wood and carry 2/);
+    assert.deepEqual([q.ok, q.short], [false, 1]); assert.match(q.reason, /Costs 3 wood; you carry 2/);
     assert.throws(() => quoteExchange({need: 1, stock: -1}), /Invalid exchange/);
     assert.throws(() => releasedUnits(3, 5, 4), /Invalid release/);
 });

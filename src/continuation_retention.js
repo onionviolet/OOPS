@@ -16,7 +16,7 @@ export function purchaseAnchor(save,c,kind,skill){
  check(safeSkill(skill)&&(c.mastery[skill]||0)>0&&c.knownMastery.includes(skill),'Anchor an actually practiced and known skill.');
  c.retention ||= freshRetention();const r=c.retention,count=r.anchors[skill]||0,cost=50*(count+1);
  if(kind==='insight'){check(r.credits>0,'Complete an isolated challenge to earn insight.');r.credits--;}
- else if(kind==='coin'){check(Number.isSafeInteger(cost)&&Number.isFinite(save.character.money)&&save.character.money>=cost,`Needs ${cost} native coins for this anchor.`);setSavedPurse(save,save.character.money-cost,'continuation.aptitude_anchor');}
+ else if(kind==='coin'){check(Number.isSafeInteger(cost)&&Number.isFinite(save.character.money)&&save.character.money>=cost,`This anchor costs ${cost} coins.`);setSavedPurse(save,save.character.money-cost,'continuation.aptitude_anchor');}
  else check(false,'Unknown anchor funding.');
  r.anchors[skill]=count+1;validateRetention(r);
 }

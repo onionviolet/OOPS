@@ -56,7 +56,7 @@ function stop(name, charter) {
     if (busy) return busy;
     if (ports.idle?.() === false) return 'Finish what you are doing first.';
     const cost = foundingCost(world, charter);
-    if (ports.actor().money < cost) return `You need ${cost} coins to found a group here.`;
+    if (ports.actor().money < cost) return `Founding a group here costs ${cost} coins.`;
     return name ? foundingReason(world, name) : '';
 }
 // Commit the slice and the purse together or not at all: the slice is set first so the one save carries both.
@@ -173,7 +173,7 @@ function claimQuote({id} = {}) {
         else if (over.claimedBy === 'claim') reason = `${over.holder ?? over.claimant} already holds ${c.label}; a claim there is refused.`;
         else if (ports.location() !== place) reason = `Go to ${c.label} to stake it.`;
         else if (Object.keys(g.members || {}).length < c.minMembers) reason = `${g.name} needs ${c.minMembers} member${c.minMembers === 1 ? '' : 's'} to hold ground.`;
-        else if (ports.actor().money < c.cost) reason = `You need ${c.cost} coins for the stakes.`;
+        else if (ports.actor().money < c.cost) reason = `The stakes cost ${c.cost} coins.`;
         else reason = ports.blocked?.() || (ports.idle?.() === false ? 'Finish what you are doing first.' : '');
         return {place, label: c.label, cost: c.cost, because: c.reason, held, eligible: !reason, reasons: reason ? [reason] : []};
     });

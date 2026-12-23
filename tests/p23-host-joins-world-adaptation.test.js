@@ -58,7 +58,7 @@ test('sluice work debits native condensate, pays native coins once and rejects a
     validateMistglassEnvelope(envelope(p));
     const saved=structuredClone(p);assert.throws(()=>stageMistglassSluice(p,c,expeditionRegistry),/runs clear/);assert.deepEqual(p,saved);
     const changed=enrolled();changed.state.mistglassRealm.history.id='keeper-built';advance(changed,16);changed.state.simulation.energies.player[P.resourceId].reserve=1000;
-    assert.throws(()=>stageMistglassSluice(changed,mistglassContext(changed.state,native),expeditionRegistry),/Needs 2/);
+    assert.throws(()=>stageMistglassSluice(changed,mistglassContext(changed.state,native),expeditionRegistry),/Costs 2/);
     const noPurse=enrolled();noPurse.state.mistglassRealm.history.id='keeper-built';advance(noPurse,16);delete noPurse.external;
     assert.throws(()=>stageMistglassSluice(noPurse,mistglassContext(noPurse.state,native),expeditionRegistry),/coin owner/);
 });
@@ -106,7 +106,7 @@ test('vessel commands spend native energy and reject unaffordable changes before
  const p=advance(enrolled(),16),c=mistglassContext(p.state,native);
  stageMistglassMethod(p,c,expeditionRegistry,'vessel:open');assert.equal(mistglassReserve(p.state),1000);
  stageMistglassMethod(p,c,expeditionRegistry,'vessel:node:flow');assert.equal(mistglassReserve(p.state),0);
- const before=structuredClone(p);assert.throws(()=>stageMistglassMethod(p,c,expeditionRegistry,'vessel:node:still'),/Needs 1/);assert.deepEqual(p,before);
+ const before=structuredClone(p);assert.throws(()=>stageMistglassMethod(p,c,expeditionRegistry,'vessel:node:still'),/Costs 1/);assert.deepEqual(p,before);
  validateMistglassEnvelope(envelope(p));assert.equal(knownMistglassView(p.state,c,key).view.technique.vessel.state.nodes.flow,1);
 });
 

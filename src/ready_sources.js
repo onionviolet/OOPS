@@ -19,13 +19,13 @@ const openLife = () => expandWorkspaceModule('beginning');
 // `namesFor(material)` lists the item names that satisfy a material type ("animal tooth" → "Rat fang", "Wolf fang"), so a
 // line that names the item ("Rat fang x2") points at the recipe that asks for the type (PS55).
 // Pure: `recipes` are {name, ready, text, open} with the recipe row's own short words (crafting_visibility.js
-// recipeRowSummary: "3 ready", "needs 20 animal tooth", "5 unfamiliar items short").
+// recipeRowSummary: "3 ready", "20 animal tooth short", "5 unfamiliar items short").
 export function craftingRowsFromStates(recipes, namesFor = () => []) {
     const rows = [];
     for (const r of recipes) {
         if (!r?.name) continue;
-        const text = String(r.text || '').trim(), short = /^needs (\d+) (.+)$/.exec(text);
-        // Near means one named thing short ("needs 2 Wool"); a gap that names nothing to fetch is further off.
+        const text = String(r.text || '').trim(), short = /^(\d+) (?!unfamiliar |of \d)(.+) short$/.exec(text);
+        // Near means one named thing short ("2 Wool short"); a gap that names nothing to fetch is further off.
         const state = r.ready ? 'ready' : short ? 'near' : 'rest';
         rows.push({id: r.name, label: `Make ${r.name}`, state, detail: r.ready ? text : '', gap: state === 'near' ? text : '', uses: short ? [short[2], ...namesFor(short[2])] : [], open: r.open});
     }

@@ -139,7 +139,7 @@ export function createEconomyStandingPanel({read, borrow, repay, insure}) {
             const b = node('button', `Insure ${moneyText(o.value)} of cargo`); b.type = 'button'; b.dataset.insure = ''; b.disabled = !o.eligible || v.coins < o.premium;
             b.onclick = () => act(() => insure(o.value, o.danger, 'carried cargo'), 'Cargo insured.');
             const actions = [b];
-            if(b.disabled) actions.push(reasonLine(!o.eligible ? o.reason : `You need ${moneyText(o.premium)} for the premium.`));
+            if(b.disabled) actions.push(reasonLine(!o.eligible ? o.reason : `The premium costs ${moneyText(o.premium)}.`));
             const chips = o.eligible ? [chip('no policy'), chip(`premium ${o.premium}`), chip(`pays up to ${o.payout}`)] : [chip('no policy')];
             const more = o.eligible
                 ? `Road danger here is ${o.danger}, so the premium is ${moneyText(o.premium)} and a loss pays up to ${moneyText(o.payout)}. A mishap on the road (pickpockets, a dropped load) is what it pays on; the broker keeps ${moneyText(o.fee)} and settles in ${o.days} days. Why: ${o.why}`

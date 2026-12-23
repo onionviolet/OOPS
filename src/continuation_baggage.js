@@ -23,7 +23,7 @@ export function baggageView(save,c){
 export function planBaggage(save,c,action){
  check(!c.challenge,'Connected baggage stays inactive in an isolated challenge.');c.baggage ||= freshBaggage();const b=c.baggage;
  if(action==='buy'){
-  const cost=150*2**b.slots;check(b.slots<4&&save.character.money>=cost,`A further connection slot needs ${cost} coins; this connection presently holds up to four.`);setSavedPurse(save,save.character.money-cost,'continuation.baggage_slot');b.slots++;
+  const cost=150*2**b.slots;check(b.slots<4&&save.character.money>=cost,`A further connection slot costs ${cost} coins; this connection presently holds up to four.`);setSavedPurse(save,save.character.money-cost,'continuation.baggage_slot');b.slots++;
  }else if(action==='clear'){b.items=[];b.coins=0;}
  else if(action==='coins'){
   check(used(b)<b.slots&&save.character.money>=b.coins+25,'Keep a free purchased slot and 25 actual carried coins for it.');b.coins+=25;

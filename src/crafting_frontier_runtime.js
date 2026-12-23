@@ -196,7 +196,7 @@ export function quoteCrafting(owner,inventory,request,context) {
   }else if(request.type==='collect_firing'){firing=collectFiring(owner,context.depth,context.clock).product.thermal;
   }else if(request.type==='abandon_firing'){if(!validateFiring(context.depth?.firing,owner,context.clock))fail('No batch is held on the brazier.');
   }else if(request.type==='treatment'){
-   const t=startTreatment(context.depth?.body,request.action,context);if((inventory[JSON.stringify({id:t.spend.id})]||0)<t.spend.count)fail(`Needs ${t.spend.count} ${t.spend.id}.`);
+   const t=startTreatment(context.depth?.body,request.action,context);if((inventory[JSON.stringify({id:t.spend.id})]||0)<t.spend.count)fail(`Costs ${t.spend.count} ${t.spend.id}.`);
   }else if(request.type==='acquire'){
    if(!REFERENCES[request.ref])fail('Unknown shelf object.');
   }else if(request.type==='return'){if(!referenceIdOf(request.key)||!(inventory[request.key]>0))fail('You no longer carry this object.');

@@ -151,7 +151,7 @@ function evaluatorBlockers(preview, definition, requirements, disclosure, contex
         if(!message) for(const effect of list(preview?.costs).length ? preview.costs : list(definition?.costs)) {
             if(actorOf(effect.actor || effect.from, context) !== context.actorId) continue;
             const d = costDescriptor(effect, disclosure, context);
-            if(d && reason === `Insufficient ${effect.key}.`) {message = `You need ${d.amount} ${d.label} available for this action.`; break;}
+            if(d && reason === `Insufficient ${effect.key}.`) {message = `Costs ${d.amount} ${d.label}${number(d.available) ? `; you have ${d.available}` : ''}.`; break;}
         }
         if(message) rows.push({id: `evaluator-${i}`, text: message});
     }

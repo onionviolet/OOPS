@@ -68,7 +68,8 @@ function shortfall(state,registry,d,quoteContext) {
   if(held.has(key))continue;
   const sell=managementDefinitions.commands.find(c=>c.family==='supplies'&&c.effects.some(e=>e.type==='transfer'&&e.key===key&&e.to==='player'));
   const price=sell&&-sell.costs.filter(c=>c.key==='money').reduce((t,c)=>t+c.amount,0),seller=sell&&(registry.simulation.people?.get?.(sell.targetId)?.label||state.simulation.people[sell.targetId]?.label||'').split(', ')[0];
-  lines.push(`Needs ${leaf.value} ${name}; you have ${have}.${sell?` ${seller||'The courtyard'} sells one for ${moneyText(price)} under Finite supplies.`:''}`);
+  const spent=(d.costs||[]).some(c=>c.key===key&&(c.amount<0||c.count>0)); // a tool you keep is a need; what the job uses up is a cost
+  lines.push(`${spent?'Costs':'Needs'} ${leaf.value} ${name}; you have ${have}.${sell?` ${seller||'The courtyard'} sells one for ${moneyText(price)} under Finite supplies.`:''}`);
  }
  return lines;
 }

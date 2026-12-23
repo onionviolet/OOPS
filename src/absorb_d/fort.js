@@ -55,12 +55,12 @@ export function stageFortAction({state,gameplay,money,itemLog,fort,action,contex
     const consume=(id,count)=>{const key=keyFor(id);
         if(typeof context.assertItemDisposition!=='function')throw new Error('Native item custody guard is required.');
         context.assertItemDisposition(key);
-        if(!integer(g.player.inventory[key])||g.player.inventory[key]<count)throw new Error(`You need ${count} ${id}.`);
+        if(!integer(g.player.inventory[key])||g.player.inventory[key]<count)throw new Error(`Costs ${count} ${id}; you have ${g.player.inventory[key]||0}.`);
         g.player.inventory[key]-=count;if(!g.player.inventory[key])delete g.player.inventory[key];};
     if(action==='notes'||action==='buy_notes') {
         if(next.notesIssued)throw new Error('The clerk already gave you the notes.');
         if(action==='notes' && !(context.fieldClears>=1))throw new Error('Finish one Infested field clear, or buy the clerk’s spare notes for 10 coins.');
-        if(action==='buy_notes'){if(balance<10)throw new Error('You need 10 coins.');balance-=10;next.funds+=10;}
+        if(action==='buy_notes'){if(balance<10)throw new Error(`Costs 10 coins; you have ${balance}.`);balance-=10;next.funds+=10;}
         next.notesIssued=true;const key=keyFor(FORT.notes);g.player.inventory[key]=(g.player.inventory[key]||0)+1;
         log=recordAcquisitions(log,[{key,count:1}],getItem);
         message='The clerk gives you repair notes. Read them to learn the Fort route and its salvage milestones.';

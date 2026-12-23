@@ -19,7 +19,7 @@ export function planParadiseFieldAction(state,command,context){
         vitals:structuredClone(context.vitals||{}),equipment:structuredClone(context.equipment||{}),acquisitions:[],unlocks:[]};
     settleParadiseDrying(plan);const c=fieldContext(plan.state),f=facts(plan.state);check(c,'The apparatus needs its actual active local clock.');
     const pay=(credits,effort=0)=>{const payer=plan.state.actors.player.resources,receiver=plan.state.actors[P.employee].resources;
-        check(payer[coin]>=credits,'Carry the actual district credits for this operation.');check(!effort||plan.vitals.player?.stamina>=effort,'Grounding needs one actual stamina.');
+        check(payer[coin]>=credits,'Carry the actual district credits for this operation.');check(!effort||plan.vitals.player?.stamina>=effort,'Grounding costs one stamina.');
         payer[coin]-=credits;receiver[coin]=(receiver[coin]||0)+credits;if(effort){plan.vitals.player.stamina-=effort;plan.native={...plan.native,staminaToFull:plan.vitals.player.max_stamina-plan.vitals.player.stamina};}};
     if(command.operation==='start'){
         const previous=readPlanarEvent(f);check(!previous||c.at>=previous.end,'The paid pulse is still committed; use its remaining interval.');

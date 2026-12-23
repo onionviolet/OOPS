@@ -17,6 +17,6 @@ export function lawMemoryView(c,money=0){
  return ids.map(id=>({id,best:m.best[id],anchored:m.anchored[id],cost:100*2**m.anchored[id],eligible:!c.challenge&&m.anchored[id]<m.best[id],affordable:money>=100*2**m.anchored[id]}));
 }
 export function purchaseLawAnchor(save,c,id){
- check(ids.includes(id),'Choose a known local law.');const q=lawMemoryView(c,save.character.money).find(q=>q.id===id);check(q.eligible,'Deepen this law through actual practice before anchoring its next depth.');check(q.affordable,`Needs ${q.cost} carried native coins.`);
+ check(ids.includes(id),'Choose a known local law.');const q=lawMemoryView(c,save.character.money).find(q=>q.id===id);check(q.eligible,'Deepen this law through actual practice before anchoring its next depth.');check(q.affordable,`Costs ${q.cost} of the coins you carry.`);
  setSavedPurse(save,save.character.money-q.cost,'continuation.law_anchor');c.lawMemory.anchored[id]++;validateLawMemory(c.lawMemory);
 }

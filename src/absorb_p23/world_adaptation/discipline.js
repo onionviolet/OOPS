@@ -50,5 +50,5 @@ export function changeDiscipline(techniques,action,reserve,controlledPurge=false
   else if(action==='deepen'){cost=v.nextLawCost;check(d.comprehension>=v.nextComprehension,`Needs ${v.nextComprehension} actual mist-practice minutes of comprehension.`);check(d.depth[d.law]<40,'This vessel cannot presently resolve a finer law.');d.comprehension-=v.nextComprehension;d.depth[d.law]++;}
   else check(false,'Unknown vessel action.');
  }
- check(natural(reserve)&&reserve>=cost,`Needs ${cost/1000} native condensate; you hold ${reserve/1000}.`);validateDiscipline(d);return {next,cost};
+ check(natural(reserve)&&reserve>=cost,`Costs ${cost/1000} condensate; you hold ${reserve/1000}.`);validateDiscipline(d);return {next,cost};
 }

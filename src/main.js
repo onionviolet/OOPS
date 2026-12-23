@@ -960,7 +960,7 @@ function studyFrame(){
         else actions.push({id:'cancelRest',label:'Cancel long rest (meal stays consumed)',reason:disabled});
         for(const row of view.records)lines.push(`#${row.id}: ${row.text}`);
     }
-    if(context.housingAccessible||context.ownedRestMeal){actions.push({id:'startRest',label:'Use one packed meal for 18-hour rest',reason:disabled||(!context.available||view.current||!context.housingAccessible||context.sleepingLevel<5||!context.ownedRestMeal?'To rest here you need a free bed you can use, Sleeping 5 and a packed meal.':'')});}
+    if(context.housingAccessible||context.ownedRestMeal){actions.push({id:'startRest',label:'Use one packed meal for 18-hour rest',reason:disabled||(!context.available||view.current||!context.housingAccessible||context.sleepingLevel<5||!context.ownedRestMeal?'Resting here costs a packed meal. You need a free bed you can use and Sleeping 5.':'')});}
     if(current_location.id==='Village'&&character.getTotalSkillLevel('Cooking')>=1)actions.push({id:'prepareMeal',label:'Pack rest meal: 2 bread + 2 herbs, 4 minutes',reason:disabled||(!context.available?'Finish current work.':'')});
     const c=salvageContext(),tools=Object.keys(c.gameplay.player.inventory).filter(k=>getItemFromKey(k).id===SALVAGE.tool);
     if(tools.length&&current_location.id==='Village'){
@@ -3611,7 +3611,7 @@ function writeVillageCareer(choice,fingerprint) {
         save.life_record=appendLifeMilestone(save.life_record,{year:t.year,at:lifeCalendarMinute(t),worldId:'base.frontier',kind:'career',text:`Tessa named you a ${CAREER_RANKS[save.village_career.rank].toLowerCase()} on the Village patrol.`});
     } else {
         save.village_career=resolveVillageKit(villageCareer,choice,fingerprint);
-        if(choice==='pay') {if(save.character.money<villageCareer.debt)throw new Error(`You need ${villageCareer.debt} coins to settle the kit debt.`);addSavedPurse(save,-villageCareer.debt,'village career: kit debt');}
+        if(choice==='pay') {if(save.character.money<villageCareer.debt)throw new Error(`Settling the kit debt costs ${villageCareer.debt} coins; you have ${save.character.money}.`);addSavedPurse(save,-villageCareer.debt,'village career: kit debt');}
     }
     const patron=choice.startsWith('patron:')?applyVillagePatronage(save,choice,fingerprint):['return','keep','pay'].includes(choice)?applyVillagePatronage(save,'review'):{lines:[],coins:0};
     const payment=choice==='pay'?villageCareer.debt:0;
@@ -4269,7 +4269,7 @@ function practiceRunReason({toggle=false}={}){
     if(!ownsSave||foundationSaveBlocked||importProbeToken)return 'Saving is paused, so you can\'t practice running.';
     if(expansionState.actors.player.worldId!=='base.frontier')return 'You practice running on the roads around the Village.';
     if(current_combat||current_activity||is_reading||is_sleeping||current_dialogue_source.id||is_in_trade()||nativeOccupationReason())return 'Finish your current activity before running.';
-    if(character.getFullStats().stamina<2 && !(toggle && revealFacts()['reveal.run']===true))return 'Too tired to run: you need 2 stamina. You\'ll walk instead.';
+    if(character.getFullStats().stamina<2 && !(toggle && revealFacts()['reveal.run']===true))return 'Too tired to run: it costs 2 stamina. You\'ll walk instead.';
     return '';
 }
 function do_reading() {

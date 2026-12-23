@@ -171,7 +171,7 @@ export function previewSluice(s, c, reserve) {
     if (s && s.clock !== c.clock) reasons.push('Advance the native played clock before working.');
     if (s?.pending) reasons.push('Finish the pending purification first.');
     if (s && c.clock < jammedAt) reasons.push(`The sluice runs clear; it silts up again in ${jammedAt - c.clock} played minutes.`);
-    if (reserve < cost) reasons.push(`Needs ${cost / P.subunitsPerUnit} condensate; you hold ${reserve / P.subunitsPerUnit}.`);
+    if (reserve < cost) reasons.push(`Costs ${cost / P.subunitsPerUnit} condensate; you hold ${reserve / P.subunitsPerUnit}.`);
     return {eligible: !reasons.length, reasons, cost, output: sluiceWork.output, baseCost: sluiceWork.output,
         method: v.label, stage: v.stage, wageCoins: sluiceWork.wageCoins, jammed: !s || c.clock >= jammedAt,
         pays: sluiceHistories[c.sluiceHistory]?.pays ?? 'coins'};

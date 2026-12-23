@@ -96,7 +96,7 @@ export async function playGarments(page,{mode,read,keys,step,stock,press,screen,
         })];
     }));
     assert.ok(await visible(commit),'first spend visible');
-    assert.ok((await detail.innerText()).includes(strong.length<5?'Need 2 more pieces of 80% leather':'Use 5 pieces of 80% leather · '+(strong.length-5)+' left'));
+    assert.ok((await detail.innerText()).includes(strong.length<5?'2 more pieces of 80% leather short':'Use 5 pieces of 80% leather · '+(strong.length-5)+' left'));
     if(strong.length<5){
         assert.equal(strong.length,3);
         assert.ok(await commit.isDisabled());

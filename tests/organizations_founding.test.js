@@ -36,7 +36,7 @@ test('a hidden group costs more; too little money, wrong place and a missing cou
     make();
     assert.equal(foundingCost(WORLD, {secrecy: 'hidden'}), 40);
     box.money = 29;
-    assert.throws(() => found(), /need 30 coins/);
+    assert.throws(() => found(), /costs 30 coins/);
     box.money = 100; box.where = 'Forest';
     assert.throws(() => found(), /Found a group at the Market courtyard/);
     box.where = 'Village'; box.state.actors.player.facts = {};

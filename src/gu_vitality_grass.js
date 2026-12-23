@@ -17,7 +17,7 @@ export function growVitalityLeaf(plant, {operator, daylight, water, essence, clo
         ability: {fuel: 'primeval', cost: vitalityGrass.essenceCost, effect: {kind: 'grow-leaf', magnitude: 1}},
         supply: {pool: fuel, family: 'primeval', rank: vitalityGrass.rank, source: 'stored'},
     }], reserves: {[operator]: {[fuel]: essence}}, day: clock});
-    if (activation.outcome !== 'complete') throw Error('Growing a leaf needs two measures of essence.');
+    if (activation.outcome !== 'complete') throw Error('Growing a leaf costs two measures of essence.');
     return {plant: {...plant, leaves: plant.leaves + activation.effects[0].magnitude}, waterSpent: vitalityGrass.waterCost,
         essenceSpent: essence - activation.remaining[operator][fuel]};
 }

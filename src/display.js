@@ -4083,7 +4083,7 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         if(cut){
             const grade=Number.isFinite(cut.quality)?cut.quality+'% ':'';
             tooltip+=count>=material.count?`Use ${material.count} pieces of ${grade}leather · ${count-material.count} left.<br>`:
-                `Need ${material.count-count} more pieces of ${grade}leather.<br>`;
+                `${material.count-count} more pieces of ${grade}leather short.<br>`;
         }else tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span><br>`;
         if(lots.length && leatherOrigin(selectedKey)) {
             const inputs=allocateComponentLots(lots,Math.min(count,material.count)).map(row=>{

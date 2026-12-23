@@ -291,7 +291,7 @@ export function planHabitatAction(owner,action,{clock,money,inventory,location,w
             }else throw Error('Unknown meadow pen action.');
         }
     }
-    check(money>=cost,`You need ${cost} coins for this meadow pen action.`);
+    check(money>=cost,`Costs ${cost} coins; you have ${money}.`);
     // Historical progress can span multiple paid care intervals. Do not infer it
     // solely from the most recent timestamps when refreshing a partial batch.
     return {state:s,money:money-cost,items,fleece,thoughts:careThoughts(before,s,action,clock,HABITAT.careMinutes)};

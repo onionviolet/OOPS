@@ -28,7 +28,7 @@ export function quoteDrainage(s,request,c){
  const q={request,minutes:0,stamina:0,spend:[],risk:0,reward:0};try{
   check(c.world===DRAINAGE_WORLD&&c.alive&&c.ready&&c.body.ownerId==='player'&&c.body.controllerId==='player','You need to be alive in the Frontier, in control of your own body and not busy, with the game able to save.');
   const room=drainageRoom(c.location),hands=(c.body.hands||0)>0&&c.body.mobile!==false;
-  const take=(item,n)=>{check((c.inventory[item]||0)>=n,`You need ${n} × ${c.itemName?.(JSON.parse(item).id)??JSON.parse(item).id}. You carry ${c.inventory[item]||0}.`);assertNativeItemDisposition(s,item);q.spend.push({key:item,count:n});};
+  const take=(item,n)=>{check((c.inventory[item]||0)>=n,`Costs ${n} × ${c.itemName?.(JSON.parse(item).id)??JSON.parse(item).id}. You carry ${c.inventory[item]||0}.`);assertNativeItemDisposition(s,item);q.spend.push({key:item,count:n});};
   if(request.id==='scout'){check(c.location==='Village'&&get(s,'seed')===undefined,'You can look for the way in only from the Village, and only until you find it.');take(COAL,1);q.minutes=5;q.stamina=1;}
   else{
    check(room!==null&&get(s,'seed')!==undefined,'Go to the drainage gallery first.');

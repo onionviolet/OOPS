@@ -72,7 +72,7 @@ export function createPledgesPanel({read, commands}) {
                 row.append(s.button(n ? `Temper, laying in ${n}` : 'Temper without rations', {temper: String(n)}, () => { s.act(() => commands.temper(n), r => r.passed ? 'The tempering holds.' : 'The tempering failed. The heart demon stirs.'); render(); }, !!o || !t.ready || v.rations < n, o?'Finish the active ordeal.':!t.ready ? 'Not ready yet.' : ''));
             }
             if(!t.ready) { const missing = node('details', '', 'ui-row-more'); missing.dataset.trialMissing = ''; missing.append(node('summary', `Not ready: ${t.shown.length} ${t.shown.length === 1 ? 'thing' : 'things'} missing`)); for(const line of t.shown) missing.append(node('p', line, 'expedition_requirements')); row.append(missing); }
-            row.append(s.button('Guarded preparation · 5 rations',{guardedTempering:''},()=>{s.act(()=>commands.guarded(),'The guarded sequence holds. Five rations were spent; no performance grade was awarded.');render();},!!o||!t.ready||v.rations<5,o?'An ordeal is already under way.':!t.ready?'Your body is not ready for another trial yet.':v.rations<5?`Needs 5 rations; you have ${v.rations}.`:''));
+            row.append(s.button('Guarded preparation · 5 rations',{guardedTempering:''},()=>{s.act(()=>commands.guarded(),'The guarded sequence holds. Five rations were spent; no performance grade was awarded.');render();},!!o||!t.ready||v.rations<5,o?'An ordeal is already under way.':!t.ready?'Your body is not ready for another trial yet.':v.rations<5?`Costs 5 rations; you have ${v.rations}.`:''));
             s.body.append(row);
             if(!o){
                 const graded=node('details');graded.dataset.gradedOrdeal='';graded.open=gradedOpen;graded.ontoggle=()=>{gradedOpen=graded.open;};graded.append(node('summary','Graded ordeal (optional)'));
@@ -81,7 +81,7 @@ export function createPledgesPanel({read, commands}) {
                 ORDEAL_LOADS.forEach((terms,i)=>{const o=node('option',terms.label);o.value=String(i);loadSelect.append(o);});loadSelect.value=String(loadDraft);loadSelect.onchange=()=>{loadDraft=Number(loadSelect.value);render();};loadLabel.append(loadSelect);graded.append(loadLabel);
                 const load=ORDEAL_LOADS[loadDraft];graded.append(node('p',`Tightening this rig adds ${load.pressure} pressure to every turn and ${load.score} performance score to each completed step. A collapse adds ${ORDEAL_TERMS.collapsePressure+load.collapse} fear in total. Only an accepted grade grants conditioning; leaving keeps supplies spent.`));
                 const choices=node('div');
-                for(const {kind,eligible,reason} of v.ordealKinds)for(const units of [0,1])choices.append(s.button(`${cap(kind)} ordeal${units?' · 1 ration':''}`,{ordealBegin:kind,ordealRations:String(units)},()=>{s.act(()=>commands.beginOrdeal(kind,units,loadDraft),'The staged ordeal begins.');render();},!eligible||!t.ready||v.rations<units,!eligible?reason:!t.ready?'Practice a qualifying skill first.':v.rations<units?'Needs one stale bread.':''));
+                for(const {kind,eligible,reason} of v.ordealKinds)for(const units of [0,1])choices.append(s.button(`${cap(kind)} ordeal${units?' · 1 ration':''}`,{ordealBegin:kind,ordealRations:String(units)},()=>{s.act(()=>commands.beginOrdeal(kind,units,loadDraft),'The staged ordeal begins.');render();},!eligible||!t.ready||v.rations<units,!eligible?reason:!t.ready?'Practice a qualifying skill first.':v.rations<units?'Costs one stale bread.':''));
                 graded.append(choices);s.body.append(graded);
             }
         }
@@ -90,8 +90,8 @@ export function createPledgesPanel({read, commands}) {
             const rows=node('ol');for(const h of [...v.state.trial.decisions].reverse())rows.append(node('li',describeTrialChoice(h)));history.append(rows);s.body.append(history);
         }else for(const h of (v.state.trial.history??[]).slice(-4).reverse())s.body.append(node('p',`${cap(h.kind)}: ${h.passed?`accepted grade ${h.grade}`:'collapsed'}, turn ${h.turn}.`,'expedition_preview'));
         if(t.pressure) {
-            const calm = s.button('Sit with the fear (1 ration)', {calm: ''}, () => { s.act(() => commands.calm(), 'The fear eases a little.'); render(); }, v.rations < 1, v.rations < 1 ? 'You need a ration of stale bread.' : '');
-            const row = infoRow({label: 'Heart demon', chips: [chip(`pressure ${t.pressure}`, {tone: 'limit'}), chip(`dulls strength and agility ${Math.min(30, t.pressure * 2)}%`, {tone: 'warn'})], actions: v.rations < 1 ? [calm, reasonLine('You need a ration of stale bread.')] : [calm]}); row.dataset.heartDemon = String(t.pressure);
+            const calm = s.button('Sit with the fear (1 ration)', {calm: ''}, () => { s.act(() => commands.calm(), 'The fear eases a little.'); render(); }, v.rations < 1, v.rations < 1 ? 'Costs a ration of stale bread.' : '');
+            const row = infoRow({label: 'Heart demon', chips: [chip(`pressure ${t.pressure}`, {tone: 'limit'}), chip(`dulls strength and agility ${Math.min(30, t.pressure * 2)}%`, {tone: 'warn'})], actions: v.rations < 1 ? [calm, reasonLine('Costs a ration of stale bread.')] : [calm]}); row.dataset.heartDemon = String(t.pressure);
             s.body.append(row);
         }
         if((v.state.trial.quality||0)>0){const r=v.state.routine;routineDraft ||= {maxRisk:r?.maxRisk??50,maxUnits:r?.maxUnits??5,reserve:r?.reserve??1};

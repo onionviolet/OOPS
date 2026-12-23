@@ -29,7 +29,7 @@ export function quotePathWork(s,c,reserve,inventory,action){
   let summary='';
   if(action==='prepare'){
    check(v.label&&!w.prepared,'Choose circulation or refinement and finish or abandon existing prepared work.');check(reserve>=1000,'Prepare this reserve from at least one native condensate.');
-   if(v.path==='settling'){const dose=Object.keys(inventory).find(k=>JSON.parse(k).id===P.doseItemId&&inventory[k]>0);check(dose,'Set-grain preparation needs one paid Cloudseed dose; ambient flow preparation does not.');take(dose,1);}
+   if(v.path==='settling'){const dose=Object.keys(inventory).find(k=>JSON.parse(k).id===P.doseItemId&&inventory[k]>0);check(dose,'Set-grain preparation costs one Cloudseed dose; ambient flow preparation does not.');take(dose,1);}
    summary=`Commit 1 condensate to ${v.label} at control ${controlOf(cultivationView(s.techniques))}. ${v.source}. Quality is frozen for the compatible operation; abandoning releases the spent preparation into the mist, without refund.`;
   }else if(action==='discard'){check(w.prepared,'There is no prepared work to abandon.');summary='The prepared charge disperses into its source mist. Already converted energy and any dose remain spent.';
   }else{

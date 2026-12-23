@@ -163,7 +163,7 @@ export function spendCompany(state, clock, withId) {
     return {state: next, gain, from: k.score};
 }
 export function writeLetter(state, clock, to, coins) {
-    if(coins < 1) throw Error('A letter needs a coin for paper and carriage.');
+    if(coins < 1) throw Error('A letter costs a coin for paper and carriage.');
     if(state.contact.letters.filter(l => l.status === 'pending').length >= CONTACT.maxPending) throw Error('Two letters are already out. Wait for a reply.');
     if(state.contact.letters.some(l => l.to === to && l.status === 'pending')) throw Error('A letter to them is already out.');
     const next = structuredClone(state), k = next.contact;

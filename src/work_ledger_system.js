@@ -156,7 +156,7 @@ export function workLedgerPresentation(state,context) {
     validateWorkLedger(state);const canWrite=eligible(state,context);const connected=state.connection==='connected';
     // UIC159/UIC166: each action carries why it is blocked, and a connection action that cannot apply to the
     // current connection is left out (`hidden`) so Connect and Disconnect never sit side by side.
-    const first='Connect first.',points=`Needs 2 points; you have ${state.points}.`;
+    const first='Connect first.',points=`Costs 2 points; you have ${state.points}.`;
     const actions=[['accept','Connect', ['offered','refused'].includes(state.connection),'',true],['refuse','Refuse',state.connection==='offered','',true],['disconnect','Disconnect',connected,'',true],['reconnect','Reconnect',state.connection==='disconnected','',true]];
     for(const id of Object.keys(COMMISSIONS)) {const status=state.commissions[id].status,title=termsFor(state,id).title;
         actions.push([`accept-${id}`,`Accept ${title}`,connected&&status==='available',!connected?first:status==='available'?'':`Already ${status}.`]);

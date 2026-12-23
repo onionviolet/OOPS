@@ -112,13 +112,13 @@ try {
     await play(returned,'returned','gather_branch',1);
     await refusal(returned,/Your breath falters in this body/);
     await play(returned,'returned','warm_up',2);
-    await refusal(returned,/You need 2 internal Qi/);
+    await refusal(returned,/Costs 2 internal Qi/);
     await returned.screenshot({path:join(output,'refused-at-zero-qi.png')});
     await returned.locator('#save_button').click();
     await returned.reload();
     await ready(returned);
     await beginning(returned).selectOption('beginning');
-    await refusal(returned,/You need 2 internal Qi/);
+    await refusal(returned,/Costs 2 internal Qi/);
     await play(returned,'returned','gather_root',2);
     assert.equal(domain(await snapshot(returned),'returned').root,1);
     await action(returned,'returned','circulate_root').click();

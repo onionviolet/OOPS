@@ -152,7 +152,7 @@ export function kitUseSection(view,open,change,perform,error) {
     if(view.survey?.alternative){
         const {selected,alternative:{count,bounty}}=view.survey;
         const other=selected?text(['Review',count+' leather',bounty&&'+'+moneyText(bounty)]):
-            'Review survey kit · '+(view.survey.hasLog?'1 log':'need log');
+            'Review survey kit · '+(view.survey.hasLog?'1 log':'no log');
         const compare=el('button',other);
         compare.type='button';compare.dataset.quotedAction='kit-compare';
         compare.onclick=()=>change('surveyFor',selected?null:view.item.key);

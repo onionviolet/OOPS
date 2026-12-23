@@ -188,7 +188,7 @@ export function createDurability(initial) {
             assertDisposition(key);
             assertDisposition(canonicalDurabilityKey(key));
             const quote = api.quoteRepair(actor, key);
-            if (!quote.affordable) throw new Error(`Repair needs ${quote.cost} coins.`);
+            if (!quote.affordable) throw new Error(`The repair costs ${quote.cost} coins.`);
             actor.money -= quote.cost;
             state.condition[key] = Math.max(quote.condition, cap(key));
             return quote;

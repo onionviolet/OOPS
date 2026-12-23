@@ -38,10 +38,10 @@ test('formatGlance rounds for a list and keeps one of a thing singular (UIC148)'
 test('shortOfText names how many materials a recipe lacks (UIC172)', async () => {
     const {shortOfText} = await import('../src/crafting_visibility.js');
     assert.equal(shortOfText([{missing: true}, {missing: false}, {missing: false}]), '1 unfamiliar item short');
-    assert.equal(shortOfText([{missing: true, known: true, need: 3, have: 1, material: {material_id: 'Wool'}}, {missing: false}]), 'needs 2 Wool');
+    assert.equal(shortOfText([{missing: true, known: true, need: 3, have: 1, material: {material_id: 'Wool'}}, {missing: false}]), '2 Wool short');
     assert.equal(shortOfText([{missing: true, known: false, need: 1, have: 0, material: {material_id: 'Strange ore'}}, {missing: false}]), '1 unfamiliar item short');
     assert.equal(shortOfText([{missing: true}, {missing: true}, {missing: false}]), '2 of 3 materials short');
-    assert.equal(shortOfText([{missing: true, known: true, need: 1, have: 0, material: {material_id: 'Fine wool cloth of the north'}}]), 'needs 1 Fine wool cloth of the north', 'PS101: a long known name is still named');
+    assert.equal(shortOfText([{missing: true, known: true, need: 1, have: 0, material: {material_id: 'Fine wool cloth of the north'}}]), '1 Fine wool cloth of the north short', 'PS101: a long known name is still named');
 });
 
 test('PS103: one state word per recipe row', async () => {

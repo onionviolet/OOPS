@@ -67,7 +67,7 @@ export function processGaps(row, holdings = {}, {ritualDone = false} = {}) {
     for(const slot of row.slots) {
         if(slot.key == null) { missing.push({slot: slot.id, need: slot.qty, have: 0, reason: 'no runtime item stands for this slot yet'}); continue; }
         const have = holdings[slot.key] ?? 0;
-        if(have < slot.qty) missing.push({slot: slot.id, need: slot.qty, have, reason: `need ${slot.qty}, hold ${have}`});
+        if(have < slot.qty) missing.push({slot: slot.id, need: slot.qty, have, reason: `uses ${slot.qty}, you hold ${have}`});
     }
     const unmet = [];
     if(row.ritual?.needed && !ritualDone) unmet.push({id: 'ritual', risk: true, reason: row.ritual.text});

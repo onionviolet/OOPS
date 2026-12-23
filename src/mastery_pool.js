@@ -81,7 +81,7 @@ export function spendEffects(worldId, powerId, amount, {actorId = 'player'} = {}
 }
 export const spendRequires = (worldId, powerId, amount) => ({all: [
     {fact: learnedFact(worldId, powerId), op: 'eq', value: true, reason: 'Learn this work first.'},
-    {fact: poolFact(worldId, 'pool'), op: 'gte', value: amount, reason: `You need ${amount} pooled practice.`},
+    {fact: poolFact(worldId, 'pool'), op: 'gte', value: amount, reason: `Costs ${amount} pooled practice.`},
 ]});
 
 // Which checkpoints a spend of `amount` would switch off (the warning the spend button shows).

@@ -238,7 +238,7 @@ export function quoteGearWork({request, inventory, templates, maker, condition =
         if (action === 'heat' || action === 'temper') {
             if (action === 'temper' && work.treatment.stage !== 'quenched') return block('Temper a quenched workpiece to trade some hardness for toughness.');
             const heat = quoteHeat({minGrade: law.heatGrade, load: law.heatLoad}, Object.values(inventory).map(r => ({id: r.item.id, count: r.count})), {world: HEAT_WORLDS[maker.world]});
-            if (!heat.ok || heat.have < heat.unitsPerCraft) return block(heat.reason || `Need ${heat.unitsPerCraft} ${heat.fuelId}.`);
+            if (!heat.ok || heat.have < heat.unitsPerCraft) return block(heat.reason || `Costs ${heat.unitsPerCraft} ${heat.fuelId}; you have ${heat.have}.`);
             let left = heat.unitsPerCraft;
             for (const [k, row] of Object.entries(inventory)) if (row.item.id === heat.fuelId && left > 0) {const n = Math.min(left, row.count); take(k, n); left -= n;}
             if (action === 'heat') {

@@ -66,7 +66,7 @@ export function planParadiseEcologyAction(state,command,context){
         check(node.stock<source.capacity,'Gather mature wood before spending another water ration.');
         check(nurseryWaterAssessment(command.key).usable,nurseryWaterAssessment(command.key).reason);
         check((plan.gameplay.player?.inventory[command.key]||0)>=1,'That exact owned water portion changed.');
-        check(plan.vitals.player?.stamina>=1,'Nursery care needs one actual stamina.');
+        check(plan.vitals.player?.stamina>=1,'Nursery care costs one stamina.');
         applyGameplayEffect(plan.gameplay,{type:'item',key:command.key,amount:1},'player',true);plan.vitals.player.stamina--;plan.native={...plan.native,staminaToFull:plan.vitals.player.max_stamina-plan.vitals.player.stamina};
         f['ecology.caredAt']=v.calendar.at;f['ecology.fedUntil']=v.calendar.at+E.careMinutes;f['ecology.cares']++;f['ecology.water']=command.key;
     }else if(command.operation==='harvest'){

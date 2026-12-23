@@ -45,7 +45,7 @@ function unavailable(id,d,a){
     if(id==='install_line'&&!d.floats)return 'Inspect the floats at Tidemark first.';
     if(id==='install_line'&&!d.kits)return 'Bring a survey kit of your own.';
     if(id==='install_brace'&&!d.sap)return 'No sap yet.';
-    if(id.startsWith('install_')&&id!=='install_seal'&&!d.wood)return 'Needs dry wood.';
+    if(id.startsWith('install_')&&id!=='install_seal'&&!d.wood)return 'No dry wood.';
     if(id==='deliver_kits'&&a.reasons?.includes('Insufficient kitOrders.'))return 'Eda has no more orders.';
     if((id==='install_seal'||id==='borrow_fine')&&!d.sap)return 'Gather wood for a chance at sap.';
     if(id==='borrow_fine'&&noStock(a))return 'The guide is unavailable.';
@@ -91,7 +91,7 @@ function preparation(d,offer,add){
         add('borrow_fine','Borrow fitting guide','1 sap · 1 stamina · 2-coin deposit');
     }else if(offer('observe_alignment')?.eligible){
         add('observe_alignment',null,'Uses her stave · Offers guide loan');
-        return 'No standard loan. The guide loan needs 1 sap.';
+        return 'No standard loan. The guide loan costs 1 sap.';
     }else{
         add('borrow','Borrow tools','2-coin deposit');
     }
@@ -154,7 +154,7 @@ export function shelfChoices(d,actions){
     if(d.kits>=2)add('deliver_kits',null,'Earn 2 coins','supply');
     const next=preparation(d,offer,add);
     if(fitted&&!d.sealed&&!d.matched){
-        if(offer('buy_matched'))add('buy_matched','Buy matched stave','4 coins · Seal also needs 1 sap');
+        if(offer('buy_matched'))add('buy_matched','Buy matched stave','4 coins · Seal also costs 1 sap');
         else if(!next&&offer('observe_alignment')?.eligible)add('observe_alignment',null,'Uses her stave · Buy the insert for 4 coins, seal with 1 sap','seal');
     }
     if(fitted&&!d.loan&&!d.tools.length&&d.wood>=2&&d.sap&&!d.delivered&&d.kits<2&&!next)

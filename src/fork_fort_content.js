@@ -92,7 +92,7 @@ export function registerFortLocations({locations, SafeLocation, CombatZone, Loca
     approach.actions[FORT.prepare] = new GameAction({action_id: FORT.prepare, is_unlocked: false,
         starting_text: 'Brace and pack the dungeon stair', description: 'Consumes one crafted fort brace and two wool. The packed stair gives a safe way down and back.',
         action_text: 'Packing the stair', attempt_duration: 5, keep_progress: true,
-        failure_texts: {unable_to_begin: ['You need one crafted fort brace and two wool before working on the stair.'],
+        failure_texts: {unable_to_begin: ['Working on the stair costs one crafted fort brace and two wool.'],
             conditional_loss: ['The brace and wool are no longer in your pack.']},
         start_conditions: {items_by_id: {[FORT.brace]: {count: 1}, Wool: {count: 2}}},
         success_conditions: [{items_by_id: {[FORT.brace]: {count: 1, remove: true}, Wool: {count: 2, remove: true}}}],

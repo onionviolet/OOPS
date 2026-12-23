@@ -149,7 +149,7 @@ try{
     await finish('gather_branch',1);
     await refusal(/unpowered movement/);
     await finish('warm_up',2);
-    await refusal(/needs 2 internal Qi/);
+    await refusal(/costs this body 2 internal Qi/);
     await finish('gather_root',2);
     await starts('circulate_root');await session.step(1);
     assert.equal(count(await snapshot(),'root'),0);

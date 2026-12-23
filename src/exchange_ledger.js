@@ -18,8 +18,8 @@ export function quoteExchange({need, released = 0, stock}) {
     if(![need, released, stock].every(unit)) fail('Invalid exchange.');
     const credit = Math.min(need, released), debit = need - credit, residue = released - credit, short = Math.max(0, debit - stock);
     const q = {need, credit, debit, residue, stock, short, ok: short === 0,
-        reason: short ? `Need ${debit} wood and carry ${stock}.` : '',
-        balance: `${need} wood needed = ${credit} from the old strip + ${debit} from your stock${residue ? `; ${residue} left behind in the old strip` : ''}`};
+        reason: short ? `Costs ${debit} wood; you carry ${stock}.` : '',
+        balance: `${need} wood used = ${credit} from the old strip + ${debit} from your stock${residue ? `; ${residue} left behind in the old strip` : ''}`};
     return Object.freeze(q);
 }
 // The conservation check both tests and the commit path rely on.

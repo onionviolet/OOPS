@@ -189,7 +189,7 @@ test('native hide preparation accepts idle elapsed time, stamps current chronolo
  assert.equal(items[key('Rat pelt')].count,3);
  const stale=n.quoteHide('smoked');delete items[key('Rat pelt')];
  const before=JSON.stringify(items);
- assert.throws(()=>n.executeHide(stale),/Needs 3 untreated pelts or hides of one kind/);
+ assert.throws(()=>n.executeHide(stale),/Costs 3 untreated pelts or hides of one kind/);
  assert.equal(JSON.stringify(items),before,'rejected quote spends nothing');
 });
 

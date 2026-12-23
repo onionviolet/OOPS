@@ -7,7 +7,7 @@ export function grainAppleAction(){
   action_text:'Leading the grain horse',attempt_duration:30,success_chances:[1],keep_progress:true,
   start_conditions:{items_by_id:{Apple:{count:2}}},
   success_conditions:[{items_by_id:{Apple:{count:2,remove:true}}}],
-  failure_texts:{unable_to_begin:['You need two apples to keep the horse interested all the way to the mill.'],conditional_loss:['You no longer have both apples. The driver stays with the cart; the delivery is not done.']},
+  failure_texts:{unable_to_begin:['It costs two apples to keep the horse interested all the way to the mill.'],conditional_loss:['You no longer have both apples. The driver stays with the cart; the delivery is not done.']},
   success_text:'The horse follows one apple, then the other. With the driver steadying the cart, you reach the mill at a patient walk. The millers still need to hear that their grain has arrived.',
   rewards:{move_to:{location:'Eastern mill'},skill_xp:{'Animal handling':30},
    textlines:[{dialogue:'village millers',lines:['delivered']}],

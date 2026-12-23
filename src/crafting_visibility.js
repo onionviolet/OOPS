@@ -69,10 +69,10 @@ export function shortOfText(requirements) {
     // UIC185: one known material short names it and how many, so the row says what to fetch without opening it.
     // An unrecognised material keeps the count alone (PRS1); a long name keeps the count so the row does not wrap.
     const one = missing[0], name = short === 1 && one.known && (one.material?.material_id || one.material?.material_type);
-    // PS101: one short names it ("needs 1 sinew"); a material never seen still says what kind of gap it is.
+    // PS101: one short names it ("1 sinew short"; crafting uses it up, so it is no "need"); a material never seen still says what kind of gap it is.
     const n = short === 1 ? Math.max(1, (one.need ?? 1) - (one.have ?? 0)) : 0;
-    if(name) return `needs ${n} ${name}`;
-    if(short === 1) return `${n} unfamiliar ${n === 1 ? 'item' : 'items'} short`; // fits the row; not "needs N ...", which Ready now reads as a gap you can go and fill
+    if(name) return `${n} ${name} short`;
+    if(short === 1) return `${n} unfamiliar ${n === 1 ? 'item' : 'items'} short`; // fits the row; "unfamiliar" tells Ready this is no gap you can go and fill
     return `${short} of ${all} materials short`;
 }
 

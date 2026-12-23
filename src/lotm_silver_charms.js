@@ -54,6 +54,7 @@ export function silverCharmActs(row,workshop) {
     const {slug,name,shape,warning}=variant;
     const [silver,supplies,charm]=itemIds(slug).map(id=>JSON.stringify({id:'book.lotm.'+id}));
     const held=has(charm,`You need a finished ${name} charm.`);
+    const thrown=`Costs a finished ${name} charm.`; // throwing it uses it up; `held` is for the acts that keep it
     const noteKey=`lotm.charm.${slug}.notes`;
     const learned={fact:`actor.${noteKey}`,op:'eq',value:true,reason:'Order the supplies and read the workshop notes first.'};
     const [prepare,inscribe,activate]=row.steps;
@@ -74,8 +75,8 @@ export function silverCharmActs(row,workshop) {
                 {type:'fact',scope:'actor',key:noteKey,value:true},
                 ...(row.id===SLUMBER_ROW?[{type:'fact',scope:'actor',key:CHARM_MATERIAL_PAYER,value:'personal'}]:[])]
         }}},
-        [row.id]: {place,visibleWhen:commissioned,support,reason:`You need the workshop notes, a prepared desk, ${shape} silver and ritual supplies.`,
-            requires:{all:[has(silver,`You need a ${shape} silver blank.`),has(supplies,'You need the ritual supplies.')]},
+        [row.id]: {place,visibleWhen:commissioned,support,reason:`Costs ${shape} silver and ritual supplies. You need the workshop notes and a prepared desk.`,
+            requires:{all:[has(silver,`Costs a ${shape} silver blank.`),has(supplies,'Costs the ritual supplies.')]},
             // The paid packet contains both herbs and minerals.
             inputs:{[row.inputs[0].name]:stock(silver),[row.inputs[1].name]:stock(supplies),[row.inputs[2].name]:null},
             steps:{inscribe:{label:`Inscribe a ${name} charm`,description:`Engrave the ${shape} silver with ritual assistance. Put the finished charm away for later.`,
@@ -83,7 +84,7 @@ export function silverCharmActs(row,workshop) {
                 reportKey:`book.lotm.history.${slug}.inscribed`,report:'The silver takes the inscription. You put the finished charm away.'}},
             output:stock(charm),owners:{'inventory-consumption':[]}},
         [use]: {place:null,visibleWhen:{any:[held,{all:[commissioned,{fact:'actor.location',op:'eq',value:place}]}]},
-            requires:held,reason:held.reason,inputs:{},
+            requires:has(charm,thrown),reason:thrown,inputs:{},
             steps:{activate:{label:`Throw a ${name} charm`,description:`Speak the word, channel spirituality and throw the charm across the room. ${warning}`,
                 minutes:1,costs:[{type:'item',key:charm,amount:-1},energy],costText:`One ${name} charm and one point of spirituality`,
                 report:'You speak the word and throw the charm across the room.'}}}

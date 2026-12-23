@@ -40,12 +40,12 @@ test('Fang Yuan’s status reserve follows live fight spending without writing b
 
 test('ready rows order across features: ready first, urgent on top, then near with its gap; rest is counted', () => {
     const rows = orderReady([
-        ['crafting', [{id: 'wool', label: 'Make Wool cloth', state: 'near', gap: 'needs 2 Wool'}, {id: 'string', label: 'Make Sinew string', state: 'ready'}, {id: 'far', label: 'Make Boar trophy', state: 'rest'}], 'Crafting'],
+        ['crafting', [{id: 'wool', label: 'Make Wool cloth', state: 'near', gap: '2 Wool short'}, {id: 'string', label: 'Make Sinew string', state: 'ready'}, {id: 'far', label: 'Make Boar trophy', state: 'rest'}], 'Crafting'],
         ['gu-care', [{id: 'moonglow', label: 'Feed the Moonglow Gu', state: 'ready', urgent: true}], 'Your Gu'],
         ['junk', [null, {label: '', state: 'ready'}, {label: 'x', state: 'maybe'}], 'Junk'],
     ]);
     assert.deepEqual(rows.map(r => r.label), ['Feed the Moonglow Gu', 'Make Sinew string', 'Make Wool cloth', 'Make Boar trophy']);
-    assert.equal(rows[2].gap, 'needs 2 Wool');
+    assert.equal(rows[2].gap, '2 Wool short');
     const m = hubModel(rows);
     assert.equal(m.head, 'Ready now · 2 ready · 1 close'); assert.equal(m.counts.rest, 1);
     assert.deepEqual(m.shown.map(r => r.label), ['Feed the Moonglow Gu', 'Make Sinew string', 'Make Wool cloth']);
@@ -82,11 +82,11 @@ test('the Day view caps the panel at its limit, ready rows first, and a near row
     assert.equal(m.hidden, 2);
     assert.equal(hubModel(rows, {limit: 5, expanded: true}).shown.length, 7);
     assert.equal(gapAfterLabel({label: 'Keep the desk \u00b7 4 h', gap: 'Keep the desk starts between 9:00 and 13:00.'}), 'starts between 9:00 and 13:00.');
-    assert.equal(gapAfterLabel({label: 'Make string', gap: 'needs 2 sinew'}), 'needs 2 sinew');
+    assert.equal(gapAfterLabel({label: 'Make string', gap: '2 sinew short'}), '2 sinew short');
 });
 
 test('PS55: rows that use what was just gained are found by name', () => {
-    const rows = orderReady([['c', [{id: 'a', label: 'Make Wool cloth', state: 'near', gap: 'needs 1 Wool', uses: ['Wool']}, {id: 'b', label: 'Make Rope', state: 'ready', uses: ['Flax']}], 'C']]);
+    const rows = orderReady([['c', [{id: 'a', label: 'Make Wool cloth', state: 'near', gap: '1 Wool short', uses: ['Wool']}, {id: 'b', label: 'Make Rope', state: 'ready', uses: ['Flax']}], 'C']]);
     assert.deepEqual(readyUsing(['wool'], rows).map(r => r.id), ['a']);
     assert.deepEqual(readyUsing([], rows), []);
 });
@@ -120,8 +120,8 @@ test('crafting rows read the recipe rows\' own readiness marks', () => {
         const r = {getAttribute: () => `${label}; output ×1; x`, click() {}, scrollIntoView() {}};
         return {closest: () => r, parentElement: r, textContent: text, dataset: {ready: String(ready)}};
     };
-    const rows = craftingRowsFrom([row('Sinew string', '3 ready', true), row('Wool cloth', 'needs 2 Wool', false), row('Boar trophy', '2 of 3 materials short', false), row('Bonemeal', 'needs 20 animal tooth', false)], t => t === 'animal tooth' ? ['Rat fang'] : []);
-    assert.deepEqual(rows.map(r => [r.label, r.state, r.gap || r.detail]), [['Make Sinew string', 'ready', '3 ready'], ['Make Wool cloth', 'near', 'needs 2 Wool'], ['Make Boar trophy', 'rest', ''], ['Make Bonemeal', 'near', 'needs 20 animal tooth']]);
+    const rows = craftingRowsFrom([row('Sinew string', '3 ready', true), row('Wool cloth', '2 Wool short', false), row('Boar trophy', '2 of 3 materials short', false), row('Bonemeal', '20 animal tooth short', false)], t => t === 'animal tooth' ? ['Rat fang'] : []);
+    assert.deepEqual(rows.map(r => [r.label, r.state, r.gap || r.detail]), [['Make Sinew string', 'ready', '3 ready'], ['Make Wool cloth', 'near', '2 Wool short'], ['Make Boar trophy', 'rest', ''], ['Make Bonemeal', 'near', '20 animal tooth short']]);
     assert.deepEqual(rows[3].uses, ['animal tooth', 'Rat fang'], 'a line naming the item points at the recipe asking for its type');
     assert.deepEqual(rows[1].uses, ['Wool']);
 });
@@ -130,7 +130,7 @@ test('PS55: a Reports line that names what a row uses gets that row as its next 
     const {nextFor} = await import('../src/ui/next_steps.js');
     const rows = orderReady([['c', [
         {id: 'feed', label: 'Feed the Moonglow Gu', state: 'ready', uses: ['Moon Orchid petals']},
-        {id: 'wool', label: 'Make Wool cloth', state: 'near', gap: 'needs 1 Wool', uses: ['Wool']},
+        {id: 'wool', label: 'Make Wool cloth', state: 'near', gap: '1 Wool short', uses: ['Wool']},
         {id: 'far', label: 'Make Boar trophy', state: 'rest', uses: ['Boar tusk']}]]]);
     assert.deepEqual(nextFor('You buy 8 Moon Orchid petals from the steward.', rows).map(r => r.id), ['feed']);
     assert.deepEqual(nextFor('Gathered 2 wool.', rows).map(r => r.id), ['wool']);
@@ -155,7 +155,7 @@ test('Option 2: line owners offer an act for the lines they own, and offer nothi
 test('PS98, PS102: the pinned band folds Ready now to its count and first row, leaving out the open page\'s own rows', async () => {
     const {bandReady, readPins, BAND_PARTS} = await import('../src/ui/pinned_band.js');
     const rows = orderReady([
-        ['crafting', [{id: 'bone', label: 'Make Bonemeal', state: 'near', gap: 'needs 20 animal tooth'}], 'Crafting'],
+        ['crafting', [{id: 'bone', label: 'Make Bonemeal', state: 'near', gap: '20 animal tooth short'}], 'Crafting'],
         ['life-day', [{id: 'feed', label: 'Feed the Moonglow Gu', state: 'ready', urgent: true}], 'Your day'],
     ]);
     const here = bandReady(rows, '');
@@ -184,7 +184,7 @@ test('UIC275: crafting rows come from the recipes\' own status, before the recip
     const status = (_c, r) => ({available: r.available, amount: r.available ? 2 : 0, requirements: r.requirements, reasons: r.available ? [] : ['missing']});
     const read = craftingReadyReader({recipes: () => book, unlocked: () => true, status, open: s => { opened = s; }, now: () => t});
     const rows = read();
-    assert.deepEqual(rows.map(r => [r.name, r.ready, r.text]), [['Bonemeal', false, 'needs 20 animal tooth'], ['Rope', true, '2 ready'], ['Odd charm', false, '5 unfamiliar items short']]);
+    assert.deepEqual(rows.map(r => [r.name, r.ready, r.text]), [['Bonemeal', false, '20 animal tooth short'], ['Rope', true, '2 ready'], ['Odd charm', false, '5 unfamiliar items short']]);
     rows[0].open(); assert.deepEqual(opened, {category: 'smithing', subcategory: 'items', recipe_id: 'bone'});
     const {craftingRowsFromStates} = await import('../src/ready_sources.js');
     assert.deepEqual(craftingRowsFromStates(rows).map(r => r.state), ['near', 'ready', 'rest'], 'a gap that names nothing to fetch is further off');

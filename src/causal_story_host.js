@@ -154,7 +154,7 @@ export function previewCausalStoryCommand(state,registry,id,rawContext={},reques
     if(proof && action!=='withdraw' && (!target || target.location!==LOCATION || state.actors[lead].worldId!==WORLD)) reasons.push('Meet the actual named courier here.');
     if(['strike','subdue'].includes(action)) {
         if(!['alive','incapacitated'].includes(target?.life) || target?.life==='incapacitated' && proof?.restraint?.captorId!=='player') reasons.push('The actual target is unavailable.');
-        if((context.vitals?.player?.stamina??-1)<2) reasons.push('You need 2 current stamina.');
+        if((context.vitals?.player?.stamina??-1)<2) reasons.push('Costs 2 stamina.');
         if(!context.causalStoryNative?.fighters?.[lead]) reasons.push('The actual target’s native combat owner is unavailable.');
     }
     if(action==='capture') {

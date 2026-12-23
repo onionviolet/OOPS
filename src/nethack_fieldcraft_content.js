@@ -35,7 +35,7 @@ const live = all(eq('fieldcraft.supported', true, 'Return to the Village with yo
     eq('fieldcraft.handsUsable', true, 'Recover your usable hands for bench work.'), gte('vital.health', 2));
 const eda = eq('fieldcraft.edaSupported', true, 'Eda needs her present living body and permission.');
 const dog = eq('fieldcraft.dogSupported', true, 'Rill needs present willingness, a living body, usable jaws and all four legs.');
-const cared = all(dog, gte('fieldcraft.dogSatiety', 1, 'Feed Rill a Workshop ration before asking for effort.'), gte('fieldcraft.dogStamina', 1, 'Rill needs one actual stamina.'));
+const cared = all(dog, gte('fieldcraft.dogSatiety', 1, 'Feed Rill a Workshop ration before asking for effort.'), gte('fieldcraft.dogStamina', 1, 'This costs Rill one stamina.'));
 const identified = eq('fieldcraft.identified');
 const vial = eq('fieldcraft.own.vial', true, 'Carry one owned, unborrowed and unequipped full pale vial.');
 const command = d => ({revision: 1, worldId: I.world, actorId: 'player', location: 'Village', group: I.group, costs: [], effects: [], ...d,

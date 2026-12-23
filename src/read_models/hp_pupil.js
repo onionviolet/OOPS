@@ -60,7 +60,7 @@ export function pupilChoices(view) {
     }
     const stock=amount(d.paper,'sheet');
     const learn=group('lessons','Mara Reed · Lessons',stock);
-    const paper=d.paper?'':'You need a sheet of parchment.';
+    const paper=d.paper?'':'Costs a sheet of parchment.';
     if(!d.levitation.learned) add(learn,'lesson_charms','Learn levitation','Feather to high rack',paper,!d.charms.open);
     if(!d.repair.learned) add(learn,'lesson_repair','Learn glass repair','Shards to pane',paper,!d.charms.open);
     if(learn.ids.length) {

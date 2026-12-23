@@ -214,8 +214,8 @@ test('sluice work costs less with practice at equal output and pays once per jam
 });
 test('sluice refuses known-but-unaffordable, wrong context and pending trials; optional record validates',()=>{
     const s=charged();
-    const poor=previewSluice(s,ctx(16),1999);assert.equal(poor.eligible,false);assert.match(poor.reasons.join(' '),/Needs 2 condensate; you hold 1.999/);
-    assert.throws(()=>prepareSluice(s,ctx(16),1999),/Needs 2/);
+    const poor=previewSluice(s,ctx(16),1999);assert.equal(poor.eligible,false);assert.match(poor.reasons.join(' '),/Costs 2 condensate; you hold 1.999/);
+    assert.throws(()=>prepareSluice(s,ctx(16),1999),/Costs 2/);
     assert.equal(previewSluice(s,ctx(16,{conditionIds:[]}),10000).eligible,false);
     assert.match(previewSluice(trial(),ctx(16),10000).reasons.join(' '),/pending/);
     assert.equal(previewSluice(s,ctx(17),10000).eligible,false,'stale clock must be advanced first');
@@ -251,7 +251,7 @@ test('D3 insight overflow converts into drill practice, conserves, and fades wit
 import {prepareDiscipline} from '../src/absorb_p23/world_adaptation/index.js';
 test('vessel debits the same reserve, conserves fused nodes and actually changes consumers',()=>{
  let s=prepareCultivationMethod(enrolled(),ctx(),'breath').state;
- assert.throws(()=>prepareDiscipline(s,ctx(),999,'open'),/Needs 1/);
+ assert.throws(()=>prepareDiscipline(s,ctx(),999,'open'),/Costs 1/);
  const open=prepareDiscipline(s,ctx(),1000,'open');assert.equal(open.effects[0].amount,1000);s=open.state;
  for(const id of ['node:flow','node:still'])s=prepareDiscipline(s,ctx(),1000,id).state;
  const before=adaptationView(s,ctx(),0).technique;assert.ok(before.rate>100);assert.ok(before.successThreshold>7500);assert.ok(before.workCost<2000);

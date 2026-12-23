@@ -47,7 +47,7 @@ export function guardSteamONIAdmission(state, d, context = {}) {
     const support = steamONISupport(state, context);
     check(support.supported && support.handsUsable, 'Return beneath the Shack roof with recovered hands before nursery work.');
     if (d.id !== I.begin) check(state.actors.player.facts[I.enrolled] === true, 'Consider the nursery plan first.');
-    if (d.id === I.build) check(!steamONITrayPresent(state) && support.owns('log', 2), 'The tray needs two owned logs, and you can build it only once.');
+    if (d.id === I.build) check(!steamONITrayPresent(state) && support.owns('log', 2), 'The tray costs two logs of yours, and you can build it only once.');
     if (d.id === I.cycle) check(steamONITrayPresent(state) && support.owns('herbs') && support.owns('sap'), 'Use your completed tray with both an owned Cooking herbs bundle and Tree sap.');
 }
 export function stampSteamONIAcceptedJob(state, job, context = {}) {

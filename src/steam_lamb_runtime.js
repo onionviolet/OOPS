@@ -83,7 +83,7 @@ export function guardSteamLambAdmission(state, d, context = {}) {
     if (d.id === I.appoint) check(steamLambUnappointed(state), 'The fitting appointment can be agreed only once.');
     else check(steamLambOffice(state), 'Eda no longer holds the fitting appointment.');
     if ([I.inspectFine, I.inspectFineDull].includes(d.id)) check(steamLambInspectionAvailable(state) && support.ownMatched && support.guide(d.id === I.inspectFine ? 'fine' : 'fineDull'), 'Reserve your own matched stave and Eda’s own available guide for the one inspection.');
-    if (d.id === I.deliver) check(steamLambApproval(state) && support.ownMatched && support.purseReady, 'The unsettled approved order needs one owned matched stave and three real Eda coins.');
+    if (d.id === I.deliver) check(steamLambApproval(state) && support.ownMatched && support.purseReady, 'The approved order takes one matched stave of yours, and Eda must still hold her three coins.');
 }
 export function stampSteamLambAcceptedJob(state, job, context = {}) {
     const d = definition(job.commandId);

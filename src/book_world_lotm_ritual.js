@@ -101,7 +101,7 @@ const eases=(id,spend,reserve,cost)=>why(cmd(id,`Light the circle and address th
  duration:SELF_RITE.rite,costs:[spend,attention()],...guard([known,eq(`lotm.rit.self.${reserve}`),ready,presign]),
  effects:[attention(1),{type:'resource',actor:'player',key:'book.lotm.relief',amount:SELF_RITE.relief},
   know('rit.self.response','The candle took, and the words you addressed to yourself came back as a quiet weight behind the eyes. The hum eased a step while Hale watched. The circle is spent: another rite needs another preparation, and past the loss line no rite eases anything.','player','player','observation','understood')]}),
- `Needs Hale here, the taught rite, ${cost}, an unlit circle prepared here since your last walk (a walk away ends it; returning does not revive it) and pre-signs short of the loss line.`);
+ `Costs ${cost}. You need Hale here, the taught rite, an unlit circle prepared here since your last walk (a walk away ends it; returning does not revive it) and pre-signs short of the loss line.`);
 export const selfRiteCommands=[
  why(cmd('rit_self_learn',`Ask Hale to teach a weak rite addressed to yourself · ${SELF_RITE.learn} min · reserves 1 attention, returned on completion or Stop`,L.workroom,{
   targetId:I.supervisor,once:false,visibleWhen:all(home,caster,eq('lotm.rit.self.known',false)),requires:all(home,caster,eq('lotm.rit.self.known',false)),
@@ -110,7 +110,7 @@ export const selfRiteCommands=[
  why(cmd('rit_self_prepare',`Prepare the unlit circle here · ${SELF_RITE.prepare} min · ${SELF_RITE.supplies} pence of candle, herbs and oil, and 1 attention, both returned on Stop · it waits unlit until you walk away`,L.workroom,{
   targetId:I.supervisor,once:false,visibleWhen:all(home,known),requires:all(home,known,caster,eq('lotm.rit.self.ready',false)),
   duration:SELF_RITE.prepare,costs:[money(-SELF_RITE.supplies),attention()],...guard([known,caster]),
-  effects:[attention(1),know('rit.self.prepared','The circle is laid and unlit: one candle, herbs and oil. It keeps while you stay here. A walk away breaks it.','player','player','observation','understood')]}),`You need Hale here, the rite you were taught, ${SELF_RITE.supplies} pence and no unlit circle already laid.`),
+  effects:[attention(1),know('rit.self.prepared','The circle is laid and unlit: one candle, herbs and oil. It keeps while you stay here. A walk away breaks it.','player','player','observation','understood')]}),`Costs ${SELF_RITE.supplies} pence. You need Hale here, the rite you were taught and no unlit circle already laid.`),
  eases('rit_self_light',use(),'spirit','1 spirituality (+1 strain)'),
  eases('rit_self_light_body',{type:'vital',key:'stamina',amount:-SELF_RITE.stamina},'body',`${SELF_RITE.stamina} stamina`)];
 ritualCommands.push(...selfRiteCommands);

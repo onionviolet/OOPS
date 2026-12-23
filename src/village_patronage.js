@@ -28,7 +28,7 @@ export function applyVillagePatronage(save, choice, fingerprint) {
     const career = save.village_career, standing = readVillageStanding(career), facts = patronFacts(career);
     const move = choice === 'review' ? 'review' : choice.split(':')[1], lines = [];
     if (move === 'review' && !quotePatron(row, standing, facts, 'review').effects.length) return {lines, coins: 0};
-    if (move === 'accept' && save.character.money < row.price.amount) throw Error(`You need ${row.price.amount} coins for the elder’s offering.`);
+    if (move === 'accept' && save.character.money < row.price.amount) throw Error(`The elder’s offering costs ${row.price.amount} coins.`);
     const done = settlePatron(row, standing, facts, move, fingerprint ?? quotePatron(row, standing, facts, move).fingerprint);
     career.patronage = done.standing;
     const coins = coinAid(done.effects) - coinPrice(done.costs);

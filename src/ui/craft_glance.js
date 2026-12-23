@@ -55,7 +55,7 @@ export function craftGlance(model) {
         ? `${model.chance}% · ${chanceWord(model.chance)}`
         : 'Unassessed';
     return {status, rows: [
-        {key: 'needs', label: 'Needs', value: chips.map(c => `${c.text} (${c.note})`).join('; ') || model.needs || 'Nothing', chips, state: chips.some(c => c.state === 'blocked') ? 'blocked' : 'ok'},
+        {key: 'needs', label: 'Materials', value: chips.map(c => `${c.text} (${c.note})`).join('; ') || model.needs || 'Nothing', chips, state: chips.some(c => c.state === 'blocked') ? 'blocked' : 'ok'},
         {key: 'time', label: 'Time', value: model.time || 'Not stated'},
         {key: 'cost', label: 'Cost', value: cost},
         ...(model.practice ? [{key:'practice',label:'XP',value:model.practice}] : []),

@@ -109,7 +109,7 @@ function problem(jobId, handId) {
     if (!c) return 'No one by that name can take this on.';
     const there = job.contact(plan, c) || job.busy?.(plan);
     if (there) return there;
-    if ((plan.external?.money ?? 0) < c.wage) return `You need ${coinWord(c.wage)} for the first week, paid ahead.`;
+    if ((plan.external?.money ?? 0) < c.wage) return `The first week costs ${coinWord(c.wage)}, paid ahead.`;
     return '';
 }
 function hire({jobId, hand, crop} = {}) {

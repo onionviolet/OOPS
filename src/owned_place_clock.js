@@ -120,7 +120,7 @@ function plan(request){
         out.message=gone?'It spoiled on the shelf; you carry out the rot.':'You take the portion back, still good.';out.spoiled=gone;break;}
     default:bad('Unknown place-clock action.');
     }
-    if(c.money<out.cost.money)bad(`Needs ${out.cost.money} coins.`);
+    if(c.money<out.cost.money)bad(`Costs ${out.cost.money} coins; you have ${c.money}.`);
     out.request=request;out.clock=c.clock;out.money=c.money;return out;
 }
 export const quotePlaceClock=request=>{const q=plan(request);return {request,clock:q.clock,money:q.money,cost:q.cost,message:q.message};};
