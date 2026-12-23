@@ -11,6 +11,8 @@ export class Sprite {
     disc(cx, cy, rx, c, ry = rx, flag = 1) { if (rx < .7 && ry < .7) return this.set(cx, cy, c, flag); for (let y = Math.floor(cy - ry); y <= cy + ry + .5; y++) for (let x = Math.floor(cx - rx); x <= cx + rx + .5; x++) if (((x - cx) / (rx + .2)) ** 2 + ((y - cy) / (ry + .2)) ** 2 <= 1) this.set(x, y, c, flag); }
     limb(x0, y0, x1, y1, r0, c, r1 = r0, flag = 1) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.6)); for (let i = 0; i <= n; i++) { const t = i / n; this.disc(mix(x0, x1, t), mix(y0, y1, t), mix(r0, r1, t), c, undefined, flag); } }
     rect(x, y, w, h, c, flag = 1) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c, flag); }
+    /** Leave out the lowest `n` rows, for someone behind a counter or under a blanket. */
+    below(n) { for (let i = Math.max(0, Math.round(this.oy - n)) * this.w; i < this.on.length; i++) this.on[i] = 0; return this; }
     /** flag 1 takes light and shade, 2 keeps its colour (eyes, blades), 3 shines by itself. */
     finish() {
         const {w, h, on, rgb} = this, src = rgb.slice(), empty = (x, y) => !on[y * w + x];
@@ -58,7 +60,7 @@ export const LOOKS = {
     small: {skin: [222, 176, 144], hair: [120, 84, 50], top: [88, 120, 112], trim: [62, 88, 84], legs: [80, 74, 70], boots: [58, 48, 44], hat: 'hood', scale: .74},
 };
 const TOPS = [[128, 84, 72], [84, 108, 124], [146, 122, 78], [104, 122, 84], [132, 100, 130], [94, 90, 108]], HAIRS = [[72, 48, 40], [128, 84, 50], [48, 40, 42], [168, 128, 76], [104, 60, 46]];
-export function villagerLook(id, met = '') { let n = 7; for (const c of String(id)) n = Math.imul(n, 31) + c.charCodeAt(0) >>> 0; return {skin: [mix(236, 176, n % 7 / 7), mix(190, 128, n % 7 / 7), mix(154, 96, n % 7 / 7)], hair: HAIRS[n % 5], top: TOPS[(n >> 3) % 6], trim: shade(TOPS[(n >> 5) % 6], 1.2), legs: [82, 74, 74], boots: [58, 48, 44], coat: n % 3 === 0, hat: n % 5 === 1 ? 'cap' : undefined, scale: .94 + n % 4 * .03}; }
+export function villagerLook(id, met = '') { let n = 7; for (const c of String(id)) n = Math.imul(n, 31) + c.charCodeAt(0) >>> 0; return {skin: [mix(236, 176, n % 7 / 7), mix(190, 128, n % 7 / 7), mix(154, 96, n % 7 / 7)], hair: HAIRS[n % 5], top: TOPS[(n >>> 3) % 6], trim: shade(TOPS[(n >>> 5) % 6], 1.2), legs: [82, 74, 74], boots: [58, 48, 44], coat: n % 3 === 0, hat: n % 5 === 1 ? 'cap' : undefined, scale: .94 + n % 4 * .03}; }
 
 /** A person. Angles are radians from straight down, positive toward the way they face. */
 export function person(s, pose = {}, look = LOOKS.hero, t = 0) {

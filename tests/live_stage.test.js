@@ -29,7 +29,7 @@ test('the hero plays the most pressing fact: a fight, then sleep, reading, work,
     assert.equal(partFor({}), 'idle');
 });
 
-test('the train keeps the departure picture until Harry reaches Hogwarts', () => {
+test('without its own room the train keeps the departure picture until Harry reaches Hogwarts', () => {
     const train = hpLeadSchoolCommands.find(a => a.id.endsWith('.arrive_school'));
     const place = id => hpLeadLife.locations.find(p => p.id === id).label;
     const picture = (location, jobs) => ownPicture({worldId: train.worldId, place: place(location), ...storyOf({active: true, jobs})}).kind;
@@ -184,7 +184,8 @@ test('an act plays as the game told it, plays once, and an unknown one plays not
 
 test('the picture reads a life only from what its panel already shows', () => {
     assert.equal(storyOf({active: false, jobs: []}), null);
-    assert.deepEqual(storyOf({active: true, jobs: [{label: 'Attend Potions'}], house: {gu: [{label: 'Moonlight Gu', kept: true, alive: true, willEat: false}, {label: 'Moth', kept: false, alive: true}]}}), {job: 'Attend Potions', gu: [{name: 'Moonlight Gu', hungry: true}]});
+    assert.deepEqual(storyOf({active: true, jobs: [{label: 'Attend Potions'}], house: {gu: [{label: 'Moonlight Gu', kept: true, alive: true, willEat: false}, {label: 'Moth', kept: false, alive: true}]}}),
+        {job: 'Attend Potions', act: '', progress: 0, done: {}, stock: {}, offers: [], people: [], gu: [{name: 'Moonlight Gu', hungry: true}]});
     assert.equal(WORLD_KINDS.length, 10);
     assert.equal('own' in stageState(frame(), sky), false);
 });
@@ -206,9 +207,27 @@ test('fog fills the city street only in its own hours, and only when asked', () 
 test('the caption leads with what came of an act, and keeps a bare result whole', () => {
     assert.equal(captionOf({label: 'Cast it', text: 'Done: Cast it. The feather rose.'}), 'The feather rose.');
     assert.equal(captionOf({label: 'Buy oil', text: 'Done: Buy oil.'}), 'Done: Buy oil.'); assert.equal(captionOf({}), '');
+    assert.equal(captionOf({label: 'Ride · 8 h', text: 'Started: Ride · 8 h. 8 h to go.'}), 'Started: Ride · 8 h.', 'the caption never goes stale');
 });
 
 test('the feather and the jinxes follow the words the game itself draws', () => {
     const drawn = hpLeadSpellCommands.flatMap(c => (c.outcomes || []).map(o => deedOf({label: c.label, text: `Done: ${c.label}. ${o.effects.find(e => e.type === 'knowledge')?.value}`})));
     assert.ok(drawn.length >= 8 && drawn.every(d => d?.kind === (/feather/.test(d?.label) ? 'lift' : 'spell')), JSON.stringify(drawn)); assert.ok(drawn.some(d => d.ok) && drawn.some(d => !d.ok));
+});
+
+test('a still picture that changed while the tab was hidden is painted when the tab comes back', async () => {
+    const {Picture} = await import('../src/ui/live_stage.js'), saved = {document: globalThis.document, ResizeObserver: globalThis.ResizeObserver, matchMedia: globalThis.matchMedia}, listeners = new Set(); let painted = 0, resize;
+    const canvas = {width: 0, height: 0, setAttribute() {}, getAttribute: () => null, getContext: () => ({createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData() { painted++; }})}, host = {dataset: {}, querySelector: () => canvas, remove() {}};
+    globalThis.document = {hidden: false, addEventListener: (_, f) => listeners.add(f), removeEventListener: (_, f) => listeners.delete(f), getElementById: () => null, documentElement: {dataset: {}}};
+    globalThis.matchMedia = q => ({matches: /reduced-motion/.test(q)}); globalThis.ResizeObserver = class { constructor(f) { resize = f; } observe() {} disconnect() {} };
+    try {
+        const picture = new Picture(host), at = place => ({...stageState({worldId: 'base.frontier', place, placeTypes: [], people: [], enemies: [], doing: {}}, {hour: 12, season: 'Summer', weather: 'Dry'})});
+        resize([{contentRect: {width: 400, height: 200}}]); picture.show(at('Village')); assert.equal(painted, 1); picture.show(at('Village')); assert.equal(painted, 1, 'nothing changed');
+        document.hidden = true; picture.show(at('Forest')); assert.equal(painted, 1); document.hidden = false; for (const f of listeners) f(); assert.equal(painted, 2); for (const f of listeners) f(); assert.equal(painted, 2); picture.close();
+    } finally { Object.assign(globalThis, saved); }
+});
+
+test('the phone picture folds the description only where its reopening button shows', async () => {
+    const css = await readFile(new URL('../styles/live_stage.css', import.meta.url), 'utf8'), folds = css.split('\n').filter(l => /#location_description_div:not\(\[data-prose-open="true"\]\) \{max-height:0/.test(l));
+    assert.equal(folds.length, 1); assert.match(folds[0], /#main_content\[data-workspace-mode="dock"\]/);
 });

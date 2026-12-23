@@ -5,32 +5,32 @@
 import {clamp, mix, mixColor, shade, noise, fbm} from './pixels.js';
 import {addPlaces, fire, tone, BARK, ROCK} from './places.js';
 
-const STONE = [[44, 44, 58], [66, 64, 78], [92, 88, 98], [122, 116, 118], [150, 142, 136]], OAK = [[44, 28, 28], [70, 44, 36], [98, 64, 46], [130, 90, 60], [160, 116, 76]];
+export const STONE = [[44, 44, 58], [66, 64, 78], [92, 88, 98], [122, 116, 118], [150, 142, 136]], OAK = [[44, 28, 28], [70, 44, 36], [98, 64, 46], [130, 90, 60], [160, 116, 76]];
 const GOLD = [236, 190, 92], INK = [22, 18, 26];
 
 /** Every pixel of a box room: `hit` is back, side, floor or roof; X, Y are its place on that surface, k its closeness (1 at the back). */
-function castRoom(p, {hw, ht, hb, vy}, shader) {
+export function castRoom(p, {hw, ht, hb, vy}, shader) {
     const vx = p.w / 2; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
         const u = x + .5 - vx, v = y + .5 - vy, side = Math.abs(u) / hw, roof = v < 0 ? -v / ht : 0, floor = v > 0 ? v / hb : 0, k = Math.max(1, side, roof, floor);
         const hit = k === 1 ? 'back' : k === side ? 'side' : k === floor ? 'floor' : 'roof'; shader({x, y, u, v, k, hit, X: u / k / hw, Y: v < 0 ? v / k / ht : v / k / hb, Z: 1 / k});
     }
     p.horizon = Math.round(vy); p.hazeAmount = .1;
 }
-const nearOf = k => clamp(90 + (k - 1) * 70, 90, 214);
+export const nearOf = k => clamp(90 + (k - 1) * 70, 90, 214);
 /** Masonry or panelling: a tone from the cell it falls in, dark in the joints. */
-function courses(tones, a, b, len, tall, seed, joint = .1, lift = 0) {
+export function courses(tones, a, b, len, tall, seed, joint = .1, lift = 0) {
     const row = Math.floor(b / tall), off = (row & 1) * len / 2, col = Math.floor((a + off) / len), inJoint = (a + off) / len - col < joint || b / tall - row < joint * 1.4;
     return tone(tones, clamp(.34 + noise(col * 3.7, row * 5.3, seed) * .42 + noise(a / len * 6, b / tall * 5, seed + 2) * .16 - (inJoint ? .34 : 0) + lift));
 }
-const floorTone = (tones, c, wide, seed) => { const z = 1 / c.k * 9, col = Math.floor(c.X * wide), row = Math.floor(z * 1.4 + (col & 1) * .5); return tone(tones, clamp(.3 + noise(col * 2.9, row * 4.1, seed) * .5 - (c.X * wide - col < .05 * c.k || z * 1.4 + (col & 1) * .5 - row < .09 ? .3 : 0) + (c.k - 1) * .05)); };
+export const floorTone = (tones, c, wide, seed) => { const z = 1 / c.k * 9, col = Math.floor(c.X * wide), row = Math.floor(z * 1.4 + (col & 1) * .5); return tone(tones, clamp(.3 + noise(col * 2.9, row * 4.1, seed) * .5 - (c.X * wide - col < .05 * c.k || z * 1.4 + (col & 1) * .5 - row < .09 ? .3 : 0) + (c.k - 1) * .05)); };
 /** Pointed window: true inside the glass, for a unit box a (-1..1) by b (0 top .. 1 sill). */
 const lancet = (a, b) => b <= 1 && b >= 0 && Math.abs(a) < (b < .3 ? Math.sqrt(Math.max(0, b / .3)) : 1);
-function sky(p, x, y) { const i = y * p.w + x; p.near[i] = 0; p.glow[i] = 0; p.water[i] = 0; }
-function jar(p, x, y, n, near, liquid, glow = 0) {
+export function sky(p, x, y) { const i = y * p.w + x; p.near[i] = 0; p.glow[i] = 0; p.water[i] = 0; }
+export function jar(p, x, y, n, near, liquid, glow = 0) {
     x = Math.round(x); y = Math.round(y); const w = Math.max(2, Math.round(n * .7)), h = Math.max(3, Math.round(n)); p.rect(x, y - h, w, h, shade(liquid, .55), near); p.rect(x, y - Math.round(h * .7), w, Math.round(h * .7), liquid, near, glow); p.rect(x, y - h, 1, h, mixColor(liquid, [240, 248, 250], .5), near, glow); p.rect(x, y - h - 1, w, 1, [150, 120, 84], near);
 }
-function shelf(p, x, y, wide, rows, gap, near, rnd, fill) { for (let r = 0; r < rows; r++) { const yy = Math.round(y + r * gap); p.rect(x, yy, wide, 2, OAK[1], near); p.rect(x, yy, wide, 1, OAK[3], near); fill(x + 1, yy, wide - 2, r); } p.rect(x - 1, y - gap, 2, gap * rows + 2, OAK[0], near); p.rect(x + wide - 1, y - gap, 2, gap * rows + 2, OAK[0], near); }
-function bookRow(p, x, y, wide, tall, near, rnd) { for (let i = 0; i < wide;) { const w = rnd.int(1, 3), h = Math.round(tall * rnd.range(.62, .94)), c = rnd.pick([[122, 44, 42], [52, 84, 78], [150, 112, 60], [62, 60, 104], [92, 66, 50], [128, 120, 104]]); if (rnd() > .1) { p.rect(x + i, y - h, w, h, c, near); p.rect(x + i, y - h + 1, w, 1, shade(c, 1.4), near); } i += w; } }
+export function shelf(p, x, y, wide, rows, gap, near, rnd, fill) { for (let r = 0; r < rows; r++) { const yy = Math.round(y + r * gap); p.rect(x, yy, wide, 2, OAK[1], near); p.rect(x, yy, wide, 1, OAK[3], near); fill(x + 1, yy, wide - 2, r); } p.rect(x - 1, y - gap, 2, gap * rows + 2, OAK[0], near); p.rect(x + wide - 1, y - gap, 2, gap * rows + 2, OAK[0], near); }
+export function bookRow(p, x, y, wide, tall, near, rnd) { for (let i = 0; i < wide;) { const w = rnd.int(1, 3), h = Math.round(tall * rnd.range(.62, .94)), c = rnd.pick([[122, 44, 42], [52, 84, 78], [150, 112, 60], [62, 60, 104], [92, 66, 50], [128, 120, 104]]); if (rnd() > .1) { p.rect(x + i, y - h, w, h, c, near); p.rect(x + i, y - h + 1, w, 1, shade(c, 1.4), near); } i += w; } }
 
 const PAINT = {
     // The ceiling is the sky outside, so the hall is lit by its candles and shows the hour and the weather overhead.
@@ -159,6 +159,6 @@ const PAINT = {
         p.orchids = []; for (const [n, dy, size] of [[W / 7, -2, .8], [W / 7, 5, 1], [W / 9, 27, 1.5]]) for (let i = 0; i < n; i++) { const x = rnd.range(0, W), y = bank(x) + dy * s; if (dy > 20 && Math.abs(x / W - .48) < .1) continue; const tall = rnd.range(6, 14) * size * s + 2; p.line(x, y, x + rnd.range(-2, 2), y - tall, .4, [52, 104, 104], 196 + dy); p.orchids.push({x, y: y - tall, n: rnd.range(1.1, 1.8) * size * Math.max(.75, s), phase: rnd.range(0, 6)}); } for (let i = 0; i < 6; i++) p.light(W * (.08 + i * .17), bank(W * (.08 + i * .17)) + (i % 2 ? 0 : 22 * s), 56 * s + 8, [104, 168, 255], {power: .95, flicker: .15}); p.motes = 26;
     },
 };
-const g2 = box => box.vy + box.hb;
+export const g2 = box => box.vy + box.hb;
 addPlaces(PAINT);
 export const WORLD_KINDS = Object.freeze(Object.keys(PAINT));
