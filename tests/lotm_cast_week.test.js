@@ -291,7 +291,7 @@ const entryBaseline={
       ],
       [
         "Money and items",
-        "Of 29 pounds funded before you came, papers, clothes and one passage took 24. You hold 5 pounds. The money you held before crossing stays behind."
+        "Of the 29 pounds put up for you beforehand, papers, clothes and one passage took 24. You hold 5 pounds. The money you held before crossing stays behind."
       ],
       [
         "Name and papers",
@@ -329,7 +329,7 @@ const entryBaseline={
       ],
       [
         "Money and items",
-        "Of 29 pounds funded before you came, papers, clothes and one passage took 24. You hold 5 pounds. The money you held before crossing stays behind with your Village life."
+        "Of the 29 pounds put up for you beforehand, papers, clothes and one passage took 24. You hold 5 pounds. The money you held before crossing stays behind with your Village life."
       ],
       [
         "Name and papers",

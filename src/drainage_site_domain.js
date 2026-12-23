@@ -19,7 +19,7 @@ function sync(root){
 }
 function context(){
  const root=ports.root(),actor=ports.actor(),p=domainRegistry.project('pledges')?.state;
- return {root,clock:root.clock,world:ports.world(),location:ports.location(),body:ports.body(),alive:actor.is_alive===true,ready:ports.writable()&&ports.idle()&&!ports.blocked()&&!p?.ordeal,stats:{...actor.getFullStats()},inventory:Object.fromEntries(Object.entries(actor.getItems()).map(([key,row])=>[key,row.count])),trialLearning:p?.trial.learning||0,channels:domainRegistry.command('crafting','bodyChannels')?.()||0};
+ return {root,itemName:ports.itemName,clock:root.clock,world:ports.world(),location:ports.location(),body:ports.body(),alive:actor.is_alive===true,ready:ports.writable()&&ports.idle()&&!ports.blocked()&&!p?.ordeal,stats:{...actor.getFullStats()},inventory:Object.fromEntries(Object.entries(actor.getItems()).map(([key,row])=>[key,row.count])),trialLearning:p?.trial.learning||0,channels:domainRegistry.command('crafting','bodyChannels')?.()||0};
 }
 function view(){if(!ports)return {visible:false,actions:[],map:{nodes:[],edges:[]}};const c=context();return drainageView(c.root,c);}
 function perform(request){

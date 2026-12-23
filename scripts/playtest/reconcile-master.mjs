@@ -15,7 +15,7 @@ try{
  assert(!(new URL(p.url()).searchParams.has('lotm_probe')));
  const door=p.locator('[data-nearby-verb="way:place:lotm-door"]'),panel=p.locator('#lotm_panel');
  assert(await door.isVisible());assert(!(await panel.isVisible()));await door.click();
- assert.match(await panel.innerText(),/Year: 1349, early Tingen/);assert.match(await panel.innerText(),/Not written yet/);assert.match(await panel.innerText(),/The money you held before crossing stays behind/);
+ assert.match(await panel.innerText(),/Year: 1349, early Tingen/);assert.match(await panel.innerText(),/not in the game yet/);assert.match(await panel.innerText(),/The money you held before crossing stays behind/);
  assert.equal(await panel.locator('[data-lotm="enroll"]').count(),0,'no life commits before its entry answers are shown');
  await p.screenshot({path:path.join(out,'tingen-choice-1920.png')});
  const held=(await s.save()).character?.money;

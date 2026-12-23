@@ -28,7 +28,7 @@ test('Pattern Book survives heir carry; rebuilding enables the existing recipe c
  heir.cheats.held['quiet-faculty'].card.state.points=1;heir.cheats.held['quiet-faculty'].card.state.earned=1;
  const restored=planCheatAction(planCheatAction(JSON.parse(JSON.stringify(heir)),{type:'recharge',id:'pattern-book'}),{type:'rebuild-pattern',id:SALT_STEEP.id});
  assert.equal(projectCrafting(restored.crafting,{}).methods[0].id,SALT_STEEP.id);assert.deepEqual(restored.inventories,heir.inventories);assert.deepEqual(restored.crafting.knowledge,{});
- const request={type:'craft',recipe:SALT_STEEP.id,inputs:[]};assert.match(quoteCrafting(restored.crafting,{},request,context).reason,/Select at least/);
+ const request={type:'craft',recipe:SALT_STEEP.id,inputs:[]};assert.match(quoteCrafting(restored.crafting,{},request,context).reason,/Choose at least/);
  const mats=['riversalt','reedherb'].map(id=>generateMaterial(catalogue,id,{root:4,scope:'test',index:0}).value);restored.crafting=freezeMaterials(restored.crafting,catalogue,mats);const keys=mats.map(m=>materialKey(m,50)),inventory=Object.fromEntries(keys.map(k=>[k,2]));request.inputs=keys.map(key=>({key,qty:1}));
  const quote=quoteCrafting(restored.crafting,inventory,request,context);assert.equal(quote.eligible,true);const batch=stageCrafting(restored.crafting,inventory,quote,context);assert.equal(batch.items.filter(i=>i.amount<0).length,2);
  const foreign=structuredClone(heir);foreign.expansion.actors.player.worldId='book.paradise.hub';assert.throws(()=>planCheatAction(foreign,{type:'rebuild-pattern',id:SALT_STEEP.id}),/Frontier law/);

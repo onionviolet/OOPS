@@ -51,7 +51,7 @@ try {
         await page.locator('[data-craft-material]').first().check();
         const detail=page.locator('#crafting_engine_home [data-craft-detail]');
         assert.equal(await detail.locator('[data-craft-chance]').textContent(),'Unassessed');
-        assert.match(await detail.textContent(),/Selected materials are used even if no preparation results/);
+        assert.match(await detail.textContent(),/What you chose is used up even if nothing usable comes of it/);
         assert.match(await detail.locator('[data-craft-output]').textContent(),/Possible result/);
         await detail.locator('[data-craft-commit]').click();
         assert.ok((await page.locator('#crafting_engine_home [role="status"]').textContent()).length>0);

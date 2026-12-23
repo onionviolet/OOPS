@@ -142,7 +142,7 @@ export function beginStructuredCampaign(state,d,context,receipt,selection=null) 
 // which on a long Gu life kept the page from ever going idle (the G18 shape, in the life panel's per-tick read).
 export function structuredCampaignView(state,d,record,context) {return withDisplayFactsFrame(state,()=>structuredCampaignViewIn(state,d,record,context));}
 function structuredCampaignViewIn(state,d,record,context) {
-    if(!record)return {available:!!d,active:false,title:d?.title||'A new beginning',description:d?.description||'Begin an independent local life. Your existing progress stays in this save.',people:[],status:[],actions:[],jobs:[]};
+    if(!record)return {available:!!d,active:false,title:d?.title||'A new beginning',description:d?.description||'Begin a separate life here. What you have done so far stays in this save.',people:[],status:[],actions:[],jobs:[]};
     requireStructuredContent(record,new Map([[d.id,d]]),state);
     // Restore can publish the validated life pin before its native simulation.
     // Keep the saved life, but expose no observations or actions in that window.

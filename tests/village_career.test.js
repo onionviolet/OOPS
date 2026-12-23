@@ -45,7 +45,7 @@ test('DRC11: disabled teaching terms name their first failing condition', async 
         const view={visible:true,state,study:{known:true,practiced:true,practiceMinutes:5,executable:false},hasNotes:true,canWrite:true,busy:false,canTeach:false,recruitAlive:true};
         const controls=createVillageCareerControls({read:()=>view}),paid=()=>document.getElementById('village_teach_paid');
         assert(paid().disabled);assert.match(paid().dataset.disabledReason,/patrol round/);
-        view.canTeach=true;controls.render();assert.match(paid().dataset.disabledReason,/Watchcraft must be executable/);
+        view.canTeach=true;controls.render();assert.match(paid().dataset.disabledReason,/You need to have practiced Watchcraft/);
         view.study={...view.study,executable:true};controls.render();assert(!paid().disabled);assert.equal(paid().dataset.disabledReason,undefined);
         // Reproduced 2026-10-27: Watchcraft lessons held by the shared busy/write gate showed no reason at all.
         const tutor=()=>document.getElementById('village_watchcraft_tutor');

@@ -87,7 +87,8 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
     }
     function buildWork(view, state) {
         if (!state) { element('p', view.reason || 'The work ledger is not available here.'); return; }
-        element('p', 'Complete work, claim points, then choose a taught method or a connected assistance service.');
+        const titled = id => view.commissions.find(c => c.id === id).title;
+        element('p', `Finish and claim the “${titled('meal')}” commission to open up the precision method, which you keep for good. Finish and claim “${titled('hilt')}” to lease woodworking help, which works while you are connected to the ledger. Each costs 2 points.`);
         const status = element('p', `Connection: ${state.connection}. Points: ${state.points}.`); status.className = 'work-ledger-status';
         if (view.reason) element('p', view.reason);
         if (!view.canWrite) element('p', 'Read-only: restore saving before changing the ledger. Saved receipts and choices remain visible.');
@@ -96,15 +97,15 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
         for (const row of view.commissions || []) {
             const card = element('div', '', commissionBox); card.className = 'work-ledger-commission';
             element('strong', row.title, card);
-            element('p', `${row.status}. ${row.requirement || ''}`, card);
+            element('p', `${row.status[0].toUpperCase() + row.status.slice(1)}. ${row.requirement || ''}`, card);
             if (row.recipe) element('p', `Recipe: ${row.recipe.split('/').at(-1)}.`, card);
         }
         const benefits = element('section', ''); benefits.setAttribute('aria-label', 'Acquired functions');
-        element('h4', 'Acquisition and execution', benefits);
+        element('h4', 'What points buy', benefits);
         if (view.benefits?.precision) element('p', view.benefits.precision, benefits);
-        else element('p', state.precisionKnown ? 'You know the precision method for good. It improves your odds when you craft items.' : 'Precision method not acquired. The shop price is 2 ledger points.', benefits);
+        else element('p', state.precisionKnown ? 'You know the precision method for good. It improves your odds when you craft items.' : 'You have not learned the precision method. It costs 2 ledger points.', benefits);
         if (view.benefits?.assist) element('p', view.benefits.assist, benefits);
-        else element('p', !state.assistUnlocked ? 'Woodworking assistance not acquired. The shop price is 2 ledger points.' : state.connection === 'connected' ? 'You have woodworking help. It assists when you make components while connected.' : 'Woodworking assistance acquired; execution is unavailable while disconnected.', benefits);
+        else element('p', !state.assistUnlocked ? 'You have no woodworking help. It costs 2 ledger points.' : state.connection === 'connected' ? 'You have woodworking help. It assists when you make components while connected.' : 'You have woodworking help, but it does nothing while you are disconnected from the ledger.', benefits);
         const actions = element('div', ''); actions.className = 'work-ledger-actions';
         for (const row of view.actions || []) {
             if (row.hidden) continue;
@@ -124,9 +125,9 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
             control.onchange = () => { cancelEffects(); submit('settings', {...settings, [key]: control.value}); };
             line.append(control);
         };
-        element('p', 'Motion, sound, receipt style and original VFX definitions are saved in Customization profiles.', presentation);
+        element('p', 'Motion, sound, how receipts look and effects you made yourself are saved in your Appearance profiles.', presentation);
         const cancel = element('button', 'Cancel active effect', presentation); cancel.type = 'button'; cancel.dataset.ledgerControl = 'cancel-effect'; cancel.onclick = cancelEffects;
-        element('small', 'System reduced motion is respected. Text receipts remain when motion or sound is off. Effects never pause work.', presentation);
+        element('small', 'If your computer is set to reduce motion, this follows it. You still get written receipts with motion or sound off. Effects never pause work.', presentation);
         const history = element('section', ''); history.className = 'work-ledger-history'; history.setAttribute('aria-label', 'Saved receipts');
         element('h4', 'Saved receipts', history);
         const receipts = state.receipts || view.receipts || [];

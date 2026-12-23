@@ -15,7 +15,7 @@ export function resolveNativeCraftingItem(key,{Material,UsableItem}) {
  }
  const product=productFromNativeKey(key);if(!product)return null;
  const view=()=>projectProduct(craftingOwner,catalogue,product.id,'player');
- const item=new UsableItem({id:PRODUCT_CARRIER,name:view().name,value:1,effects:[],tags:{medicine:true},description:'An original herbal experiment. Drink to observe its effects; a new dose replaces the previous preparation.'});
+ const item=new UsableItem({id:PRODUCT_CARRIER,name:view().name,value:1,effects:[],tags:{medicine:true},description:product.outputs.permanent?.conditioning>0?'A conditioning tablet you made. Taking it strengthens your body and leaves some medicinal residue behind.':'A herbal batch you made. If it is new to you, drink it to find out what it does. A new tonic replaces the last one; a batch that only binds toxin leaves the tonic working.'});
  item.inventory_key=key;item.getName=()=>readableName(product,view().name);return item;
 }
 export function registerCraftingCarriers({templates,Material,UsableItem}) {

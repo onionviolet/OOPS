@@ -5,7 +5,7 @@ import {consumeTablet,tabletConsequence,startTreatment,treatmentNow} from './cra
 import {natural} from './basics.js';
 import {frontierCatalogue as catalogue,frontierBrewLaw as law,frontierLayeredLaw as layeredLaw,frontierTabletLaw as tabletLaw} from './craft_content_frontier.js';
 import {defineSourceTable,forecastHarvest,harvest,nodeKey} from './craft_sources.js';
-import {createCraftState,freezeMaterials,freezeRecipe,setSourceNode,recordProduct,observe,projectProduct,projectMaterial,validateCraftState} from './craft_state.js';
+import {createCraftState,materialLabel,freezeMaterials,freezeRecipe,setSourceNode,recordProduct,observe,projectProduct,projectMaterial,validateCraftState} from './craft_state.js';
 import {resolveBatch,BATCH_FAMILY} from './craft_resolver.js';
 import {formatBatchName,readableBatchName} from './craft_item_name.js';
 import {frontierDoseRules as doseRules} from './craft_content_frontier.js';
@@ -41,7 +41,7 @@ export function productFromNativeKey(key,owner=craftingOwner) {
 }
 // IM25 composition name with the player-facing material names; the stored product keeps the exact ids.
 const namedProduct=(product,carrier,owner)=>{
- const name=id=>owner?.materials?.[id]?.name??catalogue.materials[id]?.name??id;
+ const name=id=>materialLabel(owner,catalogue,id);
  return {...product,carrier,inputs:product.inputs.map(([role,id,revision,qty])=>[role,name(id),revision,qty])};
 };
 export function compositionName(product,carrier,owner=craftingOwner) {return formatBatchName(namedProduct(product,carrier,owner));}
@@ -116,7 +116,7 @@ export function projectCrafting(owner,inventory) {
    // Readings are what a drink delivers, after opposite effects cancel; the stored product keeps the raw ones.
    const p=productFromNativeKey(key,owner),view=projectProduct({...owner,products:{[p.id]:{...p,outputs:cancelOutputs(doseRules,p.outputs).outputs}}},catalogue,p.id,'player');
    const seen=new Set((owner?.knowledge?.player?.[p.id]?.facts??[]).filter(f=>f.startsWith('effect:')).map(f=>f.slice(7)));
-   return {key,count,...view,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
+   return {key,count,...view,tablet:p.outputs.permanent?.conditioning>0,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
   references:Object.entries(inventory).filter(([key])=>referenceIdOf(key)).map(([key,count])=>({key,count,...REFERENCES[referenceIdOf(key)],read:(owner?.references?.read?.[ACTOR]??[]).includes(referenceIdOf(key))})),
   shelf:Object.values(REFERENCES).map(r=>({id:r.id,name:r.name,blurb:r.blurb,mode:r.mode})),
   methods:Object.entries(recipeAccess(owner??{},ACTOR,heldRefs(inventory))).map(([id,via])=>({id,name:RECIPES[id]?.name??id,via,slots:RECIPES[id]?.slots.map(({id:slot,select,qty})=>({id:slot,qty,tags:select.tags?.all??[]}))??[]})),
@@ -132,7 +132,8 @@ export function roughBatch(product){if(product.outputs.permanent?.conditioning>0
 function eligibility(context){return context.blocked||(context.world==='base.frontier'&&context.location==='Village'?'':'Return to Village to experiment.');}
 function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:[...new Set(lots.map(l=>l.material.id))],control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
 function inputLots(request,owner,inventory) {
- if(!Array.isArray(request.inputs)||!request.inputs.length||request.inputs.length>12)fail('Select at least one carried material for an experiment.');
+ if(!Array.isArray(request.inputs)||!request.inputs.length)fail('Choose at least one material you carry.');
+ if(request.inputs.length>12)fail('That is more than 12 different lots, the most one batch can take. Each quality of a herb is a lot of its own.');
  const unique=new Set();return request.inputs.map(({key,qty})=>{
   if(unique.has(key)||!Number.isSafeInteger(qty)||qty<1||qty>999||qty>(inventory[key]??0))fail('The selected material stock changed.');unique.add(key);
   const record=materialFromKey(key,owner);if(!record)fail('Select a gathered material.');return {key,qty,material:record.material};
@@ -221,7 +222,7 @@ export function stageCrafting(owner,inventory,quoted,context,depth=freshDepth())
  const items=[];let effect=null,binding=null,batch=null,overdose=null,failure=null,nextDepth=depth,grant=null,outcome=null;
  if(request.type==='harvest'){
   const source=request.source??'village-herbs',key=nodeKey(context.world,context.location,source);
-  const result=harvest(villageSources,{root:context.root,world:context.world,location:context.location,source,at,actor:{skill:0},node:next.sources.nodes[key]});
+  const result=harvest(villageSources,{root:context.root,world:context.world,location:context.location,source,at,actor:{skill:0},node:next.sources.nodes[key],known:next.materials});
   if(!result.result.items.length)fail(result.result.reason);
   next=freezeMaterials(next,catalogue,result.result.items.map(i=>i.material));next=setSourceNode(next,key,result.node);
   for(const i of result.result.items)items.push({key:materialKey(i.material,i.quality),amount:i.qty});
@@ -289,4 +290,4 @@ export function stageCrafting(owner,inventory,quoted,context,depth=freshDepth())
 }
 
 // Display names for ids in the experiment log; the log itself keeps exact ids.
-export const materialName=(id,owner=craftingOwner)=>owner?.materials?.[id]?.name??catalogue.materials[id]?.name??id;
+export const materialName=(id,owner=craftingOwner)=>materialLabel(owner,catalogue,id);

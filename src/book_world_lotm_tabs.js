@@ -35,7 +35,7 @@ export function mountWorkroomTabs({panel, after, blocks, initial = 'here'}) {
     }
     tabs = createTabs({label: 'Workroom sections', tabs: WORKROOM_TABS, initial, onSelect: apply});
     for (const b of tabs.bar.children) buttons.set(b.dataset.tab, b);
-    const moved = node('p', 'Your path, clearance, merit and the brewing bench now sit under their own tabs. ', {class: 'workroom-moved'});
+    const moved = node('p', 'Path holds your pathway and any clearance you have. Work & merit holds the brewing bench and any merit. ', {class: 'workroom-moved'});
     moved.dataset.workroomMoved = '';
     const got = node('button', 'Got it', {type: 'button'});
     // Dismissal is remembered per browser so the hint does not return on every load.

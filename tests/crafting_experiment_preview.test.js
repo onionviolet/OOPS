@@ -50,7 +50,7 @@ test('experimental steep preview does not promise a viable product for an eligib
         assert.equal(detail.querySelector('[data-craft-chance]').textContent,'Unassessed');
         assert.match(detail.querySelector('.craft_detail_odds').textContent,/Viable preparation/);
         assert.match(detail.querySelector('[data-craft-output]').textContent,/Possible result/);
-        assert.match(detail.textContent,/Selected materials are used even if no preparation results/);
+        assert.match(detail.textContent,/What you chose is used up even if nothing usable comes of it/);
         assert.doesNotMatch(detail.textContent,/100%|Success/);
         const before=inventory[thin.key];
         detail.querySelector('[data-craft-commit]').click();

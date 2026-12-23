@@ -150,13 +150,21 @@ export function projectProduct(state, catalogue, productId, observer) {
         identified: known, effects, tags, mass: product.mass,
         inputs: product.inputs.map(([role, id, , qty]) => ({role, id, qty}))};
 }
+// Two different herbs in an older save can share a name. Their saved names stay;
+// what the player reads gets a number, the same one everywhere, by material id.
+export function materialLabel(state, catalogue, id) {
+    const name = catalogue.materials[id]?.name ?? state?.materials?.[id]?.name;
+    if(name == null) return id;
+    const twins = Object.values(state?.materials ?? {}).filter(m => m.name === name).map(m => m.id).sort(compareCodePoints);
+    return twins.length > 1 && twins.includes(id) ? `${name} (${twins.indexOf(id) + 1})` : name;
+}
 export function projectMaterial(state, catalogue, materialId, observer) {
     const m = catalogue.materials[materialId] ?? state.materials[materialId] ?? fail(`Unknown material ${materialId}.`);
     const subject = catalogue.materials[materialId] ? `authored:${materialId}` : materialId;
     const facts = new Set(state.knowledge[observer]?.[subject]?.facts ?? []);
     const properties = Object.fromEntries(Object.entries(m.properties)
         .filter(([axis]) => axis !== MATRIX && !catalogue.axes[axis].hidden && facts.has(`axis:${axis}`)));
-    return {id: m.id, name: m.name, family: m.family, phase: m.phase, properties, unknownAxes: Object.keys(m.properties)
+    return {id: m.id, name: materialLabel(state, catalogue, m.id), family: m.family, phase: m.phase, properties, unknownAxes: Object.keys(m.properties)
         .filter(a => a !== MATRIX && !catalogue.axes[a].hidden && !(a in properties)).length};
 }
 

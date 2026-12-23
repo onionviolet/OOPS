@@ -9,9 +9,9 @@ const villagePeople = [
     {id: 'village trader', name: 'village trader', role: 'Merchant', met: true, traits: [], relationship: null},
 ];
 const villageThings = [
-    {id: 'mixing', name: 'Village mixing counter', description: 'Mix and observe your own ingredients.'},
+    {id: 'mixing', name: 'Village mixing counter', description: 'Mix your own ingredients and see what happens.'},
     {id: 'crafting', name: 'Crafting stations', description: 'Use the available native crafting stations.'},
-    {id: 'projects', name: 'Projects', description: 'Read optional proposals before opting in.'},
+    {id: 'projects', name: 'Projects', description: 'Read about a project before you agree to it.'},
 ];
 
 // R20 combat fixtures in the public opponent projection shape (opponent_board.js). Knowledge is
