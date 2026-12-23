@@ -112,10 +112,11 @@ export function describeTakes(definition, {start, branches}, state, itemNames) {
     for (const key of keys) {
         const [kind, id] = cut(key), first = start.get(key) || 0;
         if (kind === 'xp' || kind === 'resource' && resourceRole(id) !== 'ours') continue;
-        // Effort spent at the start is spent, even when the work later rests you. A thing handed back was only borrowed.
+        // Effort spent at the start is spent, even when the work later rests you. A thing handed back was only borrowed;
+        // stones spent in a week that also pays you stones were spent, so only an exact return counts.
         const effort = kind === 'vital' || kind === 'energy', lost = branches.map(b => { const n = b.get(key) || 0; return Math.round((first - (effort ? Math.min(0, n) : n)) * 1e6) / 1e6; });
         const most = Math.max(...lost), least = Math.min(...lost), row = amount => ({...thing(key, amount, state, itemNames), listed: first > 0});
-        if (most <= 0) { if (first > 0) rows.push({...row(first), use: 'borrows'}); continue; }
+        if (most <= 0) { if (first > 0) rows.push({...row(first), use: least < 0 ? parting(key) : 'borrows'}); continue; }
         if (UNTOLD[definition.id]?.includes(kind) && !first) { rows.push({...row(most), id: '?', label: 'a Gu', untold: true, amount: null, use: 'may'}); continue; }
         if (least > 0) rows.push({...row(least), use: parting(key)});
         if (least !== most) rows.push({...row(most), amount: null, use: 'may', more: least > 0});

@@ -77,7 +77,7 @@ function costOf(life, begun, game, without) {
     const was = holdings(life), then = holdings(begun), twin = holdings(without), now = holdings(game), lost = {}, lent = {};
     for (const key of new Set([...Object.keys(was), ...Object.keys(twin), ...Object.keys(now)])) {
         const first = (was[key] || 0) - (then[key] || 0), whole = (twin[key] || 0) - (now[key] || 0), n = Math.round((effort(key) ? Math.max(first, whole) : whole) * 1e6) / 1e6;
-        if (n > 0) lost[key] = n; else if (first > 0) lent[key] = first;
+        if (n > 0) lost[key] = n; else if (n < 0 && first > 0) lost[key] = first; else if (first > 0) lent[key] = first; // more came back than went in: it was spent, and pay came in after
     }
     const early = {}; for (const key of Object.keys(was)) if (was[key] > (then[key] || 0) && begun !== game) early[key] = was[key] - (then[key] || 0);
     return {lost, lent, early};

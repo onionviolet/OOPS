@@ -43,7 +43,8 @@ export function costTags({label = '', duration = 0, takes = []}, names = shortNa
 /** Pure: one listed thing under its whole name: "2 Primeval stones", "1 Half stone (5 parts left)", "3 jin of Wolf meat". */
 export function wholeCount({kind, amount, label}) {
     if (kind === 'coins') return counted(amount, 'coin'); if (kind !== 'item') return `${amount} ${label}`;
-    const [name, ...rest] = label.split(' · '); return rest[0] === 'jin' ? `${amount} jin of ${name}` : counted(amount, name) + (rest.length ? ` (${rest.join(', ')})` : '');
+    const [name, ...rest] = label.split(' · ').filter(part => part !== 'opening lot'); // which delivery it came in is the pack's bookkeeping
+    return rest[0] === 'jin' ? `${amount} jin of ${name}` : counted(amount, name) + (rest.length ? ` (${rest.join(', ')})` : '');
 }
 const SPENT = ['uses', 'gives', 'each'];
 /** Pure: an act's whole price in words. "costs" is what you will not have afterwards, "needs" is what you must bring and keep:
