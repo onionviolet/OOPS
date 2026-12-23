@@ -8,6 +8,7 @@ import {creatureOf} from '../src/ui/stage/actors.js';
 import {DEED_TIME, deedOf} from '../src/ui/stage/world_air.js';
 import {WORLD_KINDS} from '../src/ui/stage/worlds.js';
 import {storyOf} from '../src/ui/stage/happenings.js';
+import {hpLeadSpellCommands} from '../src/hp_lead_spells.js';
 import {captionOf, eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
 
 const frame = extra => ({worldId: 'base.frontier', place: 'Village', placeTypes: [], people: [], enemies: [], doing: {}, ...extra});
@@ -124,8 +125,8 @@ test('every centre view with a picture has its layout, and the column clips what
     assert.ok(!css.includes('&'), 'scripts/headless/css.mjs reads flat rules only');
 });
 
-test('an indoor place of the fog city is a room, not its street', () => {
-    for (const place of ['Tingen supervised workroom', 'Tingen probationer lodging', 'School corridor']) assert.equal(pictureFor({worldId: 'book.lotm.tingen', place}).kind, 'room', place);
+test('an indoor place of the fog city is a room when asked, and today's street when not', () => {
+    for (const place of ['Tingen supervised workroom', 'Tingen probationer lodging', 'School corridor']) { assert.equal(pictureFor({worldId: 'book.lotm.tingen', place, own: true}).kind, 'room', place); assert.equal(pictureFor({worldId: 'book.lotm.tingen', place}).kind, 'gaslight', place); }
 });
 
 test('a world keeps its own rooms only when the player asks for them', () => {
@@ -176,4 +177,9 @@ test('fog fills the city street only in its own hours, and only when asked', () 
 test('the caption leads with what came of an act, and keeps a bare result whole', () => {
     assert.equal(captionOf({label: 'Cast it', text: 'Done: Cast it. The feather rose.'}), 'The feather rose.');
     assert.equal(captionOf({label: 'Buy oil', text: 'Done: Buy oil.'}), 'Done: Buy oil.'); assert.equal(captionOf({}), '');
+});
+
+test('the feather and the jinxes follow the words the game itself draws', () => {
+    const drawn = hpLeadSpellCommands.flatMap(c => (c.outcomes || []).map(o => deedOf({label: c.label, text: `Done: ${c.label}. ${o.effects.find(e => e.type === 'knowledge')?.value}`})));
+    assert.ok(drawn.length >= 8 && drawn.every(d => d?.kind === (/feather/.test(d?.label) ? 'lift' : 'spell')), JSON.stringify(drawn)); assert.ok(drawn.some(d => d.ok) && drawn.some(d => !d.ok));
 });

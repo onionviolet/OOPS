@@ -18,7 +18,7 @@ import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
-import {tellStory,tellDeed,storyOf} from './ui/stage/happenings.js';
+import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
 // Optional `changed()` returns the host's cheap change token (an array compared
@@ -329,7 +329,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
 trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
         // PS55: a result line ends with "Next:" links to the ready or near rows that use what it names (next_steps.js reads the same rows as the hub),
         // and only on a Done line, once the gain is in hand rather than while it runs.
-        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said||!!(pupil&&view.jobs.length&&!view.error&&!noticeError);
+        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;tellLine(said,!!view.error||noticeError);const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said||!!(pupil&&view.jobs.length&&!view.error&&!noticeError);
         message.dataset.themeState=view.error||noticeError?'error':'status';message.setAttribute('role',view.error||noticeError?'alert':'status');
         if(focusKey){const find=node=>node.dataset?.[focusKey[0]]===focusKey[1]?node:[...node.children].map(find).find(Boolean);find(body)?.focus();}
         if(leavingJob && !view.jobs.length && !message.hidden)message.focus();
@@ -364,5 +364,5 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
             status?.focus({preventScroll:true});status?.scrollIntoView({block:'nearest'});
         });
     }:null);
-    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);tellStory(null);offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
+    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);tellStory(null);tellLine('');offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
 }

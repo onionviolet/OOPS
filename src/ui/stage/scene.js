@@ -20,7 +20,7 @@ const FRONTIER = {
 const WORDS = [
     [/sefirah|gr[ae]y fog/, at('fog')], [/\bdeck\b|\bship\b|\bboat\b|steamer|\bferry\b|aboard/, at('ship')], [/cemetery|graveyard|\bgraves?\b|burial/, at('grave')],
     [/ant nest|\bhive\b/, at('cave', {nest: true})], [/\bgate\b.*(sealed|mysterious)|mysterious gate/, at('cave', {gate: true})], [/dungeon|ruin|crypt|tomb|labyrinth|catacomb|vault/, at('ruin')], [/cave|cavern|tunnel|\bmine\b|grotto|\bden\b/, at('cave')], [/storehouse|warehouse|cellar|storeroom|hideout/, at('room', {store: true})],
-    [/shack|house|home|\bflat\b|\broom|(?:work|wash|class|bed|sick)room|corridor|lodging|\binn\b|caf[eé]|shop|store|guild|temple|office|hall\b|class|library|dojo|tavern|kitchen|dormitory|chapel|church|company|club|study|ward\b|clinic/, at('room')],
+    [/shack|house|home|\bflat\b|\broom|\binn\b|caf[eé]|shop|store|guild|temple|office|hall\b|class|library|dojo|tavern|kitchen|dormitory|chapel|church|company|club|study|ward\b|clinic/, at('room')],
     [/willow/, at('willow')], [/waterfall/, at('water', {fall: true})], [/swamp|marsh|\bbog\b|miasma/, at('swamp')], [/lake|river|shore|beach|stream|harbou?r|dock|pond/, at('water')], [/clearing|glade/, at('forest', {clearing: true})], [/forest|wood|grove|thicket/, at('forest')], [/mountain|slope|cliff|canyon|peak|\bridge\b|pass\b/, at('mountain')], [/farm|field|orchard|\bmill\b/, at('field')], [/slum|outskirts|shanty/, at('town', {poor: true})], [/town|square|quarter|district|market|street/, at('town')], [/village|hamlet/, at('village')], [/castle|academy|school|keep\b/, at('castle')], [/road|path|meadow|camp/, at('meadow')],
 ];
 const WORLDS = [[/lotm|tingen|backlund/, {home: at('gaslight'), look: 'gaslight', moon: [214, 74, 70], street: /street|road|avenue|square|district|market|town|village|station|bridge|quarter|school|headquarters/}], [/\bhp\b|book\.hp/, {home: at('castle'), look: 'robe', street: /street|drive|alley|whinging|surrey|number four|station|underground|\bcar\b|courtyard/, streets: at('gaslight')}], [/\bri\b|book\.ri|reverend/, {home: at('clan'), look: 'clan', street: /village|clan|street|square/}], [/worm|legendary|omniscient|paradise|book\.su\b/, {home: at('city'), look: 'modern', street: /street|road|square|district|market|town/}], [/labyrinth/, {home: at('ruin'), look: 'hero'}], [/mol|cyoria/, {home: at('town'), look: 'robe'}], [/mistglass/, {home: at('clan'), look: 'clan', street: /village|street|square/}]];
@@ -36,10 +36,12 @@ export function ownPicture({worldId, place = '', job = ''}) {
     const rooms = OWN.find(([re]) => re.test(String(worldId || '').toLowerCase()))?.[1]; if (!rooms) return null;
     const find = words => words && rooms.find(([re]) => re.test(String(words).toLowerCase()))?.[1]; return find(job) || find(place) || null;
 }
+// Indoor names the word table misses. Only with a world's own rooms on, so today's pictures stay as they are.
+const INDOORS = /(?:work|wash|class|bed|sick)room|corridor|lodging/;
 /** Pure: the picture for a place. A name the table knows, else its own words, else the world's usual view. */
-export function pictureFor({worldId = 'base.frontier', place = '', roofed = false, types = []} = {}) {
+export function pictureFor({worldId = 'base.frontier', place = '', roofed = false, types = [], own = false} = {}) {
     const world = worldStyle(worldId), name = String(place).toLowerCase();
-    if (!world && FRONTIER[place]) return FRONTIER[place]; if (world?.street?.test(name) && !/corridor|classroom|workroom/.test(name)) return world.streets || world.home;
+    if (!world && FRONTIER[place]) return FRONTIER[place]; if (own && INDOORS.test(name)) return at('room'); if (world?.street?.test(name)) return world.streets || world.home;
     const hit = WORDS.find(([re]) => re.test(name)); if (hit) return hit[1]; if (world) return world.home;
     if (roofed) return types.some(t => /narrow|dark/.test(t)) ? at('cave') : at('room'); return at('meadow');
 }

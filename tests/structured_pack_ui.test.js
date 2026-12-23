@@ -308,3 +308,13 @@ test('a drawn outcome is said every time, also when it repeats the last one',()=
     for(let i=0;i<2;i++){find(element,'structuredAction','work').click();assert.match(text(element),/Done: Prepare supplies\. The feather rose off the desk\./);}
     panel.destroy();
 }));
+
+test('the picture gets the same line as the list, so an error replaces an older success',async()=>{
+    const {onLine}=await import('../src/ui/stage/happenings.js');let line=null;onLine(l=>{line=l;});
+    withDom(({host,find})=>{
+        const v=view();v.jobs=[];let fail=false;const panel=createStructuredPackPanel({read:()=>v,command:()=>{if(fail)throw Error('RAW');v.actions[0]={...v.actions[0],completed:(v.actions[0].completed||0)+1};}}),element=host.children[0];
+        find(element,'structuredAction','work').click();assert.match(line.text,/^Done: Prepare supplies/);assert.equal(line.error,false);
+        fail=true;find(element,'structuredAction','work').click();assert.equal(line.text,'The action could not be saved.');assert.equal(line.error,true);
+        panel.destroy();assert.equal(line.text,'');
+    });onLine(()=>{});
+});

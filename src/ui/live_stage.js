@@ -5,7 +5,7 @@
 import {current_game_time} from '../game_time.js';
 import {getDisplaySetting, subscribeDisplaySettings, effectsCap} from '../display_settings.js';
 import {Scene, partFor, WORKS} from './stage/scene.js';
-import {readStory, onDeed} from './stage/happenings.js';
+import {readStory, onDeed, onLine} from './stage/happenings.js';
 import {deedOf} from './stage/world_air.js';
 import {kitElement} from './kit.js';
 
@@ -99,8 +99,9 @@ function mountStage(task) {
     const region = document.querySelector(task === STORY ? '#structured_pack_panel' : '#main_content[data-parity="r3"] [data-region="actions"]'); if (!region) return false;
     if (!stage) {
         const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); const said = kitElement('p'); said.className = 'live-stage-said'; said.setAttribute('aria-hidden', 'true'); said.hidden = true; box.append(picture, said); stage = new Picture(box);
-        // The act plays once; its words stay on the picture until the next one. The list keeps the same line for a screen reader.
-        onDeed(({label, text}) => { if (!worlds()) return; said.textContent = captionOf({label, text}); said.hidden = !text; const deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
+        // The act plays once; the words are the list's own result line, so an error replaces an older success. The list keeps that line for a screen reader.
+        let label = ''; onLine(({text, error}) => { said.textContent = captionOf({label, text}); said.hidden = !text; said.dataset.themeState = error ? 'error' : 'status'; });
+        onDeed(act => { label = act.label; if (!worlds()) return; const {text} = act, deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
         const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }
     if (stage.host.parentElement !== region) { if (task === STORY) region.prepend(stage.host); else region.append(stage.host); } return true;
