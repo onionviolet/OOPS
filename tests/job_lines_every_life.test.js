@@ -84,23 +84,23 @@ function costOf(life, begun, game, without) {
 }
 /** An act's own row as a player reads it before pressing: the tags of Short rows, {'item:x': {text, use}}, or the words of Full rows. */
 function rowOf(life, id, rows = 'short') {
-    const tags = {}; let row = null, words = '', quote = '';
+    const tags = {}; let row = null, words = '', quote = '', price = '';
     setDisplaySettings({'panel.feel.story': rows});
     try { withPanelDom(({host, document}) => {
         const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document, style: {setProperty() {}}, classList: {add() {}, remove() {}, toggle() {}, contains: () => false}}); document.createElementNS = (_, tag) => document.createElement(tag);
         const panel = createStructuredPackPanel({read: () => life.view(), command() {}});
         row = find(host, d => d.structuredRow === id);
-        const walk = el => { if (el.dataset.takes) tags[el.dataset.takes] = {text: el.textContent.trim(), use: el.dataset.cost}; words += ` ${el.textContent || ''}`; if (/quote/.test(el.className || '')) quote = el.textContent || ''; el.children.forEach(walk); }; if (row) walk(row); panel.destroy();
+        const walk = el => { if (el.dataset.takes) tags[el.dataset.takes] = {text: el.textContent.trim(), use: el.dataset.cost}; words += ` ${el.textContent || ''}`; if (/quote/.test(el.className || '')) quote = el.textContent || ''; if (/-costs$/.test(el.id || '')) price = el.textContent || ''; el.children.forEach(walk); }; if (row) walk(row); panel.destroy();
     }); } finally { setDisplaySettings({'panel.feel.story': 'full'}); }
-    return row ? {tags, words, quote, pupil: !!life.view().pupil} : null;
+    return row ? {tags, words, quote, price, pupil: !!life.view().pupil} : null;
 }
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], saysIt = (label, n) => label.split(/ · |: /).slice(1).join(' ').split(/[ ,]+/).some(w => Number(w) === n || NUMBER.indexOf(w) === n);
 const stems = text => text.toLowerCase().split(/[^a-z’']+/).filter(w => w.length > 2).map(w => w.replace(/leaves$/, 'leaf').replace(/loaves$/, 'loaf').replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/s$/, ''));
 /** The words of Full rows: "costs" names only what you lose, "needs" only what you bring and keep, each thing once and in a player's words. */
-function sentenceFaults({quote, words, pupil}, ways, names) {
+function sentenceFaults({quote, words, price, pupil}, ways, names) {
     const out = [], clause = verb => (quote.split(' · ').find(p => p.startsWith(verb + ' ')) || '').slice(verb.length + 1).split(', ').filter(Boolean), costs = clause('costs'), needs = clause('needs');
     const names_ = key => stems(names[key.slice(key.indexOf(':') + 1)] || ''), has = (list, key) => { const want = names_(key); return want.length && list.some(part => { const got = stems(part); return want.length === got.filter(w => w !== 'pair').length && want.every(w => got.includes(w)); }); };
-    const said = `${quote} ${words}`.match(/to recipient|Entrust|custody|\bheld\b[^.]*\bfor this work|\d+ × |None quoted|Inputs:|local resource/); if (said) out.push(`says "${said[0]}"`);
+    if (!price) out.push('Details has no price line'); const said = `${quote} ${price}`.match(/to recipient|Entrust|custody|\bheld\b[^.]*\bfor this work|\d+ × |None quoted|Inputs:|local resource/); if (said) out.push(`says "${said[0]}"`);
     for (const list of [costs, needs]) for (const part of new Set(list)) if (list.filter(p => p === part).length > 1) out.push(`says "${part}" twice`);
     const lost = new Set(ways.flatMap(w => Object.keys(w.lost))), lent = new Set(ways.flatMap(w => Object.keys(w.lent)).filter(key => !lost.has(key)));
     if (/Costs nothing/.test(words) && lost.size) out.push(`says it costs nothing, but it takes ${[...lost]}`); if (pupil) return out; // the desk writes its own short lines

@@ -4,11 +4,11 @@ import {shade} from './pixels.js';
 
 // The material a piece's name opens with, longest first, so "Black iron" is found before "Black".
 const MATERIAL = Object.entries({
-    'Turtle shellplate': [138, 110, 62], 'Cheap leather': [160, 116, 74], 'Goat leather': [206, 162, 108], 'Wolf leather': [112, 114, 126], 'Boar leather': [122, 76, 56], 'Bear leather': [98, 64, 48],
+    'Turtle shellplate': [138, 110, 62], 'Cheap leather': [160, 116, 74], 'Goat leather': [206, 162, 108], 'Wolf leather': [134, 138, 154], 'Boar leather': [122, 76, 56], 'Bear leather': [98, 64, 48],
     'White iron': [208, 214, 226], 'Black iron': [78, 80, 96], 'Cheap iron': [140, 128, 122], Turtleshell: [138, 110, 62], Gryphonfeather: [214, 176, 104], Alligator: [82, 108, 66], Batrachian: [84, 142, 96], Snakeskin: [140, 150, 78],
     Leather: [126, 82, 52], Wool: [216, 208, 192], Linen: [226, 214, 178], Silk: [206, 196, 226], Iron: [142, 148, 160], Steel: [172, 188, 208], White: [238, 240, 246], Black: [48, 48, 60]
 }).sort((a, b) => b[0].length - a[0].length);
-const PELT = {'Rat pelt cape': [128, 112, 100], 'Wolf pelt cape': [112, 114, 126], 'Boar hide cape': [122, 76, 56], 'Goat hide cape': [202, 186, 158], 'Bear hide cape': [78, 54, 44], 'Batrachian cape': [84, 142, 96], 'Gryphonfeather cape': [214, 176, 104]};
+const PELT = {'Rat pelt cape': [128, 112, 100], 'Wolf pelt cape': [168, 166, 170], 'Boar hide cape': [122, 76, 56], 'Goat hide cape': [202, 186, 158], 'Bear hide cape': [78, 54, 44], 'Batrachian cape': [84, 142, 96], 'Gryphonfeather cape': [214, 176, 104]};
 const TIMBER = {'Wooden training': [176, 138, 92], 'Cheap wooden': [150, 112, 74], 'Simple wooden': [150, 112, 74], 'Crude wooden': [150, 112, 74], Wooden: [136, 96, 62], 'Ash wood': [196, 170, 128], Hickory: [122, 78, 50], 'Alchemical wood': [96, 122, 110]};
 const colourOf = name => MATERIAL.find(([m]) => name.startsWith(m + ' '))?.[1] || null;
 /** How an outer piece is built. A plain garment has no build of its own. */
@@ -61,7 +61,7 @@ export function drawCollar(s, {cape, fur}, neck, hip) {
 }
 /** A shield on the near side of the arm: a dark rim, its own face and a boss, so it stands clear of the coat behind it. */
 export function drawShield(s, {shield}, [x, y]) {
-    x += 2.6; y -= 1; s.disc(x, y, 3.7, shade(shield, .34), 5, 2); s.disc(x, y, 2.5, shield, 3.9, 2); s.limb(x - 1.4, y - 2.6, x - .2, y - 3, .5, shade(shield, 1.3), .5, 2); s.disc(x + .2, y, 1, shade(shield, .55), 1, 2); s.set(x, y - .4, [236, 214, 150], 2);
+    x += 2.8; y -= 2.6; s.disc(x, y, 3.7, shade(shield, .34), 5, 2); s.disc(x, y, 2.5, shield, 3.9, 2); s.limb(x - 1.4, y - 2.6, x - .2, y - 3, .5, shade(shield, 1.3), .5, 2); s.disc(x + .2, y, 1, shade(shield, .55), 1, 2); s.set(x, y - .4, [236, 214, 150], 2);
 }
 /** On the head, over the hair. Each kind has its own outline, so it can be told apart when the figure is twenty pixels tall. */
 export function drawHeadgear(s, {kind, c}, [x, y], skin, t) {
