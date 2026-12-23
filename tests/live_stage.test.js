@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {Scene, partFor, pictureFor, WORKS, worldStyle} from '../src/ui/stage/scene.js';
+import {Scene, ownPicture, partFor, pictureFor, WORKS, worldStyle} from '../src/ui/stage/scene.js';
 import {paintPlace, PLACE_KINDS} from '../src/ui/stage/places.js';
 import {relight} from '../src/ui/stage/light.js';
 import {creatureOf} from '../src/ui/stage/actors.js';
+import {DEED_TIME, deedOf} from '../src/ui/stage/world_air.js';
+import {WORLD_KINDS} from '../src/ui/stage/worlds.js';
+import {storyOf} from '../src/ui/stage/happenings.js';
 import {eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
 
 const frame = extra => ({worldId: 'base.frontier', place: 'Village', placeTypes: [], people: [], enemies: [], doing: {}, ...extra});
@@ -119,4 +122,44 @@ test('every centre view with a picture has its layout, and the column clips what
     for (const rule of rules) assert.deepEqual([...rule.matchAll(/data-center-task="(\w+)"/g)].map(m => m[1]).sort(), tasks);
     assert.ok(rules.some(r => /\[data-region="actions"\] \{position:relative;overflow:clip;\}$/.test(r)), 'the hidden talk rows once made the whole page scroll');
     assert.ok(!css.includes('&'), 'scripts/headless/css.mjs reads flat rules only');
+});
+
+test('an indoor place of the fog city is a room, not its street', () => {
+    for (const place of ['Tingen supervised workroom', 'Tingen probationer lodging', 'School corridor']) assert.equal(pictureFor({worldId: 'book.lotm.tingen', place}).kind, 'room', place);
+});
+
+test('a world keeps its own rooms only when the player asks for them', () => {
+    const own = (worldId, place, job) => ownPicture({worldId, place, job})?.kind ?? null, hp = 'book.hp.lead.world';
+    assert.deepEqual(['Hogwarts, the Great Hall', 'Gryffindor first-year dormitory', 'Your room under the stairs', 'Your guardians\' kitchen', 'Front door and hall'].map(p => own(hp, p)), ['greathall', 'dormitory', 'cupboard', 'suburb', 'suburb']);
+    assert.deepEqual(['Attend Potions', 'Read up a hex in the library', 'Sit with Ron in the common room', 'Something else'].map(j => own(hp, 'Hogwarts, the Great Hall', j)), ['dungeon', 'library', 'commonroom', 'greathall']);
+    assert.equal(own('book.lotm.tingen', 'Tingen docks'), null); assert.equal(own('base.frontier', 'Great Hall'), null);
+    const scene = new Scene(), state = {...stageState(frame({worldId: hp, place: 'Hogwarts, the Great Hall'}), sky)};
+    scene.update(state, 90, 60, 0); const plain = Uint8ClampedArray.from(scene.draw(5)); scene.update({...state, own: true}, 90, 60, 5); assert.notDeepEqual(plain, scene.draw(5));
+});
+
+test('an act plays as the game told it, plays once, and an unknown one plays nothing', () => {
+    assert.deepEqual(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: the feather rose off the desk.'}), {kind: 'lift', ok: true, label: 'Cast the levitation charm on a feather'});
+    assert.equal(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: the feather only shivered.'}).ok, false);
+    assert.equal(deedOf({label: 'Simmer the nettles', text: 'Started: Simmer the nettles. 30 min to go.'}), null);
+    assert.equal(deedOf({label: 'Walk to the gate', text: 'Done: Walk to the gate.'}), null);
+    const state = {...stageState(frame({worldId: 'book.ri.keeper.world', place: 'Clan Gu house'}), {...sky, story: {job: '', gu: [{name: 'Moonlight Gu', hungry: false}]}})};
+    assert.equal(state.own, true);
+    for (const kind of ['lift', 'spell', 'brew', 'gu-in', 'gu-feed', 'dose', 'buy', 'essence']) for (const ok of [true, false]) {
+        const scene = new Scene(), quiet = new Scene(); for (const s of [scene, quiet]) s.update(state, 140, 97, 0);
+        scene.deed({kind, ok, label: 'Moonlight Gu'}, 5); assert.notDeepEqual(Uint8ClampedArray.from(scene.draw(5.7)), Uint8ClampedArray.from(quiet.draw(5.7)), `${kind} ${ok}`);
+        const late = 5 + DEED_TIME + .1; assert.deepEqual(Uint8ClampedArray.from(scene.draw(late)), Uint8ClampedArray.from(quiet.draw(late)), `${kind} is over`);
+    }
+});
+
+test('the picture reads a life only from what its panel already shows', () => {
+    assert.equal(storyOf({active: false, jobs: []}), null);
+    assert.deepEqual(storyOf({active: true, jobs: [{label: 'Attend Potions'}], house: {gu: [{label: 'Moonlight Gu', kept: true, alive: true, willEat: false}, {label: 'Moth', kept: false, alive: true}]}}), {job: 'Attend Potions', gu: [{name: 'Moonlight Gu', hungry: true}]});
+    assert.equal(WORLD_KINDS.length, 10);
+    assert.equal('own' in stageState(frame(), sky), false);
+});
+
+test('named beasts and the fort\'s dead have their own shapes', () => {
+    const unknown = JSON.stringify(creatureOf('Something unseen'));
+    for (const name of ['Alligator', 'Snapping turtle', 'Giant snake', 'Fort skeleton', 'Fort chained skeleton', 'Fort skeleton guard']) assert.notEqual(JSON.stringify(creatureOf(name)), unknown, name);
+    assert.equal(creatureOf('Fort skeleton guard').person, 'skeleton');
 });

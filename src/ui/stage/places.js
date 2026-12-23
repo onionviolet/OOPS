@@ -292,3 +292,6 @@ export function paintPlace({kind = 'meadow', options = {}, season = 'Summer', w,
     p.floor = Math.round(h * (p.indoors === 'room' ? .86 : .845)); return p;
 }
 export const PLACE_KINDS = Object.freeze(Object.keys(PLACES));
+/** Rooms another file paints (worlds.js) join the same table. */
+export const addPlaces = more => { Object.assign(PLACES, more); };
+export {fire, tone, BARK, ROCK};

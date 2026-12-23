@@ -5,9 +5,13 @@
 import {current_game_time} from '../game_time.js';
 import {getDisplaySetting, subscribeDisplaySettings, effectsCap} from '../display_settings.js';
 import {Scene, partFor, WORKS} from './stage/scene.js';
+import {readStory, onDeed} from './stage/happenings.js';
+import {deedOf} from './stage/world_air.js';
 import {kitElement} from './kit.js';
 
 const TASKS = new Set(['activity', 'action', 'sleep', 'reading', 'mixing', 'dialogue']); // centre views that leave room for a picture; crafting's recipe list needs all of it
+const STORY = 'workspace:beginning'; // a life's own list: it keeps a band of picture above it when the player asks for one
+const worlds = () => getDisplaySetting('panel.feel.worlds') === 'on';
 const MIN_HEIGHT = 96, ROWS = 172, WORK_FPS = 9, FIGHT_FPS = 15;
 const setting = () => getDisplaySetting('panel.feel.stage') || 'on';
 const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && getDisplaySetting('panel.look.motion') !== 'reduce'
@@ -16,11 +20,11 @@ const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && get
 /** Pure: screen pixels per drawn pixel, so figures keep a readable size in a short strip and a tall one. */
 export const stageScale = height => Math.max(2, Math.min(5, Math.round(height / ROWS)));
 /** Pure: the facts a scene needs, from the frame the place view reads and the clock. */
-export function stageState(frame, {hour, season, weather, numbers = true, task = '', reply = ''}) {
-    const doing = frame.doing || {};
+export function stageState(frame, {hour, season, weather, numbers = true, task = '', reply = '', story = null}) {
+    const doing = frame.doing || {}, job = story?.job || '', own = story ? {own: true, job, gu: story.gu || []} : {};
     return {worldId: frame.worldId, place: frame.place, types: (frame.placeTypes || []).map(t => String(t.id || t.label || t)), roofed: !!doing.roofed, hour, season, weather, numbers,
         enemies: (frame.enemies || []).map(e => ({id: e.id, name: e.name, health: e.healthProgress ?? 100})), people: (frame.people || []).map(({id, name, role}) => ({id, name, role})),
-        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading, bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null};
+        work: doing.work || null, acting: doing.acting || null, asleep: !!doing.asleep, reading: !!doing.reading || /^(read|study)\b/i.test(job), bench: task === 'mixing' ? task : null, talking: task === 'dialogue' && (frame.people || []).some(p => p.id === doing.talking) ? doing.talking : null, reply, weapon: doing.weapon || null, ...own};
 }
 /** Pure: the hour, season and weather where the hero is. Another world's own calendar comes before the home clock. */
 export function stageClock(frame, header, home) {
@@ -89,13 +93,15 @@ function readLog(records) {
         if (e.outcome === 'defeat') { if (e.target === 'you') stage.downAt = now(); continue; } stage.scene.event(e, now());
     }
 }
-function mountStage() {
-    const region = document.querySelector('#main_content[data-parity="r3"] [data-region="actions"]'); if (!region) return false;
+function mountStage(task) {
+    const region = document.querySelector(task === STORY ? '#structured_pack_panel' : '#main_content[data-parity="r3"] [data-region="actions"]'); if (!region) return false;
     if (!stage) {
-        const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); box.append(picture); stage = new Picture(box);
+        const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); const said = kitElement('p'); said.className = 'live-stage-said'; said.setAttribute('aria-hidden', 'true'); said.hidden = true; box.append(picture, said); stage = new Picture(box);
+        // The act plays once; its words stay on the picture until the next one. The list keeps the same line for a screen reader.
+        onDeed(({label, text}) => { if (!worlds()) return; said.textContent = text || ''; said.hidden = !text; const deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
         const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }
-    if (stage.host.parentElement !== region) region.append(stage.host); return true;
+    if (stage.host.parentElement !== region) { if (task === STORY) region.prepend(stage.host); else region.append(stage.host); } return true;
 }
 /** The title opens on the place this save left off, so PLAY steps into a picture you already see (LS2). It adds no control. */
 function showTitle(state, header, visible) {
@@ -106,9 +112,9 @@ function showTitle(state, header, visible) {
 /** Called with every place frame. Returns whether the stage is on, so the place header can drop its own small picture. */
 export function showStage(frame, header) {
     const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast, startScreen} = document.documentElement.dataset, opening = startScreen === 'open';
-    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
+    const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, story: worlds() ? readStory() || {} : null, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
     if (opening || title) showTitle(next, header, opening && wanted);
-    const on = wanted && !opening && (!task || TASKS.has(task)) && mountStage();
+    const on = wanted && !opening && (!task || TASKS.has(task) || task === STORY && worlds()) && mountStage(task);
     if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (stage) stage.host.hidden = !on; if (!on) { stage?.rest(); return false; }
     stage.show(next); return stage.host.dataset.fits === 'true';
 }

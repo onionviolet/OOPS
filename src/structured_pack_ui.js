@@ -18,6 +18,7 @@ import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
+import {tellStory,tellDeed,storyOf} from './ui/stage/happenings.js';
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
 // Optional `changed()` returns the host's cheap change token (an array compared
@@ -65,6 +66,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     body.insertBefore(craft.element,message);
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
+    const shop=document.createElement('details'),shopSummary=node('summary',shop),shopList=node('div',shop);shop.className='action-legibility__not-yet story-shopping';
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
     const visitNote=document.createElement('p');visitNote.dataset.gu='visit-note';visitNote.setAttribute('role','status');
     const trim=(cache,ids)=>{
@@ -101,7 +103,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             // Row, Here and stale repeat requests share this dispatch boundary.
             // Redoing the ordinary action later remains available.
             const times=before?.queueRepeatable?(request.times||1):1;
-            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);
+            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);tellDeed({label:before?.label||'',text:notice});
                 const started=actual.type==='action'&&times===1&&after.jobs.find(j=>j.commandId===actual.id);timed=started?{id:actual.id,jobId:started.id,label:before?.label||started.label,completed:before?.completed||0,status:prior.status}:null;
                 if(times>1){const job=projected().jobs.find(j=>j.commandId===actual.id);
                     if(job)repetition={id:actual.id,label:before.label,remaining:times-1,jobId:job.id,completed:before.completed};}
@@ -117,7 +119,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     function render(force=false) {
         if(changed)token=changed();
         const host=document.getElementById('location_actions_div');if(host&&!workspaceOwns(panel)&&panel.parentElement!==host)host.append(panel);
-        const view=projected();setStructuredCenterPlace(view.active?view.place:null);lastView=view;
+        const view=projected();setStructuredCenterPlace(view.active?view.place:null);lastView=view;tellStory(storyOf(view));
         craft.render(view.craft,view.canWrite);
         if(view.pupil?.drill && !timed && !repetition) {
             const job=view.jobs.find(j=>drillMove(j.commandId));
@@ -147,6 +149,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 a ? a.completed>timed.completed : note;
             if(done)notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);
             else if(move)notice='Move stopped. '+move.returned;
+            if(done||move)tellDeed({label:timed.label,text:notice});
             timed=null;
         }
         const next=JSON.stringify({view,repetition,notice});if(!force&&signature===next)return;signature=next;
@@ -245,6 +248,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     add(renewal,'Accept renewal',{structuredRenewal:'accept'},{type:'renewal'},!view.canWrite||!view.renewal.eligible);
                 }
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
+                const short=getDisplaySetting('panel.feel.story')==='short';body.dataset.storyRows=short?'short':'full';
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
                 const visit=mothPrompt(view.house?.cooperation,view.actions);
                 if(!visit)visitNote.remove();
@@ -291,7 +295,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     if((row.repeat.dataset.disabledReason||'')!==repeatWhy){if(repeatWhy)row.repeat.dataset.disabledReason=repeatWhy;else delete row.repeat.dataset.disabledReason;}
                     // PS304: an act that cannot run yet, ordinary or story, folds into the one "Not yet" line with its reason; only story steps are capped (G15).
                     row.done=action.once&&action.completed>0&&!action.eligible&&!pending; // a finished one-off is history, not a thing not yet possible
-                    const home=lesson?.home || (action.eligible||pending?actions:notYetList);
+                    const home=lesson?.home || (action.eligible||pending?short&&!pupil&&!pending&&/^(Buy|Sell)\b/.test(action.label)?shopList:actions:notYetList);
                     if(home!==notYetList)row.card.hidden=!!(pupil && pending);
                     if(home!==notYetList&&row.card.title)row.card.title='';
                     if(row.card.parentNode!==home){const had=row.card.contains(document.activeElement);home.append(row.card);if(had)row.act.focus?.();}
@@ -315,6 +319,8 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             const doNow=view.actions.some(a=>a.eligible)||view.jobs.length>0,want=(doNow?[work,actions,story]:[story,work,actions]).filter(n=>n!==story||story.parentElement===body);
             if(want.some((n,k)=>body.children[k]!==n))for(const n of [...want].reverse())body.prepend(n);}
         trim(actionRows,new Set(view.active?view.actions.map(a=>a.id):[]));
+        // One line each: what can be bought waits behind one row, after everything there is to do.
+        {const n=shopList.childElementCount;if(!n)shop.remove();else{if(actions.lastChild!==shop)actions.append(shop);setText(shopSummary,`Shopping (${n})`);}}
         // G15: the closed list shows the next few steps, not the whole road ahead; later ones appear as these open.
         {const dial=getDisplaySetting('panel.look.notYet')??'folded',held=[...actionRows.values()].filter(r=>r.card.parentElement===notYetList);let shown=0;
             for(const r of held){const hide=r.done||r.card.dataset.uiState==='blocked'&&shown++>=NOT_YET_SHOWN;if(r.card.hidden!==hide)r.card.hidden=hide;r.card.title=r.blockers.textContent||'';}
