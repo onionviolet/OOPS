@@ -22,6 +22,7 @@ import {readItemKey} from './inventory_key.js';
 import {stageAcquisition} from './acquisition.js';
 import {inventory, writeInventory} from './simulation_effects.js';
 import {NOTE_ITEM_ID} from './inquiry_note_item.js';
+import {formatDuration} from './number_format.js';
 
 export const INQUIRY_FAMILY = 'inquiry@1';
 export const METHODS = Object.freeze(['read', 'observe', 'experiment', 'ask', 'derive', 'divine', 'translate', 'compare']);
@@ -120,7 +121,7 @@ export function inquiryView(slice, def) {
     return {id: def.id, question: def.question, method: def.method, sources: def.sources.map(s => ({...s})), risk: def.risk, opened: !!rec, done, confidence: word,
         effort: {...e, needMinutes: def.need.minutes, needEvidence: def.need.evidence},
         lead: inquiryLead(def, rec, done),
-        partial: done ? def.outputs.map(o => o.value).join(' ') : `${word}: ${e.minutes} of ${def.need.minutes} minutes worked, ${e.evidence} of ${def.need.evidence} pieces of evidence.`,
+        partial: done ? def.outputs.map(o => o.value).join(' ') : `${word[0].toUpperCase()+word.slice(1)}. ${formatDuration(e.minutes)} of ${formatDuration(def.need.minutes)} spent, ${e.evidence} of ${def.need.evidence} clues found.`,
         outputs: def.outputs.map(o => ({key: o.key, stage: o.stage, written: !!rec?.wrote.includes(o.key)}))};
 }
 

@@ -2333,7 +2333,7 @@ function grantHarvest(plan){
     const items=plan.outputs.map(o=>({item_key:o.item_key,count:o.count}));
     character.addToInventory(items);
     add_xp_to_skill({skill:skills.Butchering,xp_to_add:plan.xp,should_info:false,cap_gained_xp:false});
-    log_message('Processed carcass: '+plan.outputs.map(o=>`${o.count} ${displayItemName(getItemFromKey(o.item_key))}`).join(', '),'loot');
+    log_message('From the carcass: '+plan.outputs.map(o=>`${o.count} ${displayItemName(getItemFromKey(o.item_key)).replace(/ · batch \d+$/,'')}`).join(', '),'loot');
     update_displayed_character_inventory();update_displayed_crafting_recipes();
 }
 

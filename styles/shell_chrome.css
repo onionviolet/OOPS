@@ -345,8 +345,6 @@ html.load-failed {overflow:hidden;}
     .return-card {padding-top:var(--ui-space-2);gap:var(--ui-space-1);}
     .return-card__list li {grid-auto-flow:column;justify-content:space-between;gap:var(--ui-space-2);}
     #message_log_div:has(#return_card) #return_digest {max-height:48%;}
-    /* The away line already gives the time, so the total repeats it unless some was lost. */
-    #message_log_div #return_digest .return-digest-bank-summary[data-loss="false"] {display:none;}
     #message_log_div #return_digest button {font-size:var(--ui-type-small);padding-inline:var(--ui-space-2);}
     #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-1);}
     #reports_dock [data-dock-row="next"] small, #reports_dock [data-dock-row="next"] br {display:none;}
@@ -358,21 +356,16 @@ html.load-failed {overflow:hidden;}
     /* The value keeps its width; a panel title gives way only if a header truly runs out. */
     #main_content.workspace-active .workspace-module-header :is(.control-box, .shell-header-tools) { flex: 0 0 auto; }
 }
-/* The return digest is one scroll with its buttons pinned. It used to cap its height while the bank text could not shrink, so a
-   short window hid the news and laid the buttons over the reports below. */
-#message_log_div #return_digest {display:block;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0;}
+/* The return digest is one scroll. Pinned buttons used to cover the news on a short screen, so they follow the heading and
+   anyone waiting, and the older news comes after them. */
+#message_log_div #return_digest {display:flex;flex-direction:column;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0;}
 #message_log_div #return_digest[hidden] {display:none;}
-#message_log_div #return_digest .return-digest-body {overflow:visible;}
-#message_log_div #return_digest .return-digest-keys {position:sticky;bottom:0;padding-block:var(--ui-space-2);background:var(--p23-context, var(--ui-fill));}
+#message_log_div #return_digest .return-digest-body {display:contents;}
+#message_log_div #return_digest > *,
+#message_log_div #return_digest .return-digest-body > * {flex:none;order:2;}
+#message_log_div #return_digest .return-digest-body > :is(strong, .return-digest-waiting) {order:0;}
+#message_log_div #return_digest .return-digest-keys {order:1;padding-block:var(--ui-space-2);}
 #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
-/* Someone waiting comes first. Pinned buttons covered their offer on a short screen, so until it is answered the buttons
-   follow the offer and the older news comes after them. */
-#message_log_div #return_digest:has(.return-digest-options) {display:flex;flex-direction:column;align-items:stretch;}
-#message_log_div #return_digest:has(.return-digest-options) .return-digest-body {display:contents;}
-#message_log_div #return_digest:has(.return-digest-options) > *,
-#message_log_div #return_digest:has(.return-digest-options) .return-digest-body > * {flex:none;order:2;}
-#message_log_div #return_digest:has(.return-digest-options) .return-digest-body > :is(strong, .return-digest-waiting) {order:0;}
-#message_log_div #return_digest:has(.return-digest-options) .return-digest-keys {position:static;order:1;}
 #return_digest .return-digest-waiting {
     margin-block:var(--ui-space-2);
     padding-inline-start:var(--ui-space-3);

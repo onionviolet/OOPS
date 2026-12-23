@@ -139,7 +139,7 @@ test('Klein\'s papers inquiry starts and completes at domain level, only at the 
  let q=lotmLibraryQuote();assert.equal(q.eligible,false);assert.match(q.reason,/university area/);assert.throws(lotmLibraryStudy,/university area/);
  state.simulation.people.player.location=LOTM_LOCATIONS.university;
  q=lotmLibraryQuote();assert.equal(q.eligible,true);assert.equal(q.minutes,60);assert.equal(q.done,false);
- let r=lotmLibraryStudy();assert.equal(r.done,false);assert.match(r.partial,/60 of 120 minutes worked, 1 of 2/);
+ let r=lotmLibraryStudy();assert.equal(r.done,false);assert.match(r.partial,/1 h of 2 h spent, 1 of 2 clues/);
  r=lotmLibraryStudy();assert.equal(r.done,true);assert.deepEqual(r.wroteNow,[LOTM_LIBRARY_KEY]);
  assert.equal(f.plan.state.clock,120);assert.equal(f.plan.state.simulation.knowledge.player[LOTM_LIBRARY_KEY].cause,'inquiry:'+LOTM_LIBRARY_INQUIRY);
  assert.match(r.partial,/Tingen papers/);assert.equal(lotmLibraryQuote().eligible,false);assert.throws(lotmLibraryStudy,/already worked this out/);

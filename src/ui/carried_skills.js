@@ -35,6 +35,6 @@ export function syncCarriedSkills(doc, entry) {
 }
 
 function carryNote(carry) {
-    if (!carry.recorded) return 'This life began before what carries was recorded, so nothing about your skills was changed here.';
+    if (!carry.recorded) return 'Your skills came with you unchanged.';
     return carry.rows.length ? carry.reason : '';
 }

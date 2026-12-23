@@ -41,7 +41,7 @@ test('effort advances, a partial result carries a confidence word, and the outpu
     let r = record();
     assert.equal(r.confidence, CONFIDENCE.repeated);
     assert.equal(r.done, false);
-    assert.match(r.partial, /6 of 6 minutes worked, 2 of 4 pieces of evidence/);
+    assert.match(r.partial, /6 min of 6 min spent, 2 of 4 clues found/);
     assert.deepEqual(r.wroteNow, []);
     assert.equal(fx.state.simulation.knowledge.player[KEY], undefined);
     walkTo([['return'], ['explain']]);

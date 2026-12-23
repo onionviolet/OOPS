@@ -36,7 +36,7 @@ export function mountInventoryComposition({list, tabs, detail}) {
         if(next===inspectionSignature)return;inspectionSignature=next;
         const scroll=inspector.scrollTop;inspector.replaceChildren();
         const heading=detail.ownerDocument.createElement('h3');heading.textContent=selectedRow?.querySelector('.item_name')?.textContent||'Select an item';inspector.append(heading);
-        if(!key){const hint=detail.ownerDocument.createElement('p');hint.textContent='Choose a carried stack to compare and act. The compact inventory keeps its place when you return.';inspector.append(hint);return;}
+        if(!key){const hint=detail.ownerDocument.createElement('p');hint.textContent='Pick something you carry to compare or use it.';inspector.append(hint);return;}
         const commands=detail.ownerDocument.createElement('div');commands.className='inventory-workbench-commands';
         for(const source of detail.querySelectorAll('.shell-item-actions > button')){
             const b=detail.ownerDocument.createElement('button');b.type='button';b.textContent=source.textContent;b.disabled=source.disabled;b.title=source.title;
