@@ -242,7 +242,7 @@
 .craft_glance_status[data-state="blocked"] {border-left-color: var(--sem-blocked, var(--ui-swatch-004)); color: var(--sem-blocked, var(--ui-swatch-004));}
 .craft_glance_status:focus {outline: 2px solid var(--sem-blocked, var(--ui-swatch-004));}
 .craft_glance .craft_glance_status.craft_blocked_reason {margin-bottom: var(--ui-space-2);}
-.craft_glance_grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--ui-space-1) var(--ui-space-5);}
+.craft_glance_grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14em, 100%), 1fr)); gap: var(--ui-space-1) var(--ui-space-5);}
 .craft_glance_row {display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); align-items: baseline; min-width: 0;}
 .craft_glance_row[data-glance="needs"], .craft_glance_row[data-glance="cost"] {grid-column: 1 / -1;}
 .craft_glance_row .craft_detail_label {margin-right: 0;}

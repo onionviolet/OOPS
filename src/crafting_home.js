@@ -78,7 +78,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
    for(const b of [...acts])if(b.disabled&&b.title)acts.push(reasonLine(b.title));refs.append(infoRow({label:r.name,chips,actions:acts}));}
   if(!view.references?.length)refs.append(node('p','Nothing carried. Take a copy from the shelf.'));
   const chosen=method.value,nextMethods=JSON.stringify(view.methods??[]);
-  if(nextMethods!==methodSignature){methodSignature=nextMethods;method.replaceChildren(Object.assign(node('option','Free experiment (no method)'),{value:''}));
+  if(nextMethods!==methodSignature){methodSignature=nextMethods;method.replaceChildren(Object.assign(node('option','Free experiment'),{value:''}));
    for(const m of view.methods??[])method.append(Object.assign(node('option',`Follow ${m.name} (${m.via.map(v=>v==='learned'?'learned':'from book').join(', ')})`),{value:m.id}));
   }
   methodHint.textContent='';

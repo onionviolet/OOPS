@@ -117,7 +117,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const r = bank?.lastReturn;
         const canSpend = banked && bank.spendMinutes > 0;
         bankLine.hidden = !banked || !r;
-        bankFold.hidden = !banked || !canSpend && !r?.dropped;
+        bankFold.hidden = !banked || !canSpend && !(r?.dropped && bank.capacityGrowth);
         // The away line already gives the total, so the summary only speaks when there is no such line.
         bankSummary.hidden = !banked || !!r;
         const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
@@ -136,9 +136,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         } else recoveryLine.textContent = '';
         if (banked) {
             // What happened, in one line. The bank's rule waits behind the fold.
-            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}${r.dropped ? ` ${formatDuration(r.dropped)} did not fit.` : ''}` : '';
-            bankHow.textContent = [r?.dropped ? `The bank holds ${formatDuration(bank.capacity)}.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : '',
-                canSpend ? 'Nothing happened here while you were gone. Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
+            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank is full at ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
+            bankHow.textContent = [r?.dropped && bank.capacityGrowth || '',
+                canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;

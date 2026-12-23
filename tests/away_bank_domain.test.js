@@ -90,10 +90,9 @@ test('digest row shows the bank and spends it from the button', async () => {
     assert.match(how.children[1].textContent, /Playing banked time runs your routine/); assert.equal(summary.hidden, true); assert.equal(btn.textContent, 'Play 1 h of banked time');
     // From a day up the human unit leads and what did not fit is named; the bank's rule waits in the fold.
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
-    assert.equal(line.textContent, 'You were away 316 days 16 h. 7 days banked to play. 309 days 16 h did not fit.');
-    assert.match(how.children[1].textContent, /^The bank holds 7 days\./);
+    assert.equal(line.textContent, 'You were away 316 days 16 h. The bank is full at 7 days, so 309 days 16 h did not fit.');
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, capacityGrowth: 'Every 30 days you have played, the bank keeps one more day of unused time.', lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
-    assert.match(how.children[1].textContent, /The bank holds 7 days\. Every 30 days you have played, the bank keeps one more day of unused time\./, 'an overflow says how the bank grows (AXD2)');
+    assert.match(how.children[1].textContent, /Every 30 days you have played, the bank keeps one more day of unused time\./, 'an overflow says how the bank grows (AXD2)');
     const banked = {bankedMinutes: 120, spendMinutes: 60, writable: true};
     const recovery = els.find(e => e.className === 'return-digest-recovery');
     row.update(null, {bank: banked, recovery: {reserve: 22, capacity: 44, minutesLeft: 330}});
