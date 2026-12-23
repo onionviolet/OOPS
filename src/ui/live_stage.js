@@ -53,17 +53,17 @@ export const captionOf = ({label = '', text = ''}) => { if (text?.startsWith('St
 const now = () => performance.now() / 1000;
 /** One canvas that plays a scene: it sizes itself to its host, moves only while it is seen and motion is allowed, and otherwise
     paints once per change. The centre's stage and the title screen are both one of these. */
-class Picture {
+export class Picture {
     constructor(host, {scale = stageScale, least = MIN_HEIGHT} = {}) {
         this.host = host; this.scene = new Scene(); this.canvas = host.querySelector('canvas'); this.context = this.canvas.getContext('2d', {alpha: false});
         this.size = null; this.state = null; this.timer = 0; this.drawn = ''; this.downAt = -9;
         this.watch = new ResizeObserver(([entry]) => { const {width, height} = entry.contentRect, fits = height >= (onPhone() ? 72 : least) && width >= 160; host.dataset.fits = String(fits); const next = fits ? {k: onPhone() && least === MIN_HEIGHT ? 1 : scale(height), width, height} : null; if (JSON.stringify(next) !== JSON.stringify(this.size)) { this.size = next; this.refresh(); } }); this.watch.observe(host);
-        this.wake = () => this.schedule(); document.addEventListener('visibilitychange', this.wake); this.unsubscribe = subscribeDisplaySettings(() => { this.drawn = ''; this.refresh(); });
+        this.wake = () => document.hidden ? this.rest() : this.refresh(); document.addEventListener('visibilitychange', this.wake); this.unsubscribe = subscribeDisplaySettings(() => { this.drawn = ''; this.refresh(); });
     }
     paint(t, calm = false) {
-        const {size, state, canvas, context} = this; if (!size || !state || document.hidden) return; const w = Math.ceil(size.width / size.k), h = Math.ceil(size.height / size.k);
+        const {size, state, canvas, context} = this; if (!size || !state || document.hidden) return false; const w = Math.ceil(size.width / size.k), h = Math.ceil(size.height / size.k);
         if (canvas.width !== w || canvas.height !== h || !this.image) { canvas.width = w; canvas.height = h; this.image = context.createImageData(w, h); }
-        this.scene.update({...state, heroDown: t - this.downAt < 3}, w, h, t); if (calm) this.scene.settle(); this.image.data.set(this.scene.draw(t)); context.putImageData(this.image, 0, 0);
+        this.scene.update({...state, heroDown: t - this.downAt < 3}, w, h, t); if (calm) this.scene.settle(); this.image.data.set(this.scene.draw(t)); context.putImageData(this.image, 0, 0); return true;
     }
     schedule() {
         clearTimeout(this.timer); this.timer = 0; if (!this.size || !this.state || document.hidden || !motionAllowed()) return;
@@ -72,7 +72,7 @@ class Picture {
     refresh() {
         if (!this.state) return; if (motionAllowed()) { if (!this.timer) { this.paint(now()); this.schedule(); } return; }
         // Still picture: one paint when what it shows changes, on a settled pose, so nothing on the page moves.
-        this.rest(); const {size, state} = this, key = JSON.stringify([size, {...state, hour: Math.floor(state.hour * 6)}]); if (key === this.drawn) return; this.drawn = key; this.paint(1000, true);
+        this.rest(); const {size, state} = this, key = JSON.stringify([size, {...state, hour: Math.floor(state.hour * 6)}]); if (key !== this.drawn && this.paint(1000, true)) this.drawn = key; // counted as shown only once it is painted
     }
     show(state) { const words = stageWords(state); if (this.canvas.getAttribute('aria-label') !== words) this.canvas.setAttribute('aria-label', words); this.state = state; this.refresh(); }
     rest() { clearTimeout(this.timer); this.timer = 0; }

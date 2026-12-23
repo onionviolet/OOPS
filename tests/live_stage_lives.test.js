@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {Scene, pictureFor} from '../src/ui/stage/scene.js';
 import {paintPlace} from '../src/ui/stage/places.js';
@@ -77,4 +78,24 @@ test('the train ride is drawn as the train, in the light of the real hour, and s
     assert.equal(lifePicture(ride).kind, 'train'); assert.equal(lifePicture({...ride, job: ''}), null); assert.equal(lifePicture({...ride, place: 'Hogwarts, the Great Hall', job: 'Attend Potions'}), null);
     const at = (hour, t = 4) => { const s = new Scene(); s.update({...ride, own: true, hour, season: 'Autumn', weather: 'Dry', enemies: [], people: [], types: []}, 160, 80, 0); s.settle(); return s.draw(t).slice(); };
     assert.notDeepEqual(at(10), at(20)); assert.notDeepEqual(at(10), at(10, 4.5));
+});
+
+test('nobody without a stated body is drawn as a person unless we know they are one', async () => {
+    const folder = new URL('../src/world_packs/', import.meta.url), known = new Set(['academy_elder', 'yoo_soo_ha', 'hellfire_maiden', 'octavia', 'moore', 'lyonette', 'benny']), {drawnAsPerson} = await import('../src/structured_pack_runtime.js');
+    for (const file of readdirSync(folder).filter(f => f.endsWith('.js'))) for (const pack of Object.values(await import(new URL(file, folder)))) for (const p of pack?.simulation?.people || []) if (!p.body?.form) assert.equal(drawnAsPerson(p), known.has(p.id.split('.').at(-1)), p.id);
+});
+
+test('a coat you wear is not on its stand while you do something else, and a thread needs an active bond', () => {
+    const worn = {job: 'Study', act: 'study', stock: {gloves: 1}, done: {fit_coat: 1}}; assert.equal(weaveOf(worn).coat.here, false); assert.equal(weaveOf(worn).gloves.here, true);
+    for (const act of ['bind_pair', 'practice_pair']) assert.deepEqual([weaveOf({job: 'x', act}).coat.here, weaveOf({job: 'x', act}).gloves.here], [true, true], act);
+    assert.deepEqual([weaveOf({job: 'x', act: 'rebind_coat'}).coat.here, weaveOf({job: 'x', act: 'rebind_coat'}).gloves.here], [true, false]);
+    const link = (offers, act = '') => weaveOf({stock: {coat: 1, gloves: 1}, done: {fit_coat: 1, fit_gloves: 1}, offers, act, job: act}).linked;
+    assert.equal(link(['sever_coat', 'dormant_coat', 'sever_gloves', 'dormant_gloves']), true); assert.equal(link(['sever_coat', 'wake_coat', 'sever_gloves', 'dormant_gloves']), false, 'one side sleeps');
+    assert.equal(link([], 'rebind_coat'), false, 'the gloves are still severed'); assert.equal(link(['sever_coat', 'sever_gloves']), false);
+});
+
+test('the last crossing is walked too, though the door is dark on the other side', () => {
+    const [inn, shop] = labels(wanderingInnDoor), done = (...n) => Object.fromEntries(n.map(a => [a, 1])), scene = new Scene();
+    scene.update(own(wanderingInnDoor, inn, {done: done('out_first', 'return_early')}), 200, 90, 0); scene.draw(5); scene.update(own(wanderingInnDoor, shop, {done: done('out_first', 'return_early', 'out_last')}), 200, 90, 6);
+    assert.ok(scene.through); assert.equal(scene.painting.door, undefined, 'and it gives no light'); scene.draw(6.4); scene.draw(8); assert.equal(scene.through, null);
 });

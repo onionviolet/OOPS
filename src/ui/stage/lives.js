@@ -17,8 +17,11 @@ const THREAD = [255, 222, 140], QUIET = [132, 138, 176];
 const did = (s, name) => (s.done?.[name] || 0) > 0, offers = (s, name) => !!s.offers?.includes(name);
 /** Pure: how far each piece of the paired ward has come, from the acts done and the ones on offer for it. */
 export function weaveOf(s) {
-    const piece = n => ({here: (s.stock?.[n] || 0) > 0 || !!s.job, fitted: did(s, 'fit_' + n), bound: offers(s, 'sever_' + n), awake: offers(s, 'dormant_' + n)});
-    return {known: did(s, 'study'), coat: piece('coat'), gloves: piece('gloves'), shards: Math.min(6, s.stock?.shard || 0), donor: (s.stock?.donor || 0) > 0 || s.act === 'study'};
+    // While you work on a piece Iven holds it for you, so it is out of the bag and still on the desk; a piece you wear is neither.
+    const held = {bind_pair: ['coat', 'gloves'], practice_pair: ['coat', 'gloves'], rebind_coat: ['coat'], rebind_gloves: ['gloves']}[s.act] || [];
+    const piece = n => ({here: (s.stock?.[n] || 0) > 0 || held.includes(n), fitted: did(s, 'fit_' + n), bound: offers(s, 'sever_' + n), awake: offers(s, 'dormant_' + n)});
+    const coat = piece('coat'), gloves = piece('gloves');
+    return {known: did(s, 'study'), coat, gloves, linked: [coat, gloves].every(q => q.bound && q.awake), shards: Math.min(6, s.stock?.shard || 0), donor: (s.stock?.donor || 0) > 0 || s.act === 'study'};
 }
 /** Pure: how much the inn's door has left, 0 to 3, from the crossings made and the mages' one reopening. */
 export function doorOf(s) {
@@ -82,7 +85,7 @@ function doorway(p, x, y, w, h, {left, tried}, far, near, rnd) {
     }
     // The door itself, swung back against the wall on its hinges.
     const leaf = Math.max(4, Math.round(w * .42)), hinge = x + w + post; for (let i = 0; i < leaf; i++) { const u = i / leaf, top = y - h - Math.round(u * h * .05), foot = y + Math.round(u * h * .07); p.rect(hinge + i, top, 1, foot - top, i === leaf - 1 ? [186, 112, 84] : i % 4 === 3 ? [92, 42, 40] : [134, 64, 54], near + 2); for (const v of [.16, .8]) p.rect(hinge + i, y - h + h * v, 1, 1.4, [70, 66, 72], near + 2); } p.rect(hinge + leaf - 3, y - h * .46, 1.4, 2, GOLD, near + 3);
-    if (left) { p.light(x + w / 2, y - h * .5, h * 1.25, far === 'shop' ? [150, 226, 206] : [255, 186, 110], {power: .32 + left * .2, flicker: .12}); p.door = {x, y: y - h, w, h, left}; }
+    p.gate = {x, y: y - h, w, h}; if (left) { p.light(x + w / 2, y - h * .5, h * 1.25, far === 'shop' ? [150, 226, 206] : [255, 186, 110], {power: .32 + left * .2, flicker: .12}); p.door = {x, y: y - h, w, h, left}; }
 }
 function table(p, x, y, w, s, near) { p.rect(x - w / 2, y - 13 * s, w, 3 * s + 1, WOOD[3], near); p.rect(x - w / 2, y - 13 * s, w, 1, WOOD[4], near + 1); for (const d of [-.42, .38]) p.rect(x + w * d, y - 10 * s, Math.max(2, 2.4 * s), 10 * s, WOOD[1], near - 1); }
 function stool(p, x, y, s, near) { p.rect(x - 4 * s, y - 8 * s, 8 * s, 2, WOOD[2], near); p.rect(x - 3 * s, y - 7 * s, 1, 7 * s, WOOD[1], near); p.rect(x + 2 * s, y - 7 * s, 1, 7 * s, WOOD[1], near); }
@@ -215,8 +218,8 @@ export function drawLife(out, still, t, state) {
         // What you have learned hangs over the desk as the pattern itself; before that there is nothing to hang.
         if (v.known || act === 'study') { const share = v.known ? 1 : far, {x, y, w: a, h: b} = pattern; for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { const at = (i * 6 + k) / 36; if (at > share) continue; const u = (k / 5 - .5) * 2, q = i / 5, bob = Math.sin(t * .9 + i) * .6; put(x + u * a, y + q * b + bob, [255, 246, 214], .95); for (let n = 1; n < 7; n++) { const z = n / 7; if (k < 5 && i < 5) put(x + (u + z * .4) * a, y + (q + z / 5) * b + bob, THREAD, .5); if (k > 0 && i < 5) put(x + (u - z * .4) * a, y + (q + z / 5) * b + bob, THREAD, .5); } } }
         for (const [n, box] of [['coat', coat], ['gloves', gloves]]) { const q = v[n], now = act === 'fit_' + n; if (!q.here || !q.fitted && !now) continue; lattice(put, box, {share: now && !q.fitted ? Math.max(.05, far) : 1, awake: q.awake, faint: q.bound && !q.awake}, t); if (q.awake) glow(box.x, box.y + box.h * .5, box.h * .8, THREAD, .2 + .05 * Math.sin(t * 2.2)); }
-        // A bond is a thread from one piece to the other. Severed, it is not there.
-        const binding = /^(?:bind_pair|rebind_)/.test(act), pair = v.coat.bound && v.gloves.bound; if (pair || binding) { const x0 = coat.x + coat.w, y0 = coat.y + coat.h * .3, x1 = gloves.x, y1 = gloves.y, n = 26, on = v.coat.awake && v.gloves.awake; for (let i = 0; i <= n; i++) { const u = i / n; if (!pair && u > far) break; put(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s + Math.sin(t * 1.6 + u * 6) * .7, on ? THREAD : QUIET, on ? .95 : .7); } if (on) for (let i = 0; i < 2; i++) { const u = (t * .35 + i / 2) % 1; glow(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s, 3, [255, 246, 214], .9); } }
+        // An active bond is a thread from one piece to the other. Asleep or severed on either side, it is not there.
+        if (v.linked && v.coat.here && v.gloves.here) { const x0 = coat.x + coat.w, y0 = coat.y + coat.h * .3, x1 = gloves.x, y1 = gloves.y, n = 26; for (let i = 0; i <= n; i++) { const u = i / n; put(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s + Math.sin(t * 1.6 + u * 6) * .7, THREAD, .95); } for (let i = 0; i < 2; i++) { const u = (t * .35 + i / 2) % 1; glow(mix(x0, x1, u), mix(y0, y1, u) + Math.sin(u * Math.PI) * 5 * s, 3, [255, 246, 214], .9); } }
     }
     if (p.ride) { // the country going past, nearest fastest, in the light of the real hour
         const {x: X, y: Y, w: W, h: H, s} = p.ride, sun = still.sky.sun, haze = still.sky.haze, lit = (c, far) => { const k = [c[0] * sun[0], c[1] * sun[1], c[2] * sun[2]]; return mixColor(k, haze, far); }, curtain = Math.floor(8 * s);
