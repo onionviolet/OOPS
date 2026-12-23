@@ -135,7 +135,7 @@ export function blend(out, w, h, x, y, c, a) {
 export function drawFlicker(out, still, t) {
     const {w, h, painting: p, dark} = still;
     p.lights.forEach((l, n) => {
-        if (!l.flicker) return; const strength = (l.atNight ? dark : .4 + .6 * dark) * l.flicker * (.55 + .45 * noise(t * 5, n * 7, 3)), r = l.r * .55;
+        if (!l.flicker) return; const strength = (l.atNight ? dark : .4 + .6 * dark) * l.flicker * (.55 + .45 * noise(t * 5, n * 7, 3)), r = l.r * .55; if (!strength) return; // a night lamp by day adds nothing
         for (let y = l.y - r | 0; y <= l.y + r; y++) for (let x = l.x - r | 0; x <= l.x + r; x++) { const d = Math.hypot(x - l.x, y - l.y) / r; if (d < 1) blend(out, w, h, x, y, l.color, dither((1 - d) ** 2, x, y, 6) * .34 * strength); }
     });
 }

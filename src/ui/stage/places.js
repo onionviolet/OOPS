@@ -294,4 +294,4 @@ export function paintPlace({kind = 'meadow', options = {}, season = 'Summer', w,
 export const PLACE_KINDS = Object.freeze(Object.keys(PLACES));
 /** Rooms another file paints (worlds.js) join the same table. */
 export const addPlaces = more => { Object.assign(PLACES, more); };
-export {fire, tone, BARK, ROCK};
+export {fire, tone, BARK, ROCK, EARTH, LEAF, GRASS, FIR, fir, broadleaf, ground, hills, treeline, tuft};
