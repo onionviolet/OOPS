@@ -123,3 +123,25 @@ test('refused native construction rolls back earlier availability side effects',
         makeInventory(){return {};}}),/constructor refusal/);
     assert.deepEqual(availabilities,before);assert.equal(availabilities.location,location);assert.equal(availabilities.item,item);
 });
+
+test('a row checked as a command is checked again as a condition', () => {
+    const command = compileStructuredPack(fixture()).definition.simulation.commands[0];
+    const moved = fixture(); moved.simulation.commands = []; moved.simulation.conditions = [command]; moved.presentation.status = [];
+    assert.throws(() => compileStructuredPack(moved), /Invalid command audience/);
+    const back = fixture(); back.simulation.commands = [command];
+    assert.equal(compileStructuredPack(back).definition.simulation.commands[0], command);
+});
+
+test('compiling keeps plain copies of what it checked', () => {
+    const late = fixture(), call = () => 1; let reads = 0;
+    Object.defineProperty(late.locations[0], 'extra', {enumerable: true, get: () => ++reads === 1 ? 0 : call});
+    assert.throws(() => compileStructuredPack(late), {name: 'DataCloneError'});
+    const live = fixture(); let label = 'Workroom';
+    Object.defineProperty(live.locations[0], 'label', {enumerable: true, get: () => label});
+    Object.defineProperty(live.locations, 'map', {value() {return this;}});
+    const {definition} = compileStructuredPack(live); label = 7;
+    assert.equal(definition.locations[0].label, 'Workroom');
+    const twice = fixture(), note = {a: 1}; twice.locations[0].x = note; twice.locations[0].y = note;
+    const kept = compileStructuredPack(twice).definition.locations[0];
+    assert.equal(kept.x, kept.y); assert.notEqual(kept.x, note);
+});

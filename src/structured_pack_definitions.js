@@ -50,10 +50,23 @@ const accept = value => {
     }
     return value;
 };
-const copyNew = value => {
-    if(value === null || typeof value !== 'object' || accepted.has(value)) return value;
-    if(Array.isArray(value)) return value.map(copyNew);
-    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, copyNew(child)]));
+// Plain data is copied by hand so accepted parts can be shared. Anything else goes
+// through structuredClone, which refuses functions. `seen` keeps one object one copy.
+const copyNew = (value, seen = new Map()) => {
+    if(value === null || typeof value !== 'object') return typeof value === 'function' || typeof value === 'symbol' ? structuredClone(value) : value;
+    if(accepted.has(value)) return value;
+    if(seen.has(value)) return seen.get(value);
+    const list = Array.isArray(value), keys = Object.keys(value), shape = Object.getPrototypeOf(value);
+    if(list ? keys.length !== value.length : shape !== Object.prototype && shape !== null) return structuredClone(value);
+    const copy = list ? [] : {};
+    seen.set(value, copy);
+    if(list) for(let i = 0; i < value.length; i++) copy.push(copyNew(value[i], seen));
+    else for(const key of keys) {
+        const child = copyNew(value[key], seen);
+        if(key === '__proto__') Object.defineProperty(copy, key, {value: child, enumerable: true, configurable: true, writable: true});
+        else copy[key] = child;
+    }
+    return copy;
 };
 const entries = (registry, family, simulation = false) => [...((simulation ? registry?.simulation : registry)?.[family]?.values() || [])];
 
