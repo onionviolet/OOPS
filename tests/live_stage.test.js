@@ -8,7 +8,7 @@ import {creatureOf} from '../src/ui/stage/actors.js';
 import {DEED_TIME, deedOf} from '../src/ui/stage/world_air.js';
 import {WORLD_KINDS} from '../src/ui/stage/worlds.js';
 import {storyOf} from '../src/ui/stage/happenings.js';
-import {eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
+import {captionOf, eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
 
 const frame = extra => ({worldId: 'base.frontier', place: 'Village', placeTypes: [], people: [], enemies: [], doing: {}, ...extra});
 const sky = {hour: 12, season: 'Summer', weather: 'Dry'};
@@ -171,4 +171,9 @@ test('named beasts and the fort\'s dead have their own shapes', () => {
 test('fog fills the city street only in its own hours, and only when asked', () => {
     const shot = extra => { const scene = new Scene(); scene.update({...stageState(frame({worldId: 'book.lotm.tingen', place: 'Iron Cross Street'}), sky), ...extra}, 90, 60, 0); return Uint8ClampedArray.from(scene.draw(5)); };
     assert.deepEqual(shot({own: true, hour: 12}), shot({hour: 12})); assert.notDeepEqual(shot({own: true, hour: 22}), shot({hour: 22}));
+});
+
+test('the caption leads with what came of an act, and keeps a bare result whole', () => {
+    assert.equal(captionOf({label: 'Cast it', text: 'Done: Cast it. The feather rose.'}), 'The feather rose.');
+    assert.equal(captionOf({label: 'Buy oil', text: 'Done: Buy oil.'}), 'Done: Buy oil.'); assert.equal(captionOf({}), '');
 });

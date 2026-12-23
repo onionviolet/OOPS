@@ -45,6 +45,8 @@ export function eventOfLine({outcome, direction, subject, kind = '', text = ''})
     return {outcome, by: mine ? 'you' : foe, target: mine ? foe : 'you', amount, critical: /critical/.test(kind)};
 }
 
+/** Pure: an act's words for the picture. The name you just pressed is left out when the game says what came of it. */
+export const captionOf = ({label = '', text = ''}) => { const lead = `Done: ${label}. `; return text?.startsWith(lead) && text.length > lead.length ? text.slice(lead.length) : text || ''; };
 const now = () => performance.now() / 1000;
 /** One canvas that plays a scene: it sizes itself to its host, moves only while it is seen and motion is allowed, and otherwise
     paints once per change. The centre's stage and the title screen are both one of these. */
@@ -98,7 +100,7 @@ function mountStage(task) {
     if (!stage) {
         const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); const said = kitElement('p'); said.className = 'live-stage-said'; said.setAttribute('aria-hidden', 'true'); said.hidden = true; box.append(picture, said); stage = new Picture(box);
         // The act plays once; its words stay on the picture until the next one. The list keeps the same line for a screen reader.
-        onDeed(({label, text}) => { if (!worlds()) return; said.textContent = text || ''; said.hidden = !text; const deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
+        onDeed(({label, text}) => { if (!worlds()) return; said.textContent = captionOf({label, text}); said.hidden = !text; const deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
         const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }
     if (stage.host.parentElement !== region) { if (task === STORY) region.prepend(stage.host); else region.append(stage.host); } return true;
