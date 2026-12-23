@@ -427,6 +427,7 @@ import {beginStructuredCampaign,planStructuredSelection,structuredCampaignView,a
 import {prepareStructuredContent,requireStructuredContent,requireStructuredSelection} from './structured_pack_state.js';
 import {previewStructuredRenewal,commitStructuredRenewal} from './structured_renewal.js';
 import {createStructuredPackPanel} from './structured_pack_ui.js';
+import {publishJobRecords,clearJobRecords} from './job_records.js';
 import {registerBookBeginnings,bookPassageClockRequest} from './book_world_beginning_registration.js';
 import {waitForLotmSourceJobs} from './book_world_lotm_readiness.js';
 import {createStructuredBeginningChoices} from './structured_beginning_choice.js';
@@ -695,7 +696,7 @@ if (replaySeed !== null && (!Number.isInteger(replaySeed) || replaySeed < 1 || r
     throw new Error('Invalid fresh replay seed.');
 let expansionState = initializeExpedition(createExpansionState(replaySeed ?? crypto.getRandomValues(new Uint32Array(1))[0]));
 // Reads the state itself, not a port: panels draw before the ports are ready, and one that waits for a change would keep the wrong money.
-bindLocalMoney(amount => localMoneyLabel(amount, expansionState.actors.player.worldId));
+bindLocalMoney((amount, worldId) => localMoneyLabel(amount, worldId || expansionState.actors.player.worldId));
 registerLayoutSignal('travel',()=>expansionState.actors.player.facts['original_frontier.travel.remaining']>0); // UIL4: a native journey in progress selects the travel layout context
 ensureStreams(expansionState);
 bindGameStreams(() => expansionState);
@@ -1967,7 +1968,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     // Every owned domain is durable before native state is published. Rendering
     // happens afterward and never applies rewards.
     readFrame?.invalidate();
-    if(replacesStructuredReportLife(expansionState,plan))reset_message_log_for_life();expansionState = plan.state;
+    if(replacesStructuredReportLife(expansionState,plan))reset_message_log_for_life();expansionState = plan.state;publishJobRecords(plan);
     if(Object.hasOwn(plan.nativePatch||{},'harvest'))setHarvestOwner(plan.nativePatch.harvest);if(Object.hasOwn(plan.nativePatch||{},'crafting'))setCraftingOwner(plan.nativePatch.crafting);
     localDateLog.commit(nextLocalCalendar);
     if(plan.pacingNext){setPacingState(plan.pacingNext);pacingMinute=plan.pacingTarget;pacingPanel?.render();pacingStatusPanel?.render();durabilityPanel?.render();elementalPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();householdPanel?.render();}
@@ -2431,14 +2432,14 @@ function advanceChroniclePlan(plan, minutes, travel = false, readFrame = null) {
         }
         for(const id of Object.keys(contexts)) if(id!=='player'&&before.state.simulation?.people[id]?.vitals)contexts[id].vitals=before.state.simulation.people[id].vitals;
         advanced=advanceSimulation(before.state,expeditionRegistry,before.remaining,before.external,before.gameplay,contexts);
-        advanced.acquisitions=[...before.acquisitions,...advanced.acquisitions];
+        advanced.acquisitions=[...before.acquisitions,...advanced.acquisitions];advanced.settled=[...before.settled,...advanced.settled];
         advanced.unlocks=[...before.unlocks,...advanced.unlocks];
         advanced.native=advanced.native || before.native;
     }
     const consumed = advanced.state.clock - plan.state.clock;
     const calendar = new Game_Time(calendarSnapshot()); calendar.goUp(consumed);
     return {...advanced, p00Travel:travel, native: advanced.native || plan.native, effectDurations: Object.fromEntries(Object.entries(active_effects).map(([id,e]) => [id, Math.max(0,e.duration-(travel && !e.affected_by_travel ? 0 : consumed))])), calendar: Object.fromEntries(["year", "month", "day", "hour", "minute", "day_count"].map(k => [k, calendar[k]])),
-        acquisitions: [...(plan.acquisitions || []), ...advanced.acquisitions]};
+        acquisitions: [...(plan.acquisitions || []), ...advanced.acquisitions], settled: [...(plan.settled || []), ...advanced.settled]};
 }
 function makeChroniclePlan(command) {
     const context = chronicleContext(), result = commandChronicle(expansionState, command, context);
@@ -7210,7 +7211,7 @@ function load(save_data) {
             lifeRecord = migrateLifeRecord(save_data);
             restoreGeneratedPeople(save_data);
             npcLives = save_data.npc_lives == null ? null : advanceVillageLives(save_data.npc_lives, save_data["current time"].year);
-            expansionState = initializeExpedition(loadExpansionState(save_data.expansion, expeditionRegistry, expansionState.rng));
+            expansionState = initializeExpedition(loadExpansionState(save_data.expansion, expeditionRegistry, expansionState.rng));clearJobRecords();
             restoreSystemsWorkshopAvailability(save_data);
             setProductAppearanceOwner(expansionState.productAppearances);
             // Pre-expansion saves have no seed: use the documented stable

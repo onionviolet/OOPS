@@ -10,7 +10,7 @@ import {centerModes} from './center_modes.js';
 import {definePanel} from './panel_kit.js';
 import {expandWorkspaceModule} from './workspace_layout.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
-import {DOMICILE_FURNITURE as F,HOME_PLACES as P,nativeHomeEntries,nativeRoomEntries,HOME_STARTS as S,HOME_IMPROVEMENTS as I,HOME_SUPPLIES,HOME_SITE,HOME_MATERIALS as M,HOME_BUILDINGS as B} from './home_content.js';
+import {DOMICILE_FURNITURE as F,HOME_PLACES as P,nativeHomeEntries,nativeRoomEntries,HOME_STARTS as S,HOME_IMPROVEMENTS as I,HOME_SUPPLIES,HOME_SITE,HOME_MATERIALS as M,HOME_BUILDINGS as B,HOME_WORLD} from './home_content.js';
 import {homeUsable,homeCapacity,homeComfort,homeDescription,householdHomeContext} from './home_model.js';
 import {householdPresentation} from './absorb_p23/household/host.js';
 import {createHouseholdScene} from './household_scene.js';
@@ -61,7 +61,7 @@ export function createHomePanel({read,quote,execute}) {
             ]});
             detail.append(dwelling);
             if(h.id==='manor'&&local&&usable&&c.body.form==='human')renderWashhouse({host:section(detail,'Shared washhouse'),home:h,c,el,action});
-            if(p.period) {const meter=createMeterBar();meter.update({id:'home-rent',kind:'pool',label:'Prepaid lodging',value:Math.max(0,h.paidUntil-c.clock),max:Math.max(p.period,h.paidUntil-c.clock),note:'Time left on your lodging. Renew it yourself; running out adds no debt and keeps your goods.'});detail.append(meter.node);action(detail,'renew:'+h.id,`Renew lodging · ${moneyText(p.price)} a day`,{type:'renew',home:h.id});}
+            if(p.period) {const meter=createMeterBar();meter.update({id:'home-rent',kind:'pool',label:'Prepaid lodging',value:Math.max(0,h.paidUntil-c.clock),max:Math.max(p.period,h.paidUntil-c.clock),note:'Time left on your lodging. Renew it yourself; running out adds no debt and keeps your goods.'});detail.append(meter.node);action(detail,'renew:'+h.id,`Renew lodging · ${moneyText(p.price,p.world||HOME_WORLD)} a day`,{type:'renew',home:h.id});}
             action(detail,'primary:'+h.id,'Make this your main residence',{type:'primary',home:h.id});
             if(h.id==='shack'&&h.tenure==='shared')action(detail,'deed:shack','Buy the Shack deed · 60 coins',{type:'deed',home:'shack'});
             if(h.owner==='player'&&h.tenure==='owned') {const label=el('label','Home name '),input=el('input');input.value=nameDrafts.get(h.id)??h.name;input.oninput=()=>nameDrafts.set(h.id,input.value);input.maxLength=60;input.setAttribute('aria-label','Home name');label.append(input);const rename=el('button','Name your home');rename.type='button';rename.dataset.homeRename='';rename.disabled=!local||!usable||!view.ready;rename.onclick=()=>{try{execute(quote({type:'rename',home:h.id,name:input.value}));nameDrafts.delete(h.id);notice.textContent='Home name saved.';render();}catch(e){notice.textContent=e.message;}};detail.append(label,rename);}

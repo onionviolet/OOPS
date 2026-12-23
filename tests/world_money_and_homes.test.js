@@ -39,3 +39,13 @@ test('the tonic line is worded on screen and the effect keeps the text its save 
     assert.equal(effectDescription({id: 'Warm meal', description: 'Warm.'}), 'Warm.');
     assert.equal(effectDescription({id: 'Bare'}), '');
 });
+
+test('a price that belongs to another world keeps that world\'s money wherever you read it', () => {
+    bindDenominationKnowledge(() => true);
+    bindLocalMoney((amount, worldId) => localMoneyLabel(amount, worldId || 'book.lotm.tingen')); // as main.js binds it, standing in Tingen
+    try {
+        assert.equal(moneyText(12), '12 pence');
+        assert.equal(moneyText(12, 'base.frontier'), '1C 2W', 'the Village room is still rented in Village coins');
+        assert.equal(moneyText(12, 'book.lotm.tingen'), '12 pence');
+    } finally { bindLocalMoney(() => null); }
+});

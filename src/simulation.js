@@ -1,4 +1,5 @@
 import {domainRegistry} from './domain_registry.js';
+import {watchJob,watchEvent} from './job_records.js';
 import {actionModifiers} from './harm_state.js';
 import {normalizeResponseLoanPlan,isResponseLoanJob} from './lotm_charm_response.js';
 import {takenUseReason,settleTakenPowers} from './power_taking.js';
@@ -334,6 +335,10 @@ const nativeEffectTypes = new Set(['container', 'relocate', 'guColony', 'guTime'
 const needsNativeEffectContext = effect => nativeEffectTypes.has(effect.type);
 
 function completeJob(out, job, registry, contexts = {}, beforeJob=null) {
+    const report = watchJob(out, job, registry.simulation.commands.get(job.commandId));
+    settleJob(out, job, registry, contexts, beforeJob); report();
+}
+function settleJob(out, job, registry, contexts, beforeJob) {
     const state = out.state, s = state.simulation;
     if(completeLorePracticeJob(out,job,registry,contexts)) return;
     if(completeCausalStoryJob(out,job,registry,contexts)) return;
@@ -396,6 +401,7 @@ export function cancelSimulationJob(state, registry, jobId, context, expectedSeq
     const out = plan(state, context), s = out.state.simulation;
     const job = s.jobs.find(j => j.id === jobId && j.actorId === context.actorId);
     assert(job && job.cancellation !== "none", "This job cannot be cancelled.");
+    const report = watchJob(out, job, registry.simulation.commands.get(job.commandId), 'cancelled');
     if(job.cancellation === "refund") applySimulationEffects(out, refundCosts(job.costs,job.reservationReturns === 1), job.commandId.startsWith("world.completion.")?worldCompletionJobContext(out.state,job,{...context,...job.context,gameplay:out.gameplay,vitals:out.vitals,equipment:out.equipment}):job.context, registry, `cancel:${++out.state.sequence}`);
     else out.state.sequence++;
     if(job.siteId) delete s.sites[job.siteId].reservations[job.id];
@@ -410,7 +416,7 @@ export function cancelSimulationJob(state, registry, jobId, context, expectedSeq
     }
     if(["original_frontier.work_cave_protected","original_frontier.work_forest_protected"].includes(job.commandId)) out.state.actors.player.facts["original_frontier.control.encounterConsumed"] = false;
     log(s, state.clock, `${job.label} cancelled; ${job.cancellation === "refund" ? "reserved inputs returned" : "spent inputs forfeited"}.`, `cancel:${out.state.sequence}`);
-    validateSimulationState(s, out.state, registry.simulation); return out;
+    report(); validateSimulationState(s, out.state, registry.simulation); return out;
 }
 
 export function setSimulationProgram(state, registry, commandId, count, context, expectedSequence = state.sequence) {
@@ -498,7 +504,7 @@ function occur(out, registry, d, check, roll, nativeContext = {}) {
         label: d.label, responses: copy(d.responses || []), onExpire: copy(d.onExpire || []), discoveredBy: [], cause: check.cause || id};
     if(d.historyRef)event.historyRef=d.historyRef;
     if(d.storylet) {event.storylet={deck:d.storylet.deck,urgency:d.storylet.urgency,receipt:copy(check.receipt)};if(d.mode === "decision")event.nonBlocking=true;}
-    applySimulationEffects(out, d.effects || [], context, registry, id);
+    const report = watchEvent(out, d); applySimulationEffects(out, d.effects || [], context, registry, id); report();
     if(d.aware || d.public && actorId === "player") event.discoveredBy.push(actorId);
     if(d.public) {if(!event.discoveredBy.includes("player")) event.discoveredBy.push("player"); log(s, state.clock, d.label, id);}
     s.events[id] = event;
@@ -708,10 +714,11 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
     for(const [actorId,p] of Object.entries(s.people)) if(p.life === "alive" && p.lifePolicy && p.bornAt + p.lifePolicy.lifespan <= state.clock) {
         const cause = `life:${++state.sequence}`; p.life = p.lifePolicy.ending; p.lifeCause = {at: state.clock, cause, reason: "Authored old-age ending"};
         if(p.lifePolicy.work !== "finish") for(const job of s.jobs.filter(j => j.actorId === actorId)) {
+            const report = watchJob(out, job, registry.simulation.commands.get(job.commandId), 'stopped');
             if(p.lifePolicy.work === "refund") applySimulationEffects(out, refundCosts(job.costs), job.context, registry, cause);
             if(job.siteId) delete s.sites[job.siteId].reservations[job.id];
             if(job.claim) delete s.claims[job.claim];
-            s.jobs = s.jobs.filter(j => j.id !== job.id);
+            s.jobs = s.jobs.filter(j => j.id !== job.id); report();
         }
         if(s.programs[actorId]) s.programs[actorId].status = "paused";
         delete s.sessions[actorId]; log(s,state.clock,`${actorId}'s local life ended.`,cause); work++;

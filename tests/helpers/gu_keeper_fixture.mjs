@@ -4,6 +4,7 @@ import {guKeeperLife as raw, kId as id} from "../../src/world_packs/book_gu_keep
 import {createContentRegistry, createExpansionState, advanceSimulation} from '../../src/expansion_engine.js';
 import {compileStructuredPack, mergeStructuredPack} from '../../src/structured_pack_definitions.js';
 import {planStructuredSelection, beginStructuredCampaign} from '../../src/structured_pack_runtime.js';
+import {publishJobRecords} from '../../src/job_records.js';
 import {commitSimulationCommand, cancelSimulationJob, previewSimulationCommand} from '../../src/simulation.js';
 import {writeGameplayToEnvelope} from '../../src/gameplay_transactions.js';
 export const hash = o => 'sha256:' + createHash('sha256').update(JSON.stringify(o)).digest('hex');
@@ -17,7 +18,7 @@ export function setup(seed = 717) {
     const selected = planStructuredSelection(base,d,context), start = beginStructuredCampaign(selected.plan.state,d,context,null,selected.selection);
     let p = start.plan;
     const ctx = () => ({...context,worldId:d.world.id,nativeBody:p.state.simulation.people.player.body,facts:{location:id('annex')},external:p.external,gameplay:p.gameplay,vitals:p.vitals});
-    const publish = out => {const vitals = p.vitals; p = {...out,vitals:out.vitals||vitals}; for(const e of out.unlocks||[])if(e.kind==='skill')p.gameplay.player.skills[e.id].enabled=true;};
+    const publish = out => {publishJobRecords(out);const vitals = p.vitals; p = {...out,vitals:out.vitals||vitals}; for(const e of out.unlocks||[])if(e.kind==='skill')p.gameplay.player.skills[e.id].enabled=true;};
     return {registry,d,record:start.record,base,context,ctx,get p(){return p;},
         start(n) {const c=d.simulation.commands.find(c=>c.id===id(n));publish(commitSimulationCommand(p.state,registry,{id:id(n)},{...ctx(),targetId:c?.targetId}));},
         quote(n) {const c=d.simulation.commands.find(c=>c.id===id(n));return previewSimulationCommand(p.state,registry,id(n),{...ctx(),targetId:c?.targetId});},

@@ -93,8 +93,9 @@ export function denominationsKnown(){return denominations();}
 let localMoney=()=>null;
 export function bindLocalMoney(fn) {localMoney=fn;}
 // Plain-text purse amount: wood/copper/silver/gold once the denominations are known, else raw coins (UR74).
-export function moneyText(num){
-    const local=Number.isFinite(num)?localMoney(num):null;if(local!==null)return local;
+// `worldId` names whose money an amount is in, for a price that belongs somewhere else than where you stand.
+export function moneyText(num,worldId=null){
+    const local=Number.isFinite(num)?localMoney(num,worldId):null;if(local!==null)return local;
     if(!denominations()||!Number.isFinite(num))return `${num} coins`;
     const sign=num<0?'-':'',n=Math.abs(num);
     if(n===0)return 'nothing';

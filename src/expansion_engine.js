@@ -703,7 +703,7 @@ export function advanceSimulation(state, registry, minutes, external = {}, gamep
     advanceNativeContainerClocks(simulationPlan,registry,simulationContexts);
     reconcileSystemsWorkshop(state,simulationPlan,{chest:simulationPlan.ownership?.chest||simulationContexts.player?.inventoryOwners?.chest});
     validateExpansionState(next, registry, {keep: keepCheck});
-    return {state: next, external: budgets, gameplay: owned, acquisitions, unlocks, native: simulationPlan.native, equipment: simulationPlan.equipment, ownership: simulationPlan.ownership,
+    return {state: next, external: budgets, gameplay: owned, acquisitions, unlocks, settled: simulationPlan.settled || [], native: simulationPlan.native, equipment: simulationPlan.equipment, ownership: simulationPlan.ownership,
         ...(simulationPlan.nativeLocation?{nativeLocation:simulationPlan.nativeLocation}:{}),
         ...(simulationPlan.nativePatch?{nativePatch:simulationPlan.nativePatch}:{}),
         ...(next.causalStories ? {vitals: simulationPlan.vitals} : {}),

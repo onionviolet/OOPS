@@ -2,6 +2,7 @@ import {registerDomain} from './domain_registry.js';
 import {computeAway} from './away_ledger.js';
 import {formatDuration} from './number_format.js';
 import {describeSpend, spendSnapshot} from './away_tally.js';
+import {recordMark, recordsSince} from './job_records.js';
 // OD4/TBANK/AD18 time bank. Real time between the last save and this load is banked as game
 // minutes at the native awake cadence (one per tick, like the Patient Furnace). Nothing is applied
 // on return: the player spends the bank through the native clock, so every cost, body need and
@@ -88,7 +89,7 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     if(ports.writable?.()===false)throw new Error('Saving is unavailable, so banked time cannot be spent.');
     const n=minutes==='all'?state.bankedMinutes:Math.min(Math.floor(minutes),state.bankedMinutes);
     if(!(n>=1))throw new Error('No time is banked.');
-    const root=ports.root(),before=root.clock,tally=snapshot();
+    const root=ports.root(),before=root.clock,tally=snapshot(),mark=recordMark();
     busy=true;stopAsked=false;
     // Debit as the minutes are played: a reload or closed window mid-spend saves the world as far as it got,
     // so the bank in that save has to be that much smaller.
@@ -99,7 +100,7 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`
         :consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
         :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;
-    lastSpendLines=describeSpend(tally,snapshot());
+    lastSpendLines=describeSpend(tally,snapshot(),recordsSince(mark));
     ports.persist(()=>{});
     return {requested:n,consumed};
 }
