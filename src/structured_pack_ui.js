@@ -19,6 +19,8 @@ import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
+// What finished work came to, once or as a batch.
+const resultOf=(work,view,times,note,last,total='')=>pupilResult(view,work.id,times)||(times>1?batchResult(work,view,times,note,last):`Done: ${work.label}.${total}${note?' '+note:''}`);
 function batchResult(batch,view,times,note,last){
     const lines=[`Done: ${batch.label}. Completed ${times} times in ${formatDuration(batch.minutes)}.`];
     const spent=new Map();
@@ -133,6 +135,10 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     };
     let token=null;
     const moved=()=>{if(!changed)return true;const next=changed();const same=token&&next.length===token.length&&next.every((v,i)=>Object.is(v,token[i]));token=next;return !same;};
+    function settledLine(plan,view,a){
+        const times=(a?.completed??view.completions?.[plan.id]??plan.startCount)-plan.startCount;
+        return times>0?resultOf(plan,view,times,a?.last||changedNote(plan.status,view),a?.last):'';
+    }
     function render(force=false) {
         if(changed)token=changed();
         const host=document.getElementById('location_actions_div');if(host&&!workspaceOwns(panel)&&panel.parentElement!==host)host.append(panel);
@@ -150,7 +156,10 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         if(repetition&&!view.jobs.some(j=>j.id===repetition.jobId)){
             const a=view.actions.find(a=>a.id===repetition.id);
             if(!view.canWrite||view.error||!a?.eligible||!a.queueRepeatable||a.completed!==repetition.completed+1){
-                notice='Repeated work stopped. '+(view.error||a?.reasons?.join(' ')||'The work is no longer available.');repetition=null;
+                // Say what did get done before saying why the rest will not run.
+                const plan=repetition,done=view.error?'':settledLine(plan,view,a);repetition=null;
+                notice=(done?done+' ':'')+'Repeated work stopped. '+(view.error||a?.reasons?.join(' ')||'The work is no longer available.');
+                if(done)tellDeed({label:plan.label,text:notice});
             }else{
                 const pending=repetition;repetition=null;
                 try{command({type:'action',id:pending.id});const fresh=projected(),job=fresh.jobs.find(j=>j.commandId===pending.id);
@@ -173,8 +182,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 const times=timed.startCount==null?1:completed-timed.startCount;
                 // The save has a lifetime counter but no session repeat plan.
                 const total=timed.restored&&completed>1?` Completed ${completed} times in total.`:'';
-                notice=pupilResult(view,timed.id,times)||(times>1?batchResult(timed,view,times,note,a?.last):
-                    `Done: ${timed.label}.${total}${note?' '+note:''}`);
+                notice=resultOf(timed,view,times,note,a?.last,total);
             }
             else if(move)notice='Move stopped. '+move.returned;
             if(done||move)tellDeed({label:timed.label,text:notice});
