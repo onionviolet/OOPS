@@ -20,7 +20,7 @@ export function shortNames(labels) {
     return out;
 }
 const INFLECTED = ['resource', 'store'], often = m => m === 1440 ? 'a day' : m % 1440 ? `every ${formatDuration(m)}` : `every ${m / 1440} days`;
-const amountOf = (t, names) => t.kind === 'wound' ? t.label : INFLECTED.includes(t.kind) ? `${t.amount} ${t.label}` : counted(t.amount, t.kind === 'coins' ? 'coin' : names.get(t.label) || t.label);
+const amountOf = (t, names) => t.kind === 'wound' ? t.label : INFLECTED.includes(t.kind) ? `${t.amount} ${t.label}` : t.kind === 'energy' || t.kind === 'vital' ? `${t.amount} ${names.get(t.label) || t.label}` : counted(t.amount, t.kind === 'coins' ? 'coin' : names.get(t.label) || t.label);
 // An act's own name often ends with its price ("· 5 min, 2 essence"). Pay it promises ("receive 1 stone") is not a price.
 const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const stem = word => word.toLowerCase().replace(/((?:ch|sh|x|ss))es$|s$/, '$1');
@@ -46,10 +46,11 @@ export function alsoTakes(action, names, whole = false) {
     const tags = costTags({label: whole ? '' : action.label, takes: (action.takes || []).filter(t => !t.listed && (whole || ['uses', 'each', 'may'].includes(t.use)))}, names), price = t => t.kind === 'uses' || t.kind === 'each', costs = tags.filter(price).map(t => t.text);
     return [...(costs.length ? [`costs ${costs.join(', ')}`] : []), ...tags.filter(t => !price(t)).map(t => t.text)].join(', ');
 }
-/** Pure: what finished work took as it ended, beyond its listed inputs: "It took 25 health and left an injury." */
-export function lateWords(rows, itemNames, label = '') {
+/** Pure: what finished work took as it ended, beyond its listed inputs: "It took 25 health and left an injury." A wound the story's own
+ *  line (`told`) already speaks of is left to it. */
+export function lateWords(rows, itemNames, label = '', told = '') {
     const named = rows.filter(r => r.kind !== 'item' || itemNames[r.id]).map(r => ({...r, use: 'uses', label: r.kind === 'item' ? itemNames[r.id] : r.label})), names = shortNames(named.map(r => r.label));
-    const took = named.filter(r => r.kind !== 'wound' && !said(label, r, names)).map(r => amountOf(r, names)), left = named.filter(r => r.kind === 'wound').map(r => r.label), and = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0];
+    const took = named.filter(r => r.kind !== 'wound' && !said(label, r, names)).map(r => amountOf(r, names)), left = named.filter(r => r.kind === 'wound' && !told.toLowerCase().includes(r.label.split(' ').pop().slice(0, 5))).map(r => r.label), and = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0];
     return took.length || left.length ? ` It ${[...(took.length ? [`took ${and(took)}`] : []), ...(left.length ? [`left ${and(left)}`] : [])].join(' and ')}.` : '';
 }
 /** Write one row's tags. Acts that share a name also keep the line that tells them apart. */

@@ -24,7 +24,7 @@ import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 const NO_REASON='The required knowledge, means or circumstances are missing.';
 // What finished work came to, once or as a batch. `done` holds the finished jobs' own records (job_records.js); every number here is
 // read from them, so pay that lands in the same hour from somewhere else, or a job that never finished, cannot slip in.
-const resultOf=(work,view,done,note,last,total='')=>pupilResult(view,work.id,done.length)||(done.length>1?batchResult(work,view,done,note,last):`Done: ${doneLabel(done[0],work.label)}.${lateWords(done[0]?.late||[],view.itemNames,work.label)}${total}${note?' '+note:''}`);
+const resultOf=(work,view,done,note,last,total='')=>pupilResult(view,work.id,done.length)||(done.length>1?batchResult(work,view,done,note,last):`Done: ${doneLabel(done[0],work.label)}.${lateWords(done[0]?.late||[],view.itemNames,work.label,note)}${total}${note?' '+note:''}`);
 const goods=r=>r.kind==='item'||r.kind==='coins';
 const change=(names,rows)=>{
     const net=new Map();for(const {id,amount} of rows)if(names[id])net.set(id,(net.get(id)||0)+amount);
@@ -105,11 +105,13 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             cache.delete(id);
         }
     };
+    // A charge made by a special rule shows only in a rehearsal, and an act out of reach (another job is running) has none. Keep what the last one found.
+    const priceSeen=new Map(),priced=a=>{const takes=a.takes||[],had=priceSeen.get(a.id);if(a.measured){priceSeen.set(a.id,takes);return takes;}return had?[...takes.filter(t=>t.use!=='some'||!had.some(h=>h.kind===t.kind&&h.id===t.id)),...had.filter(h=>!takes.some(t=>t.kind===h.kind&&t.id===h.id&&t.use!=='some'))]:takes;};
     const projected=()=>{const v=read();return {
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),present:v.present||[],
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
-        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],takes:a.takes||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
+        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],takes:priced(a),itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
         stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},itemNames:v.itemNames||{},loading:v.loading,
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:j.effort||[],remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
         extensions:v.extensions||[],choices:v.choices||[],defaultTitle:v.defaultTitle||v.title,selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};

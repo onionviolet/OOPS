@@ -30,7 +30,7 @@ const RESOURCES = {
     'book.ri_annexation.fuel': ['ours', 'fuel', 'fuel']
 };
 // A store the world keeps for the player's use, and a wound that is only a flag.
-const WORLD_STORES = {'book.twi.door.door_charge': ['door charge', 'door charge']};
+const WORLD_STORES = {'book.twi.door.door_charge': ['door charge', 'door charges']};
 const WOUNDS = {'book.ss.trial.injury': 'an injury', 'book.ss.company.injury': 'splinters', 'book.ri.lead.day.injured': 'an injury'};
 export const resourceRole = key => RESOURCES[key]?.[0] || 'ours', namedResource = key => Object.hasOwn(RESOURCES, key), namedWound = key => Object.hasOwn(WOUNDS, key);
 export const resourceLabel = (key, n = 2) => RESOURCES[key]?.[n === 1 ? 1 : 2] || null;
@@ -96,9 +96,9 @@ function readBranch(effects, state) {
 
 // How a thing leaves the player: set down, handed back, handed over, or used up.
 export function partingWord(definition) {
-    const handed = new Set(), back = new Set();
+    const handed = new Set(), back = new Set(), put = new Set(effectsOf(definition || {}).filter(e => e.type === 'container' && /^store/.test(e.operation)).map(e => `item:${itemId(e.key)}`));
     for (const e of [...definition?.costs || [], ...effectsOf(definition || {})]) if ((e.type === 'transfer' || e.type === 'custody') && mine(e.from)) (e.returning ? back : handed).add(`item:${itemId(e.key)}`);
-    return key => key.startsWith('item:') && LEFT.test(definition?.id) ? 'leaves' : back.has(key) ? 'returns' : handed.has(key) ? 'gives' : 'uses';
+    return key => put.has(key) || key.startsWith('item:') && LEFT.test(definition?.id) ? 'leaves' : back.has(key) ? 'returns' : handed.has(key) ? 'gives' : 'uses';
 }
 const effectsOf = d => [...d.effects || [], ...(d.outcomes || []).flatMap(o => o.effects || [])];
 /**
@@ -116,7 +116,7 @@ export function describeTakes(definition, {start, branches}, state, itemNames) {
         const effort = kind === 'vital' || kind === 'energy', lost = branches.map(b => { const n = b.get(key) || 0; return Math.round((first - (effort ? Math.min(0, n) : n)) * 1e6) / 1e6; });
         const most = Math.max(...lost), least = Math.min(...lost), row = amount => ({...thing(key, amount, state, itemNames), listed: first > 0});
         if (most <= 0) { if (first > 0) rows.push({...row(first), use: 'borrows'}); continue; }
-        if (UNTOLD[definition.id]?.includes(kind) && !first) { rows.push({...row(most), label: 'a Gu', untold: true, amount: null, use: 'may'}); continue; }
+        if (UNTOLD[definition.id]?.includes(kind) && !first) { rows.push({...row(most), id: '?', label: 'a Gu', untold: true, amount: null, use: 'may'}); continue; }
         if (least > 0) rows.push({...row(least), use: parting(key)});
         if (least !== most) rows.push({...row(most), amount: null, use: 'may', more: least > 0});
     }

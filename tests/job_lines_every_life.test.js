@@ -103,7 +103,7 @@ function rowFaults(command, {tags, words}, full, ways) {
     if (full.pupil && !Object.keys(tags).length) { for (const [key, n] of Object.entries(ways[0].lost)) if (!full.words.split(/[ ,.]+/).includes(String(n))) out.push(`More never says it takes ${n} of ${key}`); return out; }
     const ofWay = key => ways.map(w => w.lost[key] || 0);
     for (const key of new Set(ways.flatMap(w => Object.keys(w.lost)))) {
-        const tag = tags[key], amounts = ofWay(key), sure = amounts.every(n => n === amounts[0]);
+        const tag = tags[key] || (key.startsWith('item:') ? tags['item:?'] : null), amounts = ofWay(key), sure = amounts.every(n => n === amounts[0]);
         if (!tag) { if (!sure || !saysIt(command.label, amounts[0])) out.push(`never says it can take ${key} (${amounts})`); }
         else if (tag.use === 'may') { if (/\d/.test(tag.text)) out.push(`"${tag.text}" puts a number on what is not settled`); }
         else if (['borrows', 'time'].includes(tag.use) || !sure) out.push(`"${tag.text}" but it takes ${amounts} of ${key}`);
@@ -112,6 +112,7 @@ function rowFaults(command, {tags, words}, full, ways) {
     for (const [key, tag] of Object.entries(tags)) {
         if (tag.use === 'borrows') { if (!ways.every(w => w.lent[key])) out.push(`"${tag.text}" but it is not lent and given back`); }
         else if (tag.use === 'each') continue; // an order's price comes due later: see the test below
+        else if (key === 'item:?') { if (!ways.some(w => Object.keys(w.lost).some(k => k.startsWith('item:') && !tags[k]))) out.push(`"${tag.text}" but nothing more was taken`); }
         else if (!ofWay(key).some(n => n > 0)) out.push(`"${tag.text}" but nothing was taken`);
     }
     return out;
