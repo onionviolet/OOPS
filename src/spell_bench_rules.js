@@ -94,8 +94,17 @@ function binding({sentence,target:id}) {
     const to = destinations[sentence.direction];
     return {sentence,target:{id},details:{target:{shape:'holder',id},mark:sentence.object,...(to?{to}:{})}};
 }
-function land(effect,law,scene) {
-    const id = effect.details.target.id, t = scene[id];
+// A search tries the same motion on the same thing many times. What the wand
+// does there depends only on the motion, where the thing is, whether it is
+// held and whether something blocks it, so work each case out once.
+const cases = new WeakMap();
+function once(step,name,make) {
+    let known = cases.get(step);
+    if (!known) cases.set(step,known = new Map());
+    if (!known.has(name)) known.set(name,make());
+    return known.get(name);
+}
+function landing(effect,law,id,t) {
     const holders = [...places,{id,kind:kind(id)==='object'?'thing':'body',place:t.place,
         properties:{marks:t.held?['motion']:[]}}];
     const engine = createEngineWorld({packs:['l.living_body','a.mind'],shared:EFFECT_SHARED,holders});
@@ -103,8 +112,11 @@ function land(effect,law,scene) {
         keys:HP_KEYS,read:sharedEffect,entry:HP_EXPERIMENT,law:law.ref});
     if (result.status!=='landed') throw Error('The charm did not take.');
     const after = result.world.holders[id];
-    const next = {...t,place:after.place,held:after.properties.marks.includes('motion'),taken:things[id].collect===after.place};
-    scene[id] = next;
+    return {place:after.place,held:after.properties.marks.includes('motion'),taken:things[id].collect===after.place};
+}
+function land(step,effect,law,scene) {
+    const {target:id} = step, t = scene[id];
+    const next = scene[id] = {...t,...once(step,'land '+t.place+' '+t.held,()=>landing(effect,law,id,t))};
     if (next.held) return subject(id)+' froze in place.';
     if (next.place==='air') return subject(id)+' rose.';
     if (kind(id)==='self') return 'You landed on your feet.';
@@ -132,15 +144,15 @@ export function attempt(before,steps,steady=steps.length) {
         }
         const block = resistance(scene,step,spells[index].details.to);
         const ports = {read:ref=>({...ref,blocks:block?['move']:[]})};
-        const quote = quoteSpells([spells[index]],{ports});
+        const {ok} = once(step,block?'blocked':'clear',()=>quoteSpells([spells[index]],{ports}));
         const result = settleWorking(law,record,{ports,now:0,maxSteps:1});
         record = result.record;
         seen.push(step);
-        if (!quote.ok || !result.effects.length) {
+        if (!ok || !result.effects.length) {
             messages.push(block??'The charm met resistance.');
             break;
         }
-        messages.push(land(result.effects[0].effect,law,scene));
+        messages.push(land(step,result.effects[0].effect,law,scene));
     }
     messages.push(...release(scene));
     return {scene,reason,reached,seen,ok:record.status==='complete',message:messages.join(' ')};
