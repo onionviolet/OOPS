@@ -56,7 +56,7 @@ export const LOCAL_ROOMS = {
         // The stair climbs away behind its own low arch.
         const sx = W * .73, top = 6 * s; p.rect(sx - 5 * s, top, W * .24 + 5 * s, foot - top, [40, 46, 58], 203); const step = 9 * s, n = 9; for (let i = 0; i < n; i++) { const x = sx + i * step * 1.02, y = foot - i * step; p.rect(x, y - step, W - x, step, STONE[1], 205); p.rect(x, y - step, W - x, 2, [186, 192, 192], 206); p.rect(x, y - step, 1, step, STONE[0], 206); }
         for (let i = 0; i <= n; i += 2) p.rect(sx + i * step * 1.02, foot - i * step - 25 * s, 2, 25 * s, WOOD[1], 209); p.line(sx, foot - 25 * s, sx + n * step * 1.02, foot - n * step - 25 * s, 1.2, WOOD[3], 210); p.rect(sx - 9 * s, top, 7 * s, foot - top, STONE[3], 207);
-        const lx = W * .56, ly = 40 * s; p.rect(lx - 1, ly, 2, 5 * s, INK, 208); p.rect(lx - 4 * s, ly + 5 * s, 8 * s, 11 * s, [255, 220, 148], 209, 190); p.rect(lx - 5 * s, ly + 4 * s, 10 * s, 2, INK, 210); p.rect(lx - 5 * s, ly + 16 * s, 10 * s, 2, INK, 210); p.light(lx, ly + 11 * s, 120 * s, [255, 206, 140], {power: .9}); p.placed = {keeper: [.63, -5]};
+        const lx = W * .56, ly = 40 * s; p.rect(lx - 1, ly, 2, 5 * s, INK, 208); p.rect(lx - 4 * s, ly + 5 * s, 8 * s, 11 * s, [255, 220, 148], 209, 190); p.rect(lx - 5 * s, ly + 4 * s, 10 * s, 2, INK, 210); p.rect(lx - 5 * s, ly + 16 * s, 10 * s, 2, INK, 210); p.light(lx, ly + 11 * s, 120 * s, [255, 206, 140], {power: .9}); p.placed = {keeper: [.63, -5], senna: [.4, -5]};
     },
     // The work hall: a bench made for one vessel, and the ledger table with its lamp.
     lamphall(p, rnd, season, {lit = false, seat = 'senna'} = {}) {
