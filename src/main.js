@@ -93,12 +93,13 @@ import {getMixtureOwner,setMixtureOwner,MIXTURE_ID} from './mixture_state.js';
 import {stageMixtureAction,commitMixturePlan} from './mixture_native.js';
 import {createMixturePanel} from './mixture_ui.js';
 import {createStoryletPanel} from './storylet_ui.js';
-import {createAcquisitionLesson,revealLessonMessages,bindAcquisitionLesson,bindDenominationKnowledge,createPracticePanel,knownPracticeHints,openingAllows,stageRevealKnowledge,readingRate} from './reveal_chain.js';
+import {createAcquisitionLesson,revealLessonMessages,bindAcquisitionLesson,bindDenominationKnowledge,bindLocalMoney,createPracticePanel,knownPracticeHints,openingAllows,stageRevealKnowledge,readingRate} from './reveal_chain.js';
 import {getDisplaySetting,subscribeDisplaySettings,DISPLAY_KEY,exportDisplayPreferences,adoptDisplayPreferences} from './display_settings.js';
 import {settleObservedDrops,validateDropObservations} from './absorb_p23/known_detail/observations.js';
 import {mountKnownMethodChains,mountKnownNumber,formatKnownNumber} from './absorb_p23/known_detail/presentation.js';
 import {createKnownItemHotkeys,mountKnownItemBinding,mountKnownItemHotkeyList} from './absorb_p23/known_detail/hotkeys.js';
 import {skillExpansionPresentation} from './skill_expansion_host.js';
+import {localMoneyLabel} from './ui/local_money_label.js';
 import {setNativeObservedDropReader, setKnownClearTextReader, reset_message_log_for_life} from './display.js';
 import {configureGrowthPoints,observePointLevel,villagePointRecovery} from './growth_points_native.js';
 import {configureAbilityLoadout,villageSlottedRecovery} from './ability_loadout_native.js';
@@ -693,6 +694,8 @@ const replaySeed = testHooksEnabled && replaySeedParams && ['localhost','127.0.0
 if (replaySeed !== null && (!Number.isInteger(replaySeed) || replaySeed < 1 || replaySeed > 0xffffffff))
     throw new Error('Invalid fresh replay seed.');
 let expansionState = initializeExpedition(createExpansionState(replaySeed ?? crypto.getRandomValues(new Uint32Array(1))[0]));
+// Reads the state itself, not a port: panels draw before the ports are ready, and one that waits for a change would keep the wrong money.
+bindLocalMoney(amount => localMoneyLabel(amount, expansionState.actors.player.worldId));
 registerLayoutSignal('travel',()=>expansionState.actors.player.facts['original_frontier.travel.remaining']>0); // UIL4: a native journey in progress selects the travel layout context
 ensureStreams(expansionState);
 bindGameStreams(() => expansionState);

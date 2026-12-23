@@ -59,7 +59,8 @@ function context(overrides={}) {
     c.nativeVitals=ports.playerVitals;
     c.weatherAt=at=>nativeRainAtClock(c.calendar,c.calendarClock??c.clock,at);
     c.raining=c.weatherAt(c.clock).raining;
-    c.fresh=c.fresh&&state?.beginning===true;
+    // The home beginnings are Village lives, so another world never offers them.
+    c.fresh=c.fresh&&c.world===HOME_WORLD&&state?.beginning===true;
     c.legacyAnimal=!!c.legacyHousehold?.animal;
     c.facts={...c.facts,'cultivation.awakened':!!domainRegistry.command('household_fortunes','observedAwakened')?.(KEEPER)};
     const here=homeAt(state,c);

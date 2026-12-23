@@ -1,4 +1,5 @@
 import {definePanel} from './panel_kit.js';
+import {moneyText} from './reveal_chain.js';
 import {chip, infoRow, reasonLine, panelSection} from './ui/panel_sections.js';
 import {MARKET_LIFE} from './absorb_p23/market_life/market_life.js';
 // Desktop-first (UI target 1536/1920; mobile deferred, AD/standing UI priority). Surface type:
@@ -86,7 +87,7 @@ export function createEconomyStandingPanel({read, borrow, repay, insure}) {
     const act = (fn, done) => { try { fn(); notice.textContent = done; } catch(e) { notice.textContent = e.message; } render(); };
     function render() {
         const v = read();
-        const next = JSON.stringify([v.factions.map(f => [f.score, f.loan]), v.credit, v.wear, v.claims, v.memory, v.rumours, v.insurance, v.insuranceOffer, v.causes, v.coins, notice.textContent]);
+        const next = JSON.stringify([v.factions.map(f => [f.score, f.loan]), v.credit, v.wear, v.claims, v.memory, v.rumours, v.insurance, v.insuranceOffer, v.causes, moneyText(v.coins), notice.textContent]);
         if(next === signature) return; signature = next;
         // Houses are one table (UR79): standing and both price shifts in columns, the rival and the reason one disclosure away.
         factions.replaceChildren(node('h3', 'Houses'));
@@ -120,7 +121,7 @@ export function createEconomyStandingPanel({read, borrow, repay, insure}) {
             for(const n of [10, 25]) {
                 const b = node('button', `Borrow ${n}`); b.type = 'button'; b.disabled = !c.eligible || n > c.available;
                 if(b.disabled) reasons.push(!c.eligible ? c.reason : `Only ${c.available} left to borrow.`);
-                b.onclick = () => act(() => borrow(c.factionId, n), `Borrowed ${n} coins from the ${c.label}.`); actions.push(b);
+                b.onclick = () => act(() => borrow(c.factionId, n), `Borrowed ${moneyText(n)} from the ${c.label}.`); actions.push(b);
             }
             if(f.loan) {
                 const b = node('button', `Repay ${f.loan.owed}`); b.type = 'button'; b.disabled = v.coins < 1;
@@ -132,16 +133,16 @@ export function createEconomyStandingPanel({read, borrow, repay, insure}) {
             const line = infoRow({label: c.label, chips, actions, more: c.reason}); line.dataset.creditRow = c.factionId; credit.append(line);
         }
         if(v.insurance) credit.append(node('p', `Policy on ${v.insurance.label}: pays up to ${v.insurance.payout} on a loss (premium paid ${v.insurance.premium}).`));
-        for(const c of v.claims) credit.append(node('p', `Owed to you by the broker: ${c.amount} coins, due in ${Math.max(0, Math.ceil((c.due - v.now) / 1440))} days.`));
+        for(const c of v.claims) credit.append(node('p', `Owed to you by the broker: ${moneyText(c.amount)}, due in ${Math.max(0, Math.ceil((c.due - v.now) / 1440))} days.`));
         if(!v.insurance) {
             const o = v.insuranceOffer;
-            const b = node('button', `Insure ${o.value} coins of cargo`); b.type = 'button'; b.dataset.insure = ''; b.disabled = !o.eligible || v.coins < o.premium;
+            const b = node('button', `Insure ${moneyText(o.value)} of cargo`); b.type = 'button'; b.dataset.insure = ''; b.disabled = !o.eligible || v.coins < o.premium;
             b.onclick = () => act(() => insure(o.value, o.danger, 'carried cargo'), 'Cargo insured.');
             const actions = [b];
-            if(b.disabled) actions.push(reasonLine(!o.eligible ? o.reason : `You need ${o.premium} coins for the premium.`));
+            if(b.disabled) actions.push(reasonLine(!o.eligible ? o.reason : `You need ${moneyText(o.premium)} for the premium.`));
             const chips = o.eligible ? [chip('no policy'), chip(`premium ${o.premium}`), chip(`pays up to ${o.payout}`)] : [chip('no policy')];
             const more = o.eligible
-                ? `Road danger here is ${o.danger}, so the premium is ${o.premium} coins and a loss pays up to ${o.payout}. A mishap on the road (pickpockets, a dropped load) is what it pays on; the broker keeps ${o.fee} coins and settles in ${o.days} days. Why: ${o.why}`
+                ? `Road danger here is ${o.danger}, so the premium is ${moneyText(o.premium)} and a loss pays up to ${moneyText(o.payout)}. A mishap on the road (pickpockets, a dropped load) is what it pays on; the broker keeps ${moneyText(o.fee)} and settles in ${o.days} days. Why: ${o.why}`
                 : o.reason;
             const line = infoRow({label: 'Cargo insurance', chips, actions, more, moreLabel: 'Terms'}); line.dataset.insuranceRow = '';
             line.querySelector('.ui-row-more p').dataset.insuranceQuote = ''; credit.append(line);

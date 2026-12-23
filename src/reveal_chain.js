@@ -89,8 +89,12 @@ export function observeAcquisition(inventory, items) { acquire(inventory, items)
 let denominations=()=>true;
 export function bindDenominationKnowledge(fn) {denominations=fn;}
 export function denominationsKnown(){return denominations();}
+// A world with its own money words them here first, as the purse does (Tingen's pence).
+let localMoney=()=>null;
+export function bindLocalMoney(fn) {localMoney=fn;}
 // Plain-text purse amount: wood/copper/silver/gold once the denominations are known, else raw coins (UR74).
 export function moneyText(num){
+    const local=Number.isFinite(num)?localMoney(num):null;if(local!==null)return local;
     if(!denominations()||!Number.isFinite(num))return `${num} coins`;
     const sign=num<0?'-':'',n=Math.abs(num);
     if(n===0)return 'nothing';
