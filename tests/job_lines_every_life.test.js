@@ -193,34 +193,49 @@ test('every number on every job\'s line, in every life, is what that job really 
         if (process.env.LIFE && !process.env.LIFE.split(',').includes(d.id)) continue;
         const base = Life.begin(d, 1).adoptAll(), mine = commandsOf(d).filter(c => c.actorId === 'player'), chapters = [d.simulation.commands, ...(d.extensions || []).map(e => e.commands || [])];
         all.push(...mine);
+        // One act, tried from one moment and checked in full: the life as it stands afterwards, or null when that moment does not allow it.
+        const tried = (from, command) => {
+            const was = registry.simulation.commands.get(command.id); let onward = null;
+            try {
+                const ways = [], seen = from.within(command); const shown = seen.can(command.id) ? rowOf(seen, command.id) : null, full = shown && rowOf(seen, command.id, 'full');
+                for (const outcome of command.outcomes?.length ? command.outcomes.map(o => o.id) : [null]) {
+                    const ready = from.within(command, outcome); if (!ready.can(command.id)) throw Error('out of reach'); const r = finished(ready, command, outcome); ways.push(r.cost);
+                    tally[r.minutes ? 'jobs finished' : 'instant actions'] = (tally[r.minutes ? 'jobs finished' : 'instant actions'] || 0) + 1;
+                    if (r.records[0]?.worked === false) tally['did not come off'] = (tally['did not come off'] || 0) + 1;
+                    if (outcome && outcome !== command.outcomes[0].id) continue;
+                    onward = new Life(d, r.game.plan, base.record, base.base);
+                    if (!r.minutes) continue;
+                    if (r.minutes > 1 && was.cancellation !== 'none') unfinished(ready, command, 'cancelled', now => now.cancel());
+                    if (r.minutes > 1 && was.completionCoLocated) unfinished(ready, command, 'moved away', now => now.move(d.locations.find(l => l.id !== command.location)?.id || 'Village'));
+                    if (command.queueRepeatable !== false && !command.once) try { repeated(ready, command); } catch (e) { if (e.message !== 'out of reach') throw e; }
+                }
+                if (shown) { tally['tags read'] = (tally['tags read'] || 0) + 1; for (const f of rowFaults(command, shown, full, ways)) fault('tag', command.id, f); } else (tally.untagged ||= []).push(command.id);
+                reached.add(command.id); return onward;
+            } catch (error) { (tally.why ||= {})[error.message.slice(0, 90)] = ((tally.why ||= {})[error.message.slice(0, 90)] || 0) + 1; return null; }
+            finally { registry.simulation.commands.set(command.id, was); }
+        };
         for (const commands of chapters) {
             // A chapter's later work needs what its earlier work left behind, so the life goes on from each action that came off.
             let life = base, left = commands.filter(c => mine.includes(c)), before;
             do {
                 before = left.length;
                 for (const command of [...left]) for (const from of life === base ? [life] : [life, base]) {
-                    const was = registry.simulation.commands.get(command.id);
-                    try {
-                        const ways = [], seen = from.within(command); const shown = seen.can(command.id) ? rowOf(seen, command.id) : null, full = shown && rowOf(seen, command.id, 'full');
-                        for (const outcome of command.outcomes?.length ? command.outcomes.map(o => o.id) : [null]) {
-                            const ready = from.within(command, outcome); if (!ready.can(command.id)) throw Error('out of reach'); const r = finished(ready, command, outcome); ways.push(r.cost);
-                            tally[r.minutes ? 'jobs finished' : 'instant actions'] = (tally[r.minutes ? 'jobs finished' : 'instant actions'] || 0) + 1;
-                            if (r.records[0]?.worked === false) tally['did not come off'] = (tally['did not come off'] || 0) + 1;
-                            if (outcome && outcome !== command.outcomes[0].id) continue;
-                            if (from === life && commands !== d.simulation.commands) life = new Life(d, r.game.plan, base.record, base.base);
-                            if (!r.minutes) continue;
-                            if (r.minutes > 1 && was.cancellation !== 'none') unfinished(ready, command, 'cancelled', now => now.cancel());
-                            if (r.minutes > 1 && was.completionCoLocated) unfinished(ready, command, 'moved away', now => now.move(d.locations.find(l => l.id !== command.location)?.id || 'Village'));
-                            if (command.queueRepeatable !== false && !command.once) try { repeated(ready, command); } catch (e) { if (e.message !== 'out of reach') throw e; }
-                        }
-                        if (shown) { tally['tags read'] = (tally['tags read'] || 0) + 1; for (const f of rowFaults(command, shown, full, ways)) fault('tag', command.id, f); } else (tally.untagged ||= []).push(command.id);
-                        reached.add(command.id); left = left.filter(c => c !== command);
-                    } catch (error) { (tally.why ||= {})[error.message.slice(0, 90)] = ((tally.why ||= {})[error.message.slice(0, 90)] || 0) + 1; }
-                    finally { registry.simulation.commands.set(command.id, was); }
-                    if (reached.has(command.id)) break;
+                    const onward = tried(from, command); if (!reached.has(command.id)) continue;
+                    if (onward && from === life && commands !== d.simulation.commands) life = onward;
+                    left = left.filter(c => c !== command); break;
                 }
             } while (left.length && left.length < before);
         }
+        // What is still out of reach waits on another chapter, or on a stage of its own route that the walk has already left. So live the
+        // life through once, every chapter in order, and at each moment try what is left of the route just worked on.
+        const route = c => c.id.slice(0, c.id.lastIndexOf('.')), missing = () => mine.filter(c => !reached.has(c.id)), lived = new Set(); let life = base, count = -1;
+        const near = (moment, way) => { for (const c of missing()) if (route(c) === way && !reached.has(c.id)) { const next = tried(moment, c); if (next) near(next, way); } };
+        const live = (from, command) => {
+            if (!reached.has(command.id)) return tried(from, command); const was = registry.simulation.commands.get(command.id);
+            try { const ready = from.within(command); if (!ready.can(command.id)) return null; const begun = ready.start(command.id), job = begun.jobs.find(j => j.commandId === command.id); return new Life(d, (job ? begun.step(job.due - begun.plan.state.clock) : begun).plan, base.record, base.base); }
+            catch { return null; } finally { registry.simulation.commands.set(command.id, was); }
+        };
+        for (let round = 0; round < 4 && missing().length && reached.size !== count; round++) { count = reached.size; for (const c of mine) if (!lived.has(c.id)) { const next = live(life, c); if (next) { lived.add(c.id); life = next; near(next, route(c)); } } }
         const timed = mine.filter(c => c.duration);
         t.diagnostic(`${d.id}: ${mine.filter(c => reached.has(c.id)).length} of ${mine.length} actions, ${timed.filter(c => reached.has(c.id)).length} of ${timed.length} timed`);
     }
@@ -228,7 +243,7 @@ test('every number on every job\'s line, in every life, is what that job really 
     t.diagnostic(`${reached.size} of ${all.length} reached. ${JSON.stringify(counts)}`);
     t.diagnostic(`not reached: ${all.filter(c => !reached.has(c.id)).map(c => c.id).join(' ')}`);
     if (process.env.WHY) t.diagnostic(JSON.stringify(why, null, 1));
-    if (!process.env.LIFE) assert.ok(reached.size >= 1200 && counts['did not come off'] >= 20 && counts['moved away'] >= 500 && counts.cancelled >= 500, `The walk reaches too little to prove anything: ${reached.size} actions, ${JSON.stringify(counts)}`);
+    if (!process.env.LIFE) assert.ok(reached.size >= 1300 && counts['did not come off'] >= 20 && counts['moved away'] >= 500 && counts.cancelled >= 500, `The walk reaches too little to prove anything: ${reached.size} actions, ${JSON.stringify(counts)}`);
     assert.equal(faults.length, 0, `${faults.length} untrue:\n${faults.join('\n')}`);
 });
 
