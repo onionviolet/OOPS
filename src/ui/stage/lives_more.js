@@ -21,7 +21,7 @@ export function qiOf(s) {
     return {held, building, far, form: /^(?:prior|returned|full)_form$/.test(act)};
 }
 /** Pure: is your comment still under the interview, and which skills have you carried back from a death? */
-export const returnsOf = s => ({comment: did(s, 'post_comment') && !did(s, 'witness'), cards: [...(did(s, 'witness') ? ['clock'] : []), ...(did(s, 'approach_doll') ? ['fire'] : [])], safe: did(s, 'return_trial')});
+export const returnsOf = s => ({comment: did(s, 'post_comment') && !did(s, 'witness'), cards: [...(did(s, 'witness') ? ['clock'] : ['empty']), ...(did(s, 'approach_doll') ? ['fire'] : [])], safe: did(s, 'return_trial')});
 /** Pure: wishes left today, whether a bargain is agreed but not yet kept, and what became of the dinner. */
 export const wishOf = s => ({left: did(s, 'grant_dinner') ? 2 : 3, agreed: did(s, 'discuss_dinner') && !did(s, 'grant_dinner'), games: did(s, 'grant_dinner'), dinner: did(s, 'grant_dinner') && !did(s, 'taste_dinner')});
 
@@ -31,7 +31,7 @@ export const MORE_LIVES = [
     [/^book\.rt\./, [
         [/^forest shelter/, s => ({kind: 'firstforest', options: {shelter: true, holds: branch(s), branch: !has(s, 'branch')}, sky: still})],
         [/^forest/, s => ({kind: 'firstforest', options: {mark: did(s, 'mark_tree') && !did(s, 'later_years'), holds: branch(s), branch: s.offers?.includes('gather_branch') || s.act === 'gather_branch'}, sky: {hour: 6.6, season: 'Summer'}})], // the first morning
-        [/court/, s => ({kind: 'practicecourt', options: {holds: has(s, 'court_staff') ? 'staff' : branch(s), teacher: /regression/.test(s.worldId)}, sky: still})],
+        [/court/, s => ({kind: 'practicecourt', options: {holds: has(s, 'court_staff') ? 'staff' : branch(s), teacher: /regression/.test(s.worldId), taught: did(s, 'learn') || /\.prior\./.test(s.worldId)}, sky: still})],
         [/sickroom/, s => ({kind: 'sickroom', options: {staff: has(s, 'court_staff')}, sky: {hour: null, season: 'Winter'}})],
     ]],
     [/^book\.sss\.revival/, [
@@ -55,12 +55,12 @@ export const moreHero = (worldId, kind) => HERO.find(([re]) => re.test(worldId))
 
 // ------------------------------------------------------------------ the places
 /** One plain wall seen straight on, with its floor: `paper` and `boards` give each their colour. */
-function backdrop(p, share, paper, boards, skirting) {
+export function backdrop(p, share, paper, boards, skirting) {
     const W = p.w, H = p.h, s = H / 186, g = p.horizon = Math.round(H * share); p.indoors = 'hall'; p.hazeAmount = .04;
     for (let y = 0; y < g; y++) for (let x = 0; x < W; x++) p.set(x, y, paper(x, y, g), 200);
     for (let y = g; y < H; y++) for (let x = 0; x < W; x++) { const d = (y - g) / (H - g); p.set(x, y, boards((x - W / 2) / (1 + d * 1.4), d, x, y), 226); } p.rect(0, g - 4 * s, W, 4 * s, skirting, 202); return {W, H, s, g, F: Math.round(H * .845)};
 }
-const box = (p, x, y, w, h, c, near, top = shade(c, 1.35)) => { p.rect(x, y, w, h, c, near); p.rect(x, y, w, 1, top, near); p.rect(x + w - 1, y, 1, h, shade(c, .7), near); };
+export const box = (p, x, y, w, h, c, near, top = shade(c, 1.35)) => { p.rect(x, y, w, h, c, near); p.rect(x, y, w, 1, top, near); p.rect(x + w - 1, y, 1, h, shade(c, .7), near); };
 export const MORE_ROOMS = {
     // The clearing where everyone woke. The big tree is the one you can mark; it stands here again, whole, every time.
     firstforest(p, rnd, season, {mark = false, shelter = false, branch: lies = false, holds = null} = {}) {
@@ -77,16 +77,21 @@ export const MORE_ROOMS = {
         for (let i = 0; i < W / 7; i++) tuft(p, rnd.range(0, W), rnd.range(g + 30 * s, H), rnd.int(3, 6), GRASS[season], 238, rnd); p.holds = holds; p.breath = {s}; p.placed = {jeon: [.68, -4]};
     },
     // The court of the later years: raked ground, a tiled wall, a straw post to cut at, and the mountain the form is named for.
-    practicecourt(p, rnd, season, {holds = null, teacher = false} = {}) {
+    practicecourt(p, rnd, season, {holds = null, teacher = false, taught = false} = {}) {
         const W = p.w, H = p.h, s = H / 186, g = p.horizon = Math.round(H * .6), F = Math.round(H * .845); p.hazeAmount = .5;
         for (let x = 0; x < W; x++) { const u = (x - W * .6) / (W * .3), peak = g - Math.max(0, 1 - Math.abs(u)) ** 1.25 * 92 * s - noise(x / 9, 2, 4) * 8 * s, low = g - (16 + noise(x / 30, 5, 2) * 26) * s; for (let y = Math.max(0, peak | 0); y < g; y++) p.set(x, y, u < -.02 + noise(x / 4, y / 5, 7) * .16 ? [138, 150, 164] : [96, 110, 132], 60); for (let y = low | 0; y < g; y++) p.set(x, y, [92, 116, 112], 92); }
         treeline(p, g - 8 * s, 120, rnd, season, {h: 22 * s + 3, every: 6, firs: .8}); const top = g - 25 * s; for (let y = Math.round(top); y < g + 5 * s; y++) for (let x = 0; x < W; x++) p.set(x, y, shade([214, 206, 188], .9 + noise(x / 14, y / 7, 3) * .14 - (y > g ? .2 : 0)), 168); for (let x = 0; x < W; x++) { const tile = x % Math.max(3, Math.round(6 * s)); for (let k = 0; k < 7 * s; k++) p.set(x, top - k, tone([[42, 54, 62], [60, 76, 84], [86, 104, 110]], k < 2 ? .1 : tile === 0 ? .2 : .75 - tile / 9), 170); }
         const lay = Math.round(g + 5 * s); for (let y = lay; y < H; y++) for (let x = 0; x < W; x++) { const d = (y - lay) / (H - lay), rake = Math.sin(((x - W / 2) / (1 + d * 1.6)) / (2.2 * s) + noise(x / 60, y / 20, 2) * 5); p.set(x, y, shade([198, 182, 148], .88 + rake * .035 + noise(x / 3, y / 2, 6) * .08), mix(180, 250, d)); p.flat[y * W + x] = 1; }
-        // The gate roof on one side, and the rack where staffs stand.
-        const gx = W * .14; for (const d of [-24, 24]) p.rect(gx + d * s - 2 * s, top - 26 * s, 5 * s, lay + 3 * s - top + 26 * s, [126, 52, 44], 196); p.rect(gx - 21 * s, top - 24 * s, 43 * s, lay + 2 * s - top + 24 * s, [52, 34, 30], 194); for (const d of [-1, 1]) { p.rect(gx + (d < 0 ? -20 : 1) * s, top - 20 * s, 20 * s, lay + 2 * s - top + 20 * s, [92, 58, 44], 195); p.rect(gx + d * 4 * s, top + 2 * s, 2 * s, 3 * s, GOLD, 196); } for (let k = 0; k < 13 * s; k++) p.rect(gx - (28 + k * 1.1) * s, top - 40 * s + k, (56 + k * 2.2) * s, 1, tone([[42, 54, 62], [60, 76, 84], [86, 104, 110]], k < 2 ? .9 : .2 + noise(k, 1, 3) * .4), 198); p.rect(gx - 24 * s, top - 26 * s, 50 * s, 3 * s, [156, 74, 56], 197);
-        const rx = W * .34, ry = lay + 5 * s; for (const y of [24, 10]) p.rect(rx - 14 * s, ry - y * s, 28 * s, 2, WOOD[2], 190); for (const d of [-13, 13]) p.rect(rx + d * s, ry - 30 * s, 2, 30 * s, WOOD[1], 190); for (const d of [-7, 0, 7]) p.rect(rx + d * s, ry - 40 * s, 1.4, 40 * s, WOOD[4], 191);
+        // The gate stands open in the wall, with the mountain road going out through it, and the rack leans on the wall beside it.
+        const gx = W * .17, gb = lay + 3 * s, tile = [[42, 54, 62], [60, 76, 84], [86, 104, 110]]; for (let y = Math.round(top - 16 * s); y < gb; y++) for (let x = Math.round(gx - 24 * s); x < gx + 24 * s; x++) { const road = Math.abs(x - gx - Math.sin(y / 9) * 2) < (y - g + 9 * s) * .5; p.set(x, y, y < g - 9 * s ? y < g - (14 + noise(x / 7, 4, 2) * 9) * s ? [176, 204, 220] : [104, 132, 120] : road ? [206, 188, 150] : [120, 142, 92], 194); }
+        for (const d of [-1, 1]) { for (let k = 0; k < 15 * s; k++) { const x = gx + d * (24 * s - k), skew = k * .28; p.rect(x, top - 14 * s + skew, 1, gb - top + 14 * s - skew * .4, shade([112, 66, 48], (Math.floor(k / (5 * s)) & 1 ? 1 : .86)), 195); } p.rect(gx + d * 11 * s, top + 4 * s, 2 * s, 3 * s, GOLD, 196); p.rect(gx + d * 26 * s - 2.5 * s, top - 22 * s, 5 * s, gb + 2 * s - top + 22 * s, [126, 52, 44], 197); p.rect(gx + d * 26 * s - 4 * s, gb, 8 * s, 4 * s, [150, 146, 138], 198); }
+        p.rect(gx - 33 * s, top - 22 * s, 66 * s, 5 * s, [156, 74, 56], 198); for (let k = 0; k < 15 * s; k++) { const u = k / (15 * s), half = (27 + u * u * 16) * s; for (let x = gx - half; x < gx + half; x++) p.set(x, top - 38 * s + k - Math.max(0, Math.abs(x - gx) / half - .8) * 14 * s, tone(tile, k < 2 ? .95 : Math.round(x - gx) % Math.max(3, Math.round(4 * s)) === 0 ? .1 : .35 + u * .4), 199); }
+        const rx = W * .345, ry = lay + 7 * s; for (const y of [27, 9]) p.rect(rx - 17 * s, ry - y * s, 34 * s, 2.4 * s, WOOD[2], 192); for (const d of [-17, 15]) { p.rect(rx + d * s, ry - 31 * s, 3 * s, 31 * s, WOOD[1], 193); p.rect(rx + (d - 2) * s, ry - 1, 7 * s, 2, WOOD[0], 193); } for (const d of [-10, -3, 4]) { p.line(rx + (d + 3) * s, ry - 40 * s, rx + d * s, ry - 3 * s, 1, WOOD[4], 194); p.rect(rx + (d + .6) * s, ry - 13 * s, 4 * s, 1.6 * s, WOOD[0], 195); }
         const tx = W * (teacher ? .86 : .72), ty = F - 2 * s; p.rect(tx - 2 * s, ty - 60 * s, 4 * s, 60 * s, WOOD[1], 214); for (let j = 0; j < 42 * s; j++) { const half = (6.4 + Math.abs(Math.sin(j / (42 * s) * TAU * 1.5)) * 1.8) * s; for (let i = -half; i <= half; i++) p.set(tx + i, ty - 56 * s + j, shade(noise(i * 1.4, j / 5, 8) > .6 ? [170, 140, 80] : [214, 186, 114], 1.08 - Math.abs(i) / half * .3), 216); } for (const y of [50, 36, 20]) p.rect(tx - 8 * s, ty - y * s, 16 * s, 2, [146, 64, 52], 217); p.line(tx - 7 * s, ty - 45 * s, tx + 5 * s, ty - 38 * s, .6, [104, 80, 50], 218); p.line(tx - 6 * s, ty - 31 * s, tx + 6 * s, ty - 27 * s, .6, [104, 80, 50], 218);
-        p.holds = holds; p.breath = {s}; p.placed = {young_hoon: [.69, -4]};
+        // The lesson, painted once he has taught it: one stroke down a mountain, the form's own name.
+        if (taught) { const hx = W * .53, hw = 44 * s, hy = top - 32 * s, hh = 56 * s; p.rect(hx - hw / 2 - 3 * s, hy - 3 * s, hw + 6 * s, 3 * s, WOOD[1], 192); p.rect(hx - hw / 2, hy, hw, hh, [238, 230, 206], 191); p.rect(hx - hw / 2 - 3 * s, hy + hh, hw + 6 * s, 3 * s, WOOD[1], 192); p.rect(hx - hw / 2, hy, hw, 2, [150, 62, 52], 192); p.rect(hx - hw / 2, hy + hh - 2, hw, 2, [150, 62, 52], 192);
+        for (let i = -18 * s; i <= 18 * s; i++) { const peak = (1 - Math.abs(i) / (18 * s)) ** 1.2 * 34 * s, side = i > 0 ? 3 * s : 0; for (let k = 0; k < peak; k++) if (noise(i / 2, k / 5, 3) < .5 + k / peak * .5) p.set(hx + i, hy + hh - 7 * s - k + side, [46, 48, 60], 193); } for (let k = 0; k < 47 * s; k++) p.rect(hx + 5 * s - k * .2 - 1, hy + 4 * s + k, 2.6 * s, 1, [214, 54, 46], 194); }
+        p.holds = holds; p.breath = {s, vein: true}; p.placed = {young_hoon: [.72, -4]};
     },
     // The last winter: a paper screen, a brazier, the bed, and the staff leaned where it can be seen from it.
     sickroom(p, rnd, season, {staff = false} = {}) {
@@ -118,7 +123,7 @@ export const MORE_ROOMS = {
             if (c.hit === 'back') { if (c.X > .28) { const k = clamp((c.X - .28) / .72); if (c.Y < -.9) return sky(p, x, y); p.set(x, y, k < .06 ? brick[3] : mixColor(courses(brick, c.X * 26 + 60, c.Y * 26 + 60, 5, 3, 9), [255, 190, 104], .3 + k * .42), near, 70 + k * 90); return; } if (c.Y < -.86) return sky(p, x, y); p.set(x, y, courses(brick, c.X * 40 + 60, c.Y * 26 + 60, 8, 3, 4), near); return; }
             const depth = c.Z * 60, tall = c.Y * 22 + 60, bay = Math.floor(depth / 9), lit = noise(bay * 3.7, Math.floor((tall - 34) / 9), c.X > 0 ? 5 : 8) > .55, window = depth % 9 > 3 && depth % 9 < 6.6 && (tall - 34) % 9 > 2 && (tall - 34) % 9 < 6.6 && c.Y < -.15; p.set(x, y, window ? lit ? [250, 206, 128] : [40, 46, 66] : courses(brick, depth * 2, tall * 1.3, 7, 3, c.X > 0 ? 2 : 6), near, window && lit ? 110 : 0);
         }); p.indoors = false; p.horizon = Math.round(room.vy); p.hazeAmount = .2;
-        const F = Math.round(H * .845), cx = W / 2 + room.hw * .62, cy = room.vy; p.light(cx, cy - 4 * s, 96 * s, [255, 176, 96], {atNight: true, power: 1.15, flicker: .15}); p.corner = {x: cx, y: cy - 6 * s, s};
+        const F = Math.round(H * .845), cx = W / 2 + room.hw * .62, cy = room.vy; p.light(cx, cy - 4 * s, 96 * s, [255, 176, 96], {atNight: true, power: 1.15, flicker: .15}); p.corner = {x: cx, y: cy - 6 * s, s, w: room.hw * .72};
         for (let k = 0; k < 4; k++) { const y = 12 * s + k * 25 * s, x0 = W * .12, x1 = W * .27; p.rect(x0, y, x1 - x0, 2, [36, 36, 48], 196); for (let x = x0; x < x1; x += 5 * s) p.rect(x, y - 9 * s, 1, 9 * s, [36, 36, 48], 196); p.rect(x0, y - 9 * s, x1 - x0, 1, [60, 60, 76], 196); if (k) p.line(k & 1 ? x0 : x1, y, k & 1 ? x1 : x0, y - 25 * s, .5, [36, 36, 48], 196); }
         box(p, W * .15, F - 27 * s, 42 * s, 25 * s, [52, 82, 76], 216); p.rect(W * .15 - 2, F - 31 * s, 42 * s + 4, 4 * s, [70, 106, 98], 217); for (let y = Math.round(room.vy + room.hb); y < H; y++) { const d = (y - room.vy - room.hb) / (H - room.vy - room.hb), mid = cx - d * W * .16, half = room.hw * .3 * (1 + d * 2.2); for (let x = Math.max(0, mid - half | 0); x < Math.min(W, mid + half); x++) { const k = (1 - Math.abs(x - mid) / half) * (1 - d) * .55, q = (y * W + x) * 3; for (let c = 0; c < 3; c++) p.rgb[q + c] = mix(p.rgb[q + c], [255, 190, 110][c], k); } } p.placed = {};
     },
@@ -156,17 +161,22 @@ export const MORE_ROOMS = {
 function drawBreath(p, {put, glow}, t, state, w) {
     const {s} = p.breath, {held, building, far, form} = qiOf(state), x = p.breath.x ?? w * .48, y = p.breath.y ?? p.floor - 15, ring = 17 + 5 * s, slow = 1 + .1 * Math.sin(t * .9);
     const mote = (a, k, r = ring) => { for (let q = 0; q < 16; q++) { const b = a - q * .07, X = x + Math.cos(b) * r * slow, Y = y + Math.sin(b) * r * .42 * slow; put(X, Y, QI, k * (1 - q / 16)); put(X, Y + 1, [58, 170, 150], k * (1 - q / 16) * .8); } const X = x + Math.cos(a) * r * slow, Y = y + Math.sin(a) * r * .42 * slow; glow(X, Y, 8, QI, k); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]]) put(X + a, Y + b, [236, 255, 250], k); };
-    for (let i = 0; i < held; i++) mote(t * .8 + i / held * TAU, form ? .5 : 1);
+    if (p.breath.vein && held) { // the Dragon Vein order: one long body of light coiling up round you, a bright scale on it for each Qi held
+        const n = 96, at = u => { const a = u * TAU * 1.6 + t * .7, r = 27 - u * 9; return [x + Math.cos(a) * r, y + 14 - u * 46 + Math.sin(a) * r * .3 + Math.sin(u * 9 - t * 2) * 1.5]; };
+        for (let q = 0; q < n; q++) { const u = q / n, [X, Y] = at(u), fat = 1 + Math.sin(u * Math.PI) * 1.4; for (let d = -fat; d <= fat; d++) put(X, Y + d, d < 0 ? QI : [48, 156, 138], (form ? .5 : .85) * (.35 + u * .65)); if (q % 6 === 0) put(X, Y - fat - 1, [226, 255, 246], .8); }
+        const [X, Y] = at(1), way = Math.cos(TAU * 1.6 + t * .7 + Math.PI / 2) < 0 ? -1 : 1; for (const [a, b] of [[0, -2], [1, -2], [2, -1], [3, -1], [4, 0], [5, 0], [0, -1], [1, -1], [0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [4, 2], [3, 2], [-1, -3], [-2, -4], [-3, -5], [-1, 0], [-1, 1]]) put(X + a * way, Y + b, [190, 250, 232], 1); put(X + 2 * way, Y - 1, INK, 1); for (let k = 0; k < 7; k++) put(X + (4 - k) * way, Y + 3 + Math.sin(k + t * 3) * 1.2, QI, .8);
+        for (let i = 0; i < held; i++) { const [a, b] = at((i + .5) / held * .9); glow(a, b, 8, QI, 1); for (const [c, d] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]]) put(a + c, b + d, [240, 255, 250], 1); }
+    } else for (let i = 0; i < held; i++) mote(t * .8 + i / held * TAU, form ? .5 : 1);
     if (building) { const ready = far * building; for (let i = 0; i < building; i++) { const k = clamp(ready - i); if (k >= 1) mote(t * .8 + i / building * TAU, 1); else if (k > 0 || i === Math.floor(ready)) for (let q = 0; q < 10; q++) { const u = (t * .45 + q / 10) % 1; put(x + Math.sin(q * 2.7) * (1 - u) * 22, p.floor + 2 - u * (p.floor - y), QI, Math.sin(u * Math.PI) * .75); } } }
     if (form) { const u = t % 1.5 / .5; if (u < 1.6) for (let i = 0; i <= 44; i++) { const a = -2.5 + i / 44 * 2.7; if (i / 44 > u) break; for (const [r, k] of [[27, 1], [25, .6], [23, .3]]) put(x + Math.cos(a) * r, p.floor - 15 + Math.sin(a) * r * .95, [232, 255, 248], k * clamp(1.6 - u)); } }
 }
 const STAR = []; for (let q = -8; q <= 8; q++) for (let n = -8; n <= 8; n++) { const a = Math.abs(q), b = Math.abs(n), far = Math.min(a, b) * 2.6 + Math.max(a, b); if (far <= 8) STAR.push([q, n, far < 4 ? [255, 254, 236] : [255, 226, 122]]); }
-const CARD = {clock: [[246, 204, 96], [150, 104, 36]], fire: [[240, 116, 72], [128, 38, 40]]};
+const CARD = {empty: [[86, 94, 122], [214, 224, 244]], clock: [[246, 204, 96], [150, 104, 36]], fire: [[240, 116, 72], [128, 38, 40]]};
 function drawCards(cards, {put, glow}, t, x, y) {
     for (const [i, name] of cards.entries()) { // a card turns on its long edge, face and back
-        const [face, edge] = CARD[name], X = x + (i - (cards.length - 1) / 2) * 20, Y = y - 50 + Math.sin(t * 1.3 + i * 2) * 1.6, turn = Math.cos(t * .9 + i), half = Math.max(.6, Math.abs(turn) * 5); glow(X, Y, 19, face, .7); for (let q = 0; q < 6; q++) { const u = (t * .4 + q / 6) % 1; put(X + Math.sin(q * 2.4) * 9, Y + 9 - u * 22, [255, 244, 206], Math.sin(u * Math.PI) * .9); }
-        for (let j = -8; j <= 8; j++) for (let k = -Math.round(half); k <= half; k++) { const rim = Math.abs(j) === 8 || Math.abs(k) >= half - .7; put(X + k, Y + j, rim ? edge : turn > 0 ? face : shade(face, .72), 1); }
-        if (half > 2.4) { if (name === 'clock') { for (let q = 0; q < 10; q++) put(X + Math.cos(q / 10 * TAU) * 2.2 * Math.abs(turn), Y + Math.sin(q / 10 * TAU) * 2.4, edge, 1); put(X, Y, edge, 1); put(X, Y - 1, edge, 1); } else for (const [k, j] of [[0, -3], [0, -2], [-1, -1], [0, -1], [1, 0], [-1, 0], [0, 0], [-1, 1], [1, 1], [0, 2]]) put(X + k, Y + j, [255, 226, 150], 1); }
+        const [face, edge] = CARD[name], X = x + (i - (cards.length - 1) / 2) * 20, Y = y - 50 + Math.sin(t * 1.3 + i * 2) * 1.6, turn = Math.cos(t * .9 + i), half = Math.max(.6, Math.abs(turn) * 5); glow(X, Y, 19, face, .7); if (name !== 'empty') for (let q = 0; q < 6; q++) { const u = (t * .4 + q / 6) % 1; put(X + Math.sin(q * 2.4) * 9, Y + 9 - u * 22, [255, 244, 206], Math.sin(u * Math.PI) * .9); }
+        for (let j = -8; j <= 8; j++) for (let k = -Math.round(half); k <= half; k++) { const rim = Math.abs(j) === 8 || Math.abs(k) >= half - .7; put(X + k, Y + j, rim ? edge : turn > 0 ? face : shade(face, .72), name === 'empty' && !rim ? .7 : 1); }
+        if (half > 2.4) { if (name === 'empty') { for (let q = 0; q < 14; q++) put(X + Math.cos(q / 14 * TAU) * 2.6 * Math.abs(turn), Y + Math.sin(q / 14 * TAU) * 3.6, edge, 1); continue; } if (name === 'clock') { for (let q = 0; q < 10; q++) put(X + Math.cos(q / 10 * TAU) * 2.2 * Math.abs(turn), Y + Math.sin(q / 10 * TAU) * 2.4, edge, 1); put(X, Y, edge, 1); put(X, Y - 1, edge, 1); } else for (const [k, j] of [[0, -3], [0, -2], [-1, -1], [0, -1], [1, 0], [-1, 0], [0, 0], [-1, 1], [1, 1], [0, 2]]) put(X + k, Y + j, [255, 226, 150], 1); }
     }
 }
 /** The moving part of these rooms, drawn behind the people. */
@@ -179,7 +189,11 @@ export function drawMore(p, tools, t, state) {
         const m = guest ? .69 : .3; if (talk) put(X + a * m, Y + b * (guest ? .39 : .43), [96, 40, 40], 1); if (t % 1.6 < 1) { put(X + 1, Y + 1, [255, 64, 58], 1); put(X + 2, Y + 1, [255, 64, 58], 1); }
         if (comment) for (let i = 0; i < a; i++) { const at = Math.floor(i + t * 9) % (a + 14); if (at < a * .8) { const word = noise(Math.floor(at / 3), 2, 4) > .24; for (const j of [0, 1]) put(X + i, Y + b * .84 + j, word && at % 3 < 2 ? [40, 48, 86] : [226, 226, 230], 1); put(X + i, Y + b * .8 - 1, [255, 214, 92], 1); } }
     }
-    if (p.corner) for (const [n, dx, dy] of [[0, 0, 0], [1, 13, -13]]) { // voices from round the corner, one answering the other, and nobody in sight
+    if (p.corner) { // someone is cornered: their shadows fall on the lit wall, and that is all you can see
+        const {x: cx, y: cy, s, w: cw} = p.corner, foot = cy + 34 * s, dark = [44, 22, 30], man = (X, tall, lean, arm) => { for (let j = 0; j < tall; j++) { const u = j / tall, half = (u < .45 ? 3.2 + (u * 2 % 1) * .6 : u < .8 ? 5.4 : u < .85 ? 2 : Math.sqrt(Math.max(0, 1 - ((u - .925) / .075) ** 2)) * 4.2) * tall / 62; for (let i = -half; i <= half; i++) if (!(u < .42 && Math.abs(i) < half * .22)) put(X + i + lean * u * tall, foot - j, dark, .82); } for (let k = 0; k < tall * .3; k++) for (const d of [0, 1, 2]) put(X + lean * tall * .7 + arm * k, foot - tall * .7 - k * .35 + d, dark, .82); };
+        man(cx - cw * .17 + Math.sin(t * .8) * 1.2, 74 * s, .06, 1); man(cx + cw * .3 + Math.sin(t * 9) * .35, 58 * s, .1, -.35);
+    }
+    if (p.corner) for (const [n, dx, dy] of [[0, -14, -34], [1, 12, -23]]) { // voices from round the corner, one answering the other, and nobody in sight
         const age = (t + n * 1.7) % 3.4, k = clamp(Math.min(age / .2, (2.1 - age) / .3)); if (k <= 0) continue; const X = Math.round(p.corner.x - 10 + dx), Y = Math.round(p.corner.y - 6 + dy);
         for (let j = 0; j < 9; j++) for (let i = 0; i < 17; i++) { if ((i === 0 || i === 16) && (j === 0 || j === 8)) continue; put(X + i, Y + j, i === 0 || i === 16 || j === 0 || j === 8 ? [40, 34, 46] : [246, 242, 230], k); } for (let i = 0; i < 3; i++) { put(X + 13 + i, Y + 8 + i, [246, 242, 230], k); const up = Math.sin(t * 7 - i * .9) > .4 ? 1 : 0; for (const a of [0, 1]) for (const b of [0, 1]) put(X + 3 + i * 4 + a, Y + 4 - up + b, [70, 60, 78], k); } }
     if (p.blaze) {

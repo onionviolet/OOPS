@@ -7,6 +7,7 @@ import {blend} from './light.js';
 import {addPlaces, fire, tone} from './places.js';
 import {LOOKS, villagerLook} from './actors.js';
 import {MORE_LIVES, MORE_LOOKS, MORE_ROOMS, drawMore, moreHero} from './lives_more.js';
+import {LOCAL_LIVES, LOCAL_LOOKS, LOCAL_ROOMS, drawLocal, localHero} from './lives_local.js';
 import {castRoom, nearOf, courses, floorTone, sky, jar, shelf} from './worlds.js';
 
 const INK = [22, 18, 26], GOLD = [236, 190, 92], TAU = Math.PI * 2;
@@ -36,7 +37,7 @@ const LIVES = [
     [/^book\.ss\.apprentice/, [[/workroom/, s => ({kind: 'weaveroom', options: {weave: weaveOf(s)}})]]],
     [/^book\.sup\.lead/, [[/room$/, s => ({kind: 'ward', options: wardOf(s), sky: {hour: 15, weather: 'Rain'}})]]], // the life's own words: rain runs down the window
     [/^book\.twi\.door/, [[/stitchworks/, s => ({kind: 'stitchworks', options: doorOf(s), sky: {hour: 18.6}})], [/inn/, s => ({kind: 'inn', options: doorOf(s), sky: {hour: 18.6}})]]], // supper time, as its opening says
-    ...MORE_LIVES,
+    ...MORE_LIVES, ...LOCAL_LIVES,
 ];
 /** Pure: the picture a short life has of its own, with what the player has changed in it, or null. */
 export function lifePicture(s) { const rooms = LIVES.find(([re]) => re.test(String(s.worldId || '')))?.[1], row = rooms?.find(([re]) => re.test(String(s.place || '').toLowerCase())); const picture = row?.[1](s); return picture ? {life: true, ...picture} : null; }
@@ -55,7 +56,7 @@ export const LIFE_LOOKS = {
 };
 const WHO = {iven: 'attendant', attendant: 'attendant', amanda: 'nurse', hannah: 'visitor', moore: 'halfgiant', lyonette: 'barmaid', octavia: 'alchemist'};
 /** Pure: the look of someone a short life names, or null. */
-export const lifeLook = id => { const name = String(id).split('.').at(-1); return LIFE_LOOKS[WHO[name]] || MORE_LOOKS[name] || null; };
+export const lifeLook = id => { const name = String(id).split('.').at(-1); return LIFE_LOOKS[WHO[name]] || MORE_LOOKS[name] || LOCAL_LOOKS[name] || null; };
 // School robes belong to the school; before it Harry has his cousin's old clothes, and his guardians wear what the street wears.
 const HAND_ME_DOWN = {skin: [230, 188, 152], hair: [34, 30, 36], top: [126, 122, 112], trim: [98, 94, 88], legs: [84, 92, 112], boots: [96, 84, 76], scale: .84}, RED_HAIR = [204, 96, 48];
 const SCHOOL = new Set(['greathall', 'dungeon', 'library', 'commonroom', 'dormitory', 'castle']);
@@ -65,7 +66,7 @@ export function dressOf(worldId, kind, id) {
     if (/\bhp\b/.test(worldId)) return SCHOOL.has(kind) ? {...as(LOOKS.robe), scale: .86, ...(/\bron\b|weasley/.test(id) ? {hair: RED_HAIR} : {})} : face;
     return /\bri\b/.test(worldId) ? as(LOOKS.clan) : null;
 }
-export const heroLook = (worldId, kind) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : moreHero(worldId, kind);
+export const heroLook = (worldId, kind, state) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : moreHero(worldId, kind) || localHero(worldId, state);
 
 // ------------------------------------------------------------------ the rooms
 /** The far side of the magic door, small: the place itself, dimmer as the door runs down, and bare wall once it cannot reach. */
@@ -196,7 +197,7 @@ const PAINT = {
         p.placed = {};
     },
 };
-Object.assign(PAINT, MORE_ROOMS); addPlaces(PAINT);
+Object.assign(PAINT, MORE_ROOMS, LOCAL_ROOMS); addPlaces(PAINT);
 export const LIFE_KINDS = Object.freeze(Object.keys(PAINT));
 
 // ------------------------------------------------------------------ what moves in them
@@ -233,5 +234,5 @@ export function drawLife(out, still, t, state) {
     }
     if (p.pane) for (let i = 0; i < p.pane.w / 3; i++) { const a = noise(i * 3.7, 1, 4), x = p.pane.x + 1 + (i * 3 + a * 3) % (p.pane.w - 2), y = ((t * (7 + a * 16) + a * 97) % (p.pane.h + 12)) - 6; for (let j = 0; j < 5; j++) if (y - j >= 0 && y - j < p.pane.h) put(x + Math.sin((y - j) / 6 + i) * 1.1, p.pane.y + y - j, [222, 236, 244], .55 * (1 - j / 5)); }
     if (p.door) { const {x, y, w: a, h: b, left} = p.door; for (let j = 0; j < b; j++) for (const d of [0, a - 1]) put(x + d, y + j, [206, 240, 255], (.18 + left * .09) * (.6 + .4 * Math.sin(t * 2.4 + j * .3))); for (let i = 0; i < 4 + left * 3; i++) { const u = (t * .16 + noise(i, 2, 5)) % 1; put(x + noise(i, 7, 3) * a, y + b * (1 - u), [226, 246, 255], Math.sin(u * Math.PI) * (.3 + left * .16)); } if (left === 1) { const v = Math.floor(t * 1.3) % 5 === 0 ? .4 : 0; for (let j = 0; j < b; j++) for (let i = 1; i < a - 1; i++) put(x + i, y + j, [18, 16, 30], v * noise(i / 3, j / 2 + t * 9, 6)); } }
-    drawMore(p, {put, glow, w, h}, t, state);
+    drawMore(p, {put, glow, w, h}, t, state); drawLocal(p, {put, glow, w, h}, t, state);
 }

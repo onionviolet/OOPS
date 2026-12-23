@@ -182,7 +182,7 @@ export class Scene {
         if (p.wind) for (let i = 0; i < 5; i++) { const u = (t * .34 + i * .21) % 1, y = h * (.3 + i * .1), x = u * (w + 40) - 20; for (let k = 0; k < 14; k++) blend(out, w, h, x - k | 0, y + Math.sin((x - k) / 12) * 2 | 0, [232, 240, 246], .2 * (1 - k / 14)); }
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
-    look() { const s = this.state, own = s.own && heroLook(s.worldId, this.picture.kind); if (own) return own; const world = worldStyle(s.worldId, s.own); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
+    look() { const s = this.state, own = s.own && heroLook(s.worldId, this.picture.kind, s); if (own) return own; const world = worldStyle(s.worldId, s.own); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
