@@ -33,11 +33,13 @@ export function nativeSpellbook({read,structuredContext,featureWaveContext,asser
             const current=read(),rules=activeRules(current);
             if(!rules)return null;
             const {state,record}=current,book=readSpellbookWorkings(state,rules);
+            let native;
+            const context=()=>native??=structuredContext();
             const quote=open?quoteSpellbookStep(book,rules,({id})=>{
                 const definition=registry.simulation.commands.get(id);
                 if(!definition)throw Error('This spell is unavailable here.');
                 const local=rules===hogwartsSpellRules;
-                const q=local?previewSimulationCommand(state,registry,id,{...structuredContext(),targetId:definition.targetId}):
+                const q=local?previewSimulationCommand(state,registry,id,{...context(),targetId:definition.targetId}):
                     previewMolCommand(state,registry,id,{...featureWaveContext(),nativeAlive:nativeAlive()});
                 const costs=structuredActionCosts({costs:q.costs?.length?q.costs:definition.costs},local?structuredPacks.get(record.packId):definition,state);
                 return {eligible:q.visible&&q.eligible,reasons:q.reasons,costs,duration:q.duration};
@@ -45,9 +47,9 @@ export function nativeSpellbook({read,structuredContext,featureWaveContext,asser
             const bench=open && rules.bench && (record.extensions.some(pin=>pin.id===rules.bench.id)
                 ? rules.bench.view(state,book.experiments,choice,({id,cost,facts})=>{
                     if (!current.canWrite || book.status==='pending') return false;
-                    const context=structuredContext();
-                    if (context.vitals.player.stamina<cost) return false;
-                    const q=previewSimulationCommand(state,registry,id,{...context,facts:{...context.facts,...facts}});
+                    const now=context();
+                    if (now.vitals.player.stamina<cost) return false;
+                    const q=previewSimulationCommand(state,registry,id,{...now,facts:{...now.facts,...facts}});
                     return q.visible && q.eligible;
                 })
                 : {error:'Take a class wand, then choose Charm experiments in Beginning.'});

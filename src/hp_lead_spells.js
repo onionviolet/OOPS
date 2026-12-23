@@ -478,8 +478,15 @@ export const joinedCommand = cost=>HP_EXPERIMENT+'.joined.'+cost;
 // The one-motion bench only lacked the joined commands. Its saves keep their
 // charms and move to this content when they load. Its commands are instant,
 // so no pending work needs converting.
-export const hpExperimentPrevious = {revision:1,
-    contentHash:'sha256:f04c3070f41114baaa747480e51a88f406d1dd2371f637862fc3d772c266eff2'};
+// The school has two identities, with and without the private cast.
+const oneMotionContent = {
+    'sha256:f9cfc3e531af70cd0cab095801b536ac60d52f4bdb0369dddcdce623d4760d5d':'sha256:f04c3070f41114baaa747480e51a88f406d1dd2371f637862fc3d772c266eff2',
+    'sha256:660dedbf984a5469f8f51f9dfa07d16c80dbe30977805cc3f8cf0384758cbcac':'sha256:464b4a1b6f2e729ade09d6c33abb09cd72077ac75d5a5057150025f63a05a00d',
+};
+export const hpExperimentPrevious = base => {
+    const contentHash = oneMotionContent[base.contentHash];
+    return contentHash && {revision:1,contentHash};
+};
 export function hpExperimentExtension(base) {
     // Fixed denominations keep the pin independent of future grammar fits.
     const commands = benchSources.flatMap(source => benchPrices.map(cost => {

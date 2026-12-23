@@ -436,11 +436,13 @@ test('spell comparisons hide guesses, unknown book forms, and repeats even on ol
 });
 
 test('a save from the one-motion bench loads with its charm, its room and unrelated work intact',async()=>{
-    // The earlier content was this one without the joined commands. The game
-    // pins it to the school's reviewed identity.
-    const earlier=hpExperimentExtension({...base,contentHash:HP_LEAD_IDENTITY_ALIASES[0].to});
-    earlier.commands=earlier.commands.filter(c=>!c.id.startsWith(HP_EXPERIMENT+'.joined.'));
-    assert.equal(await structuredContentHash(earlier),hpExperimentPrevious.contentHash);
+    // The earlier content was this one without the joined commands, for the
+    // school with the private cast and for the one without.
+    for (const contentHash of [HP_LEAD_IDENTITY_ALIASES[0].to,base.contentHash]) {
+        const school={...base,contentHash},earlier=hpExperimentExtension(school);
+        earlier.commands=earlier.commands.filter(c=>!c.id.startsWith(HP_EXPERIMENT+'.joined.'));
+        assert.equal(await structuredContentHash(earlier),hpExperimentPrevious(school).contentHash);
+    }
     const f=fresh();
     cast(f,'levitation','ron');
     act(f,'keep-charm',{source:'levitation',target:'ron',name:'Up you go'});
@@ -449,7 +451,7 @@ test('a save from the one-motion bench loads with its charm, its room and unrela
     delete page.experiments.seen;
     facts[key]=JSON.stringify(page);
     const pin=f.record.extensions.find(e=>e.id===HP_EXPERIMENT);
-    Object.assign(pin,hpExperimentPrevious);
+    Object.assign(pin,hpExperimentPrevious(base));
     const saved=JSON.parse(JSON.stringify({content_packs:{structured:f.record},expansion:f.plan.state}));
     assert.throws(()=>requireStructuredContent(saved.content_packs.structured,definitions,saved.expansion),/exact school extension/);
     const working=structuredClone(saved);
@@ -780,4 +782,32 @@ test('hints require an available try, and a familiar single is named before a pa
     assert.match(view(f,wish).ideas[0].label,/Wingardium Leviosa/);
     f.plan.state.simulation.people['book.hp.lead.ron'].location='book.hp.lead.dormitory';
     assert.ok(!view(f,{wishTarget:'ron'}).hint);
+});
+
+test('a joined cast at someone who has left is refused before it costs anything',()=>{
+    const f=fresh();
+    f.plan.state.simulation.people['book.hp.lead.ron'].location='book.hp.lead.dormitory';
+    const away={source:'levitation',target:'token',second:'levitation',other:'ron'},before=stamina(f);
+    assert.match(view(f,away).reason,/Ron is here/);
+    assert.throws(()=>act(f,'try-charm',away),/Ron is here/);
+    assert.equal(stamina(f),before);
+});
+
+test('a charm that carried its target off for good is not offered to keep',()=>{
+    const f=fresh();
+    cast(f,'summoning','board');
+    assert.ok(view(f,{source:'summoning',target:'board'}).keep);
+    cast(f,'summoning','weight');
+    assert.equal(thing(f,'weight').taken,true);
+    assert.equal(view(f,{source:'summoning',target:'weight'}).keep,null);
+});
+
+test('one redraw reads the native context once however many ideas it weighs',()=>{
+    const f=fresh();
+    f.plan.vitals.player.stamina=0;
+    let reads=0;
+    const ports={read:()=>({state:f.plan.state,record:f.record,place:at(f).facts.location,canWrite:true}),
+        structuredContext:()=>{reads++;return at(f);},assertWriter:()=>{},lifeEnded:()=>false,registry,structuredPacks:definitions,persist(){}};
+    nativeSpellbook(ports).read(true,{wishTarget:'token',wish:'In my hand'});
+    assert.equal(reads,1);
 });

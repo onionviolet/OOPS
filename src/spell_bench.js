@@ -11,7 +11,7 @@ import {HP_EXPERIMENT,benchPrices,benchSources,benchThings as targets,benchChang
     castChoice,castChance,castWorked,hpExperimentExtension,hpExperimentPrevious,benchGuards} from './hp_lead_spells.js';
 
 export async function registerSpellBench(register,lead,domains) {
-    await register.bundledInstantExtension(hpExperimentExtension(lead),lead,{previousRevision:hpExperimentPrevious});
+    await register.bundledInstantExtension(hpExperimentExtension(lead),lead,{previousRevision:hpExperimentPrevious(lead)});
     if (!domains.list().some(d=>d.id===HP_EXPERIMENT))
         domains.registerDomain({id:HP_EXPERIMENT,commandGuards:benchGuards(lead)});
 }
@@ -276,7 +276,7 @@ function commit(state,book,request,{edit,cast,apply}) {
         if (key(before)===key(result.scene)) page.message += ' Everything is back where it started.';
         else if (spell.steps && ordinary(before,optionsFor(learned)).has(key(result.scene))) {
             page.message += ' You can do the same with one charm or two cast in turn.';
-        } else page.last = spell;
+        } else if (!steps.some(s=>result.scene[s.target].taken)) page.last = spell;
     }
     return plan;
 }

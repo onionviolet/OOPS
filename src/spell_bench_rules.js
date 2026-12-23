@@ -71,11 +71,11 @@ export function setDown(before,id) {
 }
 
 
+const absent = t=>t.taken?'You already took the brass weight.':t.away?'Wait until Ron is here to practise with you.':'';
 export function disabled(scene,spell) {
     const t = scene[spell.target], item = things[spell.target], to = destinations[spell.sentence.direction];
     if (scene.player.held) return scene.player.reason??'You are held fast.';
-    if (t.taken) return 'You already took the brass weight.';
-    if (t.away) return 'Wait until Ron is here to practise with you.';
+    if (absent(t)) return absent(t);
     if (!to && t.held) return 'Already held. Choose End hold first.';
     if (to===t.place || (to==='hand' && item.falls?.[to]===t.place))
         return endControl(scene,spell.target)?'Already there. Choose '+endControl(scene,spell.target)+' or another target.':
@@ -118,7 +118,10 @@ export function attempt(before,steps,steady=steps.length) {
     const spells = steps.map(binding);
     const {law,method,bindings} = spellEffectMethod(spells);
     let record = beginWorking(law,method,{bindings,id:HP_EXPERIMENT,at:0});
-    let reason, reached = 0;
+    // No first motion brings back what is not in the room, so say so before
+    // anyone pays, even when that motion would meet resistance.
+    let reason = steps.map(step=>absent(scene[step.target])).find(Boolean), reached = 0;
+    if (reason) return {scene,reason,reached,seen,ok:false,message:''};
     for (const [index,step] of steps.entries()) {
         reason = disabled(scene,step);
         if (reason) break;
