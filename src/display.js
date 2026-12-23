@@ -3,6 +3,7 @@ import {pressureText} from "./zone_pressure.js";
 import {worldStanding} from "./world_standing.js";
 import {placeMapPositions} from './location_positions.js';
 import {localMoneyLabel, localPurseLabel, coinPricesHere} from './ui/local_money_label.js';
+import {effectDescription} from './ui/effect_words.js';
 import {attachSkillEvolution,focusSkillGrowth} from './skill_evolution_native.js';
 import {locationMapMarks, locationMapDanger} from './ui/map_marks.js';
 import {bookFinishLines} from './book_finish_lines.js';
@@ -889,10 +890,11 @@ function create_effect_tooltip({effect_name, duration, add_bonus=false, descript
     top_div.appendChild(duration_span);
     tooltip.appendChild(top_div);
 
-    if(effect.description) {
+    const description = effectDescription(effect);
+    if(description) {
         const description_p = document.createElement("div");
         description_p.classList.add("active_effect_description");
-        description_p.innerText = effect.description;
+        description_p.innerText = description;
         tooltip.appendChild(description_p);
     }
 

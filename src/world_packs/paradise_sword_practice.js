@@ -36,7 +36,7 @@ function atLesson({student, teacher}) {
 
 const practiceLaw = defineWorkingLaw({id: 'paradise.test_hall_lesson', revision: 1, operations: {
     enroll: {roles: ROLES, settle({bound}) {
-        if (!atLesson(bound)) return {ok: false, reason: 'Meet Koshiro’s image in the Test Hall.'};
+        if (!atLesson(bound)) return {ok: false, reason: 'Meet the swordmaster’s image in the Test Hall.'};
         const {student} = bound;
         if ((student.quantities[COINS] ?? 0) < FEE) return {ok: false, reason: 'The lesson costs 1,000 Paradise Coins.'};
         return {ok: true, costs: [{quantity: COINS, amount: FEE, payer: student.holder}]};
@@ -144,9 +144,9 @@ function actions(engine) {
     const {holders} = engine.world;
     const tutorReady = holders[SU_XIAO]?.place === HALL && holders[TUTOR]?.place === HALL;
     const bookingReason = record ? 'You have already paid for this lesson.'
-        : !tutorReady ? 'Meet Koshiro’s image in the Test Hall.'
+        : !tutorReady ? 'Meet the swordmaster’s image in the Test Hall.'
             : balance < FEE ? 'You need 1,000 Paradise Coins.' : undefined;
-    const counterReason = pending ? 'Finish the lesson first.' : !tutorReady ? 'Meet Koshiro’s image in the Test Hall.' :
+    const counterReason = pending ? 'Finish the lesson first.' : !tutorReady ? 'Meet the swordmaster’s image in the Test Hall.' :
         !studied(engine) || !bouts(engine).some(b => b.skillLevel === 2) ? 'Test your studied opening in the first drill.' : undefined;
     return [
         ...['commit', 'wait'].map(method => ({id: `counter_${method}`, label: method === 'wait' ? 'Wait for the guard to open' : 'Commit to your familiar opening',
@@ -154,10 +154,10 @@ function actions(engine) {
             reason: counterReason ?? (counterBouts(engine).some(b => b.method === method) ? 'You recorded this approach. Try the other approach or review both results.' : undefined)})),
         {id: 'spar', label: skillLevel === 2 ? 'Test your practiced opening' : trained ? 'Spar again' : 'Spar before the lesson', detail: 'Face the same image in a first-touch sword drill.',
             reason: pending ? 'Finish the lesson first.' : alreadySparred ? 'You have recorded this drill.' : undefined},
-        {id: 'enroll', label: 'Pay for the lesson', detail: 'Spend 1,000 Paradise Coins for one hour with Koshiro’s image.',
+        {id: 'enroll', label: 'Pay for the lesson', detail: 'Spend 1,000 Paradise Coins for one hour with the swordmaster’s image.',
             reason: bookingReason},
         {id: 'study', label: 'Study the image’s opening', detail: 'Watch for the weight shift before the cut. Takes 10 minutes and earns 75 Sword Practice XP.',
-            reason: studied(engine) ? 'You recorded this opening.' : !tutorReady ? 'Meet Koshiro’s image in the Test Hall.' :
+            reason: studied(engine) ? 'You recorded this opening.' : !tutorReady ? 'Meet the swordmaster’s image in the Test Hall.' :
                 !skillLevel ? 'Reach Sword Practice level 1 to recognize the opening.' :
                     !trainedBouts(engine).length ? 'Try the opening in a drill first.' : undefined},
         {id: 'finish', label: 'Finish the hour of practice', detail: 'Practice watching for the opening before you cut.',
@@ -208,6 +208,6 @@ function act(engine, id) {
 
 export const paradisePracticeRun = {
     title: 'Su Xiao · Test Hall',
-    introduction: 'Take a first-touch drill, learn from Koshiro’s image, then try the same opponent again.',
+    introduction: 'Take a first-touch drill, learn from the swordmaster’s image, then try the same opponent again.',
     create, restore: saved => restoreEngineWorld(saved, config), view, act,
 };

@@ -12,11 +12,13 @@ import {compileStructuredPack, mergeStructuredPack} from '../src/structured_pack
 import {beginStructuredCampaign, planStructuredSelection, structuredCampaignView} from '../src/structured_pack_runtime.js';
 import {commitSimulationCommand, cancelSimulationJob} from '../src/simulation.js';
 import {createHpLifeContent} from '../src/book_world_hp_content.js';
+import {publishJobRecords} from '../src/job_records.js';
 import {captionOf} from '../src/ui/live_stage.js';
-import {onDeed, onLine} from '../src/ui/stage/happenings.js';
+import {onDeed, onLine, readStory, storyOf} from '../src/ui/stage/happenings.js';
 import {createFoundationStartContent} from '../src/foundation_start_content.js';
 import {createLocalLivelihoodContent} from '../src/local_livelihood_content.js';
 import {createWarmHandStartContent} from '../src/warm_hand_start_content.js';
+import {everyLife, Life} from './helpers/every_life.mjs';
 import {guKeeperLife} from '../src/world_packs/book_gu_keeper.js';
 import {guTributary} from '../src/world_packs/book_gu_tributary.js';
 import {guLeadLife} from '../src/world_packs/book_gu_lead_life.js';
@@ -51,12 +53,14 @@ function life(raw) {
         command({type, id, jobId}) {
             plan = type === 'cancel' ? cancelSimulationJob(plan.state, registry, jobId, context())
                 : commitSimulationCommand(plan.state, registry, {id}, context(id));
+            publishJobRecords(plan);
         },
         step(minutes) {
             const ctx = context();
             plan = advanceSimulation(plan.state, registry, minutes, plan.external, plan.gameplay, {player: {...ctx, vitals: ctx.vitals.player}});
-            plan.vitals ??= ctx.vitals;
+            plan.vitals ??= ctx.vitals; publishJobRecords(plan);
         },
+        move(name) { plan = structuredClone(plan); plan.state.simulation.people.player.location = d.id + '.' + name; },
         reload() {
             ({plan, record} = JSON.parse(JSON.stringify({plan, record})));
             plan.state = loadExpansionState(plan.state, registry);
@@ -89,6 +93,7 @@ function play(raw, check) {
         try {
             check({...game, caption: () => caption, repeat: name => click('structuredRepeat', game.id(name)),
                 act: name => click('structuredAction', game.id(name)),
+                stopRepeating: () => click('structuredRepeat', 'stop'), move: game.move,
                 cancel: () => click('structuredCancel', game.read().jobs[0].id),
                 finish() {game.step(game.read().jobs[0].remaining); tick();},
                 reload() {panel.destroy(); game.reload(); panel = mount();},
@@ -111,7 +116,7 @@ async function copyWithBank(minutesToSpend) {
     host.act(copy.repeat.id);
     const result = await spend(() => box.p.state, minutes => {
         const end = box.p.state.clock + minutes;
-        while (box.p.state.clock < end) box.p = wait(box.p, end - box.p.state.clock);
+        while (box.p.state.clock < end) box.p = wait(box.p, end - box.p.state.clock); // wait() publishes, as the game's commit does
     }, minutesToSpend);
     return {host, box, copy, result};
 }
@@ -300,3 +305,67 @@ test('cancelling a reloaded second repair returns the shards without claiming a 
     assert.match(g.caption(), /^Stopped/);
     assert.doesNotMatch(g.notice(), /Done:|2 times/);
 }));
+
+test('F1: a hunt that failed promises neither its pay nor its hour in the bank report', async () => {
+    const lives = await everyLife(), keeper = lives.get('book.ri.keeper'), hunt = keeper.simulation.commands.find(c => c.id === 'book.ri.keeper.km.use.moonblade__moon__own');
+    for (const [outcome, worked] of hunt.outcomes.map((o, i) => [o, i === 0])) {
+        let now = Life.begin(keeper, 1).within(hunt, outcome.id).start(hunt.id);
+        const stones = life => life.plan.gameplay.player.inventory['{"id":"book.ri.keeper.stone"}'] || 0, before = stones(now);
+        const result = await spend(() => now.plan.state, minutes => {now = now.step(minutes);}, 60);
+        assert.equal(stones(now) - before, worked ? 1 : 0);
+        if (worked) assert.match(result, /Finished: Moonblade: hunt boars · 60 min, 1 essence, 1 stone\./);
+        else { assert.match(result, /Finished: Moonblade: hunt boars\. \w/); assert.doesNotMatch(result, /1 stone|60 min/); }
+    }
+});
+
+test('F2: a stipend that lands during the chores gets its own line and stays out of the wages', () => play(guKeeperLife, g => {
+    g.step(7 * 1440 - 200 - g.root().clock);
+    const stones = g.stock('stone');
+    g.repeat('chores'); g.finish(); g.finish(); g.finish();
+    assert.equal(g.stock('stone') - stones, 9);
+    const [wages, stipend, ...more] = g.notice().split('\n');
+    assert.match(wages, /Completed 3 times in 6 h\. Primeval stone \+3\./);
+    assert.match(stipend, /stipend.*: Primeval stone \+6\.$/i);
+    assert.deepEqual(more, []);
+}));
+
+test('F3: a repeat cut off in its second repair says one was finished', () => play(createHpLifeContent('trade'), g => {
+    g.repeat('repair'); g.finish(); g.step(5); g.move('counter'); g.finish();
+    assert.equal(g.stock('glass_pane'), 1);
+    assert.match(g.notice(), /Stopped after 1 of [23]\./);
+    assert.doesNotMatch(g.notice(), /2 times|after 2/);
+}));
+
+test('F4: Potions says whether this brew worked, not what the first one did', async () => {
+    const lead = (await everyLife()).get('book.hp.lead'), lesson = lead.simulation.commands.find(c => c.id === 'book.hp.lead.lesson_potions');
+    let now = Life.begin(lead, 1); const lines = [];
+    for (const outcome of lesson.outcomes) {
+        now = now.within(lesson, outcome.id);
+        withPanelDom(({host, tick, document}) => {
+            const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document}); document.createElementNS = (_, tag) => document.createElement(tag);
+            const panel = createStructuredPackPanel({read: () => now.view(), command: r => {now = now.start(r.id);}});
+            find(host, data => data.structuredAction === lesson.id).click(); now = now.step(45); tick();
+            lines.push(find(host, data => 'said' in data).textContent); panel.destroy();
+        });
+    }
+    assert.equal(new Set(lines).size, lesson.outcomes.length, lines.join('\n'));
+});
+
+test('F5: stopping the repeats still reports the job that then finishes', () => play(createHpLifeContent('school'), g => {
+    g.repeat('study_notes'); g.finish(); g.step(5); g.stopRepeating();
+    assert.match(g.notice(), /Further repetitions stopped/);
+    g.finish();
+    assert.equal(g.stock('paper'), 4);
+    assert.match(g.notice(), /2 sheets/);
+    assert.doesNotMatch(g.notice(), /Current work is unchanged/);
+}));
+
+test('the picture is told everything the life itself knows: what is in the bag, what was done, who is here', async () => {
+    const life = (await everyLife()).get('book.ss.apprentice'), study = life.simulation.commands.find(c => c.id === 'book.ss.apprentice.study');
+    const before = Life.begin(life, 1), after = before.start(study.id).step(5);
+    for (const now of [before, after]) withPanelDom(({document}) => {
+        const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document}); document.createElementNS = (_, tag) => document.createElement(tag);
+        const panel = createStructuredPackPanel({read: () => now.view(), command() {}}); assert.deepEqual(readStory(), storyOf(now.view())); panel.destroy();
+    });
+    assert.deepEqual([storyOf(before.view()).stock.coat, storyOf(after.view()).done.study], [1, 1]);
+});

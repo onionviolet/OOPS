@@ -97,6 +97,11 @@
    "tier": "slow",
    "why": "plays the game: headless native interaction journey"
   },
+  "tests/job_lines_every_life.test.js": {
+   "ms": 160000,
+   "tier": "slow",
+   "why": "plays the game: every action of every life is finished, cancelled and walked away from, each beside a twin life that never did it"
+  },
   "tests/lead_saves_load.test.js": {
    "ms": 240000,
    "tier": "slow",

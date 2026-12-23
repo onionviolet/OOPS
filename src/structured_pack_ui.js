@@ -18,24 +18,29 @@ import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
+import {jobRecord,recordMark,recordsSince,plainLabel,doneLabel,stoppedWords} from './job_records.js';
 import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
 const NO_REASON='The required knowledge, means or circumstances are missing.';
-// What finished work came to, once or as a batch.
-const resultOf=(work,view,times,note,last,total='')=>pupilResult(view,work.id,times)||(times>1?batchResult(work,view,times,note,last):`Done: ${work.label}.${total}${note?' '+note:''}`);
-function batchResult(batch,view,times,note,last){
-    const lines=[`Done: ${batch.label}. Completed ${times} times in ${formatDuration(batch.minutes)}.`];
+// What finished work came to, once or as a batch. `done` holds the finished jobs' own records (job_records.js); every number here is
+// read from them, so pay that lands in the same hour from somewhere else, or a job that never finished, cannot slip in.
+const resultOf=(work,view,done,note,last,total='')=>pupilResult(view,work.id,done.length)||(done.length>1?batchResult(work,view,done,note,last):`Done: ${doneLabel(done[0],work.label)}.${total}${note?' '+note:''}`);
+const goods=r=>r.kind==='item'||r.kind==='coins';
+const change=(names,rows)=>{
+    const net=new Map();for(const {id,amount} of rows)if(names[id])net.set(id,(net.get(id)||0)+amount);
+    return Object.keys(names).filter(id=>net.get(id)).map(id=>`${names[id]} ${net.get(id)>0?'+':'−'}${Math.abs(net.get(id))}`).join(', ');
+};
+function batchResult(batch,view,done,note,last){
+    const lines=[`Done: ${batch.label}. Completed ${done.length} times in ${formatDuration(done.reduce((n,r)=>n+r.minutes,0))}.`];
     const spent=new Map();
-    for(const {label,amount} of batch.effort)spent.set(label,(spent.get(label)||0)+amount);
+    for(const r of done)for(const {kind,label,amount} of r.spent)if(kind==='vital'||kind==='energy')spent.set(label,(spent.get(label)||0)+amount);
     if(spent.size)lines.push('You spent '+[...spent].map(([label,n])=>`${n} ${label}`).join(', ')+'.');
-    const changes=[];
-    for(const key of new Set([...Object.keys(batch.stock),...Object.keys(view.stock)])){
-        const before=batch.stock[key],after=view.stock[key],delta=(after?.count||0)-(before?.count||0);
-        if(delta)changes.push(`${(after||before).label} ${delta>0?'+':'−'}${Math.abs(delta)}`);
-    }
-    if(changes.length)lines.push(changes.join(', ')+'.');
+    const changes=change(view.itemNames,done.flatMap(r=>[...r.spent.filter(goods).map(x=>({id:x.id,amount:-x.amount})),...r.gained.filter(goods)]));
+    if(changes)lines.push(changes+'.');
     if(note)lines.push(last?'Last result: '+note:note);
     return lines.join(' ');
 }
+// What reached the player on its own clock while the work ran, each on a line of its own.
+const besides=(view,mark)=>recordsSince(mark).filter(r=>r.kind==='event').map(r=>{const text=change(view.itemNames,r.gained);return text?`\n${r.label}: ${text}.`:'';}).join('');
 
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
@@ -47,24 +52,24 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     // G16: when the life's own text says nothing about an act, the panel still names what just happened.
     // G16: an instant act whose outcome the life writes as a note (a status row read from knowledge) shows that note, so a drawn outcome is read
     // where it happened rather than folded under Details. Only note rows count; a changed count or meter is not an outcome.
-    const changedNote=(beforeStatus,after)=>after.status.filter(r=>r.note&&r.value&&!beforeStatus.some(b=>b.note&&b.label===r.label&&b.value===r.value)).map(r=>r.value).join(' ');
-    const resultLine=(actual,before,after,beforeStatus=[])=>{const label=before?.label||'';
+    // `said` is what the job itself wrote: a note that something else left in the meantime is not this act's outcome.
+    const changedNote=(beforeStatus,after,said=null)=>after.status.filter(r=>r.note&&r.value&&(!said||said.includes(r.value))&&!beforeStatus.some(b=>b.note&&b.label===r.label&&b.value===r.value)).map(r=>r.value).join(' ');
+    const resultLine=(actual,before,after,beforeStatus=[],mark=recordMark())=>{const label=before?.label||'';
         if(after.pupil&&actual.type==='adopt-extension'&&actual.id===assessmentId&&
             after.actions.some(a=>a.id===assessmentId+'.assessment'))return 'Mara can now assess your work. Signing up used no supplies.';
         if(after.pupil?.drill&&actual.type==='adopt-extension'&&actual.id===RACK_DRILL)
             return 'The drill is ready. You can withdraw during a move to get your items back.';
         if(actual.type==='cancel'){
             const move=drillMove(before?.commandId);
-            return move?'Withdrew. '+move.returned:'Stopped. The work is set down where it was.';
+            return move?'Withdrew. '+move.returned:'Stopped. '+(stoppedWords(jobRecord(actual.jobId))||'The work is set down where it was.');
         }
         const job=after.jobs.find(j=>j.commandId===actual.id);
         if(job)return `Started: ${label||job.label}. ${formatDuration(job.remaining)} to go.`;
         if(actual.type==='action'&&before){
-            const outcome=pupilResult(after,actual.id);
-            if(outcome && after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return outcome;
-            const row=after.actions.find(a=>a.id===actual.id),note=row?.last&&row.completed>(before.completed||0)?row.last:changedNote(beforeStatus,after);
+            const done=recordsSince(mark).findLast(r=>r.commandId===actual.id&&r.status==='completed');
+            if(done)return resultOf({id:actual.id,label},after,[done],done.note||after.actions.find(a=>a.id===actual.id)?.last||changedNote(beforeStatus,after,done.said));
+            const note=changedNote(beforeStatus,after);
             if(note)return `Done: ${label}. ${note}`;
-            if(after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return `Done: ${label}.`;
         }
         return label?`Chosen: ${label}.`:'Done.';};
     const panel=document.createElement('details');panel.id='structured_pack_panel';panel.open=true;
@@ -104,7 +109,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),present:v.present||[],
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
         actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
-        stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},loading:v.loading,
+        stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},itemNames:v.itemNames||{},loading:v.loading,
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:j.effort||[],remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
         extensions:v.extensions||[],choices:v.choices||[],defaultTitle:v.defaultTitle||v.title,selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
     const button=(label,data,request,disabled)=>{
@@ -114,19 +119,21 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     // One way an act runs, from its button or from the hub on Here (PS57): the command, the result line, the repeat plan.
     const run=request=>{
             const inStudy=lastView?.pupil&&body.contains(document.activeElement);
-            repetition=null;
+            // The job under way outlives the plan to repeat it, so it is still watched until it settles.
+            timed=repetition||timed;repetition=null;
             if(request.type==='stop-repeat'){notice='Further repetitions stopped. Current work is unchanged.';render(true);return;}
             const actual={...request};delete actual.times;
             const prior=projected(),before=actual.type==='cancel'?prior.jobs.find(j=>j.id===actual.jobId):prior.actions.find(a=>a.id===actual.id);
             // Row, Here and stale repeat requests share this dispatch boundary.
             // Redoing the ordinary action later remains available.
             const times=before?.queueRepeatable?(request.times||1):1;
-            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);tellDeed({label:before?.label||'',text:notice});
-                const started=actual.type==='action'&&times===1&&after.jobs.find(j=>j.commandId===actual.id);timed=started?{id:actual.id,jobId:started.id,label:before?.label||started.label,completed:before?.completed||0,status:prior.status}:null;
-                if(times>1){const job=after.jobs.find(j=>j.commandId===actual.id);
-                    if(job)repetition={id:actual.id,label:before.label.split(' · ')[0],remaining:times-1,planned:times,jobId:job.id,
-                        completed:before.completed,startCount:before.completed,status:prior.status,
-                        stock:prior.stock,minutes:job.remaining,effort:[...job.effort]};}
+            const mark=recordMark();
+            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status,mark);
+                const job=actual.type==='action'&&after.jobs.find(j=>j.commandId===actual.id);
+                if(actual.type==='cancel'&&timed?.jobs.at(-1).id===actual.jobId){const done=settledLine(timed,after);if(done)notice=done;timed=null;}
+                const settled=recordsSince(mark).findLast(r=>r.commandId===actual.id);tellDeed({label:settled?doneLabel(settled,before?.label):before?.label||'',text:notice});
+                if(job){const plan={id:actual.id,label:before?.label||job.label,jobs:[{id:job.id,minutes:job.remaining}],planned:times,remaining:times-1,status:prior.status,mark};
+                    if(times>1){repetition={...plan,label:plainLabel(plan.label)};timed=null;}else timed=plan;}
             }catch{noticeError=true;notice=projected().error||'The action could not be saved.';}render(true);
             if(inStudy && lastView?.pupil){
                 const job=lastView.jobs.find(j=>j.commandId===request.id);
@@ -136,9 +143,15 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     };
     let token=null;
     const moved=()=>{if(!changed)return true;const next=changed();const same=token&&next.length===token.length&&next.every((v,i)=>Object.is(v,token[i]));token=next;return !same;};
-    function settledLine(plan,view,a){
-        const times=(a?.completed??view.completions?.[plan.id]??plan.startCount)-plan.startCount;
-        return times>0?resultOf(plan,view,times,a?.last||changedNote(plan.status,view),a?.last):'';
+    // What the plan's finished jobs came to, from their own records, or '' when none finished. A repeat cut short says how far it got.
+    function settledLine(plan,view,why=''){
+        const done=plan.jobs.map(j=>({...jobRecord(j.id),minutes:j.minutes})).filter(r=>r.status==='completed'),end=done.at(-1);if(!end)return '';
+        const drawn=end.note||view.actions.find(a=>a.id===plan.id)?.last,last=jobRecord(plan.jobs.at(-1).id);
+        // The save has a lifetime counter but no session repeat plan.
+        const total=plan.restored&&end.completed>1?` Completed ${end.completed} times in total.`:'';
+        const short=plan.planned>1&&(why||last&&last.status!=='completed');
+        return resultOf(plan,view,done,drawn||changedNote(plan.status,view,end.said),drawn,total)
+            +(short?` Stopped after ${done.length} of ${plan.planned}.${why&&why!==NO_REASON?' '+why:''}`:'')+besides(view,plan.mark);
     }
     function render(force=false) {
         if(changed)token=changed();
@@ -149,25 +162,22 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         // A saved job survives reload. Only the current session can schedule more repeats.
         if(!timed&&!repetition){
             const job=view.jobs.find(j=>restoring || (view.pupil?.drill&&drillMove(j.commandId)));
-            if(job?.commandId)timed={id:job.commandId,jobId:job.id,label:job.label,restored:restoring,
-                completed:view.completions?.[job.commandId] ?? view.pupil?.drill?.completed?.[job.commandId]
-                    ?? view.actions.find(a=>a.id===job.commandId)?.completed ?? 0,status:view.status};
+            if(job?.commandId)timed={id:job.commandId,label:job.label,jobs:[{id:job.id,minutes:job.remaining}],planned:1,remaining:0,restored:restoring,status:view.status,mark:recordMark()};
         }
         if(repetition&&(!view.canWrite||view.error)){notice='Repeated work stopped. '+(view.error||'Restore saving before continuing.');repetition=null;}
-        if(repetition&&!view.jobs.some(j=>j.id===repetition.jobId)){
-            const a=view.actions.find(a=>a.id===repetition.id);
-            if(!view.canWrite||view.error||!a?.eligible||!a.queueRepeatable||a.completed!==repetition.completed+1){
-                // Say what did get done before saying why the rest will not run.
-                const plan=repetition,done=view.error?'':settledLine(plan,view,a);repetition=null;
+        if(repetition&&!view.jobs.some(j=>j.id===repetition.jobs.at(-1).id)){
+            const a=view.actions.find(a=>a.id===repetition.id),ended=jobRecord(repetition.jobs.at(-1).id);
+            if(!view.canWrite||view.error||!a?.eligible||!a.queueRepeatable||ended?.status!=='completed'){
+                const plan=repetition;repetition=null;
                 const why=view.error||a?.reasons?.join(' ')||'The work is no longer available.';
-                // Keep it short after a result: which one it stopped at, and the reason only when it says something.
-                notice=done?`${done} Stopped after ${plan.planned-plan.remaining} of ${plan.planned}.${why===NO_REASON?'':' '+why}`:'Repeated work stopped. '+why;
+                // Say what did get done before saying why the rest will not run: which one it stopped at, and the reason only when it says something.
+                const done=view.error?'':settledLine(plan,view,why);
+                notice=done||'Repeated work stopped. '+why;
                 if(done)tellDeed({label:plan.label,text:notice});
             }else{
                 const pending=repetition;repetition=null;
                 try{command({type:'action',id:pending.id});const fresh=projected(),job=fresh.jobs.find(j=>j.commandId===pending.id);
-                    pending.remaining--;pending.completed=a.completed;pending.jobId=job?.id;
-                    if(job){pending.minutes+=job.remaining;pending.effort.push(...job.effort);}
+                    pending.remaining--;if(job)pending.jobs.push({id:job.id,minutes:job.remaining});
                     if(job&&pending.remaining>0)repetition=pending;
                     else if(job)timed=pending;
                     notice=resultLine({type:'action',id:pending.id},a,fresh,view.status);
@@ -176,19 +186,11 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             }
         }
         // G16 for timed acts: when the work the player started settles, its notice turns from "to go" to what came of it (the life's note).
-        if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){
-            const a=view.actions.find(a=>a.id===timed.id),note=a?.last&&a.completed>timed.completed?a.last:changedNote(timed.status,view);
-            const move=view.pupil?.drill && drillMove(timed.id);
-            const completed=move ? view.pupil.drill.completed?.[timed.id] : a?.completed ?? view.completions?.[timed.id];
-            const done=completed!=null ? completed>timed.completed : !move&&!view.completions&&note;
-            if(done){
-                const times=timed.startCount==null?1:completed-timed.startCount;
-                // The save has a lifetime counter but no session repeat plan.
-                const total=timed.restored&&completed>1?` Completed ${completed} times in total.`:'';
-                notice=resultOf(timed,view,times,note,a?.last,total);
-            }
-            else if(move)notice='Move stopped. '+move.returned;
-            if(done||move)tellDeed({label:timed.label,text:notice});
+        if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobs.at(-1).id)){
+            const move=view.pupil?.drill && drillMove(timed.id),ended=jobRecord(timed.jobs.at(-1).id);
+            const line=settledLine(timed,view) || (move?'Move stopped. '+move.returned
+                :ended?.status==='stopped'?`Stopped before it finished: ${plainLabel(timed.label)}. ${stoppedWords(ended)}`.trim():'');
+            if(line){notice=line;tellDeed({label:ended?doneLabel(ended,timed.label):timed.label,text:notice});}
             timed=null;
         }
         const next=JSON.stringify({view,repetition,notice});if(!force&&signature===next)return;signature=next;

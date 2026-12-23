@@ -58,7 +58,7 @@ export class Picture {
         this.host = host; this.scene = new Scene(); this.canvas = host.querySelector('canvas'); this.context = this.canvas.getContext('2d', {alpha: false});
         this.size = null; this.state = null; this.timer = 0; this.drawn = ''; this.downAt = -9;
         this.watch = new ResizeObserver(([entry]) => { const {width, height} = entry.contentRect, fits = height >= (onPhone() ? 72 : least) && width >= 160; host.dataset.fits = String(fits); const next = fits ? {k: onPhone() && least === MIN_HEIGHT ? 1 : scale(height), width, height} : null; if (JSON.stringify(next) !== JSON.stringify(this.size)) { this.size = next; this.refresh(); } }); this.watch.observe(host);
-        this.wake = () => document.hidden ? this.rest() : this.refresh(); document.addEventListener('visibilitychange', this.wake); this.unsubscribe = subscribeDisplaySettings(() => { this.drawn = ''; this.refresh(); });
+        this.wake = () => document.hidden ? this.rest() : this.refresh(); document.addEventListener('visibilitychange', this.wake); this.unsubscribe = subscribeDisplaySettings(() => { if (!worlds()) this.scene.deeds = []; this.drawn = ''; this.refresh(); });
     }
     paint(t, calm = false) {
         const {size, state, canvas, context} = this; if (!size || !state || document.hidden) return false; const w = Math.ceil(size.width / size.k), h = Math.ceil(size.height / size.k);
@@ -103,7 +103,7 @@ function mountStage(task) {
     if (!stage) {
         const box = kitElement('div'), picture = kitElement('canvas'); box.id = 'live_stage'; box.dataset.spare = ''; picture.setAttribute('role', 'img'); const said = kitElement('p'); said.className = 'live-stage-said'; said.setAttribute('aria-hidden', 'true'); said.hidden = true; box.append(picture, said); stage = new Picture(box);
         // The act plays once; the words are the list's own result line, so an error replaces an older success. The list keeps that line for a screen reader.
-        let label = ''; onLine(({text, error}) => { said.textContent = captionOf({label, text}); said.hidden = !text; said.dataset.themeState = error ? 'error' : 'status'; });
+        let label = ''; onLine(({text, error}) => { said.textContent = captionOf({label, text}); said.hidden = !text; said.dataset.more = String(!!text?.includes('\n')); said.dataset.themeState = error ? 'error' : 'status'; });
         onDeed(act => { label = act.label; if (!worlds()) return; const {text} = act, deed = deedOf({label, text}); if (deed && stage.timer) stage.scene.deed(deed, now()); });
         const log = document.getElementById('message_box_div'); if (log) new MutationObserver(readLog).observe(log, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-repeat']});
     }

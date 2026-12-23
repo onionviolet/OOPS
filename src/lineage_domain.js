@@ -1,6 +1,7 @@
 import {drawCultivationRoot,retuneCultivationRoot} from './cultivation_root.js';
 import {registerDomain,domainRegistry} from './domain_registry.js';
 import {definePanel} from './panel_kit.js';
+import {moneyText} from './reveal_chain.js';
 import {addPurse} from './economy_domain.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
 import {node, visibleRenderer, plural} from './reference_kit.js';
@@ -45,7 +46,7 @@ export function testLineageMember(id) {
     if (i < 0) throw new Error('Unknown relative.');
     if (!hiddenLoci(state.members[i]).length) throw new Error('Everything about them is already known.');
     const hero = readPort('character');
-    if (!hero || !(hero.money >= TEST_COST)) throw new Error(`A test costs ${TEST_COST} coins.`);
+    if (!hero || !(hero.money >= TEST_COST)) throw new Error(`A test costs ${moneyText(TEST_COST)}.`);
     const next = testMember(state.members[i]);
     addPurse(hero, -TEST_COST, 'lineage.test');
     line = {...state, members: state.members.map((m, k) => (k === i ? next : m))};
@@ -58,7 +59,7 @@ registerDomain({id: 'inherited_traits', initialState: () => null,
     validate: validateLineage, migrate: slice => (slice == null ? null : structuredClone(slice)),
     load: slice => { line = slice ?? null; applied=''; },
     refresh: () => {applyQualities();panel?.render(false);},
-    commands:{planRootRetune:direction=>{const l=ensure();if(!l||l.bodyBinding!==bodyBinding())throw Error('Use this inherited body in its own current profile.');return {...structuredClone(l),cultivationRoot:retuneCultivationRoot(l.cultivationRoot,direction)};},cultivationAffinity:()=>{const l=ensure();return l&&l.bodyBinding===bodyBinding()?{...l.cultivationRoot}:null;},testRoot:()=>{const l=ensure();if(!l||l.bodyBinding!==bodyBinding())throw Error('Test this inherited body in its own life.');if(l.cultivationRoot.tested)throw Error('This body’s affinity is already tested.');const hero=readPort('character');if(!(hero?.money>=TEST_COST))throw Error(`A test costs ${TEST_COST} coins.`);addPurse(hero,-TEST_COST,'lineage.root-test');line={...l,cultivationRoot:{...l.cultivationRoot,tested:true}};panel?.render(true);}},
+    commands:{planRootRetune:direction=>{const l=ensure();if(!l||l.bodyBinding!==bodyBinding())throw Error('Use this inherited body in its own current profile.');return {...structuredClone(l),cultivationRoot:retuneCultivationRoot(l.cultivationRoot,direction)};},cultivationAffinity:()=>{const l=ensure();return l&&l.bodyBinding===bodyBinding()?{...l.cultivationRoot}:null;},testRoot:()=>{const l=ensure();if(!l||l.bodyBinding!==bodyBinding())throw Error('Test this inherited body in its own life.');if(l.cultivationRoot.tested)throw Error('This body’s affinity is already tested.');const hero=readPort('character');if(!(hero?.money>=TEST_COST))throw Error(`A test costs ${moneyText(TEST_COST)}.`);addPurse(hero,-TEST_COST,'lineage.root-test');line={...l,cultivationRoot:{...l.cultivationRoot,tested:true}};panel?.render(true);}},
     projection: () => (line ? {root:line.cultivationRoot?.tested?{...line.cultivationRoot}:null,selfId: line.selfId, people: line.members.map(m => ({id: m.id, name: m.name, view: memberView(m)}))} : null),
     panels: [() => { panel = createPanel(); }]});
 
@@ -66,14 +67,15 @@ function createPanel() {
     const root = node('section', null, {id: 'inherited_traits_panel', class: 'reference-panel expedition_panel'});
     root.dataset.surfaceType = 'records';
     const intro = node('p', ''), status = node('p', '', {role: 'status', 'aria-live': 'polite'}), list = node('div');
-    const rootTest=node('button','Test this body’s latent circulation affinity · 6 coins',{type:'button'});rootTest.dataset.lineageRootTest='';rootTest.onclick=()=>{try{domainRegistry.command('inherited_traits','testRoot')();notice='The paid test records this body’s actual latent affinity.';}catch(e){notice=e.message;}render(true);};
+    const rootTest=node('button','Test this body’s latent circulation affinity',{type:'button'});rootTest.dataset.lineageRootTest='';rootTest.onclick=()=>{try{domainRegistry.command('inherited_traits','testRoot')();notice='The paid test records this body’s actual latent affinity.';}catch(e){notice=e.message;}render(true);};
     root.append(node('h2', 'Family qualities'), intro, status, rootTest,list);
-    const render = visibleRenderer(root, () => ({line: ensure(), notice, coins: readPort('character')?.money ?? 0}), view => {
+    const render = visibleRenderer(root, () => ({line: ensure(), notice, coins: readPort('character')?.money ?? 0, price: moneyText(TEST_COST)}), view => {
+        rootTest.textContent = `Test this body’s latent circulation affinity · ${view.price}`;
         if (!view.line) { intro.textContent = 'Begin a life chronicle in the People notebook to learn what runs in your family.'; status.textContent = ''; list.replaceChildren(); rootTest.disabled = true; status.textContent = 'The test waits for a life chronicle.'; return; }
         const profile = LINEAGE_PROFILES[view.line.profile];
-        intro.textContent = `What shows in each of you is plain to see. Which alleles are carried is learned by a test (${TEST_COST} coins each) or from a child. ${profile.reason}`;
+        intro.textContent = `What shows in each of you is plain to see. Which alleles are carried is learned by a test (${moneyText(TEST_COST)} each) or from a child. ${profile.reason}`;
         rootTest.disabled=!!view.line.cultivationRoot?.tested||view.coins<TEST_COST||view.line.bodyBinding!==bodyBinding();
-        const affinity=view.line.cultivationRoot;status.textContent=view.notice+(!affinity?.tested&&view.coins<TEST_COST?` The test costs ${TEST_COST} coins.`:'')+(affinity?.tested?` Flow affinity ${affinity.flow}/4; still affinity ${affinity.still}/4. Each matching share adds 1% to that drill’s native intake, whether tested or not.`:' Latent circulation affinity has not been tested.');
+        const affinity=view.line.cultivationRoot;status.textContent=view.notice+(!affinity?.tested&&view.coins<TEST_COST?` The test costs ${moneyText(TEST_COST)}.`:'')+(affinity?.tested?` Flow affinity ${affinity.flow}/4; still affinity ${affinity.still}/4. Each matching share adds 1% to that drill’s native intake, whether tested or not.`:' Latent circulation affinity has not been tested.');
         list.replaceChildren(...view.line.members.map(m => {
             const box = node('div', null, {class: 'lineage-member'}), hidden = hiddenLoci(m).length;
             box.append(node('h3', m.id === view.line.selfId ? `${m.name} (you)` : m.name));
@@ -84,7 +86,7 @@ function createPanel() {
                 details.append(node('summary','Inheritance and effects'),node('p',`Known inheritance: ${v.alleles.join(' ')}${v.known ? '' : ' (unexamined shares marked ?)'}${v.effect ? ` · ${v.effect}` : ''}`));
                 item.append(details);ul.append(item);
             }
-            const b = node('button', hidden ? `Test one hidden quality (${TEST_COST} coins)` : 'All known', {type: 'button'});
+            const b = node('button', hidden ? `Test one hidden quality (${moneyText(TEST_COST)})` : 'All known', {type: 'button'});
             b.dataset.lineageTest = m.id; b.disabled = !hidden || view.coins < TEST_COST;
             b.addEventListener('click', () => {
                 try { const done = testLineageMember(m.id); notice = `Tested ${m.name}: ${plural(hiddenLoci(done).length, 'quality', 'qualities')} still hidden.`; } catch (e) { notice = e.message; }

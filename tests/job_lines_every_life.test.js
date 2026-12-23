@@ -1,0 +1,168 @@
+// Every number on a finished job's line must be true of that job. This walks every action of every life the game registers and holds
+// the panel's line, the bank's line and the job's own record against what really changed because of it. "Because of it" is measured
+// from outside: the same life lives the same minutes twice, once with the job and once without, so a stipend in the same hour cancels out.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {withPanelDom} from './helpers/mini_dom.mjs';
+import {commandsOf, everyLife, Life, registry} from './helpers/every_life.mjs';
+import {createStructuredPackPanel} from '../src/structured_pack_ui.js';
+import {describeSpend} from '../src/away_tally.js';
+import {recordMark, recordsSince} from '../src/job_records.js';
+
+const lives = await everyLife();
+const find = (el, match) => { if (match(el.dataset)) return el; for (const child of el.children) { const hit = find(child, match); if (hit) return hit; } };
+const idle = {level: 0, xp: 0, money: 0, deaths: 0, skills: {}, items: {}, energies: []};
+
+// Read straight from the plan, not through job_records.js.
+function purse({plan}) {
+    const out = {}, put = (key, n) => { if (Number.isFinite(n)) out[key] = (out[key] || 0) + n; };
+    put('coins', plan.external.money);
+    for (const [key, n] of Object.entries(plan.gameplay.player.inventory)) { let id = key; try { id = JSON.parse(key).id; } catch { /* a plain key */ } put(id, n); }
+    for (const [key, n] of Object.entries(plan.state.actors.player.resources || {})) put(key, n);
+    return out;
+}
+// A Gu's own store sits in its own corner of the save, not in the purse: every number there, by its path.
+function stores(value, path = '', out = {}) { if (typeof value === 'number') out[path] = value; else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) stores(v, `${path}.${k}`, out); return out; }
+const body = ({plan}) => ({...plan.vitals.player, ...Object.fromEntries(Object.values(plan.state.simulation.energies?.player || {}).map(e => [e.policy.label, e.reserve]))});
+const less = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, Math.round(((a[k] || 0) - (b[k] || 0)) * 1e6) / 1e6]).filter(([, n]) => n));
+
+// Lifting its gate lets this one start on an empty reserve, which the game never allows, so it takes nothing here.
+const EMPTY_START = 'book.ri.keeper.rainbow_light.start_solo';
+// Terms of a deal, and what other people paid: true on the line, but not about the player's purse.
+const TERMS = /on delivery|of delivery pay|to Mara|hall marks?$|^Fors spends/;
+const words = text => text.toLowerCase().replace(/[^a-z ]/g, ' ').split(' ').map(w => w.replace(/s$/, '')).filter(w => w && !['receive', 'issued', 'free', 'to', 'you', 'for', 'the', 'a', 'of', 'in', 'use', 'recover', 'up', 'spent', 'it'].includes(w));
+/** The number claims after a label's first dot, as {n, atMost, unit}. "1 essence, 2 for the Moonglow Gu" is three essence. */
+function claims(tail) {
+    const out = [];
+    for (const part of tail.replace(/\([^)]*\)/g, '').replace(/rank-\d+/g, '').split(/,| · | for (?=\d)/)) {
+        if (TERMS.test(part.trim())) continue;
+        for (const [, n, rest] of part.matchAll(/(\d+)(?!\d*%)\s*([^\d]*)/g)) {
+            if (/^for the /.test(rest) && out.length) { out.at(-1).n += Number(n); continue; }
+            out.push({n: Number(n), atMost: /up to/.test(part), unit: rest.trim()});
+        }
+    }
+    return out;
+}
+/** What of a line is untrue, given minutes passed, what changed for good, and what was taken when the work began. */
+function untrue(tail, {minutes, changed, taken, stored, names}) {
+    const seen = {...Object.fromEntries(Object.entries(changed).map(([id, n]) => [`${names[id] || ''} ${id}`, Math.abs(n)])), ...Object.fromEntries(Object.entries(taken).filter(([, n]) => n > 0))};
+    return claims(tail).filter(({n, atMost, unit}) => {
+        if (/^(min|minutes?)\b/.test(unit)) return n !== minutes;
+        if (/^h\b/.test(unit)) return n * 60 !== minutes;
+        const want = words(unit), named = Object.entries(seen).filter(([key]) => want.length && want.every(w => words(key.replace(/[._]/g, ' ')).includes(w))).map(([, v]) => v);
+        const real = named.length ? named : Object.values(seen);
+        return atMost ? named.some(v => v > n) : !real.includes(n) && !(want.length && !named.length && Object.values(stored()).includes(-n));
+    }).map(c => `${c.n} ${c.unit}`);
+}
+const tailOf = (line, label) => { const at = label.indexOf(' · '); return at > 0 && line.includes(label.slice(at)) ? label.slice(at + 3) : ''; };
+
+/** Press the action's own button and play it out; `midway` may interfere once the work is half done. */
+function play(life, id, {midway = null, times = 1} = {}) {
+    let game = life, begun = life, line = '';
+    withPanelDom(({host, tick, document}) => {
+        const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document, style: {setProperty() {}}, classList: {add() {}, remove() {}, toggle() {}, contains: () => false}}); document.createElementNS = (_, tag) => document.createElement(tag);
+        const panel = createStructuredPackPanel({read: () => game.view(), command: r => { game = r.type === 'cancel' ? game.cancel(r.jobId) : game.start(r.id); }});
+        const button = find(host, d => (times > 1 ? d.structuredRepeat : d.structuredAction) === id);
+        if (!button || button.disabled) throw Error('out of reach');
+        button.click(); begun = game;
+        for (let i = 0; i < times; i++) {
+            const job = game.jobs.find(j => j.commandId === id); if (!job) break;
+            if (midway) {
+                game = game.step(Math.floor((job.due - game.plan.state.clock) / 2)); tick();
+                midway({cancel: () => find(host, d => d.structuredCancel === job.id).click(), move: place => { game = game.moved(place); }});
+            }
+            const left = game.jobs.find(j => j.id === job.id); if (left) game = game.step(left.due - game.plan.state.clock);
+            tick();
+        }
+        line = find(host, d => 'said' in d)?.textContent || ''; panel.destroy();
+    });
+    return {game, begun, line};
+}
+const names = new Map(), namesOf = life => names.get(life.d.id) || names.set(life.d.id, life.view().itemNames).get(life.d.id);
+function measure(life, id, options) {
+    const mark = recordMark(), {game, begun, line} = play(life, id, options), records = recordsSince(mark).filter(r => r.kind === 'job' && r.commandId === id);
+    const minutes = game.plan.state.clock - life.plan.state.clock, without = minutes ? life.step(minutes) : life;
+    return {game, line, records, minutes, changed: less(purse(game), purse(without)), taken: less(body(life), body(begun)), stored: () => less(stores(begun.plan.state.simulation), stores(life.plan.state.simulation)), names: namesOf(life),
+        bank: describeSpend(idle, idle, records).join(' ')};
+}
+const recorded = records => { const out = {}; for (const r of records) for (const [rows, sign] of [[r.spent, -1], [r.gained, 1]]) for (const x of rows) if (!['vital', 'energy', 'xp'].includes(x.kind)) out[x.id] = (out[x.id] || 0) + sign * x.amount; return Object.fromEntries(Object.entries(out).filter(([, n]) => n)); };
+
+const tally = {}, faults = [];
+const fault = (what, id, detail) => faults.push(`${what} · ${id}: ${detail}`);
+
+function finished(life, command, outcome) {
+    const r = measure(life, command.id), at = `${command.id}${outcome ? ` (${outcome.slice(life.whole.id.length + 1)})` : ''}`;
+    if (r.records.length !== 1) { fault('one record', at, `${r.records.length} records, "${r.line}"`); return r; }
+    const [job] = r.records;
+    try { assert.deepEqual(recorded(r.records), r.changed); } catch { fault('record', at, `says ${JSON.stringify(recorded(r.records))}, really ${JSON.stringify(r.changed)}`); }
+    for (const [place, line] of [['panel', r.line], ['bank', r.bank]]) {
+        const tail = tailOf(line, command.label), wrong = command.id === EMPTY_START ? [] : untrue(tail, r);
+        if (wrong.length) fault(place, at, `"${line}" but really ${JSON.stringify({minutes: r.minutes, changed: r.changed, taken: r.taken})}`);
+        if (tail && (job.worked === false || job.status !== 'completed')) fault(place, at, `still promises "${tail}" though it ${job.status === 'completed' ? 'did not come off' : 'was ' + job.status}`);
+    }
+    return r;
+}
+function unfinished(life, command, how, midway) {
+    const r = measure(life, command.id, {midway}), at = `${command.id} (${how})`, [job] = r.records;
+    if (!job) { fault('one record', at, `no record, "${r.line}"`); return; }
+    tally[job.status === 'completed' ? `${how}, still finished` : how] = (tally[job.status === 'completed' ? `${how}, still finished` : how] || 0) + 1;
+    try { assert.deepEqual(recorded(r.records), r.changed); } catch { fault('record', at, `says ${JSON.stringify(recorded(r.records))}, really ${JSON.stringify(r.changed)}`); }
+    if (job.status === 'completed') return;
+    if (/^Done|times|\+\d|−\d/.test(r.line) || tailOf(r.line, command.label)) fault('panel', at, `"${r.line}"`);
+    if (/came back/.test(r.line) && Object.values(r.changed).some(n => n < 0)) fault('panel', at, `"${r.line}" but ${JSON.stringify(r.changed)} is gone`);
+    if (/is gone/.test(r.line) && !job.spent.length) fault('panel', at, `"${r.line}" but nothing was lost`);
+    if (/Finished/.test(r.bank)) fault('bank', at, `"${r.bank}"`);
+}
+function repeated(life, command) {
+    const r = measure(life, command.id, {times: 2}), done = r.records.filter(x => x.status === 'completed'); if (done.length < 2) return;
+    tally.repeated = (tally.repeated || 0) + 1;
+    if (!/^Done: /.test(r.line) || !/ 2 times in /.test(r.line)) return; // a life with its own words for the batch
+    for (const [, name, sign, n] of r.line.matchAll(/(?:^|[,.] )([^,.]+?) ([+−])(\d+)(?=[,.])/g)) {
+        const id = Object.keys(r.names).find(k => r.names[k] === name), real = r.changed[id] || 0;
+        if (real !== (sign === '+' ? 1 : -1) * n) fault('repeat', command.id, `"${name} ${sign}${n}", really ${real}`);
+    }
+    for (const [id, n] of Object.entries(r.changed)) if (r.names[id] && !r.line.includes(`${r.names[id]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`)) fault('repeat', command.id, `leaves out ${r.names[id]} ${n}: "${r.line}"`);
+}
+
+test('every number on every job\'s line, in every life, is what that job really did', t => {
+    const reached = new Set(), all = [];
+    for (const d of lives.values()) {
+        if (process.env.LIFE && !process.env.LIFE.split(',').includes(d.id)) continue;
+        const base = Life.begin(d, 1).adoptAll(), mine = commandsOf(d).filter(c => c.actorId === 'player'), chapters = [d.simulation.commands, ...(d.extensions || []).map(e => e.commands || [])];
+        all.push(...mine);
+        for (const commands of chapters) {
+            // A chapter's later work needs what its earlier work left behind, so the life goes on from each action that came off.
+            let life = base, left = commands.filter(c => mine.includes(c)), before;
+            do {
+                before = left.length;
+                for (const command of [...left]) for (const from of life === base ? [life] : [life, base]) {
+                    const was = registry.simulation.commands.get(command.id);
+                    try {
+                        for (const outcome of command.outcomes?.length ? command.outcomes.map(o => o.id) : [null]) {
+                            const ready = from.within(command, outcome); if (!ready.can(command.id)) throw Error('out of reach'); const r = finished(ready, command, outcome);
+                            tally[r.minutes ? 'jobs finished' : 'instant actions'] = (tally[r.minutes ? 'jobs finished' : 'instant actions'] || 0) + 1;
+                            if (r.records[0]?.worked === false) tally['did not come off'] = (tally['did not come off'] || 0) + 1;
+                            if (outcome && outcome !== command.outcomes[0].id) continue;
+                            if (from === life && commands !== d.simulation.commands) life = new Life(d, r.game.plan, base.record, base.base);
+                            if (!r.minutes) continue;
+                            if (r.minutes > 1 && was.cancellation !== 'none') unfinished(ready, command, 'cancelled', now => now.cancel());
+                            if (r.minutes > 1 && was.completionCoLocated) unfinished(ready, command, 'moved away', now => now.move(d.locations.find(l => l.id !== command.location)?.id || 'Village'));
+                            if (command.queueRepeatable !== false && !command.once) try { repeated(ready, command); } catch (e) { if (e.message !== 'out of reach') throw e; }
+                        }
+                        reached.add(command.id); left = left.filter(c => c !== command);
+                    } catch (error) { (tally.why ||= {})[error.message.slice(0, 90)] = ((tally.why ||= {})[error.message.slice(0, 90)] || 0) + 1; }
+                    finally { registry.simulation.commands.set(command.id, was); }
+                    if (reached.has(command.id)) break;
+                }
+            } while (left.length && left.length < before);
+        }
+        const timed = mine.filter(c => c.duration);
+        t.diagnostic(`${d.id}: ${mine.filter(c => reached.has(c.id)).length} of ${mine.length} actions, ${timed.filter(c => reached.has(c.id)).length} of ${timed.length} timed`);
+    }
+    const {why, ...counts} = tally;
+    t.diagnostic(`${reached.size} of ${all.length} reached. ${JSON.stringify(counts)}`);
+    t.diagnostic(`not reached: ${all.filter(c => !reached.has(c.id)).map(c => c.id).join(' ')}`);
+    if (process.env.WHY) t.diagnostic(JSON.stringify(why, null, 1));
+    if (!process.env.LIFE) assert.ok(reached.size >= 1200 && counts['did not come off'] >= 20 && counts['moved away'] >= 500 && counts.cancelled >= 500, `The walk reaches too little to prove anything: ${reached.size} actions, ${JSON.stringify(counts)}`);
+    assert.equal(faults.length, 0, `${faults.length} untrue:\n${faults.join('\n')}`);
+});

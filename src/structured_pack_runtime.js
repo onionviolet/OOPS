@@ -1,4 +1,5 @@
 import {structuredQueueRepeatable} from './structured_queue_repeat.js';
+import {outcomeNoteKeys} from './job_records.js';
 import {riStoneStatus,riStoneChoices,riStoneLegacyHidden} from './ri_stone_pieces.js';
 import {structuredPeoplePresentation,admittedExtensionCommands,previewStructuredExtension,planStructuredExtension,structuredAdmittedLocations,structuredAdmittedContainers} from './structured_pack_extensions.js';
 import {energyCharge} from './energy_resources.js';
@@ -34,7 +35,8 @@ const actionNote=(action,known,status)=>{
         return notes?.length===1?{last:notes[0].value}:null;
     }
     if(!(action.outcomes?.length>1))return null;
-    const key=action.outcomes.flatMap(o=>o.effects||[]).find(e=>e.type==='knowledge'&&known[e.key]&&typeof known[e.key].value==='string'&&action.outcomes.some(o=>o.effects?.some(x=>x.key===e.key&&x.value===known[e.key].value)))?.key;
+    // Only a line that differs between the outcomes says how it went; a lesson every outcome teaches does not.
+    const key=action.outcomes.flatMap(o=>outcomeNoteKeys(action.outcomes,o)).find(k=>typeof known[k]?.value==='string'&&action.outcomes.some(o=>o.effects?.some(x=>x.key===k&&x.value===known[k].value)));
     return key?{last:known[key].value}:null;};
 export function validateStructuredBootstrap(d, startId) {
     const starts=d.starts || [d.bootstrap];
@@ -208,15 +210,16 @@ function structuredCampaignViewIn(state,d,record,context) {
         actions.push({id:a.id,label:a.label,description:structuredDescription(a,known,house),eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,...actionNote(a,known,status),costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
     }
     // Compare only the player's named stock. A repeat can draw different outcomes each time.
-    const stock={coins:{label:'Coins',count:context.external?.money||0}};
+    const stock={coins:{label:'Coins',count:context.external?.money||0}},itemNames={coins:'Coins'};
     for(const item of [...d.items||[],...admitted.flatMap(e=>e.items||[])]){
         const count=context.gameplay?.player?.inventory?.[JSON.stringify({id:item.id})];
+        itemNames[item.id]=item.label;
         if(count>0)stock[item.id]={label:item.label,count};
     }
     const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:(j.costs||[]).map(e=>effortCost(e,state)).filter(Boolean),remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));
     const description=structuredDescription(validateStructuredBootstrap(d,record.startId),known,house,location);
-    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,present,status,actions,jobs,completions,stock,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
+    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,present,status,actions,jobs,completions,stock,itemNames,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
 }
 
 // An item no longer held has no fact, so a missing fact reads as none in hand.
