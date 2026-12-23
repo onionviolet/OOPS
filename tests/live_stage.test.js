@@ -163,3 +163,8 @@ test('named beasts and the fort\'s dead have their own shapes', () => {
     for (const name of ['Alligator', 'Snapping turtle', 'Giant snake', 'Fort skeleton', 'Fort chained skeleton', 'Fort skeleton guard']) assert.notEqual(JSON.stringify(creatureOf(name)), unknown, name);
     assert.equal(creatureOf('Fort skeleton guard').person, 'skeleton');
 });
+
+test('fog fills the city street only in its own hours, and only when asked', () => {
+    const shot = extra => { const scene = new Scene(); scene.update({...stageState(frame({worldId: 'book.lotm.tingen', place: 'Iron Cross Street'}), sky), ...extra}, 90, 60, 0); return Uint8ClampedArray.from(scene.draw(5)); };
+    assert.deepEqual(shot({own: true, hour: 12}), shot({hour: 12})); assert.notDeepEqual(shot({own: true, hour: 22}), shot({hour: 22}));
+});

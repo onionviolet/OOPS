@@ -2,10 +2,11 @@
 // An act is shown only as the game told it: deedOf() reads the result line, and a line it does not know plays nothing.
 import {clamp, mix, noise, smooth} from './pixels.js';
 import {blend} from './light.js';
+import {worldLight, TINGEN_LIGHT} from '../../world_light.js';
 
 const TAU = Math.PI * 2;
 /** Everything in the room behind the people. `p` lists it, so an unlisted effect costs nothing. */
-export function drawRoomAir(out, still, t, {weather = 'Dry'} = {}) {
+export function drawRoomAir(out, still, t, {weather = 'Dry', own = false, worldId = '', hour = 12} = {}) {
     const {w, h, painting: p} = still, put = (x, y, c, a) => blend(out, w, h, x | 0, y | 0, c, a);
     if (p.hallSky && weather !== 'Dry') { // the ceiling shows the weather, and it stops above the candles
         const snow = weather === 'Snow', n = w * p.hallSky / (snow ? 90 : 60) | 0; for (let i = 0; i < n; i++) { const a = (i * 7919 % 9973) / 9973, b = (i * 104729 % 9967) / 9967, y = (b * h + t * (snow ? 9 : 110)) % (p.hallSky * 1.3), x = (a * w + (snow ? Math.sin(t + i) * 4 : -y * .2)) % w, fade = clamp(1 - y / (p.hallSky * 1.3)); if (snow) put(x, y, [240, 246, 252], fade * .8); else for (let j = 0; j < 4; j++) put(x - j * .2, y + j, [178, 200, 226], fade * .34); }
@@ -21,6 +22,8 @@ export function drawRoomAir(out, still, t, {weather = 'Dry'} = {}) {
     }
     for (const g of p.gas || []) for (let j = 0; j < g.n; j++) { const u = j / g.n, half = (1 - u) * 1.6 + .3; for (let i = -half; i <= half; i++) put(g.x + i + Math.sin(t * 8 + j) * u * .7, g.y - j, u < .3 ? [150, 196, 255] : [255, 242, 188], .95 - u * .3); }
     for (const g of p.fogGlass || []) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) { const f = noise((x + t * 2.4) / 9, y / 5 + t * .1, 6) - .46; if (f > 0) put(g.x + x, g.y + y, [190, 184, 168], Math.floor(f * 12) / 12 * .9); }
+    // The fog city's streets fill from the river after dark, by the same hours the city's own light keeps.
+    if (own && !p.indoors && /lotm|tingen|backlund/.test(worldId) && worldLight(((hour / 24) % 1 + 1) % 1, TINGEN_LIGHT).fog) { const top = p.horizon * .45 | 0; for (let y = top; y < h; y++) { const rise = clamp((y - top) / (h * .3)), low = y < p.horizon ? 1 : 1 - (y - p.horizon) / (h - p.horizon) * .55; for (let x = 0; x < w; x++) { const f = noise((x + t * 5) / 34, y / 9 + t * .04, 9) * .6 + noise((x - t * 3) / 15, y / 5, 5) * .4, a = Math.floor(clamp(f * 1.7 - .28) * rise * low * 9) / 9 * .8; if (a > 0) put(x, y, [150, 142, 134], a); } } }
     if (p.pendulum) { const {x, y, n} = p.pendulum, a = Math.sin(t * 3.1) * .32; for (let i = 0; i < n; i++) put(x + Math.sin(a) * i, y + Math.cos(a) * i, [176, 134, 70], .9); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) put(x + Math.sin(a) * n + i, y + Math.cos(a) * n + j, [246, 206, 110], 1); }
     if (p.spider) { const {x, y, drop} = p.spider, d = drop * (.6 + .4 * Math.sin(t * .35)); for (let i = 0; i < d; i++) put(x, y + i, [176, 172, 168], .4); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, -1], [2, -1], [-1, 2], [2, 2]]) put(x + i, y + d + j, [26, 22, 26], 1); }
     for (const o of p.orchids || []) { const a = .75 + .25 * Math.sin(t * 1.1 + o.phase), x = o.x + Math.sin(t * .8 + o.phase) * .6, n = o.n; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [-.7, .8], [.7, .8]]) for (let k = 0; k < n; k++) put(x + i * (k + .6), o.y + j * (k + .6), k < n / 2 ? [214, 238, 255] : [120, 184, 255], a); put(x, o.y, [255, 246, 206], 1); const u = (t * .12 + o.phase / 6) % 1; if (o.phase > 3.4) put(o.x + Math.sin(u * 7 + o.phase) * 5, o.y - u * 26, [160, 212, 255], Math.sin(u * Math.PI) * .8); }
