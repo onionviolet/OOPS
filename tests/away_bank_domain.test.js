@@ -85,16 +85,16 @@ test('digest row shows the bank and spends it from the button', async () => {
     row.update(null, {bank: {bankedMinutes: 95, capacity: 10080, lastReturn: {minutes: 90, dropped: 0}, spendMinutes: 60, writable: true}});
     assert.equal(row.node.hidden, false);
     const line = els.find(e => e.className === 'return-digest-bank'), btn = els.find(e => e.id === 'away_bank_spend');
-    assert.match(line.textContent, /In real time you were away for 1 h 30 min\. Nothing moved here; playing it runs your routine until a choice\./); assert.equal(els.find(e => e.className === 'return-digest-bank-summary').textContent, 'Banked 1 h 35 min'); assert.equal(btn.textContent, 'Play 1 h of banked time');
-    // UR161: from a day up the human unit leads and the exact count rides beside it; what did not fit is named.
+    const how = els.find(e => e.className === 'return-digest-bank-how'), summary = els.find(e => e.className === 'return-digest-bank-summary');
+    assert.equal(line.textContent, 'You were away 1 h 30 min. 1 h 35 min banked to play.');
+    assert.match(how.children[1].textContent, /Playing banked time runs your routine/); assert.equal(summary.hidden, true); assert.equal(btn.textContent, 'Play 1 h of banked time');
+    // From a day up the human unit leads and what did not fit is named; the bank's rule waits in the fold.
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
-    assert.match(line.textContent, /In real time you were away for 316 days 16 h \(456,011 minutes\)\. The bank holds 7 days, so 309 days 16 h went unbanked\./);
-    // The total and the loss stay beside the buttons, outside the scroller, so a long return shows them without a scroll.
-    const summary = els.find(e => e.className === 'return-digest-bank-summary'), actions = els.find(e => e.className === 'return-digest-actions');
-    assert.equal(summary.textContent, 'Banked 7 days · 309 days 16 h unbanked'); assert.equal(summary.hidden, false);
-    assert.equal(actions.children[0], summary);
+    assert.equal(line.textContent, 'You were away 316 days 16 h. The bank is full at 7 days, so 309 days 16 h did not fit.');
+    row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 11880, dropped: 4320}, spendMinutes: 60, writable: true}});
+    assert.equal(line.textContent, 'You were away 8 days 6 h. The bank already had some time in it and holds 7 days, so 3 days did not fit.');
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, capacityGrowth: 'Every 30 days you have played, the bank keeps one more day of unused time.', lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
-    assert.match(line.textContent, /went unbanked\. Every 30 days you have played, the bank keeps one more day of unused time\./, 'an overflow says how the bank grows (AXD2)');
+    assert.match(how.children[1].textContent, /Every 30 days you have played, the bank keeps one more day of unused time\./, 'an overflow says how the bank grows (AXD2)');
     const banked = {bankedMinutes: 120, spendMinutes: 60, writable: true};
     const recovery = els.find(e => e.className === 'return-digest-recovery');
     row.update(null, {bank: banked, recovery: {reserve: 22, capacity: 44, minutesLeft: 330}});
@@ -104,6 +104,9 @@ test('digest row shows the bank and spends it from the button', async () => {
     assert.match(recovery.textContent, /44\/44.*wake up and keep any time left in the bank/);
     row.update(null, {bank: banked});
     assert.equal(recovery.hidden, true);
+    assert.equal(line.hidden, true); assert.equal(summary.hidden, false); assert.equal(summary.textContent, 'Banked 2 h', 'with no absence to name, the total still shows');
+    row.update(null, {bank: {bankedMinutes: 0, spendMinutes: 0, writable: true, lastReturn: {minutes: 90, dropped: 0}}});
+    assert.equal(line.textContent, 'You were away 1 h 30 min.'); assert.equal(how.hidden, true);
     await btn.click(); assert.equal(spent, 1);
     row.update(null, {bank: {bankedMinutes: 0, lastReturn: null}}); assert.equal(row.node.hidden, true);
 });

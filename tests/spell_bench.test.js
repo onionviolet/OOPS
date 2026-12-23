@@ -109,7 +109,7 @@ test('summon the board and ordinary Accio takes exactly one weight from the rail
     assert.ok(weightPathOpen(f.plan.state));
     accio(f);
     assert.equal(f.plan.gameplay.player.inventory[inventoryKey],1);
-    assert.throws(()=>cast(f,'summoning','weight'),/already took/);
+    assert.throws(()=>cast(f,'summoning','weight'),/You have the brass weight/);
     assert.throws(()=>accio(f));
 });
 
@@ -225,7 +225,15 @@ test('the mounted spellbook changes target, names a success, sets down and recal
         assert.equal(thing(f,'ron').place,'air');
         assert.equal(dom.document.activeElement,field('target'));
         assert.equal(field('end-charm').textContent,'Set down');
-        assert.match(panel.textContent,/Choose Set down/);
+        assert.match(panel.textContent,/Ron rose\./);
+        assert.doesNotMatch(panel.textContent,/already/,'the result is not contradicted by the next refusal');
+        // A second page over the same life stands in for a reload.
+        const again=createSpellbookPanel(host(f)),later=id=>again.panel.querySelector('[data-bench-field="'+id+'"]');
+        again.panel.open=true;
+        again.panel.ontoggle();
+        assert.equal(later('target').value,'ron');
+        assert.ok(later('keep-charm'),'an unnamed success can still be named');
+        again.stop();
         field('name').value='Up you go';
         field('keep-charm').click();
         field('end-charm').click();
@@ -238,6 +246,7 @@ test('the mounted spellbook changes target, names a success, sets down and recal
         assert.equal(field('target').value,'ron');
         field('try-charm').click();
         assert.equal(thing(f,'ron').place,'air');
+        assert.match(panel.textContent,/You cast Up you go\. Ron rose\./);
         assert.equal(thing(f,'board').place,'desk');
         select('source','body-bind');
         select('target','board');
@@ -245,7 +254,7 @@ test('the mounted spellbook changes target, names a success, sets down and recal
         field('try-charm').focus();
         field('try-charm').click();
         assert.equal(field('end-charm').textContent,'End hold');
-        assert.match(panel.textContent,/Choose End hold/);
+        assert.match(panel.textContent,/froze in place/);
         assert.equal(dom.document.activeElement,field('target'));
     } finally {
         stop();
@@ -618,7 +627,7 @@ test('one native roll pays the sum, practises only reached sources and preserves
     for(const [draw,steady] of [[0.15,2],[0.17,1],[0.39,1],[0.41,0]]){
         const f=fresh(), before=stamina(f), prior=mastery(f,lift);
         const q=view(f,c);
-        assert.match(q.odds,/16% for both motions.*24% for the first alone/);
+        assert.match(q.odds,/about 16% both land · 24% only the first · 60% neither/);
         let seed=1;
         while(seed<20000 && Math.abs(xorshift32(seed)/2**32-draw)>0.001)seed++;
         assert.ok(seed<20000);
@@ -810,4 +819,16 @@ test('one redraw reads the native context once however many ideas it weighs',()=
         structuredContext:()=>{reads++;return at(f);},assertWriter:()=>{},lifeEnded:()=>false,registry,structuredPacks:definitions,persist(){}};
     nativeSpellbook(ports).read(true,{wishTarget:'token',wish:'In my hand'});
     assert.equal(reads,1);
+});
+
+test('the page says what each thing did, and a finished first motion points at the second',()=>{
+    const scene=snapshot(fresh().plan.state),learned=benchSources;
+    const by=(source,target)=>optionsFor(learned).find(s=>s.source===source&&s.target===target);
+    const poured=attempt(scene,[by('levitation','water'),by('summoning','water')]);
+    assert.match(poured.message,/The water flew toward you\. The water fell into the pan\. The full pan pulled the latch up\./);
+    assert.match(attempt(poured.scene,[by('summoning','token')]).message,/The token flew to your hand/);
+    const clear=attempt(scene,[by('levitation','board')]).scene,up=attempt(clear,[by('levitation','weight')]).scene;
+    assert.equal(attempt(up,[by('levitation','weight'),by('summoning','weight')]).reason,
+        'The brass weight is already in the air. Choose the second motion on its own.');
+    assert.match(attempt(up,[by('summoning','weight')]).message,/flew to your hand and you pocketed it/);
 });

@@ -43,8 +43,8 @@ export function craftGlance(model) {
         : {state: 'blocked', text: model.blocked_reason || "Can't craft right now."};
     const totals = new Map();
     for (const r of reqs) totals.set(r.label, (totals.get(r.label) || 0) + r.need);
-    const spend = totals.size ? [...totals].map(([label, n]) => `${n} ${label}`).join(', ') : 'nothing listed';
-    const cost = model.spendsOnFailure ? 'Inputs spent even on failure.' : (model.cost || `Spends ${spend} per attempt`);
+    const spend = totals.size ? [...totals].map(([label, n]) => `${n} ${label}`).join(', ') : '';
+    const cost = model.spendsOnFailure ? 'Inputs spent even on failure.' : (model.cost || (spend ? `Spends ${spend} per attempt` : 'Nothing'));
     const q = model.quality?.range;
     // PS144: how many of the output you already hold, so making more is a choice made with the stock in view.
     const result = `${out.name} ×${out.count}${out.scaled ? ' (partial results possible)' : ''}${Number.isFinite(out.owned) ? ` · you have ${out.owned}` : ''}`;
@@ -55,7 +55,7 @@ export function craftGlance(model) {
         ? `${model.chance}% · ${chanceWord(model.chance)}`
         : 'Unassessed';
     return {status, rows: [
-        {key: 'needs', label: 'Needs', value: chips.map(c => `${c.text} (${c.note})`).join('; ') || 'Nothing', chips, state: chips.some(c => c.state === 'blocked') ? 'blocked' : 'ok'},
+        {key: 'needs', label: 'Needs', value: chips.map(c => `${c.text} (${c.note})`).join('; ') || model.needs || 'Nothing', chips, state: chips.some(c => c.state === 'blocked') ? 'blocked' : 'ok'},
         {key: 'time', label: 'Time', value: model.time || 'Not stated'},
         {key: 'cost', label: 'Cost', value: cost},
         ...(model.practice ? [{key:'practice',label:'XP',value:model.practice}] : []),

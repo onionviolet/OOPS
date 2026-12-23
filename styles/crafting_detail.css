@@ -242,7 +242,7 @@
 .craft_glance_status[data-state="blocked"] {border-left-color: var(--sem-blocked, var(--ui-swatch-004)); color: var(--sem-blocked, var(--ui-swatch-004));}
 .craft_glance_status:focus {outline: 2px solid var(--sem-blocked, var(--ui-swatch-004));}
 .craft_glance .craft_glance_status.craft_blocked_reason {margin-bottom: var(--ui-space-2);}
-.craft_glance_grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--ui-space-1) var(--ui-space-5);}
+.craft_glance_grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14em, 100%), 1fr)); gap: var(--ui-space-1) var(--ui-space-5);}
 .craft_glance_row {display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); align-items: baseline; min-width: 0;}
 .craft_glance_row[data-glance="needs"], .craft_glance_row[data-glance="cost"] {grid-column: 1 / -1;}
 .craft_glance_row .craft_detail_label {margin-right: 0;}
@@ -296,3 +296,5 @@
 #crafting_window .craft_chance_why > p {margin: 0;}
 /* PS165: what stands in for an "Any …" input, in use order, on the row. */
 #crafting_window .craft_req_variants {color: var(--p23-muted, var(--theme-surface-muted)); font-size: var(--ui-type-small);}
+/* The herb bench says why it is blocked beside its one button, so the summary above does not say it again. */
+#crafting_engine_home .craft_glance_status[data-state="blocked"] {display:none;}

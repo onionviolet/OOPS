@@ -22,9 +22,9 @@ export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
         how: 'Under People, choose Talk beside Old Hesk.'},
-    {id: 'ask-to-leave', when: s => !s.tasks[1], where: 'local-actions',
-        line: 'Keep talking: say you want to leave.',
-        how: 'In the conversation, pick the line about leaving, then "But I want to leave".'},
+    {id: 'ask-to-leave', when: s => !s.tasks[1], ...elder,
+        line: 'Talk to Old Hesk again.',
+        how: 'Under People, choose Talk beside Old Hesk, then say you want to leave.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.'},
@@ -123,11 +123,20 @@ function stepHere(doc,state) {
                 how:id==='hello'?'Choose “Hello?” to start.':'Pick a question under Lost memory.'};
         }
     }
+    if(step?.id==='ask-to-leave' && doc.querySelector('#talk_view_host [data-talk-person="villageElder"]')?.getClientRects().length){
+        for(const id of ['need to','ask to leave 1']){
+            const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="'+id+'"]';
+            const option=doc.querySelector(reply+':enabled');
+            if(option?.getClientRects().length)
+                return {...step,reply,speaker:'Old Hesk',line:'Tell Old Hesk you want to leave.',how:'Choose “'+option.textContent.trim().replace(/\.$/,'')+'”.'};
+        }
+        return {...step,line:'Keep talking to Old Hesk.',how:'Ask your questions, then say you want to leave.'};
+    }
     if(step?.id==='report-cave'){
         const reply='#talk_view_host [data-talk-person="villageElder"] button[data-topic-id="cleared cave"]';
         const option=doc.querySelector(reply+':enabled');
         if(option?.getClientRects().length)
-            return {...step,reply,speaker:'Old Hesk',how:'Choose “'+option.textContent.trim()+'”.'};
+            return {...step,reply,speaker:'Old Hesk',how:'Choose “'+option.textContent.trim().replace(/\.$/,'')+'”.'};
     }
     // The elder offers a way onward and optional advice. Only point to a
     // public exit on this board. Away from the Village keep the journal lead.

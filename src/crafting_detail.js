@@ -47,7 +47,7 @@ function renderGlance(model) {
                 chip.append(el('span', 'craft_mark', mark(c.state)), el('span', '', `${c.text} · ${c.note}`));
                 chips.append(chip);
             }
-            if(!row.chips.length) chips.append(el('span', '', 'Nothing'));
+            if(!row.chips.length) chips.append(el('span', '', row.value));
             cell.append(chips);
         } else {
             const value = el('span', 'craft_detail_value', row.number ?? row.value);

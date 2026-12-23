@@ -26,7 +26,8 @@ const subject = id=>kind(id)==='self'?'You':kind(id)==='body'?things[id].label:'
 export function position(id,{place,held,taken,away}) {
     if (away) return 'away';
     if (taken) return 'collected';
-    const where = {air:things[id].counterpan?'up':'in the air',hand:kind(id)==='object'?'in your hand':'beside you',
+    const where = {air:things[id].counterpan?'up':'in the air',
+        hand:things[id].falls?.hand==='pan'?'over the pan':kind(id)==='object'?'in your hand':'beside you',
         desk:kind(id)==='body'?'by the desk':'on the desk',under:'beneath the board',
         shut:'down',box:'in the box',well:'in the well',hook:'on its hook',pan:'in the pan',bowl:'in the dipper'};
     return [kind(id)==='self' && place==='hand'?'on your feet':where[place],held?'held fast':''].filter(Boolean).join(', ');
@@ -71,15 +72,14 @@ export function setDown(before,id) {
 }
 
 
-const absent = t=>t.taken?'You already took the brass weight.':t.away?'Wait until Ron is here to practise with you.':'';
+const absent = t=>t.taken?'You have the brass weight.':t.away?'Wait until Ron is here to practise with you.':'';
 export function disabled(scene,spell) {
     const t = scene[spell.target], item = things[spell.target], to = destinations[spell.sentence.direction];
     if (scene.player.held) return scene.player.reason??'You are held fast.';
     if (absent(t)) return absent(t);
     if (!to && t.held) return 'Already held. Choose End hold first.';
     if (to===t.place || (to==='hand' && item.falls?.[to]===t.place))
-        return endControl(scene,spell.target)?'Already there. Choose '+endControl(scene,spell.target)+' or another target.':
-            'Already there. Choose another target.';
+        return subject(spell.target)+(kind(spell.target)==='self'?' are already ':' is already ')+position(spell.target,t)+'.';
 }
 function resistance(scene,{target:id},to) {
     if (!to) return;
@@ -120,6 +120,8 @@ function land(step,effect,law,scene) {
     if (next.held) return subject(id)+' froze in place.';
     if (next.place==='air') return subject(id)+' rose.';
     if (kind(id)==='self') return 'You landed on your feet.';
+    if (next.taken) return subject(id)+' flew to your hand and you pocketed it.';
+    if (things[id].falls?.hand) return subject(id)+' flew toward you.';
     return subject(id)+(kind(id)==='body'?' came to your side.':' flew to your hand.');
 }
 
@@ -136,6 +138,8 @@ export function attempt(before,steps,steady=steps.length) {
     if (reason) return {scene,reason,reached,seen,ok:false,message:''};
     for (const [index,step] of steps.entries()) {
         reason = disabled(scene,step);
+        if (reason && !index && steps[1] && !scene.player.held && !absent(scene[step.target]) && !scene[step.target].held)
+            reason += ' Choose the second motion on its own.';
         if (reason) break;
         reached++;
         if (index>=steady) {

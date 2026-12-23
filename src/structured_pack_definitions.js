@@ -40,6 +40,34 @@ const freeze = value => {
     if(object(value) || Array.isArray(value)) {Object.values(value).forEach(freeze); Object.freeze(value);}
     return value;
 };
+// Parts of an accepted definition are frozen all the way down, so an extension
+// of that life can share them. Anything else is copied before it is read.
+const accepted = new WeakSet();
+const accept = value => {
+    if((object(value) || Array.isArray(value)) && !accepted.has(value)) {
+        Object.values(value).forEach(accept);
+        accepted.add(Object.freeze(value));
+    }
+    return value;
+};
+// Plain data is copied by hand so accepted parts can be shared. Anything else goes
+// through structuredClone, which refuses functions. `seen` keeps one object one copy.
+const copyNew = (value, seen = new Map()) => {
+    if(value === null || typeof value !== 'object') return typeof value === 'function' || typeof value === 'symbol' ? structuredClone(value) : value;
+    if(accepted.has(value)) return value;
+    if(seen.has(value)) return seen.get(value);
+    const list = Array.isArray(value), keys = Object.keys(value), shape = Object.getPrototypeOf(value);
+    if(list ? keys.length !== value.length : shape !== Object.prototype && shape !== null) return structuredClone(value);
+    const copy = list ? [] : {};
+    seen.set(value, copy);
+    if(list) for(let i = 0; i < value.length; i++) copy.push(copyNew(value[i], seen));
+    else for(const key of keys) {
+        const child = copyNew(value[key], seen);
+        if(key === '__proto__') Object.defineProperty(copy, key, {value: child, enumerable: true, configurable: true, writable: true});
+        else copy[key] = child;
+    }
+    return copy;
+};
 const entries = (registry, family, simulation = false) => [...((simulation ? registry?.simulation : registry)?.[family]?.values() || [])];
 
 function preflight(extra, existing) {
@@ -58,7 +86,9 @@ function preflight(extra, existing) {
 // save, native object, timer or random selection.
 export function compileStructuredPack(raw, existingRegistry = null) {
     jsonData(raw);
-    const d = structuredClone(raw);
+    // The compiler rewrites these two levels, so they are always new.
+    const d = {...copyNew(raw)};
+    if(object(d.simulation)) d.simulation = {...d.simulation};
     check(object(d) && d.schema === 2 && stableId(d.id) && Number.isSafeInteger(d.revision) && d.revision >= 1, 'Invalid structured pack header.');
     check(!['initial', 'activities', 'values', 'eval'].some(key => Object.hasOwn(d, key)), 'Scalar activities or executable evaluation are not structured definitions.');
     if(d.admission!=null)check(object(d.admission)&&Object.keys(d.admission).every(k=>['forms','lifeStages'].includes(k))&&[d.admission.forms,d.admission.lifeStages].every(rows=>Array.isArray(rows)&&rows.length>0&&new Set(rows).size===rows.length&&rows.every(v=>typeof v==='string'&&v.length>0)), 'Invalid native body admission.');
@@ -187,7 +217,10 @@ export function compileStructuredPack(raw, existingRegistry = null) {
         for(const field of ['actorId', 'targetId']) if(row[field] != null) check(participant(row[field]), 'Unknown structured definition participant.');
         for(const id of row.audience || []) check(participant(id), 'Unknown structured command audience.');
     }
-    return {definition: freeze(d), registry};
+    // The registry holds its own checked copy of each row. Keep that one in the
+    // definition too, so the next extension finds it already checked.
+    for(const family of simulationFamilies) if(d.simulation[family]) d.simulation[family] = d.simulation[family].map(row => registry.simulation[family].get(row.id));
+    return {definition: accept(d), registry};
 }
 
 // Every collision is checked before the first live Map mutation.
@@ -375,6 +408,9 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
     const priorLocations=previous.flatMap(extension=>extension.locations||[]);
     const candidate={...base,locations:[...base.locations,...priorLocations,...locations],items:[...(base.items||[]),...priorItems,...items],presentation:{...base.presentation,people:{...base.presentation.people,...Object.fromEntries([...dependencyRoles,...roles].map(role=>[role.id,{introductionKnowledgeKey:role.introductionKnowledgeKey}]))},status:[...base.presentation.status,...status]},
         simulation:{...base.simulation,people:[...(base.simulation.people||[]),...dependencyRoles,...roles],conditions:[...(base.simulation.conditions||[]),...conditions],energies:[...(base.simulation.energies||[]),...energies],containers:[...(base.simulation.containers||[]),...containers],commands:[...base.simulation.commands,...raw.commands]}};
+    // Earlier extensions were checked when they registered. The compiler reads
+    // nothing from them, but would copy and walk every one again.
+    delete candidate.extensions;
     const compiled=compileStructuredPack(candidate);
     const commands=raw.commands.map(c=>{
         const command=compiled.registry.simulation.commands.get(c.id);

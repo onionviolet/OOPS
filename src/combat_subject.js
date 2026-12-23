@@ -19,5 +19,5 @@ export function retainCombatInspection(opponents,selected,previous) {
     if(selected==null)return opponents[0]||null;
     const current=opponents.find(o=>o.id===selected);
     if(current)return current;
-    return previous?.id===selected?{...previous,ended:true,role:'Last observed opponent · inspection ended',cycle:null}:null;
+    return previous?.id===selected?{...previous,ended:true,role:'Last opponent you looked at',cycle:null}:null;
 }

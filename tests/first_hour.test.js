@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nextStep, FIRST_HOUR_STEPS} from '../src/first_hour.js';
+import {createNextStepCard, nextStep, FIRST_HOUR_STEPS} from '../src/first_hour.js';
 const at = (tasks, extra = {}) => nextStep({tasks, armed: false, fought: false, ...extra})?.id;
 test('opening line follows the quest task flags and the elder\'s own lines', () => {
     assert.equal(at([false, false, false, false, false]), 'ask-elder');
@@ -79,4 +79,23 @@ test('low health puts rest before the next fight, and a healthy hero is sent on'
     assert.equal(nextStep({tasks:sent,...hurt,hp:31}).id,'fight-rats');
     // Talking and carrying steps do not wait for health.
     assert.equal(nextStep({tasks:sent,armed:false,hp:6,maxHp:61}).id,'get-weapon');
+});
+
+test('the way back to Old Hesk changes with the conversation, not only with the quest', () => {
+    const make = (talk, topic) => {
+        const doc = {activeElement: null, querySelector: q => {
+            if (/data-topic-id="/.test(q)) return topic && q.includes(`"${topic.id}"`) ? {textContent: topic.text, getClientRects: () => [1], focus() {}} : null;
+            if (q.endsWith('[data-talk-person="villageElder"]')) return talk ? {getClientRects: () => [1]} : null;
+            return null;
+        }, createElement: () => ({dataset: {}, append() {}, setAttribute() {}, textContent: '', hidden: false})};
+        const host = {ownerDocument: doc, dataset: {}, querySelector: () => null, prepend() {}};
+        const spans = []; const create = doc.createElement;
+        doc.createElement = tag => {const e = create(tag); e.tag = tag; spans.push(e); return e;};
+        createNextStepCard({host, read: () => ({tasks: [true, false, false]}), show() {}});
+        return spans.find(e => e.tag === 'span').textContent + ' ' + spans.find(e => e.tag === 'small').textContent;
+    };
+    assert.match(make(false), /^Talk to Old Hesk again\. Under People, choose Talk/);
+    assert.match(make(true), /^Keep talking to Old Hesk\./);
+    assert.equal(make(true, {id: 'need to', text: 'But I want to leave'}), 'Tell Old Hesk you want to leave. Choose “But I want to leave”.');
+    assert.equal(make(true, {id: 'need to', text: 'I can do more.'}), 'Tell Old Hesk you want to leave. Choose “I can do more”.');
 });

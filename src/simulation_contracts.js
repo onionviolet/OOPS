@@ -168,7 +168,24 @@ function validatePersonDefinition(d) {
     assert(stableId(d.id) && natural(d.revision) && d.revision > 0 && typeof d.label === "string" && stableId(d.worldId) && typeof d.location === "string" && ["native", "simulation"].includes(d.inventory), "Invalid person binding.");
     if(d.lifePolicy) assert(natural(d.lifePolicy.lifespan) && d.lifePolicy.lifespan > 0 && ["dead", "departed"].includes(d.lifePolicy.ending) && ["refund", "forfeit", "finish"].includes(d.lifePolicy.work), "Invalid authored lifespan/work policy.");
 }
-const registeredSimulation = new WeakSet();
+// The family each row was checked for: a command's checks do not cover a condition.
+const registeredSimulation = new WeakMap();
+const referenceTypes = new Set(["container", "energy", "event", "site", "situation", "pursuit"]);
+const referencesByDefinition = new WeakMap();
+function definitionReferences(definition) {
+    let found = referencesByDefinition.get(definition);
+    if(found) return found;
+    found = [];
+    const collect = value => {
+        if(Array.isArray(value)) {value.forEach(collect); return;}
+        if(!record(value)) return;
+        if(referenceTypes.has(value.type)) found.push(value);
+        Object.values(value).forEach(collect);
+    };
+    collect(definition);
+    referencesByDefinition.set(definition, found);
+    return found;
+}
 function freeze(v) {if(record(v) || Array.isArray(v)) {Object.values(v).forEach(freeze); Object.freeze(v);} return v;}
 export function createSimulationRegistry(definitions = {}) {
     const registry = {};
@@ -186,13 +203,13 @@ export function createSimulationRegistry(definitions = {}) {
         for(const d of definitions[family] || []) {
             assert(record(d) && stableId(d.id) && natural(d.revision) && d.revision > 0 && typeof d.label === "string" && !registry[family].has(d.id), `Invalid or duplicate ${family} definition.`);
             // Already validated, copied and frozen by an earlier registry (pack rebuilds).
-            if(registeredSimulation.has(d)) {registry[family].set(d.id, d); continue;}
+            if(registeredSimulation.get(d) === family) {registry[family].set(d.id, d); continue;}
             jsonData(d); validatePredicate(d.requires); validatePredicate(d.visibleWhen);
             if(d.audience) assert(family === "commands" && Array.isArray(d.audience) && d.audience.length > 0 && new Set(d.audience).size === d.audience.length && d.audience.every(id => ["$actor","$target"].includes(id) || stableId(id)), "Invalid command audience.");
             for(const key of ["costs", "effects", "onExpire", "onComplete"]) (d[key] || []).forEach(validateSimulationEffect);
             for(const cost of d.costs || []) assert(["item", "resource", "vital", "transfer", "custody", "energy"].includes(cost.type) && !(cost.type==='custody'&&cost.operation==='release') && (cost.type !== "energy" || cost.operation === "use") &&
                 (!["item", "resource", "vital"].includes(cost.type) || typeof cost.amount === "object" || cost.amount < 0), "Costs must reserve existing means.");
-            const frozen = freeze(copy(d)); registeredSimulation.add(frozen); registry[family].set(d.id, frozen);
+            const frozen = freeze(copy(d)); registeredSimulation.set(frozen, family); registry[family].set(d.id, frozen);
         }
     }
     for(const d of registry.situations.values()) validateSituationDefinition(d);
@@ -277,18 +294,17 @@ export function createSimulationRegistry(definitions = {}) {
         assert(Array.isArray(d.reset || []) && (d.reset || []).every(k => ["journey", "world", "actorFacts", "completions", "sources", "techniques", "body", "resources", "knowledge", "powers", "progression", "relationships", "conditions", "equipment", "native"].includes(k)), "Invalid reset policy.");
     }
     // Validate references in nested responses and outcomes as well as commands.
+    // Definitions here are frozen, so where they point never changes. What they
+    // point at is looked up in this registry every time.
     for(const family of families) for(const d of registry[family].values()) {
-        const inspect = value => {
-            if(Array.isArray(value)) {value.forEach(inspect); return;}
-            if(!record(value)) return;
+        for(const value of definitionReferences(d)) {
             if(value.type === "container") assert(registry.containers.has(value.containerId), "Unknown authored container.");
             if(value.type === "energy") assert(registry.energies.has(value.energyId), "Unknown authored energy.");
             if(value.type === "event") assert(registry.events.has(value.eventId), "Unknown authored caused event.");
             if(value.type === "site") assert(registry.sites.has(value.siteId), "Unknown authored site.");
             if(value.type === "situation") assert(registry.situations.has(value.situationId), "Unknown authored situation.");
             if(value.type === "pursuit") assert(registry.pursuits.has(value.pursuitId), "Unknown authored pursuit.");
-            Object.values(value).forEach(inspect);
-        }; inspect(d);
+        }
     }
     // Cycle detection makes hybrid/fusion/advancement authoring fail before play.
     for(const [family, key] of [["powers", "constituents"], ["advancements", "parents"]]) {

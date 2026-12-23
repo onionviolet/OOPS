@@ -1,10 +1,9 @@
 // "While you were away" row (RPT6, LTU3). Home: pinned at the top of Reports, above the stream that
 // keeps the raw lines. Plain DOM lists, so the row is its own text form.
 import {readPort} from './ui_ports.js';
-import {formatCount, formatDuration} from './number_format.js';
+import {formatDuration} from './number_format.js';
 
 // UR161: time away reads in human units; from a day up the exact minute count rides beside it.
-const away = minutes => minutes >= 1440 ? `${formatDuration(minutes)} (${formatCount(minutes)} minutes)` : formatDuration(minutes);
 const node = (doc, tag, text = '', cls = '') => {const n = doc.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n;};
 
 // A passed chance states what happened; what could have been chosen waits behind a fold.
@@ -24,8 +23,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const button = node(doc, 'button', 'Mark as read'), status = node(doc, 'p', '', 'return-digest-status');
     button.type = 'button';
     const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Play banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
+    const bankFold = node(doc, 'details', '', 'return-digest-bank-how'), bankHow = node(doc, 'p');
+    bankFold.append(node(doc, 'summary', 'How banked time works'), bankHow);
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
-    // The bank total and any loss stay in view beside the buttons; the full explanation scrolls above.
     const bankSummary = node(doc, 'p', '', 'return-digest-bank-summary');
     spend.type = 'button'; spend.id = 'away_bank_spend';
     const spendAll = node(doc, 'button', 'Play it all'), spent = node(doc, 'ul', '', 'return-digest-spent');
@@ -33,14 +33,14 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const stop = node(doc, 'button', 'Stop here'); stop.type = 'button'; stop.id = 'away_bank_stop'; stop.hidden = true;
     stop.addEventListener('click', () => {stop.disabled = true; stopBank?.();});
     const works = node(doc, 'p', '', 'return-digest-livelihoods'), money = node(doc, 'p', '', 'return-digest-money');
-    // What happened, what survived and the bank read first and scroll as one; the buttons sit below, always in view.
+    // What happened, what survived and the bank read as one scroll. The buttons follow what is waiting, above the older news.
     const body = node(doc, 'div', '', 'return-digest-body'), actions = node(doc, 'div', '', 'return-digest-actions');
-    const keys = node(doc, 'div', '', 'return-digest-keys'); // pinned at the foot while the rest scrolls in a short window
+    const keys = node(doc, 'div', '', 'return-digest-keys');
     keys.append(spend, spendAll, stop, bankStatus, button);
     const invitation = node(doc, 'div', '', 'return-digest-waiting');
     invitation.setAttribute('aria-live', 'polite');
     invitation.tabIndex = -1;
-    body.append(heading, invitation, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, status);
+    body.append(heading, invitation, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, bankFold, status);
     root.append(body, actions, keys);
     let signature = '';
     let read = false;
@@ -116,9 +116,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
         const canSpend = banked && bank.spendMinutes > 0;
-        bankLine.hidden = !banked;
-        // The summary repeats the sentence beside it unless something was lost or more is banked than this absence.
-        bankSummary.hidden = !banked || !!r && !r.dropped && formatDuration(bank.bankedMinutes) === formatDuration(r.minutes);
+        bankLine.hidden = !banked || !r;
+        bankFold.hidden = !banked || !canSpend && !(r?.dropped && bank.capacityGrowth);
+        // The away line already gives the total, so the summary only speaks when there is no such line.
+        bankSummary.hidden = !banked || !!r;
         const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
         root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
@@ -134,11 +135,11 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             recoveryLine.textContent = `Green-copper primeval essence: ${recovery.reserve}/${recovery.capacity}. ${next}`;
         } else recoveryLine.textContent = '';
         if (banked) {
-            // The amount is beside the button; this line says what happened and what playing it will do, once.
-            const did = canSpend ? ' Nothing moved here; playing it runs your routine until a choice.' : '';
-            bankLine.textContent = r ? `In real time you were away for ${away(r.minutes)}.${r.dropped ? ` The bank holds ${formatDuration(bank.capacity)}, so ${formatDuration(r.dropped)} went unbanked.${bank.capacityGrowth ? ` ${bank.capacityGrowth}` : ''}` : ''}${did}` : did.trim();
-            bankSummary.dataset.loss = r?.dropped ? 'true' : 'false';
-            bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}${r?.dropped ? ` · ${formatDuration(r.dropped)} unbanked` : ''}`;
+            // What happened, in one line. The bank's rule waits behind the fold.
+            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank ${r.minutes - r.dropped < bank.capacity ? `already had some time in it and holds ${formatDuration(bank.capacity)}` : `is full at ${formatDuration(bank.capacity)}`}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
+            bankHow.textContent = [r?.dropped && bank.capacityGrowth || '',
+                canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
+            bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;
             if (canSpend) {
                 spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
@@ -148,7 +149,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             // The outcome stays readable after the last banked minute is played.
             if (!bank.busy) bankStatus.textContent = bank.lastSpend || '';
             else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
-        } else {bankLine.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
+        } else {bankLine.textContent = bankHow.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
         button.hidden = status.hidden = !shown && !welcoming && !receipt;
         button.disabled = !writable;

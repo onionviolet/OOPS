@@ -66,7 +66,7 @@ function readable(page) {
     const isCharm = c=>c?.steps===undefined ? valid(c) : (page.schema===2 && typeof c?.name==='string' &&
         Array.isArray(c.steps) && c.steps.length===2 && c.steps.every(valid) && c.cost===price(c.steps));
     return !page || (page.schema===1 || page.schema===2 && Array.isArray(page.seen) && page.seen.every(x=>typeof x==='string')) &&
-        Array.isArray(page.kept) && page.kept.every(isCharm) && (!page.last || isCharm(page.last)) && typeof page.message==='string';
+        Array.isArray(page.kept) && page.kept.every(isCharm) && [page.last,page.done].every(c=>!c || isCharm(c)) && typeof page.message==='string';
 }
 function choose(learned,kept,choice) {
     if (choice.index!=null) {
@@ -91,7 +91,9 @@ function chances(state,steps) {
     const pct = p=>Math.round(100*p)+'%';
     if (!steps[1]) return {failure,odds:'about '+pct(a)+' to '+sourceOf(steps[0]).label.toLowerCase()};
     const b = 1-sourceOf(steps[1]).failure(state);
-    return {weights:[a*b,a*(1-b),failure],odds:'Steady wand · about '+pct(a*b)+' for both motions · '+pct(a*(1-b))+' for the first alone'};
+    const odds = [[a*b,'both land'],[a*(1-b),'only the first'],[failure,'neither']]
+        .filter(([p])=>Math.round(100*p)>0).map(([p,text])=>pct(p)+' '+text).join(' · ');
+    return {weights:[a*b,a*(1-b),failure],odds:'about '+odds};
 }
 
 function payment(state,spell) {
@@ -141,7 +143,7 @@ function candidates(scene,learned) {
     return list;
 }
 function wishes(id,t) {
-    const labels = {hand:kind(id)==='object'?'In my hand':kind(id)==='self'?'On my feet':'Beside me',air:targets[id].counterpan?'Box open':'In the air',
+    const labels = {hand:id==='water'?'Over the pan':kind(id)==='object'?'In my hand':kind(id)==='self'?'On my feet':'Beside me',air:targets[id].counterpan?'Box open':'In the air',
         bowl:'In the dipper',pan:'In the pan',well:'In the well',shut:'Box shut',hook:'On its hook'};
     const wants = [];
     if (labels[t.place]) wants.push(labels[t.place]);
@@ -191,8 +193,10 @@ function view(state,page,choice={},canTry=()=>true) {
     if (!sources.length) return {error:'Learn a charm before experimenting.'};
     const kept = page?.kept??[], scene = snapshot(state);
     const fallback = {source:sources[0].id,target:'board'};
+    // Come back to the last charm that worked, so its name can still be written down.
+    const last = page?.last && !choice.source && choice.index==null ? fields(stepsOf(page.last)) : {};
     let spell;
-    try {spell = choose(learned,kept,{...fallback,...choice});}
+    try {spell = choose(learned,kept,{...fallback,...last,...choice});}
     catch {spell = choose(learned,kept,fallback);}
     const steps = stepsOf(spell), selection = fields(steps), {target} = selection;
     if (!spell.steps) {
@@ -216,7 +220,8 @@ function view(state,page,choice={},canTry=()=>true) {
         apparatus:'The pan is '+(loaded?'full':'empty')+'. The latch is '+(scene.latch.place==='air'?'up':'down')+
             '. The token is '+position('token',scene.token)+'. The water is '+position('water',scene.water)+'.',
         ...planning(state,scene,learned,page,choice,s=>canTry(payment(state,s))),
-        message:page?.message,keep:!scene.player.held && page?.last && sameCharm(page.last,spell) && !kept.some(k=>sameCharm(k,spell)) ? page.last : null};
+        message:page?.message,settled:!scene.player.held && !!page?.done && sameCharm(page.done,spell),
+        keep:!scene.player.held && page?.last && sameCharm(page.last,spell) && !kept.some(k=>sameCharm(k,spell)) ? page.last : null};
 }
 
 function practice(state,steps) {
@@ -271,8 +276,11 @@ function commit(state,book,request,{edit,cast,apply}) {
     apply(plan,effects);
     page.seen = [...new Set([...page.seen,...result.seen.map(observation)])];
     page.message = result.message;
-    page.last = null;
+    page.last = page.done = null;
+    if (request.index!=null) page.message = 'You cast '+spell.name+'. '+page.message;
+    if (before.token.place==='box' && result.scene.token.place==='hand') page.message += ' You got it out of the box.';
     if (result.ok) {
+        page.done = spell;
         if (key(before)===key(result.scene)) page.message += ' Everything is back where it started.';
         else if (spell.steps && ordinary(before,optionsFor(learned)).has(key(result.scene))) {
             page.message += ' You can do the same with one charm or two cast in turn.';
