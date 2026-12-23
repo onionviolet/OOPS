@@ -320,7 +320,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             if(want.some((n,k)=>body.children[k]!==n))for(const n of [...want].reverse())body.prepend(n);}
         trim(actionRows,new Set(view.active?view.actions.map(a=>a.id):[]));
         // One line each: what can be bought waits behind one row, after everything there is to do.
-        {const n=shopList.childElementCount;if(!n)shop.remove();else{if(actions.lastChild!==shop)actions.append(shop);setText(shopSummary,`Shopping (${n})`);}}
+        {const n=shopList.children.length;if(!n)shop.remove();else{if(actions.lastChild!==shop)actions.append(shop);setText(shopSummary,`Shopping (${n})`);}}
         // G15: the closed list shows the next few steps, not the whole road ahead; later ones appear as these open.
         {const dial=getDisplaySetting('panel.look.notYet')??'folded',held=[...actionRows.values()].filter(r=>r.card.parentElement===notYetList);let shown=0;
             for(const r of held){const hide=r.done||r.card.dataset.uiState==='blocked'&&shown++>=NOT_YET_SHOWN;if(r.card.hidden!==hide)r.card.hidden=hide;r.card.title=r.blockers.textContent||'';}

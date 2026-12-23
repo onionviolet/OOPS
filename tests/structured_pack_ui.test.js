@@ -284,3 +284,20 @@ test('the keeper sees the right visitor and only an available next action',async
     assert.equal(mothPrompt(visit,[{...rows('gather')[0],eligible:false}]),null);
     assert.match(mothPrompt(visit,rows('gather')).text,/path behind the spring/);
 });
+
+test('one line each folds buying into Shopping, and full rows put it back where it was',async()=>{
+    await import('../src/ui/feel_finish.js');const {setDisplaySettings}=await import('../src/display_settings.js');
+    withDom(({document,host,find,text,tick})=>{
+        document.documentElement={dataset:{},style:{setProperty(){},removeProperty(){}},classList:{toggle(){}}};
+        const v=view();v.jobs=[];v.actions=[{...v.actions[0],id:'buy',label:'Buy lamp oil'},v.actions[0]];
+        const panel=createStructuredPackPanel({read:()=>v,command:()=>{}}),element=host.children[0],row=()=>find(element,'structuredRow','buy');
+        try{
+            assert.doesNotMatch(text(element),/Shopping/);const plain=row().parentElement;
+            setDisplaySettings({'panel.feel.story':'short'});v.place='Yard';tick();
+            assert.match(text(element),/Shopping \(1\)/);assert.notEqual(row().parentElement,plain);assert.equal(find(element,'structuredRow','work').parentElement,plain);
+            v.actions[0]={...v.actions[0],eligible:false,reasons:['No coins.']};tick();assert.doesNotMatch(text(element),/Shopping/);
+            v.actions[0]={...v.actions[0],eligible:true,reasons:[]};setDisplaySettings({'panel.feel.story':'full'});v.place='Workroom';tick();
+            assert.equal(row().parentElement,plain);assert.doesNotMatch(text(element),/Shopping/);
+        }finally{setDisplaySettings({'panel.feel.story':'full'});panel.destroy();}
+    });
+});
