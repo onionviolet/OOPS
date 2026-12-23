@@ -88,7 +88,7 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
     function buildWork(view, state) {
         if (!state) { element('p', view.reason || 'The work ledger is not available here.'); return; }
         const titled = id => view.commissions.find(c => c.id === id).title;
-        element('p', `Finish and claim the “${titled('meal')}” commission to open up the precision method, which you keep for good. Finish and claim “${titled('hilt')}” to open up woodworking help, which works while you are connected to the ledger. Each costs 2 points.`);
+        element('p', `Finish and claim the “${titled('meal')}” commission to open up the precision method, which you keep for good. Finish and claim “${titled('hilt')}” to lease woodworking help, which works while you are connected to the ledger. Each costs 2 points.`);
         const status = element('p', `Connection: ${state.connection}. Points: ${state.points}.`); status.className = 'work-ledger-status';
         if (view.reason) element('p', view.reason);
         if (!view.canWrite) element('p', 'Read-only: restore saving before changing the ledger. Saved receipts and choices remain visible.');

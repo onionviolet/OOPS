@@ -82,11 +82,11 @@ export function stageDrainage(plan,request,c,registry){
  else if(id==='brace'){write('brace',true);message='Your two logs stay in as supports. The lifting mechanism now holds with no weight on it.';}
  else if(id==='rope'){write('rope',true);message='Your survey rope stays tied to the lifting mechanism. It is no longer in your bag.';}
  else if(id==='recover_rope'){write('rope',false);applyGameplayEffect(plan.gameplay,{type:'item',key:ROPE,amount:1},'player');message='The rope is back in your bag. The gate stays up only if something else is holding it.';}
- else if(id==='rest'){plan.native={...plan.native,staminaToFull:Math.max(0,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)-3)};message=`You rest five minutes where it is dry and ${c.stats.max_stamina-c.stats.stamina>=3?'get three stamina back':'are back to full stamina'}.`;}
+ else if(id==='rest'){plan.native={...plan.native,staminaToFull:Math.max(0,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)-3)};const short=c.stats.max_stamina-c.stats.stamina;message=`You rest five minutes where it is dry${short>=3?' and get three stamina back':short>0?' and are back to full stamina':'. You were not tired to begin with'}.`;}
  else if(id==='watch'){
   const resources=s.actors.player.resources,n=(resources['drainage.observationMinutes']||0)+10;resources['drainage.observationMinutes']=n;
   const learned=n>=30||drawUnit(s,scopedStream('discovery:drainage'),'flow.'+n)<.25;
-  if(learned)effects.push(note('flowLesson','Repeated attended observations taught a steadier way to handle the mineral face. Future searches here reduce fumble risk by five percentage points.','understood'));
+  if(learned)effects.push(note('flowLesson','Watching the water taught you a steadier way to work the rock face. The risk of a fumble when you search here is up to five percentage points lower.','understood'));
   message=learned?'You see how the water moves now. The risk of a fumble when you search here drops by up to five percentage points.':'Ten minutes of watching. You are not sure of the pattern yet, and it will take more time down here.';
  }else if(id==='search'){
   const failed=drawUnit(s,scopedStream('interaction:drainage'),'search.'+(get(s,'searches')+1))<q.risk/100;

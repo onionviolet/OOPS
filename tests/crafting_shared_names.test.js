@@ -100,6 +100,6 @@ test('choosing nothing and choosing too many lots are refused for different reas
     for(let quality = 40; quality < 53; quality++) {const key = JSON.stringify({...JSON.parse(materialKey({id: STRONG}, quality))}); inventory[key] = 1; inputs.push({key, qty: 1});}
     const reason = list => quoteCrafting(owner, inventory, {type: 'craft', inputs: list, process: [{op: 'steep', level: 1}]}, context).reason;
     assert.match(reason([]), /at least one material/);
-    assert.match(reason(inputs), /at most 12 lots/);
+    assert.match(reason(inputs), /more than 12 different lots/);
     assert.equal(reason(inputs.slice(0, 12)), '');
 });

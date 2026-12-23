@@ -116,7 +116,7 @@ export function projectCrafting(owner,inventory) {
    // Readings are what a drink delivers, after opposite effects cancel; the stored product keeps the raw ones.
    const p=productFromNativeKey(key,owner),view=projectProduct({...owner,products:{[p.id]:{...p,outputs:cancelOutputs(doseRules,p.outputs).outputs}}},catalogue,p.id,'player');
    const seen=new Set((owner?.knowledge?.player?.[p.id]?.facts??[]).filter(f=>f.startsWith('effect:')).map(f=>f.slice(7)));
-   return {key,count,...view,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
+   return {key,count,...view,tablet:p.outputs.permanent?.conditioning>0,formulation:p.thermal??null,orderNames:(p.order??[]).map(id=>materialName(id,owner)),composition:readableName(p,view.name,owner),derived:deriveProductName(doseRules,p,{known:seen})};}),
   references:Object.entries(inventory).filter(([key])=>referenceIdOf(key)).map(([key,count])=>({key,count,...REFERENCES[referenceIdOf(key)],read:(owner?.references?.read?.[ACTOR]??[]).includes(referenceIdOf(key))})),
   shelf:Object.values(REFERENCES).map(r=>({id:r.id,name:r.name,blurb:r.blurb,mode:r.mode})),
   methods:Object.entries(recipeAccess(owner??{},ACTOR,heldRefs(inventory))).map(([id,via])=>({id,name:RECIPES[id]?.name??id,via,slots:RECIPES[id]?.slots.map(({id:slot,select,qty})=>({id:slot,qty,tags:select.tags?.all??[]}))??[]})),
@@ -133,7 +133,7 @@ function eligibility(context){return context.blocked||(context.world==='base.fro
 function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:[...new Set(lots.map(l=>l.material.id))],control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
 function inputLots(request,owner,inventory) {
  if(!Array.isArray(request.inputs)||!request.inputs.length)fail('Choose at least one material you carry.');
- if(request.inputs.length>12)fail('Choose at most 12 lots. The same herb in a different quality counts as another lot.');
+ if(request.inputs.length>12)fail('That is more than 12 different lots, the most one batch can take. Each quality of a herb is a lot of its own.');
  const unique=new Set();return request.inputs.map(({key,qty})=>{
   if(unique.has(key)||!Number.isSafeInteger(qty)||qty<1||qty>999||qty>(inventory[key]??0))fail('The selected material stock changed.');unique.add(key);
   const record=materialFromKey(key,owner);if(!record)fail('Select a gathered material.');return {key,qty,material:record.material};
