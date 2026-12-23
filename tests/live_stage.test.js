@@ -36,7 +36,7 @@ test('a place is drawn from its name, then its world, then open country', () => 
 });
 
 test('every place kind paints at a small and a wide size, in every season, without a hole in it', () => {
-    for (const kind of PLACE_KINDS) for (const [w, h] of [[90, 60], [230, 170]]) for (const season of w === 90 ? ['Spring', 'Summer', 'Autumn', 'Winter'] : ['Summer']) {
+    for (const kind of [...PLACE_KINDS, ...WORLD_KINDS]) for (const [w, h] of [[80, 48], [90, 60], [230, 170]]) for (const season of w === 90 ? ['Spring', 'Summer', 'Autumn', 'Winter'] : ['Summer']) {
         const painting = paintPlace({kind, options: {}, season, w, h}), still = relight(painting, {hour: 21, weather: 'Rain', season});
         assert.equal(still.rgba.length, w * h * 4, kind);
         assert.ok(painting.floor > h * .4 && painting.floor < h, `${kind} floor ${painting.floor} of ${h}`);
@@ -138,13 +138,17 @@ test('a world keeps its own rooms only when the player asks for them', () => {
 });
 
 test('an act plays as the game told it, plays once, and an unknown one plays nothing', () => {
-    assert.deepEqual(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: the feather rose off the desk.'}), {kind: 'lift', ok: true, label: 'Cast the levitation charm on a feather'});
-    assert.equal(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: the feather only shivered.'}).ok, false);
+    assert.deepEqual(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: Cast the levitation charm on a feather. You made the motion and said the words, and the feather rose off the desk.'}), {kind: 'lift', ok: true, label: 'Cast the levitation charm on a feather'});
+    assert.equal(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: Cast the levitation charm on a feather. You made the motion and said the words, and the feather only shivered. You noticed what you did wrong.'}).ok, false);
     assert.equal(deedOf({label: 'Simmer the nettles', text: 'Started: Simmer the nettles. 30 min to go.'}), null);
+    assert.equal(deedOf({label: 'Cast the levitation charm on a feather', text: 'Done: Cast the levitation charm on a feather.'}), null, 'an outcome nobody read is not shown');
+    assert.equal(deedOf({label: 'Practise the levitation charm in Charms · 30 min', text: 'Done: Practise the levitation charm in Charms · 30 min.'}), null);
+    assert.equal(deedOf({label: 'Practise Locomotor Mortis on Ron', text: 'Done: Practise Locomotor Mortis on Ron. The jinx went wide. Ron\'s legs stayed his own.'}).ok, false);
+    for (const [label, kind] of [['Take in a Moonlight Gu · issued free, 1 essence', 'gu-in'], ['Feed the Moonlight Gu: 4 Moon Orchid petals', 'gu-feed'], ['Buy 8 Moon Orchid petals · 1 stone', 'buy'], ['Sit and gather essence · 60 min, up to 3 units', 'essence']]) assert.equal(deedOf({label, text: `Done: ${label}.`}).kind, kind, label);
     assert.equal(deedOf({label: 'Walk to the gate', text: 'Done: Walk to the gate.'}), null);
     const state = {...stageState(frame({worldId: 'book.ri.keeper.world', place: 'Clan Gu house'}), {...sky, story: {job: '', gu: [{name: 'Moonlight Gu', hungry: false}]}})};
     assert.equal(state.own, true);
-    for (const kind of ['lift', 'spell', 'brew', 'gu-in', 'gu-feed', 'dose', 'buy', 'essence']) for (const ok of [true, false]) {
+    for (const kind of ['lift', 'spell', 'brew', 'gu-in', 'gu-feed', 'buy', 'essence']) for (const ok of [true, false]) {
         const scene = new Scene(), quiet = new Scene(); for (const s of [scene, quiet]) s.update(state, 140, 97, 0);
         scene.deed({kind, ok, label: 'Moonlight Gu'}, 5); assert.notDeepEqual(Uint8ClampedArray.from(scene.draw(5.7)), Uint8ClampedArray.from(quiet.draw(5.7)), `${kind} ${ok}`);
         const late = 5 + DEED_TIME + .1; assert.deepEqual(Uint8ClampedArray.from(scene.draw(late)), Uint8ClampedArray.from(quiet.draw(late)), `${kind} is over`);

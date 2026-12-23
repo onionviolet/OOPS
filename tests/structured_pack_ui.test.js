@@ -297,7 +297,7 @@ test('one line each folds buying into Shopping, and full rows put it back where 
             assert.match(text(element),/Shopping \(1\)/);assert.notEqual(row().parentElement,plain);assert.equal(find(element,'structuredRow','work').parentElement,plain);
             v.actions[0]={...v.actions[0],eligible:false,reasons:['No coins.']};tick();assert.doesNotMatch(text(element),/Shopping/);
             v.actions[0]={...v.actions[0],eligible:true,reasons:[]};setDisplaySettings({'panel.feel.story':'full'});v.place='Workroom';tick();
-            assert.equal(row().parentElement,plain);assert.doesNotMatch(text(element),/Shopping/);
+            assert.equal(row().parentElement,plain);assert.doesNotMatch(text(element),/Shopping/);assert.ok(plain.children.indexOf(row())<plain.children.indexOf(find(element,'structuredRow','work')),'back in its old order');
         }finally{setDisplaySettings({'panel.feel.story':'full'});panel.destroy();}
     });
 });

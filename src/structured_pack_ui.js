@@ -248,7 +248,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     add(renewal,'Accept renewal',{structuredRenewal:'accept'},{type:'renewal'},!view.canWrite||!view.renewal.eligible);
                 }
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
-                const short=getDisplaySetting('panel.feel.story')==='short';body.dataset.storyRows=short?'short':'full';
+                const short=getDisplaySetting('panel.feel.story')==='short';if(body.dataset.storyRows!==(short?'short':'full')){body.dataset.storyRows=short?'short':'full';for(const a of view.actions){const card=actionRows.get(a.id)?.card;if(card&&[actions,shopList].includes(card.parentNode))actions.append(card);}}
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
                 const visit=mothPrompt(view.house?.cooperation,view.actions);
                 if(!visit)visitNote.remove();
