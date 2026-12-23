@@ -8,6 +8,11 @@ import {creatureOf} from '../src/ui/stage/actors.js';
 import {DEED_TIME, deedOf} from '../src/ui/stage/world_air.js';
 import {WORLD_KINDS} from '../src/ui/stage/worlds.js';
 import {storyOf} from '../src/ui/stage/happenings.js';
+import {guKeeperLife} from '../src/world_packs/book_gu_keeper.js';
+import {guKeeperLotusRoute} from '../src/world_packs/book_gu_keeper_lotus_route.js';
+import {guKeeperRainbow} from '../src/world_packs/book_gu_keeper_rainbow.js';
+import {guKeeperStargate} from '../src/world_packs/book_gu_keeper_stargate.js';
+import {hpLeadLife, hpLeadSchoolCommands} from '../src/world_packs/book_hp_lead_life_data.js';
 import {hpLeadSpellCommands} from '../src/hp_lead_spells.js';
 import {captionOf, eventOfLine, momentOfLine, stageClock, stageScale, stageState, stageWords} from '../src/ui/live_stage.js';
 
@@ -22,6 +27,27 @@ test('the hero plays the most pressing fact: a fight, then sleep, reading, work,
     assert.equal(partFor({work: 'mining'}), 'mining');
     assert.equal(partFor({work: 'a job nobody drew'}), 'busy');
     assert.equal(partFor({}), 'idle');
+});
+
+test('the train keeps the departure picture until Harry reaches Hogwarts', () => {
+    const train = hpLeadSchoolCommands.find(a => a.id.endsWith('.arrive_school'));
+    const place = id => hpLeadLife.locations.find(p => p.id === id).label;
+    const picture = (location, jobs) => ownPicture({worldId: train.worldId, place: place(location), ...storyOf({active: true, jobs})}).kind;
+    assert.equal(picture(train.location, [train]), picture(train.location, []));
+    assert.equal(picture(train.effects.find(e => e.type === 'relocate').location, []), 'greathall');
+});
+
+test('keeper walks and flights keep their departure picture until arrival', () => {
+    const locations = [...guKeeperLife.locations, ...guKeeperLotusRoute.locations, ...guKeeperStargate.locations];
+    const trips = [guKeeperLotusRoute, guKeeperStargate, guKeeperRainbow].flatMap(pack =>
+        pack.commands.filter(c => c.duration && c.effects.some(e => e.type === 'relocate')));
+    const picture = (location, job) => {
+        const state = {worldId: guKeeperLife.world.id, place: locations.find(p => p.id === location).label, job, own: true};
+        return (ownPicture(state) || pictureFor(state)).kind;
+    };
+    assert.deepEqual(trips.filter(c => picture(c.location, c.label) !== picture(c.location)).map(c => c.label), []);
+    assert.equal(picture(guKeeperLotusRoute.locations[0].id), 'spring');
+    assert.equal(picture(guKeeperLife.starts[0].locationId), 'guhouse');
 });
 
 test('a place is drawn from its name, then its world, then open country', () => {

@@ -17,7 +17,7 @@ import {previewStructuredExpeditions} from './structured_expedition_runtime.js';
 import {createSimulationState,validateSimulationState,validateSimulationEffect,jsonData,stableId} from './simulation_contracts.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {structuredReachabilityHints} from './structured_reachability.js';
-import {structuredActionReasons} from './structured_action_reasons.js';
+import {structuredDescription,structuredActionReasons} from './structured_action_reasons.js';
 import {simulationFacts} from './simulation_effects.js';
 import {previewSimulationCommand} from './simulation.js';
 import {compileClaims,claimStale} from './claim_runtime.js';
@@ -26,7 +26,14 @@ import {withDisplayFactsFrame} from './facts_frame.js';
 import {requireStructuredContent,validateStructuredRecord,requireStructuredSelection,validateStructuredSelection} from './structured_pack_state.js';
 
 // An act whose outcome is drawn leaves its own words as a note, even when the same thing happens twice running. The row carries the last one.
-const drawnNote=(action,known)=>{if(!(action.outcomes?.length>1))return null;
+const actionNote=(action,known,status)=>{
+    // Repeating a repair can write exactly the note already on screen.
+    if(!action.outcomes?.length&&!action.once&&action.duration>0){
+        const notes=action.effects?.filter(e=>e.type==='knowledge'&&typeof e.value==='string'&&known[e.key]?.value===e.value
+            &&status.some(row=>row.note&&row.value===e.value));
+        return notes?.length===1?{last:notes[0].value}:null;
+    }
+    if(!(action.outcomes?.length>1))return null;
     const key=action.outcomes.flatMap(o=>o.effects||[]).find(e=>e.type==='knowledge'&&known[e.key]&&typeof known[e.key].value==='string'&&action.outcomes.some(o=>o.effects?.some(x=>x.key===e.key&&x.value===known[e.key].value)))?.key;
     return key?{last:known[key].value}:null;};
 export function validateStructuredBootstrap(d, startId) {
@@ -179,7 +186,7 @@ function structuredCampaignViewIn(state,d,record,context) {
             status.push({label:verdict==='refuted'?'A belief you corrected':stale?'A belief that may be out of date':'What you believe',value:stale?`${belief.value} (something it depended on has changed)`:belief.value});
         }
     }
-    const actions=[],reachFacts=new Map();
+    const actions=[],reachFacts=new Map(),house=keeperHouseView(state,d,record,context);
     const hints=a=>{const target=a.targetId||null;if(!reachFacts.has(target))reachFacts.set(target,simulationFacts(state,{...context,targetId:target},context.registry));return structuredReachabilityHints(d,a,reachFacts.get(target));};
     for(const a of [...(d.simulation.commands||[]),...admittedExtensionCommands(d,record)]) {
         if(riStoneLegacyHidden(state,a.id,context))continue;
@@ -188,11 +195,12 @@ function structuredCampaignViewIn(state,d,record,context) {
         const quote=previewSimulationCommand(state,context.registry,a.id,{...context,targetId:a.targetId});
         if(!quote.visible)continue;
         const reasons=quote.eligible?[...hints(a),...quote.reasons]:structuredActionReasons(a,[...hints(a),...quote.reasons],reachFacts.get(a.targetId||null)),costList=quote.costs?.length?quote.costs:a.costs;
-        actions.push({id:a.id,label:a.label,description:a.description||'',eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,...drawnNote(a,known),costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
+        actions.push({id:a.id,label:a.label,description:structuredDescription(a,known,house),eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,...actionNote(a,known,status),costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
     }
     const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));
-    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description:validateStructuredBootstrap(d,record.startId).description,people,status,actions,jobs,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house:keeperHouseView(state,d,record,context)};
+    const description=structuredDescription(validateStructuredBootstrap(d,record.startId),known,house);
+    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,status,actions,jobs,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
 }
 
 // An item no longer held has no fact, so a missing fact reads as none in hand.

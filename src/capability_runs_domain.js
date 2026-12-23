@@ -8,9 +8,9 @@ import {CAPABILITY_RUNS} from './capability_runs/index.js';
 // Runs register themselves: one src/capability_runs/<id>.js each (scripts/gen_capability_runs.mjs writes the barrel).
 const sorted = [...CAPABILITY_RUNS].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
 const runs = Object.fromEntries(sorted.map(d => [d.id, d.run]));
-// G6: whose world each run belongs to. The home hero's list shows all three; a lead's shows their own, or none.
-export const RUN_WORLDS = Object.freeze(Object.fromEntries(sorted.filter(d => d.world).map(d => [d.id, d.world])));
-export const runShows = (id, world) => !world || world === 'base.frontier' || world.startsWith(RUN_WORLDS[id] || '\0');
+// G6: the home hero sees every run. A lead sees only runs registered for their world.
+export const RUN_WORLDS = Object.freeze(Object.fromEntries(sorted.filter(d => d.world).map(d => [d.id, [d.world].flat()])));
+export const runShows = (id, world) => !world || world === 'base.frontier' || (RUN_WORLDS[id]?.some(prefix => world.startsWith(prefix)) ?? false);
 const empty = () => ({version: 1, runs: {}});
 let saved = empty(), ports, panel;
 

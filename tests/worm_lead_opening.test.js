@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {wormLeadLife, wormLeadId as id} from '../src/world_packs/book_worm_lead_life.js';
 import {createContentRegistry, createExpansionState, advanceSimulation, loadExpansionState} from '../src/expansion_engine.js';
 import {compileStructuredPack, mergeStructuredPack} from '../src/structured_pack_definitions.js';
-import {planStructuredSelection, beginStructuredCampaign} from '../src/structured_pack_runtime.js';
+import {structuredCampaignView, planStructuredSelection, beginStructuredCampaign} from '../src/structured_pack_runtime.js';
 import {previewSimulationCommand, commitSimulationCommand, cancelSimulationJob} from '../src/simulation.js';
 const hash = value => 'sha256:' + createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function begin(raw = wormLeadLife, admitted = null) {
@@ -36,6 +36,8 @@ function begin(raw = wormLeadLife, admitted = null) {
         get record() {return begun.record;},
         get location() {return plan.state.simulation.people.player.location;},
         get swarm() {return plan.state.simulation.people[id('insects')].location;},
+        view: () => structuredCampaignView(plan.state, definition, begun.record, context()),
+        action(name) {return this.view().actions.find(a => a.id === id(name));},
         quote: name => previewSimulationCommand(plan.state, registry, id(name), context(name)),
         act(name) {plan = commitSimulationCommand(plan.state, registry, {id: id(name)}, context(name));},
         step(minutes = 1) {plan = advanceSimulation(plan.state, registry, minutes, plan.external, plan.gameplay,
@@ -60,6 +62,21 @@ test('Taylor chooses whether to clear the room; leaving cannot imply dispersal',
     assert.equal(run.location, id('corridor'));
     assert.equal(run.swarm, id('outside'));
 });
+test('corridor directions follow the swarm after dispersal, reload and return', () => {
+    const run = begin();
+    run.act('disperse'); run.cancel();
+    assert.match(run.action('leave').description, /remain in the washroom/);
+    run.act('disperse'); run.step(); run.reload();
+    assert.equal(run.action('leave').eligible, true);
+    assert.doesNotMatch(run.view().description, /insects cover the room/);
+    assert.match(run.action('leave').description, /insects are outside/);
+    run.act('leave'); run.step();
+    assert.match(run.action('return').description, /insects are outside/);
+    run.act('return'); run.step();
+    assert.equal(run.swarm, id('outside'));
+    assert.match(run.action('leave').description, /insects are outside/);
+});
+
 test('cancelled direction has no physical effect and completed dispersal cannot duplicate', () => {
     const run = begin();
     run.act('disperse'); run.cancel();

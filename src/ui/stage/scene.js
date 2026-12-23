@@ -34,7 +34,9 @@ const OWN = [
 /** Pure: a world's own room for the work under way or the place, or null. */
 export function ownPicture({worldId, place = '', job = ''}) {
     const rooms = OWN.find(([re]) => re.test(String(worldId || '').toLowerCase()))?.[1]; if (!rooms) return null;
-    const find = words => words && rooms.find(([re]) => re.test(String(words).toLowerCase()))?.[1]; return find(job) || find(place) || null;
+    const find = words => words && rooms.find(([re]) => re.test(String(words).toLowerCase()))?.[1];
+    const travelling = /^(?:take the train|return|(?:walk|fly)(?: back)?) to\b/i.test(job);
+    return (!travelling && find(job)) || find(place) || null;
 }
 // Indoor names the word table misses. Only with a world's own rooms on, so today's pictures stay as they are.
 const INDOORS = /(?:work|wash|class|bed|sick)room|corridor|lodging/;

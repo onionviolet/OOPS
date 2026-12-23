@@ -28,7 +28,7 @@ export function createStructuredBeginningChoices(definitions, probe = () => null
         definition,
         preview(view, state) {
             if (!unlocked(state)) return view;
-            return {...view, choices: [...registrations.values()], selectedBeginning: selected?.packId || '',
+            return {...view, choices: [...registrations.values()], defaultTitle: fallback()?.title || 'A new beginning', selectedBeginning: selected?.packId || '',
                 beginningHash: selected?.contentHash || '', arrival: selected ? registrations.get(selected.packId) : null};
         },
         handle(command, state, context) {

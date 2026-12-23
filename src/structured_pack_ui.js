@@ -88,7 +88,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
         stonePieces:v.stonePieces||[],
         jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
-        extensions:v.extensions||[],choices:v.choices||[],selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
+        extensions:v.extensions||[],choices:v.choices||[],defaultTitle:v.defaultTitle||v.title,selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
     const button=(label,data,request,disabled)=>{
         const b=document.createElement('button');b.type='button';b.textContent=label;Object.assign(b.dataset,data);b.disabled=disabled;
         b.onclick=()=>run(request);return b;
@@ -106,7 +106,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);tellDeed({label:before?.label||'',text:notice});
                 const started=actual.type==='action'&&times===1&&after.jobs.find(j=>j.commandId===actual.id);timed=started?{id:actual.id,jobId:started.id,label:before?.label||started.label,completed:before?.completed||0,status:prior.status}:null;
                 if(times>1){const job=projected().jobs.find(j=>j.commandId===actual.id);
-                    if(job)repetition={id:actual.id,label:before.label,remaining:times-1,jobId:job.id,completed:before.completed};}
+                    if(job)repetition={id:actual.id,label:before.label,remaining:times-1,jobId:job.id,completed:before.completed,startCount:before.completed,status:prior.status};}
             }catch{noticeError=true;notice=projected().error||'The action could not be saved.';}render(true);
             if(inStudy && lastView?.pupil){
                 const job=lastView.jobs.find(j=>j.commandId===request.id);
@@ -136,7 +136,8 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                 try{command({type:'action',id:pending.id});const fresh=projected(),job=fresh.jobs.find(j=>j.commandId===pending.id);
                     pending.remaining--;pending.completed=a.completed;pending.jobId=job?.id;
                     if(job&&pending.remaining>0)repetition=pending;
-                    notice='Next repetition command saved.';
+                    else if(job)timed=pending;
+                    notice=resultLine({type:'action',id:pending.id},a,fresh,view.status);
                 }catch{noticeError=true;notice=projected().error||'Repeated work could not be saved.';repetition=null;}
                 return render(true);
             }
@@ -147,7 +148,10 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             const move=view.pupil?.drill && drillMove(timed.id);
             const done=move ? (view.pupil.drill.completed?.[timed.id]||0)>timed.completed :
                 a ? a.completed>timed.completed : note;
-            if(done)notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);
+            if(done){
+                const count=timed.startCount!=null&&a?` Completed ${a.completed-timed.startCount} times.`:'';
+                notice=pupilResult(view,timed.id)||`Done: ${timed.label}.${count}${note?' '+note:''}`;
+            }
             else if(move)notice='Move stopped. '+move.returned;
             if(done||move)tellDeed({label:timed.label,text:notice});
             timed=null;
@@ -182,15 +186,15 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             p(view.arrival?.label||view.title);if(!view.arrival)p(view.description);
             if(!view.active){
                 if(view.choices.length){
-                    p('Choosing a life previews it. Confirm to leave Village; cancel to keep your opening.');
+                    p('Choose a life to preview it. You stay in Village until you begin.');
                     const label=node('label',info);label.textContent='Optional world and life ';
                     const select=node('select',label);select.dataset.structuredChoice='life';select.setAttribute('aria-label','Optional world and life');select.disabled=!view.canWrite;
-                    for(const choice of [{packId:'',label:'Keep my current opening'},...view.choices]){const option=node('option',select);option.value=choice.packId;option.textContent=choice.label;}
+                    for(const choice of [{packId:'',label:view.defaultTitle},...view.choices]){const option=node('option',select);option.value=choice.packId;option.textContent=choice.label;}
                     select.value=view.selectedBeginning;
                     select.onchange=()=>{try{command(select.value?{type:'select-beginning',packId:select.value}:{type:'cancel-beginning'});notice='';noticeError=false;}catch{noticeError=true;notice=projected().error||'This beginning is unavailable.';}render(true);};
                     rows.get(info).push(['choices',view.choices,view.selectedBeginning,view.canWrite]);
                 }
-                add(info,view.arrival?'Confirm arrival':view.beginLabel||'Begin',{structuredBegin:'begin'},{type:'begin',...(view.selectedBeginning?{packId:view.selectedBeginning,contentHash:view.beginningHash}:{})},!view.canWrite);
+                add(info,view.arrival?'Confirm arrival':view.beginLabel||(view.choices.length?'Begin '+view.defaultTitle:'Begin'),{structuredBegin:'begin'},{type:'begin',...(view.selectedBeginning?{packId:view.selectedBeginning,contentHash:view.beginningHash}:{})},!view.canWrite);
                 if(view.arrival){
                     add(info,'Cancel life choice',{structuredChoiceCancel:'cancel'},{type:'cancel-beginning'},!view.canWrite);
                     p(view.arrival.arrival);p(view.arrival.means);

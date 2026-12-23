@@ -1,9 +1,20 @@
 // What a stretch of played banked time changed, in the player's words. Pure: it compares two
 // snapshots taken either side of the spend and keeps the few lines worth reading.
+import {energyView} from './energy_resources.js';
 import {moneyText} from './reveal_chain.js';
 
 const signed = n => (n > 0 ? '+' : '−') + Math.round(Math.abs(n));
 const listed = (rows, keep) => rows.length > keep ? [...rows.slice(0, keep), `${rows.length - keep} more`] : rows;
+
+// Copy the player's visible reserves and completion counters before the clock moves.
+// A job disappearing alone can mean it was cancelled or refunded.
+export function spendSnapshot(tally, state) {
+    if (!tally) return;
+    const player = state.actors?.player;
+    const jobs = (state.simulation?.jobs || []).filter(j => j.actorId === 'player')
+        .map(({commandId, label}) => ({commandId, label}));
+    return {...tally, energies: energyView(state), jobs, completed: {...player?.completed}};
+}
 
 export function describeSpend(before, after) {
     if (!before || !after) return [];
@@ -24,7 +35,14 @@ export function describeSpend(before, after) {
         return change ? `${signed(change)} ${(after.items[key] ?? before.items[key]).name}` : '';
     }).filter(Boolean);
     if (items.length) lines.push(listed(items, 4).join(', ') + '.');
+    for (const energy of after.energies || []) {
+        const was = before.energies?.find(e => e.id === energy.id);
+        if (was && energy.reserve !== was.reserve) lines.push(`${energy.label} ${signed(energy.reserve - was.reserve)}.`);
+    }
+    for (const {commandId, label} of before.jobs || []) {
+        if (after.completed[commandId] > (before.completed[commandId] || 0)) lines.push(`Finished: ${label}.`);
+    }
     const fallen = after.deaths - before.deaths;
     if (fallen > 0) lines.push(fallen === 1 ? 'You were knocked out once.' : `You were knocked out ${fallen} times.`);
-    return lines.length ? lines : ['Nothing changed: no routine was running.'];
+    return lines.length ? lines : ['No changes to report.'];
 }

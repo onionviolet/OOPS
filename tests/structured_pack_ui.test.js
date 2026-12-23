@@ -5,6 +5,9 @@ import {withPanelDom} from './helpers/mini_dom.mjs';
 import {collectReady} from '../src/ready_rows.js';
 import {openRunningWork} from '../src/ui/status_line.js';
 
+import {createStructuredBeginningChoices} from '../src/structured_beginning_choice.js';
+import {onLine} from '../src/ui/stage/happenings.js';
+
 const withDom=run=>withPanelDom(env=>run({...env,cleared:env.isCleared,
     find:function find(node,key,id){return node.dataset[key]===id?node:node.children.map(c=>find(c,key,id)).find(Boolean);}}));
 const view=()=>({available:true,active:true,title:'A local beginning',place:'Workroom',description:'A modest room.',people:[{name:'Keeper',details:['You met today.']}],status:[{label:'Held',value:2}],actions:[{id:'work',label:'Prepare supplies',description:'Use your actual supplies.',eligible:true,reasons:[]}],jobs:[{id:'job.1',label:'Sorting',remaining:3,cancellable:true}],canWrite:true});
@@ -56,6 +59,29 @@ test('only projected rows render and raw extras do not change the controls',()=>
     panel.destroy();
 }));
 
+test('after cancel the selector and Begin both name the life that will start',()=>withDom(({host,find})=>{
+    const fallback={id:'local',title:'Reedbank'}, school={id:'school',title:'School',contentHash:'v1',starts:[{}]};
+    const choices=createStructuredBeginningChoices(new Map([[fallback.id,fallback],[school.id,school]]));
+    choices.register({packId:school.id,label:school.title,arrival:'Arrive',means:'Supplies'});
+    const state={}, context={worldId:'base.frontier',facts:{location:'Village'}};
+    let begun;
+    const panel=createStructuredPackPanel({
+        read:()=>choices.preview({available:true,canWrite:true,title:choices.definition().title},state),
+        command:r=>{if(!choices.handle(r,state,context)&&choices.require(r,state))begun=choices.definition();}
+    });
+    const select=()=>find(host,'structuredChoice','life'), button=()=>find(host,'structuredBegin','begin');
+    try {
+        select().value='school';select().onchange();
+        assert.equal(button().textContent,'Confirm arrival');
+        find(host,'structuredChoiceCancel','cancel').click();
+        assert.equal(begun,undefined);
+        assert.equal(select().children.find(o=>o.value===select().value).textContent,fallback.title);
+        assert.equal(button().textContent,'Begin '+fallback.title);
+        button().click();
+        assert.equal(begun,fallback);
+    } finally {panel.destroy();}
+}));
+
 test('inactive begin is neutral and rejection shows safe host error without success text',()=>withDom(({host,find,text,tick})=>{
     const v=view();v.active=false;const calls=[];
     const panel=createStructuredPackPanel({read:()=>v,command:r=>{calls.push(r);v.error='Supplies are no longer available.';throw Error('RAW_INTERNAL_SECRET');}});
@@ -85,6 +111,43 @@ test('repeated work rechecks completion and eligibility, including host reentran
     v.jobs=[];v.actions[0].completed=1;tick();assert.equal(calls,2);assert.match(text(element),/1 further repetitions/);
     v.jobs=[];v.actions[0].completed=2;v.actions[0].eligible=false;v.actions[0].reasons=['No stock remains.'];tick();
     assert.equal(calls,2);assert.match(text(element),/Repeated work stopped.*No stock remains/);panel.destroy();
+}));
+
+test('the final repair reports both completions and the pane on the panel and stage',()=>withDom(({host,find,text,tick})=>{
+    const v=view(), action=v.actions[0];
+    v.jobs=[];Object.assign(action,{label:'Repair one pane',duration:10,completed:4,repeatable:true,runs:2});
+    let calls=0,line;
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{
+        v.jobs=[{id:'job.'+(++calls),commandId:action.id,label:action.label,remaining:10,duration:10,cancellable:true}];
+        panel.render(true);
+    }});
+    onLine(value=>{line=value.text;});
+    try {
+        find(host,'structuredRepeat','work').click();
+        const finish=()=>{v.jobs=[];action.completed++;action.runs--;action.eligible=action.runs>0;
+            v.status=[{label:'Repair',value:'You made a usable pane.',note:true}];tick();};
+        finish();
+        assert.equal(calls,2);
+        assert.doesNotMatch(line,/Done:/);
+        finish();
+        assert.match(line,/Done: Repair one pane.*2.*You made a usable pane\./);
+        assert.ok(text(host).includes(line));
+        tick();assert.equal(calls,2);
+    } finally {onLine(()=>{});panel.destroy();}
+}));
+
+test('cancelling the last repeat keeps the stop notice and does not claim two results',()=>withDom(({host,find,text,tick})=>{
+    const v=view(), action=v.actions[0];
+    v.jobs=[];Object.assign(action,{duration:3,completed:0,repeatable:true,runs:2});
+    const panel=createStructuredPackPanel({read:()=>v,command:r=>{
+        v.jobs=r.type==='cancel'?[]:[{id:'job.'+action.completed,commandId:action.id,label:action.label,remaining:3,cancellable:true}];
+    }});
+    find(host,'structuredRepeat','work').click();
+    v.jobs=[];action.completed++;tick();
+    find(host,'structuredCancel','job.1').click();tick();
+    assert.match(text(host),/Stopped\./);
+    assert.doesNotMatch(text(host),/Completed 2 times/);
+    panel.destroy();
 }));
 
 test('stopping repeats leaves current job intact; cancelled jobs never trigger another order',()=>withDom(({host,find,text,tick})=>{

@@ -6,6 +6,20 @@
 import {evaluateRule} from './rules.js';
 import {UNMET_REASON} from './player_reasons.js';
 
+// Like locked reasons, these depend on choices made after the opening was pinned.
+export function structuredDescription(row, known, house) {
+    if (known['book.worm.lead.dispersed']) {
+        if (row.id === 'book.worm.lead.start') return row.description.replace('and insects cover the room', 'and the insects are outside');
+        if (row.id === 'book.worm.lead.leave') return 'Step into the corridor. The insects are outside.';
+        if (row.id === 'book.worm.lead.return') return 'Go back into the washroom. The insects are outside.';
+    }
+    if (row.id === 'book.ri.keeper.lotus_route.walk_home' &&
+        (house?.lotus?.progress || !house?.lotus?.springs.every(s => s.spent))) {
+        return 'Follow the outer path back to the Gu house.';
+    }
+    return row.description || '';
+}
+
 export const STRUCTURED_ACTION_REASONS = Object.freeze({
     // Harry Potter, school life: a posted timetable and a loaned wand.
     'book.hp.school.lesson_plants': 'The posted lesson is closed, or there is not enough time left to complete it.',
