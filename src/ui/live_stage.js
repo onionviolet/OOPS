@@ -116,7 +116,7 @@ export function showStage(frame, header) {
     const root = document.getElementById('main_content'), task = root?.dataset.centerTask, {effects, displayContrast, startScreen} = document.documentElement.dataset, opening = startScreen === 'open';
     const wanted = setting() !== 'off' && effects !== 'off' && displayContrast !== 'high', next = wanted ? stageState(frame, {...stageClock(frame, header, current_game_time), task, story: worlds() ? readStory() || {} : null, reply: task === 'dialogue' ? document.getElementById('dialogue_answer_div')?.textContent || '' : '', numbers: getDisplaySetting('panel.feel.floats') !== 'off'}) : null;
     if (opening || title) showTitle(next, header, opening && wanted);
-    const on = wanted && !opening && (!task || TASKS.has(task) || task === STORY && worlds()) && mountStage(task);
+    const on = wanted && !opening && (!task || TASKS.has(task) || task === STORY && worlds() && root.dataset.parity === 'r3') && mountStage(task);
     if (root && root.dataset.stage !== String(on)) root.dataset.stage = String(on); if (stage) stage.host.hidden = !on; if (!on) { stage?.rest(); return false; }
     stage.show(next); return stage.host.dataset.fits === 'true';
 }
