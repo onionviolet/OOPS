@@ -7,9 +7,13 @@ import {evaluateRule} from './rules.js';
 import {UNMET_REASON} from './player_reasons.js';
 
 // Like locked reasons, these depend on choices made after the opening was pinned.
-export function structuredDescription(row, known, house) {
+export function structuredDescription(row, known, house, location) {
+    if (row.id === 'book.worm.lead.start') {
+        const opening = known['book.worm.lead.dispersed']
+            ? row.description.replace('and insects cover the room', 'and the insects are outside') : row.description;
+        return location === row.locationId ? opening : opening.replace(' The door is in front of you.', '');
+    }
     if (known['book.worm.lead.dispersed']) {
-        if (row.id === 'book.worm.lead.start') return row.description.replace('and insects cover the room', 'and the insects are outside');
         if (row.id === 'book.worm.lead.leave') return 'Step into the corridor. The insects are outside.';
         if (row.id === 'book.worm.lead.return') return 'Go back into the washroom. The insects are outside.';
     }

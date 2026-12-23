@@ -149,14 +149,17 @@ function structuredCampaignViewIn(state,d,record,context) {
     if(!state.simulation)return {available:false,active:true,loading:true,title:d.title||'Local life',description:'Restoring this life.',people:[],status:[],actions:[],jobs:[],extensions:[]};
     const known=state.simulation.knowledge.player||{},people=[];
     const peoplePresentation=structuredPeoplePresentation(d,record);
-    const admittedPeople=(d.extensions||[]).filter(e=>record.extensions?.some(pin=>pin.id===e.id)).flatMap(e=>e.roles||[]);
+    const admitted=(d.extensions||[]).filter(e=>record.extensions?.some(pin=>pin.id===e.id));
+    const admittedPeople=admitted.flatMap(e=>e.roles||[]);
     for(const p of [...(d.simulation.people||[]),...admittedPeople]) {
         const key=peoplePresentation[p.id].introductionKnowledgeKey;
         // LT8: what the player saw of this person (observations attributed to them, such as person_ties notes), after the introduction.
         if(known[key])people.push({name:p.label,details:[known[key].value,...Object.entries(known).filter(([k,r])=>k!==key&&r.basis?.attributedTo===p.id).map(([,r])=>r.value)]});
     }
-    const extensionStatus=(d.extensions||[]).filter(e=>record.extensions?.some(pin=>pin.id===e.id)).flatMap(e=>e.status||[]);
-    const status=paradiseLeadOpeningStatus(state,[...d.presentation.status,...extensionStatus].filter(row=>known[row.knowledgeKey]).map(row=>({label:row.label,value:known[row.knowledgeKey].value,note:true})));
+    const location=state.simulation.people.player.location;
+    const extensionStatus=admitted.flatMap(e=>e.status||[]);
+    const status=paradiseLeadOpeningStatus(state,[...d.presentation.status,...extensionStatus].filter(row=>known[row.knowledgeKey]&&
+        (row.knowledgeKey!=='book.worm.lead.corridor_visit'||location==='book.worm.lead.corridor')).map(row=>({label:row.label,value:known[row.knowledgeKey].value,note:true})));
     status.push(...hpLifeStatus(state,context));
     status.push(...paradiseLeadTrialStatus(state));
     status.push(...paradiseIntruderStatus(state));
@@ -186,21 +189,29 @@ function structuredCampaignViewIn(state,d,record,context) {
             status.push({label:verdict==='refuted'?'A belief you corrected':stale?'A belief that may be out of date':'What you believe',value:stale?`${belief.value} (something it depended on has changed)`:belief.value});
         }
     }
-    const actions=[],reachFacts=new Map(),house=keeperHouseView(state,d,record,context);
+    const actions=[],completions={},reachFacts=new Map(),house=keeperHouseView(state,d,record,context);
     const hints=a=>{const target=a.targetId||null;if(!reachFacts.has(target))reachFacts.set(target,simulationFacts(state,{...context,targetId:target},context.registry));return structuredReachabilityHints(d,a,reachFacts.get(target));};
     for(const a of [...(d.simulation.commands||[]),...admittedExtensionCommands(d,record)]) {
         if(riStoneLegacyHidden(state,a.id,context))continue;
         if(a.actorId && a.actorId!=='player' || a.actorDefinitionId && a.actorDefinitionId!==state.simulation.people.player?.definitionId)continue;
+        // A move can finish after its button has gone out of reach.
+        if(state.actors.player.completed[a.id])completions[a.id]=state.actors.player.completed[a.id];
         if(a.location!=null&&a.location!==(context.facts?.location||state.simulation.people.player.location))continue;
         const quote=previewSimulationCommand(state,context.registry,a.id,{...context,targetId:a.targetId});
         if(!quote.visible)continue;
         const reasons=quote.eligible?[...hints(a),...quote.reasons]:structuredActionReasons(a,[...hints(a),...quote.reasons],reachFacts.get(a.targetId||null)),costList=quote.costs?.length?quote.costs:a.costs;
         actions.push({id:a.id,label:a.label,description:structuredDescription(a,known,house),eligible:quote.eligible,reasons,duration:quote.duration,completed:state.actors.player.completed[a.id]||0,repeatable:!a.once&&quote.duration>0,queueRepeatable:structuredQueueRepeatable(a,quote.duration),once:!!a.once,...actionNote(a,known,status),costs:structuredActionCosts({...quote,costs:costList},d,state),itemInputs:structuredItemInputs(costList,reachFacts.get(a.targetId||null)),runs:structuredActionRuns(costList,reachFacts.get(a.targetId||null))});
     }
-    const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
+    // Compare only the player's named stock. A repeat can draw different outcomes each time.
+    const stock={coins:{label:'Coins',count:context.external?.money||0}};
+    for(const item of [...d.items||[],...admitted.flatMap(e=>e.items||[])]){
+        const count=context.gameplay?.player?.inventory?.[JSON.stringify({id:item.id})];
+        if(count>0)stock[item.id]={label:item.label,count};
+    }
+    const jobs=state.simulation.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith(d.id+'.')).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:(j.costs||[]).map(e=>effortCost(e,state)).filter(Boolean),remaining:Math.max(0,j.due-state.clock),duration:j.duration??context.registry.simulation.commands.get(j.commandId)?.duration??0,cancellable:j.cancellation!=='none'}));
     const extensions=(d.extensions||[]).filter(e=>!(e.id==='book.ri.lead.half_stone_use'&&d.extensions.some(x=>x.id==='book.ri.lead.half_stone_piece'))).filter(e=>!record.extensions?.some(pin=>pin.id===e.id)).map(e=>previewStructuredExtension(state,d,record,e,context,simulationFacts(state,context,context.registry)));
-    const description=structuredDescription(validateStructuredBootstrap(d,record.startId),known,house);
-    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,status,actions,jobs,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
+    const description=structuredDescription(validateStructuredBootstrap(d,record.startId),known,house,location);
+    return {available:true,active:true,extensions,expeditions:previewStructuredExpeditions(state,d,context),ladders:structuredLadderViews(d,state.actors.player?.facts),title:d.title||'Local life',place:context.locationLabel||structuredAdmittedLocations(d,record).find(l=>l.id===state.simulation.people.player.location)?.label,description,people,status,actions,jobs,completions,stock,...(hpCalendar?{pupil:hpPupilView(state,context,hpCalendar)}:{}),stonePieces:riStoneChoices(state,context),house};
 }
 
 // An item no longer held has no fact, so a missing fact reads as none in hand.
@@ -220,6 +231,16 @@ export function structuredItemInputs(costs,facts){
     });
 }
 
+// Use the charge at dispatch. Regeneration during the job can hide the spend.
+function effortCost(e,state){
+    if(e.actor!=null&&!['player','$actor'].includes(e.actor))return;
+    if(e.type==='vital'&&e.amount<0)return {amount:-e.amount,label:e.key};
+    if(e.type==='energy'&&e.operation==='use'){
+        const policy=state?.simulation?.energies?.player?.[e.energyId]?.policy;
+        if(policy)return {amount:energyCharge(policy,e),label:policy.label};
+    }
+}
+
 // Show only the acting character's executable input quote. NPC reserves and
 // counterfactual outcomes never become part of the observer projection.
 export function structuredActionCosts(quote, definition, state) {
@@ -227,13 +248,10 @@ export function structuredActionCosts(quote, definition, state) {
     for(const e of quote.costs||[]) {
         if(e.amount != null && !Number.isFinite(e.amount))continue;
         if(e.actor!=null&&!['player','$actor'].includes(e.actor))continue;
-        if(e.type==='vital'&&e.amount<0)rows.push(`${-e.amount} ${e.key}`);
+        const effort=effortCost(e,state);
+        if(effort)rows.push(`${effort.amount} ${effort.label}`);
         else if(e.type==='resource'&&e.amount<0&&e.key.endsWith('.charges'))rows.push(`${-e.amount} charge${e.amount===-1?'':'s'}`);
         else if(e.type==='resource'&&e.amount<0)rows.push(e.native&&e.key==='money'?`${-e.amount} coins`:`${-e.amount} local resource units`);
-        else if(e.type==='energy'&&e.operation==='use') {
-            const policy=state?.simulation?.energies?.player?.[e.energyId]?.policy;
-            if(policy)rows.push(`${energyCharge(policy,e)} ${policy.label}`);
-        }
         else if(e.type==='custody'&&['player','$actor'].includes(e.from)) {
             const item=definition.items?.find(i=>i.id===JSON.parse(e.key).id);
             if(item)rows.push(`Entrust ${e.count} × ${item.label} for this work`);

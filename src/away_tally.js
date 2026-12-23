@@ -1,5 +1,6 @@
 // What a stretch of played banked time changed, in the player's words. Pure: it compares two
 // snapshots taken either side of the spend and keeps the few lines worth reading.
+import {meritRes} from './book_world_lotm_merit.js';
 import {energyView} from './energy_resources.js';
 import {moneyText} from './reveal_chain.js';
 
@@ -13,7 +14,7 @@ export function spendSnapshot(tally, state) {
     const player = state.actors?.player;
     const jobs = (state.simulation?.jobs || []).filter(j => j.actorId === 'player')
         .map(({commandId, label}) => ({commandId, label}));
-    return {...tally, energies: energyView(state), jobs, completed: {...player?.completed}};
+    return {...tally, energies: energyView(state), merit: player?.resources?.[meritRes.earned] || 0, jobs, completed: {...player?.completed}};
 }
 
 export function describeSpend(before, after) {
@@ -37,10 +38,15 @@ export function describeSpend(before, after) {
     if (items.length) lines.push(listed(items, 4).join(', ') + '.');
     for (const energy of after.energies || []) {
         const was = before.energies?.find(e => e.id === energy.id);
-        if (was && energy.reserve !== was.reserve) lines.push(`${energy.label} ${signed(energy.reserve - was.reserve)}.`);
+        if (!was) lines.push(`${energy.label} ${energy.reserve}/${energy.capacity}.`);
+        else if (energy.reserve !== was.reserve) lines.push(`${energy.label} ${signed(energy.reserve - was.reserve)}.`);
     }
     for (const {commandId, label} of before.jobs || []) {
-        if (after.completed[commandId] > (before.completed[commandId] || 0)) lines.push(`Finished: ${label}.`);
+        const count = (after.completed[commandId] || 0) - (before.completed[commandId] || 0);
+        if (count > 1) {
+            lines.push(`Finished: ${label.split(' · ')[0]}. Completed ${count} times.`);
+            if (after.merit > before.merit) lines.push(`You earned ${after.merit - before.merit} merit.`);
+        } else if (count === 1) lines.push(`Finished: ${label}.`);
     }
     const fallen = after.deaths - before.deaths;
     if (fallen > 0) lines.push(fallen === 1 ? 'You were knocked out once.' : `You were knocked out ${fallen} times.`);

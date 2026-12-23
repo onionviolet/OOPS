@@ -151,10 +151,15 @@ export function pupilChoices(view) {
 
 // These lines replace the long exercise history on the immediate result.
 // The full, remembered outcomes remain in the pupil's Details.
-export function pupilResult(view,id) {
+export function pupilResult(view,id,times=1) {
     if(!view.pupil || !id?.startsWith(prefix))return '';
     if(id.startsWith(RACK_DRILL+'.'))return view.pupil.drill?.last || '';
     const key=id.slice(prefix.length);
+    if(times>1){
+        if(key==='study_notes')return `You spent ${times} sheets studying your notes.`;
+        if(key==='wait_hour')return `${times} hours passed in the study room.`;
+        return '';
+    }
     return ({
         lesson_charms:'You learned levitation. Practice once to lift a feather.',
         lesson_repair:'You learned glass repair. Practice once to rejoin a set of shards.',
