@@ -14,7 +14,7 @@ import {commitSimulationCommand, cancelSimulationJob} from '../src/simulation.js
 import {createHpLifeContent} from '../src/book_world_hp_content.js';
 import {publishJobRecords} from '../src/job_records.js';
 import {captionOf} from '../src/ui/live_stage.js';
-import {onDeed, onLine} from '../src/ui/stage/happenings.js';
+import {onDeed, onLine, readStory, storyOf} from '../src/ui/stage/happenings.js';
 import {createFoundationStartContent} from '../src/foundation_start_content.js';
 import {createLocalLivelihoodContent} from '../src/local_livelihood_content.js';
 import {createWarmHandStartContent} from '../src/warm_hand_start_content.js';
@@ -359,3 +359,13 @@ test('F5: stopping the repeats still reports the job that then finishes', () => 
     assert.match(g.notice(), /2 sheets/);
     assert.doesNotMatch(g.notice(), /Current work is unchanged/);
 }));
+
+test('the picture is told everything the life itself knows: what is in the bag, what was done, who is here', async () => {
+    const life = (await everyLife()).get('book.ss.apprentice'), study = life.simulation.commands.find(c => c.id === 'book.ss.apprentice.study');
+    const before = Life.begin(life, 1), after = before.start(study.id).step(5);
+    for (const now of [before, after]) withPanelDom(({document}) => {
+        const make = document.createElement; document.createElement = tag => Object.assign(make(tag), {ownerDocument: document}); document.createElementNS = (_, tag) => document.createElement(tag);
+        const panel = createStructuredPackPanel({read: () => now.view(), command() {}}); assert.deepEqual(readStory(), storyOf(now.view())); panel.destroy();
+    });
+    assert.deepEqual([storyOf(before.view()).stock.coat, storyOf(after.view()).done.study], [1, 1]);
+});
