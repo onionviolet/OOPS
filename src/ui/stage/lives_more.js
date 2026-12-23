@@ -174,8 +174,8 @@ export function drawMore(p, tools, t, state) {
     const {put, glow, w, h} = tools, x = w * .48, y = p.floor;
     if (p.breath) drawBreath(p, tools, t, state, w);
     if (p.tv) {
-        const {x: X, y: Y, w: a, h: b} = p.tv, {comment} = returnsOf(state); // two people at a desk, the guest in red; the comment runs under them only while it exists
-        const talk = Math.sin(t * 5) > 0 ? 1 : 0, guest = t % 7 < 4.4; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { let c = mixColor([74, 98, 146], [44, 54, 92], j / b); const head = (u, v, r) => Math.hypot(i - a * u, j - b * v) < b * r, body = (u, v) => j > b * v && Math.abs(i - a * u) < a * .13 + (j - b * v) * .3; if (body(.3, .5)) c = [104, 112, 128]; if (head(.3, .36, .13)) c = [226, 186, 154]; if (body(.69, .46)) c = [186, 48, 40]; if (head(.69, .31, .15)) c = j < b * .27 ? [206, 70, 44] : [230, 188, 154]; if (j > b * .8) c = [226, 226, 230]; if ((j + Math.floor(t * 9)) % 7 === 0) c = shade(c, .84); put(X + i, Y + j, c, 1); }
+        const {x: X, y: Y, w: a, h: b} = p.tv, {comment} = returnsOf(state); // a host and a guest you have not met, so only a dark outline; the comment runs under them only while it exists
+        const talk = Math.sin(t * 5) > 0 ? 1 : 0, guest = t % 7 < 4.4; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { let c = mixColor([74, 98, 146], [44, 54, 92], j / b); const head = (u, v, r) => Math.hypot(i - a * u, j - b * v) < b * r, body = (u, v) => j > b * v && Math.abs(i - a * u) < a * .13 + (j - b * v) * .3; if (body(.3, .5)) c = [104, 112, 128]; if (head(.3, .36, .13)) c = [226, 186, 154]; if (body(.69, .46) || head(.69, .31, .15)) c = [30, 32, 52]; if (j > b * .8) c = [226, 226, 230]; if ((j + Math.floor(t * 9)) % 7 === 0) c = shade(c, .84); put(X + i, Y + j, c, 1); }
         const m = guest ? .69 : .3; if (talk) put(X + a * m, Y + b * (guest ? .39 : .43), [96, 40, 40], 1); if (t % 1.6 < 1) { put(X + 1, Y + 1, [255, 64, 58], 1); put(X + 2, Y + 1, [255, 64, 58], 1); }
         if (comment) for (let i = 0; i < a; i++) { const at = Math.floor(i + t * 9) % (a + 14); if (at < a * .8) { const word = noise(Math.floor(at / 3), 2, 4) > .24; for (const j of [0, 1]) put(X + i, Y + b * .84 + j, word && at % 3 < 2 ? [40, 48, 86] : [226, 226, 230], 1); put(X + i, Y + b * .8 - 1, [255, 214, 92], 1); } }
     }
@@ -190,7 +190,7 @@ export function drawMore(p, tools, t, state) {
     if (p.wish) {
         const {s} = p.wish, v = wishOf(state), bx = w * .3; for (let i = 0; i < v.left; i++) { const a = (i - (v.left - 1) / 2) * .72, X = x + Math.sin(a) * 33, Y = y - 26 - Math.cos(a) * 26 + Math.sin(t * 1.5 + i * 1.8) * 1.6, k = .85 + .15 * Math.sin(t * 3 + i); glow(X, Y, 12, [255, 214, 96], .9 * k); for (const [q, n, c] of STAR) put(X + q, Y + n, c, k); } // one star for each wish left today
         const PAD = ['..#######..', '.#########.', '##o####o###', '#ooo##o#o##', '##o####o###', '####...####', '##.......##'], game = (X, Y, k) => { glow(X, Y, 11, [176, 146, 240], .5 * k); PAD.forEach((row, b) => [...row].forEach((c, a) => { if (c !== '.') put(X - 5 + a, Y - 3 + b, c === 'o' ? [250, 244, 255] : [126, 92, 206], k); })); };
-        if (v.agreed) { for (let i = 0; i <= 40; i++) { const u = i / 40; put(mix(bx + 6, x - 6, u), y - 24 - Math.sin(u * Math.PI) * 7, [230, 220, 250], (i + Math.floor(t * 6)) % 4 < 2 ? .75 : .15); } game(bx, y - 46 + Math.sin(t * 2), 1); } // agreed, and neither side has moved yet
+        if (v.agreed) game(bx, y - 46 + Math.sin(t * 2), 1); // agreed, and neither side has moved yet
         if (v.games) game(x + 20, y - 15 + Math.sin(t * 2), 1);
         if (p.dinner) for (let i = 0; i < 8; i++) { const u = (t * .35 + i / 8) % 1; for (const q of [0, 1]) put(p.dinner.x + (i % 4 - 1.5) * 5 * s + Math.sin(u * 6 + i) * 2 + q, p.dinner.y - u * 18 * s, [246, 246, 246], Math.sin(u * Math.PI) * .55); }
     }
