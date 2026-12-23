@@ -39,8 +39,8 @@ test('the bark is whole again after the return', () => {
     const forest = (...done) => shot(own(regressorReturnLife, 0, {done: acts(...done)})); assert.notDeepEqual(forest('mark_tree'), forest()); assert.deepEqual(forest('mark_tree', 'later_years'), forest());
 });
 
-test('the comment goes with the day, the card stays, and nobody unmet is given a look', () => {
-    assert.deepEqual(returnsOf({}), {comment: false, cards: [], safe: false}); assert.deepEqual(returnsOf({done: acts('post_comment')}), {comment: true, cards: [], safe: false});
+test('the comment goes with the day, the empty card fills and stays, and nobody unmet is given a look', () => {
+    assert.deepEqual(returnsOf({}), {comment: false, cards: ['empty'], safe: false}); assert.deepEqual(returnsOf({done: acts('post_comment')}), {comment: true, cards: ['empty'], safe: false});
     assert.deepEqual(returnsOf({done: acts('post_comment', 'witness')}), {comment: false, cards: ['clock'], safe: false}); assert.deepEqual(returnsOf({done: acts('witness', 'approach_doll', 'return_trial')}), {comment: false, cards: ['clock', 'fire'], safe: true});
     for (const person of revivalHunter.simulation.people) assert.equal(lifeLook(person.id), null, person.id);
     const hall = (...done) => shot(own(revivalHunter, 3, {done: acts('witness', ...done)})); assert.notDeepEqual(hall('approach_doll'), hall('approach_doll', 'return_trial'));
