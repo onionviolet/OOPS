@@ -23,7 +23,7 @@ export const FIXTURES = {
         vitals: {level: 0, xp: [0, 10], stamina: [40, 40], hp: [60, 60]},
         stats: [['STR', '12.0'], ['AGL', '8.0'], ['DEX', '10.0'], ['INT', '10.0'], ['Defense', '1.0'], ['Attack', '1.2']],
         people: [{id: 'village-elder', name: 'village elder', role: 'Village neighbor', want: 'Wants a word. Quest: Lost memory.'}, {id: 'village-trader', name: 'village trader', role: 'Merchant'}],
-        services: [{name: 'Waypost supply clerk', note: 'Supply clerk'}, {name: 'Homes', note: 'Homes you can use, their furniture and storage, and ways to start one.'},
+        services: [{name: 'Waypost supply clerk', note: 'Supply clerk'}, {name: 'Homes', note: 'Your homes and what you may use there, furniture and storage, and ways to get a home.'},
             {name: 'Village mixing counter', note: 'Mix your own ingredients and see what happens.'}, {name: 'Village common herb verge', note: 'Gather common herbs, and look over what you carry and what you have brewed.'},
             {name: 'Gear workshop', note: 'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}],
         actions: [

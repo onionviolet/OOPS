@@ -38,6 +38,11 @@ export function pathwayCommands(row){
 }
 export const pathwayFlags=row=>['allocated','ingested','stabilized','assessed','promoted',...(row.exam?['examined',...(row.exam.legacyRelease?['exam.required']:[])]:[]),...row.acts.filter(a=>a.flag).map(a=>a.flag)].map(n=>flagOf(row,n));
 export const pathwaySources=row=>[['base',row.base],['next',row.nextSource]].map(([w,id])=>({id,revision:1,label:row.sources[w].label,kind:'trait',origin:'acquired',grants:[],bioDetail:row.sources[w].bioDetail,...(row.sources[w].look?{look:row.sources[w].look}:{})}));
+// Each power stands on its own: a later one can work while the first is suppressed.
+export const pathwayPowerWorks=(state,id)=>{
+ const src=state.actors?.player?.sources?.[id],fac=state.simulation?.faculties?.player?.[id];
+ return !!src&&(src.expiresAt==null||src.expiresAt>state.clock)&&fac?.awakened===true&&fac.active===true&&!fac.suppressed;
+};
 export const pathwayItems=row=>row.items||[];
 // Facts: support, acting count, digestion and the held doses. Seer's own are emitted in actions.js.
 export function pathwayFacts(row,state,f,{inv,flag}){

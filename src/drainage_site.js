@@ -26,14 +26,14 @@ export function validateDrainage(s){
 function observedRoom(s,room){return !!known(s,'room.'+room);}
 export function quoteDrainage(s,request,c){
  const q={request,minutes:0,stamina:0,spend:[],risk:0,reward:0};try{
-  check(c.world===DRAINAGE_WORLD&&c.alive&&c.ready&&c.body.ownerId==='player'&&c.body.controllerId==='player','You need to be here in your own living body, not busy, with the game able to save.');
+  check(c.world===DRAINAGE_WORLD&&c.alive&&c.ready&&c.body.ownerId==='player'&&c.body.controllerId==='player','You need to be alive in the Frontier, in control of your own body and not busy, with the game able to save.');
   const room=drainageRoom(c.location),hands=(c.body.hands||0)>0&&c.body.mobile!==false;
-  const take=(item,n)=>{check((c.inventory[item]||0)>=n,`You need ${n} ${JSON.parse(item).id} and carry ${c.inventory[item]||0}.`);assertNativeItemDisposition(s,item);q.spend.push({key:item,count:n});};
+  const take=(item,n)=>{check((c.inventory[item]||0)>=n,`You need ${n} × ${c.itemName?.(JSON.parse(item).id)??JSON.parse(item).id}. You carry ${c.inventory[item]||0}.`);assertNativeItemDisposition(s,item);q.spend.push({key:item,count:n});};
   if(request.id==='scout'){check(c.location==='Village'&&get(s,'seed')===undefined,'You can look for the way in only from the Village, and only until you find it.');take(COAL,1);q.minutes=5;q.stamina=1;}
   else{
    check(room!==null&&get(s,'seed')!==undefined,'Go to the drainage gallery first.');
    const layout=drainageLayout(get(s,'seed')),kind=layout.rooms[room].kind;
-   if(request.id==='inspect'){check(c.body.can_see!==false,'You need to see, or have some other way to sense the room, to look it over.');q.minutes=2;}
+   if(request.id==='inspect'){check(c.body.can_see!==false,'You need to be able to see to look this room over.');q.minutes=2;}
    else{check(observedRoom(s,room),'Look this room over before you work in it.');
     if(request.id==='watch'){check(!known(s,'flowLesson'),'You have already learned how the water moves here.');q.minutes=10;}
     else if(request.id==='rest'){check(kind==='dry','You can only rest where the footing is dry.');q.minutes=5;}
@@ -56,7 +56,7 @@ export function quoteDrainage(s,request,c){
     }
    }
   }
-  check(c.stats.stamina>=q.stamina,`This takes ${q.stamina} stamina and you have ${Math.floor(c.stats.stamina)}. Rest first.`);q.eligible=true;
+  check(c.stats.stamina>=q.stamina,`This takes ${q.stamina} stamina and you have less than that. Rest first.`);q.eligible=true;
  }catch(e){q.eligible=false;q.reason=e.message;}return q;
 }
 function apply(plan,effects,c,registry){
@@ -82,12 +82,12 @@ export function stageDrainage(plan,request,c,registry){
  else if(id==='brace'){write('brace',true);message='Your two logs stay in as supports. The lifting mechanism now holds with no weight on it.';}
  else if(id==='rope'){write('rope',true);message='Your survey rope stays tied to the lifting mechanism. It is no longer in your bag.';}
  else if(id==='recover_rope'){write('rope',false);applyGameplayEffect(plan.gameplay,{type:'item',key:ROPE,amount:1},'player');message='The rope is back in your bag. The gate stays up only if something else is holding it.';}
- else if(id==='rest'){plan.native={...plan.native,staminaToFull:Math.max(0,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)-3)};message='You rest five minutes where it is dry and get three stamina back.';}
+ else if(id==='rest'){plan.native={...plan.native,staminaToFull:Math.max(0,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)-3)};message=`You rest five minutes where it is dry and ${c.stats.max_stamina-c.stats.stamina>=3?'get three stamina back':'are back to full stamina'}.`;}
  else if(id==='watch'){
   const resources=s.actors.player.resources,n=(resources['drainage.observationMinutes']||0)+10;resources['drainage.observationMinutes']=n;
   const learned=n>=30||drawUnit(s,scopedStream('discovery:drainage'),'flow.'+n)<.25;
   if(learned)effects.push(note('flowLesson','Repeated attended observations taught a steadier way to handle the mineral face. Future searches here reduce fumble risk by five percentage points.','understood'));
-  message=learned?'You see how the water moves now. The risk of a fumble when you search here drops by five percentage points.':'Ten minutes of watching. You are not sure of the pattern yet, and it will take more time down here.';
+  message=learned?'You see how the water moves now. The risk of a fumble when you search here drops by up to five percentage points.':'Ten minutes of watching. You are not sure of the pattern yet, and it will take more time down here.';
  }else if(id==='search'){
   const failed=drawUnit(s,scopedStream('interaction:drainage'),'search.'+(get(s,'searches')+1))<q.risk/100;
   write('searches',get(s,'searches')+1);const n=failed?1:q.reward;write('remaining',get(s,'remaining')-n);write(failed?'washed':'removed',get(s,failed?'washed':'removed')+n);
@@ -101,12 +101,12 @@ export function stageDrainage(plan,request,c,registry){
 export function drainageView(s,c){
  const present=get(s,'seed')!==undefined,room=drainageRoom(c.location),revealed=drainageRevealed(s),inspected=room!==null&&observedRoom(s,room),layout=present?drainageLayout(get(s,'seed')):null,kind=inspected?layout.rooms[room].kind:null;
  const actions=[{id:'scout',label:'Look for the way in · 1 charcoal, 5 min, 1 stamina'}];
- if(room!==null){actions.length=0;actions.push({id:'inspect',label:'Look this room over · 2 min'});if(inspected){actions.push({id:'watch',label:'Watch how the water moves · 10 min, and you have to stay'});if(kind==='dry')actions.push({id:'rest',label:'Rest on the dry shelf · 5 min, recover 3 stamina'});
-  if(get(s,'crate')===room)for(const [a,b]of layout.edges)if(a===room||b===room){const to=a===room?b:a;if(revealed.includes(to))actions.push({id:'push',to,label:`Shift the object toward marker ${to+1} · less effort the stronger you are`});}
+ if(room!==null){actions.length=0;actions.push({id:'inspect',label:'Look this room over · 2 min'});if(inspected){actions.push({id:'watch',label:'Watch how the water moves · 10 min, and you have to stay'});if(kind==='dry')actions.push({id:'rest',label:'Rest on the dry shelf · 5 min, recover up to 3 stamina'});
+  if(get(s,'crate')===room)for(const [a,b]of layout.edges)if(a===room||b===room){const to=a===room?b:a;if(revealed.includes(to))actions.push({id:'push',to,label:`Shift the object toward marker ${to+1} · your strength sets the time and stamina`});}
   if(kind==='mechanism')actions.push({id:'brace',label:'Fit supports · 2 logs, 8 min, 2 stamina'},{id:'rope',label:'Tie your survey rope · 3 min, 2 stamina'},{id:'recover_rope',label:'Take the rope back · 3 min, 2 stamina'});
   if(kind==='deposit'&&get(s,'remaining')>0)for(const approach of ['careful','quick'])for(const kit of [false,true])actions.push({id:'search',approach,kit,label:`${approach==='careful'?'Careful':'Quick'} mineral search${kit?' with one survey kit':''}`});
  }}
- return {visible:c.location==='Village'||room!==null,present,room,description:inspected?known(s,'room.'+room).value:room!==null?'You have not looked this room over yet.':'A way into an old gallery by the river, not explored yet. Its rooms stay where they are, you remember what you have seen, and what you take out does not come back.',
+ return {visible:c.location==='Village'||room!==null,present,room,description:inspected?known(s,'room.'+room).value:room!==null?'You have not looked this room over yet.':'An old gallery by the river. Its rooms stay where they are, you remember what you have seen, and what you take out does not come back.',
   map:{id:'frontier.drainage.onsite_sketch',world:DRAINAGE_WORLD,source:'your own onsite observations',frame:'local gallery markers in this Frontier history',edition:s.actors.player.resources['drainage.surveys']||0,nodes:present?layout.rooms.filter(r=>revealed.includes(r.id)).map(r=>({id:r.id,x:r.x,y:r.y,inspected:observedRoom(s,r.id),at:known(s,'room.'+r.id)?.at??known(s,'route.'+r.id)?.at})):[],edges:present?layout.edges.filter(([a,b])=>revealed.includes(a)&&revealed.includes(b)):[]},
   objectHere:inspected&&get(s,'crate')===room,plateBody:kind==='pressure'&&(c.body.massKg??(c.body.form==='human'?70:0))>=20,gateKnown:kind==='mechanism',gate:kind==='mechanism'?drainageGate(s):null,remaining:kind==='deposit'?get(s,'remaining'):null,cleared:kind==='deposit'?get(s,'remaining')===0:null,
   observedMinutes:s.actors.player.resources['drainage.observationMinutes']||0,lesson:!!known(s,'flowLesson'),fieldLearning:s.actors.player.resources['cultivation.fieldFailures']||0,actions:actions.map(r=>({...r,quote:quoteDrainage(s,r,c)}))};

@@ -96,7 +96,7 @@ export function createHomePanel({read,quote,execute}) {
                 if(!h.household?.animal&&c.legacyAnimal)action(household,'move_native_cat:'+h.id,'Bring Moss from your previous local home',{type:'move_native_cat',home:h.id});
                 for(const other of view.homes)if(other.id!==h.id&&other.household?.animal)action(household,'move_cat:'+h.id,'Bring Moss from '+other.name,{type:'move_cat',home:h.id,from:other.id});
             }
-        } else detail.append(el('p','See the Village home supplier, or choose one of the home beginnings if you want one. You can still get the old Shack the usual way.'));
+        } else detail.append(el('p',view.fresh?'Choose a home beginning below, or see the home supplier in the Village.':c.world==='base.frontier'?'See the home supplier in the Village. You can also earn the use of the Shack as you play.':'You have no home here.'));
         for(const [id,p]of nativeHomeEntries())if(p.legacy&&c.nativeRights?.[id]&&!view.state.properties[id]&&c.location===p.location)action(detail,'register:'+id,'Register this existing home in Homes',{type:'register',home:id});
         buildingBody.replaceChildren();building.hidden=c.world!=='base.frontier';
         buildingBody.append(el('p',`Travel to ${HOME_SITE}. Nobody has claimed it, and it offers forked branches for a nest, dry diggable roots for a burrow and a clearing for a lean-to. Materials are gathered in small carried bundles; building takes materials and time, but no coins.`));

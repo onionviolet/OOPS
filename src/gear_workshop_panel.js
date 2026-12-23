@@ -141,7 +141,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             for(const row of item.contributions) inspect.append(el('p', `${row.label}: ${labels[row.stat] || row.stat} ${row.multiplier != null ? '×' + row.multiplier : (row.flat >= 0 ? '+' : '') + row.flat}`));
             const history = item.work?.history || [];
             if(history.length) {const h = el('details'), summary = el('summary', `Work history (${history.length})`); h.append(summary); for(const r of history) h.append(el('p', `${r.action} · ${r.maker} · ${r.location} · game minute ${r.at}`)); inspect.append(h);}
-        } else inspect.append(el('p',view.rows.length?'Select a carried item to inspect its condition, materials and existing work.':'You carry nothing this bench can work on. It takes weapons, shields and armor made of parts that can be swapped, and simple clothes have none. If you are wearing gear like that, take it off in Inventory first.'));
+        } else inspect.append(el('p',view.rows.length?'Select a carried item to inspect its condition, materials and existing work.':'You carry no gear with parts to swap. This works on weapons, shields and armor put together from parts, not simple clothes. If you are wearing gear like that, take it off in Inventory first. You can still treat hides under Prepare hides.'));
         const a = action.value;affix.hidden=a!=='reroll';fill(affix,(item?.affixes||[]).filter(a=>a.s!=='mechanism').map(a=>[a.id,`${getAffix(a.id)?.name||a.id} ${a.v}`]),'Choose rolled inscription');
         focus.hidden = !view.focusKnown || !['quench','temper'].includes(a) || maker.value !== 'player';
         if(focus.hidden) focus.value = '';

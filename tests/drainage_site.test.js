@@ -29,3 +29,18 @@ test('real failed field work feeds the same bounded learning reader used by temp
 test('reward caps do not forbid inspection and weak supported bodies pay actual greater handling effort',()=>{
  const r=prepare();r.p.gameplay.player.skills.Perception.enabled=false;const xp=r.p.gameplay.player.skills.Perception.xp;r.go(2);r.act({id:'inspect'});assert.equal(r.p.gameplay.player.skills.Perception.xp,xp);r.go(1);const ordinary=quoteDrainage(r.p.state,{id:'push',to:2},r.context());r.stats({strength:4});const weak=quoteDrainage(r.p.state,{id:'push',to:2},r.context());assert.ok(weak.minutes>ordinary.minutes&&weak.stamina>ordinary.stamina);
 });
+
+test('a shortage uses the name Inventory shows, and stamina is not quoted rounded down',()=>{
+ const r=prepare();r.p.gameplay.player.inventory[wood]=1;
+ const c={...r.context(),itemName:id=>id==='Rough wood log'?'Rat wood log':id};
+ assert.equal(quoteDrainage(r.p.state,{id:'brace'},c).reason,'You need 2 × Rat wood log. You carry 1.');
+ r.stats({stamina:0.9});assert.doesNotMatch(quoteDrainage(r.p.state,{id:'push',to:2},r.context()).reason,/you have \d/);
+});
+
+test('resting says how much stamina it really gave back',()=>{
+ let seed=1;while(drainageLayout(seed).rooms[4].kind!=='dry')seed++;
+ const r=prepare(seed);r.act({id:'brace'});r.go(5);r.act({id:'inspect'});r.go(4);
+ if(!r.view().actions.some(a=>a.id==='rest'))r.act({id:'inspect'});
+ r.stats({stamina:30});assert.match(r.act({id:'rest'}).message,/get three stamina back/);
+ r.stats({stamina:39});assert.match(r.act({id:'rest'}).message,/are back to full stamina/);
+});

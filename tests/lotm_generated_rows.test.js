@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {pathwayPowerWorks} from '../src/book_world_lotm_pathways.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fresh,run,wait,at,holds,save,ctx,lotmFacts,hostOver,I} from './lotm_helpers.js';
@@ -45,6 +46,13 @@ test('brewed Spectator: drink, act, feel the digestion, then Telepathist; ledger
  p=run(p,'judge_vi');ok(p);
  p=brew(p,'visionary_8');p=run(p,'drink_vi8');ok(p);
  assert.equal(f(p)['lotm.pressure'],0);assert.equal(f(p)['lotm.flag.vi.promoted'],true);assert.equal(lotmPathView(p.state,f(p)).stage,'Sequence 8 · Telepathist');
+});
+test('a later power counts as working while the first is suppressed',()=>{
+ let p=brew(begin(),'visionary_9');const on=id=>pathwayPowerWorks(p.state,id);
+ assert.equal(on(spectatorRow.base),false);p=run(p,'drink_vi9');assert.equal(on(spectatorRow.base),true);
+ p=settled(p);p=run(p,'judge_vi');p=brew(p,'visionary_8');p=run(p,'drink_vi8');
+ p.state.simulation.faculties.player[spectatorRow.base].suppressed=true;
+ assert.equal(on(spectatorRow.base),false);assert.equal(on(spectatorRow.nextSource),true);
 });
 test('stated causes apply: Telepathist before the potion settles, and Spectator on top of another pathway',()=>{
  let p=brew(begin(),'visionary_9');p=run(p,'drink_vi9');

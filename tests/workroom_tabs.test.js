@@ -76,7 +76,7 @@ test('update with enrolled:false hides the wrapper and clears every tabOff', () 
 test('Got it removes the moved notice', () => withDoc(() => {
     const {mount} = setup();
     const moved = mount.wrapper.children[1];
-    assert.equal(moved.dataset.workroomMoved, ''); assert.match(moved.textContent, /^Your path, clearance, merit and the brewing bench each have a tab here\. Got it$/);
+    assert.equal(moved.dataset.workroomMoved, ''); assert.match(moved.textContent, /^Path holds your pathway and any clearance you have\. Work & merit holds the brewing bench and any merit\. Got it$/);
     moved.children[0].onclick();
     assert.equal(mount.wrapper.children.length, 1);
 }));
