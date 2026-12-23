@@ -26,14 +26,14 @@ export function validateDrainage(s){
 function observedRoom(s,room){return !!known(s,'room.'+room);}
 export function quoteDrainage(s,request,c){
  const q={request,minutes:0,stamina:0,spend:[],risk:0,reward:0};try{
-  check(c.world===DRAINAGE_WORLD&&c.alive&&c.ready&&c.body.ownerId==='player'&&c.body.controllerId==='player','You need to be here in your own living body, not busy, with saving available.');
+  check(c.world===DRAINAGE_WORLD&&c.alive&&c.ready&&c.body.ownerId==='player'&&c.body.controllerId==='player','You need to be here in your own living body, not busy, with the game able to save.');
   const room=drainageRoom(c.location),hands=(c.body.hands||0)>0&&c.body.mobile!==false;
   const take=(item,n)=>{check((c.inventory[item]||0)>=n,`You need ${n} ${JSON.parse(item).id} and carry ${c.inventory[item]||0}.`);assertNativeItemDisposition(s,item);q.spend.push({key:item,count:n});};
   if(request.id==='scout'){check(c.location==='Village'&&get(s,'seed')===undefined,'You can look for the way in only from the Village, and only until you find it.');take(COAL,1);q.minutes=5;q.stamina=1;}
   else{
    check(room!==null&&get(s,'seed')!==undefined,'Go to the drainage gallery first.');
    const layout=drainageLayout(get(s,'seed')),kind=layout.rooms[room].kind;
-   if(request.id==='inspect'){check(c.body.can_see!==false,'You need to be able to see to look this room over.');q.minutes=2;}
+   if(request.id==='inspect'){check(c.body.can_see!==false,'You need to see, or have some other way to sense the room, to look it over.');q.minutes=2;}
    else{check(observedRoom(s,room),'Look this room over before you work in it.');
     if(request.id==='watch'){check(!known(s,'flowLesson'),'You have already learned how the water moves here.');q.minutes=10;}
     else if(request.id==='rest'){check(kind==='dry','You can only rest where the footing is dry.');q.minutes=5;}
@@ -64,7 +64,7 @@ function apply(plan,effects,c,registry){
  applySimulationEffects(plan,effects,{actorId:'player',worldId:DRAINAGE_WORLD,external:plan.external,gameplay:plan.gameplay},registry,`drainage:${plan.state.sequence}`);
 }
 export function stageDrainage(plan,request,c,registry){
- const q=quoteDrainage(c.root,request,c);check(q.eligible,q.reason);check(plan.state.clock-c.clock===q.minutes,'Something else here needs your answer first.');
+ const q=quoteDrainage(c.root,request,c);check(q.eligible,q.reason);check(plan.state.clock-c.clock===q.minutes,'A choice here is waiting for your answer first.');
  check(plan.state.actors.player.worldId===DRAINAGE_WORLD&&plan.state.chronicle?.life.endedAt==null&&(!plan.state.simulation?.people.player||plan.state.simulation.people.player.life==='alive')&&(!plan.nativeLocation||plan.nativeLocation===c.location),'The acting life or place changed during this work.');
  for(const row of q.spend)applyGameplayEffect(plan.gameplay,{type:'item',key:row.key,amount:row.count},'player',true);
  const s=plan.state,f=facts(s),write=(id,value)=>{f[fkey(id)]=value;},note=(id,text,stage='seen')=>({type:'knowledge',actor:'player',key:fkey(id),stage,value:text,basis:{kind:'observation',attributedTo:'player',situationId:DRAINAGE_SITUATION.id}}),effects=[];let message='';plan.state.sequence++;
@@ -78,8 +78,8 @@ export function stageDrainage(plan,request,c,registry){
   effects.push(note('room.'+room,text));for(const [a,b]of layout.edges)if(a===room||b===room)effects.push(note('route.'+(a===room?b:a),`You observed an adjoining passage from gallery marker ${room+1}.`));
   if(first){effects.push({type:'unlock',actor:'player',kind:'skill',id:'Perception'});if(plan.gameplay.player.skills.Perception?.enabled)effects.push({type:'xp',actor:'player',skill:'Perception',amount:3});}message=text;
   s.actors.player.resources['drainage.surveys']=(s.actors.player.resources['drainage.surveys']||0)+1;
- }else if(id==='push'){write('crate',request.to);effects.push(note('object','You shifted the waterlogged object into gallery marker '+(request.to+1)+'.'));message='The object slides through the passage. It stays where you put it, weight and all.';}
- else if(id==='brace'){write('brace',true);message='Your two logs stay in as supports. The lifting mechanism now holds without anyone leaning on it.';}
+ }else if(id==='push'){write('crate',request.to);effects.push(note('object','You shifted the waterlogged object into gallery marker '+(request.to+1)+'.'));message='The object slides through the passage. It stays where you put it, and its weight now rests there.';}
+ else if(id==='brace'){write('brace',true);message='Your two logs stay in as supports. The lifting mechanism now holds with no weight on it.';}
  else if(id==='rope'){write('rope',true);message='Your survey rope stays tied to the lifting mechanism. It is no longer in your bag.';}
  else if(id==='recover_rope'){write('rope',false);applyGameplayEffect(plan.gameplay,{type:'item',key:ROPE,amount:1},'player');message='The rope is back in your bag. The gate stays up only if something else is holding it.';}
  else if(id==='rest'){plan.native={...plan.native,staminaToFull:Math.max(0,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)-3)};message='You rest five minutes where it is dry and get three stamina back.';}
@@ -87,12 +87,12 @@ export function stageDrainage(plan,request,c,registry){
   const resources=s.actors.player.resources,n=(resources['drainage.observationMinutes']||0)+10;resources['drainage.observationMinutes']=n;
   const learned=n>=30||drawUnit(s,scopedStream('discovery:drainage'),'flow.'+n)<.25;
   if(learned)effects.push(note('flowLesson','Repeated attended observations taught a steadier way to handle the mineral face. Future searches here reduce fumble risk by five percentage points.','understood'));
-  message=learned?'You see how the water moves now. Searches here now carry five percentage points less fumble risk.':'Ten minutes of watching. You are not sure of the pattern yet, and it will take more time down here.';
+  message=learned?'You see how the water moves now. The risk of a fumble when you search here drops by five percentage points.':'Ten minutes of watching. You are not sure of the pattern yet, and it will take more time down here.';
  }else if(id==='search'){
   const failed=drawUnit(s,scopedStream('interaction:drainage'),'search.'+(get(s,'searches')+1))<q.risk/100;
   write('searches',get(s,'searches')+1);const n=failed?1:q.reward;write('remaining',get(s,'remaining')-n);write(failed?'washed':'removed',get(s,failed?'washed':'removed')+n);
-  if(failed){s.actors.player.resources['cultivation.fieldFailures']=(s.actors.player.resources['cultivation.fieldFailures']||0)+1;const harm=Math.min(c.stats.health-1,1+Math.floor(get(s,'searches')/2));plan.native={...plan.native,hpToFull:Math.min(c.stats.max_health-1,(plan.native?.hpToFull??c.stats.max_health-c.stats.health)+Math.max(0,harm))};message='Loose material washes into the drain and is gone. You strain yourself, and learn something from the mistake.';}
-  else{applyGameplayEffect(plan.gameplay,{type:'item',key:ORE,amount:n},'player');message=`You work ${n} Iron ore loose. What you have taken stays gone, even if you leave and come back.`;}
+  if(failed){s.actors.player.resources['cultivation.fieldFailures']=(s.actors.player.resources['cultivation.fieldFailures']||0)+1;const harm=Math.min(c.stats.health-1,1+Math.floor(get(s,'searches')/2));plan.native={...plan.native,hpToFull:Math.min(c.stats.max_health-1,(plan.native?.hpToFull??c.stats.max_health-c.stats.health)+Math.max(0,harm))};message=`Loose material washes into the drain and is gone. You strain yourself${harm>0?` and lose ${harm} health`:''}, and learn from the mistake.`;}
+  else{applyGameplayEffect(plan.gameplay,{type:'item',key:ORE,amount:n},'player');message=`You work ${n} Iron ore loose. What you have taken stays gone, even if you leave and come back or reload.`;}
   effects.push(note('lastSearch',message));
  }
  if(q.stamina)plan.native={...plan.native,staminaToFull:Math.min(c.stats.max_stamina,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)+q.stamina)};

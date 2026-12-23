@@ -15,7 +15,7 @@ export const LOTM_ENTRY_AXES=Object.freeze([
   {id:'1352',label:'1352 and later',available:false,reason:'The city has changed by then, and that Tingen is not in the game yet.'}]},
  {id:'method',label:'How you arrive',options:[
   {id:'crossing',label:'You wake in a local who has just died',available:true},
-  {id:'design',label:'Brought over by someone\'s design, as in the books',available:false,reason:'Whoever brought you would want something from you, and that is not in the game yet.'}]},
+  {id:'design',label:'Brought over by someone\'s design, as in the books',available:false,reason:'Whoever brought you would have a pull and a claim on you, and rules for that are not in the game yet.'}]},
  {id:'host',label:'Host',options:[
   {id:'adult',label:'An adult clerk',available:true},
   {id:'young',label:'A child or teenager',available:false,reason:'The church teams hire only adults, and a young person’s life in Tingen is not in the game yet.'}]}]);
@@ -58,7 +58,7 @@ export function entryAnswers(key,{returnable=false,fresh=false}={}){
   ['Body','Your own adult body. You arrive in person.'],
   ['Memories','Yours, whole. You carry no one else\'s.'],
   ['Base cheat','Comes with you, unchanged.'],
-  ['Money and items',`You set out with 29 pounds. Papers, clothes and one passage took 24. You hold ${pounds(p.cash)}. The money you held before crossing stays behind${returnable?' with your Village life':''}.`],
+  ['Money and items',`Of the 29 pounds put up for you beforehand, papers, clothes and one passage took 24. You hold ${pounds(p.cash)}. The money you held before crossing stays behind${returnable?' with your Village life':''}.`],
   ['Name and papers','A bought name on 8-pound papers. The church teams know your old ties.'],
   ['Language','You speak Loenese well enough to pass as a clerk.'],
   ['Who notices','The Nighthawk office knows you are new and keeps a close eye on a new clerk.'],

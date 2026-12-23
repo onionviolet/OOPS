@@ -87,7 +87,7 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
     }
     function buildWork(view, state) {
         if (!state) { element('p', view.reason || 'The work ledger is not available here.'); return; }
-        element('p', 'Finish a commission and claim its points. Spend them on a method you keep for good, or on help with woodworking that works while you are connected.');
+        element('p', 'Finish a commission and claim its points. Spend them on a method you keep for good, or on help with woodworking that works while you are connected to the ledger.');
         const status = element('p', `Connection: ${state.connection}. Points: ${state.points}.`); status.className = 'work-ledger-status';
         if (view.reason) element('p', view.reason);
         if (!view.canWrite) element('p', 'Read-only: restore saving before changing the ledger. Saved receipts and choices remain visible.');
@@ -104,7 +104,7 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
         if (view.benefits?.precision) element('p', view.benefits.precision, benefits);
         else element('p', state.precisionKnown ? 'You know the precision method for good. It improves your odds when you craft items.' : 'You have not learned the precision method. It costs 2 ledger points.', benefits);
         if (view.benefits?.assist) element('p', view.benefits.assist, benefits);
-        else element('p', !state.assistUnlocked ? 'You have no woodworking help. It costs 2 ledger points.' : state.connection === 'connected' ? 'You have woodworking help. It assists when you make components while connected.' : 'You have woodworking help, but it does nothing while you are disconnected.', benefits);
+        else element('p', !state.assistUnlocked ? 'You have no woodworking help. It costs 2 ledger points.' : state.connection === 'connected' ? 'You have woodworking help. It assists when you make components while connected.' : 'You have woodworking help, but it does nothing while you are disconnected from the ledger.', benefits);
         const actions = element('div', ''); actions.className = 'work-ledger-actions';
         for (const row of view.actions || []) {
             if (row.hidden) continue;
