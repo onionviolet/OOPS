@@ -66,7 +66,7 @@ class Picture {
     }
     schedule() {
         clearTimeout(this.timer); this.timer = 0; if (!this.size || !this.state || document.hidden || !motionAllowed()) return;
-        this.timer = setTimeout(() => { this.paint(now()); this.schedule(); }, 1000 / (this.state.enemies.length ? FIGHT_FPS : WORK_FPS));
+        this.timer = setTimeout(() => { this.paint(now()); this.schedule(); }, 1000 / (this.state.enemies.length || this.scene.through ? FIGHT_FPS : WORK_FPS));
     }
     refresh() {
         if (!this.state) return; if (motionAllowed()) { if (!this.timer) { this.paint(now()); this.schedule(); } return; }

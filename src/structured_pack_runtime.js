@@ -155,7 +155,7 @@ function structuredCampaignViewIn(state,d,record,context) {
         const key=peoplePresentation[p.id].introductionKnowledgeKey;
         // LT8: what the player saw of this person (observations attributed to them, such as person_ties notes), after the introduction.
         // Someone the player has met and who is in the same place now: the only people a picture may show.
-        if(known[key]&&state.simulation.people[p.id]?.life==='alive'&&state.simulation.people[p.id].location===state.simulation.people.player.location)present.push({id:p.id,name:p.label});
+        if(known[key]&&p.body?.form==='human'&&state.simulation.people[p.id]?.life==='alive'&&state.simulation.people[p.id].location===state.simulation.people.player.location)present.push({id:p.id,name:p.label});
         if(known[key])people.push({name:p.label,details:[known[key].value,...Object.entries(known).filter(([k,r])=>k!==key&&r.basis?.attributedTo===p.id).map(([,r])=>r.value)]});
     }
     const location=state.simulation.people.player.location;

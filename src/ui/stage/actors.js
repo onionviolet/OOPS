@@ -60,7 +60,7 @@ export const LOOKS = {
     small: {skin: [222, 176, 144], hair: [120, 84, 50], top: [88, 120, 112], trim: [62, 88, 84], legs: [80, 74, 70], boots: [58, 48, 44], hat: 'hood', scale: .74},
 };
 const TOPS = [[128, 84, 72], [84, 108, 124], [146, 122, 78], [104, 122, 84], [132, 100, 130], [94, 90, 108]], HAIRS = [[72, 48, 40], [128, 84, 50], [48, 40, 42], [168, 128, 76], [104, 60, 46]];
-export function villagerLook(id, met = '') { let n = 7; for (const c of String(id)) n = Math.imul(n, 31) + c.charCodeAt(0) >>> 0; return {skin: [mix(236, 176, n % 7 / 7), mix(190, 128, n % 7 / 7), mix(154, 96, n % 7 / 7)], hair: HAIRS[n % 5], top: TOPS[(n >> 3) % 6], trim: shade(TOPS[(n >> 5) % 6], 1.2), legs: [82, 74, 74], boots: [58, 48, 44], coat: n % 3 === 0, hat: n % 5 === 1 ? 'cap' : undefined, scale: .94 + n % 4 * .03}; }
+export function villagerLook(id, met = '') { let n = 7; for (const c of String(id)) n = Math.imul(n, 31) + c.charCodeAt(0) >>> 0; return {skin: [mix(236, 176, n % 7 / 7), mix(190, 128, n % 7 / 7), mix(154, 96, n % 7 / 7)], hair: HAIRS[n % 5], top: TOPS[(n >>> 3) % 6], trim: shade(TOPS[(n >>> 5) % 6], 1.2), legs: [82, 74, 74], boots: [58, 48, 44], coat: n % 3 === 0, hat: n % 5 === 1 ? 'cap' : undefined, scale: .94 + n % 4 * .03}; }
 
 /** A person. Angles are radians from straight down, positive toward the way they face. */
 export function person(s, pose = {}, look = LOOKS.hero, t = 0) {

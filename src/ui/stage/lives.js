@@ -5,6 +5,7 @@
 import {clamp, mix, mixColor, shade, noise, seeded, smooth} from './pixels.js';
 import {blend} from './light.js';
 import {addPlaces, fire, tone} from './places.js';
+import {LOOKS, villagerLook} from './actors.js';
 import {castRoom, nearOf, courses, floorTone, sky, jar, shelf} from './worlds.js';
 
 const INK = [22, 18, 26], GOLD = [236, 190, 92], TAU = Math.PI * 2;
@@ -49,7 +50,16 @@ export const LIFE_LOOKS = {
 const WHO = {iven: 'attendant', attendant: 'attendant', amanda: 'nurse', hannah: 'visitor', moore: 'halfgiant', lyonette: 'barmaid', octavia: 'alchemist'};
 /** Pure: the look of someone a short life names, or null. */
 export const lifeLook = id => LIFE_LOOKS[WHO[String(id).split('.').at(-1)]] || null;
-export const heroLook = worldId => /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : null;
+// School robes belong to the school; before it Harry has his cousin's old clothes, and his guardians wear what the street wears.
+const HAND_ME_DOWN = {skin: [230, 188, 152], hair: [34, 30, 36], top: [126, 122, 112], trim: [98, 94, 88], legs: [84, 92, 112], boots: [96, 84, 76], scale: .84}, RED_HAIR = [204, 96, 48];
+const SCHOOL = new Set(['greathall', 'dungeon', 'library', 'commonroom', 'dormitory', 'castle']);
+/** Pure: what someone else in another world wears, in its own room, or null to leave the choice as it was. */
+export function dressOf(worldId, kind, id) {
+    const face = villagerLook(id), {skin, hair, scale} = face, as = look => ({...look, skin, hair, scale});
+    if (/\bhp\b/.test(worldId)) return SCHOOL.has(kind) ? {...as(LOOKS.robe), scale: .86, ...(/\bron\b|weasley/.test(id) ? {hair: RED_HAIR} : {})} : face;
+    return /\bri\b/.test(worldId) ? as(LOOKS.clan) : null;
+}
+export const heroLook = (worldId, kind) => /\bhp\.lead/.test(worldId) ? SCHOOL.has(kind) ? {...LOOKS.robe, hair: HAND_ME_DOWN.hair, scale: .86} : HAND_ME_DOWN : /^book\.ss\.apprentice/.test(worldId) ? LIFE_LOOKS.artisan : /^book\.sup/.test(worldId) ? LIFE_LOOKS.alden : /^book\.twi/.test(worldId) ? LIFE_LOOKS.innkeeper : null;
 
 // ------------------------------------------------------------------ the rooms
 /** The far side of the magic door, small: the place itself, dimmer as the door runs down, and bare wall once it cannot reach. */

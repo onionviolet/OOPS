@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene, pictureFor} from '../src/ui/stage/scene.js';
 import {paintPlace} from '../src/ui/stage/places.js';
-import {doorOf, lifePicture, lifeLook, LIFE_KINDS, wardOf, weaveOf} from '../src/ui/stage/lives.js';
+import {villagerLook} from '../src/ui/stage/actors.js';
+import {doorOf, dressOf, heroLook, lifePicture, lifeLook, LIFE_KINDS, wardOf, weaveOf} from '../src/ui/stage/lives.js';
 import {storyOf} from '../src/ui/stage/happenings.js';
 import {stageClock, stageState} from '../src/ui/live_stage.js';
 import {shadowSlaveApprentice} from '../src/world_packs/book_shadow_slave_life.js';
@@ -62,4 +63,10 @@ test('a life that never says the hour gets no borrowed sun, moon or evening', ()
 test('the panel hands over acts by name and never a person who is elsewhere', () => {
     const s = storyOf({active: true, jobs: [{label: 'Fit', commandId: 'book.ss.apprentice.fit_coat', remaining: 3, duration: 12}], completions: {'book.ss.apprentice.study': 1}, stock: {'book.ss.apprentice.coat': {label: 'Coat', count: 1}}, actions: [{id: 'book.ss.apprentice.sever_coat'}], present: []});
     assert.deepEqual(s, {job: 'Fit', act: 'fit_coat', progress: .75, done: {study: 1}, stock: {coat: 1}, offers: ['sever_coat'], people: [], gu: []});
+});
+
+test('everyone gets clothes, whatever their name adds up to, and wears what fits the place', () => {
+    for (let i = 0; i < 400; i++) assert.ok(villagerLook(`person.${i}`).top, String(i));
+    const hp = 'book.hp.lead.world'; assert.ok(heroLook(hp, 'greathall').scarf); assert.equal(heroLook(hp, 'cupboard').scarf, undefined);
+    assert.ok(dressOf(hp, 'greathall', 'book.hp.lead.ron').coat); assert.equal(dressOf(hp, 'suburb', 'book.hp.lead.vernon').scarf, undefined); assert.equal(dressOf('base.frontier', 'village', 'x'), null);
 });

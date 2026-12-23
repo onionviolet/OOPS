@@ -4,7 +4,7 @@
 import {clamp, mix, mixColor, shade, noise, seeded, smooth} from './pixels.js';
 import {paintPlace} from './places.js';
 import './worlds.js';
-import {lifePicture, lifeLook, heroLook, drawLife} from './lives.js';
+import {lifePicture, lifeLook, heroLook, dressOf, drawLife} from './lives.js';
 import {drawRoomAir, drawGu, drawDeed, DEED_TIME} from './world_air.js';
 import {relight, drawClouds, drawWater, drawWeather, drawFlicker, blend} from './light.js';
 import {Sprite, person, beast, POSES, LOOKS, BEASTS, creatureOf, groundShadow, villagerLook} from './actors.js';
@@ -89,7 +89,7 @@ const PROPS = {
 const VILLAGE_LOOKS = {villageElder: 'elder', 'village elder': 'elder', 'village trader': 'trader', villageTrader: 'trader'};
 const lookOfPerson = p => /elder/i.test(p.id) || /elder/i.test(p.role || '') ? LOOKS.elder : /trader|merchant/i.test(`${p.id} ${p.role}`) ? LOOKS.trader : /short|child|small/i.test(p.name || '') ? LOOKS.small : /guard/i.test(`${p.id} ${p.role}`) ? LOOKS.guard : LOOKS[VILLAGE_LOOKS[p.id]] || villagerLook(p.id);
 
-const STEP = .9; // seconds to pass through the magic door
+const STEP = 1.1; // seconds to pass through the magic door
 export class Scene {
     constructor() { this.sprite = new Sprite(); this.state = null; this.events = []; this.foes = new Map(); this.fallen = []; this.heroX = null; this.arrived = -9; this.part = 'idle'; this.partAt = 0; this.shake = -9; this.moments = []; this.stand = null; this.deeds = []; }
     /** Hand over the newest facts. Repainting happens only when the view, its light or its size really changed. */
@@ -180,7 +180,7 @@ export class Scene {
         if (p.wind) for (let i = 0; i < 5; i++) { const u = (t * .34 + i * .21) % 1, y = h * (.3 + i * .1), x = u * (w + 40) - 20; for (let k = 0; k < 14; k++) blend(out, w, h, x - k | 0, y + Math.sin((x - k) / 12) * 2 | 0, [232, 240, 246], .2 * (1 - k / 14)); }
     }
     figure(x, y, make, o = {}, shadow = 6) { const s = this.sprite.clear(); make(s); s.finish(); if (shadow) groundShadow(this.frame, this.still, x, o.ground ?? y, shadow); s.blit(this.frame, this.still, x, y, o); }
-    look() { const s = this.state, own = s.own && heroLook(s.worldId); if (own) return own; const world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
+    look() { const s = this.state, own = s.own && heroLook(s.worldId, this.picture.kind); if (own) return own; const world = worldStyle(s.worldId); return LOOKS[world?.look || 'hero'] || LOOKS.hero; }
     heroSpot() { const w = this.still.w; return this.part === 'fight' ? w * .33 : this.part === 'talk' ? w * .5 - 15 : w * .48; }
     hero(cast, t) {
         const {w, h} = this.still, p = this.painting, look = this.look(), part = this.part, job = WORK[part], since = t - this.arrived; let x = this.heroSpot(), y = p.floor; this.stand = {x, y};
@@ -259,10 +259,10 @@ export class Scene {
         const placed = this.picture.life && this.painting.placed; if (placed) return this.company(cast, t, placed);
         const partner = this.part === 'talk' && s.people.find(p => p.id === s.talking);
         if (partner) { // face to face, a step apart; a new reply lifts a speech bubble over them for a moment
-            const x = Math.round(w * .5 + 15), look = lookOfPerson(partner), age = t - (this.saidAt ?? -9), speaking = age >= 0 && age < 2.6, base = POSES.idle(t + 1), pose = {...base, ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : speaking ? {arm: [.8 + Math.sin(t * 5) * .22, 1]} : {})};
+            const x = Math.round(w * .5 + 15), look = (s.own && dressOf(s.worldId, this.picture.kind, partner.id)) || lookOfPerson(partner), age = t - (this.saidAt ?? -9), speaking = age >= 0 && age < 2.6, base = POSES.idle(t + 1), pose = {...base, ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : speaking ? {arm: [.8 + Math.sin(t * 5) * .22, 1]} : {})};
             cast.push({y: floor, draw: () => this.figure(x, floor, q => person(q, pose, look, t), {flip: true}), after: speaking ? () => this.bubble(x + 3, floor - 38, age, t) : null});
         }
-        s.people.filter(p => p !== partner).slice(0, w < 170 ? 2 : 4).forEach((p, i) => { const [fx0, dy] = spots[i], fx = partner && fx0 > .6 && fx0 < .8 ? .8 : fx0, x = Math.round(w * fx + Math.sin(t * .12 + i * 2) * 5), y = floor + dy, look = lookOfPerson(p), going = Math.cos(t * .12 + i * 2), pose = {...POSES.idle(t + i * 1.7), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})}; cast.push({y, draw: () => this.figure(x, y, q => person(q, pose, look, t + i), {flip: fx > .48 || going < -.96})}); });
+        s.people.filter(p => p !== partner).slice(0, w < 170 ? 2 : 4).forEach((p, i) => { const [fx0, dy] = spots[i], fx = partner && fx0 > .6 && fx0 < .8 ? .8 : fx0, x = Math.round(w * fx + Math.sin(t * .12 + i * 2) * 5), y = floor + dy, look = (s.own && dressOf(s.worldId, this.picture.kind, p.id)) || lookOfPerson(p), going = Math.cos(t * .12 + i * 2), pose = {...POSES.idle(t + i * 1.7), ...(look.prop ? {arm: [.7, .5], hold: look.prop, holdAngle: Math.PI} : {})}; cast.push({y, draw: () => this.figure(x, y, q => person(q, pose, look, t + i), {flip: fx > .48 || going < -.96})}); });
     }
     numbers(out, w, h, t) {
         if (this.state.numbers === false) return; const heroX = this.heroSpot(), floor = this.painting.floor, seen = new Map();
