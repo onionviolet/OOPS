@@ -6,6 +6,7 @@ test('a cost becomes one short tag, and the same thing twice becomes the sum', (
     const e = '1 Rank-one primeval essence', costs = [e, e, e, '2 × Primeval stone to recipient'];
     assert.deepEqual(costTags({label: 'Refine', duration: 30, costs}).map(t => t.text), ['30 min', '3 essence', 'give 2 stone']);
     assert.deepEqual(costTags({label: 'Study it · 5 min', duration: 5, costs: ['Entrust 1 × Lattice keepsake · study specimen for this work']}).map(t => t.text), ['lend 1 keepsake']);
+    assert.deepEqual(costTags({label: 'Chores · 120 min', duration: 120}), [], 'the name already says how long');
     assert.match(costTags({costs})[0].full, /^Uses 3 Rank-one primeval essence$/);
 });
 
