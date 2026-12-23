@@ -99,7 +99,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     };
     const projected=()=>{const v=read();return {
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
-        people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),
+        people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),present:v.present||[],
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
         actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
         stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},loading:v.loading,

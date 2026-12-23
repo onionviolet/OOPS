@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStructuredPackPanel} from '../src/structured_pack_ui.js';
+import {readStory} from '../src/ui/stage/happenings.js';
 import {withPanelDom} from './helpers/mini_dom.mjs';
 import {collectReady} from '../src/ready_rows.js';
 import {openRunningWork} from '../src/ui/status_line.js';
@@ -381,3 +382,8 @@ test('the picture gets the same line as the list, so an error replaces an older 
         panel.destroy();assert.equal(line.text,'');
     });onLine(()=>{});
 });
+
+test('the panel tells the picture who is really here', () => withDom(() => {
+    const v = view(); v.present = [{id: 'x.moore', name: 'Moore'}]; const panel = createStructuredPackPanel({read: () => v, command: () => {}});
+    assert.deepEqual(readStory().people, v.present); panel.destroy();
+}));

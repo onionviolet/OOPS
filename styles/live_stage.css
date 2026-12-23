@@ -32,8 +32,8 @@
 .cost-says {flex-basis:100%;}
 .cost-tag {white-space:nowrap;padding:0 var(--ui-space-1);border:var(--ui-space-hairline) solid var(--p23-line);background:var(--workspace-surface);color:var(--ui-text);}
 .cost-tag[data-cost="time"] {border-color:transparent;color:inherit;}
-#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details {margin-inline-start:auto;}
-#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin:0;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin-inline-start:auto;}
+#structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > .action-legibility__details:not([open]) {margin-block:0;}
 #structured_pack_panel [data-story-rows="short"]:not([data-pupil]) .action-legibility__card > :is(p, .action-legibility__details[open]) {flex-basis:100%;margin:0;}
 #structured_pack_panel [data-story-rows="short"] {container-type:inline-size;}
 /* Phones: the picture takes the place card's two lines of cut-off text; the whole text is one tap away, as it was. */
