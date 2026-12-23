@@ -17,11 +17,11 @@ export const sites=[[I.bench,'Courtyard shared workbench'],[I.room,'Courtyard co
 export const situations=[{id:I.situation,revision:1,label:'Village market courtyard',context:{worldId:I.world,instanceId:'frontier.main',continuityId:'frontier.branch',eraId:'frontier.present',regionId:'frontier.village'},participants:['player',I.mira,I.orin,I.sela,I.bram],initialPhase:'charter',phases:['charter'],privateTruth:{institution:'courtyard_concession'}}];
 export const foundationCommands=[
  command({id:I.begin,family:'charter',label:'Visit the market courtyard · optional, free',once:true,
- description:'Meet four local residents and inspect finite offers. This gives access, not coins, goods, a deed or a debt. Work moves only while you are here; leaving pauses it, and nothing is owed for time away.',
+ description:'Meet four local people and see what they offer. It lets you deal with them. You get no coins, goods or deed, and take on no debt. Work moves only while you are here; leaving pauses it, and you owe nothing for time away.',
  effects:[...people.map(d=>({type:'spawn',personId:d.id,definitionId:d.id})),{type:'situation',situationId:I.situation,operation:'begin'},...sites.map(d=>({type:'site',siteId:d.id,actor:'player',operation:'open'})),
  item(K.seed,16,I.mira),item(K.damaged,1,I.mira),item(K.log,20,I.mira),item(K.cloth,10,I.mira),item(K.log,6,I.orin),
  ...people.map(d=>af('consent',true,d.id)),af('opened'),af('version',1),
  know('charter','Mira offers a room concession, seeds, cloth and logs. Orin seeks a wood-goods partner. Sela wants useful work and lodging. Bram has a finite order budget. Their offers apply only in this Village courtyard.',I.mira)]}),
  ...[['log',2],['cloth',3],['seed',2]].map(([name,price])=>command({id:`mg.supply.${name}`,family:'supplies',label:`Buy ${name==='log'?'one Rough wood log':name==='cloth'?'one Linen cloth':'one courtyard seed packet'} · ${price} coins`,targetId:I.mira,coLocated:true,participants:['$target'],
- description:'Actual finite Mira stock changes owner. The purchase price enters her purse. No automatic restock.',requires:all(contact(I.mira),gte(`management.stock.${I.mira}.${name}`,1)),costs:[money(-price)],effects:[coins(price,I.mira),transfer(K[name],1,I.mira,'player')]})),
+ description:'Mira sells from what she has. Your coins go into her purse, and her stock does not refill by itself.',requires:all(contact(I.mira),gte(`management.stock.${I.mira}.${name}`,1)),costs:[money(-price)],effects:[coins(price,I.mira),transfer(K[name],1,I.mira,'player')]})),
 ];

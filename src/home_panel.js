@@ -40,7 +40,7 @@ export function createHomePanel({read,quote,execute}) {
     const section=(parent,label)=>{const d=el('details');d.className='ui-panel-section';d.append(el('summary',label));parent.append(d);return d;};
     function render() {
         if(!panel.isConnected||!shownOrDeferred(render,()=>rendered(panel)))return;view=read();const sig=JSON.stringify([view,selected]);if(sig===signature)return;signature=sig;
-        summary.textContent=view.visible?`${view.homes.length} residence${view.homes.length===1?'':'s'} · ${view.context.body.form} body · ${formatMoneyText(view.context.money,{denominations:denominationsKnown()})}`:'Your known homes are elsewhere.';
+        summary.textContent=view.visible?`${view.homes.length} home${view.homes.length===1?'':'s'} · ${view.context.body.form} body · ${formatMoneyText(view.context.money,{denominations:denominationsKnown()})}`:'Your known homes are elsewhere.';
         if(!view.homes.some(h=>h.id===selected))selected=view.here?.id||view.state.primary||view.homes[0]?.id||'';
         const values=view.homes.map(h=>[h.id,`${h.name} · ${h.tenure}${view.here?.id===h.id?' · here':''}`]);
         if(JSON.stringify(values)!==homes.dataset.rows){homes.replaceChildren(...values.map(([id,label])=>option(id,label)));homes.dataset.rows=JSON.stringify(values);}homes.value=selected;homes.hidden=!values.length;
@@ -96,7 +96,7 @@ export function createHomePanel({read,quote,execute}) {
                 if(!h.household?.animal&&c.legacyAnimal)action(household,'move_native_cat:'+h.id,'Bring Moss from your previous local home',{type:'move_native_cat',home:h.id});
                 for(const other of view.homes)if(other.id!==h.id&&other.household?.animal)action(household,'move_cat:'+h.id,'Bring Moss from '+other.name,{type:'move_cat',home:h.id,from:other.id});
             }
-        } else detail.append(el('p','Visit the Village home supplier or choose an optional fresh home beginning. The original Shack remains available through its ordinary route.'));
+        } else detail.append(el('p','See the Village home supplier, or choose one of the home beginnings if you want one. You can still get the old Shack the usual way.'));
         for(const [id,p]of nativeHomeEntries())if(p.legacy&&c.nativeRights?.[id]&&!view.state.properties[id]&&c.location===p.location)action(detail,'register:'+id,'Register this existing home in Homes',{type:'register',home:id});
         buildingBody.replaceChildren();building.hidden=c.world!=='base.frontier';
         buildingBody.append(el('p',`Travel to ${HOME_SITE}. Nobody has claimed it, and it offers forked branches for a nest, dry diggable roots for a burrow and a clearing for a lean-to. Materials are gathered in small carried bundles; building takes materials and time, but no coins.`));

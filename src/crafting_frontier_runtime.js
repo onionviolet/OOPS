@@ -132,7 +132,7 @@ export function roughBatch(product){if(product.outputs.permanent?.conditioning>0
 function eligibility(context){return context.blocked||(context.world==='base.frontier'&&context.location==='Village'?'':'Return to Village to experiment.');}
 function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:[...new Set(lots.map(l=>l.material.id))],control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
 function inputLots(request,owner,inventory) {
- if(!Array.isArray(request.inputs)||!request.inputs.length||request.inputs.length>12)fail('Select at least one carried material for an experiment.');
+ if(!Array.isArray(request.inputs)||!request.inputs.length||request.inputs.length>12)fail('Choose at least one thing you carry to try.');
  const unique=new Set();return request.inputs.map(({key,qty})=>{
   if(unique.has(key)||!Number.isSafeInteger(qty)||qty<1||qty>999||qty>(inventory[key]??0))fail('The selected material stock changed.');unique.add(key);
   const record=materialFromKey(key,owner);if(!record)fail('Select a gathered material.');return {key,qty,material:record.material};

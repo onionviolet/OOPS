@@ -344,7 +344,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    if(!pick){
     // Each entry axis shows the written choice and, beside it, what is listed but not written yet (WER2, WER6, WER8).
     for(const axis of v.axes){const on=axis.options.find(o=>o.available),line=node('p',`${axis.label}: ${on.label}.`);line.dataset.lotmEntryAxis=axis.id;
-     for(const o of axis.options.filter(o=>!o.available)){const off=node('small',` Also listed: ${o.label}. ${o.reason}`);off.dataset.lotmEntryUnwritten=o.id;line.append(off);}
+     for(const o of axis.options.filter(o=>!o.available)){const off=node('small',` Not open yet: ${o.label}. ${o.reason}`);off.dataset.lotmEntryUnwritten=o.id;line.append(off);}
      actions.append(line);}
     // PX49: one shared reason above the choices instead of the same line under every button (UR64).
     const shared=v.startable?null:node('p',v.startReasons.join(' '));if(shared){shared.id='lotm-start-blocked';actions.append(shared);}
@@ -359,7 +359,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    tabsUi.update(v);return;
   }
   const d=v.district,resident=v.resident===true;bench.hidden=resident;
-  status.textContent=`${v.at}${d?` · ${d.label} · supervised by ${d.officer}${d.officerHere?'':' (not here)'}${d.shift?(d.onShift?' (on shift)':' (off shift)'):''}${d.endorsed?'':' · not endorsed here'}`:''}${v.beyonder?'':' · no Beyonder source'} · ${d?`${d.officer.replace(/^./,c=>c.toUpperCase())}'s attention ${d.attention}`:`Hale's attention ${v.attention}`}${v.sleeping?' · asleep':''}`;
+  status.textContent=`${v.at}${d?` · ${d.label} · supervised by ${d.officer}${d.officerHere?'':' (not here)'}${d.shift?(d.onShift?' (on shift)':' (off shift)'):''}${d.endorsed?'':' · not endorsed here'}`:''}${v.beyonder?'':' · not a Beyonder'} · ${d?`${d.officer.replace(/^./,c=>c.toUpperCase())}'s attention ${d.attention}`:`Hale's attention ${v.attention}`}${v.sleeping?' · asleep':''}`;
   if(resident)status.textContent=`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':v.runMode?' · canon run':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`;
   status.title=resident?'':d?.responders||'';
   const live=new Set();for(const m of v.meters||[]){live.add(m.id);let b=bars.get(m.id);if(!b){b=createMeterBar();bars.set(m.id,b);}b.update({...m,compact:true});if(b.node.parentNode!==meters)meters.append(b.node);}

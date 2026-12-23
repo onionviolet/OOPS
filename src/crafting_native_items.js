@@ -15,7 +15,7 @@ export function resolveNativeCraftingItem(key,{Material,UsableItem}) {
  }
  const product=productFromNativeKey(key);if(!product)return null;
  const view=()=>projectProduct(craftingOwner,catalogue,product.id,'player');
- const item=new UsableItem({id:PRODUCT_CARRIER,name:view().name,value:1,effects:[],tags:{medicine:true},description:'An original herbal experiment. Drink to observe its effects; a new dose replaces the previous preparation.'});
+ const item=new UsableItem({id:PRODUCT_CARRIER,name:view().name,value:1,effects:[],tags:{medicine:true},description:'A herbal batch you made. Drink it to find out what it does; a new dose replaces the previous preparation.'});
  item.inventory_key=key;item.getName=()=>readableName(product,view().name);return item;
 }
 export function registerCraftingCarriers({templates,Material,UsableItem}) {

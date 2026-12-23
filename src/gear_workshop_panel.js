@@ -57,13 +57,13 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
     const inspect = el('div'), details = el('div'), notice = el('p'), run = el('button', 'Apply quoted process'), hides = el('div'), outcome = el('div');
     let fresh = null; // PS249: the mark just struck, shown old beside new until kept or hammered back
     panel.classList.add('ui-workbench');
-    const subject=panelSection('1 · Current item'), process=panelSection('2 · Plan the change'), review=panelSection('3 · Quoted change and cost');
+    const subject=panelSection('1 · Current item'), process=panelSection('2 · Plan the change'), review=panelSection('3 · What changes and what it costs');
     const subjectFields=el('div'),processFields=el('div');subjectFields.className=processFields.className='ui-field-grid';
     subjectFields.append(labelControl(maker,'Maker'),labelControl(items,'Carried equipment'));
     processFields.append(labelControl(action,'Process'),labelControl(material,'Material'),labelControl(role,'Material role'),labelControl(slot,'Component to replace'),labelControl(focus,'Process control'),labelControl(affix,'Inscription to reroll'));
     subject.body.append(subjectFields,inspect);process.body.append(processFields);review.body.append(details,run,outcome);
     run.type = 'button'; run.dataset.gearCommit = ''; notice.setAttribute('role', 'status');
-    const intro=el('p', 'Work on carried gear. Materials, process and maker control decide the result. Unequip an item before changing it.');
+    const intro=el('p', 'Work on gear you carry. The materials, the process and the maker’s control decide how it turns out. Take an item off before you change it.');
     panel.append(el('h2', 'Gear workshop'), intro,
         subject.node,process.node,review.node,notice,hides);
     for(const [id, label] of Object.entries(GEAR_ACTIONS)) action.append(choice(id, label));
@@ -141,7 +141,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
             for(const row of item.contributions) inspect.append(el('p', `${row.label}: ${labels[row.stat] || row.stat} ${row.multiplier != null ? '×' + row.multiplier : (row.flat >= 0 ? '+' : '') + row.flat}`));
             const history = item.work?.history || [];
             if(history.length) {const h = el('details'), summary = el('summary', `Work history (${history.length})`); h.append(summary); for(const r of history) h.append(el('p', `${r.action} · ${r.maker} · ${r.location} · game minute ${r.at}`)); inspect.append(h);}
-        } else inspect.append(el('p',view.rows.length?'Select a carried item to inspect its condition, materials and existing work.':'No component-built gear is carried. This bench works on weapons, shields and assembled armor with replaceable parts. Simple clothing has no such parts here. Unequip suitable worn gear in Inventory first.'));
+        } else inspect.append(el('p',view.rows.length?'Select a carried item to inspect its condition, materials and existing work.':'You carry nothing this bench can work on. It takes weapons, shields and armor made of parts that can be swapped, and simple clothes have none. If you are wearing something that fits, take it off in Inventory first.'));
         const a = action.value;affix.hidden=a!=='reroll';fill(affix,(item?.affixes||[]).filter(a=>a.s!=='mechanism').map(a=>[a.id,`${getAffix(a.id)?.name||a.id} ${a.v}`]),'Choose rolled inscription');
         focus.hidden = !view.focusKnown || !['quench','temper'].includes(a) || maker.value !== 'player';
         if(focus.hidden) focus.value = '';
@@ -149,7 +149,7 @@ export function createGearWorkshopPanel({read, quote, execute, prepareHide,repai
         role.hidden = !['attach','detach'].includes(a); slot.hidden = a !== 'swap';
         q = quote(request()); run.disabled = !q.eligible;
         run.setAttribute('aria-describedby','gear-workshop-quote');details.id='gear-workshop-quote';
-        details.replaceChildren(el('p', q.eligible ? q.summary : q.reason), el('p', 'Reviewing this item changes nothing. Applying the process rechecks this exact item, material and quote.'));
+        details.replaceChildren(el('p', q.eligible ? q.summary : q.reason), el('p', 'Looking changes nothing. The item, the material and the terms above are checked again when you start.'));
         const local=panelSection('Local repairer',{description:view.practice?null:view.repairerStatus}),treatments=panelSection('Prepare hides',{description:'Choose a treatment to see its material needs and result.',disclosure:true});
         local.node.dataset.workshopSection='repairer';
         if(view.practice){

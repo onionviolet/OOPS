@@ -34,7 +34,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
         if(!v.visible)return;
         const s=v.state,next=JSON.stringify([s,v.path?.id,v.study,v.hasNotes,v.canWrite,v.busy,v.canTeach,v.recruitAlive]);
         if(next!==signature) {signature=next;title.textContent=`Village patrol · ${v.path?.name??CAREER_RANKS[s.rank]}`;
-            status.textContent=s.loan?.status==='active'?`Loaned lantern and baton in your custody. Finish the two-hour round for ${moneyText(50)} base; leaving early earns no shift credit.`:s.loan?`Kit ${s.debt?`debt: ${moneyText(50)}`:'return due'}. Return it before your next shift, or record a ${moneyText(50)} debt if you keep it.`:`Take a loaned lantern and baton through the native patrol job below. Each full round pays ${moneyText(50)} base; the report bonus is shown below.`;
+            status.textContent=s.loan?.status==='active'?`You have the borrowed lantern and baton. Finish the two-hour round for ${moneyText(50)} base pay; if you leave early, the shift does not count.`:s.loan?`Kit ${s.debt?`debt: ${moneyText(50)}`:'return due'}. Return it before your next shift, or record a ${moneyText(50)} debt if you keep it.`:`Borrow a lantern and baton, then take the patrol job below. Each full round pays ${moneyText(50)} base; the report bonus is shown below.`;
             memory.textContent=villageColleagueMemory(s);
             const unmet=villagePromotionRequirements(s);
             requirements.textContent=v.path?.description??(s.rank===2?'Mentor: open Growth to review your patrol paths.':`Next: ${CAREER_RANKS[s.rank+1]}. ${unmet.length?unmet.join(' '):'All requirements met. Ask Tessa for your promotion.'}`);
@@ -54,7 +54,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
                         junior.textContent+=' Choose terms before teaching. Five shared teaching minutes block other activities; Time commits a fresh full two-hour shift. Paid mentor is the default.';
                         const labels={paid:`Paid mentor (default) · 5 teaching minutes · post pays +10 stipend · full round ${moneyText(reportPay+10)}`,pay:`Teach on your shift · 5 minutes · 10 lost wages, you worked less · full round ${moneyText(reportPay-10)}`,time:'Time · full fresh 120-minute teaching shift · no pay',favor:`Favor · 5 minutes · no coin cost · Iona owes one covered shift · full round ${moneyText(reportPay)}`,free:`Free · 5 minutes · no coin cost or obligation · full round ${moneyText(reportPay)}`};
                         // DRC11: the first failing condition, in the order a player meets them.
-                        const teachReason=!v.canTeach?'Teach on your own Village patrol round, with no other work holding you.':!v.study.executable?'Watchcraft must be executable: practiced, with the loaned lantern and baton held on this round.':s.loan?.teaching?'Teaching is already under way on this round.':'';
+                        const teachReason=!v.canTeach?'Teach on your own Village patrol round, with no other work holding you.':!v.study.executable?'You need Watchcraft practiced, and the borrowed lantern and baton with you on this round.':s.loan?.teaching?'Teaching is already under way on this round.':'';
                         for(const term of TEACHING_TERMS)controls.push(action(`village_teach_${term}`,labels[term],()=>mentor(`teach:${term}`),!!teachReason,teachReason));
                     }
                     if(s.recruit.practiceMinutes===5 && s.recruit.soloRemaining===null) {

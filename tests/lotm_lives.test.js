@@ -40,7 +40,7 @@ test('money does not cross: each life holds its own purse and the entry record k
 test('the start view answers the nine entry questions per life, and they match what enrolling does (WER3)',()=>{
  const v=hostOver(bare(77)).host.view();
  assert.deepEqual(v.axes.map(a=>a.id),['era','method','host']);
- for(const a of v.axes){assert.equal(a.options.filter(o=>o.available).length,1);for(const o of a.options.filter(o=>!o.available))assert.match(o.reason,/^Not written yet/);}
+ for(const a of v.axes){assert.equal(a.options.filter(o=>o.available).length,1);for(const o of a.options.filter(o=>!o.available))assert.match(o.reason,/not in the game yet/);}
  for(const pr of v.profiles){
   assert.deepEqual(pr.answers.map(([q])=>q),['Body','Memories','Base cheat','Money and items','Name and papers','Language','Who notices','Your old life','What you owe']);
   const money=pr.answers.find(([q])=>q==='Money and items')[1],purse=LOTM_PROFILES[pr.key].cash/P.pound;

@@ -23,9 +23,9 @@ export const FIXTURES = {
         vitals: {level: 0, xp: [0, 10], stamina: [40, 40], hp: [60, 60]},
         stats: [['STR', '12.0'], ['AGL', '8.0'], ['DEX', '10.0'], ['INT', '10.0'], ['Defense', '1.0'], ['Attack', '1.2']],
         people: [{id: 'village-elder', name: 'village elder', role: 'Village neighbor', want: 'Wants a word. Quest: Lost memory.'}, {id: 'village-trader', name: 'village trader', role: 'Merchant'}],
-        services: [{name: 'Waypost supply clerk', note: 'Supply clerk'}, {name: 'Homes', note: 'Residence rights, furnishings, storage and optional home beginnings.'},
-            {name: 'Village mixing counter', note: 'Mix and observe your own ingredients.'}, {name: 'Village common herb verge', note: 'Gather common herbs and inspect your carried materials and preparations.'},
-            {name: 'Gear workshop', note: 'Inspect and work on carried gear: fittings, treatment, repair, reforge and salvage.'}],
+        services: [{name: 'Waypost supply clerk', note: 'Supply clerk'}, {name: 'Homes', note: 'Homes you can use, their furniture and storage, and ways to start one.'},
+            {name: 'Village mixing counter', note: 'Mix your own ingredients and see what happens.'}, {name: 'Village common herb verge', note: 'Gather common herbs, and look over what you carry and what you have brewed.'},
+            {name: 'Gear workshop', note: 'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}],
         actions: [
             {id: 'move', verb: 'Travel', label: 'Move somewhere else', time: '', cost: ''},
             {id: 'talk', verb: 'Talk', label: 'Talk to someone', time: '5 min', cost: '', pick: true},
