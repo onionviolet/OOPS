@@ -169,6 +169,22 @@ function validatePersonDefinition(d) {
     if(d.lifePolicy) assert(natural(d.lifePolicy.lifespan) && d.lifePolicy.lifespan > 0 && ["dead", "departed"].includes(d.lifePolicy.ending) && ["refund", "forfeit", "finish"].includes(d.lifePolicy.work), "Invalid authored lifespan/work policy.");
 }
 const registeredSimulation = new WeakSet();
+const referenceTypes = new Set(["container", "energy", "event", "site", "situation", "pursuit"]);
+const referencesByDefinition = new WeakMap();
+function definitionReferences(definition) {
+    let found = referencesByDefinition.get(definition);
+    if(found) return found;
+    found = [];
+    const collect = value => {
+        if(Array.isArray(value)) {value.forEach(collect); return;}
+        if(!record(value)) return;
+        if(referenceTypes.has(value.type)) found.push(value);
+        Object.values(value).forEach(collect);
+    };
+    collect(definition);
+    referencesByDefinition.set(definition, found);
+    return found;
+}
 function freeze(v) {if(record(v) || Array.isArray(v)) {Object.values(v).forEach(freeze); Object.freeze(v);} return v;}
 export function createSimulationRegistry(definitions = {}) {
     const registry = {};
@@ -277,18 +293,17 @@ export function createSimulationRegistry(definitions = {}) {
         assert(Array.isArray(d.reset || []) && (d.reset || []).every(k => ["journey", "world", "actorFacts", "completions", "sources", "techniques", "body", "resources", "knowledge", "powers", "progression", "relationships", "conditions", "equipment", "native"].includes(k)), "Invalid reset policy.");
     }
     // Validate references in nested responses and outcomes as well as commands.
+    // Definitions here are frozen, so where they point never changes. What they
+    // point at is looked up in this registry every time.
     for(const family of families) for(const d of registry[family].values()) {
-        const inspect = value => {
-            if(Array.isArray(value)) {value.forEach(inspect); return;}
-            if(!record(value)) return;
+        for(const value of definitionReferences(d)) {
             if(value.type === "container") assert(registry.containers.has(value.containerId), "Unknown authored container.");
             if(value.type === "energy") assert(registry.energies.has(value.energyId), "Unknown authored energy.");
             if(value.type === "event") assert(registry.events.has(value.eventId), "Unknown authored caused event.");
             if(value.type === "site") assert(registry.sites.has(value.siteId), "Unknown authored site.");
             if(value.type === "situation") assert(registry.situations.has(value.situationId), "Unknown authored situation.");
             if(value.type === "pursuit") assert(registry.pursuits.has(value.pursuitId), "Unknown authored pursuit.");
-            Object.values(value).forEach(inspect);
-        }; inspect(d);
+        }
     }
     // Cycle detection makes hybrid/fusion/advancement authoring fail before play.
     for(const [family, key] of [["powers", "constituents"], ["advancements", "parents"]]) {

@@ -375,6 +375,9 @@ export function registerStructuredCommandExtension(raw,contentHash,base,registry
     const priorLocations=previous.flatMap(extension=>extension.locations||[]);
     const candidate={...base,locations:[...base.locations,...priorLocations,...locations],items:[...(base.items||[]),...priorItems,...items],presentation:{...base.presentation,people:{...base.presentation.people,...Object.fromEntries([...dependencyRoles,...roles].map(role=>[role.id,{introductionKnowledgeKey:role.introductionKnowledgeKey}]))},status:[...base.presentation.status,...status]},
         simulation:{...base.simulation,people:[...(base.simulation.people||[]),...dependencyRoles,...roles],conditions:[...(base.simulation.conditions||[]),...conditions],energies:[...(base.simulation.energies||[]),...energies],containers:[...(base.simulation.containers||[]),...containers],commands:[...base.simulation.commands,...raw.commands]}};
+    // Earlier extensions were checked when they registered. The compiler reads
+    // nothing from them, but would copy and walk every one again.
+    delete candidate.extensions;
     const compiled=compileStructuredPack(candidate);
     const commands=raw.commands.map(c=>{
         const command=compiled.registry.simulation.commands.get(c.id);
