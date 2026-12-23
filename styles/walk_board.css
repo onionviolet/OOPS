@@ -1,5 +1,5 @@
 /* RPX14 walk board: departures list, nearest first. Tokens only. */
-[data-walk-board] { color: var(--theme-text, var(--ui-text)); font-size: var(--ui-type-small); line-height: var(--ui-line-small); }
+[data-walk-board] { container-type: inline-size; color: var(--theme-text, var(--ui-text)); font-size: var(--ui-type-small); line-height: var(--ui-line-small); }
 [data-walk-board] > :is(p, button) { margin: var(--ui-space-2) 0 0; }
 [data-walk-rows] { list-style: none; margin: var(--ui-space-3) 0 0; padding: 0; }
 [data-walk-rows] > li { display: grid; grid-template-columns: minmax(10em, 1.2fr) minmax(3em, 6em) 4.5em minmax(0, 1.6fr) auto; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-2) 0; border-bottom: var(--ui-space-hairline) solid var(--theme-border, var(--ui-hairline)); }
@@ -10,7 +10,18 @@
 .walk-board-chip { padding: 0 var(--ui-space-2); border: var(--ui-space-hairline) solid var(--theme-border, var(--ui-hairline)); color: var(--theme-muted, var(--ui-hairline)); }
 .walk-board-person { color: var(--theme-text, var(--ui-text)); }
 [data-walk-rows] > li > button { justify-self: end; white-space: nowrap; }
+.walk-board-window { grid-column: 1 / -1; }
 .walk-board-reason { grid-column: 1 / -1; color: var(--theme-danger, var(--ui-meter-limit)); font-size: var(--ui-type-small); }
+/* A narrow panel gives each walk two lines: the place and its distance, then who holds it and the button. */
+@container (max-width: 54em) {
+    [data-walk-rows] > li { display: flex; flex-wrap: wrap; }
+    .walk-board-name { flex: 1 1 calc(100% - 14em); min-width: 0; }
+    .walk-board-meter { flex: 0 1 6em; }
+    .walk-board-minutes { flex: 0 0 4.5em; }
+    .walk-board-chips { flex: 1 1 9em; }
+    [data-walk-rows] > li > button { margin-inline-start: auto; max-width: 100%; }
+    :is(.walk-board-reason, .walk-board-window) { flex: 1 1 100%; }
+}
 
 /* Native route diagram. Costs quote travel from here while lines show direct adjacency. */
 .walk-map-key { display:flex; flex-wrap:wrap; gap:var(--ui-space-2) var(--ui-space-5); align-items:center; padding:var(--ui-space-3); background:var(--sem-record-band); color:var(--sem-record-text); }
