@@ -475,6 +475,11 @@ export const joinedPractice = HP_EXPERIMENT+'.joined.summoning';
 export const joinedResult = HP_EXPERIMENT+'.landed';
 export const joinedWeights = ['both','first','neither'].map(key=>HP_EXPERIMENT+'.chance.'+key);
 export const joinedCommand = cost=>HP_EXPERIMENT+'.joined.'+cost;
+// The one-motion bench only lacked the joined commands. Its saves keep their
+// charms and move to this content when they load. Its commands are instant,
+// so no pending work needs converting.
+export const hpExperimentPrevious = {revision:1,
+    contentHash:'sha256:f04c3070f41114baaa747480e51a88f406d1dd2371f637862fc3d772c266eff2'};
 export function hpExperimentExtension(base) {
     // Fixed denominations keep the pin independent of future grammar fits.
     const commands = benchSources.flatMap(source => benchPrices.map(cost => {

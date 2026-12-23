@@ -8,10 +8,10 @@ import {judgeSpell} from './spell_invention.js';
 import {ids,kind,destinations,snapshot,key,changed,position,noun,disabled,attempt,setDown,endControl} from './spell_bench_rules.js';
 import {HP_EXPERIMENT,benchPrices,benchSources,benchThings as targets,benchChange,weightPathOpen,
     personCharmMinutes,joinedWeights,joinedResult,joinedPractice,joinedCommand,
-    castChoice,castChance,castWorked,hpExperimentExtension,benchGuards} from './hp_lead_spells.js';
+    castChoice,castChance,castWorked,hpExperimentExtension,hpExperimentPrevious,benchGuards} from './hp_lead_spells.js';
 
 export async function registerSpellBench(register,lead,domains) {
-    await register.bundledInstantExtension(hpExperimentExtension(lead),lead);
+    await register.bundledInstantExtension(hpExperimentExtension(lead),lead,{previousRevision:hpExperimentPrevious});
     if (!domains.list().some(d=>d.id===HP_EXPERIMENT))
         domains.registerDomain({id:HP_EXPERIMENT,commandGuards:benchGuards(lead)});
 }

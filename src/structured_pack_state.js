@@ -52,7 +52,7 @@ export function prepareStructuredContent(save, definitions) {
         if (next===save) next=structuredClone(save);
         next.content_packs.structured.extensions[index]={id:pin.id,revision:extension.revision,contentHash:extension.contentHash};
         for (const job of next.expansion?.simulation?.jobs||[]) {
-            if (job.commandId!==old.pending.id) continue;
+            if (job.commandId!==old.pending?.id) continue;
             const command=extension.commands.find(c=>c.id===job.commandId);
             if (job.revision!==old.pending.revision || JSON.stringify(job.costs)!==JSON.stringify(old.pending.costs) ||
                 !sameEnergyReservation(next.expansion,job,command?.costs)) {

@@ -21,7 +21,8 @@ import {attempt,key,release,snapshot} from '../src/spell_bench_rules.js';
 import {optionsFor,ordinary,registerSpellBench} from '../src/spell_bench.js';
 import {configureInquiry} from '../src/inquiry.js';
 import {hpStudyRows,hpStudyStart} from '../src/book_world_hp_inquiry.js';
-import {hpLeadPracticeExtension,HP_SPELL_PRACTICE as P,HP_LIFT_BOARD_COMMAND,HP_EXPERIMENT,
+import {HP_LEAD_IDENTITY_ALIASES} from '../src/book_world_hp_lead_pack.js';
+import {hpLeadPracticeExtension,HP_SPELL_PRACTICE as P,HP_LIFT_BOARD_COMMAND,HP_EXPERIMENT,hpExperimentExtension,hpExperimentPrevious,
     benchSources,benchThing,weightPathOpen,personCharmMinutes,HP_FEATHER_CAST,castWorked,joinedPractice,joinedResult,joinedCommand} from '../src/hp_lead_spells.js';
 
 const registry=createContentRegistry({worlds:[{id:'base.frontier',label:'Frontier'}]});
@@ -432,6 +433,41 @@ test('spell comparisons hide guesses, unknown book forms, and repeats even on ol
     page.experiments.kept[0].match='Permanent Sticking Charm';
     facts[key]=JSON.stringify(page);
     assert.equal(view(restore(f),{index:0}).spell.match,'');
+});
+
+test('a save from the one-motion bench loads with its charm, its room and unrelated work intact',async()=>{
+    // The earlier content was this one without the joined commands. The game
+    // pins it to the school's reviewed identity.
+    const earlier=hpExperimentExtension({...base,contentHash:HP_LEAD_IDENTITY_ALIASES[0].to});
+    earlier.commands=earlier.commands.filter(c=>!c.id.startsWith(HP_EXPERIMENT+'.joined.'));
+    assert.equal(await structuredContentHash(earlier),hpExperimentPrevious.contentHash);
+    const f=fresh();
+    cast(f,'levitation','ron');
+    act(f,'keep-charm',{source:'levitation',target:'ron',name:'Up you go'});
+    const facts=f.plan.state.actors.player.facts,key='spellbook.hogwarts.workings',page=JSON.parse(facts[key]);
+    page.experiments.schema=1;
+    delete page.experiments.seen;
+    facts[key]=JSON.stringify(page);
+    const pin=f.record.extensions.find(e=>e.id===HP_EXPERIMENT);
+    Object.assign(pin,hpExperimentPrevious);
+    const saved=JSON.parse(JSON.stringify({content_packs:{structured:f.record},expansion:f.plan.state}));
+    assert.throws(()=>requireStructuredContent(saved.content_packs.structured,definitions,saved.expansion),/exact school extension/);
+    const working=structuredClone(saved);
+    working.expansion.simulation.jobs.push({commandId:'base.frontier.other_work'});
+    assert.equal(prepareStructuredContent(working,definitions).expansion.simulation.jobs.length,1);
+    const loaded=prepareStructuredContent(saved,definitions);
+    assert.deepEqual(loaded.content_packs.structured.extensions.find(e=>e.id===HP_EXPERIMENT),
+        {id:HP_EXPERIMENT,revision:experiments.revision,contentHash:experiments.contentHash});
+    assert.deepEqual(loaded.expansion,saved.expansion);
+    Object.assign(f,{record:loaded.content_packs.structured,plan:{...f.plan,state:loadExpansionState(loaded.expansion,registry)}});
+    assert.equal(thing(f,'ron').place,'air');
+    end(f,'ron');
+    cast(f,'levitation','ron',0);
+    assert.equal(thing(f,'ron').place,'air');
+    assert.equal(pageOf(f).schema,2);
+    assert.equal(pageOf(f).kept[0].name,'Up you go');
+    pin.contentHash='sha256:'+'0'.repeat(64);
+    assert.throws(()=>prepareStructuredContent({content_packs:{structured:{...f.record,extensions:[...f.record.extensions.filter(e=>e.id!==HP_EXPERIMENT),pin]}},expansion:f.plan.state},definitions),/exact school extension/);
 });
 
 test('the quoted odds bracket the native roll before and after practice for each learned motion',()=>{
