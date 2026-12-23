@@ -157,7 +157,7 @@ export function pupilResult(view,id,times=1) {
     const key=id.slice(prefix.length);
     if(times>1){
         if(key==='study_notes')return `You spent ${times} sheets studying your notes.`;
-        if(key==='wait_hour')return `${times} hours passed in the study room.`;
+        if(key==='wait_hour')return `${formatDuration(times*60)} passed in the study room.`;
         return '';
     }
     return ({

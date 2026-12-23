@@ -143,7 +143,7 @@ test('banked time reports the first full reserve on crossing the flower field', 
     assert.match(result, /Walk into the flower field/);
 });
 
-for (const [name, minutes, result] of [['study_notes', 30, /3 sheets/], ['wait_hour', 180, /3 hours/]]) {
+for (const [name, minutes, result] of [['study_notes', 30, /3 sheets/], ['wait_hour', 180, /3 h passed/]]) {
     test('school Repeat ×3 reports the whole batch for ' + name, () => play(createHpLifeContent('school'), g => {
         const start = g.root().clock;
         assert.equal(g.stock('paper'), 6);
