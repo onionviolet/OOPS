@@ -5,6 +5,9 @@ import {withPanelDom} from './helpers/mini_dom.mjs';
 import {collectReady} from '../src/ready_rows.js';
 import {openRunningWork} from '../src/ui/status_line.js';
 
+import {createStructuredBeginningChoices} from '../src/structured_beginning_choice.js';
+import {onLine} from '../src/ui/stage/happenings.js';
+
 const withDom=run=>withPanelDom(env=>run({...env,cleared:env.isCleared,
     find:function find(node,key,id){return node.dataset[key]===id?node:node.children.map(c=>find(c,key,id)).find(Boolean);}}));
 const view=()=>({available:true,active:true,title:'A local beginning',place:'Workroom',description:'A modest room.',people:[{name:'Keeper',details:['You met today.']}],status:[{label:'Held',value:2}],actions:[{id:'work',label:'Prepare supplies',description:'Use your actual supplies.',eligible:true,reasons:[]}],jobs:[{id:'job.1',label:'Sorting',remaining:3,cancellable:true}],canWrite:true});
@@ -56,6 +59,29 @@ test('only projected rows render and raw extras do not change the controls',()=>
     panel.destroy();
 }));
 
+test('after cancel the selector and Begin both name the life that will start',()=>withDom(({host,find})=>{
+    const fallback={id:'local',title:'Reedbank'}, school={id:'school',title:'School',contentHash:'v1',starts:[{}]};
+    const choices=createStructuredBeginningChoices(new Map([[fallback.id,fallback],[school.id,school]]));
+    choices.register({packId:school.id,label:school.title,arrival:'Arrive',means:'Supplies'});
+    const state={}, context={worldId:'base.frontier',facts:{location:'Village'}};
+    let begun;
+    const panel=createStructuredPackPanel({
+        read:()=>choices.preview({available:true,canWrite:true,title:choices.definition().title},state),
+        command:r=>{if(!choices.handle(r,state,context)&&choices.require(r,state))begun=choices.definition();}
+    });
+    const select=()=>find(host,'structuredChoice','life'), button=()=>find(host,'structuredBegin','begin');
+    try {
+        select().value='school';select().onchange();
+        assert.equal(button().textContent,'Confirm arrival');
+        find(host,'structuredChoiceCancel','cancel').click();
+        assert.equal(begun,undefined);
+        assert.equal(select().children.find(o=>o.value===select().value).textContent,fallback.title);
+        assert.equal(button().textContent,'Begin '+fallback.title);
+        button().click();
+        assert.equal(begun,fallback);
+    } finally {panel.destroy();}
+}));
+
 test('inactive begin is neutral and rejection shows safe host error without success text',()=>withDom(({host,find,text,tick})=>{
     const v=view();v.active=false;const calls=[];
     const panel=createStructuredPackPanel({read:()=>v,command:r=>{calls.push(r);v.error='Supplies are no longer available.';throw Error('RAW_INTERNAL_SECRET');}});
@@ -84,7 +110,44 @@ test('repeated work rechecks completion and eligibility, including host reentran
     const element=host.children[0];find(element,'structuredRepeat','work').click();assert.equal(calls,1);assert.match(text(element),/2 further repetitions/);
     v.jobs=[];v.actions[0].completed=1;tick();assert.equal(calls,2);assert.match(text(element),/1 further repetitions/);
     v.jobs=[];v.actions[0].completed=2;v.actions[0].eligible=false;v.actions[0].reasons=['No stock remains.'];tick();
-    assert.equal(calls,2);assert.match(text(element),/Repeated work stopped.*No stock remains/);panel.destroy();
+    assert.equal(calls,2);assert.match(text(element),/Done: Prepare supplies\. Completed 2 times in 6 min\. Stopped after 2 of 3\. No stock remains/);panel.destroy();
+}));
+
+test('the final repair reports both completions and the pane on the panel and stage',()=>withDom(({host,find,text,tick})=>{
+    const v=view(), action=v.actions[0];
+    v.jobs=[];Object.assign(action,{label:'Repair one pane',duration:10,completed:4,repeatable:true,runs:2});
+    let calls=0,line;
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{
+        v.jobs=[{id:'job.'+(++calls),commandId:action.id,label:action.label,remaining:10,duration:10,cancellable:true}];
+        panel.render(true);
+    }});
+    onLine(value=>{line=value.text;});
+    try {
+        find(host,'structuredRepeat','work').click();
+        const finish=()=>{v.jobs=[];action.completed++;action.runs--;action.eligible=action.runs>0;
+            v.status=[{label:'Repair',value:'You made a usable pane.',note:true}];tick();};
+        finish();
+        assert.equal(calls,2);
+        assert.doesNotMatch(line,/Done:/);
+        finish();
+        assert.match(line,/Done: Repair one pane.*2.*You made a usable pane\./);
+        assert.ok(text(host).includes(line));
+        tick();assert.equal(calls,2);
+    } finally {onLine(()=>{});panel.destroy();}
+}));
+
+test('cancelling the last repeat keeps the stop notice and does not claim two results',()=>withDom(({host,find,text,tick})=>{
+    const v=view(), action=v.actions[0];
+    v.jobs=[];Object.assign(action,{duration:3,completed:0,repeatable:true,runs:2});
+    const panel=createStructuredPackPanel({read:()=>v,command:r=>{
+        v.jobs=r.type==='cancel'?[]:[{id:'job.'+action.completed,commandId:action.id,label:action.label,remaining:3,cancellable:true}];
+    }});
+    find(host,'structuredRepeat','work').click();
+    v.jobs=[];action.completed++;tick();
+    find(host,'structuredCancel','job.1').click();tick();
+    assert.match(text(host),/Stopped\./);
+    assert.doesNotMatch(text(host),/Completed 2 times/);
+    panel.destroy();
 }));
 
 test('stopping repeats leaves current job intact; cancelled jobs never trigger another order',()=>withDom(({host,find,text,tick})=>{
@@ -284,3 +347,45 @@ test('the keeper sees the right visitor and only an available next action',async
     assert.equal(mothPrompt(visit,[{...rows('gather')[0],eligible:false}]),null);
     assert.match(mothPrompt(visit,rows('gather')).text,/path behind the spring/);
 });
+
+test('one line each folds buying into Shopping, and full rows put it back where it was',async()=>{
+    await import('../src/ui/feel_finish.js');const {setDisplaySettings}=await import('../src/display_settings.js');
+    withDom(({document,host,find,text,tick})=>{
+        document.documentElement={dataset:{},style:{setProperty(){},removeProperty(){}},classList:{toggle(){}}};
+        const v=view();v.jobs=[];v.actions=[{...v.actions[0],id:'buy',label:'Buy lamp oil'},v.actions[0]];
+        const panel=createStructuredPackPanel({read:()=>v,command:()=>{}}),element=host.children[0],row=()=>find(element,'structuredRow','buy');
+        try{
+            assert.doesNotMatch(text(element),/Shopping/);const plain=row().parentElement;
+            setDisplaySettings({'panel.feel.story':'short'});v.place='Yard';tick();
+            assert.match(text(element),/Shopping \(1\)/);assert.notEqual(row().parentElement,plain);assert.equal(find(element,'structuredRow','work').parentElement,plain);
+            v.actions[0]={...v.actions[0],eligible:false,reasons:['No coins.']};tick();assert.doesNotMatch(text(element),/Shopping/);
+            v.actions[0]={...v.actions[0],eligible:true,reasons:[]};setDisplaySettings({'panel.feel.story':'full'});v.place='Workroom';tick();
+            assert.equal(row().parentElement,plain);assert.doesNotMatch(text(element),/Shopping/);assert.ok(plain.children.indexOf(row())<plain.children.indexOf(find(element,'structuredRow','work')),'back in its old order');
+        }finally{setDisplaySettings({'panel.feel.story':'full'});panel.destroy();}
+    });
+});
+
+test('a drawn outcome is said every time, also when it repeats the last one',()=>withDom(({host,find,text})=>{
+    const v=view();v.jobs=[];const rose='The feather rose off the desk.';
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{v.actions[0]={...v.actions[0],completed:(v.actions[0].completed||0)+1,last:rose};}}),element=host.children[0];
+    for(let i=0;i<2;i++){find(element,'structuredAction','work').click();assert.match(text(element),/Done: Prepare supplies\. The feather rose off the desk\./);}
+    panel.destroy();
+}));
+
+test('the picture gets the same line as the list, so an error replaces an older success',async()=>{
+    const {onLine}=await import('../src/ui/stage/happenings.js');let line=null;onLine(l=>{line=l;});
+    withDom(({host,find})=>{
+        const v=view();v.jobs=[];let fail=false;const panel=createStructuredPackPanel({read:()=>v,command:()=>{if(fail)throw Error('RAW');v.actions[0]={...v.actions[0],completed:(v.actions[0].completed||0)+1};}}),element=host.children[0];
+        find(element,'structuredAction','work').click();assert.match(line.text,/^Done: Prepare supplies/);assert.equal(line.error,false);
+        fail=true;find(element,'structuredAction','work').click();assert.equal(line.text,'The action could not be saved.');assert.equal(line.error,true);
+        panel.destroy();assert.equal(line.text,'');
+    });onLine(()=>{});
+});
+
+test('a repeat that stops after one says what that one came to, then why it stopped',()=>withDom(({host,find,text,tick})=>{
+    const v=view(),a=v.actions[0];v.jobs=[];Object.assign(a,{label:'Attend a lesson',duration:3,completed:0,repeatable:true});
+    const panel=createStructuredPackPanel({read:()=>v,command:()=>{v.jobs=[{id:'job.1',commandId:'work',label:a.label,remaining:3,duration:3,cancellable:true}];}}),element=host.children[0];
+    find(element,'structuredRepeat','work').click();
+    v.jobs=[];Object.assign(a,{completed:1,eligible:false,reasons:['The class is over.']});v.status=[{label:'Lesson',value:'You took notes.',note:true}];tick();
+    assert.match(text(element),/Done: Attend a lesson\. You took notes\. Stopped after 1 of 3\. The class is over\./);panel.destroy();
+}));

@@ -40,3 +40,9 @@ test('actual Taylor transport cannot immediately repeat, while stationary inspec
  assert.equal(queued(command('put_washroom')),false);
  assert.equal(queued(command('take_washroom')),false);
 });
+
+test('a class with room for one sitting offers no repeat, and practice in class still does',async()=>{
+    const {hpLeadLessonCommands}=await import('../src/world_packs/book_hp_lead_life_data.js');
+    const of=id=>queued(hpLeadLessonCommands.find(c=>c.id===id));
+    assert.equal(of('book.hp.lead.lesson_potions'),false);assert.equal(of('book.hp.lead.charms_practice'),true);
+});

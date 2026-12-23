@@ -7,6 +7,8 @@ import {validateObligations, createObligations, writeObligation} from '../src/ob
 import {createContentRegistry, createExpansionState, advanceSimulation, loadExpansionState} from '../src/expansion_engine.js';
 import {compileStructuredPack, mergeStructuredPack, registerStructuredCommandExtension} from '../src/structured_pack_definitions.js';
 import {adoptStructuredExtension, planStructuredSelection, beginStructuredCampaign, structuredCampaignView} from '../src/structured_pack_runtime.js';
+import {guKeeperLotusRoute} from '../src/world_packs/book_gu_keeper_lotus_route.js';
+import {LOTUS_DIALS} from '../src/gu_keeper_lotus_route.js';
 import {guKeeperRankTrial} from '../src/world_packs/book_gu_keeper_rank_trial.js';
 import {guKeeperFireflyFarm} from '../src/world_packs/book_gu_keeper_firefly_farm.js';
 import {guKeeperFireflyCare} from '../src/world_packs/book_gu_keeper_firefly_care.js';
@@ -106,6 +108,21 @@ const reserve = f => f.p.state.simulation.energies.player[id('primeval')].reserv
 const gu = (f, s) => f.p.state.simulation.people[id(s)];
 const larder = (f, s, food) => f.p.state.simulation.owners[id(s)]?.[key(food)] || 0;
 const stones = f => f.p.gameplay.player.inventory[key('stone')] || 0;
+test('Seven Springs lets the keeper turn back without claiming seven charges', () => {
+    const life = setup(717, guKeeperLotusRoute);
+    life.admitExtension();
+    life.start('lotus_route.walk_trail');
+    life.step(LOTUS_DIALS.trailMinutes);
+    const view = structuredCampaignView(life.p.state, life.d, life.record, life.ctx());
+    const back = view.actions.find(a => a.id === id('lotus_route.walk_home'));
+    assert.equal(back.eligible, true);
+    assert.equal(view.house.lotus.springs.some(s => s.spent), false);
+    assert.doesNotMatch(back.description, /seven sealed charges/);
+    life.start('lotus_route.walk_home');
+    life.step(LOTUS_DIALS.trailMinutes);
+    assert.equal(life.p.state.simulation.people.player.location, id('annex'));
+});
+
 test('An Insight Moth answers its agreement after a transfer and the clue pays off in ordinary care', () => {
     const life = setup(717, guKeeperInsightMoth);
     const act = op => life.start(`insight_moth.${op}`);

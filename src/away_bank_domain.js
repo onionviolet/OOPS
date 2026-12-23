@@ -1,7 +1,7 @@
 import {registerDomain} from './domain_registry.js';
 import {computeAway} from './away_ledger.js';
 import {formatDuration} from './number_format.js';
-import {describeSpend} from './away_tally.js';
+import {describeSpend, spendSnapshot} from './away_tally.js';
 // OD4/TBANK/AD18 time bank. Real time between the last save and this load is banked as game
 // minutes at the native awake cadence (one per tick, like the Patient Furnace). Nothing is applied
 // on return: the player spends the bank through the native clock, so every cost, body need and
@@ -73,7 +73,10 @@ export function takeAwayBank(minutes){
     return n;
 }
 // The summary of a spend is extra: a snapshot that fails leaves no lines and the time is still played.
-function snapshot(){try{return ports.tally?.();}catch(error){console.warn('Banked time summary unavailable:',error);return undefined;}}
+function snapshot(){
+    try{return spendSnapshot(ports.tally?.(),ports.root());}
+    catch(error){console.warn('Banked time summary unavailable:',error);return undefined;}
+}
 // Banked time is not applied in one jump: this replays it as ordinary ticks through fastForward in main.js, so costs and stops still apply.
 // 'all' plays the whole bank in one press; it stops at the same choices a single hour would.
 // A long spend reports how far it has got and can be stopped; whatever was not played stays banked.

@@ -177,12 +177,34 @@ test('a long return with no news can still be marked read, which ends the welcom
     assert.equal(marked, 1); assert.equal(button.hidden, true); assert.equal(row.node.dataset.unread, 'false');
 });
 
+test('a bank spend reports player essence and completed work even when native totals stand still', async () => {
+    const {setup} = await import('./helpers/gu_keeper_fixture.mjs');
+    const life = setup();
+    const original = {...ports};
+    ports.root = () => life.p.state;
+    ports.tally = () => ({money: 0, level: 0, xp: 0, deaths: 0, skills: {}, items: {}});
+    ports.fastForward = async n => life.step(n);
+    try {
+        wire();
+        load({schema: 1, bankedMinutes: 120, remainderMs: 0});
+        life.start('rest');
+        await spend();
+        assert.deepEqual(project().lastSpendLines, ['Rank-one primeval essence +4.', 'Finished: Sit and gather essence · 60 min, up to 3 units.']);
+        await spend();
+        assert.deepEqual(project().lastSpendLines, ['No changes to report.']);
+    } finally {
+        delete ports.tally;
+        Object.assign(ports, original);
+        wire();
+    }
+});
+
 test('a spend says what it produced, and "all" plays the whole bank', async () => {
     const {describeSpend} = await import('../src/away_tally.js');
     const before = {money: 102, level: 0, xp: 4, deaths: 0, skills: {Running: {name: 'Running', level: 0, xp: 13}}, items: {bread: {name: 'Stale bread', count: 5}}};
     const after = {money: 127, level: 1, xp: 14, deaths: 1, skills: {Running: {name: 'Running', level: 1, xp: 63}}, items: {bread: {name: 'Stale bread', count: 3}, reed: {name: 'Low reed', count: 2}}};
     assert.deepEqual(describeSpend(before, after), ['You reached level 1.', 'Running 0 → 1.', 'Purse +2C 5W.', '−2 Stale bread, +2 Low reed.', 'You were knocked out once.']);
-    assert.deepEqual(describeSpend(before, before), ['Nothing changed: no routine was running.']);
+    assert.deepEqual(describeSpend(before, before), ['No changes to report.']);
     const hidden = {...before, skills: {...before.skills, Secret: {name: '?????', level: 0, xp: 9}}};
     assert.deepEqual(describeSpend(before, hidden), ['Practice you cannot name yet.']);
     // The card only fills in if the running game hands its snapshot through to the bank.

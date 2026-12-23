@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import golden from '../docs/gm/dispatch/hp-arrival-2026-10-25/golden-d7.json' with {type:'json'};
 import {createHpLifeContent} from '../src/book_world_hp_content.js';
-import {createContentRegistry,createExpansionState,loadExpansionState} from '../src/expansion_engine.js';
+import {createContentRegistry,createExpansionState,loadExpansionState,advanceSimulation} from '../src/expansion_engine.js';
 import {compileStructuredPack,mergeStructuredPack} from '../src/structured_pack_definitions.js';
-import {beginStructuredCampaign,planStructuredSelection} from '../src/structured_pack_runtime.js';
+import {structuredCampaignView,beginStructuredCampaign,planStructuredSelection} from '../src/structured_pack_runtime.js';
 import {requireStructuredContent,validateStructuredEnvelope} from '../src/structured_pack_state.js';
 import {commitSimulationCommand} from '../src/simulation.js';
 import {writeGameplayToEnvelope} from '../src/gameplay_transactions.js';
@@ -69,4 +69,20 @@ test('both D7 lives save and reload an in-flight job against the exact definitio
             assert.equal(started.external.money,42,'frontier money is conserved independently');
         }
     }
+});
+
+test('the glass trade can report the same pane result on a later batch',()=>{
+    const f=setup('trade'), id='book.hp.trade.repair';
+    let plan=f.plan;
+    const context=()=>({...f.jobContext,gameplay:plan.gameplay,vitals:plan.vitals||f.jobContext.vitals});
+    for(let i=1;i<=2;i++){
+        plan=commitSimulationCommand(plan.state,f.registry,{id},context());
+        plan=advanceSimulation(plan.state,f.registry,10,plan.external,plan.gameplay,
+            {player:{...context(),vitals:context().vitals.player}});
+        assert.equal(plan.gameplay.player.inventory[itemKey('book.hp.trade.glass_pane')],i);
+    }
+    const view=structuredCampaignView(plan.state,f.definition,f.record,context());
+    const repair=view.actions.find(a=>a.id===id);
+    assert.equal(repair.completed,2);
+    assert.match(repair.last,/usable ordinary pane/);
 });

@@ -18,6 +18,25 @@ import {createPupilStudy,registerPupilClock} from './ui/hp_pupil.js';
 import {createBookCraftControls} from './ui/book_craft_controls.js';
 import {kitElement} from './ui/kit.js';
 import {RACK_DRILL} from './hp_rack_drill.js';
+import {tellStory,tellDeed,tellLine,storyOf} from './ui/stage/happenings.js';
+const NO_REASON='The required knowledge, means or circumstances are missing.';
+// What finished work came to, once or as a batch.
+const resultOf=(work,view,times,note,last,total='')=>pupilResult(view,work.id,times)||(times>1?batchResult(work,view,times,note,last):`Done: ${work.label}.${total}${note?' '+note:''}`);
+function batchResult(batch,view,times,note,last){
+    const lines=[`Done: ${batch.label}. Completed ${times} times in ${formatDuration(batch.minutes)}.`];
+    const spent=new Map();
+    for(const {label,amount} of batch.effort)spent.set(label,(spent.get(label)||0)+amount);
+    if(spent.size)lines.push('You spent '+[...spent].map(([label,n])=>`${n} ${label}`).join(', ')+'.');
+    const changes=[];
+    for(const key of new Set([...Object.keys(batch.stock),...Object.keys(view.stock)])){
+        const before=batch.stock[key],after=view.stock[key],delta=(after?.count||0)-(before?.count||0);
+        if(delta)changes.push(`${(after||before).label} ${delta>0?'+':'−'}${Math.abs(delta)}`);
+    }
+    if(changes.length)lines.push(changes.join(', ')+'.');
+    if(note)lines.push(last?'Last result: '+note:note);
+    return lines.join(' ');
+}
+
 // The host supplies an observer-safe projection. This panel never reads pack
 // definitions. Explicit session repeats dispatch through normal host commands.
 // Optional `changed()` returns the host's cheap change token (an array compared
@@ -43,7 +62,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         if(actual.type==='action'&&before){
             const outcome=pupilResult(after,actual.id);
             if(outcome && after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return outcome;
-            const note=changedNote(beforeStatus,after);
+            const row=after.actions.find(a=>a.id===actual.id),note=row?.last&&row.completed>(before.completed||0)?row.last:changedNote(beforeStatus,after);
             if(note)return `Done: ${label}. ${note}`;
             if(after.actions.find(a=>a.id===actual.id)?.completed>(before.completed||0))return `Done: ${label}.`;
         }
@@ -65,6 +84,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     body.insertBefore(craft.element,message);
     // OPN2/OPN4: actions that cannot run yet wait in one closed list, each with its reason, so the opening lists what you can do now.
     const notYet=document.createElement('details'),notYetSummary=node('summary',notYet),notYetList=node('div',notYet);notYet.className='action-legibility__not-yet';notYet.hidden=true;
+    const shop=kitElement('details'),shopSummary=node('summary',shop),shopList=node('div',shop);shop.className='action-legibility__not-yet story-shopping';
     const actionRows=new Map(),jobRows=new Map(),sectionRows={};let statusOpen=false;
     const visitNote=document.createElement('p');visitNote.dataset.gu='visit-note';visitNote.setAttribute('role','status');
     const trim=(cache,ids)=>{
@@ -83,10 +103,10 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
         expeditions:(v.expeditions||[]).map(s=>({id:s.id,label:s.label,phase:s.phase,injury:s.injury})),available:!!v.available,active:!!v.active,title:v.title,place:v.place,description:v.description,
         people:(v.people||[]).map(p=>({name:p.name,details:p.details||[]})),
         status:(v.status||[]).map(s=>({label:s.label,value:s.value,note:!!s.note})),ladders:v.ladders||[],house:v.house||null,craft:v.craft??null,pupil:v.pupil??null,
-        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null})),
-        stonePieces:v.stonePieces||[],
-        jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
-        extensions:v.extensions||[],choices:v.choices||[],selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
+        actions:(v.actions||[]).map(a=>({id:a.id,label:a.label,description:a.description,eligible:!!a.eligible,reasons:a.reasons||[],duration:a.duration||0,costs:a.costs||[],itemInputs:a.itemInputs||[],completed:a.completed||0,repeatable:!!a.repeatable,queueRepeatable:a.queueRepeatable==null?!!a.repeatable:!!a.queueRepeatable,once:!!a.once,runs:Number.isFinite(a.runs)?a.runs:null,verb:a.verb||null,last:a.last||''})),
+        stonePieces:v.stonePieces||[],completions:v.completions,stock:v.stock||{},loading:v.loading,
+        jobs:(v.jobs||[]).map(j=>({id:j.id,commandId:j.commandId,label:j.label,effort:j.effort||[],remaining:j.remaining,duration:j.duration||0,cancellable:!!j.cancellable})),
+        extensions:v.extensions||[],choices:v.choices||[],defaultTitle:v.defaultTitle||v.title,selectedBeginning:v.selectedBeginning||'',beginningHash:v.beginningHash||'',arrival:v.arrival||null,pauseReason:v.pauseReason||'',beginLabel:v.beginLabel,renewal:v.renewal?{visible:!!v.renewal.visible,eligible:!!v.renewal.eligible,label:v.renewal.label,description:v.renewal.description,lost:v.renewal.lost,retain:v.renewal.retain,reward:v.renewal.reward,reasons:v.renewal.reasons,mastery:v.renewal.mastery,reserve:v.renewal.reserve,masteryThreshold:v.renewal.masteryThreshold,next:v.renewal.next}:null,canWrite:!!v.canWrite,error:v.error};};
     const button=(label,data,request,disabled)=>{
         const b=document.createElement('button');b.type='button';b.textContent=label;Object.assign(b.dataset,data);b.disabled=disabled;
         b.onclick=()=>run(request);return b;
@@ -101,10 +121,12 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             // Row, Here and stale repeat requests share this dispatch boundary.
             // Redoing the ordinary action later remains available.
             const times=before?.queueRepeatable?(request.times||1):1;
-            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);
+            try{command(actual);noticeError=false;const after=projected();notice=resultLine(actual,before,after,prior.status);tellDeed({label:before?.label||'',text:notice});
                 const started=actual.type==='action'&&times===1&&after.jobs.find(j=>j.commandId===actual.id);timed=started?{id:actual.id,jobId:started.id,label:before?.label||started.label,completed:before?.completed||0,status:prior.status}:null;
-                if(times>1){const job=projected().jobs.find(j=>j.commandId===actual.id);
-                    if(job)repetition={id:actual.id,label:before.label,remaining:times-1,jobId:job.id,completed:before.completed};}
+                if(times>1){const job=after.jobs.find(j=>j.commandId===actual.id);
+                    if(job)repetition={id:actual.id,label:before.label.split(' · ')[0],remaining:times-1,planned:times,jobId:job.id,
+                        completed:before.completed,startCount:before.completed,status:prior.status,
+                        stock:prior.stock,minutes:job.remaining,effort:[...job.effort]};}
             }catch{noticeError=true;notice=projected().error||'The action could not be saved.';}render(true);
             if(inStudy && lastView?.pupil){
                 const job=lastView.jobs.find(j=>j.commandId===request.id);
@@ -114,39 +136,59 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
     };
     let token=null;
     const moved=()=>{if(!changed)return true;const next=changed();const same=token&&next.length===token.length&&next.every((v,i)=>Object.is(v,token[i]));token=next;return !same;};
+    function settledLine(plan,view,a){
+        const times=(a?.completed??view.completions?.[plan.id]??plan.startCount)-plan.startCount;
+        return times>0?resultOf(plan,view,times,a?.last||changedNote(plan.status,view),a?.last):'';
+    }
     function render(force=false) {
         if(changed)token=changed();
         const host=document.getElementById('location_actions_div');if(host&&!workspaceOwns(panel)&&panel.parentElement!==host)host.append(panel);
-        const view=projected();setStructuredCenterPlace(view.active?view.place:null);lastView=view;
+        const restoring=!lastView?.active||lastView.loading;
+        const view=projected();setStructuredCenterPlace(view.active?view.place:null);lastView=view;tellStory(storyOf(view));
         craft.render(view.craft,view.canWrite);
-        if(view.pupil?.drill && !timed && !repetition) {
-            const job=view.jobs.find(j=>drillMove(j.commandId));
-            if(job)timed={id:job.commandId,jobId:job.id,label:job.label,
-                completed:view.pupil.drill.completed?.[job.commandId]||0,status:view.status};
+        // A saved job survives reload. Only the current session can schedule more repeats.
+        if(!timed&&!repetition){
+            const job=view.jobs.find(j=>restoring || (view.pupil?.drill&&drillMove(j.commandId)));
+            if(job?.commandId)timed={id:job.commandId,jobId:job.id,label:job.label,restored:restoring,
+                completed:view.completions?.[job.commandId] ?? view.pupil?.drill?.completed?.[job.commandId]
+                    ?? view.actions.find(a=>a.id===job.commandId)?.completed ?? 0,status:view.status};
         }
         if(repetition&&(!view.canWrite||view.error)){notice='Repeated work stopped. '+(view.error||'Restore saving before continuing.');repetition=null;}
         if(repetition&&!view.jobs.some(j=>j.id===repetition.jobId)){
             const a=view.actions.find(a=>a.id===repetition.id);
             if(!view.canWrite||view.error||!a?.eligible||!a.queueRepeatable||a.completed!==repetition.completed+1){
-                notice='Repeated work stopped. '+(view.error||a?.reasons?.join(' ')||'The work is no longer available.');repetition=null;
+                // Say what did get done before saying why the rest will not run.
+                const plan=repetition,done=view.error?'':settledLine(plan,view,a);repetition=null;
+                const why=view.error||a?.reasons?.join(' ')||'The work is no longer available.';
+                // Keep it short after a result: which one it stopped at, and the reason only when it says something.
+                notice=done?`${done} Stopped after ${plan.planned-plan.remaining} of ${plan.planned}.${why===NO_REASON?'':' '+why}`:'Repeated work stopped. '+why;
+                if(done)tellDeed({label:plan.label,text:notice});
             }else{
                 const pending=repetition;repetition=null;
                 try{command({type:'action',id:pending.id});const fresh=projected(),job=fresh.jobs.find(j=>j.commandId===pending.id);
                     pending.remaining--;pending.completed=a.completed;pending.jobId=job?.id;
+                    if(job){pending.minutes+=job.remaining;pending.effort.push(...job.effort);}
                     if(job&&pending.remaining>0)repetition=pending;
-                    notice='Next repetition command saved.';
+                    else if(job)timed=pending;
+                    notice=resultLine({type:'action',id:pending.id},a,fresh,view.status);
                 }catch{noticeError=true;notice=projected().error||'Repeated work could not be saved.';repetition=null;}
                 return render(true);
             }
         }
         // G16 for timed acts: when the work the player started settles, its notice turns from "to go" to what came of it (the life's note).
         if(timed&&!repetition&&!view.jobs.some(j=>j.id===timed.jobId)){
-            const a=view.actions.find(a=>a.id===timed.id),note=changedNote(timed.status,view);
+            const a=view.actions.find(a=>a.id===timed.id),note=a?.last&&a.completed>timed.completed?a.last:changedNote(timed.status,view);
             const move=view.pupil?.drill && drillMove(timed.id);
-            const done=move ? (view.pupil.drill.completed?.[timed.id]||0)>timed.completed :
-                a ? a.completed>timed.completed : note;
-            if(done)notice=pupilResult(view,timed.id)||(note?`Done: ${timed.label}. ${note}`:`Done: ${timed.label}.`);
+            const completed=move ? view.pupil.drill.completed?.[timed.id] : a?.completed ?? view.completions?.[timed.id];
+            const done=completed!=null ? completed>timed.completed : !move&&!view.completions&&note;
+            if(done){
+                const times=timed.startCount==null?1:completed-timed.startCount;
+                // The save has a lifetime counter but no session repeat plan.
+                const total=timed.restored&&completed>1?` Completed ${completed} times in total.`:'';
+                notice=resultOf(timed,view,times,note,a?.last,total);
+            }
             else if(move)notice='Move stopped. '+move.returned;
+            if(done||move)tellDeed({label:timed.label,text:notice});
             timed=null;
         }
         const next=JSON.stringify({view,repetition,notice});if(!force&&signature===next)return;signature=next;
@@ -179,15 +221,15 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             p(view.arrival?.label||view.title);if(!view.arrival)p(view.description);
             if(!view.active){
                 if(view.choices.length){
-                    p('Choosing a life previews it. Confirm to leave Village; cancel to keep your opening.');
+                    p('Choose a life to preview it. Begin in Village when you are free.');
                     const label=node('label',info);label.textContent='Optional world and life ';
                     const select=node('select',label);select.dataset.structuredChoice='life';select.setAttribute('aria-label','Optional world and life');select.disabled=!view.canWrite;
-                    for(const choice of [{packId:'',label:'Keep my current opening'},...view.choices]){const option=node('option',select);option.value=choice.packId;option.textContent=choice.label;}
+                    for(const choice of [{packId:'',label:view.defaultTitle},...view.choices]){const option=node('option',select);option.value=choice.packId;option.textContent=choice.label;}
                     select.value=view.selectedBeginning;
                     select.onchange=()=>{try{command(select.value?{type:'select-beginning',packId:select.value}:{type:'cancel-beginning'});notice='';noticeError=false;}catch{noticeError=true;notice=projected().error||'This beginning is unavailable.';}render(true);};
                     rows.get(info).push(['choices',view.choices,view.selectedBeginning,view.canWrite]);
                 }
-                add(info,view.arrival?'Confirm arrival':view.beginLabel||'Begin',{structuredBegin:'begin'},{type:'begin',...(view.selectedBeginning?{packId:view.selectedBeginning,contentHash:view.beginningHash}:{})},!view.canWrite);
+                add(info,view.arrival?'Confirm arrival':view.beginLabel||(view.choices.length?'Begin '+view.defaultTitle:'Begin'),{structuredBegin:'begin'},{type:'begin',...(view.selectedBeginning?{packId:view.selectedBeginning,contentHash:view.beginningHash}:{})},!view.canWrite);
                 if(view.arrival){
                     add(info,'Cancel life choice',{structuredChoiceCancel:'cancel'},{type:'cancel-beginning'},!view.canWrite);
                     p(view.arrival.arrival);p(view.arrival.means);
@@ -245,6 +287,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     add(renewal,'Accept renewal',{structuredRenewal:'accept'},{type:'renewal'},!view.canWrite||!view.renewal.eligible);
                 }
                 // PS304: two acts that share a stored name (the two brewing methods; the name is in the content hash) are told apart on the row's quote line by what each does.
+                const short=getDisplaySetting('panel.feel.story')==='short';if(body.dataset.storyRows!==(short?'short':'full')){body.dataset.storyRows=short?'short':'full';for(const a of view.actions){const card=actionRows.get(a.id)?.card;if(card&&[actions,shopList].includes(card.parentNode))actions.append(card);}}
                 const seen=new Set(),same=new Set();for(const a of view.actions){if(seen.has(a.label))same.add(a.label);seen.add(a.label);}
                 const visit=mothPrompt(view.house?.cooperation,view.actions);
                 if(!visit)visitNote.remove();
@@ -291,7 +334,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
                     if((row.repeat.dataset.disabledReason||'')!==repeatWhy){if(repeatWhy)row.repeat.dataset.disabledReason=repeatWhy;else delete row.repeat.dataset.disabledReason;}
                     // PS304: an act that cannot run yet, ordinary or story, folds into the one "Not yet" line with its reason; only story steps are capped (G15).
                     row.done=action.once&&action.completed>0&&!action.eligible&&!pending; // a finished one-off is history, not a thing not yet possible
-                    const home=lesson?.home || (action.eligible||pending?actions:notYetList);
+                    const home=lesson?.home || (action.eligible||pending?short&&!pupil&&!pending&&/^(Buy|Sell)\b/.test(action.label)?shopList:actions:notYetList);
                     if(home!==notYetList)row.card.hidden=!!(pupil && pending);
                     if(home!==notYetList&&row.card.title)row.card.title='';
                     if(row.card.parentNode!==home){const had=row.card.contains(document.activeElement);home.append(row.card);if(had)row.act.focus?.();}
@@ -315,6 +358,8 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
             const doNow=view.actions.some(a=>a.eligible)||view.jobs.length>0,want=(doNow?[work,actions,story]:[story,work,actions]).filter(n=>n!==story||story.parentElement===body);
             if(want.some((n,k)=>body.children[k]!==n))for(const n of [...want].reverse())body.prepend(n);}
         trim(actionRows,new Set(view.active?view.actions.map(a=>a.id):[]));
+        // One line each: what can be bought waits behind one row, after everything there is to do.
+        {const n=shopList.children.length;if(!n)shop.remove();else{if(actions.lastChild!==shop)actions.append(shop);setText(shopSummary,`Shopping (${n})`);}}
         // G15: the closed list shows the next few steps, not the whole road ahead; later ones appear as these open.
         {const dial=getDisplaySetting('panel.look.notYet')??'folded',held=[...actionRows.values()].filter(r=>r.card.parentElement===notYetList);let shown=0;
             for(const r of held){const hide=r.done||r.card.dataset.uiState==='blocked'&&shown++>=NOT_YET_SHOWN;if(r.card.hidden!==hide)r.card.hidden=hide;r.card.title=r.blockers.textContent||'';}
@@ -323,7 +368,7 @@ export function createStructuredPackPanel({read,command,changed,localActions=nul
 trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
         // PS55: a result line ends with "Next:" links to the ready or near rows that use what it names (next_steps.js reads the same rows as the hub),
         // and only on a Done line, once the gain is in hand rather than while it runs.
-        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said||!!(pupil&&view.jobs.length&&!view.error&&!noticeError);
+        const said=view.error||notice;if(message.dataset.said!==said){message.dataset.said=said;message.textContent=said;tellLine(said,!!view.error||noticeError);const next=!view.error&&!noticeError&&/^Done: /.test(said||'')?nextLinks(said):null;if(next)message.append(next);}message.hidden=!said||!!(pupil&&view.jobs.length&&!view.error&&!noticeError);
         message.dataset.themeState=view.error||noticeError?'error':'status';message.setAttribute('role',view.error||noticeError?'alert':'status');
         if(focusKey){const find=node=>node.dataset?.[focusKey[0]]===focusKey[1]?node:[...node.children].map(find).find(Boolean);find(body)?.focus();}
         if(leavingJob && !view.jobs.length && !message.hidden)message.focus();
@@ -358,5 +403,5 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
             status?.focus({preventScroll:true});status?.scrollIntoView({block:'nearest'});
         });
     }:null);
-    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
+    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);tellStory(null);tellLine('');offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
 }
