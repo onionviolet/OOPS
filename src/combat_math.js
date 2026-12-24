@@ -1,5 +1,11 @@
 import {BASE_MIN_DAMAGE_SHARE, effectiveDamageTaken, effectiveCritChance} from "./gear_dimensions.js";
 
+// What a blow is dodged on. Combat rolls agility and intuition (src/models/combat.js, rollCombatStrike below).
+// Bonuses to evasion_points from the Evasion skill, dark, stances, ground and gear never reach that roll,
+// so the rating leaves them out and the lists of bonuses don't mention them.
+export const dodgeRating = stats => (stats.agility || 0) * Math.sqrt(stats.intuition ?? 1);
+export const feltInFights = stat => stat !== 'evasion_points';
+
 export function get_hit_chance(attack_points, evasion_points) {
     let result = attack_points/(attack_points+evasion_points);
 

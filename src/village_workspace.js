@@ -191,8 +191,8 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         endedBack.hidden=!target.ended;setText(endedBack,count?'Inspect current opponents':'Back to Around you');
         detailEmpty.hidden=!!facts.length;setText(detailEmpty,target.ended?`${target.name}, the one you were watching, is out of the fight.${count?' Pick another opponent to look at.':''}`:'Nothing noticed about this opponent yet. Trade a few blows to learn more.');
         const caption=encounterCaption(board);setText(rosterCaption,caption);setTitle(rosterCaption,caption);
-        if(inList){const down=opponents.filter(o=>o.defeated).length,{groupsLeft,clears}=board.encounter||{};
-            const rows=[['Opponents',String(count)],['Defeated',`${down} of ${count}`],...[...named.entries()].map(([n,g])=>[n,`${g.filter(o=>!o.defeated).length} of ${g.length} left`]),groupsLeft?['Groups left',groupsLeft]:null,clears?['Clears',String(clears).replace(/^Clears:\s*/,'')]:null].filter(Boolean);
+        if(inList){const down=opponents.filter(o=>o.defeated).length,{cleared,clears}=board.encounter||{};
+            const rows=[['Opponents',String(count)],['Defeated',`${down} of ${count}`],...[...named.entries()].map(([n,g])=>[n,`${g.filter(o=>!o.defeated).length} of ${g.length} left`]),cleared?['Groups',cleared]:null,clears?['Clears',String(clears).replace(/^Clears:\s*/,'')]:null].filter(Boolean);
             for(const[key,row]of encounterNodes)if(!rows.some(r=>r[0]===key)){row.remove();encounterNodes.delete(key);}
             for(const[key,value]of rows){let row=encounterNodes.get(key);if(!row){row=node('div');row.append(node('dt',key),node('dd'));encounterNodes.set(key,row);encounterFacts.append(row);}setText(row.lastChild,value);setAttr(row,'data-kind-hue',named.has(key)?hueOf(key):'');}}
         if(root.style.getPropertyValue('--enemy-cards-height'))root.style.removeProperty('--enemy-cards-height');
@@ -337,7 +337,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         // the registry projection, GU8); otherwise the existing read() rows are adapted, with the
         // encounter counters the cards already read (NX42). No new truth reads.
         const rows=frame.enemies||(frame.enemy?[frame.enemy]:[]);
-        const board=frame.opponents||(rows.length?withAttackTypes(projectNativeOpponents(rows,{groupsLeft:document.getElementById('enemies_left_div')?.textContent.trim()||'',clears:document.getElementById('clear_count_div')?.textContent.replace(/\s+/g,' ').trim()||''}),domainRegistry.project('combat-opponents')):{opponents:[]});
+        const board=frame.opponents||(rows.length?withAttackTypes(projectNativeOpponents(rows,{cleared:document.getElementById('enemies_left_div')?.textContent.trim()||'',clears:document.getElementById('clear_count_div')?.textContent.replace(/\s+/g,' ').trim()||''}),domainRegistry.project('combat-opponents')):{opponents:[]});
         const picked=retainCombatInspection(board.opponents,selectedEnemy,lastInspectedEnemy),row=picked&&rows.find(r=>r.id===picked.id);
         if(picked){lastInspectedEnemy=picked;selectedEnemy=picked.id;}
         // Classic keeps its native text (GU5); projection-only frames derive it from the shape.

@@ -27,7 +27,7 @@ const combat = (title, opponents) => ({
     title, legacy: {location_description_div: 'Fields infested by huge rats.'},
     village: {inVillage: false, place: 'Infested field', placeTypes: [], clock: 'Infested field · 01/04/999 08:17, Summer, Mon · Day · Dry · 15.0°C',
         people: [], things: [], actions: [], enemies: [], enemy: null, dialogue: null, history: [],
-        opponents: {source: 'fixture', encounter: {groupsLeft: '15 / 15', clears: 'Clears: [0]'}, opponents}},
+        opponents: {source: 'fixture', encounter: {cleared: '0 of 15 cleared', clears: 'Clears: [0]'}, opponents}},
     work: {work: [], waiting: false, canWrite: true, error: null, world: 'base.frontier', away: false},
 });
 const rats = (n, knowledge, down = -1) => Array.from({length: n}, (_, i) => opponent(i, 'Starving wolf rat', i === down ? 0 : Math.max(1, 20 - (i * 3) % 17), knowledge));

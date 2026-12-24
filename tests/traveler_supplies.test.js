@@ -33,20 +33,34 @@ function delivery(e,key=second,canSupply=()=>true){
 }
 const roundTrip=e=>decodeSaveFile(encodeSaveFile(JSON.stringify(e)),'v0.6');
 
-test('only an ordinary pelt or an actual raw pelt harvest fits the existing one-pelt need',()=>{
+test('any raw rat pelt fits the existing one-pelt need, recorded harvest or not, and a treated or altered one does not',()=>{
     const goal=person(fixture().generated_people).goal;
     assert.equal(supplyMatches(goal,first),true);
     assert.equal(supplyMatches(goal,plain),true);
+    assert.equal(supplyMatches(goal,JSON.stringify({id:'Rat pelt',quality:75})),true); // graded before harvests were recorded
     const dressed=JSON.parse(first);dressed.lineage.facts.treatment='oil';
     const foreign=JSON.parse(first);foreign.lineage.history[0].world_id='other';
     const mismatch=JSON.parse(first);mismatch.quality=70;
-    for(const key of [null,'Rat pelt','{',JSON.stringify({id:'Rat tail'}),JSON.stringify({id:'Rat pelt',quality:75}),
+    for(const key of [null,'Rat pelt','{',JSON.stringify({id:'Rat tail'}),JSON.stringify({id:'Rat tail',quality:75}),
         JSON.stringify(dressed),JSON.stringify(foreign),JSON.stringify(mismatch),JSON.stringify({...JSON.parse(first),uid:1})]){
         assert.equal(supplyMatches(goal,key),false);
     }
     assert.equal(supplyMatches({...goal,grade:'whole'},second),false);
     assert.equal(supplyMatches({...goal,quantity:2},second),false);
     assert.equal(supplyMatches(goal,later,0),false);
+});
+test('a graded pelt from an old save is offered, handed over once, saved and loaded',()=>{
+    const old=JSON.stringify({id:'Rat pelt',quality:75,completeness:'damaged'});
+    let e=fixture();delete stock(e)[first];delete stock(e)[second];stock(e)[old]={count:1};
+    const goal=person(e.generated_people).goal;
+    assert.deepEqual(menderStock(goal,{bag:stock(e)},()=>true).map(r=>[r.key,r.available]),[[old,true]]);
+    e=request(offer(roundTrip(e)),'take');
+    const done=delivery(e,old).envelope;
+    assert.equal(person(done.generated_people).possessions.toolRoll.key,old);
+    assert.equal(stock(done)[old],undefined);
+    const back=roundTrip(done);
+    validateStoryRequests(back.generated_people,back.expansion);validateGeneratedPeople(back.generated_people);
+    assert.throws(()=>delivery(back,old));
 });
 test('a favorite and a locked harvest remain in stock but never substitute for each other',()=>{
     const e=fixture(),goal=person(e.generated_people).goal;

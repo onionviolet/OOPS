@@ -1,6 +1,6 @@
 // How far a fighter gets in a fighting place before it is time to leave, from the same hit, damage and
 // stamina rules combat uses. Averages only: no draw is taken and nothing is stored. Callers decide who may see it.
-import {get_hit_chance, mitigateCombatDamageFromStats} from './combat_math.js';
+import {dodgeRating, get_hit_chance, mitigateCombatDamageFromStats} from './combat_math.js';
 import {quoteCounterTrait} from './enemy_traits.js';
 
 // Below this share of health the guide says rest, so a visit is over there too.
@@ -16,7 +16,7 @@ const traitShare = (foe, owner, hook, opponent) => foe.counterTrait?.owner === o
 const bite = (foe, hero) => blow(foe.attack * traitShare(foe, 'attacker', 'on_strike', hero.stats), hero.stats) * traitShare(foe, 'attacker', 'on_connectedstrike', hero.stats)
     * (1 + (foe.crit_rate ?? 0.05) * ((foe.crit_multiplier ?? 1.3) - 1));
 // A foe's blow is dodged on agility and intuition alone, as combat rolls it.
-const dodge = hero => hero.stats.agility > 0 ? hero.stats.agility * Math.sqrt(hero.stats.intuition ?? 1) : hero.evasionPoints;
+const dodge = hero => hero.stats.agility > 0 ? dodgeRating(hero.stats) : hero.evasionPoints;
 
 // hero: {power, attackPoints, evasionPoints, speed, critRate, critMultiplier, stamina, swingCost, staminaRegen (a second), health, maxHealth, stats}
 // foes: the stats of each kind met there; groupSize: how many come at once on average.

@@ -65,7 +65,7 @@ export const GEAR_DIMENSION_NOTES = {
 // Calculations remain in the read-only inspector projection, not in this copy.
 export const ATTRIBUTE_DESCRIPTIONS = {
     strength: 'The strength behind your physical blows. More strength increases attack power.',
-    agility: 'Your ability to move out of danger. More agility improves your evasion rating.',
+    agility: 'Your ability to move out of danger. More agility helps you dodge.',
     dexterity: 'Your control and precision. More dexterity improves your attack rating, helping you land blows.',
     intuition: 'Your sense for the flow of a fight. Helps you land attacks and evade incoming blows.',
     magic: 'Your magical potential. This value alone does not grant a spell or an attack.',
@@ -78,7 +78,7 @@ export const ATTRIBUTE_DESCRIPTIONS = {
     unarmed_power: 'The starting force of your bare-handed attacks. Strength and unarmed training help turn it into attack power.',
     armor_penetration: 'How much flat armor your landed blows can bypass. It does not bypass shields or every other form of protection.',
     defense: 'Protection that absorbs part of a landed blow. Even a well-armored fighter can take some damage.',
-    evasion_points: 'How well you avoid incoming blows. A higher evasion rating helps you dodge, but the attacker’s accuracy matters too. A shield replaces dodging with blocking.',
+    evasion_points: 'How well you avoid incoming blows. It comes from your agility and intuition. A higher rating helps you dodge, but the attacker’s accuracy matters too. A shield replaces dodging with blocking.',
     block_chance: 'How often you can catch an incoming attack on your shield. You need a shield equipped to block.',
     block_strength: 'How much damage your shield can absorb from a blocked hit. Stronger hits may still get through.',
     damage_taken: 'How much of a hit you suffer after flat defense. A lower multiplier means less damage.',

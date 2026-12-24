@@ -22,6 +22,7 @@ export function supplyMatches(goal,key,at=Number.MAX_SAFE_INTEGER){
     if(!patchRequest(goal))return false;
     const item=readItemKey(key);
     if(item?.id!==goal.item||Object.keys(item).some(k=>!['id','quality','completeness','lineage'].includes(k)))return false;
+    if(!('lineage' in item))return true; // a raw pelt from before harvests were recorded
     try{
         const line=readMaterialLineage(key),last=line?.history.at(-1);
         return line?.family==='animal-hide'&&!line.deeds?.length&&!line.facts.treatment&&

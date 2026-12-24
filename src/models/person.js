@@ -1,5 +1,5 @@
 "use strict";
-import {mitigateCombatDamageFromStats} from "../combat_math.js";
+import {dodgeRating, feltInFights, mitigateCombatDamageFromStats} from "../combat_math.js";
 import {applyEquipmentStats} from "../equipment_stats.js";
 
 import InventoryComponent from "../components/inventory_component.js";
@@ -578,7 +578,7 @@ class Person{
             } else if(stat === "attack_points") {
                 stat_sum = Math.sqrt(levelable.stats.full.intuition) * levelable.stats.full.dexterity * this.getTotalSkillCoefficient({scaling_type: "multiplicative", skill_id:"Combat"});
             } else if(stat === "evasion_points") {
-                stat_sum = levelable.stats.full.agility * Math.sqrt(levelable.stats.full.intuition) * this.getTotalSkillCoefficient({scaling_type: "multiplicative", skill_id:"Evasion"});
+                stat_sum = dodgeRating(levelable.stats.full); // the number a blow is rolled against
             } else {
                 //just sum all flats
                 Object.values(levelable.stats.flat).forEach(piece => {
@@ -586,7 +586,7 @@ class Person{
                 });
             }
 
-            Object.values(levelable.stats.multiplier).forEach(piece => {
+            if(feltInFights(stat)) Object.values(levelable.stats.multiplier).forEach(piece => {
                 stat_mult *= (piece[stat] ?? 1);
             });
 

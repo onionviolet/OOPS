@@ -3,7 +3,7 @@
 //
 // Shape: {source, opponents: [{id, slot, letter, name, knowledge, defeated,
 //   health: {text, progress, knowledge}, cycle, facts: [{label, value, knowledge}]}],
-//   encounter: {groupsLeft, clears}}
+//   encounter: {cleared, clears}}
 // knowledge per fact: 'known' | 'native' | 'partial' | 'unknown'. A missing knowledge field
 // renders as unknown; missing knowledge never means all-known (NX22). 'native' is the inherited
 // native readout (legacy disclosure until the knowledge round, R29), not AD8 knowledge.
@@ -76,8 +76,8 @@ export function kindHue(names, name) {
 
 // Adapter for the existing read() rows (readNativeCombatFocus). Same facts the native renderer
 // already shows; marks them 'native'. Defeat comes from the shown health text ("0/20 hp").
-export function projectNativeOpponents(rows = [], {groupsLeft = '', clears = ''} = {}) {
-    return {source: 'native', encounter: {groupsLeft, clears}, opponents: rows.map((row, slot) => {
+export function projectNativeOpponents(rows = [], {cleared = '', clears = ''} = {}) {
+    return {source: 'native', encounter: {cleared, clears}, opponents: rows.map((row, slot) => {
         const health = /^\s*(\d+(?:\.\d+)?)\s*\/\s*\d/.exec(row.hp || '');
         return {id: row.id, slot, letter: letterFor(slot), name: row.name, knowledge: 'native',
             defeated: !!health && Number(health[1]) === 0,
@@ -121,9 +121,9 @@ export const KNOWLEDGE_LABEL = {
 };
 
 export function encounterCaption(board) {
-    const n = board.opponents.length, down = board.opponents.filter(o => o.defeated).length, {groupsLeft, clears} = board.encounter || {};
+    const n = board.opponents.length, down = board.opponents.filter(o => o.defeated).length, {cleared, clears} = board.encounter || {};
     return [`${n} opponent${n === 1 ? '' : 's'} · inspect`, down ? `${down} defeated` : '',
-        groupsLeft ? `${groupsLeft} group${groupsLeft === '1' ? '' : 's'} left` : '', clears || ''].filter(Boolean).join(' · ');
+        cleared || '', clears || ''].filter(Boolean).join(' · ');
 }
 
 // Adapter for the engine lane's registry projection `combat-opponents` (schema 1, PP5; announced in
@@ -131,10 +131,10 @@ export function encounterCaption(board) {
 // `opponents: fromCombatOpponentsProjection(domainRegistry.project('combat-opponents'), …)` and the
 // board needs no other change (GU8). Its 'native-legacy' disclosure maps to 'native'; a fact with
 // `known: false` maps to unknown. Schema 1 carries no attack cycle, so the cycle line stays hidden.
-export function fromCombatOpponentsProjection(projection, {groupsLeft = '', clears = ''} = {}) {
-    if (projection?.schema !== 1 || !projection.active) return {source: 'registry', encounter: {groupsLeft, clears}, opponents: []};
+export function fromCombatOpponentsProjection(projection, {cleared = '', clears = ''} = {}) {
+    if (projection?.schema !== 1 || !projection.active) return {source: 'registry', encounter: {cleared, clears}, opponents: []};
     const shown = projection.disclosure === 'native-legacy' ? 'native' : 'known';
-    return {source: 'registry', encounter: {groupsLeft, clears}, opponents: projection.opponents.map(o => ({
+    return {source: 'registry', encounter: {cleared, clears}, opponents: projection.opponents.map(o => ({
         id: o.id || o.slot, slot: o.index, letter: letterFor(o.index), name: o.name, knowledge: shown, defeated: !!o.defeated,
         health: o.health ? {text: `${o.health.current}/${o.health.max} hp`, progress: Math.round(o.health.fraction * 1000) / 10, knowledge: shown} : {text: '', progress: null, knowledge: 'unknown'},
         cycle: null,

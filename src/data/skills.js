@@ -133,7 +133,7 @@ const skill_category_crafting = "Crafting";
                                 base_xp_cost: 20,
                                 category: "Combat",
                                 get_effect_description: ()=> {
-                                    return `Multiplies EP by ${Math.round(character.getTotalSkillCoefficient({skill_id:"Evasion",scaling_type:"multiplicative"})*1000)/1000}`;
+                                    return `Improves your chance to strike back after a dodge. Some levels raise agility, which is what you dodge with`;
                                 },
                                 milestones: {
                                     1: {
@@ -283,7 +283,7 @@ const skill_category_crafting = "Crafting";
                                     category: "Combat",
                                     get_effect_description: ()=> {
                                         return `Multiplies damage dealt in unarmed combat by ${Math.round(character.getTotalSkillCoefficient({skill_id:"Unarmed",scaling_type:"multiplicative"})*1000)/1000}. 
-Multiplies attack speed, EP and AP in unarmed combat by ${Math.round((character.getTotalSkillCoefficient({skill_id:"Unarmed",scaling_type:"multiplicative"})**0.3333)*1000)/1000}.
+Multiplies attack speed and AP in unarmed combat by ${Math.round((character.getTotalSkillCoefficient({skill_id:"Unarmed",scaling_type:"multiplicative"})**0.3333)*1000)/1000}.
 Adds ${skills["Unarmed"].getCurrentLvl()/10} base damage to unarmed attacks`;
                                     },
                                     max_level_coefficient: 64, //even with 8x more it's still gonna be worse than just using a weapon lol
@@ -462,7 +462,7 @@ Adds ${skills["Unarmed"].getCurrentLvl()/10} base damage to unarmed attacks`;
                                             names: {0: "Spatial awareness"}, 
                                             description: "Understanding where you are in relation to other creatures and objects", 
                                             get_effect_description: ()=> {
-                                                return `Reduces environmental penalty in open areas`;
+                                                return `Open ground changes nothing in a fight. What you gain is in the levels below`;
                                             },
                                             category: "Environmental",
                                             milestones: {
@@ -518,10 +518,10 @@ Adds ${skills["Unarmed"].getCurrentLvl()/10} base damage to unarmed attacks`;
                                         });
     skills["Tight maneuvers"] = new Skill({
                                         names: {0: "Tight maneuvers"}, 
-                                        description: "Learn how to fight in narrow environment, where there's not much space for dodging attacks", 
+                                        description: "Learn how to fight in cramped places, where there's little room to move", 
                                         category: "Environmental",
                                         get_effect_description: ()=> {
-                                            return `Reduces environmental penalty in narrow areas`;
+                                            return `Reduces the dexterity penalty in very cramped areas`;
                                         },
                                         milestones: {
                                             3: {

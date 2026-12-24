@@ -1,3 +1,4 @@
+import {feltInFights} from './combat_math.js';
 import {AFFIXES} from './gear_affixes.js';
 // Comparisons read the same item readers as equipment bonuses and combat. No
 // recipe result creation, rolls, mutations or aggregate power score.
@@ -27,7 +28,7 @@ export function equipmentComparison(item, baseline, {quality = item?.quality, qu
         }
     }
     const keys = new Set([...Object.keys(stats), ...qualities.flatMap(q => Object.keys(item.getStats?.(q) || {}))]);
-    for(const id of keys) for(const kind of ['flat','multiplier']) {
+    for(const id of keys) if(feltInFights(id)) for(const kind of ['flat','multiplier']) {
         if(stats[id]?.[kind] != null || qualities.some(q => item.getStats?.(q)?.[id]?.[kind] != null)) add(id,kind,id,(i,q)=>(i.getStats?.(q)||{})[id]?.[kind],kind === 'multiplier' ? 1 : 0);
     }
     return {baselineName: baseline.getName?.() || baseline.name, baselineQuality: baseline.quality, qualities, rows};

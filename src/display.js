@@ -1,4 +1,5 @@
 import {routeControls} from "./recorded_route_native.js";
+import {feltInFights} from './combat_math.js';
 import {pressureText} from "./zone_pressure.js";
 import {worldStanding} from "./world_standing.js";
 import {placeMapPositions} from './location_positions.js';
@@ -698,7 +699,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             if(Object.keys(equip_stats_0).length > 0) {
                 item_tooltip += `<br>`;
             }
-            Object.keys(equip_stats_0).forEach(effect_key => {
+            Object.keys(equip_stats_0).filter(feltInFights).forEach(effect_key => {
                 if(equip_stats_0[effect_key].flat != null) {
                     item_tooltip += 
                     `<br>${capitalize_first_letter(effect_key).replaceAll("_"," ")}: +${resultRange(equip_stats_0[effect_key].flat,equip_stats_1[effect_key].flat)}`;
@@ -729,7 +730,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             if(Object.keys(equip_stats).length > 0) {
                 item_tooltip += `<br>`;
             }
-            Object.keys(equip_stats).forEach(function(effect_key) {
+            Object.keys(equip_stats).filter(feltInFights).forEach(function(effect_key) {
 
                 if(equip_stats[effect_key].flat != null) {
                     const sign = equip_stats[effect_key].flat > 0?"+":"";
@@ -772,7 +773,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             item_tooltip += `<br>Defense: +${item.defense_value}`;
         }
 
-        Object.keys(item.component_stats).forEach(function(effect_key) {
+        Object.keys(item.component_stats).filter(feltInFights).forEach(function(effect_key) {
             if(item.component_stats[effect_key].flat != null) {
                 const sign = item.component_stats[effect_key].flat > 0?"+":"";
                 item_tooltip += 
@@ -3111,7 +3112,7 @@ function update_displayed_combat_location(location) {
     document.documentElement.style.setProperty('--actions_div_top', getComputedStyle(document.body).getPropertyValue('--actions_div_top_combat'));
 
 
-    enemy_count_div.children[0].children[1].innerText = location.enemy_count - location.enemy_groups_killed % location.enemy_count + " / " + location.enemy_count;
+    enemy_count_div.children[0].children[1].innerText = location.enemy_groups_killed % location.enemy_count + " of " + location.enemy_count + " cleared";
     clear_count_div.children[0].children[0].innerText = [knownClearReader(location), pressureText(location)].filter(Boolean).join(" ");
 
     action = create_location_choices({location: location, category: "travel", is_combat: true});
@@ -3134,7 +3135,7 @@ function update_displayed_combat_location(location) {
 }
 
 function update_location_kill_count(location) {
-    enemy_count_div.children[0].children[1].innerText = location.enemy_count - location.enemy_groups_killed % location.enemy_count + " / " + location.enemy_count;
+    enemy_count_div.children[0].children[1].innerText = location.enemy_groups_killed % location.enemy_count + " of " + location.enemy_count + " cleared";
     clear_count_div.children[0].children[0].innerText = [knownClearReader(location), pressureText(location)].filter(Boolean).join(" ");
 }
 
@@ -3151,10 +3152,10 @@ function create_location_types_display(current_location){
 
         const {type, stage} = current_location.types[i];
         const {effects} = location_types[type].stages[stage];
-        if(Object.keys(effects || {}).length > 0) {
+        if(Object.keys(effects || {}).some(feltInFights)) {
             type_tooltip_html_content += `<br>`;
 
-            Object.keys(effects).forEach(stat => {
+            Object.keys(effects).filter(feltInFights).forEach(stat => {
                 if(effects[stat].multiplier) {
                     const base = effects[stat].multiplier;
                     const actual = get_location_type_penalty(type, stage, stat, "multiplier");
@@ -4524,7 +4525,7 @@ function update_displayed_stats() {
         other_combat_divs.defensive_action.innerText = "EP : ";
         other_combat_divs.defensive_points.innerText = `${ep}`;
         other_combat_divs.defensive_points.parentNode.children[2].children[0].innerText = 
-        "Evasion points, a total value of everything that contributes to the evasion chance, except for some situational skills and modifiers";
+        "How hard you are to hit, from your agility and intuition. A crowd makes it harder to dodge";
 
         if(attack_stats) attack_stats.children[3].innerText = `EP: ${Math.round(ep)} `;
     }
@@ -4685,7 +4686,7 @@ export function readPlayerAttributeInspector() {
     };
     const sourcesFor = (flat, multiplier, key, includeFlat = true) => {
         const sources = [];
-        for(const [category, label] of Object.entries(playerAttributeSourceLabels)) {
+        if(feltInFights(key)) for(const [category, label] of Object.entries(playerAttributeSourceLabels)) {
             const additive = includeFlat ? finite(flat?.[category]?.[key]) : null;
             const factor = finite(multiplier?.[category]?.[key]);
             if((additive != null && additive !== 0) || (factor != null && factor !== 1)) {
@@ -4708,7 +4709,7 @@ export function readPlayerAttributeInspector() {
         attack_power:'Strength / 10 × weapon power (or unarmed base power), then attack-power multipliers and the stamina condition.',
         attack_speed:'Attack rate × the current stamina condition, in attacks per second.',
         attack_points:'Attack rating, not a hit percentage. Native pre-multiplier total derives from dexterity, square root of intuition and Combat skill, plus the native base. Target-specific hit chance belongs to the selected combat matchup.',
-        evasion_points:'Evasion rating, not a dodge percentage. Native pre-multiplier total derives from agility, square root of intuition and Evasion skill, plus the native base. The shield route can replace evasion.',
+        evasion_points:'Evasion rating, not a dodge percentage. It is agility times the square root of intuition, the number each blow is rolled against. The Evasion skill, light, stance, ground and gear do not change it. A shield replaces dodging with blocking.',
         block_chance:'Native base plus configured block chance and Shield blocking skill, followed by applicable multipliers. Requires an equipped shield; this is not evasion chance.',
         block_strength:'Equipped shield base strength multiplied by applicable native block-strength factors. The raw block_strength model field is not the shield damage limit.',
         stamina_efficiency:'Native stamina costs are divided by this factor. ×2 means half the base stamina cost, not a 200% cost reduction.',
@@ -4858,7 +4859,7 @@ function create_stat_breakdown(stat) {
     });
 
     Object.keys(stats.multiplier).forEach(stat_type => {
-        if(stats.multiplier[stat_type][stat] && stats.multiplier[stat_type][stat] !== 1) {
+        if(feltInFights(stat) && stats.multiplier[stat_type][stat] && stats.multiplier[stat_type][stat] !== 1) {
             html_string +=  `<br>${capitalize_first_letter(stat_type.replace("_"," "))}: ×${Math.round(100*stats.multiplier[stat_type][stat])/100}`;
         }
     });
@@ -6128,7 +6129,7 @@ function create_stance_tooltip(stance) {
 function create_stance_tooltip_stats(stance) {
     let desc = "";
     const stats = stance.getStats()
-    Object.keys(stats).forEach(stat => {
+    Object.keys(stats).filter(feltInFights).forEach(stat => {
         desc += `<br>×${Math.round(100*stats[stat])/100} ${stat_names[stat]}`;
     });
 

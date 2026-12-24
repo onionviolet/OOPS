@@ -7,7 +7,7 @@ const row = (i, hp = '19/20 hp') => ({id: `defender_${i}_div`, name: 'Starving w
     facts: [{label: 'Attack', value: '4 dmg'}, {label: 'Defense', value: '???'}]});
 
 test('native rows project to the public shape with stable letters and inherited readout marks', () => {
-    const board = projectNativeOpponents([row(0), row(1, '0/20 hp'), row(2, 'Health not yet available')], {groupsLeft: '15 / 15', clears: 'Clears: [0]'});
+    const board = projectNativeOpponents([row(0), row(1, '0/20 hp'), row(2, 'Health not yet available')], {cleared: '0 of 15 cleared', clears: 'Clears: [0]'});
     assert.deepEqual(board.opponents.map(o => o.letter), ['A', 'B', 'C']);
     assert.equal(board.opponents[0].facts[0].knowledge, 'native');
     assert.equal(board.opponents[0].facts[1].knowledge, 'unknown');
@@ -17,7 +17,7 @@ test('native rows project to the public shape with stable letters and inherited 
     assert.equal(board.opponents[2].health.knowledge, 'unknown');
     assert.equal(healthText(board.opponents[2]), '??? hp');
     assert.equal(healthFill(board.opponents[2]), null);
-    assert.equal(encounterCaption(board), '3 opponents · inspect · 1 defeated · 15 / 15 groups left · Clears: [0]');
+    assert.equal(encounterCaption(board), '3 opponents · inspect · 1 defeated · 0 of 15 cleared · Clears: [0]');
     assert.deepEqual([25, 26, 27, 51, 52].map(letterFor), ['Z', 'AA', 'AB', 'AZ', 'BA']);
 });
 

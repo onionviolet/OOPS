@@ -1,4 +1,5 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
+import {feltInFights} from './combat_math.js';
 import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
 import {configureLearning} from "./skill_learning_native.js";
@@ -10603,7 +10604,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         return [...held,...worn].filter(r=>r.item?.tags.equippable).map(({id,item,label})=>{
             const stats={};if(item.getAttack)stats.Attack=item.getAttack();if(item.getDefense)stats.Defense=item.getDefense();
             if(item.quality!=null)stats.Quality=item.quality+'%';
-            for(const [key,value]of Object.entries(item.getStats?.()||{}))stats[key]=[value.flat!=null?`+${value.flat}`:null,value.multiplier!=null?`×${value.multiplier}`:null].filter(Boolean).join(' ');
+            for(const [key,value]of Object.entries(item.getStats?.()||{}))if(feltInFights(key))stats[key]=[value.flat!=null?`+${value.flat}`:null,value.multiplier!=null?`×${value.multiplier}`:null].filter(Boolean).join(' ');
             return {id,label:label+': '+displayItemName(item),slot:item.equip_slot,stats};
         });
     }});
