@@ -1,4 +1,4 @@
-import {registerDomain} from './domain_registry.js';
+import {registerDomain, domainRegistry} from './domain_registry.js';
 import {computeAway} from './away_ledger.js';
 import {formatDuration} from './number_format.js';
 import {describeSpend, spendSnapshot} from './away_tally.js';
@@ -95,7 +95,8 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     // so the bank in that save has to be that much smaller.
     let paid=0;
     const debit=()=>{const played=Math.max(0,ports.root().clock-before);state.bankedMinutes=Math.max(0,state.bankedMinutes-(played-paid));paid=played;return played;};
-    try{await ports.fastForward(n,{untilClock:before+n,continueWhile:()=>!stopAsked,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;debit();}
+    const continueWhile=()=>!stopAsked&&!domainRegistry.project('awayOffers','stop',ports.root().clock-before);
+    try{await ports.fastForward(n,{untilClock:before+n,continueWhile,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;debit();}
     const consumed=paid;
     lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`
         :consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`

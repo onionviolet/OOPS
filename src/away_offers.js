@@ -1,0 +1,170 @@
+// Played calendar stamps only. An absent slice starts on the first eligible step,
+// never by replaying an old life's elapsed days. Each row opens once per life.
+import {moneyText} from './reveal_chain.js';
+import {readItemKey} from './inventory_key.js';
+import {natural} from './basics.js';
+import {hashStreamSeed} from './hash_rng.js';
+
+const DAY = 24 * 60;
+const day = at => Math.floor(at / DAY);
+const words = (value, args) => typeof value === 'function' ? value(args) : value;
+const clock = at => [Math.floor(at % DAY / 60), at % 60].map(n => String(n).padStart(2,'0')).join(':');
+const here = (row, frame) => frame.world === row.world && frame.place === row.place;
+const findOption = (row, entry) => row.options.find(o => o.id === entry.option);
+const closes = (row, e) => day(e.at) * DAY + row.shop.until;
+const stillHere = (option, e, now) => !option.expires || now < e.at + option.expires;
+
+export function validateOffers(state, rows) {
+    if (state == null) return;
+    const check = ok => {if (!ok) throw Error('Invalid saved offer.');};
+    check(state.schema === 1 && natural(state.since) && Array.isArray(state.entries));
+    const seen = new Set();
+    for (const e of state.entries) {
+        const row = rows.find(r => r.key === e?.key);
+        check(row && !seen.has(e.key) && natural(e.at) && e.at <= state.since);
+        seen.add(e.key);
+        check(e.paid === undefined || (row.fee && e.paid === true));
+        check(e.bought === undefined || (row.shop && e.bought === true));
+        const option = findOption(row, e);
+        check(e.option === undefined ? e.chosen === undefined : option && natural(e.chosen) && e.chosen >= e.at);
+        if (option?.deduct && !option.claim && row.fee) check(e.paid);
+        if (option?.claim) {
+            check(natural(e.due) && e.due > e.chosen && natural(e.lot) && e.lot < 2**32);
+            check(e.small === undefined || e.small === true);
+            check(e.collected === undefined || (natural(e.collected) && e.collected >= e.due && (!row.fee || e.paid)));
+        } else check(e.due === undefined && e.lot === undefined && e.collected === undefined && e.small === undefined);
+    }
+}
+
+export function advanceOffers(state, rows, frame, elapsed) {
+    if (!frame.free || elapsed <= 0 || state?.entries.some(e => !e.option)) return state;
+    const eligible = rows.filter(row => here(row, frame) && !state?.entries.some(e => e.key === row.key));
+    if (!eligible.length) return state;
+    const current = state ?? {schema:1, since:frame.now - elapsed, entries:[]};
+    const row = eligible.find(r => frame.now - current.since >= r.wait);
+    if (!row) return current;
+    return {...current, since:frame.now, entries:[...current.entries, {key:row.key, at:frame.now}]};
+}
+
+const stock = (frame, trade) => Object.keys(frame.items).filter(k => readItemKey(k)?.id === trade.item);
+
+// Each opening stops only the spend that crossed it. A second press plays on, so
+// the player can leave any of them for later without giving up the claim.
+export function stopsSpend(state, rows, frame, elapsed = 0) {
+    if (!frame.free) return false;
+    const {now} = frame, before = now - elapsed;
+    return state.entries.some(e => {
+        const row = rows.find(r => r.key === e.key);
+        if (!here(row, frame)) return false;
+        if (!e.option) return before < e.at && now >= e.at;
+        if (!elapsed) return false;
+        const {claim, trade} = findOption(row,e);
+        if (claim) {
+            const at = e.collected === undefined ? e.due : (day(e.collected) + claim.every) * DAY;
+            return before < at && now >= at;
+        }
+        if (!trade || day(before) === day(now)) return false;
+        const days = day(now) - day(e.chosen);
+        return days > 0 && days % trade.every === 0 && stock(frame,trade).length > 0;
+    });
+}
+
+function quote(row, e, frame) {
+    const {now, money} = frame, option = findOption(row, e);
+    const fee = e.paid ? 0 : row.fee?.amount ?? 0;
+    const actions = [], lines = [];
+    const add = (id, label, result, cost = 0) => {
+        if (cost) label += ` Costs ${moneyText(cost)}${cost > money ? `; you have ${moneyText(money)}` : ''}.`;
+        actions.push({id, label, disabled:!frame.free || money < cost, result});
+    };
+    const net = amount => amount - fee;
+    const proceeds = amount => fee ? `${moneyText(net(amount))} after ${moneyText(fee)} for ${row.fee.reason}` : moneyText(amount);
+    if (!option) {
+        lines.push(row.text);
+        for (const o of row.options) {
+            if (!stillHere(o, e, now)) {lines.push(o.left); continue;}
+            const gain = o.gain ?? 0;
+            const label = words(o.label, {fee, until:o.expires && clock(e.at + o.expires)});
+            const amount = o.deduct && !o.claim ? net(gain) : gain;
+            const payout = gain ? `Get ${moneyText(amount)} now${o.deduct && fee ? ' after paying for '+row.fee.reason : ''}.` : '';
+            const after = words(o.after);
+            const message = [o.receipt, gain && `You got ${moneyText(amount)}.`, o.work && after].filter(Boolean).join(' ');
+            add(o.id, [label,payout,after].filter(Boolean).join(' '), {choose:o, money:amount, message}, o.cost);
+        }
+        if (row.talk) lines.push(row.talk);
+    }
+    if (option?.claim) {
+        const c = option.claim;
+        if (e.collected !== undefined) {
+            if (day(now) >= day(e.collected) + c.every) add('repeat', words(c.repeat), {repeat:true, message:option.receipt});
+        } else if (now < e.due) {
+            lines.push(words(c.waiting, day(now) === day(e.due) ? 'today' : 'tomorrow'));
+        } else {
+            // The lot is fixed at signing. Neither the count nor the amount exists in a public quote before noon.
+            const [low,high] = e.small ? [c.smallMin,c.smallMax] : [c.min,c.max];
+            const count = low + Math.floor(e.lot / 2**32 * (high - low + 1));
+            const gain = count * c.rate;
+            add('collect', `${c.collect} ${count} ${c.units}. Get ${proceeds(gain)}.`,
+                {collect:true, money:net(gain), message:`${count} ${c.units}. You took ${proceeds(gain)}.`});
+        }
+    }
+    if (option?.trade) {
+        const t = option.trade, days = day(now) - day(e.chosen);
+        if (days > 0 && days % t.every === 0) {
+            const keys = stock(frame,t);
+            if (!keys.length) lines.push(words(t.empty));
+            for (const key of keys) {
+                const item = readItemKey(key);
+                const grade = [item.completeness, item.quality && item.quality+'%'].filter(Boolean).join(', ');
+                add('trade:'+hashStreamSeed(0,key), `${t.label}${grade ? ' ('+grade+')' : ''}. Get ${moneyText(t.rate)} now.`,
+                    {spend:key, money:t.rate, message:`You got ${moneyText(t.rate)}.`});
+            }
+        } else if (days === 0) lines.push(t.absent);
+    }
+    if (fee) {
+        lines.push(row.fee.owed, `You owe ${moneyText(fee)}.`, !option || option.claim ? 'You can pay from the proceeds.' : '');
+        add(row.fee.id,row.fee.label,{paid:true,money:-fee,message:row.fee.receipt},fee);
+    }
+    if (row.shop && !e.bought) {
+        if (now >= closes(row,e)) {if (!option) lines.push(row.shop.closed);}
+        else add('buy',row.shop.label,{buy:row.shop.item,money:-row.shop.price,message:row.shop.receipt},row.shop.price);
+    }
+    if (!lines.length && !actions.length) return null;
+    if (!frame.free && actions.length) lines.push('Finish what you’re doing first.');
+    return {key:row.key, idea:row.idea, title:row.title, pending:!option, text:lines.filter(Boolean).join(' '), actions};
+}
+
+export function offerCards(state, rows, frame) {
+    if (!state || !frame.alive) return [];
+    return state.entries.slice().reverse().flatMap(e => {
+        const row = rows.find(r => r.key === e.key);
+        const card = here(row,frame) && quote(row,e,frame);
+        if (!card) return [];
+        return [{...card, actions:card.actions.map(({id,label,disabled}) => ({id,label,disabled}))}];
+    });
+}
+
+export function chooseOffer(state, rows, frame, key, id, lot) {
+    const row = rows.find(r => r.key === key), next = structuredClone(state);
+    const e = next?.entries.find(entry => entry.key === key);
+    const action = e && here(row,frame) && quote(row,e,frame)?.actions.find(a => a.id === id);
+    if (!action) throw Error('That offer has passed.');
+    if (!frame.free) throw Error('Finish what you’re doing first.');
+    if (action.disabled) throw Error(action.label);
+    const result = action.result, o = result.choose;
+    if (o) {
+        e.option = o.id;
+        e.chosen = frame.now;
+        if (row.fee && o.deduct && !o.claim) e.paid = true;
+    }
+    if (o?.claim || result.repeat) {
+        const c = findOption(row,e).claim;
+        e.due = (day(frame.now) + 1) * DAY + c.noon;
+        e.lot = lot();
+        if (result.repeat) {e.small = true; delete e.collected;}
+    }
+    if (result.collect) {e.collected = frame.now; if (row.fee) e.paid = true;}
+    if (result.paid) e.paid = true;
+    if (result.buy) e.bought = true;
+    return {next, ...result, money:(result.money ?? 0) - (o?.cost ?? 0)};
+}

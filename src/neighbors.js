@@ -27,6 +27,10 @@ export function normalizeNeighbors(raw) {
     if (!Array.isArray(raw.acts)) throw bad('choices');
     const acts = raw.acts.map(a => {
         if (!a || !natural(a.d) || typeof a.t !== 'string' || typeof a.c !== 'string') throw bad('choice');
+        if (a.t === 'favor') {
+            if (!PEOPLE.has(a.c) || !natural(a.gain)) throw bad('favor');
+            return {d:a.d, t:a.t, c:a.c, gain:a.gain};
+        }
         return {d: a.d, t: a.t, c: a.c};
     });
     const w = raw.work;
@@ -40,6 +44,13 @@ export function normalizeNeighbors(raw) {
 }
 
 // ---- derivation ----------------------------------------------------------------
+
+// A dated favor outside a chapter changes regard from that day onward only.
+export function recordNeighborFavor(raw, day, {who, amount}) {
+    const state = normalizeNeighbors(raw ?? startNeighbors(day));
+    state.acts.push({d:day, t:'favor', c:who, gain:amount});
+    return state;
+}
 
 function simulate(since, acts, day) {
     const regard = {}, until = {}, open = {}, pending = {}, tails = {}, news = [];
@@ -78,6 +89,10 @@ function simulate(since, acts, day) {
             }
         }
         for (const act of byDay.get(d) || []) {
+            if (act.t === 'favor') {
+                regard[act.c] = (regard[act.c] || 0) + act.gain;
+                continue;
+            }
             if (act.t === 'runner') {
                 const id = `runner.${act.c}`;
                 // One runner per life: later visitors are ordinary ones, so nothing repeats or piles up.

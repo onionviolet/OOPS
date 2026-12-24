@@ -60,6 +60,8 @@ By default a new slice declares data through the seam named here and does not ad
 - Seam: the state is `absorb_local_life.neighbors`; advance and choices run through `absorb_c2/local_life.js` (`neighbor:…` action ids). Frames need `day`.
 - Read: `neighborWorld`, `neighborView`, `neighborFlags` (extra loaf, Harl laid up, supper).
 - Test: `tests/neighbors.test.js`.
+- A favor outside a chapter goes through `recordNeighborFavor` as a dated act. It changes regard from that day forward without rewriting the chapter table.
+- Return choices live in `away_offers_content.js`. Add a row with a stable key and option ids. `away_offers.js` derives the choices from played time. `away_offers_domain.js` stages arrivals and saves `awayOffers` with the native plan. No slice means the first eligible step starts the wait. `away_bank_domain.js` checks for stops and `return_digest_ui.js` calls the `act` command. See `tests/away_offers.test.js`.
 - Limits: editing a shipped chapter's `days`, `alone` rules or order rewrites an existing save's past, because history is derived. Append chapters and tails instead. Regard here is its own count, not `simulation.relationships`.
 
 ## Standing and reputation
