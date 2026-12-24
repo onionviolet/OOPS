@@ -154,5 +154,7 @@
     .pack-grade {flex:0 1000 auto;min-width:4ch;}
     .pack-grade:empty {display:none;}
     .pack-total {margin-inline-start:auto;}
+    /* A pile's count and usual quality take a second line before they cut its name short. */
+    > [data-harvest-group] > button:has(> .pack-grade:empty) {flex-wrap:wrap;}
 }
 }
