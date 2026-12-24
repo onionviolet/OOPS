@@ -13,6 +13,8 @@ Done when a fresh life and an older save can each go through all four from the n
 
 ## Later
 
+- **Visual style.** Settle what OOPS should look like with Weibao before more art is made. He says the current view [doesn't match what he is going for](gm/USER_VISION_LOG_2026-12.md#back-to-the-main-goals).
+
 Further detail on [hides](#p12c--a-vest-from-separate-harvests), kits ([using the kit](#p12-follow-through--using-the-kit)) and [shop orders](#p12i--keep-or-sell-the-next-pack). The records below stay as written.
 
 ## Long-term track · procedural foundations

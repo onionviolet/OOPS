@@ -103,6 +103,18 @@ Agent interpretation, December 23
 - **Open questions:** Whether the picture-first screen becomes the default is his to decide. Any API spend needs a proposal with a top cost first.
 - **Relationship to earlier entries:** Repeats the December 12 direction. Small polish waits.
 
+Later the same evening:
+
+> OOPs visual drift since the view doesnt really match what we are going for, we can focus on the gameplay and the procedural systems rather than the different view
+
+> the visual style of oops will need work too
+
+> in the future
+
+- **Status:** active direction. It replaces the main screen part of the interpretation above.
+- **Current interpretation:** Gameplay and procedural systems come first. The picture-first screen and new scene art are parked. What is already in his copy stays as it is, and nothing visual is switched on.
+- **Open questions:** What the game should look like. He says today's view is not what he is going for, so settle the style with him before making more art. Whether the scene pictures already in the game stay is his choice.
+
 ## 2026-12-12 · Finding a way into the Atlas
 
 > for the atlas we might have the visually reimagine from the scratch from the grounds up towards a certain end goal since now it partially loses visual identity,
