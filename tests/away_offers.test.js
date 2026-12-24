@@ -7,6 +7,7 @@ import {Game_Time} from '../src/game_time.js';
 import {createStreams} from '../src/seeded_streams.js';
 import {neighborWorld, startNeighbors} from '../src/neighbors.js';
 import {gradedKey} from '../src/harvest.js';
+import {supplyMatches} from '../src/traveler_supplies.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
 import {configureAwayOffers, awayOffersDomain as offers} from '../src/away_offers_domain.js';
 
@@ -155,12 +156,16 @@ test('skinning spends three hours and grants the first level, honest hides and d
     const start=l.root.clock;
     assert.equal(neighborWorld(l.local.neighbors,2).regard.harl,undefined);
     assert.equal(l.game.skills.Butchering.xp,0);
-    assert.equal(l.game.inventory[pelt],undefined);
+    assert.ok(!Object.keys(l.game.inventory).some(key=>key.includes('Rat pelt')));
     act('skin'); await l.transfer();
     assert.equal(l.root.clock,start+180);
     assert.equal(l.hero.money,0);
     assert.deepEqual(l.game.skills.Butchering,{enabled:true,xp:40});
-    assert.equal(l.game.inventory[pelt],12);
+    const hides=Object.entries(l.game.inventory).filter(([key])=>JSON.parse(key).id==='Rat pelt');
+    assert.equal(hides.length,1); assert.equal(hides[0][1],12);
+    const {quality,completeness}=JSON.parse(hides[0][0]);
+    assert.equal(gradedKey('Rat pelt',quality,completeness),pelt);
+    assert.equal(supplyMatches({askId:'mender.patch',item:'Rat pelt',quantity:1,grade:null},hides[0][0]),true,'Three hours of skinning rats and nothing for someone asking for one');
     assert.equal(neighborWorld(l.local.neighbors,2).regard.harl,2);
     assert.throws(()=>act('cart'),/Costs/);
     l.hero.money=25; act('cart');

@@ -1,6 +1,5 @@
 import {LOTM_FLAT_PLACE} from './lotm_home_world.js';
 import {COPYING_HAND,meritRes} from './book_world_lotm_merit.js';
-import {gradedKey} from './harvest.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 
@@ -63,7 +62,7 @@ const well = {
         },
         {
             id:'skin', work, xp:{skill:'Butchering',amount:xp},
-            item:{key:gradedKey('Rat pelt',quality,'whole'),count:pelts}, regard:{who:'harl',amount:regard},
+            item:{item:'Rat pelt',species:'Wolf rat',quality,completeness:'whole',count:pelts}, regard:{who:'harl',amount:regard},
             label:({fee})=>`Skin them with Harl. Costs ${formatDuration(work)}. No coin.${fee ? ' You still owe for the cart.' : ''}`,
             after:`Gain ${xp} Butchering XP, ${pelts} whole rat pelts at ${quality}% and +${regard} regard from Harl.`,
             receipt:'Harl holds a hide up to the light. “See? No holes.”'
@@ -87,6 +86,8 @@ export const AWAY_OFFERS = [well, {
     act:'hunted wolf rats', task:'Kill a wolf rat', unit:'wolf rats', single:'wolf rat',
     lesson:'Gray turns the broom round. The handle fits down the hole.', booked:'Red chalks the date on the mill door.',
     shift:'Gray hunts rats for the mill', teach:'Show Gray where to wait.', job:'Gray caught two rats and sold the pelts', share:3, gross:2*hide,
+    // One of a shift's two. A careful novice's fresh hide, at what the buyer pays for any other.
+    hold:{item:'Rat pelt', job:'Gray caught two rats', price:hide, goal:{askId:'mender.patch',item:'Rat pelt',quantity:1,grade:null}, made:{species:'Wolf rat',quality:70,completeness:'whole'}},
     name:'Give Red a hunting day.', bonus:2, most:10, payment:'Red pays', arrange:15,
     close:'Leave the broom at the mill.', gift:bread, kept:'Red gives you the two stale loaves saved for you.'
 }, {

@@ -42,7 +42,7 @@ export function showToolRoll(p){
     return box;
 }
 
-export function peltHandover({person,stock,reserved,disabled,selected,choose,commit}){
+export function peltHandover({person,stock,helper='',reserved,disabled,selected,choose,commit}){
     const box=el('div'),picker=el('select'),history=el('div'),note=el('div');
     box.dataset.peltHandover=person.id;
     box.append(el('p',person.goal.fiction));
@@ -64,7 +64,7 @@ export function peltHandover({person,stock,reserved,disabled,selected,choose,com
     function review(){
         const key=picker.value,lot=labels.get(key);
         commit.disabled=disabled||!lot||!usable.some(r=>r.key===key);
-        note.textContent=lot?'Give 1 of '+total+' · Keep '+(total-1):free?free+' available. Choose one to give.':'Bring one available rat pelt.';
+        note.textContent=lot?'Give 1 of '+total+' · Keep '+(total-1):free?free+' available. Choose one to give.':'Bring one available rat pelt.'+(helper?' '+helper:'');
         history.replaceChildren();
         if(lot)history.append(origin(key,lot));
     }

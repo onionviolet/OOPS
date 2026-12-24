@@ -4,10 +4,11 @@ import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, standing, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
-import {favorLeft,habitGains,recordAct} from './away_offers_habits.js';
+import {favorLeft,habitGains,holdOffer,recordAct} from './away_offers_habits.js';
 import {readGains,switchReads} from './away_offers_reads.js';
 import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
+import {recordedPelt} from './harvest.js';
 import {BE_PROFILE_ID} from './seat_profiles.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {applySimulationEffects} from './simulation_effects.js';
@@ -127,7 +128,7 @@ function frame(plan) {
         old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
     return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,favorUsed:plan?.favorUnits??0,hour:localCalendar(root,calendar).hour,
         seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
-        alive, free, money:actor.money, get items(){return actor.getItems();},
+        alive, free, money:actor.money, menders:ports.menders?.(calendarMinutes(calendar))??[], get items(){return actor.getItems();},
         ...(state?.reads ? {maker:makers(player.worldId)} : {})};
 }
 
@@ -200,7 +201,9 @@ function act(key,id) {
         applyGameplayEffect(plan.gameplay,{type:'item',key:result.spend,amount:1},'player',true);
     }
     const gift=result.buy??result.gift?.item;
-    const item = gift ? {key:ports.templates[gift].getInventoryKey(),count:result.gift?.count??1} : option?.item;
+    const made=result.held ?? (option?.item && {key:key+':'+f.now,born:f.now,...option.item});
+    const item = gift ? {key:ports.templates[gift].getInventoryKey(),count:result.gift?.count??1} :
+        made && {key:recordedPelt({...made,clock:calendarMinutes(plan.calendar??ports.calendar())}),count:made.count};
     if (item) {
         applyGameplayEffect(plan.gameplay,{type:'item',key:item.key,amount:item.count},'player');
         (plan.acquisitions ??= []).push({owner:'player',...item});
@@ -245,6 +248,8 @@ export const awayOffersDomain = registerDomain({
             const r=state?.enabled && ports && rows.find(r=>r.favor && r.vendor===elapsed);
             return r ? favorLeft(state,r,frame()) : 0;
         }
+        // And here a traveler: what the person you taught could do about the pelt they asked for.
+        if(mode==='hold')return state?.enabled && ports ? holdOffer(state,rows,frame(),elapsed) : '';
         if(mode==='enabled')return state?.enabled===true;
         if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];

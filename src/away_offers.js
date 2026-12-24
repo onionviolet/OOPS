@@ -207,7 +207,7 @@ export function chooseOffer(state, rows, frame, key, id, lot) {
     }
     if (row.habit) {
         answerHabit(next,row,e,frame,result);
-        return {next,...result,money:0};
+        return {next,...result,money:result.money ?? 0};
     }
     if (o) {
         e.option = o.id;

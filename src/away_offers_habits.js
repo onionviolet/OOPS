@@ -6,6 +6,7 @@ import {natural,positive,object} from './basics.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 import {holdsUp,pendingCard} from './away_offers_reads.js';
+import {answerHold,heldBack,quoteHold,settleHolds,validateHold} from './away_offers_hold.js';
 
 // How many days of the same work make someone count on it. Five kept the Village silent for a new life's first week.
 const ASK_DAYS = 3;
@@ -58,6 +59,7 @@ export function validateVisit(s,r,e,check) {
     check(e.ignored===undefined || e.ignored===true);
     if(['back','refuse','stop'].includes(e.option))check(r.skill && !e.refused);
     if(covering(e))check(r.skill && !e.refused && positive(e.from) && positive(e.every) && natural(e.turns));
+    validateHold(r,e,check);
     if(e.trip)check(covering(e) && natural(e.trip.at) && natural(e.trip.before) && e.trip.before<=e.turns);
     if(named(e))check(positive(e.due) && natural(e.kept) && (e.lastKept===undefined||positive(e.lastKept)));
     if(e.kind==='late')check(positive(e.missed));
@@ -167,6 +169,7 @@ export function advanceHabits(state,rows,f) {
         s.habits??={};s.terms??={};
         for(const r of local)settleDays(s,r,f);
     }
+    if(s?.enabled)s=settleHolds(s,local,f);
     if(!s?.enabled || !f.alive || (!f.free && !f.hunting))return s;
     const visit=nextVisit(s,local,f);
     if(!visit)return s;
@@ -222,12 +225,17 @@ export function habitQuote(r,e,f,s) {
     if(covering(e)){
         title=r.pupil;
         const turns=e.turns-(e.trip?.before??0);
+        const held=r.hold && quoteHold(r,e,f,s.habits[r.key]), back=turns?heldBack(r,e):0;
         const times=turns===1?'once':'on each of '+days(turns);
-        if(turns)lines.push(r.job+' '+times+(e.trip?' while you were away.':'.')+
-            ' Your share came to '+money(r,turns*r.share)+'. '+r.pupil+' kept '+money(r,turns*(r.gross-r.share))+'.');
+        if(turns)lines.push((back?r.hold.job:r.job)+' '+times+(e.trip?' while you were away.':'.')+
+            ' Your share came to '+money(r,turns*r.share)+'. '+r.pupil+' kept '+money(r,turns*(r.gross-r.share)-back)+(back?' and the pelt':'')+'.');
         else lines.push(terms(r,e.every),e.trip?'No full shift to pay this time.':'The first shift falls on day '+e.from+'. Pay comes at midnight.');
         lines.push('You taught '+r.pupil+' after you '+r.act+' on '+days(e.days)+'.');
         if(e.turns && e.every>1)lines.push('The work comes round every '+days(e.every)+'.');
+        if(held){
+            lines.push(...held.lines);
+            for(const {id,label,message,disabled,who} of held.actions)actions.push({id,label,disabled:!f.free||!!disabled,result:{choose:{id},message,who}});
+        }
         add('back','Take the work back.',promise(r,f.day+2),r.arrange);
         add('stop','Ask '+r.pupil+' to stop.','The shares end. Nobody expects you.');
     }else if(named(e)){
@@ -281,6 +289,18 @@ function promise(r,due) {
     return r.task+' on day '+due+' and every other day after. '+payment(r,1)+' Each day you keep in a row adds '+money(r,r.bonus)+', up to '+money(r,r.most)+'.';
 }
 
+/** One line for the traveler's own row: where the person you taught comes in. */
+export function holdOffer(s,rows,f,who) {
+    for(const r of active(rows,f)){
+        const e=r.hold && agreement(s,r);
+        if(!covering(e))continue;
+        const {actions}=quoteHold(r,e,f,s.habits[r.key]);
+        if(actions.some(a=>a.id==='hold' && a.who.id===who))return 'Or ask '+r.pupil+' in Reports to hold one.';
+        if(e.hold?.who===who && !e.hold.end)return r.pupil+' '+(actions.length?'has one for you. See Reports.':'will hold the next one for you.');
+    }
+    return '';
+}
+
 /** What stands between the lead and one person, for lists of who owes whom. */
 export function habitPromise(r,e) {
     if(named(e))return {who:r.who,by:'you',label:lower(r.task)+' on day '+e.due+(favored(r,e.kept+1)?', '+r.favor.mark:'')};
@@ -296,9 +316,10 @@ export function answerHabit(s,r,e,f,result) {
         result.reward={row:r,amount:dayPay(r,e.kept)};
         return;
     }
+    if(r.hold && answerHold(r,e,f,result))return;
     e.option=id;e.chosen=f.now;
     if(id==='back'||id==='stop'){
-        delete e.from;delete e.every;delete e.turns;delete e.trip;
+        delete e.from;delete e.every;delete e.turns;delete e.trip;delete e.hold;
     }
     if(id==='teach'){
         result.message=r.lesson;
