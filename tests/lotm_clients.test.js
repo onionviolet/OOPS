@@ -508,7 +508,7 @@ const cases=[
  ['edda',1,[/wet sheets/,/stove/,/window/]],
  ['edda',2,[/sleeves/,/patient/,/church/]],
  ['bram',1,[/every star/,/rings/,/river/]],
- ['bram',2,[/the gloves I bought/,/too blue/i,/kettle/]],
+ ['bram',2,[/every morning/,/too blue/i,/kettle/]],
  ['pell',1,[/for bills/,/opened/,/side of the street/]],
  ['pell',2,[/dictionary/,/sevens/,/Friday/]]
 ];

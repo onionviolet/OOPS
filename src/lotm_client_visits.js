@@ -263,7 +263,7 @@ const repeats = {
             ask: "I've eleven sheets promised again. Will Thursday be dry?",
             more: 'Same line, same eleven. Is it dry on Thursday?',
             say: 'I pegged out all eleven last time.',
-            settled: 'Last time you said dry, and I had eleven wet sheets on the stairs.',
+            settled: 'Last time you said dry, and I had wet sheets all the way up the stairs.',
             soft: 'I hung six last time, and kept five by the stove.',
             none: 'I looked out of the window last time. It was only weather.'
         },
@@ -288,9 +288,9 @@ const repeats = {
         w2: {
             ask: "I'd like to bring my wife something home. The gloves, or a scarf?",
             more: "There's a bit left over this week. Gloves for her, or a scarf?",
-            say: 'She does the stove in the gloves I bought her.',
-            soft: 'The scarf is still in its paper. Too blue for church, she says.',
-            none: 'I mended the kettle, like she asked.'
+            say: 'Those gloves get worn every morning, for the stove.',
+            soft: 'The scarf is still in its paper. Too blue for church, I gather.',
+            none: 'I mended the kettle, like I was told.'
         },
         ru: n => `"That's ${often(n)} I've carried double under a clear sky," says Bram.`
     },
