@@ -155,3 +155,15 @@ test('one paid travel shelter gives rainy-day drying at the camp where it is pit
     assert.equal(finish(resumed,destination),expected);
  }
 });
+
+test('a played minute never builds the names of what you carry, which only the home panel reads',()=>{
+    let built=0;
+    const r=setup(key=>{built++;return JSON.parse(key);},true);
+    r.c.inventory[homeKey('Rough wood log')]=3;
+    executeHome(quoteHome({type:'start',profile:'builder'}));
+    executeHome(quoteHome({type:'gather',item:'Home fallen poles'}));
+    r.advance(1);assert.ok(r.last.state.simulation);built=0;
+    r.advance(1);r.advance(1);
+    assert.equal(built,0);
+    assert.equal(projectHomes().context.itemNames[homeKey('Rough wood log')],'Rough wood log');
+});

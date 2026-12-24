@@ -73,6 +73,9 @@ function context(overrides={}) {
     lazy(c,'unspendable',()=>remembered('spend',stamp+Object.keys(c.inventory).join('\n'),()=>Object.keys(c.inventory).filter(key=>{try{ports.assertSpend(key);return false;}catch{return true;}})));
     return c;
 }
+// The same scene against a newer root. context() makes its own two lists, so
+// copying c's would build every carried item each minute only to discard them.
+const again=(c,root)=>{const bare=Object.getOwnPropertyDescriptors(c);delete bare.itemNames;delete bare.unspendable;return context({...Object.defineProperties({},bare),root});};
 const memo={};
 const remembered=(slot,key,build)=>{const m=memo[slot];if(m&&m.key===key)return structuredClone(m.value);const value=build();memo[slot]={key,value};return structuredClone(value);};
 const lazy=(o,name,build)=>{let v,done=false;Object.defineProperty(o,name,{enumerable:true,configurable:true,get(){if(!done){v=build();done=true;}return v;},set(x){v=x;done=true;}});};
@@ -160,10 +163,10 @@ export function stageResidenceClock(plan) {
     const effects=[];
     const next=settleHomes(raw,c,(h,rows)=>{if(homeAt(raw,c)?.id===h.id)effects.push(...rows);},rows=>applyHomeSimulationEffects(plan,rows,ports.registry,c));
     // The pantry office acts on the same root clock; no separate timer or queue.
-    if(next.properties.manor&&plan.state.simulation){const office=officeDecision(context({...c,root:plan.state}));if(office.status==='order'){plan.state.sequence++;stageHomeJob(plan,office.job,ports.registry,c);}}
-    if(next.properties.manor&&plan.state.simulation){const wc=context({...c,root:plan.state});stageWarehouse(plan,wc,next,{applyEffects:rows=>applyHomeSimulationEffects(plan,rows,ports.registry,wc),stageJob:job=>stageHomeJob(plan,job,ports.registry,wc)});}
-    if(next.properties.manor&&plan.state.simulation){const fc=context({...c,root:plan.state});stageFortunes(plan,fc,next,{applyEffects:rows=>applyHomeSimulationEffects(plan,rows,ports.registry,fc),stageJob:job=>stageHomeJob(plan,job,ports.registry,fc),log:ports.log});}
-    if(plan.state.simulation)stagePersonalLegacies(plan,context({...c,root:plan.state}),rows=>applyHomeSimulationEffects(plan,rows,ports.registry,context({...c,root:plan.state})));
+    if(next.properties.manor&&plan.state.simulation){const office=officeDecision(again(c,plan.state));if(office.status==='order'){plan.state.sequence++;stageHomeJob(plan,office.job,ports.registry,c);}}
+    if(next.properties.manor&&plan.state.simulation){const wc=again(c,plan.state);stageWarehouse(plan,wc,next,{applyEffects:rows=>applyHomeSimulationEffects(plan,rows,ports.registry,wc),stageJob:job=>stageHomeJob(plan,job,ports.registry,wc)});}
+    if(next.properties.manor&&plan.state.simulation){const fc=again(c,plan.state);stageFortunes(plan,fc,next,{applyEffects:rows=>applyHomeSimulationEffects(plan,rows,ports.registry,fc),stageJob:job=>stageHomeJob(plan,job,ports.registry,fc),log:ports.log});}
+    if(plan.state.simulation)stagePersonalLegacies(plan,again(c,plan.state),rows=>applyHomeSimulationEffects(plan,rows,ports.registry,again(c,plan.state)));
     // One root revision owns all household clocks. Local model planning uses
     // sequence+1; ensure the enclosing expansion revision admits that stamp.
     const needed=Math.max(plan.state.sequence,...Object.values(next.properties).map(h=>h.household?.lastSequence||0));
