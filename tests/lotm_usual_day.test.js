@@ -252,6 +252,24 @@ test('a stop for a visitor clears once the visitor has gone',()=>{
  press(x,'resume');assert.equal(job(x).commandId,full(watch));
 });
 
+test('an open file for Hale says so where the button would be, and nothing is offered mid-job',()=>{
+ let x=hostOver(clerk());
+ x.host.act(full('copy_file.entrust'));assert.ok(!x.host.view().usual,'not offered while working');
+ for(let i=0;i<20;i++)x.box.p=wait(x.box.p,1);x=reload(x);assert.ok(!job(x));
+ const u=x.host.view().usual;
+ assert.match(u.blocked,/file for Hale/);assert.match(u.blocked,/Work & merit/);
+ assert.throws(()=>press(x),/file for Hale/);
+});
+
+test('a refused press is answered beside the button',async()=>{
+ const {createLotmPanel}=await import('../src/book_world_lotm_ui.js');
+ const x=hostOver(clerk()),home=document.createElement('div');document.body.append(home);
+ const act=id=>{if(id==='usual.start')throw Error('The office is shut.');return x.host.act(id);};
+ const ui=createLotmPanel({read:()=>x.host.view(),act,cancel:x.host.cancel,home,readOwed:()=>null});ui.render();
+ home.querySelector('[data-lotm="usual.start"]').click();
+ assert.match(home.querySelector('[data-lotm-usual]').textContent,/The office is shut\./);
+});
+
 test('a stopped day no longer lists a job finished by hand since',()=>{
  const x=hostOver(clerk());press(x);x.host.cancel(job(x).id);
  assert.match(x.host.view().usual.summary,/watch, copy, errand/);

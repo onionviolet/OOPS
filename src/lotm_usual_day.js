@@ -58,14 +58,22 @@ function inWords(route){
  return parts.join(', ')+(parts.length&&last?', then ':'')+last;
 }
 
+// One list of work at a time. A file left half copied can hold the place for days.
+function otherWork(p){
+ if(!p||p.route||!(p.status==='running'||(p.status==='paused'&&p.remaining>0)))return '';
+ return p.commandId===P+'copy_file.sheet'?'You have a half-copied file for Hale open, under Work & merit.':'Finish your current work first.';
+}
+
 export function usualDayView(s,commands,facts){
  const p=list(s),running=!!p?.route;
  if(!running&&location(s)!==L.workroom)return;
  const prefs=settings(s),{known,order,sleeps}=prefs;
  if(!known.length)return;
  const paused=running&&p.status==='paused';
+ if(!running&&s.simulation.jobs.some(j=>j.actorId==='player'))return;
  // People first. A day that would stop at once is not offered.
  if(!running&&deskStop(s,0))return;
+ if(!running&&otherWork(p))return {blocked:'My usual day has to wait. '+otherWork(p)};
  const day=running?p.route:routeFor(prefs),done=running&&!paused?[]:day.filter(id=>doneToday(facts,id));
  const lines=day.filter(id=>!done.includes(id));
  const now=running&&!paused?lines[0]:null,rest=now?lines.slice(1):lines;
@@ -138,9 +146,7 @@ export function usualDay(s,action,ops){
   edit(prefs,action);return save(t=>remember(t,prefs));
  }
  if(active&&action!=='tick'&&!(action==='resume'&&p.status==='paused'))throw Error('Finish or drop your usual day first.');
- if(!active&&p&&(p.status==='running'||(p.status==='paused'&&p.remaining>0))){
-  throw Error(p.commandId===P+'copy_file.sheet'?'Finish the file for Hale first.':'Finish your current work first.');
- }
+ if(!active&&otherWork(p))throw Error(otherWork(p));
  let route=active?p.route:routeFor(prefs);
  // A visitor may have brought the player back to the desk between sleeps.
  if(active&&route[0]===sleep&&location(s)===L.workroom)route=[home,...route];

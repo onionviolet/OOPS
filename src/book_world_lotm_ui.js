@@ -55,7 +55,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  const panel=node('section');panel.id='lotm_panel';panel.className='expedition_panel';panel.dataset.surfaceType='place-service';
  const scene=node('div'),status=node('p'),meters=node('div'),path=node('div'),work=node('div'),bench=node('details'),actions=node('div'),walks=node('div'),notebook=node('div'),notice=node('p');notice.setAttribute('role','status');
  const encounterSlot=node('div');encounterSlot.dataset.sharedSlot='encounter'; // AR17: shared panels (a fight) render here; not tab-owned, not re-rendered.
- const usualBox=node('div');usualBox.dataset.lotmUsual='';
+ let usualRefusal='';const usualBox=node('div');usualBox.dataset.lotmUsual='';
  const waitBox=node('section'),waitLine=node('p');waitLine.dataset.lotmWaitProgress='';waitLine.setAttribute('role','status');waitBox.append(waitLine);
  panel.append(node('h2','Tingen'),status,meters,scene,encounterSlot,path,work,bench,actions,walks,notebook,notice);
  // Round 2 density: in-panel tabs after the heading; Here (actions and walks) comes first (UR42; moved notice per UR13).
@@ -342,14 +342,16 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   scene.replaceChildren();path.replaceChildren();work.replaceChildren();bench.replaceChildren();actions.replaceChildren();walks.replaceChildren();notebook.replaceChildren();
   const editing=usualBox.querySelector('details')?.open;
   usualBox.replaceChildren();usualBox.hidden=!v.usual&&!v.bredt;
-  const control=(label,id)=>button(label,id,()=>run(()=>act(id),''),false);
+  // A refusal is answered here, since the panel's own notice can be a long scroll away.
+  const control=(label,id)=>button(label,id,()=>run(()=>{try{act(id);}catch(e){usualRefusal=e.message;throw e;}},''),false);
   if(v.bredt){
    usualBox.append(node('p',v.bredt.text));
    for(const a of v.bredt.choices)usualBox.append(row(control(a.label,a.id),' ',node('span',a.cost)));
   }
   if(v.usual){
    const u=v.usual,dayButton=(label,key)=>control(label,'usual.'+key);
-   if(u.active){
+   if(u.blocked)usualBox.append(node('p',u.blocked));
+   else if(u.active){
     const line=node('p',(u.paused?u.reason+' ':'')+u.summary);line.setAttribute('role','status');
     usualBox.append(node('h3','My usual day'),line,row(...(u.paused?[dayButton('Carry on','resume')]:[]),dayButton(u.paused?'Drop the rest':'Stop after this','drop')));
    }else{
@@ -364,6 +366,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
     usualBox.append(row(dayButton('My usual day','start'),' ',node('span',u.summary)),edit);
    }
   }
+  if(usualRefusal&&notice.textContent===usualRefusal){const said=node('p',usualRefusal);said.setAttribute('role','alert');usualBox.append(said);}
   playerAtlas(v,notebook);
   if(!v.enrolled){
    for(const b of bars.values())b.node.remove();bars.clear();
