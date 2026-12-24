@@ -46,3 +46,22 @@ test('an observed vial reads rounded and the stored dose stays exact',()=>{
     assert.match(text,/\+0\.61 health regeneration, \+1\.25 stamina regeneration; agility -0\.007667\./);
     assert.equal(JSON.stringify(p.dose),before);
 });
+test('a vial that cannot be drunk now says why in plain words',async()=>{
+    const {mixtureDrinkReason}=await import('../src/mixture_state.js');
+    const free={alive:true,writable:true,reasons:[],world:'base.frontier'};
+    assert.equal(mixtureDrinkReason(free),'');
+    assert.equal(mixtureDrinkReason({...free,combat:true}),'Drink it before a fight.');
+    for(const state of [{writable:false},{world:'base.other'},{reasons:['Finish or cancel carcass processing before starting another activity.']},{activity:true},{dialogue:true},{sleeping:true},{reading:true},{trade:true},{alive:false}]){
+        const why=mixtureDrinkReason({...free,...state});assert.ok(why,JSON.stringify(state));assert.doesNotMatch(why,/mixing counter/);
+    }
+    assert.equal(mixtureDrinkReason({...free,reasons:['This life has ended.']}),'This life has ended.');
+});
+test('the Use button and the drink ask the same reason',async()=>{
+    const {readFileSync}=await import('node:fs');
+    const read=f=>readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
+    assert.match(read('main.js'),/request\.type==='use'\)\{const why=mixtureDrinkBlocked\(\)/);
+    assert.match(read('main.js'),/useBlocked:key=>[^\n]*mixtureDrinkBlocked\(\)/);
+    assert.match(read('proto23_shell.js'),/aria-disabled/);
+    const asked=read('main.js').match(/function mixtureDrinkBlocked\(\) \{[^\n]*\n[^\n]*/)[0];
+    assert.doesNotMatch(asked,/expeditionOccupiesPlayer/,'the screen asks several times a second, so it must not log');
+});

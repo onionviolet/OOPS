@@ -94,6 +94,20 @@ export function validateProduct(p,id=p?.id){
 }
 export function mixtureKey(product){validateProduct(product);return JSON.stringify({id:MIXTURE_ID,mixture:product.id});}
 export function productFromKey(s,key){const k=JSON.parse(key);if(k.id!==MIXTURE_ID||typeof k.mixture!=='string'||!s?.products?.[k.mixture])fail('Missing generated product reference.');const p=validateProduct(s.products[k.mixture],k.mixture);if(key!==mixtureKey(p))fail('Noncanonical mixture key.');return p;}
+// Why a vial cannot be drunk now, for the Use button and the drink itself; '' when it can. Drinking works anywhere free.
+export function mixtureDrinkReason({alive,writable,reasons=[],world,combat,activity,dialogue,sleeping,reading,trade}){
+    if(reasons.length)return reasons.join(' ');
+    if(!alive)return 'A living character is needed.';
+    if(combat)return 'Drink it before a fight.';
+    if(!writable)return 'Saving is unavailable here.';
+    if(world!=='base.frontier')return 'Drink it in your home world.';
+    if(activity)return 'Stop your current work first.';
+    if(dialogue)return 'Finish the talk first.';
+    if(sleeping)return 'Wake up first.';
+    if(reading)return 'Stop reading first.';
+    if(trade)return 'Finish trading first.';
+    return '';
+}
 export function mixturePresentation(s,p){
     const known=s?.knowledge?.[p.id]?.observed;
     return currentProductAppearanceView(p,s?.knowledge,{name:`${p.process==='steep'?'Steeped':'Boiled'} Village mixture`,description:known?
