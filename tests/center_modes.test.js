@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createCenterModes, createCenterReturnLabel} from '../src/center_modes.js';
 test('identity refresh preserves the active task, return stack and stop callbacks',()=>{
  let frame,stops=0;const modes=createCenterModes((mode,depth,destination,direction)=>{frame={mode,depth,destination,direction};});
@@ -84,4 +85,14 @@ test('an open panel keeps its destination current when a fight returns the playe
     place='Shack';
     nav.refresh();
     assert.equal(label,'← Back to Gear workshop');
+});
+
+test('Back inside a dialogue topic names the person it returns to, and outside one names the place', () => {
+    let shown;
+    const modes = createCenterModes((mode, depth, destination, direction, backName) => {shown = backName;});
+    modes.open('dialogue', () => {}); assert.equal(shown, undefined, 'the talk itself goes back to the place');
+    modes.open('dialogue', () => modes.open('dialogue', () => {}), 'Old Hesk'); assert.equal(shown, 'Old Hesk');
+    modes.back(); assert.equal(shown, undefined);
+    assert.match(readFileSync(new URL('../src/display.js', import.meta.url), 'utf8'),
+        /open\('dialogue', \(\) => window\.end_dialogue\(\), textlines \?/, 'a topic view passes the name');
 });

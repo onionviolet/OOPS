@@ -5182,9 +5182,10 @@ function update_displayed_dialogue({npc_id, interactable_id, textlines, branchin
     // Native dialogue actions return directly to the conversation. Their
     // consumed result screen must not become its next Back destination.
     if(centerModes().mode==='action')centerModes().close('action');
-    centerModes().open('dialogue', () => window.end_dialogue());
     const target_id = npc_id || interactable_id;
     const target = npc_id ? NPCRegistry.get(npc_id) : interactableRegistry.get(interactable_id);
+    // Topic lines shown alone sit on top of the talk, so Back returns to the person, not the place.
+    centerModes().open('dialogue', () => window.end_dialogue(), textlines ? capitalize_first_letter(target.getName({is_mofu_mofu_enabled: global_flags.is_mofu_mofu_enabled})) : undefined);
     const dialogue = target.getDialogueComponent();
     
     clear_action_div();
