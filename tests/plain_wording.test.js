@@ -36,7 +36,7 @@ test('a price is printed once: the cost, then what you hold', () => {
     const timber = wend.trouble.options.find(o => o.cost === '3 Rough wood logs');
     assert.equal(timber.reason, 'You have 0.');
     for (const p of neighborView(startNeighbors(1), frame()).people) for (const o of p.trouble?.options || [])
-        assert.ok(!o.cost || !o.reason.includes(o.cost), `${o.cost} | ${o.reason}`);
+        assert.ok(!o.cost || !o.reason.toLowerCase().includes(o.cost.toLowerCase()), `${o.cost} | ${o.reason}`);
 });
 
 test('the first shop names its goods in plain words', () => {
@@ -61,7 +61,7 @@ test('no builder’s terms are left in these lines', () => {
     const src = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
     for (const [file, words] of [
         ['main.js', /Physical bed stock|adult Village cup maker\.'|without its rewards|native field outing/], ['display.js', /Carried, exact variant/],
-        ['absorb_p23/host_joins/tranche_three_ui.js', /\(proposal\)/], ['book_world_lotm_ui.js', /canon run/],
+        ['absorb_p23/host_joins/tranche_three_ui.js', /\(proposal\)/], ['absorb_p23/host_joins/tranche_one_ui.js', /\(proposal\)/], ['party_partner_content.js', /\(proposal\)/], ['book_world_lotm_ui.js', /canon run/],
         ['home_model.js', /in your own custody/], ['home_building_model.js', /at the actual site/],
         ['workspace_navigation.js', /now available in navigation|New panels/]]) assert.doesNotMatch(src(file), words, file);
 });

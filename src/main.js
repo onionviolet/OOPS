@@ -8,6 +8,7 @@ import {configureActivityTitle, publishActivity} from "./activity_title_native.j
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
 import {pressureText, zonePressure} from "./zone_pressure.js";
 import {bindFightOutlook, fightLeaveLine, leftLine, placeOutlook} from "./fight_outlook.js";
+import {fightBegan, fightEnded} from "./fight_costs.js";
 import {configureRiFirstNightBed,prepareRiFirstNightSleep,continueRiFirstNightSleep,settleRiFirstNightSleep} from './ri_first_night_bed.js';
 import './timer_coalesce.js'; // first: stale interval ticks from a busy boot run once (G18 follow-up)
 import {MISTGLASS_ARTIFACT} from './artifact_refining.js';
@@ -2417,7 +2418,7 @@ function fieldPreparation() {
     const armor = carried.find(item => item.tags?.armor && item.equip_slot && !equipment[item.equip_slot]);
     const meal = field?.warning && !(full_stats.stamina_regeneration_flat > 0) && carried.find(item => item.tags?.food && item.effects?.some(e => effect_templates[e.effect]?.effects?.stats?.stamina_regeneration_flat?.flat > 0));
     return {field, unworn: armor?.getName?.() || '', meal: meal?.getName?.() || '',
-        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => ({name, groups: look({weapon: item_templates[id], quality: 50})?.forecast.groups})).filter(w => w.groups > 0)};
+        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => ({name, groups: look({weapon: item_templates[id], quality: 50})?.forecast.tired})).filter(w => w.groups > 0)};
 }
 function chronicleContext() {
     const stats = character.getFullStats(), stance = current_stance.getStats();
@@ -5092,6 +5093,7 @@ function set_new_combat({enemies} = {}) {
     // the zone clear. Resume that boundary without awarding the kill twice.
     if(savedEncounter && p23CombatOptions&&['exchange-break','encounter-break'].includes(p23CombatOptions.phase)){current_combat.showPausedCombatOptions();combatOptionsPanel?.render();return;}
     if(savedEncounter && !enemies.some(e=>e.is_alive)) {finish_combat_round(false);return;}
+    fightBegan(current_location.id, full_stats.health, full_stats.max_health);
     current_combat.start();
 }
 
@@ -5215,6 +5217,7 @@ function finish_combat_round(was_special_combat) {
     awakenOptionalStart(true);
     // Clear rewards may move the player. Retain the defeated zone for its event.
     const cleared_location=current_location;
+    fightEnded(cleared_location.id, full_stats.health, full_stats.max_health);
     if(!was_special_combat){
         const contribution=recordOriginalFrontierEncounter(expansionState,campaignContext(),cleared_location.id,cleared_location.enemy_groups_killed+1);
         if(contribution)persistExpansion(contribution);
@@ -5302,6 +5305,7 @@ function kill_target({target_index, fighter_index, is_target_an_attacker, do_que
 }
 
 function kill_player({is_combat = true}) {
+    if(is_combat) fightEnded(current_location?.id, 0, full_stats.max_health);
     if(nativeLivingStrike&&is_combat){
         game_stats.total_deaths++;publishDefeat(combatDefeat(current_location,current_combat));log_message('%HeroName% has lost consciousness','hero_defeat');
         const sleep=!!(game_options.auto_return_to_bed&&last_location_with_bed&&(!optionalPackState.structured||optionalPackState.structured.locationIds.includes(last_location_with_bed)));
@@ -10563,7 +10567,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const reference=document.createElement('section');reference.id='reading_reference';
     const referenceKnown=()=>['ABC for kids','Old combat manual'].some(id=>item_templates[id].isFinished());
     referenceRender=()=>{
-        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference (proposal)';
+        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference';
         const text=document.createElement('p');text.textContent=`Completed reading opens your reference desk. ${Object.values(enemy_killcount).filter(n=>n>0).length} creatures recorded from your own encounters.`;
         const button=document.createElement('button');button.type='button';button.textContent='Open Journal & Bestiary';button.onclick=()=>openWorkspaceModule('records');reference.append(heading,text,button);
     };

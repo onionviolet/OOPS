@@ -62,7 +62,7 @@ export function eventFeed(state, registry, facts = {}, lifeRecord = null) {
             action:"View responses", available:true, locations:e.storylet ? ["Village"] : registry.simulation.events.get(e.definitionId)?.group === "field" ? ["Village"] : ["Village","Shack"],
             ...(registry.simulation.events.get(e.definitionId)?.group === "field" ? {view:"here",panel:"field_panel",control:`event.${e.responses[0]?.id}`} : e.storylet ? destination("storylet_panel", e.definitionId) : destination("simulation_panel", `event.${e.responses[0]?.id}`))
         });
-        else news.push({id:`simulation:news:${e.id}`, at:e.status === "expired" ? e.expiresAt : e.at,
+        else news.push({id:`simulation:news:${e.id}`, at:e.status === "expired" ? e.expiresAt : e.at, ...(e.status === "expired" ? {passed:true} : {}),
             text:`${e.label}${e.status === "expired" ? ` · the opportunity has passed${missedChoices(e)}.` : e.mode === "ambient" ? "" : " · resolved."}`});
     }
     const s = state.simulation;

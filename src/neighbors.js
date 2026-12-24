@@ -260,7 +260,7 @@ function costWords(o) {
 }
 
 // The cost already stands on the line above, so the reason only says what you hold.
-const sayOnce = (cost, reason) => reason.startsWith(`Costs ${cost};`) ? reason.replace(`Costs ${cost}; you`, 'You') : reason;
+const sayOnce = (cost, reason) => reason.toLowerCase() === `${cost}.`.toLowerCase() ? '' : reason.startsWith(`Costs ${cost};`) ? reason.replace(`Costs ${cost}; you`, 'You') : reason;
 
 export function neighborView(state, c) {
     const world = neighborWorld(state, c.day);

@@ -61,7 +61,7 @@ export function registerFortEnemies({enemy_templates, Enemy}) {
 }
 
 export function registerFortQuest({quests, Quest, QuestTask}) {
-    quests[FORT.quest] = new Quest({quest_id: FORT.quest, quest_name: 'The mountain watchpost (proposal)',
+    quests[FORT.quest] = new Quest({quest_id: FORT.quest, quest_name: 'The mountain watchpost',
         quest_description: 'An optional expedition from the established Mountain camp. Follow the folio, recover materials, prepare the stair and retrieve the keeper’s record.',
         quest_tasks: [
             'Follow the route notes from Mountain camp', 'Clear the fort courtyard and learn its salvage recipes',

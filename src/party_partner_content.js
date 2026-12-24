@@ -20,7 +20,7 @@ const contact={targetId:PARTY_HELPER,coLocated:true,participants:[PARTY_HELPER],
 const bench={siteId:'village.workbench',cancellation:'refund'};
 const completion=requires=>({completionRequires:requires,completionCoLocated:true,completionFailure:'refund'});
 export const partnerCommands=[
-    c({id:'party.lp6.ask',label:'Ask Lio about bench help (proposal)',...contact,visibleWhen:met,requires:met,
+    c({id:'party.lp6.ask',label:'Ask Lio about bench help',...contact,visibleWhen:met,requires:met,
         effects:[f('known'),f('waiting'),note('terms','Lio needs a spare survey kit and three minutes to re-rig. Help him and he will hold your next bench load; decline and he offers a slower solo packing plan. Each batch still uses your log. He stays at the Village workbench, never follows beyond Village, and cannot help while reserved by another job.')]}),
     c({id:'party.lp6.help',label:'Help Lio re-rig · 1 kit + 3 min',...contact,...bench,duration:3,
         visibleWhen:all(known,not(eq('actor.party.lp6.helped'))),requires:all(known,waiting,hands,healthy),

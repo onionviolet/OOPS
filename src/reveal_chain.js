@@ -104,7 +104,7 @@ export function moneyText(num,worldId=null){
 }
 export function createPracticePanel({read,toggleRun,investigate,craft,register,update}) {
     const panel=document.createElement('section'); panel.id='practice_capabilities';
-    const title=document.createElement('h3');title.textContent='Practiced actions (proposal)';
+    const title=document.createElement('h3');title.textContent='Practiced actions';
     const body=document.createElement('div');panel.append(title,body);
     const preparations=document.createElement('section');preparations.id='learned_preparations';
     document.getElementById('location_related_div').append(panel,preparations);

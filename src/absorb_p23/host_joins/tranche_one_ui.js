@@ -23,7 +23,7 @@ export function householdReaction(before, after, action) {
 // Standard native Local actions; no rewards, timers, effects or owner writes.
 export function createHouseholdPanel({host,read,act}) {
     const panel=document.createElement('details');panel.id='p23_household_panel';panel.className='expedition_panel';
-    const summary=document.createElement('summary');summary.textContent='A lived home (proposal)';
+    const summary=document.createElement('summary');summary.textContent='A lived home';
     const body=document.createElement('div'),notice=document.createElement('p'),scene=createHouseholdScene();panel.append(summary,scene.node,notice,body);host.append(panel);
     panel.classList.add('settled-effects-host');notice.className='household-action-result';notice.setAttribute('role','status');
     const effects=createSettledTextEffects({container:panel,readSettings:()=>({effects:effectsCap()})});
