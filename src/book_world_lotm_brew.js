@@ -18,7 +18,7 @@ export const CC_BREW=freeze({...CC_ROW,formulaPence:CC_ROW.price.pence});
 const U='understood',f=n=>flagOf(ccRow,n),at=K.corpseDose;
 const eligible=all(eq('lotm.beyonderTrack'),eq('lotm.home.evernight'));
 const CC_TEXTS={
- buyLabel:"Buy the Corpse Collector formula on Hale's terms · 5 pounds (based on 230 pounds)",
+ buyLabel:"Buy the Corpse Collector formula on Hale's terms · 5 pounds",
  buyNote:'Hale wrote the Sequence 9 formula out for you and took the fee. A dried black-spotted frog is the main material. He reminds you a potion is brewed under his eye at this bench, takes time to settle, and that this is a second way to the same dose: a brewed dose replaces the issued one.',
  startLabel:"Start brewing the Corpse Collector potion at Hale's bench: consumes a dried black-spotted frog and 1 of Hale's attention",
  startNote:m=>`The frog is in the pot and Hale has set the bench. It needs ${m} minutes before it can be bottled. You cannot take another pathway's dose while it stands.`,

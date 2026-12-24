@@ -141,15 +141,16 @@ test('the workroom names both formula prices and says what is missing',()=>{
  const choose=matches=>views.find(v=>matches(v.bench.selected));
  const brew=choose(d=>d.price?.canon.pounds===230&&d.actions.some(a=>a.id.includes('bf_buy_')));
  const hale=brew.actions.find(a=>a.id==='book.lotm.buy_formula_cc');
- assert.match(hale.label,/5 pounds.*230 pounds/);
- assert.match(brew.bench.selected.actions.find(a=>a.id.includes('bf_buy_')).label,/1200 pence.*230 pounds/);
+ assert.match(hale.label,/5 pounds$/);
+ assert.match(brew.bench.selected.actions.find(a=>a.id.includes('bf_buy_')).label,/1200 pence$/);
  const samples=[brew,choose(d=>d.status==='inspect-only'),choose(d=>!d.ritual),
   choose(d=>d.formulaRoute),choose(d=>d.slots.some(s=>s.noRoute))];
  for(const view of samples){
   const {panel}=mount(view,owed);
   const bench=panel.querySelector('[data-lotm-bench]');
   assert.ok(bench?.textContent.includes(view.bench.selected.name));
-  if(view===brew)assert.match(bench.textContent,/1200 pence.*230 pounds/);
+  if(view===brew)assert.match(bench.textContent,/formula copy 1200 pence · /);
+  assert.doesNotMatch(bench.textContent,/based on|230 pounds|Klein|Alger/);
   const words=[bench.textContent,...view.bench.selected.actions.map(a=>a.label),...view.actions.map(a=>a.label)];
   assert.equal(words.join(' ').match(/.{0,25}(?:\bcanon\b|proposal|in the notes|notes do not|table 0\.1).{0,25}/i)?.[0],undefined);
  }

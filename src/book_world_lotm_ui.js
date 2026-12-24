@@ -183,7 +183,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   bench.append(sel);
   const d=b.selected;if(!d){bench.append(node('p','Pick a formula to see its materials, its rite, what is unknown and what you can do about it.'));return;}
   bench.append(node('h3',`${d.name} · Sequence ${d.seq} · ${d.pathway}`));
-  bench.append(node('p',`${d.status==='brewable'?'Brewable':'Incomplete formula (some ingredients are unknown)'}${d.price?` · formula copy ${d.price.pence} pence (based on ${d.price.canon.pounds} pounds)`:''} · ${formatDuration(d.minutes)} at the bench · formula ${d.formulaKnown?'held':'not held'}`));
+  bench.append(node('p',`${d.status==='brewable'?'Brewable':'Incomplete formula (some ingredients are unknown)'}${d.price?` · formula copy ${d.price.pence} pence`:''} · ${formatDuration(d.minutes)} at the bench · formula ${d.formulaKnown?'held':'not held'}`));
   if(d.via)bench.append(node('p',d.via));
   const actionRow=(a,observation)=>{
    const b=kitControl(button(a.label,a.id,()=>{

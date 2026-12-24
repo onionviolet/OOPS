@@ -81,15 +81,15 @@ const RITUALS = {
 function routeOf(r) {
     const [pathway, seq, , main, , , , price, source] = r, text = `${price ?? ''} ${source ?? ''}`;
     const ev = r[11][3] || r[11][0] || 'table 0.1';
-    if(/Tarot Club/.test(text)) return {id: 'tarot_club', text: `Traded through the Tarot Club. ${price ?? ''} ${source ?? ''}`.trim(), evidence: ev};
-    if(pathway === 'Visionary' && seq === 9) return {id: 'psychology_alchemists_barter', text: 'The Psychology Alchemists hold many Spectator formulas; Alger traded one for 100 ml of ghost shark blood as the fee.', evidence: 'T Alger 0006, 0060'};
+    if(/Tarot Club/.test(text)) return {id: 'tarot_club', text: 'It changes hands in private, a long way from Tingen.', evidence: ev};
+    if(pathway === 'Visionary' && seq === 9) return {id: 'psychology_alchemists_barter', text: 'The Psychology Alchemists hold it, and trade it for rare ingredients.', evidence: 'T Alger 0006, 0060'};
     if(/killed agent/.test(source ?? '')) return {id: 'killed_agent', text: 'A formula taken from a killed agent.', evidence: ev};
     if(/Witch Cult/.test(source ?? '')) return {id: 'cult_supply', text: 'The Witch Cult supplies it to its members.', evidence: ev};
-    if(/black market/.test(source ?? '')) return {id: 'black_market', text: `Black market and the Storm Church. ${source}`, evidence: ev};
-    if(/formula as currency/.test(source ?? '')) return {id: 'formula_as_currency', text: 'Traded as currency; weapons worth 450 to 520 pounds or one formula buy a Barbarian formula.', evidence: ev};
-    if(seq <= 4) return {id: 'church_potion_rite', text: `Sequence 4 and above come as a finished potion plus a rite, issued by the church${source ? ` (${source})` : ''}.`, evidence: 'I Klein 0161, 0706'};
+    if(/black market/.test(source ?? '')) return {id: 'black_market', text: 'The Storm Church holds it. Copies turn up on the black market.', evidence: ev};
+    if(/formula as currency/.test(source ?? '')) return {id: 'formula_as_currency', text: 'People trade it like money, for weapons or for another formula.', evidence: ev};
+    if(seq <= 4) return {id: 'church_potion_rite', text: `Sequence 4 and above come as a finished potion plus a rite, issued by the church.`, evidence: 'I Klein 0161, 0706'};
     if(main.some(m => /characteristic/.test(m[0]))) return {id: 'characteristic_hunt', text: "The main material is a dead Beyonder's characteristic: hunt one, or buy one at a church or market price.", evidence: ev};
-    return {id: 'church_issue', text: `Low and mid Sequences: the church hands over recipe and materials after the waiting period${source ? ` (${source})` : ''}.`, evidence: 'I Klein 0161, 0706'};
+    return {id: 'church_issue', text: 'The church hands over the recipe and ingredients after a waiting period.', evidence: 'I Klein 0161, 0706'};
 }
 const ALIAS = {'pure water': 'purified water'};
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -120,8 +120,8 @@ function build(r) {
     const slots = [...main.map(slotOf('main', 'm')), ...aux.map(slotOf('aux', 'a'))];
     const gaps = [];
     if(auxStatus === 'missing') gaps.push('The list of other ingredients is missing.');
-    if(tags[4]) gaps.push('This brew uses the first of several possible main ingredients.');
-    if(full && [...main, ...aux].some(m => !m[1])) gaps.push('Some amounts are not stated; one lot of each material is assumed.');
+    if(tags[4]) gaps.push('More than one main ingredient would do. This uses the first.');
+    if(full && [...main, ...aux].some(m => !m[1])) gaps.push('The formula leaves out some amounts, so you\'ll use one lot of each.');
     if(ritual === 'missing') gaps.push('The formula doesn’t describe the rite.');
     if(!full) gaps.push('You need the full list of ingredients to brew this potion.');
     const row = {id, world: LOTM_WORLD, name, pathway, seq, status: full ? 'brewable' : 'inspect-only', slots, minutes: MINUTES[seq], bench: 'Tingen supervised workroom', route: routeOf(r),

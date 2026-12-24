@@ -27,7 +27,7 @@ const trackOnly=eq('lotm.beyonderTrack');
 export function benchRowCommands(row){
  const rid=row.id,slug=s=>INGREDIENT_BY_NAME[s.select.material].slug,P=row.product,F=flag(rid,'formula'),B=flag(rid,'brewing');
  const out=[];
- if(row.price)out.push(cmd(`bf_buy_${rid}`,`Buy a copy of the ${row.name} formula from the broker's desk · ${row.price.pence} pence (based on ${row.price.canon.pounds} pounds)`,L.docks,{alone:true,targetId:I.broker,
+ if(row.price)out.push(cmd(`bf_buy_${rid}`,`Buy a copy of the ${row.name} formula from the broker's desk · ${row.price.pence} pence`,L.docks,{alone:true,targetId:I.broker,
   visibleWhen:BROKER_AT,requires:all(eq('lotm.brokerHere'),no(F)),costs:[money(-row.price.pence)],
   effects:[af(F),know(`brew.${rid}.formula`,`The broker's desk sold you a copied sheet for the Sequence ${row.seq} ${row.name} formula: ${row.slots.map(s=>s.select.material.toLowerCase()).join(', ')}. The broker cannot vouch that a copied sheet is right.`,'player','player','instruction',U)]}));
  out.push(cmd(`bf_start_${rid}`,`Start brewing the ${row.name} potion at Hale's bench: consumes one lot of each listed material`,L.workroom,{targetId:I.supervisor,once:false,
