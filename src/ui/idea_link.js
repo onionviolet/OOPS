@@ -1,6 +1,7 @@
 // Author switch: a "Where this came from" link on elements marked with an opaque
 // data-idea key. Off unless ?ideas=1 on this computer. It carries no source
 // data; the local Atlas resolves the key from private files.
+import {kitElement} from './kit.js';
 const ON = 'oops:idea-links', PORT = 'oops:idea-atlas-port';
 export function ideaSwitch(location, storage) {
     const host = location.hostname;
@@ -16,7 +17,7 @@ export function markIdeas(root, {atlas}) {
     for (const node of root.querySelectorAll('[data-idea]')) {
         const id = node.getAttribute('data-idea');
         if (!/^idea-\d{4}$/.test(id) || node.querySelector(':scope > [data-idea-source]')) continue;
-        const link = root.createElement('a');
+        const link = kitElement('a', '', undefined, root);
         link.setAttribute('data-idea-source', id);
         link.href = atlas + '/#idea/' + id;
         link.target = '_blank';

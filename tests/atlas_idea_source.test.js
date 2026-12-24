@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
 import {once} from 'node:events';
-import {pinIdeas, resolveIdea, ideaMarks, loadIdeaMap, paragraphList} from '../prototypes/world-atlas/idea-map.mjs';
+import {pinIdeas, resolveIdea, ideaMarks, loadIdeaMap, loadIdeaMaps, ideasInGame, ideaList, paragraphList} from '../prototypes/world-atlas/idea-map.mjs';
 import {createGameServer, gameFile, startSave, visitUrl} from '../prototypes/world-atlas/idea-game.mjs';
 import {ideasFor} from '../prototypes/world-atlas/canvas-play.mjs';
 import {ideaSwitch} from '../src/ui/idea_link.js';
@@ -79,6 +79,27 @@ test('without the private files no key resolves', () => {
     assert.equal(resolveIdea(map, '../etc', base), null);
     assert.deepEqual(ideaMarks(null, base), []);
     assert.equal(resolveIdea(map, 'idea-9999', join(base, 'nowhere')).status, 'unavailable');
+});
+
+test('a second list joins the first, and only a choice in the source counts as in the game', () => {
+    const {base, map} = fixture(), dir = join(base, 'maps'), file = join(dir, 'ideas.json');
+    mkdirSync(dir);
+    mkdirSync(join(base, 'src'));
+    writeFileSync(join(base, 'src', 'offers.js'), "export const A = {idea:'idea-9999'};");
+    writeFileSync(file, JSON.stringify(map));
+    // The same edition key may mean another volume in the other file.
+    const other = {...map, editions:{one:{...map.editions.one, shards:'made_b2_', book:2}},
+        ideas:[{...map.ideas[0], id:'idea-9998', name:'Not built', readings:[], examples:[['Village', 'A day.']], support:'1 book'}]};
+    writeFileSync(join(dir, 'more.map.json'), JSON.stringify(pinIdeas(other, base)));
+    const all = loadIdeaMaps({file}), built = ideasInGame(base);
+    assert.deepEqual(ideaList(all, built).map(row => [row.id, row.built, row.support]), [['idea-9999', true, ''], ['idea-9998', false, '1 book']]);
+    assert.equal(resolveIdea(all, 'idea-9998', base).passage[0].paragraphs[1].text, 'A different volume.');
+    assert.equal(resolveIdea(all, 'idea-9999', base).passage[0].paragraphs[1].text, 'A clerk names a rate.');
+    assert.equal(ideaMarks(all, base, built).length, 1);
+    assert.equal(ideaMarks(all, base, new Set()).length, 0);
+    writeFileSync(join(dir, 'twice.map.json'), JSON.stringify(map));
+    assert.throws(() => loadIdeaMaps({file}), /Two maps use idea-9999/);
+    assert.equal(loadIdeaMaps({file:join(base, 'absent', 'ideas.json')}), null);
 });
 
 test('the author switch starts off and works on this computer only', () => {
