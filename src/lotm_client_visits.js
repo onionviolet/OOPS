@@ -81,7 +81,7 @@ export const LOTM_CLIENTS = [
         // and opening(get) read the same client's facts, including earlier answers.
         e7: visit(1, '"I sat up one night with the baker\'s baby," says Edda. "His wife has left me a loaf every week since. Should I tell her we\'re square?"',
             'A warm loaf on Edda\'s step. Quick feet, already round the corner.', false,
-            pick('Tell her the baker\'s wife is glad to do it', 60, 'You\'d be guessing. Edda will go on taking the bread.', 'Edda said that was nice to know, and that she\'d say no more about it.', ['r7', 4]),
+            pick('Tell her the wife is glad to', 60, 'You\'d be guessing. Edda will go on taking the bread.', 'Edda said that was nice to know, and that she\'d say no more about it.', ['r7', 4]),
             pick('Say she left it and ran', 40, 'It\'s what you saw. Edda may lose a loaf a week by it.', 'Edda went straight round to say they were square. The baker\'s wife cried, and asked her in.'),
             couldnt('Edda will go on counting loaves.', 'Edda said it was twelve loaves so far. "For one night," she said.'), null, {resume:true}),
         r7: returned('"Glad to do it, you said." Edda has a loaf under her arm. "She saw me coming and crossed the road. She thought I wanted more."', 60,
