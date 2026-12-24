@@ -6,12 +6,15 @@ import {natural} from './basics.js';
 import {hashStreamSeed} from './hash_rng.js';
 
 import {advanceHabits,answerHabit,habitQuote,tally,validateHabits,validateVisit} from './away_offers_habits.js';
+import {answerRead,openRead,quoteRead,readStops,settleReads,pendingCard,validateRead} from './away_offers_reads.js';
 
 const DAY = 24 * 60;
 const day = at => Math.floor(at / DAY);
 const words = (value, args) => typeof value === 'function' ? value(args) : value;
 const clock = at => [Math.floor(at % DAY / 60), at % 60].map(n => String(n).padStart(2,'0')).join(':');
 const here = (row, frame) => frame.world === row.world && (row.habit || frame.place === row.place);
+// An answered order or posted rule follows the lead around its world, a fresh question stays where it was asked.
+const visible = (row, e, frame) => row.read ? frame.world === row.world && (e.option && !e.asking || frame.place === row.place) : here(row, frame);
 const findOption = (row, entry) => row.options.find(o => o.id === entry.option);
 const closes = (row, e) => day(e.at) * DAY + row.shop.until;
 const stillHere = (option, e, now) => !option.expires || now < e.at + option.expires;
@@ -21,13 +24,17 @@ export function validateOffers(state, rows) {
     const check = ok => {if (!ok) throw Error('Invalid saved offer.');};
     check(state.schema === 1 && natural(state.since) && Array.isArray(state.entries));
     check(state.bankPlayed===undefined || natural(state.bankPlayed));
+    check(state.reads===undefined || typeof state.reads==='boolean');
+    check(state.asked===undefined || natural(state.asked));
+    check(state.paused===undefined || natural(state.paused));
     validateHabits(state,rows,check);
     const seen = new Set();
     for (const e of state.entries) {
         const row = rows.find(r => r.key === e?.key);
-        check(row && !seen.has(e.key) && natural(e.at) && (row.habit || e.at <= state.since));
+        check(row && !seen.has(e.key) && natural(e.at) && (row.habit || row.read || e.at <= state.since));
         seen.add(e.key);
         if(row.habit){validateVisit(state,row,e,check);continue;}
+        if(row.read){validateRead(row,e,check);continue;}
         check(e.paid === undefined || (row.fee && e.paid === true));
         check(e.bought === undefined || (row.shop && e.bought === true));
         const option = findOption(row, e);
@@ -42,9 +49,14 @@ export function validateOffers(state, rows) {
 }
 
 export function advanceOffers(state, rows, frame, elapsed) {
-    const next = advanceHabits(state,rows,frame);
-    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && !e.option)) return next;
-    const eligible = rows.filter(row => !row.habit && here(row, frame) && !next?.entries.some(e => e.key === row.key));
+    const next = settleReads(advanceHabits(state,rows,frame),rows,frame);
+    const moved = advanceAsks(next, rows, frame, elapsed);
+    return elapsed > 0 ? openRead(moved,rows,frame) : moved;
+}
+
+function advanceAsks(next, rows, frame, elapsed) {
+    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && pendingCard(next,e))) return next;
+    const eligible = rows.filter(row => !row.habit && !row.read && here(row, frame) && !next?.entries.some(e => e.key === row.key));
     if (!eligible.length) return next;
     let current = next ?? {schema:1,since:frame.now-elapsed,entries:[]};
     if (frame.banked && eligible.some(r=>r.bankWait)) {
@@ -72,6 +84,7 @@ export function stopsSpend(state, rows, frame, elapsed = 0) {
     const {now} = frame, before = now - elapsed;
     return state.entries.find(e => {
         const row = rows.find(r => r.key === e.key);
+        if (row.read) return state.reads && frame.world === row.world && readStops(row,e,frame,elapsed);
         if (!here(row, frame)) return false;
         if (row.habit && (e.option || !state.enabled)) return false;
         if (!e.option) return before < e.at && now >= e.at;
@@ -89,6 +102,7 @@ export function stopsSpend(state, rows, frame, elapsed = 0) {
 
 function quote(row, e, frame, state, rows) {
     if(row.habit)return habitQuote(row,e,frame,state);
+    if(row.read)return state.reads ? quoteRead(row,e,frame) : null;
     const {now, money} = frame, option = findOption(row, e);
     const fee = e.paid ? 0 : row.fee?.amount ?? 0;
     const actions = [], lines = [];
@@ -162,7 +176,7 @@ export function offerCards(state, rows, frame) {
     if (!state || !frame.alive) return [];
     return state.entries.slice().reverse().flatMap(e => {
         const row = rows.find(r => r.key === e.key);
-        const card = here(row,frame) && quote(row,e,frame,state,rows);
+        const card = visible(row,e,frame) && quote(row,e,frame,state,rows);
         if (!card) return [];
         return [{...card, actions:card.actions.map(({id,label,disabled}) => ({id,label,disabled}))}];
     });
@@ -171,11 +185,15 @@ export function offerCards(state, rows, frame) {
 export function chooseOffer(state, rows, frame, key, id, lot) {
     const row = rows.find(r => r.key === key), next = structuredClone(state);
     const e = next?.entries.find(entry => entry.key === key);
-    const action = e && here(row,frame) && quote(row,e,frame,state,rows)?.actions.find(a => a.id === id);
+    const action = e && visible(row,e,frame) && quote(row,e,frame,state,rows)?.actions.find(a => a.id === id);
     if (!action) throw Error('That offer has passed.');
     if (!frame.free) throw Error('Finish what you’re doing first.');
     if (action.disabled) throw Error(action.label);
     const result = action.result, o = result.choose;
+    if (row.read) {
+        answerRead(row,e,frame,result);
+        return {next,...result,money:result.money ?? 0};
+    }
     if (row.habit) {
         answerHabit(next,row,e,frame,result);
         return {next,...result,money:0};

@@ -101,6 +101,12 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         catch (error) { status.textContent = error.message; }
         refresh();
     });
+    const terms = doc.getElementById?.('options_reads');
+    terms?.addEventListener('change', () => {
+        try { domainRegistry.command('awayOffers','reads')(terms.checked); }
+        catch (error) { status.textContent = error.message; }
+        refresh();
+    });
     const cards = new Map();
     function showScenes(offers, locked) {
         const next = JSON.stringify([offers, locked, response]);
@@ -163,6 +169,10 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (routines) {
             routines.checked = !!enabled;
             routines.disabled = playing || !!bank?.busy || !writable;
+        }
+        if (terms) {
+            terms.checked = !!domainRegistry.project('awayOffers','reads');
+            terms.disabled = playing || !!bank?.busy || !writable;
         }
         if (!enabled && habitResponse) { response = ''; habitResponse = false; }
         const offers = domainRegistry.project('awayOffers') ?? [];
