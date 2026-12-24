@@ -285,7 +285,8 @@ try {
                 await group('exits');
                 assert.equal((await routes.boundingBox()).x,place.x,'Ways out keeps its column when work opens');
                 await group('services');
-                if(width===1920) {
+                // Large text folds the board into tabs, and the people are then behind their own.
+                if(width===1920&&!await board.locator('[data-board-group=people]').isVisible()) {
                     const elder=board.locator('[data-inspect-nearby="villageElder"]');
                     const origin=await elder.boundingBox();
                     await elder.press('Enter');
