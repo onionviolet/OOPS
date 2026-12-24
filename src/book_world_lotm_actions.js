@@ -15,6 +15,7 @@ import {brewCommands,brewFlags,brewFacts} from './book_world_lotm_brew.js';
 import {benchCommands,benchFlags,benchFacts} from './book_world_lotm_bench.js';
 import {ritualCommands,ritualFlags,ritualFacts} from './book_world_lotm_ritual.js';
 import {meritCommands,meritFacts,copyingPower} from './book_world_lotm_merit.js';
+import {clientCommands,clientFacts} from './lotm_clients.js';
 import {watchLeadCommands,watchLeadFacts} from './book_world_lotm_watch_lead.js';
 import {causeCommands,causeSteadyCommand,causeFlags,causeFacts} from './book_world_lotm_causes.js';
 import {brokerCommands,lotFlags,brokerFacts} from './book_world_lotm_broker.js';
@@ -87,6 +88,7 @@ const baseCommands=[
  ...benchCommands,
  ...ritualCommands,
  ...meritCommands,
+ ...clientCommands,
  ...watchLeadCommands,
  ...districtCommands,
  ...lifeCommands,
@@ -163,6 +165,7 @@ export function lotmFacts(state,ctx={}){
  f['lotm.beyonderTrack']=!!profile&&LOTM_PROFILES[profile].beyonderTrack;f['lotm.weeksOwed']=enrolled?weeksOwed(state):0;
  const peopleAt=enrolled?Object.keys(LOTM_ROLE_OF).filter(id=>state.actors?.[id]?.worldId===I.world&&alive(s.people?.[id])&&s.people[id].location===p.location):[];
  clearanceFacts(state,f,{profile,ingested:allRows.some(r=>flag(flagOf(r,'ingested'))),here:enrolled,peopleAt});
+ clientFacts(state,f);
  f['lotm.holds.sealed3']=inv[K.sealed3]||0;
  causeFacts(state,f,ctx);
  for(const r of pathwayRows)if(r.market)for(const n of [r.market.baseHold,r.market.nextHold])f[`lotm.holds.${n}`]=inv[K[n]]||0;

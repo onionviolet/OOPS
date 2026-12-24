@@ -43,6 +43,8 @@ test('the ledger audit is the one rule: spent never passes earned', () => {
 // Nighthawks: assignments take time and pay merit, the store spends it, refusals are real, stock is finite, saves stay valid.
 const ok = p => { assert.ok(validateLotmState(p.state)); assert.ok(validateLotmEnvelope(save(p))); };
 const merit = p => hostOver(p).host.view().merit;
+// Each assignment is given out once a day.
+const nextDay = p => pass(p, 1440 - p.state.clock % 1440);
 const pass = (p, minutes) => { const to = p.state.clock + minutes; for(let i = 0; p.state.clock < to && i < 40; i++) p = wait(p, to - p.state.clock); return p; };
 test('ordinary work explains its practice and start count without promising a mismatched comparison',()=>{
     const p=run(fresh(500,'probationer'),'report_in');
@@ -55,59 +57,20 @@ test('ordinary work explains its practice and start count without promising a mi
     assert.doesNotMatch(meritChoiceHint({...watch,minutes:45}),/Matching/,'a partial copying assignment does not count as a full start');
 });
 
-test('ordinary finite assignments settle once, survive reload and stop their queue when cancelled',()=>{
-    const start=run(fresh(500,'probationer'),'report_in');
-    let {host,box}=hostOver(start);
-    const action=host.view().merit.missions.find(m=>m.id==='case_file_copy');
-    assert.ok(action.action.eligible&&action.repeat.eligible,'single work and finite repeat remain available');
-    host.act(action.repeat.id);
-    assert.equal(box.p.state.simulation.programs.player.remaining,1);
-    box.p=pass(box.p,30);
-    assert.equal(merit(box.p).balance,1);
-    assert.equal(box.p.state.simulation.jobs.length,1,'second copy starts through existing queue');
-    ({host,box}=hostOver(JSON.parse(JSON.stringify(box.p))));
-    box.p=pass(box.p,30);
-    assert.equal(merit(box.p).balance,2);
-    assert.equal(box.p.state.simulation.jobs.length,0);
-    assert.match(host.view().merit.routine,/finished.*No further/);
-    box.p=pass(box.p,30);assert.equal(merit(box.p).balance,2,'finite queue stays settled');
-    host.act(action.repeat.id);
-    box.p=pass(box.p,10);host.cancel(box.p.state.simulation.jobs[0].id);
-    assert.match(host.view().merit.routine,/stopped early/);
-    ({host,box}=hostOver(JSON.parse(JSON.stringify(box.p))));
-    box.p=pass(box.p,60);assert.equal(merit(box.p).balance,2,'cancelled queue cannot restart after reload');
-    assert.equal(box.p.state.simulation.jobs.length,0);ok(box.p);
-});
-
-test('ordinary finite assignments respect known appointment quotes and recheck at submission',()=>{
-    const start=run(fresh(500,'probationer'),'report_in');
-    let appointments=[];
-    const {host,box}=hostOver(start,{knownAppointments:()=>appointments});
-    const id=host.view().merit.missions.find(m=>m.id==='case_file_copy').repeat.id;
-    appointments=[{known:true,at:box.p.state.clock+45,label:'Meet the clerk'}];
-    const offer=host.view().merit.missions.find(m=>m.id==='case_file_copy');
-    assert.equal(offer.repeat.eligible,false);assert.ok(offer.action.eligible);
-    assert.match(offer.repeat.reasons.join(' '),/past Meet the clerk/);
-    assert.throws(()=>host.act(id),/past Meet the clerk/);
-    appointments=[{known:false,at:box.p.state.clock+15,label:'Unknown meeting'}];
-    assert.ok(host.view().merit.missions.find(m=>m.id==='case_file_copy').repeat.eligible,'unknown appointments are not leaked');
-    assert.throws(()=>host.act('repeat.2.book.lotm.report_in'),/visible ordinary assignment/);
-});
-
 test('Nighthawk merit: an assignment is a real timed action, the formula and ingredients cost merit, stock runs out', () => {
     let p = run(fresh(500), 'report_in');
     assert.equal(merit(p).balance, 0);
     assert.throws(() => run(p, 'merit_buy_sun_8_sheet'), 'broke: no merit');
     p = run(p, 'merit_case_file_copy'); assert.equal(merit(p).balance, 0, 'nothing is paid before the 30 minutes are done');
     p = pass(p, 30); assert.equal(merit(p).balance, 1);
-    for(let i = 0; i < 4; i++) { p = run(p, 'merit_cold_room_watch'); p = pass(p, 60); }
+    for(let i = 0; i < 4; i++) { p = run(p, 'merit_cold_room_watch'); p = nextDay(pass(p, 60)); }
     assert.equal(merit(p).balance, 9); ok(p);
     p = run(p, 'merit_buy_sunflower_lot'); assert.equal(merit(p).balance, 6); assert.equal(holds(p, INGREDIENT_BY_NAME['Crystal sunflower'].key), 1); ok(p);
     p = run(p, 'merit_buy_sunflower_lot'); assert.throws(() => run(p, 'merit_buy_sunflower_lot'), 'third lot: none left');
     assert.equal(merit(p).store.find(r => r.id === 'sunflower_lot').left, 0);
     assert.equal(merit(p).balance, 3); assert.throws(() => run(p, 'merit_buy_sun_8_sheet'), 'the sheet costs 8 and 3 are held');
     assert.match(merit(p).store.find(r => r.id === 'sun_8_sheet').reasons[0], /costs 8 merit; you hold 3/);
-    for(let i = 0; i < 3; i++) { p = run(p, 'merit_cold_room_watch'); p = pass(p, 60); }
+    for(let i = 0; i < 3; i++) { p = run(p, 'merit_cold_room_watch'); p = nextDay(pass(p, 60)); }
     p = run(p, 'merit_buy_sun_8_sheet'); assert.equal(merit(p).balance, 1); ok(p);
     assert.throws(() => run(p, 'merit_buy_sun_8_sheet'));
     assert.equal(p.state.actors.player.facts['book.lotm.bf.sun_8.formula'], true);
@@ -117,7 +80,7 @@ test('Nighthawk merit: an assignment is a real timed action, the formula and ing
 test('only the Evernight home sees merit; the sheet only appears once', () => {
     const p = run(fresh(500, 'probationer'), 'report_in');
     assert.ok(merit(p));
-    assert.equal(NIGHTHAWKS.store.length, 2);
+    assert.deepEqual(merit(p).store.map(r => r.id), ['sun_8_sheet', 'sunflower_lot'], 'a Clown\'s goods are not shown to a new clerk');
 });
 
 // Sect Library: the existing CP and shelving mission are the institution's ledger and mission; the treasure hall is the store.

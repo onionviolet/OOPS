@@ -77,7 +77,34 @@ export function lotmNextStep(v) {
     const roles = !declined && v.path?.position >= 2 ? v.actions.filter(a => a.eligible && /\.act_clown/.test(a.id)) : [], tally = v.path?.crossings.find(c => c.type === 'digest');
     const role = roles[(tally?.have || 0) % (roles.length || 1)];
     if (role) return {id: 'act', control: role.id, line: `${short(role.label).split(':')[0]}.`, how: `${formatDuration(role.duration)}. Playing the clown settles the second potion, as readings settled the first${tally ? `: ${tally.have} of ${tally.need} done` : ''}.`};
-    return v.beyonder || declined ? openDay(v, errand) : null;
+    return v.goal ? magicianStep(v, errand) : v.beyonder || declined ? openDay(v, errand) : null;
+}
+
+const coins = n => n.toLocaleString('en-US');
+/** A Clown's days: what the next dose still costs, what is in hand, and the best thing open right now. */
+function magicianStep(v, errand) {
+    const g = v.goal, on = id => v.actions.find(a => a.id === id && a.eligible), at = (id, control, line, how) => ({id, control, line, how});
+    const docks = v.moves.find(m => m.id === 'lotm.move.docks' && m.eligible), home = v.moves.find(m => m.id === 'lotm.move.workroom' && m.eligible);
+    const people = v.clients?.rows || [], open = c => c.actions.find(a => a.eligible), job = (v.merit?.missions || []).find(m => m.action?.eligible);
+    const deciding = people.find(c => c.saw && open(c));
+    if (deciding) return at('client', open(deciding).id, `Decide what to tell ${deciding.name}.`, `You saw: ${deciding.saw}`);
+    const drink = on('book.lotm.drink_magician');
+    if (drink) return at('drink', drink.id, 'Drink the Magician dose.', 'Drinking can\'t be undone.');
+    if (g.brewing && g.ready) return home ? at('brew', home.id, 'Go back to the workroom and bottle the Magician dose.', `It is a ${home.minutes} min walk.`) : at('brew', 'book.lotm.bf_collect_fool_7', 'Bottle the Magician dose.', 'It has settled.');
+    const offer = g.forMerit.find(p => g.merit >= p.merit && v.merit?.store.some(r => r.action?.id === p.buy && r.action.eligible));
+    if (offer) return at('store', offer.buy, `Buy ${/^the /.test(offer.name) ? offer.name : offer.name.toLowerCase()} with your merit.`, `It costs ${offer.merit} of your ${g.merit} merit at the church store.`);
+    if (!g.brewing && g.recipe && !g.forMerit.length && !g.forMoney.length) return home ? at('brew', home.id, 'Go back to the workroom and brew the Magician dose.', `It is a ${home.minutes} min walk.`) : at('brew', 'book.lotm.bf_start_fool_7', 'Brew the Magician dose.', 'You have the formula and everything that goes in it.');
+    if (!g.brewing && !g.forMerit.length && g.money >= g.pence && docks) return at('buy', docks.id, 'Walk to the docks and buy what the Magician dose still needs.', `${g.forMoney.map(p => p.name).join(', ')}: ${coins(g.pence)} pence at the broker's. You have ${coins(g.money)}.`);
+    // Still saving. Merit first by what it costs, then pence, then what today still offers.
+    const merit = g.forMerit[0], line = g.brewing ? 'The Magician dose is settling. The day is yours.' : merit ? `Save for the Magician dose: ${merit.name} next.` : 'Save for the rest of the Magician dose.';
+    const need = g.brewing ? '' : [merit && `${merit.name[0].toUpperCase()}${merit.name.slice(1)} costs ${merit.merit} merit, and you have ${g.merit}.`, g.forMoney.length && `${merit ? 'What the store can\'t sell you' : 'What\'s left'} costs ${coins(g.pence)} pence, and you have ${coins(g.money)}.`].filter(Boolean).join(' ');
+    const waiting = people.find(open), tired = people.length && !waiting && v.energy?.reserve < 1;
+    const today = [waiting && {id: open(waiting).id, words: `${people.filter(open).map(c => c.name).join(' and ')} ${people.filter(open).length > 1 ? 'are' : 'is'} at your desk`},
+        job && {id: job.action.id, words: `${short(job.action.label).replace(/^[A-Z]/, x => x.toLowerCase())} for ${job.pay} merit`},
+        errand && {id: errand.id, words: `an errand for ${price(errand.label).split(',')[0]}`}].filter(Boolean);
+    if (tired) { const rest = restStep(v, `${people[0].name} is waiting, and a reading needs 1.`); if (rest) return {...rest, how: `${need} ${rest.how}`.trim()}; }
+    if (!today.length && home) today.push({id: home.id, words: `the workroom is ${formatDuration(home.minutes)} away`});
+    return {id: 'save', ...(today.length ? {control: today[0].id} : {}), line, how: [need, today.length ? `Today: ${today.map(t => t.words).join('; ')}.` : 'Nothing more pays today.'].filter(Boolean).join(' ')};
 }
 
 // No set step is left, so say so and name one thing worth doing.
@@ -108,6 +135,7 @@ export function lotmFirstRows(v, {open} = {}) {
         const job = row(m.action, `${formatDuration(m.minutes)} · earns ${m.pay} merit`, 'work');
         rows.push(waiting ? {...job, state: 'near', gap: 'Report in first.'} : job);
     }
+    for (const c of v.clients?.rows || []) for (const a of c.actions) rows.push({...row(a, a.cost || (c.back ? 'Came back about a reading' : 'Pays for a reading'), 'talk'), ...(c.saw || c.back ? {} : {label: `Read for ${c.name}`})});
     if (waiting) for (const m of v.moves) rows.push({id: m.id, label: short(m.label), verb: 'travel', state: 'near', gap: 'Report in first.', detail: formatDuration(m.minutes), open: () => open?.(m.id)});
     // The guided step, then the life's own choices, then paid work, then the bench.
     const first = lotmNextStep(v)?.control, rank = r => r.id === first ? 0 : /\.(accept_|decline|ingest|lesson|act_)/.test(r.id) ? 1 : r.verb === 'work' ? 2 : 3;

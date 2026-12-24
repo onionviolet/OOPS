@@ -62,7 +62,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  const NEAR_WALKS=8;
  // Dense maps start on demand; an explicit map choice survives later renders
  // and walks. Small maps keep their immediate overview until that choice.
- let signature='',lastRung=null,pulseUntil=0,plannedAct=null,selected=null,benchOpen=false,planOpen=true,choosing=null,currentDistrict=null,mapOpen=null,handbillOpen=false,confirmingResign=false,officeHistoryOpen=false;const bars=new Map(),districtOpen=new Map(),placesOpen=new Map();bench.dataset.lotmBench='';bench.ontoggle=()=>{benchOpen=bench.open;};
+ let signature='',lastRung=null,pulseUntil=0,plannedAct=null,selected=null,ownGoal=false,shutOpen=false,benchOpen=false,planOpen=true,choosing=null,currentDistrict=null,mapOpen=null,handbillOpen=false,confirmingResign=false,officeHistoryOpen=false;const bars=new Map(),districtOpen=new Map(),placesOpen=new Map();bench.dataset.lotmBench='';bench.ontoggle=()=>{benchOpen=bench.open;};
  const waitButtons=new Map();
  registerCapability({id:'lotm.local-task-entry',audience:'seat-only',panel:'lotm'});
  registerCapability({id:'lotm.own-power-notes',audience:'seat-only',panel:'lotm'}); // W11-D: kind-of-power lines and owed rows are the lead's own (ABR19)
@@ -160,13 +160,13 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
 
  // Brewing bench (DWF128): one picked formula at a time, never a button per formula. Surface: a disclosure inside the place service (UR42).
  function renderBench(v){
-  const b=v.bench;bench.open=benchOpen||!!selected;
+  const b=v.bench;bench.open=benchOpen||!!selected&&!ownGoal;
   const kept=b.rows.filter(r=>r.brewing||r.doses);
   const waiting=kept.find(r=>r.brewing);
   const readiness=r=>r.ready?'Settled · ready to bottle':'Still settling';
   bench.append(node('summary',waiting?`Brewing bench · ${waiting.name} · ${readiness(waiting)}`
    :kept.length?'Brewing bench · Bottled doses':'Brewing bench · formulas'));
-  const pickFormula=id=>{selected=id||null;benchOpen=true;signature='';render();};
+  const pickFormula=id=>{selected=id||null;ownGoal=false;benchOpen=true;signature='';render();};
   for(const r of kept){
    if(r.id===selected)continue;
    bench.append(kitRow({label:`Return to ${r.name}`,state:r.ready||!r.brewing?'ready':'running',
@@ -304,7 +304,10 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  }
  function renderNow(){
   stale=false;
-  const v={...read(selected),duties:duties?.()?.items||[]};
+  // A Clown's bench opens on the dose they are saving for, folded until they ask for it.
+  let got=read(selected);
+  if(!selected&&got.goal){selected='fool_7';ownGoal=true;got=read(selected);}
+  const v={...got,duties:duties?.()?.items||[]};
   const arrived=currentDay&&v.day&&!v.day.walking&&(currentDay.at!==v.day.at||currentDay.walking),sceneOffers=syncOutside(v);
   // Countdown-only changes update the existing control so pointer/focus stays
   // on it. Eligibility, reasons, target times and the rest of the view still
@@ -548,7 +551,6 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    const bal=node('p',`Merit in hand: ${m.balance} (earned ${m.earned}, spent ${m.spent}). Standing is tracked separately.`);bal.dataset.lotmMeritBalance=String(m.balance);box.append(bal);
    if(m.copyFile){const copy=node('section');copy.dataset.lotmCopyFile='';copy.append(node('h4','One file, at your own pace'),node('p',m.copyFile.status));for(const a of m.copyFile.actions)copy.append(button(a.label,a.id,event=>run(()=>act(a.id),'',{copyMarkKeyboard:a.id===COPY_FILE.flag&&event.detail===0&&document.activeElement===event.currentTarget}),!a.eligible,tidyReasons(a.reasons)));box.append(copy);}
    for(const a of m.missions)box.append(row(button(a.action.label,a.action.id,()=>run(()=>act(a.action.id),''),!a.action.eligible,tidyReasons(a.action.reasons)),node('span',`${a.comparison?a.comparison+' ':''}Issuer ${a.issuer}. Risk: ${a.risk}`)));
-   for(const a of m.missions.filter(a=>a.repeat)){const q=a.repeat;box.append(row(button(`Do 2 assignments: ${a.label} · ${formatDuration(a.minutes*2)} · earns ${a.pay*2} merit`,q.id,()=>run(()=>act(q.id),''),!q.eligible,tidyReasons(q.reasons)),node('span',[q.text,...(q.eligible?[]:q.reasons)].join(' '))));}
    if(m.routine){const line=node('p',m.routine);line.dataset.lotmRoutine='';line.setAttribute('role','status');box.append(line);}
    if(m.publicWork){const lead=m.publicWork,section=node('section');section.dataset.lotmPublicWorkLead='';
     if(!lead.note){section.append(node('p',lead.forecast));const a=lead.handover;if(a?.visible)section.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(!a.eligible?[node('span',tidyReasons(a.reasons))]:[])));}
@@ -742,12 +744,22 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   const BROKER_WAIT={pay:'The broker must be at the docks with this lot, and you must be able to pay or swap.',verify:'The appraiser checks only a lot you have paid the broker to hold.',settle:'Settling waits for the appraiser to judge the lot genuine.',reject:'Taking your side back waits for the appraiser to judge the lot forged.'};
   const brokerStep=a=>/(?:^|\.)lot_(pay|verify|settle|reject)_/.exec(a.id)?.[1];
   const lotNo=new Map();
+  if(v.clients){const desk=node('section');desk.dataset.lotmClients='';desk.append(node('h3','At your desk'));
+   for(const c of v.clients.rows){const one=node('div');one.dataset.lotmClient=c.id;one.append(node('strong',`${c.name}, ${c.who}`),node('p',c.ask));
+    if(c.saw){const saw=node('p',`You saw: ${c.saw}`);saw.dataset.lotmSaw=c.clear?'plain':'faint';one.append(saw);}
+    for(const a of c.actions)one.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(a.cost?[node('span',a.cost)]:!a.eligible?[node('span',tidyReasons(a.reasons))]:[])));
+    desk.append(one);}
+   if(v.clients.none)desk.append(node('p',v.clients.none));
+   actions.append(desk);}
+  // What can't be done right now waits behind one line, so the rows on the page are the ones that work. Each still says why.
+  const shut=node('details'),shutKept=v.day||resident;shut.dataset.lotmShut='';shut.open=shutOpen;shut.ontoggle=()=>{shutOpen=shut.open;};
   for(const a0 of v.actions){const step=brokerStep(a0);if(step&&step!=='pay'&&!a0.eligible)continue;
    const a=step?{...a0,reasons:a0.reasons.map(r=>r==='The required knowledge, means or circumstances are missing.'?BROKER_WAIT[step]:r)}:a0;
    if(step&&/an unmarked/.test(a.label)){const id=a.id.replace(/lot_(pay|verify|settle|reject)_/,'lot_');if(!lotNo.has(id))lotNo.set(id,lotNo.size+1);a.label=a.label.replace(/ an unmarked /,` lot ${lotNo.get(id)}, an unmarked `);}
-   actions.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))));
+   (a.eligible||shutKept?actions:shut).append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))));
    const power=a.id.startsWith('book.lotm.ab.')?channelNote(a,{holder:true}):'';
-   if(power&&currentObserver().sees({capability:'lotm.own-power-notes'})){const pn=node('p',power);pn.dataset.lotmPower=a.id;actions.append(pn);}}
+   if(power&&currentObserver().sees({capability:'lotm.own-power-notes'})){const pn=node('p',power);pn.dataset.lotmPower=a.id;(a.eligible||shutKept?actions:shut).append(pn);}}
+  if(shut.childNodes.length){shut.prepend(node('summary',`Not open right now · ${shut.querySelectorAll('button').length}`));actions.append(shut);}
   if(currentObserver().sees({capability:'lotm.public-reading'})){
    let q=null;try{q=lotmLibraryQuote();}catch{}
    if(q){const lib=node('div');lib.dataset.lotmLibrary='';

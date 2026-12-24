@@ -113,7 +113,7 @@ async function spend(root, fastForward, bankedMinutes) {
 async function copyWithBank(minutesToSpend) {
     const {host, box} = hostOver(run(fresh(500, 'probationer'), 'report_in'));
     const copy = host.view().merit.missions.find(m => m.id === 'case_file_copy');
-    host.act(copy.repeat.id);
+    host.act(copy.action.id);
     const result = await spend(() => box.p.state, minutes => {
         const end = box.p.state.clock + minutes;
         while (box.p.state.clock < end) box.p = wait(box.p, end - box.p.state.clock); // wait() publishes, as the game's commit does
@@ -121,17 +121,8 @@ async function copyWithBank(minutesToSpend) {
     return {host, box, copy, result};
 }
 
-test('banked time reports both closed files and the merit actually earned', async () => {
+test('banked time past the end of an assignment credits it once', async () => {
     const {host, box, copy, result} = await copyWithBank(60);
-    assert.equal(host.view().merit.balance, 2);
-    assert.equal(box.p.state.actors.player.completed[copy.action.id], 2);
-    assert.match(result, /2 (?:times|assignments|files)/);
-    assert.match(result, /2 merit/);
-    assert.doesNotMatch(result, /earns 1 merit/);
-});
-
-test('a partial bank spend credits only the first assignment, once', async () => {
-    const {host, box, copy, result} = await copyWithBank(45);
     assert.equal(host.view().merit.balance, 1);
     assert.equal(box.p.state.actors.player.completed[copy.action.id], 1);
     assert.equal(result.match(/1 merit/g)?.length, 1);

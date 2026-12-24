@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,run,wait,at,holds,save,hostOver} from './lotm_helpers.js';
+import {LOTM_LOCATIONS as L} from '../src/book_world_lotm_ids.js';
+import {INGREDIENT_BY_NAME} from '../src/book_world_lotm_bench.js';
+import {setSeq7Loaded,seq7Loaded} from '../src/book_world_lotm_seq7.js';
+import {validateLotmState} from '../src/book_world_lotm_state.js';
+import {validateLotmEnvelope} from '../src/book_world_lotm_envelope.js';
+import {LOTM_CLIENTS} from '../src/lotm_client_visits.js';
+import {lotmNextStep} from '../src/lotm_first_steps.js';
+
+const ok=p=>{assert.ok(validateLotmState(p.state));assert.ok(validateLotmEnvelope(save(p)));return p;};
+const pass=(p,m)=>{const to=p.state.clock+m;for(let i=0;p.state.clock<to&&i<60;i++)p=wait(p,to-p.state.clock);return p;};
+const nextDay=p=>pass(p,1440-p.state.clock%1440);
+const sleep=p=>{at(p,L.lodging);p=pass(run(p,'sleep'),120);return at(p,L.workroom);};
+const view=p=>hostOver(p).host.view();
+const desk=p=>view(p).clients,who=(p,id)=>desk(p).rows.find(r=>r.id===id);
+const money=p=>p.external.money;
+function clown(coins=0){let p=run(fresh(coins),'report_in');for(const id of ['accept_allocation','ingest'])p=run(p,id);p=pass(run(p,'lesson'),5);
+ const read=()=>{p=pass(run(p,'act_reading'),10);};read();read();p=sleep(p);read();read();read();p=run(p,'act_refusal');
+ p=pass(run(run(p,'request_assessment'),'request_exam_seer'),60);p=sleep(run(p,'ingest_clown'));return nextDay(p);}
+const act=(p,id)=>run(p,id.replace(/^book\.lotm\./,''));
+const readFor=(p,id)=>pass(act(p,who(p,id).actions[0].id),10);
+const answer=(p,id,key)=>act(p,who(p,id).actions.find(a=>a.id.endsWith('.'+key)).id);
+
+test('no client comes before the second potion, and other lives never see a desk',()=>{
+ assert.equal(desk(run(fresh(0),'report_in')),null);
+ assert.equal(desk(fresh(0,'civil')),null);
+});
+
+test('a reading shows the sign first, then a choice with its cost; two people a day',()=>{
+ let p=clown();assert.deepEqual(desk(p).rows.map(r=>r.id),['edda','bram']);
+ assert.equal(who(p,'edda').saw,null);assert.equal(who(p,'edda').actions.length,1);
+ p=readFor(p,'edda');const e=who(p,'edda');assert.match(e.saw,/fourth/);assert.equal(e.actions.length,3);assert.ok(e.actions.every(a=>a.cost));
+ assert.equal(money(p),0,'reading alone pays nothing');
+ p=answer(p,'edda','say');assert.equal(money(p),30);assert.equal(who(p,'edda'),undefined,'one question a day each');
+ p=answer(readFor(p,'bram'),'bram','none');assert.equal(money(p),30,'no fee when you couldn\'t tell');
+ assert.equal(desk(p).rows.length,0,'Mr. Pell has to wait for tomorrow');assert.match(desk(p).none,/come in 1 day/);
+ p=nextDay(ok(p));assert.deepEqual(desk(p).rows.map(r=>r.id),['bram','pell'],'the two places go by turns');
+ p=nextDay(p);assert.deepEqual(desk(p).rows.map(r=>r.id),['pell','edda'],'nobody is kept away by a person you ignore');
+});
+
+test('a softened reading comes back days later, and she remembers it',()=>{
+ let p=clown();p=answer(readFor(p,'edda'),'edda','soft');assert.equal(money(p),60);p=nextDay(nextDay(p));
+ assert.match(who(p,'edda').ask,/^Edda wants you to know how fast the new machine goes/);assert.equal(who(p,'edda').back,false);
+ p=nextDay(p);const back=who(p,'edda');assert.equal(back.back,true);assert.match(back.ask,/fourth payment/);assert.equal(back.actions.length,2);
+ const paid=answer(structuredClone(p),'edda','pay');assert.equal(money(paid),0);
+ assert.equal(who(nextDay(nextDay(ok(paid))),'edda').visit,'e2','she goes on with what she was asking');
+ let gone=answer(structuredClone(p),'edda','stand');assert.equal(money(gone),60);for(let i=0;i<4;i++){gone=nextDay(gone);assert.equal(who(gone,'edda'),undefined);}
+ const broke=structuredClone(p);broke.external.money=20;assert.equal(who(broke,'edda').actions.find(a=>a.id.endsWith('.pay')).eligible,false);
+});
+
+test('a sign you have read stays on the desk through a save, and state is checked',()=>{
+ let p=readFor(clown(),'edda');p=ok(JSON.parse(JSON.stringify(p)));assert.match(who(p,'edda').saw,/fourth/);
+ p=nextDay(p);assert.match(who(p,'edda').saw,/fourth/,'an unanswered sign waits');
+ const bad=structuredClone(p.state);bad.actors.player.facts['book.lotm.client.edda.next']='nowhere';assert.throws(()=>validateLotmState(bad),/Edda Marsh/);
+});
+
+test('every choice in every visit runs, pays what it prints and leads somewhere',()=>{
+ for(const c of LOTM_CLIENTS)for(const [id,v] of Object.entries(c.visits))for(const [key,o] of Object.entries(v.choices)){
+  if(o.pence>0&&!v.reckoning)assert.match(o.cost,/./);
+  if(o.pence<0)assert.match(o.cost,new RegExp(String(-o.pence)));
+  if(!v.reckoning)assert.ok(c.visits[v.next]&&!c.visits[v.next].reckoning,`${c.id}.${id} goes on`);
+  if(o.back)assert.ok(c.visits[o.back.id].reckoning);
+  if(key==='none'&&!v.reckoning)assert.equal(o.pence,0);
+ }
+ const start=clown(5000);for(const key of ['say','soft','none']){let p=structuredClone(start);
+  for(let day=0;day<7;day++){p=sleep(p);
+   for(let i=0;i<2;i++){const r=desk(p).rows[0];if(!r)break;if(!r.back&&!r.saw)p=readFor(p,r.id);p=answer(p,r.id,who(p,r.id).back?(day%2?'pay':'stand'):key);}
+   p=nextDay(ok(p));}
+  assert.ok(money(p)>0);}
+});
+
+test('merit work is once a day, says when it comes back, and buys a Clown the recipe and one rare material',()=>{
+ const was=seq7Loaded();setSeq7Loaded(true);
+ try{
+  let p=clown();for(let i=0;i<6;i++)p=pass(run(p,i%2?'act_clown_mimic':'act_clown_turn'),20);const store=q=>view(q).merit.store.map(r=>r.id);
+  assert.deepEqual(store(p).slice(0,2),['fool_7_sheet','panther_fluid']);
+  assert.ok(!store(run(fresh(0),'report_in')).includes('fool_7_sheet'),'a path that can\'t use it isn\'t shown it');
+  p=pass(run(p,'merit_cold_room_watch'),60);assert.throws(()=>run(p,'merit_cold_room_watch'));
+  assert.match(view(p).merit.missions.find(m=>m.id==='cold_room_watch').action.reasons[0],/Done for today\. Hale has another in \d+ h/);
+  assert.match(lotmNextStep(view(p)).how,/costs 20 merit, and you have 2/);
+  while(view(p).merit.balance<40){p=nextDay(p);p=pass(run(p,'merit_cold_room_watch'),60);}
+  assert.equal(lotmNextStep(view(p)).control,'book.lotm.merit_buy_fool_7_sheet');
+  p=run(p,'merit_buy_fool_7_sheet');assert.equal(view(p).goal.recipe,true);assert.throws(()=>run(p,'merit_buy_fool_7_sheet'));
+  assert.throws(()=>run(at(structuredClone(p),L.docks),'bf_buy_fool_7'),'the broker can\'t sell it to you twice');
+  p=run(at(p,L.workroom),'merit_buy_panther_fluid');assert.equal(holds(p,INGREDIENT_BY_NAME['Spinal fluid of an evil-stripe black panther'].key),1);
+  const g=view(p).goal;assert.equal(g.forMerit.length,0);assert.equal(g.pence,3913+391*3+52);
+  assert.match(lotmNextStep(view(p)).line,/rest of the Magician dose/);
+  p.external.money=9000;p=at(ok(p),L.docks);for(const x of g.forMoney)p=run(p,`bf_ing_${x.slug}`);p=at(p,L.workroom);
+  assert.equal(lotmNextStep(view(p)).control,'book.lotm.bf_start_fool_7');ok(run(p,'bf_start_fool_7'));
+ }finally{setSeq7Loaded(was);}
+});
