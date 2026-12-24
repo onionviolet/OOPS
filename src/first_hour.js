@@ -22,6 +22,10 @@ const elder = {
 // the control it lands on, so the guide points at the shortest visible route (PX28, UR140).
 // The inventory may be on a tab that hides the item the step names.
 const ALL_ITEMS = '.inventory-tabs [data-category="all"]';
+// Below a quarter the fight screen starts saying so too; at 0 you hit half as hard.
+const TIRED = 0.25;
+const withdraw = s => `Withdraw at half health${s.maxStamina > 0 ? `, or when stamina falls to ${Math.ceil(s.maxStamina * TIRED)}` : ''}, and rest.`;
+const KEPT = 'What you cleared stays cleared.';
 export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
@@ -32,12 +36,12 @@ export const FIRST_HOUR_STEPS = [
     // In the field already: say how far along it is and that leaving loses nothing.
     {id: 'in-field', when: s => !s.tasks[2] && !s.fieldCleared && s.location === 'Infested field' && !!s.field, here: true,
         line: s => `Infested field: ${s.field.cleared} of ${s.field.total} cleared.`,
-        how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'},
+        how: KEPT, more: withdraw},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
         // What each choice is worth out there, from the same estimate the way out uses.
-        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
+        more: s => s.weapons?.length ? `Rats you can put down before you're out of stamina: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: 'Hold the weapon the elder gave you before the field.',
@@ -67,12 +71,12 @@ export const FIRST_HOUR_STEPS = [
         how: 'Open Journal at the top, then read the quest "Lost memory".'},
 ];
 
-// A visit ends at half health or no stamina, so the next one starts from nearly full.
-const REST_BELOW = 0.9;
+// Rest is only worth naming when a good part is missing. 40 of 45 is ready to go.
+const REST_BELOW = 0.75;
 function restStep({location, hp, maxHp, stamina, maxStamina, bed, safe}) {
     const hurt = maxHp > 0 && hp < maxHp * REST_BELOW, tired = maxStamina > 0 && stamina < maxStamina * REST_BELOW;
     if (!hurt && !tired) return null;
-    const low = [hurt && `health ${Math.round(hp)}/${Math.round(maxHp)}`, tired && `stamina ${Math.floor(stamina)}/${Math.round(maxStamina)}`].filter(Boolean).join(', ');
+    const low = [hurt && `health ${Math.ceil(hp)}/${Math.round(maxHp)}`, tired && `stamina ${Math.floor(stamina)}/${Math.round(maxStamina)}`].filter(Boolean).join(', ');
     const step = {id: 'rest-first', line: `Rest before the next fight. ${low[0].toUpperCase()}${low.slice(1)}.`};
     // A bed is only named once the player has one; health and stamina also return on their own in safety.
     if (bed && location !== 'Shack') return {...step, where: 'local-actions', destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while you recover.'};
@@ -96,7 +100,7 @@ export function nextStep(state) {
     if (state.location === name) {
         const {where, destination, ...inside} = step;
         return {...inside, here: true, line: `${name}: ${cleared} of ${total} cleared.`,
-            how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'};
+            how: `${withdraw(state)} ${KEPT}`};
     }
     if (state.location === step.destination) {
         return {...step, destination:name, line:progress,
