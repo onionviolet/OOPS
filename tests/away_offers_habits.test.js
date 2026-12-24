@@ -34,7 +34,8 @@ function visit(habits,day=5,world=village,content=rows,extra={}) {
 test('one day changes who comes and why, and a row alone works in another world',()=>{
     assert.deepEqual(visit({}),[]);
     const l={...line(5),first:1,last:6};
-    assert.deepEqual(visit({rats:{...l,days:4}},6),[]);
+    assert.deepEqual(visit({rats:{...l,days:2}},6),[],'Twice is not a habit');
+    assert.match(visit({rats:{...l,days:3,last:3}},4)[0].text,/3 days/,'Three days in the first week is enough to be asked');
     assert.match(visit({rats:l},6)[0].text,/5 days/);
     assert.deepEqual(visit({rats:l},6,village,rows,{levels:{rats:2}}),[]);
     assert.deepEqual(visit({rats:l},9),[]);
@@ -269,9 +270,9 @@ test('a ten-day steady run on each route pays kept days without a stop',()=>{
             const f={world:r.world,place:r.asks?.place,hour:20,day,previous:day-1,now:day*DAY,levels,seed:1,alive:true,free:true,acts:{[r.key]:1}};
             s=advanceOffers(s,rows,f,DAY);
             const [c]=offerCards(s,rows,f);
-            if(day<5)assert.equal(c,undefined);
-            if(day===5){assert.equal(s.entries[0].kind,'ask');s=chooseOffer(s,rows,f,r.key,'name').next;}
-            if(day>=5)assert.equal(s.entries[0].kept,day>=9?2:day>=7?1:0);
+            if(day<3)assert.equal(c,undefined);
+            if(day===3){assert.equal(s.entries[0].kind,'ask');s=chooseOffer(s,rows,f,r.key,'name').next;}
+            if(day>=3)assert.equal(s.entries[0].kept,Math.floor((day-3)/2));
         }
     }
 });
@@ -290,8 +291,8 @@ test('Dunstan counts the committed purchase, never a sale, a stale quote or anot
     trade('villageTrader',false);trade('other',true);
     assert.throws(()=>trade('villageTrader',true,true));
     assert.equal(offers.save().habits.shop,undefined);
-    for(let i=0;i<5;i++){if(i)l.next();trade('villageTrader',true);}
-    assert.match(card('shop').text,/bought from Dunstan on 5 days/);
+    for(let i=0;i<3;i++){assert.equal(card('shop'),undefined);if(i)l.next();trade('villageTrader',true);}
+    assert.match(card('shop').text,/bought from Dunstan on 3 days/);
 });
 
 test('a resumed hunt clears the stop, another stop recalls the first answer',()=>{

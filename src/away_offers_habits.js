@@ -7,6 +7,8 @@ import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 import {pendingCard} from './away_offers_reads.js';
 
+// How many days of the same work make someone count on it. Five kept the Village silent for a new life's first week.
+const ASK_DAYS = 3;
 const days = n => n === 1 ? '1 day' : n+' days';
 const count = n => n.toLocaleString('en-US');
 const money = (r,n) => r.currency ? n+' '+r.currency : moneyText(n,r.world);
@@ -38,7 +40,7 @@ export function validateHabits(s,rows,check) {
 export function validateVisit(s,r,e,check) {
     const l=s.habits?.[r.key];
     check(l && positive(e.n) && e.n<=l.n && natural(e.days) && e.days<=l.days && natural(e.gap));
-    check(['ask','stop','late','again'].includes(e.kind) && (e.kind!=='ask'||e.days>=5));
+    check(['ask','stop','late','again'].includes(e.kind) && (e.kind!=='ask'||e.days>=ASK_DAYS));
     check(e.option===undefined ? e.chosen===undefined : ['teach','refuse','ignore','name','back','close','stop'].includes(e.option) && natural(e.chosen) && e.chosen>=e.at);
     check(e.refused===undefined || (r.skill && e.refused===true));
     check(e.ignored===undefined || e.ignored===true);
@@ -113,7 +115,7 @@ function nextVisit(s,rows,f) {
         if(named(e)){
             if(f.day>e.due)kind='late';
         }else if((!e || (e.kind==='stop' && e.option==='ignore' && !e.refused && !e.ignored && l.n>e.n)) &&
-            l.days>=5 && gap<=2 && qualified(r,f)){if(canAsk(r,f))kind='ask';}
+            l.days>=ASK_DAYS && gap<=2 && qualified(r,f)){if(canAsk(r,f))kind='ask';}
         else if((l.days>=3 || l.n>=6) && gap>=Math.max(5,3*usual(l,t))){
             if(!e || e.kind==='ask')kind='stop';
             else if(e.kind==='stop' && e.option==='ignore' && l.n>e.n)kind='again';
