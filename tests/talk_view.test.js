@@ -53,6 +53,15 @@ test('three looks: used lines become heard or settled-another-way and stay reada
     assert.deepEqual(model.open.map(t => t.id), ['c']);
 });
 
+test('what they told you can be read again behind one closed line, and is not there before you have asked', () => {
+    const view = lines => { const host = makeDocument().createElement('div'); renderTalkView(host, talkModel({person: {id: 'p', name: 'Elder'}, topics: topicsFromLines(lines)})); return host.find(n => n.className === 'talk-told'); };
+    const fresh = {id: 'c', label: 'C', state: 'new', rewards: {}};
+    assert.equal(view([fresh]).length, 0);
+    const [told] = view([{id: 'a', label: 'Where is the field?', state: 'heard', text: 'East of the mill.'}, fresh]);
+    assert.equal(told.tagName, 'details'); assert.equal(told.open, undefined);
+    assert.match(told.textContent, /What Elder told you.*Where is the field\?.*East of the mill\./);
+});
+
 test('real elder data: one of three sibling lines said reads as one heard row, not three (rapport counts it once)', () => {
     const keys = ['hello', 'what happened', 'where am i', 'dont remember'];
     const status = k => elder.textlines[k].getAvailabilityComponent(), saved = keys.map(k => [status(k).is_unlocked, status(k).is_locked]);
@@ -118,7 +127,7 @@ test('the view draws the card and rapport through the given document and calls t
     const model = talkModel({person: {id: 'p', name: 'Elder'}, place: 'Village', topics, hiddenMore: true});
     const root = renderTalkView(host, model, {onChoose: t => chosen.push(t.id)});
     assert.equal(root.dataset.talkPerson, 'p');
-    assert.deepEqual(root.children.map(c => c.className), ['talk-card-slot', 'talk-rapport', 'talk-text']);
+    assert.deepEqual(root.children.map(c => c.className), ['talk-card-slot', 'talk-told', 'talk-rapport', 'talk-text']);
     const button = root.find(n => n.tagName === 'button' && n.dataset.topicId === 'h')[0];
     assert.equal(button.dataset.topicState, 'new');
     button.listeners.click();

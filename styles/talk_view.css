@@ -12,6 +12,8 @@
 .talk-knows-list {display:grid;gap:var(--ui-space-2);margin:0;padding:0;list-style:none;}
 .talk-knows-row {display:grid;gap:var(--ui-space-1);}
 .talk-knows-row small {font-size:var(--ui-type-small);line-height:var(--ui-line-small);color:var(--ui-accent);}
+.talk-told > small,.talk-told > p {display:block;margin:0;font-size:var(--ui-type-small);line-height:var(--ui-line-small);overflow-wrap:anywhere;}
+.talk-told > small {margin-top:var(--ui-space-2);color:var(--ui-accent);}
 .talk-rapport p {margin:0;font-size:var(--ui-type-small);line-height:var(--ui-line-small);}
 .talk-cheat {margin:0;font-size:var(--ui-type-small);border-left:var(--ui-space-1) dashed var(--ui-accent);padding-left:var(--ui-space-2);}
 .talk-answer {margin:0;padding-left:var(--ui-space-2);border-left:var(--ui-space-1) solid var(--ui-hairline);font-style:italic;}

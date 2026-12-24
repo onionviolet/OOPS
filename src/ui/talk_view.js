@@ -53,7 +53,12 @@ export function renderTalkView(host, model, hooks = {}, options = {}) {
     }
 
     const text = make('pre', 'talk-text'); text.textContent = talkText(model); text.hidden = true; text.dataset.talkText = '';
-    root.append(cardHost, side, text);
+    // One closed line for the answers you've had, so directions can be read again. Said lines are not rows any more.
+    const told = make('details', 'talk-told'); told.dataset.talkTold = '';
+    told.append(make('summary', '', `What ${model.person.name} told you`));
+    for (const t of model.told) told.append(make('small', '', t.label), make('p', '', t.recall));
+
+    root.append(cardHost, ...(model.told.length ? [told] : []), side, text);
     host.append(root);
     return root;
 }

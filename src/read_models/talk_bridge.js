@@ -128,7 +128,7 @@ export function talkModel({person, place = '', topics, hiddenMore = false, stage
     }
     // When every open line takes no time, say it once instead of on each row (UR42); a line with a cost still quotes its own.
     const noTime = open.length > 0 && open.every(t => t.quote.time === NO_TIME);
-    return {person, place, rapport, open, noTime, hiddenMore,
+    return {person, place, rapport, open, noTime, hiddenMore, told: topics.filter(t => t.state === 'heard' && t.recall),
         knows: knowsOfYou({deeds, manner}), cheat,
         // Round 5: no preamble while there is something to say; a line that costs time quotes it on its own row.
         stakes: open.some(t => t.state === 'new') ? '' : `${person.name} has nothing new for you right now.`};
