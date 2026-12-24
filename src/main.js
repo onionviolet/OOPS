@@ -10550,7 +10550,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 hp:full_stats.health,maxHp:full_stats.max_health,stamina:full_stats.stamina,maxStamina:full_stats.max_stamina,safe:!!current_location?.tags?.safe_zone,
                 ...fieldPreparation(),bed:!!locations.Shack?.getAvailabilityComponent().getStatus().is_unlocked,
                 order:current_farm_order(),
-                cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
+                cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count,warning:placeOutlook(character,room,{swing:current_stance.stamina_cost,rested:true})?.warning||null},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,

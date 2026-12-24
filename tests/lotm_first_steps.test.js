@@ -103,3 +103,23 @@ test('nothing shows outside a new clerk\'s life', () => {
         assert.equal(lotmNextStep(v), null); assert.deepEqual(lotmFirstRows(v, {}), []);
     }
 });
+
+test('after the second potion the guide still has something to say', () => {
+    const {host, step, go, pass, move} = life();
+    go('report_in', 'accept_allocation', 'ingest', 'lesson'); pass(5);
+    for (let i = 0; i < 40 && !step()?.control?.endsWith('ingest_clown'); i++) {
+        const now = step();
+        if (!now.control) pass(30);
+        else if (now.control.startsWith('lotm.move.')) move(host.view().moves.find(m => m.id === now.control).to);
+        else go(now.control.replace('book.lotm.', ''));
+    }
+    go('ingest_clown');
+    const open = step();
+    assert.equal(open.id, 'open'); assert.match(open.line, /No set goal/);
+    assert.match(open.how, /Paid work: .* earns \d+ merit/); assert.match(open.how, /docks is 20 min away/);
+    assert.ok(enabled(host, open.control));
+    // With the longer ladder loaded, the panel offers the second potion's own acts.
+    const v = host.view(), act = {id: 'book.lotm.act_clown_turn', label: 'Play the fool for the dockhands: a tumble · 20 min', duration: 20, eligible: true};
+    const role = lotmNextStep({...v, actions: [...v.actions, act]});
+    assert.equal(role.control, act.id); assert.match(role.how, /settles the second potion/);
+});

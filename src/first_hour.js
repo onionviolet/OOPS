@@ -30,7 +30,7 @@ export const FIRST_HOUR_STEPS = [
     // In the field already: say how far along it is and that leaving loses nothing.
     {id: 'in-field', when: s => !s.tasks[2] && !s.fieldCleared && s.location === 'Infested field' && !!s.field, here: true,
         line: s => `Infested field: ${s.field.cleared} of ${s.field.total} cleared.`,
-        how: 'Fight on while your health and stamina last. You can leave to rest: what you cleared stays cleared.'},
+        how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
@@ -94,14 +94,15 @@ export function nextStep(state) {
     if (state.location === name) {
         const {where, destination, ...inside} = step;
         return {...inside, here: true, line: `${name}: ${cleared} of ${total} cleared.`,
-            how: 'Fight on while your health and stamina last. You can leave to rest: what you cleared stays cleared.'};
+            how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'};
     }
     if (state.location === step.destination) {
         return {...step, destination:name, line:progress,
             how:'Recover here if needed. Press Enter under Ways out.'};
     }
+    const told = state.cave.warning ? {...step, how: `${state.cave.warning.line} Withdraw then: what you cleared stays cleared. ${step.how}`} : step;
     // Only name a room outside the cave once the player has made progress there.
-    return cleared ? {...step, line:'Clear the Nearby cave. '+progress} : step;
+    return cleared ? {...told, line:'Clear the Nearby cave. '+progress} : told;
 }
 
 // Hesper gave this order in person. Point back along the known road only
@@ -273,6 +274,9 @@ export function mountFirstHour({host, quests, active, facts, here, show, setting
     };
     const view = createNextStepCard({host, read, show, enabled: () => setting() !== 'off'});
     subscribe(view.render);
-    const timer = setInterval(view.render, 1000);
-    return {...view, stop: () => clearInterval(timer)};
+    const timer = setInterval(view.render, 1000), doc = host.ownerDocument;
+    // A press may finish the step, so read again once it has been handled.
+    const pressed = () => setTimeout(view.render, 0);
+    doc.addEventListener('click', pressed);
+    return {...view, stop: () => { clearInterval(timer); doc.removeEventListener('click', pressed); }};
 }

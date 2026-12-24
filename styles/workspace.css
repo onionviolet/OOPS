@@ -625,6 +625,7 @@ body #loading_screen_loading_text {font-size:clamp(24px,6vh,50px);}
 body #loading_screen_loading_progress {font-size:clamp(16px,3.5vh,25px);}
 body #loading_screen_play_button {order:-1;font-size:clamp(32px,8vh,60px);width:auto;min-width:min(200px,80vw);padding:0 round(1rem, 1px);}
 body #loading_screen_game_title {order:-2;}
+body #loading_screen_version_info a {color:inherit;}
 body #loading_screen_version_info,body #loading_screen_status {font-size:clamp(14px,2.6vh,20px);max-width:min(420px,92vw);}
 }
 /* A4 narrow/zoom: the bottom bar has room for the Layout cluster from 700px up. */

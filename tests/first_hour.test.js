@@ -145,3 +145,10 @@ test('the guide stays through the fight with what is cleared so far', () => {
     assert.equal(cave.here, true);
     assert.match(cave.line, /3 of 10 cleared/);
 });
+
+test('the cave says what it will cost before the hour of walking', () => {
+    const state = {tasks: [true, true, false, false], fieldCleared: true, fieldReported: true, location: 'Village',
+        cave: {name: 'Cave room', cleared: 0, total: 10, warning: {line: 'You’ll lose half your health after about 1 fight.'}}};
+    assert.match(nextStep(state).how, /^You’ll lose half your health after about 1 fight\. Withdraw then/);
+    assert.doesNotMatch(nextStep({...state, cave: {...state.cave, warning: null}}).how, /Withdraw/);
+});

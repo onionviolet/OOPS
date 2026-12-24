@@ -131,9 +131,14 @@ function mount() {
     showEarlier();
     // On reload, the saved tail loads before the live world port is bound.
     whenPortsReady(showEarlier);
-    let signature = '';
+    let signature = '', watched = null;
     const render = () => {
         const nextCard = document.getElementById('next_step');
+        // Two timers in a row left a finished step up for two seconds. The card's own change repaints it here.
+        if (nextCard && nextCard !== watched) {
+            watched = nextCard;
+            new MutationObserver(render).observe(nextCard, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-here', 'data-read-in']});
+        }
         // While a return is unread this card leads the column as the welcome; afterwards it follows the digest as "Right now".
         const since = document.getElementById('return_digest');
         const back = !!since && !since.hidden && since.dataset.unread === 'true';

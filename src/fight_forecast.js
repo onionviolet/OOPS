@@ -65,6 +65,7 @@ export function forecastText(forecast, {left, word = 'fight'} = {}) {
 // What a fight costs once stamina is gone: the same half that getStaminaMultiplier applies to attack and speed.
 const TIRED_SHARE = 0.5;
 const LOW_STAMINA = 0.25;
+const FAINT_NEAR = 0.3;
 // A sentence for a fight that will not be won from here, while there is still time to walk away. '' otherwise.
 export function leaveAdvice(hero, foes, {groupSize = 1, left, total, tiredShare = TIRED_SHARE} = {}) {
     if (!hero || !foes?.length) return '';
@@ -78,8 +79,10 @@ export function leaveAdvice(hero, foes, {groupSize = 1, left, total, tiredShare 
         if (strong.tired + spent.hurt * (1 - strong.tired / strong.hurt) >= left) return '';
     }
     const out = hero.stamina < 1, half = tiredShare === 0.5 ? 'half as hard and half as fast' : 'weaker and slower';
-    const why = tired ? out ? `Out of stamina. You hit ${half}.` : `Stamina ${Math.floor(hero.stamina)}/${Math.round(hero.maxStamina)}. At 0 you hit ${half}.`
-        : `Health ${Math.ceil(hero.health)}/${Math.round(hero.maxHealth)}. ${left} fight${left === 1 ? '' : 's'} left here.`;
+    // Health leads once half is gone: it is what ends the fight, so a stamina line may not stand in front of it.
+    const health = `Health ${Math.ceil(hero.health)}/${Math.round(hero.maxHealth)}`, faint = hero.health < hero.maxHealth * FAINT_NEAR ? ' At 0 you pass out.' : '';
+    const why = hurt ? `${health}${tired ? out ? ', and out of stamina' : ', and tiring' : ''}.${faint || ` ${left} fight${left === 1 ? '' : 's'} left here.`}`
+        : out ? `Out of stamina. You hit ${half}.` : `Stamina ${Math.floor(hero.stamina)}/${Math.round(hero.maxStamina)}. At 0 you hit ${half}.`;
     const kept = total - left;
     return `${why} Withdraw and rest.${kept > 0 ? ` Your ${kept} of ${total} stay cleared.` : ''}`;
 }

@@ -65,7 +65,10 @@ test('leaving is offered while there is still time, and only in a fight that is 
     assert.match(now({stamina: 9}), /^Stamina 9\/40\. At 0 you hit half as hard and half as fast\./);
     assert.match(now({stamina: 9}), /2 of 15 stay cleared/);
     assert.match(now({stamina: 0}), /^Out of stamina\. You hit half as hard and half as fast\./);
-    assert.match(now({health: 28}), /^Health 28\/60\./);
+    assert.match(now({health: 28}), /^Health 28\/60\. 13 fights left here\./);
+    // Low on both: health is what ends the fight, so it is never hidden behind stamina.
+    assert.match(now({health: 28, stamina: 9}), /^Health 28\/60, and tiring\./);
+    assert.match(now({health: 4, stamina: 0}), /^Health 4\/60, and out of stamina\. At 0 you pass out\. Withdraw and rest\./);
     assert.equal(leaveAdvice(newLife(60, {maxStamina: 40, stamina: 0}), foes, {left: 13, total: 15}), '', 'a strong fighter is not nagged');
     assert.doesNotMatch(now({health: 28}, 15), /stay cleared/, 'nothing cleared yet, nothing to promise');
 });
