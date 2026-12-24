@@ -61,6 +61,7 @@ import {nativePlayEvidenceView} from '/atlas-native-evidence-view.mjs';
 import {renderCheatCatalogue} from '/cheat-catalogue-view.mjs';
 import {ideaOwners} from '/idea-owners-view.mjs';
 import {cardWorldTrial} from '/card-world-trial.mjs';
+import {ideaView} from '/idea-view.mjs';
 import {sourceGamePage, scenesView, mechanicsView, progressView} from '/atlas-views.mjs';
 import {implementationView, snapshotStatus} from '/implementation-view.mjs';
 import {transferView} from '/transfer-view.mjs';
@@ -168,6 +169,13 @@ const trail=document.querySelector('.atlas-trail');
 function crumb(label,hash){const b=button(label,()=>go(hash));b.className='trail-link';return b}
 function worldEvidenceLink(entry){const link=el('a',entry.evidenceLabel||'Played choices and evidence','world-entry-link');link.href=entry.evidenceHref;return link;}
 function showPage(){
+ const idea=/^#idea\/(idea-\d{4})$/.exec(location.hash)?.[1];
+ if(idea){
+  preview?.navigate({});
+  if(main.querySelector('[data-source-of="'+idea+'"]'))return;
+  trail.replaceChildren();main.replaceChildren();
+  return ideaView({main,element:el,id:idea});
+ }
  const r=route();
  preview?.navigate(r);
  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.section===r.section));

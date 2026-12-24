@@ -34,3 +34,8 @@ export async function matchRecord(row,getPage) {
         offset=page.offset+page.size;
     }
 }
+
+// A returned reading that became a game choice, matched on its exact file and line.
+export function ideasFor(row,marks) {
+    return marks.filter(m=>m.key===row.key&&m.file===row.file&&m.line===row.line).map(m=>m.idea);
+}

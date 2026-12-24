@@ -1,6 +1,6 @@
 import {worldTitle} from './world-titles.mjs';
 import {handoffForm} from './reading-handoffs-view.mjs';
-import {sourcesMatch,playState,matchRecord,outputPath} from './canvas-play.mjs';
+import {sourcesMatch,playState,matchRecord,outputPath,ideasFor} from './canvas-play.mjs';
 import {element as el} from './canvas.mjs';
 import {boardUses,libraryVisit,witnessMoment,errandMoment,keepPair,pairFromLink,pairDraft,editDraft,pruneDrafts,savedPosition,rememberPosition,keeperVisit,squareVisit,squareAt,newBoard,examples,exampleRows,labels,identity,review,connect,loan,storageKey,parseBoard,saveBoard} from './canvas-board.mjs';
 
@@ -108,6 +108,16 @@ export function openCanvas(host) {
     let board=newBoard(),expected=null,mode='inspect',linkStart=null,refreshId=0;
     const params=new URLSearchParams(location.hash.split('?')[1]);
     let pair=[],sample=false;
+    // Author-only and local. Without the private mapping there are no marks.
+    const ideaMarks=fetch('/idea-marks',{cache:'no-store'}).then(r=>r.json()).then(d=>d.marks||[]).catch(()=>[]);
+    let marks=[];
+    const became=(node,row)=>{
+        for(const id of new Set(ideasFor(row,marks))){
+            const a=el('a','Became a choice in the game ↗','cb-idea');
+            a.href='#idea/'+id;a.style.color='inherit';
+            node.append(a);
+        }
+    };
     let acrossWorld=params.get('world')||'',acrossStart=Math.max(0,parseInt(params.get('start'),10)||0);
     let routeId=params.has('uses')?'uses':params.get('life'),related=null,fromLife=null,played=null;
     const pathEntry=params.has('proof') || params.has('play') || !!routeId;
@@ -884,6 +894,7 @@ export function openCanvas(host) {
                 .replace(/zh 第(\d+)章 p(\d+)/g,'Ch. $1 ¶$2').replace(/en b\d+ c(\d+) p(\d+)/g,'Ch. $1 ¶$2');
             const title=itemName(row);
             article.append(el('small',caption),el('h2',/^[a-z0-9_-]+\.[a-z0-9_.-]+$/i.test(title)?title.split('.').at(-1).replaceAll('-',' '):title),el('p',row.words,'cb-prose'));
+            became(article,row);
             const actions=el('div',null,'cb-actions');
             actions.append(button('Keep this reading',()=>collect(row,fromLife),'cb-accent'));
             if(row.kind==='layer'){
@@ -935,6 +946,7 @@ export function openCanvas(host) {
                 key.replaceChildren(...books.map(b=>new Option(b.key+' · '+b.world,b.key)));
                 key.value=book;
                 const data=await read({book,pass,q:query,start,...related,...(refresh?{refresh:1}:{})});
+                marks=await ideaMarks;
                 if(seq!==searchId||!results.isConnected)return;
                 results.replaceChildren(el('p',data.total+(data.total===1?' match · ':' matches · ')+data.files+' files'+(data.skipped?' · '+data.skipped+' skipped':''),'cb-help'));
                 results.append(coverage(data,book,pass,query));
@@ -948,6 +960,7 @@ export function openCanvas(host) {
                     const found=board.cards.some(c=>c.rows.some(x=>identity(x)===identity(r)));
                     item.append(el('small',describe(r)),el('strong',itemName(r)),el('p',r.words),el('code',r.file+' #'+r.line),
                         button(found?'Locate on Canvas':'Collect',()=>collect(r,fromLife)));
+                    became(item,r);
                     if(readingDesk)item.append(button('Read in full',()=>openReading(data,r)));
                     if(r.kind==='layer')item.append(button(pair.length===1?'Compare with first':'Compare',()=>startPair(...(pair.length===1?[pair[0],r]:[r]))));
                     addReadingNotes(item,r);

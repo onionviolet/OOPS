@@ -1,0 +1,147 @@
+// Author-only join between a private source passage and an opaque idea key that a
+// game choice carries. The mapping file, the passages and the readings are private
+// and ignored by git. Without them every key resolves to nothing.
+//
+// Hand-written per idea: id, edition, name, taken, changed, at, readings.
+// `node prototypes/world-atlas/idea-map.mjs pin [id]` fills the hashes.
+import {createHash} from 'node:crypto';
+import {readFileSync, writeFileSync, readdirSync, existsSync} from 'node:fs';
+import {join, resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+export const IDEA_ID = /^idea-\d{4}$/;
+const sha = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+export function ideaPaths(env = process.env) {
+    const base = env.ATLAS_READER_ROOT || root;
+    const file = env.ATLAS_IDEA_MAP || resolve(base, '.local/idea-map/ideas.json');
+    return {base, file, starts: join(dirname(file), 'starts')};
+}
+export function loadIdeaMap(paths = ideaPaths()) {
+    if (!existsSync(paths.file)) return null;
+    const map = JSON.parse(readFileSync(paths.file, 'utf8'));
+    if (map?.schema !== 'oops-idea-map/1' || !Array.isArray(map.ideas)) throw Error('The idea map has an unknown shape.');
+    return map;
+}
+// "17-20 24" -> [17,18,19,20,24]
+export function paragraphList(ranges) {
+    return String(ranges).trim().split(/[\s,]+/).flatMap(part => {
+        const m = /^(\d+)(?:-(\d+))?$/.exec(part), from = Number(m?.[1]), to = Number(m?.[2] ?? m?.[1]);
+        if (!m || to < from || to - from > 400) throw Error('Bad paragraph range: ' + part);
+        return Array.from({length: to - from + 1}, (_, i) => from + i);
+    });
+}
+// Chapter numbers repeat between volumes, so the edition names the shard prefix
+// (and its volume when the headers carry one) instead of trusting a number.
+export function chapterParagraphs(base, edition, chapter) {
+    const dir = resolve(base, edition.dir);
+    if (!existsSync(dir)) return null;
+    for (const name of readdirSync(dir).sort()) {
+        if (!name.startsWith(edition.shards) || !name.endsWith('.txt')) continue;
+        const range = /ch0*(\d+)-0*(\d+)\.txt$/.exec(name);
+        if (range && (chapter < Number(range[1]) || chapter > Number(range[2]))) continue;
+        const paragraphs = new Map();
+        let inside = false, found = false;
+        for (const line of readFileSync(join(dir, name), 'utf8').split(/\r?\n/)) {
+            if (line.startsWith('===')) {
+                const head = /^=== (?:Chapter |第)(\d+)/.exec(line);
+                inside = Number(head?.[1]) === chapter && (edition.book == null || line.trimEnd().endsWith('book ' + edition.book));
+                found ||= inside;
+                continue;
+            }
+            const m = inside && /^p(\d+):\s?(.*)$/u.exec(line);
+            if (m) paragraphs.set(Number(m[1]), m[2]);
+        }
+        if (found) return paragraphs;
+    }
+    return null;
+}
+function readingLines(base, edition, file) {
+    if (!/^[\w.-]+\.jsonl$/.test(file)) return null;
+    const path = resolve(base, edition.dir, file);
+    return existsSync(path) ? readFileSync(path, 'utf8').split('\n') : null;
+}
+// A rewritten file may move a row. The same bytes elsewhere are still that reading.
+function findReading(lines, line, pin) {
+    if (!lines || !pin) return null;
+    if (lines[line - 1] != null && sha(lines[line - 1]) === pin) return line;
+    const at = lines.findIndex(text => sha(text) === pin);
+    return at < 0 ? null : at + 1;
+}
+// Layer and note rows carry one sentence. Rule rows carry their steps and results.
+const words = row => [[row.evidence, row.what, row.name, row.role, row.fact, row.reading].find(x => typeof x === 'string' && x),
+    ...[row.steps, row.results].flatMap(list => Array.isArray(list) ? list.map(item => item?.what) : [])].filter(Boolean).join(' · ');
+
+export function resolveIdea(map, id, base = ideaPaths().base) {
+    const idea = IDEA_ID.test(id) && map?.ideas.find(row => row.id === id);
+    if (!idea) return null;
+    const edition = map.editions?.[idea.edition];
+    if (!edition) return null;
+    const differs = [];
+    let seen = 0;
+    const passage = Object.entries(idea.at).map(([chapter, ranges]) => {
+        const text = chapterParagraphs(base, edition, Number(chapter));
+        return {chapter: Number(chapter), paragraphs: paragraphList(ranges).map(n => {
+            const found = text?.get(n), pin = idea.pins?.[chapter + ':' + n];
+            if (found != null) seen++;
+            if (found == null || !pin || sha(found) !== pin) differs.push({chapter: Number(chapter), paragraph: n});
+            return {n, text: found ?? null};
+        })};
+    });
+    const status = !seen ? 'unavailable' : differs.length ? 'changed' : 'matched';
+    const readings = (idea.readings || []).map(([file, line, verdict, note]) => {
+        const lines = readingLines(base, edition, file), at = findReading(lines, line, idea.readingPins?.[file + ':' + line]);
+        let row = null;
+        if (at) try { row = JSON.parse(lines[at - 1]); } catch { /* reported as changed */ }
+        return {file, line: at ?? line, verdict, note: note || '', ok: !!row,
+            key: edition.key, id: row?.id ?? '', pass: row?.lens ?? '',
+            anchors: row ? [...new Set([row.first, row.second, row.locator].flatMap(v => /c\d+[ ]?p\d+/.exec(v || '')?.[0].replace(' ', '') || []))] : [],
+            words: row ? words(row) : ''};
+    });
+    // Never show text that no longer matches: it may be the wrong passage.
+    return {id, name: idea.name, taken: idea.taken, changed: idea.changed, edition: edition.title || idea.edition,
+        key: edition.key, status, differs, passage: status === 'matched' ? passage : [], readings};
+}
+// Canvas rows that became a choice. Only readings whose bytes still match.
+export function ideaMarks(map, base = ideaPaths().base) {
+    return (map?.ideas || []).flatMap(idea => (resolveIdea(map, idea.id, base)?.readings || [])
+        .filter(r => r.ok).map(r => ({idea: idea.id, key: r.key, file: r.file, line: r.line})));
+}
+export function pinIdeas(map, base, only) {
+    for (const idea of map.ideas) {
+        if (only && idea.id !== only) continue;
+        const edition = map.editions[idea.edition];
+        idea.pins = {};
+        for (const [chapter, ranges] of Object.entries(idea.at)) {
+            const text = chapterParagraphs(base, edition, Number(chapter));
+            for (const n of paragraphList(ranges)) {
+                if (text?.get(n) == null) throw Error(idea.id + ': no paragraph ' + chapter + ':' + n);
+                idea.pins[chapter + ':' + n] = sha(text.get(n));
+            }
+        }
+        idea.readingPins = {};
+        for (const [file, line] of idea.readings || []) {
+            const row = readingLines(base, edition, file)?.[line - 1];
+            if (!row) throw Error(idea.id + ': no reading ' + file + ':' + line);
+            idea.readingPins[file + ':' + line] = sha(row);
+        }
+    }
+    return map;
+}
+if (import.meta.main) {
+    const [command, only] = process.argv.slice(2), paths = ideaPaths();
+    if (command !== 'pin') {
+        console.log('Use: node prototypes/world-atlas/idea-map.mjs pin [idea-0000]. It reads ATLAS_IDEA_MAP or .local/idea-map/ideas.json.');
+        process.exitCode = 2;
+    } else {
+        const map = loadIdeaMap(paths);
+        if (!map) throw Error('No idea map at ' + paths.file);
+        writeFileSync(paths.file, JSON.stringify(pinIdeas(map, paths.base, only), null, 1) + '\n');
+        for (const idea of map.ideas) {
+            if (only && idea.id !== only) continue;
+            const found = resolveIdea(map, idea.id, paths.base);
+            console.log(idea.id, found.status, Object.keys(idea.pins).length, 'paragraphs', found.readings.length, 'readings');
+        }
+    }
+}
