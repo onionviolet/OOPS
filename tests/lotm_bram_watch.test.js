@@ -136,7 +136,7 @@ test('only completed later watches 2 and 4 cost half Rest and announce it before
    p=tomorrow(p);setHarmState(null);startRest(p.state);
    const shared=key==='stove'&&i%2===0;
    const job=view(p).merit.missions.find(m=>m.action.id===id);
-   assert.equal(/half Rest/.test(job.action.label),shared);
+   assert.equal(/half the Rest/.test(job.action.label),shared);
    if(shared)p=stop(tick(run(p,watch),10));
    const before=level(p);p=reload(tick(reload(tick(run(p,watch),30)),30));
    assert.equal(before-level(p),(shared?30:60)/960);
@@ -197,7 +197,7 @@ test('the three choices and prices sit with the running watch and a click change
  const progress=home.querySelector('[data-lotm-job]');assert.match(progress.textContent,/30 min left/);
  assert.equal(rows().length,3);
  assert.deepEqual(rows().map(b=>b.textContent),scene(box.p).choices.map(a=>a.label));
- assert.match(rows()[0].parentNode.textContent,/watch book/);
+ assert.match(rows()[0].parentNode.textContent,/every second watch/);
  assert.match(rows()[1].parentNode.textContent,/60 pence/);
  assert.ok(rows().every(b=>progress.parentNode.parentNode.contains(b)&&!b.disabled));
  rows()[1].click();assert.equal(rows().length,0);
@@ -229,4 +229,52 @@ test('a debt is separate from the promised reading, even if the debt is waived',
  let next=tomorrow(reload(waived));
  for(let i=0;i<4&&!bram(next);i++)next=tomorrow(next);
  assert.equal(answer(read(next),'none').external.money,p.external.money+60);
+});
+
+// What Bram says at the door has to agree with what he and his wife say at the desk.
+const words=p=>{const s=scene(p);return s&&[s.text,...s.choices.flatMap(c=>[c.label,c.detail||''])].join(' ');};
+const until=(p,visit)=>{for(let i=0;i<8&&bram(p)?.visit!==visit;i++)p=tomorrow(p);assert.equal(bram(p)?.visit,visit);return p;};
+
+test('the lamp is out whatever you told him, since you can always go and light it',async t=>{
+ await enable(t);
+ for(const key of ['say','soft','none'])assert.match(scene(pass(start(key),30)).text,/lamp.*(is|has gone|gone) out/i);
+});
+test('with no answer from you the fifth street is already gone, and lighting his lamp never says otherwise',async t=>{
+ await enable(t);
+ assert.match(scene(pass(start('none'),30)).text,/fifth street.*younger man/i);
+ const ask=bram(until(shift('lamp','none'),'b2')).ask;
+ assert.match(ask,/younger man/);assert.match(ask,/sixty/);assert.doesNotMatch(ask,/left me the street|keeps the street/i);
+});
+test('he is not under the lamp on the days his wife says he was in bed, and is back after',async t=>{
+ await enable(t);
+ const p=until(tomorrow(told('soft')),'r1');
+ assert.equal(scene(pass(run(p,watch),30)),undefined);
+ const up=pass(run(answer(p,'pay'),watch),30);
+ assert.match(scene(up).text,/two days/i);
+});
+test('he takes no turn at your watch while he is in bed',async t=>{
+ await enable(t);
+ let p=shift('stove','soft');
+ p=pass(run(tomorrow(p),watch),60);p=tomorrow(p);
+ const label=q=>view(q).merit.missions.find(m=>m.action.id===id).action.label;
+ assert.equal(bram(p).visit,'r1');assert.doesNotMatch(label(p),/Bram/);
+ assert.match(label(answer(p,'pay')),/Bram/);
+});
+test('the scene belongs to his first two questions, not to a day weeks later',async t=>{
+ await enable(t);
+ let p=told('none');
+ for(const v of ['b2','b3'])p=answer(read(until(p,v)),'none');
+ assert.equal(scene(pass(run(tomorrow(p),watch),30)),undefined);
+});
+test('once the hour is paid the choices say what they cost now, and only while you are still there',async t=>{
+ await enable(t);
+ const paid=pass(start('say'),60);
+ assert.match(words(paid),/back/);assert.doesNotMatch(words(paid),/half hour|2 merit, no extra time/);
+ assert.equal(scene(at(paid,L.lodging)),undefined);
+ assert.throws(()=>choose(at(paid,L.lodging),'stove'),/door/);
+ assert.ok(scene(at(at(paid,L.lodging),L.workroom)));
+});
+test('each choice answers you at once',async t=>{
+ await enable(t);
+ for(const c of scene(pass(start('say'),30)).choices)assert.ok(c.said?.length>20,c.key);
 });

@@ -597,7 +597,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   if(v.merit?.bram){
    const {text,choices}=v.merit.bram;
    jobsHome.append(node('p',text));
-   for(const a of choices)jobsHome.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),false),...(a.detail?[node('span',a.detail)]:[])));
+   for(const a of choices)jobsHome.append(row(button(a.label,a.id,()=>run(()=>act(a.id),a.said),false),...(a.detail?[node('span',a.detail)]:[])));
   }
   const commonActions=node('section');commonActions.dataset.commonActions='lotm';
   if(v.waits?.length||activeWait){

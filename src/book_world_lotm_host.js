@@ -274,7 +274,7 @@ export function createLotmHost(ports){
    const {effects,extend,minutes}=bramResponse(s,id,ctx(s).facts['lotm.merit.balance']);
    if(minutes)assert(ports.planTime&&!ports.busy()&&!s.simulation.jobs.length,'Finish your current work first.');
    const plan=minutes?ports.planTime(minutes):base(s,ports.context());
-   if(minutes)assert(plan.state.clock-s.clock===minutes,'There isn’t time to light the lamp.');
+   if(minutes)assert(plan.state.clock-s.clock===minutes,'There isn\'t time to light the lamp.');
    applySimulationEffects(plan,effects,{actorId:'player'},registry,id);
    const job=plan.state.simulation.jobs.find(j=>j.commandId===WATCH);
    if(job){
