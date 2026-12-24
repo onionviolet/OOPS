@@ -292,7 +292,7 @@ function readTradeQuote() {
     return {vendorId: current_trader, region: current_location.market_region,
         buy: to_buy.items.map(({item_key, count}) => ({item_key, count})),
         sell: to_sell.items.map(({item_key, count}) => ({item_key, count})),
-        buyValue: to_buy.value, breadSubtotal:current_bread_subtotal, sellValue: to_sell.value, money: character.money,
+        buyValue: to_buy.value, breadSubtotal:current_bread_subtotal, sellValue: to_sell.value, ...(current_favor?{favor:current_favor}:{}), money: character.money,
         marketLife:host.previewP23MarketPurchase(current_trader,{buySubtotal:to_buy.value,breadSubtotal:current_bread_subtotal,buyUnits:to_buy.items.reduce((n,row)=>n+row.count,0),useCoupon:use_market_coupon}),
         margin: NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region),
         standing: current_terms,
@@ -340,6 +340,7 @@ function exit_trade() {
     harvestPicks.clear();
     restockReview=false;setRestockNotice();document.getElementById('trade_price_notes')?.setAttribute('hidden','');
     current_quote = null;
+    current_favor = null;document.getElementById('trade_favor')?.remove();
     current_trader = null;
     current_terms = null;
     refreshHarvestOffers();
@@ -572,6 +573,24 @@ function remove_from_trader_inventory(trader_key, items) {
 /**
  * calculates total values of to_sell and to_buy, taking market saturation into account
  */
+let current_favor=null;
+// On a kept day some traders pay as if their shelf were empty. The units that gain most go first.
+function shelfFavor(lines,left) {
+    if(!(left>0))return null;
+    const favor={left,units:0,extra:0};
+    const gains=lines.map(l=>{
+        const full=unsaturatedUnit(l.item,'sell'),n=Math.min(left,l.count);
+        return full===null?null:{...l,full,each:(full*n-tradeLine(l.item,'sell',n,l.sold_saturation,l.bought_saturation))/n};
+    }).filter(g=>g?.each>0).sort((a,b)=>b.each-a.each);
+    for(const g of gains){
+        const n=Math.min(left-favor.units,g.count);
+        if(!n)break;
+        favor.units+=n;
+        favor.extra+=Math.max(0,Math.round(g.full*n-tradeLine(g.item,'sell',n,g.sold_saturation,g.bought_saturation)));
+    }
+    return favor;
+}
+
 function calculate_total_values() {
     /*
         {
@@ -593,6 +612,7 @@ function calculate_total_values() {
     to_sell.value = 0;
     current_bread_subtotal=0;
     current_terms=shopTerms();
+    const sold_lines=[];
 
 
     ///////////////////////////////////////////////
@@ -654,6 +674,7 @@ function calculate_total_values() {
             */
             const count=to_sell.groups[traded_group_key].sorted[i].count;
             to_sell.groups[traded_group_key].group_value+=tradeLine(item,'sell',count,sold_saturation,bought_saturation);
+            sold_lines.push({item,count,sold_saturation,bought_saturation});
 
             //array too short compared to tier: push a spreaded array with the length of how much is missing, filled with zeroes                        
             if(traded_groups.selling[traded_group_key].length < group_tier + 1) {
@@ -667,6 +688,8 @@ function calculate_total_values() {
 
         to_sell.value += to_sell.groups[traded_group_key].group_value;
     });
+    current_favor=shelfFavor(sold_lines,host.sellFavor?.(current_trader)??0);
+    to_sell.value+=current_favor?.extra??0;
 
     Object.keys(to_buy.groups).forEach(traded_group_key => {
         to_buy.groups[traded_group_key].group_value = 0;
@@ -727,9 +750,19 @@ function calculate_total_values() {
 // One disclosure beside the total. A redraw reads the quoted amounts
 // and keeps the coupon input, the keyboard focus and the open state.
 let priceDetails;
+function renderFavor(anchor){
+    let line=document.getElementById('trade_favor');
+    if(!current_favor){line?.remove();return;}
+    if(!line){line=document.createElement('p');line.id='trade_favor';line.setAttribute('role','status');}
+    if(line.previousElementSibling!==anchor)anchor.after(line);
+    const who=NPCRegistry.get(current_trader).name,things=n=>n+(n===1?' thing':' things');
+    line.textContent=current_favor.units?`${who}’s day: ${things(current_favor.units)} at full price, +${moneyText(current_favor.extra)}.`
+        :`${who}’s day: he pays full price for ${things(current_favor.left)}.`;
+}
 function renderPriceDetails(){
     const anchor=document.getElementById('trade_price_value');
     if(!anchor)return;
+    renderFavor(anchor);
     if(!priceDetails?.element.isConnected){
         priceDetails=createPriceDetails({ask:talkPrice,money:moneyText,toggleCoupon:checked=>{
             use_market_coupon=checked;

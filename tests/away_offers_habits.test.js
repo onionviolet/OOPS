@@ -42,10 +42,10 @@ test('one day changes who comes and why, and a row alone works in another world'
     assert.match(visit({rats:l},11)[0].text,/5 days doing/);
     assert.deepEqual(visit({rats:{...l,first:1,last:13}},21),[]);
     assert.match(visit({rats:{...l,last:13}},22)[0].text,/9 days doing/);
-    const other={...rows.find(r=>r.key==='shop'),key:'tea',world:'third'};
+    const other={...rows.find(r=>r.key==='sales'),key:'tea',world:'third'};
     assert.equal(visit({tea:line(5)},5,'third',[other])[0].key,'tea');
-    assert.equal(visit({rats:line(5),shop:line(5)}).length,1);
-    assert.equal(visit({rats:line(5),shop:line(10)},10)[0].key,'shop');
+    assert.equal(visit({rats:line(5),sales:line(5)}).length,1);
+    assert.equal(visit({rats:line(5),sales:line(10)},10)[0].key,'sales');
 });
 
 test('every invitation quotes the spend and consequence, company never delegates',()=>{
@@ -112,7 +112,7 @@ function life({p,place='Village',time,old}={}) {
     return {hero,flags,play,reload,transfer,copy,save,get root(){return root;},
         strike(){kills['Wolf rat']=(kills['Wolf rat']||0)+1;},
         hunt(n=1){kills['Wolf rat']=(kills['Wolf rat']||0)+n;play(1);},
-        buy(vendor='villageTrader'){play(0,{boughtFrom:vendor});},
+        sell(vendor='villageTrader',favorUnits=0){play(0,{soldTo:vendor,favorUnits});},
         next(){play(DAY-calendar.hour*60-calendar.minute);}};
 }
 function steady(l,verb='hunt',days=5){
@@ -157,13 +157,13 @@ test('daily hunting plus a week of banked time never means quitting, refusal can
     l.play(15*DAY);assert.equal(card('rats'),undefined);assert.throws(()=>act('rats','close'));
 });
 
-test('only purchases count, a promised day rolls through the bank, pays once, then a miss brings a different visit',async()=>{
-    const l=life();toggle(true);l.buy('other');steady(l,'buy');act('shop','name');l.reload();
-    assert.match(card('shop').text,/day 7/i);l.flags.step=60;await spendAwayBank(4*DAY);
-    assert.match(card('shop').text,/day 10/i);l.next();l.buy();l.buy();await l.transfer();
-    assert.equal(l.hero.money,502);assert.match(card('shop').text,/day 12/i);
-    l.play(3*DAY);l.reload();assert.match(card('shop').text,/day 12/i);
-    act('shop','ignore');l.play(12*DAY);assert.equal(card('shop'),undefined);
+test('only sales count, a promised day rolls through the bank, then a miss brings a different visit',async()=>{
+    const l=life();toggle(true);l.sell('other');steady(l,'sell');act('sales','name');l.reload();
+    assert.match(card('sales').text,/day 7/i);l.flags.step=60;await spendAwayBank(4*DAY);
+    assert.match(card('sales').text,/day 10/i);l.next();l.sell();l.sell();await l.transfer();
+    assert.equal(l.hero.money,500);assert.match(card('sales').text,/day 12/i);
+    l.play(3*DAY);l.reload();assert.match(card('sales').text,/day 12/i);
+    act('sales','ignore');l.play(12*DAY);assert.equal(card('sales'),undefined);
 });
 
 test('six kills count as one day, one visit per stop, a return resets it',()=>{
@@ -240,10 +240,10 @@ test('a kill before the clock step is dated at the strike, even on a save at mid
 });
 
 test('no day count can be forged, and a company agreement cannot be turned into paid work',()=>{
-    const l=life();toggle(true);steady(l,'buy');act('shop','name');
-    const s=offers.save();s.habits.shop.days=15;
+    const l=life();toggle(true);steady(l,'sell');act('sales','name');
+    const s=offers.save();s.habits.sales.days=15;
     assert.throws(()=>offers.validate(s));
-    s.habits.shop.days=5;Object.assign(s.entries[0],{option:'teach',every:1,turns:3,from:6});
+    s.habits.sales.days=5;Object.assign(s.entries[0],{option:'teach',every:1,turns:3,from:6});
     assert.throws(()=>offers.validate(s));
 });
 
@@ -277,7 +277,7 @@ test('a ten-day steady run on each route pays kept days without a stop',()=>{
     }
 });
 
-test('Dunstan counts the committed purchase, never a sale, a stale quote or another shop',()=>{
+test('Dunstan counts the committed sale, never a purchase, a stale quote or another shop',()=>{
     const l=life();toggle(true);
     const k=JSON.stringify({id:'Stale bread'});
     function trade(vendorId,buy,stale=false) {
@@ -288,11 +288,11 @@ test('Dunstan counts the committed purchase, never a sale, a stale quote or anot
             getItem:()=>({id:'Stale bread',saturates_market:false})});
         l.play(0,payment);
     }
-    trade('villageTrader',false);trade('other',true);
-    assert.throws(()=>trade('villageTrader',true,true));
-    assert.equal(offers.save().habits.shop,undefined);
-    for(let i=0;i<3;i++){assert.equal(card('shop'),undefined);if(i)l.next();trade('villageTrader',true);}
-    assert.match(card('shop').text,/bought from Dunstan on 3 days/);
+    trade('villageTrader',true);trade('other',false);
+    assert.throws(()=>trade('villageTrader',false,true));
+    assert.equal(offers.save().habits.sales,undefined);
+    for(let i=0;i<3;i++){assert.equal(card('sales'),undefined);if(i)l.next();trade('villageTrader',false);}
+    assert.match(card('sales').text,/sold to Dunstan on 3 days/);
 });
 
 test('a resumed hunt clears the stop, another stop recalls the first answer',()=>{
@@ -313,9 +313,9 @@ test('slower work, skipped days and an interrupted write do not create extra sha
 });
 
 test('a bank spend which starts on a promised day moves the appointment even before midnight',async()=>{
-    const l=life();toggle(true);steady(l,'buy');act('shop','name');l.play(2*DAY);
-    assert.match(card('shop').title,/Day 7/);
-    await spendAwayBank(1);l.reload();assert.match(card('shop').title,/Day 8/);
+    const l=life();toggle(true);steady(l,'sell');act('sales','name');l.play(2*DAY);
+    assert.match(card('sales').title,/Day 7/);
+    await spendAwayBank(1);l.reload();assert.match(card('sales').title,/Day 8/);
 });
 
 test('each return reports just that spend while the purse keeps both payments',async()=>{
@@ -346,7 +346,7 @@ test('the written opening also names each cost and gain',()=>{
 });
 
 test('a regular day pays more each time it is kept, a miss starts it again, and you can still name another day',()=>{
-    for(const r of rows){
+    for(const r of rows.filter(r=>!r.favor)){
         let f={world:r.world,place:r.asks?.place,hour:20,day:5,previous:5,now:5*DAY,levels,seed:1,alive:true,free:true};
         let s=advanceOffers({schema:1,since:0,enabled:true,entries:[],habits:{[r.key]:line(5)},terms:{}},rows,f,1);
         s=chooseOffer(s,rows,f,r.key,'name').next;
@@ -407,7 +407,7 @@ test('a second broken promise says it is the second',()=>{
 });
 
 test('Melissa asks at her own table while people are up, and Dunstan at his counter',()=>{
-    for(const key of ['supper','shop']){
+    for(const key of ['supper','sales']){
         const r=rows.find(x=>x.key===key), ask=extra=>visit({[key]:line(5)},5,r.world,rows,extra).length;
         assert.equal(ask({place:r.asks.place,hour:20}),1);
         assert.equal(ask({place:'elsewhere',hour:20}),0);
@@ -416,3 +416,42 @@ test('Melissa asks at her own table while people are up, and Dunstan at his coun
     assert.equal(visit({rats:line(5)},5,village,rows,{place:'elsewhere',hour:4}).length,1);
 });
 
+
+const today=()=>offers.projection('favor','villageTrader');
+test('Dunstan says what is coming from the first day, and three kept days bring it',()=>{
+    const l=life();toggle(true);steady(l,'sell',3);
+    assert.match(card('sales').actions.find(a=>a.id==='name').label,/Keep 3 in a row and Dunstan buys as if his shelf were empty/);
+    act('sales','name');assert.equal(today(),0);
+    l.play(2*DAY);assert.equal(today(),0);l.sell();
+    assert.match(card('sales').text,/You kept day 5\. .*Keep 2 more in a row/);
+    l.play(2*DAY);l.sell();
+    assert.match(card('sales').text,/on day 9\. That day he buys as if his shelf were empty/);
+    assert.match(offers.projection('standing')[0].label,/day 9, full price for 20 things/);
+    l.next();assert.equal(today(),0,'Not on the free day between');
+    l.next();assert.equal(today(),20);
+    l.sell('villageTrader',12);assert.equal(today(),8);l.reload();assert.equal(today(),8);
+    l.sell('villageTrader',8);assert.equal(today(),0);
+    assert.equal(l.hero.money,500,'He pays in the price, never on top of it');
+    l.play(2*DAY);assert.equal(today(),20,'And again on the next kept day');
+    toggle(false);assert.equal(today(),0);
+});
+
+test('a missed day ends it, says what you did instead, and reads differently the next time',()=>{
+    const l=life();toggle(true);steady(l,'sell',3);act('sales','name');
+    for(let i=0;i<3;i++){l.play(2*DAY);l.sell();}
+    l.next();l.next();l.hunt();l.next();
+    const first=card('sales').text;
+    assert.match(first,/You promised day 11 and hunted wolf rats instead\. He buys at the shelf price again\./);
+    assert.equal(today(),0);
+    act('sales','name');l.play(2*DAY);assert.equal(today(),0,'The run starts over');
+    l.next();const second=card('sales').text;
+    assert.notEqual(second.split(' You sold')[0],first.split(' You sold')[0]);
+    assert.match(second,/2 days you’ve promised and missed/);
+});
+
+test('days bought under the old rule are dropped, and nothing else is',()=>{
+    const old={schema:1,since:0,enabled:true,entries:[{key:'shop',kind:'ask',n:5,days:5,gap:0,at:DAY}],
+        habits:{shop:{n:5,days:5,first:1,last:5},rats:{n:4,days:2,first:1,last:2}},terms:{shop:{span:4,gap:0},rats:{span:1,gap:0}}};
+    offers.validate(old);life();offers.load(old,null);
+    assert.deepEqual(Object.keys(offers.save().habits),['rats']);assert.deepEqual(offers.save().entries,[]);
+});

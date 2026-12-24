@@ -286,8 +286,8 @@ test('a card hidden by its switch never holds up anyone else',()=>{
     const hidden=advanceOffers({schema:1,since:0,entries:[pendingRead],reads:false},rows,f,1);
     assert.ok(hidden.entries.some(e=>e.key==='well-count'));
     // A routine visit left behind with its switch off does not block an order.
-    const visit={key:'shop',kind:'ask',n:5,days:5,gap:0,at:DAY};
-    const left={...on(),enabled:false,habits:{shop:{n:5,days:5,first:1,last:5}},terms:{},entries:[visit]};
+    const visit={key:'sales',kind:'ask',n:5,days:5,gap:0,at:DAY};
+    const left={...on(),enabled:false,habits:{sales:{n:5,days:5,first:1,last:5}},terms:{},entries:[visit]};
     assert.ok(advanceOffers(left,[...visitRows,boot],f,1).entries.some(e=>e.key==='boot'));
     // A showing visit does, even one that follows an ignored one.
     const shown={...left,enabled:true,entries:[{...visit,ignored:true}]};

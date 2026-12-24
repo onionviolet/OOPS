@@ -4,7 +4,7 @@ import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, standing, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
-import {habitGains,recordAct} from './away_offers_habits.js';
+import {favorLeft,habitGains,recordAct} from './away_offers_habits.js';
 import {readGains,switchReads} from './away_offers_reads.js';
 import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
@@ -24,6 +24,15 @@ const totalKills = (r,kills) => r.kills.reduce((n,id)=>n+(kills?.[id]??0),0);
 const localCalendar = (root,calendar) => root.lotm?.entryProfile===BE_PROFILE_ID ? castCalendar(root).calendar : calendar;
 const atDay = (root,calendar) => dayIndex({calendar:localCalendar(root,calendar)});
 const empty = now => ({schema:1,since:now,entries:[],habits:{},terms:{}});
+
+// Dunstan used to count what you bought. Those days say nothing about selling, so they are dropped.
+function current(slice) {
+    if(!slice?.entries?.some?.(e=>e?.key==='shop') && !slice?.habits?.shop)return slice;
+    const next=structuredClone(slice);
+    delete next.habits?.shop;delete next.terms?.shop;
+    next.entries=next.entries.filter(e=>e?.key!=='shop');
+    return next;
+}
 
 // Old lives have kill totals but no hunt dates. A completed, dated family
 // scene is stronger evidence. Never reconstruct a missed promise or pay arrears.
@@ -108,7 +117,7 @@ function frame(plan) {
             acts[r.key]=Math.max(0,totalKills(r,ports.kills?.())-(state?.habits?.[r.key]?.n??0));
             actsOn[r.key]=previous;
         }
-        if(r.vendor && plan?.boughtFrom===r.vendor)acts[r.key]=1;
+        if(r.vendor && plan?.soldTo===r.vendor)acts[r.key]=1;
         if(r.commands && plan)acts[r.key]=r.commands.reduce((n,id)=>n+Math.max(0,
             (player.completed?.[id]??0)-(old.actors.player.completed?.[id]??0)),0);
     }
@@ -116,7 +125,7 @@ function frame(plan) {
     const banked=spendStart!=null;
     const skip=old.lotm?.entryProfile===BE_PROFILE_ID && (day-previous>1 ||
         old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
-    return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,hour:localCalendar(root,calendar).hour,
+    return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,favorUsed:plan?.favorUnits??0,hour:localCalendar(root,calendar).hour,
         seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
         alive, free, money:actor.money, get items(){return actor.getItems();},
         ...(state?.reads ? {maker:makers(player.worldId)} : {})};
@@ -219,8 +228,8 @@ function act(key,id) {
 export const awayOffersDomain = registerDomain({
     id:'awayOffers', initialState:()=>null,
     save:snapshot,
-    validate:slice=>validateOffers(slice,rows),
-    load:(slice,save)=>{validateOffers(slice,rows); state=restored(slice,save);},
+    validate:slice=>validateOffers(current(slice),rows),
+    load:(slice,save)=>{slice=current(slice);validateOffers(slice,rows); state=restored(slice,save);},
     stage(plan) {
         if (plan.offerFavor) {
             const life = plan.localLifeResult?.state ?? structuredClone(ports.localLife());
@@ -231,6 +240,11 @@ export const awayOffersDomain = registerDomain({
         stageArrival(plan);
     },
     projection(mode, elapsed) {
+        // Here `elapsed` names the shop: how many more things it takes at full price today.
+        if(mode==='favor'){
+            const r=state?.enabled && ports && rows.find(r=>r.favor && r.vendor===elapsed);
+            return r ? favorLeft(state,r,frame()) : 0;
+        }
         if(mode==='enabled')return state?.enabled===true;
         if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];

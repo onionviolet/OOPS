@@ -278,7 +278,7 @@ function canOfferHarvest(key){
     if(favourite_items[key])return false;
     try {assertNativeItemDisposition(expansionState,key);return true;} catch {return false;}
 }
-bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,canOfferHarvest});
+bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,canOfferHarvest,sellFavor:vendor=>domainRegistry.project('awayOffers','favor',vendor)??0});
 document.getElementById("inventory_content_div").canFoldLot=canOfferHarvest;
 import { character, 
          time_until_wet,

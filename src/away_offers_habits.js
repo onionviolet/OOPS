@@ -20,7 +20,18 @@ const named = e => e?.option==='name' || e?.option==='back';
 const agreement = (s,r) => s.entries.find(e=>e.key===r.key);
 const usual = (l,t) => l.days>1 ? Math.max(1,(t.span ?? l.last-l.first)/(l.days-1)) : 1;
 // The nth day kept in a row. A miss ends the run, so the next promise starts low.
-const dayPay = (r,n) => Math.min(r.bonus*n,r.most);
+// A row with a favour pays no coins: the person does something only they can.
+const dayPay = (r,n) => r.favor ? 0 : Math.min(r.bonus*n,r.most);
+// The day that earns the favour already has it, so three kept days show it.
+const favored = (r,kept) => !!r.favor && kept>=r.favor.after;
+
+/** How many things this person still takes on their favour today. */
+export function favorLeft(s,r,f) {
+    const e=s && agreement(s,r);
+    if(!s?.enabled || f.banked || !r.favor || !named(e))return 0;
+    if(e.due===f.day)return favored(r,e.kept+1) ? r.favor.units : 0;
+    return e.lastKept===f.day && favored(r,e.kept) ? Math.max(0,r.favor.units-(e.used??0)) : 0;
+}
 // Someone who asks across a table or a counter has to be standing at it.
 const canAsk = (r,f) => !r.asks || (f.place===r.asks.place && (r.asks.from===undefined || (f.hour>=r.asks.from && f.hour<r.asks.until)));
 const gapOf = (l,t,f) => t.gap ?? f.day-l.last;
@@ -50,6 +61,9 @@ export function validateVisit(s,r,e,check) {
     if(e.trip)check(covering(e) && natural(e.trip.at) && natural(e.trip.before) && e.trip.before<=e.turns);
     if(named(e))check(positive(e.due) && natural(e.kept) && (e.lastKept===undefined||positive(e.lastKept)));
     if(e.kind==='late')check(positive(e.missed));
+    check(e.used===undefined || (r.favor && natural(e.used) && e.used<=r.favor.units));
+    check(e.lost===undefined || (r.favor && e.lost===true));
+    check(e.instead===undefined || typeof e.instead==='string');
     check(e.misses===undefined || positive(e.misses));
 }
 
@@ -72,6 +86,7 @@ function keepDay(e,l) {
         e.kept++;
         e.lastKept=e.due;
         e.due+=2;
+        delete e.used;
     }
 }
 
@@ -100,9 +115,16 @@ function settleDays(s,r,f) {
     if(named(e) && !live && e.due>=f.previous && e.due<=f.day)e.due=f.day+1;
     if(n && when===f.day)recordAct(s,key,when,n);
     if(live)keepDay(e,s.habits[key]);
+    if(live && r.favor && f.favorUsed && named(e) && e.lastKept===f.day)e.used=Math.min(r.favor.units,(e.used??0)+f.favorUsed);
     if(e && !e.option && e.kind!=='ask' && s.habits[key].n>e.n){
         e.option='ignore';e.chosen=f.now;
     }
+}
+
+// What the player did with the promised day, when another habit saw it.
+function instead(s,rows,r,day) {
+    const other=rows.find(o=>o!==r && s.habits?.[o.key]?.last===day);
+    return other ? {instead:other.act} : {};
 }
 
 // Asked takes precedence. One invitation per person, even if declined.
@@ -124,7 +146,7 @@ function nextVisit(s,rows,f) {
         }
         if(kind)candidates.push({key:r.key,kind,n:l.n,days:l.days,gap,at:f.now,
             ...(e?.option==='refuse'||e?.refused?{refused:true}:{}),
-            ...(kind==='late'?{missed:e.due,misses:(e.misses??0)+1}:e?.misses?{misses:e.misses}:{}),
+            ...(kind==='late'?{missed:e.due,misses:(e.misses??0)+1,...instead(s,rows,r,e.due),...(favored(r,e.kept+1)?{lost:true}:{})}:e?.misses?{misses:e.misses}:{}),
             ...(e && (!e.option || e.option==='ignore')?{ignored:true}:{})});
     }
     const tie=e=>hashStreamSeed(f.seed,f.day+':'+e.key);
@@ -183,7 +205,7 @@ function cause(r,e){
     const fact=e.days>=3 ? 'You '+r.act+' on '+days(e.days)+'.' :
         r.kills ? tally(r,e) : 'You made '+count(e.n)+' '+r.unit+'.';
     if(e.kind==='ask')return fact+(e.ignored?' You gave no answer last time.':'');
-    if(e.kind==='late')return fact+' You promised day '+e.missed+' and missed it.'+(e.misses>1?' That’s '+days(e.misses)+' you’ve promised and missed.':'');
+    if(e.kind==='late')return fact+' You promised day '+e.missed+(e.instead?' and '+e.instead+' instead.':' and missed it.')+(e.lost?' '+r.favor.lost:'')+(e.misses>1?' That’s '+days(e.misses)+' you’ve promised and missed.':'');
     const last=e.refused?' You said no to '+r.pupil+'.':e.ignored?' You gave no answer last time.':'';
     return fact+' You’ve spent '+days(e.gap)+' doing other things since.'+last;
 }
@@ -210,8 +232,9 @@ export function habitQuote(r,e,f,s) {
         add('stop','Ask '+r.pupil+' to stop.','The shares end. Nobody expects you.');
     }else if(named(e)){
         title=r.who+' · Day '+e.due;
-        if(e.kept)lines.push('You kept day '+e.lastKept+' and got '+money(r,dayPay(r,e.kept))+'.');
-        lines.push(r.task+' on day '+e.due+'. '+payment(r,e.kept+1)+' Miss it and '+r.who+' comes the next day'+(e.kept?', and the run starts again at '+money(r,r.bonus):'')+'.');
+        if(r.favor)lines.push((e.kept?'You kept day '+e.lastKept+'. ':'')+r.task+' on day '+e.due+'. '+ahead(r,e.kept));
+        else if(e.kept)lines.push('You kept day '+e.lastKept+' and got '+money(r,dayPay(r,e.kept))+'.');
+        if(!r.favor)lines.push(r.task+' on day '+e.due+'. '+payment(r,e.kept+1)+' Miss it and '+r.who+' comes the next day'+(e.kept?', and the run starts again at '+money(r,r.bonus):'')+'.');
         if(r.meet){
             lines.push(r.meet.where);
             if(f.day===e.due && f.place===r.home && f.hour>=r.meet.from && f.hour<r.meet.until)
@@ -221,7 +244,7 @@ export function habitQuote(r,e,f,s) {
     }else if(e.option)return null;
     else{
         if(e.kind!=='ask')title=r.stopped;
-        lines.push(r[e.kind==='stop'?'miss':e.kind],cause(r,e));
+        lines.push(scene(r,e),cause(r,e));
         if(r.skill && !e.refused && qualified(r,f)){
             add('teach',r.teach,terms(r,frequency(r,s)),r.work,r.skill+' 3');
         }
@@ -236,17 +259,31 @@ export function habitQuote(r,e,f,s) {
     return {key:r.key,idea:r.key,habit:true,title,text:lines.join(' '),pending:!e.option,actions};
 }
 
+// A second miss is a different morning.
+function scene(r,e) {
+    const text=r[e.kind==='stop'?'miss':e.kind];
+    return Array.isArray(text) ? text[((e.misses??1)-1)%text.length] : text;
+}
+
+// Said from the first day on: nobody keeps three days for something they never heard of.
+function ahead(r,kept) {
+    const left=r.favor.after-kept;
+    if(left<=1)return r.favor.now+' Miss the day and that ends until you’ve kept '+r.favor.after+' in a row again.';
+    return 'Keep '+left+(kept?' more':'')+' in a row and '+r.favor.soon;
+}
+
 function payment(r,n) {
     return r.payment+' '+money(r,dayPay(r,n))+(r.purpose??'')+'.';
 }
 
 function promise(r,due) {
+    if(r.favor)return r.task+' on day '+due+' and every other day after. '+ahead(r,0);
     return r.task+' on day '+due+' and every other day after. '+payment(r,1)+' Each day you keep in a row adds '+money(r,r.bonus)+', up to '+money(r,r.most)+'.';
 }
 
 /** What stands between the lead and one person, for lists of who owes whom. */
 export function habitPromise(r,e) {
-    if(named(e))return {who:r.who,by:'you',label:lower(r.task)+' on day '+e.due};
+    if(named(e))return {who:r.who,by:'you',label:lower(r.task)+' on day '+e.due+(favored(r,e.kept+1)?', '+r.favor.mark:'')};
     if(covering(e))return {who:r.pupil,by:'them',label:'a share of the work you taught'};
     return null;
 }

@@ -90,17 +90,24 @@ export const AWAY_OFFERS = [well, {
     name:'Give Red a hunting day.', bonus:2, most:10, payment:'Red pays', arrange:15,
     close:'Leave the broom at the mill.', gift:bread, kept:'Red gives you the two stale loaves saved for you.'
 }, {
-    key:'shop', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
+    key:'sales', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
     asks:{place:'Village'},
     title:'The end of the counter', stopped:'Two loaves',
     ask:'Dunstan moves the scales along a little. There is room for your elbows now. “When shall I expect you?”',
     miss:'Dunstan has two loaves going hard on the shelf that he says are yours.',
-    late:'Dunstan turns a loaf over. Your name is still on the slip underneath.',
+    late:['There’s a stack of hides on Dunstan’s counter, and they aren’t yours. “The runner came by. I’d have taken yours first.”',
+        'Dunstan turns the strip of paper round for you to read. He has drawn a line through your day.',
+        'Dunstan leaves the scales where they are. “Give me a day you mean.”'],
     again:'Dunstan cuts a slice off your loaf. It takes both hands.',
-    act:'bought from Dunstan', task:'Buy something from Dunstan', unit:'purchases',
+    act:'sold to Dunstan', task:'Sell something to Dunstan', unit:'sales',
     booked:'Dunstan pencils the day on a strip of brown paper.',
-    name:'Ask him to keep a shopping day.', bonus:2, most:6, payment:'Dunstan gives you back', arrange:10,
-    close:'Tell him to sell the next batch.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
+    name:'Ask him to keep a day for you.', arrange:10,
+    // Twenty is one full pack of pelts. More than that and a single day would clear a week's hunting.
+    favor:{after:3, units:20,
+        soon:'Dunstan buys as if his shelf were empty: full price for 20 things, that day and every kept day after.',
+        now:'That day he buys as if his shelf were empty: full price for 20 things.',
+        mark:'full price for 20 things', lost:'He buys at the shelf price again.'},
+    close:'Tell him not to wait for you.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
 }, {
     key:'copy', habit:true, world:tingen,
     commands:['merit_case_file_copy','merit_cited_file_copy','merit_case_file_copy_home','merit_cited_file_copy_home','copy_file.submit'].map(id=>'book.lotm.'+id),
