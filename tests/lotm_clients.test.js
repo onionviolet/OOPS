@@ -17,7 +17,10 @@ const sleep=p=>{at(p,L.lodging);p=pass(run(p,'sleep'),120);return at(p,L.workroo
 const view=p=>hostOver(p).host.view();
 const desk=p=>view(p).clients,who=(p,id)=>desk(p).rows.find(r=>r.id===id);
 const money=p=>p.external.money;
-function clown(coins=0){let p=run(fresh(coins),'report_in');for(const id of ['accept_allocation','ingest'])p=run(p,id);p=pass(run(p,'lesson'),5);
+// Growing up takes seconds, so each kind of life is raised once and copied.
+const raised=new Map(),copyOf=(key,raise)=>{if(!raised.has(key))raised.set(key,raise());return structuredClone(raised.get(key));};
+const clown=(coins=0)=>copyOf('clown'+coins,()=>raiseClown(coins));
+function raiseClown(coins){let p=run(fresh(coins),'report_in');for(const id of ['accept_allocation','ingest'])p=run(p,id);p=pass(run(p,'lesson'),5);
  const read=()=>{p=pass(run(p,'act_reading'),10);};read();read();p=sleep(p);read();read();read();p=run(p,'act_refusal');
  p=pass(run(run(p,'request_assessment'),'request_exam_seer'),60);p=sleep(run(p,'ingest_clown'));return nextDay(p);}
 const act=(p,id)=>run(p,id.replace(/^book\.lotm\./,''));
@@ -139,7 +142,8 @@ test('the small questions are asked once at the old pace, then only every five d
 });
 
 // A Clown with both merit goods, enough pence for the rest, standing in the workroom.
-function shopper(){
+const shopper=()=>copyOf('shopper',raiseShopper);
+function raiseShopper(){
  let p=clown();for(let i=0;i<6;i++)p=pass(run(p,i%2?'act_clown_mimic':'act_clown_turn'),20);
  while(view(p).merit.balance<40){p=nextDay(p);p=pass(run(p,'merit_cold_room_watch'),60);}
  p=run(run(p,'merit_buy_fool_7_sheet'),'merit_buy_panther_fluid');p.external.money=9000;return p;
