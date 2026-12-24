@@ -26,6 +26,7 @@ export function validateOffers(state, rows) {
     check(state.bankPlayed===undefined || natural(state.bankPlayed));
     check(state.reads===undefined || typeof state.reads==='boolean');
     check(state.asked===undefined || natural(state.asked));
+    check(state.paused===undefined || natural(state.paused));
     validateHabits(state,rows,check);
     const seen = new Set();
     for (const e of state.entries) {

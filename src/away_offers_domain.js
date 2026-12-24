@@ -5,7 +5,7 @@ import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
 import {habitGains,recordAct} from './away_offers_habits.js';
-import {readGains} from './away_offers_reads.js';
+import {readGains,switchReads} from './away_offers_reads.js';
 import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
 import {BE_PROFILE_ID} from './seat_profiles.js';
@@ -165,7 +165,7 @@ function enableReads(on) {
     if(!ports.writable() || domainRegistry.project('awayBank')?.busy)throw Error('Wait until the game can save.');
     if(!on && !state?.reads)return;
     const plan=ports.plan(0,false), f=frame(plan);
-    stageState(plan,{...(state??{schema:1,since:f.now,entries:[]}),reads:on===true});
+    stageState(plan,switchReads(state??{schema:1,since:f.now,entries:[]},on===true,f.day));
     ports.commit(plan);
 }
 

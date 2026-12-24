@@ -59,6 +59,21 @@ const running=e=>['promise','try','bring'].includes(e.option) && !e.result;
 const atPlace=(row,f)=>f.place===row.place;
 const openHours=(row,kind,f)=>kind!=='shut' || f.hour>=row.hours[0] && f.hour<row.hours[1];
 
+// Days spent switched off are not days: deadlines and wear pick up where they stopped.
+export function switchReads(state,on,day){
+    const next={...structuredClone(state),reads:on};
+    if(!on){if(state.reads)next.paused=day;return next;}
+    const off=day-(state.paused??day);
+    delete next.paused;
+    for(const e of next.entries){
+        if(!e.read)continue;
+        if(e.due!==undefined)e.due+=off;
+        if(e.end!==undefined)e.end+=off;
+        if(e.day!==undefined)e.day+=off;
+    }
+    return next;
+}
+
 export function validateRead(row,e,check){
     check(e.read===row.read);
     if(e.option!==undefined)check(natural(e.chosen) && e.chosen>=e.at);

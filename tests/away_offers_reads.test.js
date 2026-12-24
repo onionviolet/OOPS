@@ -261,3 +261,19 @@ test('a bundle arrives once, and an unlearned recipe means nobody asks',()=>{
     const locked=host({unlocked:false});locked.on(true);locked.play(300);
     assert.equal(locked.card('boot'),undefined);
 });
+
+test('time spent switched off charges nothing and wears nothing',()=>{
+    for(const [key,word] of [['boot','promise'],['well-rope','free']]){
+        const h=host();h.on(true);h.play(key==='boot'?300:500);
+        if(key==='well-rope'){h.act('boot','no');h.play(800);}
+        h.act(key,word);
+        const was=h.slice().entries.find(e=>e.key===key),money=h.money;
+        h.on(false);h.play(DAY*20);
+        assert.equal(h.money,money);
+        h.on(true);h.play(1);
+        const now=h.slice().entries.find(e=>e.key===key);
+        assert.equal(now.result,undefined);
+        assert.equal(h.money,money);
+        if(word==='free')assert.equal(now.place.cond,was.place.cond);
+    }
+});
