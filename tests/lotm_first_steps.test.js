@@ -148,7 +148,7 @@ test('Reports says what came of an act, counts the ones that settle a potion, an
     assert.match(said.at(-1), /^You can now deliberately look/);
     host.act('book.lotm.act_reading'); pass(10); assert.match(said.at(-1), /You read for a client .* in you a little more each time\. 1 of 6 done\.$/);
     host.act('book.lotm.act_reading'); pass(10); assert.equal(said.at(-1), 'You read for a client and kept it vague: a hint, never a promise. 2 of 6 done.');
-    host.act('book.lotm.merit_cold_room_watch'); pass(60); host.act('book.lotm.merit_cold_room_watch'); pass(60);
+    host.act('book.lotm.merit_cold_room_watch'); pass(60); pass(1440 - box.p.state.clock % 1440); host.act('book.lotm.merit_cold_room_watch'); pass(60);
     assert.match(said.at(-1), /^You sat with the covered dead.*Merit earned: \d+\.$/, 'a shift done again still says what it paid');
     const count = said.length; host.tick(5); assert.equal(said.length, count);
     const again = [], next = hostOver(box.p, {logMessage: text => again.push(text)}); next.host.tick(1); next.host.tick(1);

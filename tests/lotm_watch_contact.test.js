@@ -14,7 +14,7 @@ const note=p=>p.state.simulation.knowledge.player?.[WATCH_STORM_NOTE];
 
 test('copying and a cancelled watch grant no handover; a completed watch needs a present living Hale',()=>{
  let p=start(),o=hostOver(p);assert.throws(()=>o.host.act(WATCH_HANDOVER));
- p=pass(run(p,'merit_case_file_copy'),30);p=pass(run(p,'merit_case_file_copy'),30);
+ p=pass(run(p,'merit_case_file_copy'),30);p=pass(p,1440-p.state.clock%1440);p=pass(run(p,'merit_case_file_copy'),30);
  assert.equal(note(p),undefined);assert.throws(()=>hostOver(p).host.act(WATCH_HANDOVER));
  o=hostOver(run(p,'merit_cold_room_watch'));o.box.p=pass(o.box.p,15);o.host.cancel(o.box.p.state.simulation.jobs[0].id);
  assert.throws(()=>o.host.act(WATCH_HANDOVER));assert.equal(note(o.box.p),undefined);

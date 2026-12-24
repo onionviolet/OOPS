@@ -105,6 +105,9 @@ function life({p,place='Village',time,old}={}) {
         reload(JSON.parse(storage.value));
     }
     function copy(){
+        // Hale gives each assignment out once a day, and his day turns eight hours after the calendar's.
+        const last=root.simulation.knowledge?.player?.['book.lotm.merit.case_file_copy'];
+        if(last&&Math.floor(last.at/DAY)===Math.floor(root.clock/DAY))play(DAY-root.clock%DAY);
         let q=run({state:root,gameplay:game,external:{money:hero.money}},'merit_case_file_copy');
         q=wait(q,30);
         commit({...plan(30),state:q.state,external:q.external,gameplay:q.gameplay});

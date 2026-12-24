@@ -12,6 +12,7 @@ import {brokerAssertions} from './book_world_lotm_broker.js';
 import {benchAssertions} from './book_world_lotm_bench.js';
 import {roleOutcomeAssertions} from './book_world_lotm_districts.js';
 import {meritAssertions} from './book_world_lotm_merit.js';
+import {clientAssertions} from './lotm_clients.js';
 import {pathwayRows} from './book_world_lotm_rows.js';
 import {generatedRows} from './book_world_lotm_generated.js';
 import {seq7Assertions} from './book_world_lotm_seq7.js';
@@ -120,6 +121,7 @@ export function validateLotmState(state){
  brokerAssertions({a,has,assert});
  benchAssertions(state,{a,has,assert,natural});
  meritAssertions(state,{a,assert,natural});
+ clientAssertions({a,assert});
  roleOutcomeAssertions(state,{assert,natural});
  causeAssertions({a,has,assert,natural});
  const e=s.energies?.player?.[I.energy];

@@ -64,7 +64,8 @@ import {brokerView} from './book_world_lotm_broker.js';
 import {itemIdentityOf,itemReading,itemReadingLine} from './item_identity.js';
 import {gradeRiteAtTransition} from './book_world_lotm_ritual.js';
 import {benchWithRite} from './read_models/rite_state_bridge.js';
-import {meritView,meritRepeatQuote} from './book_world_lotm_merit.js';
+import {meritView,clownGoal} from './book_world_lotm_merit.js';
+import {CLIENT_PREFIX,clientsView,isClientSlip} from './lotm_clients.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
 import {watchLeadView} from './book_world_lotm_watch_lead.js';
 import {BENCH_PREFIX,INGREDIENT_BY_NAME,benchRowList,seedBenchStock,stockSeeded,characteristicBrewId} from './book_world_lotm_bench.js';
@@ -276,16 +277,6 @@ export function createLotmHost(ports){
    plan=setSimulationProgram(plan.state,registry,COPY_FILE.sheet,COPY_FILE.total-sheets,ctx(plan.state,sheet),plan.state.sequence);
    persist(plan);return plan;
   }
-  if(id.startsWith('repeat.2.')){
-   writable();const s=state();assert(!lotmCastLife(s),'Choose each assignment in this book life.');
-   const mission=view().merit?.missions.find(m=>m.action.id===id.slice('repeat.2.'.length));
-   assert(mission,'Choose a visible ordinary assignment.');
-   const quote=meritRepeatQuote(s,mission,ports.knownAppointments?.(s)||[]);
-   assert(quote.eligible,quote.reasons.join(' ')||'This assignment cannot start.');
-   const def=registry.simulation.commands.get(mission.action.id);
-   const canon=canonActionDecision(s,def,getPrivateLotmCast(),ports.context());assert(canon.allowed,canon.reason);
-   const plan=setSimulationProgram(s,registry,def.id,2,ctx(s,def),s.sequence);persist(plan);return plan;
-  }
   if(id.startsWith('wait.until.')){
    writable();assert(!waitReason(),waitReason());
    return runWaitUntil(id,waitPorts());
@@ -353,7 +344,7 @@ export function createLotmHost(ports){
  let told=null;
  function noteSaid(s){
   if(!s.lotm||lotmCastLife(s)){told=null;return;}
-  const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&typeof n?.value==='string');
+  const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&!isClientSlip(key)&&typeof n?.value==='string');
   const before=told,now=new Map(notes.map(([key,n])=>[key,n]));told={life,clock:s.clock,notes:now};
   if(!before||before.life!==life||before.clock>s.clock)return;
   const fresh=notes.filter(([key,n])=>{const old=before.notes.get(key);return !old||old.at!==n.at||old.value!==n.value;}).sort((a,b)=>a[1].at-b[1].at);
@@ -598,7 +589,7 @@ export function createLotmHost(ports){
   const path=lotmPathView(s,f),actingCrossing=path.crossings.find(x=>x.id==='acting');
   const actingRow=allRows.find(r=>f[`lotm.flag.${flagOf(r,'ingested')}`]&&!f[`lotm.flag.${flagOf(r,'promoted')}`]);
   const actingKey=actingRow&&(actingRow.acting||`book.lotm.${actingRow.key}.acting`);
-  for(const def of [...lotmCommands,...(lotmCastLife(s)?castTalkCommands:[])]){if(abilitySourceOf[def.id]&&!s.actors.player.sources[abilitySourceOf[def.id]])continue;if(pathwayRows.some(r=>r.exam?.currentId&&def.id===`book.lotm.${r.exam.id}`)||def.id.startsWith('book.lotm.walk_')||def.id.startsWith(BENCH_PREFIX)||def.id.startsWith('book.lotm.merit_')||def.id.startsWith('book.lotm.copy_file.')||def.targetId&&!s.simulation.people[def.targetId]&&!examIds.has(def.id))continue;const p=castTalkPreview(s,def,previewSimulationCommand(s,registry,def.id,{...c,targetId:def.targetId||null}));
+  for(const def of [...lotmCommands,...(lotmCastLife(s)?castTalkCommands:[])]){if(abilitySourceOf[def.id]&&!s.actors.player.sources[abilitySourceOf[def.id]])continue;if(pathwayRows.some(r=>r.exam?.currentId&&def.id===`book.lotm.${r.exam.id}`)||def.id.startsWith('book.lotm.walk_')||def.id.startsWith(BENCH_PREFIX)||def.id.startsWith('book.lotm.merit_')||def.id.startsWith(CLIENT_PREFIX)||f['lotm.flag.promoted']&&def.id.startsWith('book.lotm.take_')||def.id.startsWith('book.lotm.copy_file.')||def.targetId&&!s.simulation.people[def.targetId]&&!examIds.has(def.id))continue;const p=castTalkPreview(s,def,previewSimulationCommand(s,registry,def.id,{...c,targetId:def.targetId||null}));
    // The rule text of a blocked offer is not player-readable; the switching law is (one pathway per life).
    const other=acceptIds.has(def.id)&&f['lotm.pathChosen']&&!f[`lotm.flag.${acceptFlag[def.id]}`];
    const action={id:def.id,label:def.label,eligible:p.eligible&&!ports.sleeping(),reasons:other?[LOTM_SWITCH_NOTICE]:p.eligible&&ports.sleeping()?['You are asleep.']:p.reasons,duration:p.duration,cancellation:def.cancellation||'none'};
@@ -623,7 +614,7 @@ export function createLotmHost(ports){
   const holds=Object.fromEntries(['dose','clownDose',...pathwayRows.flatMap(r=>[r.holds.base,r.holds.next]),...generatedRows.flatMap(r=>[r.holds.base,r.holds.next]),'sealed3','frog','hairs','ink',...pathwayRows.filter(r=>r.market).flatMap(r=>[r.market.baseHold,r.market.nextHold]),...LOTM_SAMPLES].map(n=>[n,f[`lotm.holds.${n}`]||0]));
   // W11-D: the player's own tagged skills with their kind-of-power line (holder only; untagged or unspent skills are left out).
   const skills=Object.entries(c.gameplay?.player?.skills||{}).filter(([,k])=>k?.xp>0).map(([id])=>({id,power:channelNote({skill_id:id},{holder:true})})).filter(x=>x.power);
-  const records=Object.entries(know).filter(([k])=>k.startsWith('book.lotm.')).map(([k,r])=>({id:k,text:r.value,stage:r.stage,at:r.at})).sort((a,b)=>(b.at??0)-(a.at??0));
+  const records=Object.entries(know).filter(([k])=>k.startsWith('book.lotm.')&&!isClientSlip(k)).map(([k,r])=>({id:k,text:r.value,stage:r.stage,at:r.at})).sort((a,b)=>(b.at??0)-(a.at??0));
   const homeKey=profileKeyOf(s),homeChurch=homeKey?districtById(LOTM_PROFILES[homeKey].home)?.church:null,dist=districtOfPlace(at),district=dist&&{id:dist.id,label:dist.label,team:dist.team,officer:dist.officerLabel,officerHere:f['lotm.officerHere'],responders:respondersFor(dist.id,homeChurch).line,home:!!f[`lotm.home.${dist.id}`],onShift:onShift(dist,s.clock),shift:!!dist.shift,claim:dist.claim,why:dist.why,endorsed:!!f[`lotm.home.${dist.id}`]||f[`lotm.flag.endorsed.${dist.id}`]===true,attention:f['lotm.officerAttention']};
   const doseLabels=pathwayRows.flatMap(r=>[[r.holds.base,`prepared ${r.potion} dose`],[r.holds.next,`prepared ${r.next} dose`]]).filter(([k])=>holds[k]).map(x=>x[1]);
   const clearance=at===L.workroom?clearanceView(f['lotm.roleName'],f['lotm.presentRoles']?f['lotm.presentRoles'].split(','):[]):[];
@@ -634,9 +625,9 @@ export function createLotmHost(ports){
   const prevMerit=cid=>{const d=registry.simulation.commands.get(cid);if(!d)return null;const p=previewSimulationCommand(s,registry,cid,{...c,targetId:d.targetId||null});
    return {id:cid,label:d.label,eligible:p.eligible&&!ports.sleeping(),reasons:p.eligible&&ports.sleeping()?['You are asleep.']:p.reasons,visible:p.visible};};
   const merit=f['lotm.home.evernight']&&f['lotm.beyonderTrack']?meritView(s,f,prevMerit):null;
+  const clients=lotmCastLife(s)?null:clientsView(s,f,prevMerit),goal=lotmCastLife(s)?null:clownGoal(f,Number(c.external?.money)||0);
   if(merit&&!lotmCastLife(s)){
    merit.publicWork=watchLeadView(s,prevMerit,registry.simulation.commands);
-   for(const m of merit.missions)m.repeat=meritRepeatQuote(s,m,ports.knownAppointments?.(s)||[]);
    const p=s.simulation.programs.player;
    if(p&&merit.missions.some(m=>m.action.id===p.commandId)){
     const pending=s.simulation.jobs.some(j=>j.actorId==='player'&&j.commandId===p.commandId);
@@ -648,7 +639,7 @@ export function createLotmHost(ports){
   const publicOffers=objectActs.filter(a=>Object.values(TENT_COMMANDS).includes(a.id)||castTentData?.customer?.acts.some(row=>row.id===a.id));
   const atlas=tentIncident?.local?{local:true,notes:fieldNotes(placeActRecords(s,castTentData),know),offers:publicOffers,
    window:tentWorkWindow(publicOffers,TENT.workClose-(s.clock-s.lotm.initializedAt),TENT_COMMANDS,TENT.workMinutes)}:null;
-  return {enrolled:true,objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:[I.source,I.clown,SEQ7_SOURCE,...[...pathwayRows,...generatedRows].flatMap(r=>[r.base,r.nextSource])].some(id=>pathwayPowerWorks(s,id)),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
+  return {enrolled:true,objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,clients,goal,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:[I.source,I.clown,SEQ7_SOURCE,...[...pathwayRows,...generatedRows].flatMap(r=>[r.base,r.nextSource])].some(id=>pathwayPowerWorks(s,id)),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
  }
  function restoreSleep(){const s=state(),job=s.lotm&&sleepJob(s);if(!ports.restoring()||!job||!sleepingCommand(job.commandId))return false;ports.beginSleep();return true;}
  return {beginWait,reviseCommissionEarmark,enroll,cross,resign,signGuard,standWatch,lawRoute,fileExpense,tieAsk,collectGuardPay,startWage,collectWage,shiftRead,workShift,act,cancel,move,wake,tick,pulse,view,purseBalance,payDues,payFine,heldGoods,seizeGoods,sentencePlan,startable,discovered,observer,restoreSleep,upcoming:()=>lotmUpcoming({state:ports.state(),days:getPrivateLotmCast()?.bindings?.days||[]}),inspectConstraints:()=>castRevisionReport(state())};

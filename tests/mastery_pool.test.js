@@ -8,10 +8,11 @@ import {COPYING_HAND} from '../src/book_world_lotm_merit.js';
 import {gainEffects,masteryPoolFacts,poolKey,checkpointsLost,poolDial} from '../src/mastery_pool.js';
 // Per-action mastery with a world pool (MEL-PROD-C05 shape) on the Nighthawk case-file copying.
 const ok=p=>{assert.ok(validateLotmState(p.state));assert.ok(validateLotmEnvelope(save(p)));};
+const nextDay=p=>pass(p,1440-p.state.clock%1440);
 const pass=(p,minutes)=>{const to=p.state.clock+minutes;for(let i=0;p.state.clock<to&&i<40;i++)p=wait(p,to-p.state.clock);return p;};
 const hand=p=>p.state.simulation.powers.player?.[COPYING_HAND];
 const pool=p=>p.state.actors.player.resources[poolKey(I.world)]||0;
-const copy=p=>pass(run(at(p,L.workroom),'merit_case_file_copy'),30);
+const copy=p=>nextDay(pass(run(at(p,L.workroom),'merit_case_file_copy'),30));// one of each assignment a day
 const view=p=>hostOver(p).host.view().merit;
 const copies=(p,n)=>{for(let i=0;i<n;i++)p=copy(p);return p;};
 
