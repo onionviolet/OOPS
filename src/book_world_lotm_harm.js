@@ -84,6 +84,13 @@ export function restHarm(s,minutes,treated=false){
  const at=next.state.rest.at,rest=settleRestHarm(next.state,{body:harmBody(rules),world:WORLD,clock:s.clock,awake:Math.max(0,start-at),asleep:minutes});
  setHarmState(rest.state);return {...next.record,rest:rest.record};
 }
+// Settle only the shared hour. The rest timestamp doubles as its receipt.
+// Any time beyond the end of the watch still projects at the normal rate.
+export function sharedTurn(harm,end){
+ const r=harm?.rest;
+ if(r?.world!==WORLD||!(end>r.at))return null;
+ return settleRestHarm(harm,{body:harmBody(HARM_WORLDS[WORLD]),world:WORLD,clock:end,awake:Math.max(0,end-r.at-30)}).state;
+}
 // The Rest bar for the lead's panel: the level as a pool with the stage and what it does, from the one reading.
 export function lotmRestMeter(s){
  const r=s.actors?.player?.worldId===WORLD?restReading(restSave(s)):null;if(!r)return null;

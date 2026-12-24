@@ -64,6 +64,7 @@ import {brokerView} from './book_world_lotm_broker.js';
 import {itemIdentityOf,itemReading,itemReadingLine} from './item_identity.js';
 import {gradeRiteAtTransition} from './book_world_lotm_ritual.js';
 import {benchWithRite} from './read_models/rite_state_bridge.js';
+import {bramResponse,isBramChoice,watchLabel,expiredBram,sharedWatchAt,WATCH} from './lotm_bram_watch.js';
 import {meritView,clownGoal} from './book_world_lotm_merit.js';
 import {CLIENT_PREFIX,clientsView,isClientSlip} from './lotm_clients.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
@@ -77,7 +78,7 @@ import {lotmRegionAt} from './book_world_lotm_cities.js';
 import {lotmRestrictions,lotmLight} from './book_world_lotm_events.js';
 import {lotmUpcoming} from './book_world_lotm_upcoming.js';
 import {lotmSheetsFor} from './book_world_lotm_sheets.js';
-import {harmContext,accrueHarm,restHarm,lotmRestMeter,lostControlOutcome,lossOfControlStep,harmClassOf,drainLotmInbox,lotmLossLine,lotmStageNote} from './book_world_lotm_harm.js';
+import {sharedTurn,harmContext,accrueHarm,restHarm,lotmRestMeter,lostControlOutcome,lossOfControlStep,harmClassOf,drainLotmInbox,lotmLossLine,lotmStageNote} from './book_world_lotm_harm.js';
 import {harmState,setHarmState} from './harm_state.js';
 import {districtOfPlace,districtById,respondersFor,lotmWalkMinutes,LOTM_PLACE_KEYS,onShift} from './book_world_lotm_districts.js';
 import {wageView,wageStartEffects,wageCollectEffects,wageWords} from './book_world_lotm_wage.js';import {shiftView,shiftEffects} from './book_world_lotm_shift.js';
@@ -147,7 +148,8 @@ export function createLotmHost(ports){
  registerPositionsPort('lotm',()=>{const s=ports.state();return s?.lotm?s:null;});
  registerPositionsLifePort('life',()=>ports.state()); // any life's old-age end, not only a LOTM seat's
  const persist=(plan,options={})=>persistLotmCastPlan(plan,p=>{
-  const drained=drainLotmInbox(p.state,harmState());
+  const harm=harmState(),rest=sharedTurn(harm,sharedWatchAt(p.state));
+  const drained=drainLotmInbox(p.state,rest||harm)||rest;
   if(drained)p.nativePatch={...p.nativePatch,harm:drained};
   const result=ports.persist(p);
   if(drained)setHarmState(drained);
@@ -266,6 +268,24 @@ export function createLotmHost(ports){
  function beginWait(id){writable();assert(!waitReason(),waitReason());return createWaitUntil(id,waitPorts());}
  // The one entry point for every button in the Tingen panel; it checks the rules, then starts the command as a timed job (the effects land when the job finishes).
  function act(id){
+  if(isBramChoice(id)){
+   writable();const s=state();
+   assert(s.lotm&&!ports.sleeping(),'Wake up first.');
+   const {effects,extend,minutes}=bramResponse(s,id,ctx(s).facts['lotm.merit.balance']);
+   if(minutes)assert(ports.planTime&&!ports.busy()&&!s.simulation.jobs.length,'Finish your current work first.');
+   const plan=minutes?ports.planTime(minutes):base(s,ports.context());
+   if(minutes)assert(plan.state.clock-s.clock===minutes,'There isn’t time to light the lamp.');
+   applySimulationEffects(plan,effects,{actorId:'player'},registry,id);
+   const job=plan.state.simulation.jobs.find(j=>j.commandId===WATCH);
+   if(job){
+    job.label=watchLabel(plan.state,job,job.label);
+    job.due+=extend;
+   }
+   plan.state.sequence++;
+   noteSaid(s);persist(plan);noteSaid(state());
+   if(minutes)domainRegistry.tick(minutes);
+   return plan;
+  }
   if(id===COPY_FILE.entrust||id===COPY_FILE.resume){
    writable();const s=state();assert(!ports.sleeping(),'You are asleep. Wake up first.');
    const begin=registry.simulation.commands.get(COPY_FILE.begin),sheet=registry.simulation.commands.get(COPY_FILE.sheet);
@@ -359,8 +379,16 @@ export function createLotmHost(ports){
  function noteStage(s){const now=lotmLossLine(harmState(),s).stage.id,line=lotmStageNote(shownStage,now);shownStage=now;if(line)try{ports.logMessage?.(line,'notification');}catch{/* the change already landed */}}
  // MND8 (RCL5): completed jobs may leave pressure in the inbox. Persist moves
  // the inbox and the carrier in the same save before publishing the new harm.
- function drainInbox(s){const r=s.actors?.player?.resources;if(!(r?.['book.lotm.pressure']>0||r?.['book.lotm.relief']>0)||!ports.writable())return;
-  persist(base(s,ports.context()));}
+ function drainInbox(s){
+  const r=s.actors?.player?.resources,expired=expiredBram(s),end=sharedWatchAt(s);
+  if(!(expired||(end!=null&&end>harmState().rest?.at)||r?.['book.lotm.pressure']>0||r?.['book.lotm.relief']>0)||!ports.writable())return;
+  const plan=base(s,ports.context());
+  if(expired){
+   noteSaid(s);applySimulationEffects(plan,expired,{actorId:'player'},registry,'book.lotm.client.bram.goneHome');
+   plan.state.sequence++;
+  }
+  persist(plan);
+ }
  // FRC51: a mind route whose last window ran out (in play only). A Beyonder's step is saved onto the loss inbox first, then the marks come
  // off; a failed save leaves the marks standing, so the next tick tries again. Forewarnings are noted once per change, never on reload.
  let shownMind=null;
@@ -610,7 +638,7 @@ export function createLotmHost(ports){
   const places=[...Object.values(L),...(lotmCastLife(s)?castPlaces.map(p=>p.id):[])].filter(pl=>districtOfPlace(pl)).map(pl=>{const dd=districtOfPlace(pl);return {place:castPlaceLabel(pl),district:dd.qlabel,team:dd.q2team,church:dd.church,here:pl===at,minutes:pl===at?0:lotmWalkMinutes(at,pl)};});
   if(lotmCastLife(s)&&!castAvailable)actions.push({id:'book.lotm.cast_unavailable',label:'Cast unavailable: private pack absent',eligible:false,reasons:['Restore the private cast pack to resume meetings.'],duration:0});
   const objectActs=castObjectOffers(s,def=>previewSimulationCommand(s,registry,def.id,{...c,targetId:def.targetId||null}),{facts:def=>simulationFacts(s,c,registry,[def.requires]),blocked:!ports.writable()?'Saving is paused.':ports.sleeping()?'You are asleep.':''});
-  const jobs=s.simulation.jobs.filter(j=>[...lotmCommands,...castWalkCommands,...castObjectCommands].some(d=>d.id===j.commandId)).map(j=>({id:j.id,label:registry.simulation.commands.get(j.commandId).label,due:j.due,left:Math.max(0,j.due-s.clock),cancellation:j.cancellation,refundsInputs:!!j.costs?.length,cancellable:['forfeit','refund'].includes(j.cancellation)}));
+  const jobs=s.simulation.jobs.filter(j=>[...lotmCommands,...castWalkCommands,...castObjectCommands].some(d=>d.id===j.commandId)).map(j=>({id:j.id,label:watchLabel(s,j,registry.simulation.commands.get(j.commandId).label),due:j.due,left:Math.max(0,j.due-s.clock),cancellation:j.cancellation,refundsInputs:!!j.costs?.length,cancellable:['forfeit','refund'].includes(j.cancellation)}));
   const holds=Object.fromEntries(['dose','clownDose',...pathwayRows.flatMap(r=>[r.holds.base,r.holds.next]),...generatedRows.flatMap(r=>[r.holds.base,r.holds.next]),'sealed3','frog','hairs','ink',...pathwayRows.filter(r=>r.market).flatMap(r=>[r.market.baseHold,r.market.nextHold]),...LOTM_SAMPLES].map(n=>[n,f[`lotm.holds.${n}`]||0]));
   // W11-D: the player's own tagged skills with their kind-of-power line (holder only; untagged or unspent skills are left out).
   const skills=Object.entries(c.gameplay?.player?.skills||{}).filter(([,k])=>k?.xp>0).map(([id])=>({id,power:channelNote({skill_id:id},{holder:true})})).filter(x=>x.power);

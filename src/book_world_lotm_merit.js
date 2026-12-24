@@ -9,6 +9,7 @@ import {INGREDIENT_BY_NAME} from './book_world_lotm_bench.js';
 import {rowById} from './lotm_formula_rows.js';
 import {gainEffects,spendCosts,spendEffects,spendRequires,learnedFact,levelFact,checkpointFact,checkpointsLost,poolView,masteryPoolFacts} from './mastery_pool.js';
 import {formatDuration} from './number_format.js';
+import {WATCH,bramScene,watchLabel} from './lotm_bram_watch.js';
 import {branchDay,toNextDay,waitWords} from './lotm_clients.js';
 import {copyFileCommands,copyFileFacts,copyFileView} from './lotm_copy_routine.js';
 
@@ -97,8 +98,12 @@ export const meritView=(state,f,prev)=>{
  const practice={learned,level,next:NIGHTHAWKS.missions.filter(m=>PRACTICE[m.id]>level).map(m=>({...m,mastery:PRACTICE[m.id]})).map(m=>({at:m.mastery,label:m.label})),pool:poolView(f,W),
   spend:{step:SPEND_STEP,loses:checkpointsLost(f,W,SPEND_STEP).map(c=>c.label),action:prev('book.lotm.merit_spend_copying')}};
  // The day isn't on the page, so a finished assignment says how long until the next.
- const offer=id=>{const a=prev(id),done=a&&NIGHTHAWKS.missions.find(m=>id.replace(/_home$/,'').endsWith(m.id)&&f[`lotm.merit.done.${m.id}`]);return done?{...a,eligible:false,reasons:[`Done for today. Hale has another in ${waitWords(toNextDay(state.clock))}.`]}:a;};
- return {name:NIGHTHAWKS.name,currency:NIGHTHAWKS.currency,earned:f['lotm.merit.earned']||0,spent:f['lotm.merit.spent']||0,balance,practice,copyFile:copyFileView(state,prev),
+ const scene=bramScene(state);
+ const offer=id=>{
+  const action=prev(id);
+  const a=action&&id===WATCH?{...action,label:watchLabel(state,{commandId:id},action.label)}:action;
+  const done=a&&NIGHTHAWKS.missions.find(m=>id.replace(/_home$/,'').endsWith(m.id)&&f[`lotm.merit.done.${m.id}`]);return done?{...a,eligible:false,reasons:[`Done for today. Hale has another in ${waitWords(toNextDay(state.clock))}.`]}:a;};
+ return {...(scene?{bram:scene}:{}),name:NIGHTHAWKS.name,currency:NIGHTHAWKS.currency,earned:f['lotm.merit.earned']||0,spent:f['lotm.merit.spent']||0,balance,practice,copyFile:copyFileView(state,prev),
   missions:[...NIGHTHAWKS.missions.map(m=>({...m,comparison:meritChoiceHint(m),action:offer(`book.lotm.merit_${m.id}`)})),...NIGHTHAWKS.missions.filter(m=>m.id in PRACTICE).map(m=>({...m,comparison:meritChoiceHint(m),issuer:'Yourself, with Hale\'s leave',action:offer(`book.lotm.merit_${m.id}_home`)}))].filter(m=>m.action?.visible!==false),
   store:NIGHTHAWKS.store.map(r=>({...offerFor(NIGHTHAWKS,r.id,{balance,bought:r.stock==null?0:r.stock-(f[`lotm.merit.left.${r.id}`]||0),facts:f}),action:prev(`book.lotm.merit_buy_${r.id}`)})).filter(r=>r.action?.visible!==false),proposals:NIGHTHAWKS.proposals};
 };

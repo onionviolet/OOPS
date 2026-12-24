@@ -594,6 +594,11 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
     button(label,'cancel',()=>run(()=>cancel(j.id),`You stopped. ${consequence}`),false,returns?'Stopping returns the reserved inputs; elapsed time stays spent.':refund?'Stopping ends this work; elapsed time stays spent.':'Stopping forfeits what this spent.'),
     node('span',returns?'Stopping returns reserved inputs; elapsed time stays spent.':refund?'Stopping keeps elapsed time spent.':'Stopping keeps the paid cost spent.')]:[])));
   }
+  if(v.merit?.bram){
+   const {text,choices}=v.merit.bram;
+   jobsHome.append(node('p',text));
+   for(const a of choices)jobsHome.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),false),...(a.detail?[node('span',a.detail)]:[])));
+  }
   const commonActions=node('section');commonActions.dataset.commonActions='lotm';
   if(v.waits?.length||activeWait){
    if(!v.day)commonActions.append(node('h3','Common actions'),node('p','Wait here while the day continues. A local decision can interrupt the wait.'));

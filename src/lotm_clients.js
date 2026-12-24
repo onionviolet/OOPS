@@ -4,12 +4,13 @@
 // every wait is counted from the note the last answer left (as the brew does).
 import {LOTM_LOCATIONS as L,LOTM_IDS as I,LOTM_READING_MINUTES} from './book_world_lotm_ids.js';
 import {eq,all,has,af,money,use,know,cmd,freeze} from './book_world_lotm_kit.js';
-import {LOTM_CLIENTS} from './lotm_client_visits.js';
+import {bramVisit} from './lotm_bram_watch.js';
+import {LOTM_CLIENTS,DAY,branchDay} from './lotm_client_visits.js';
 import {formatDuration} from './number_format.js';
 export const CLIENT_PREFIX='book.lotm.client.';
 export const CLIENT_CAP=2;
-const DAY=1440,P='client.',U='understood';
-export const branchDay=clock=>Math.floor(clock/DAY);
+const P='client.',U='understood';
+export {branchDay};
 export const toNextDay=clock=>DAY-clock%DAY;
 // In whole hours, so a wait on the page doesn't redraw it every minute.
 export const waitWords=minutes=>formatDuration(Math.ceil(minutes/60)*60);
@@ -85,8 +86,10 @@ export function clientsView(state,f,preview){
  const facts=state.actors.player.facts,gap=gapLine(state);
  const rows=here.map(({c,id,visit,read,did},i)=>{
   const [was,how]=did.split('.'),opens=visit.kind==='sent'?c.heard[softened(c,facts)]:visit.opens&&was?settled(c,was,how,facts)||visit.opens[how]:'';
-  const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),cost:fee(o),pence:o.pence})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
-  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
+  const extra=c.id==='bram'&&bramVisit(state,id);
+  const quote=o=>extra?.fee&&o.pence<extra.fee?{cost:extra.fee+' pence. '+o.cost.replace(/^No fee\. /,''),pence:extra.fee}:{cost:fee(o),pence:o.pence};
+  const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),...quote(o)})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
+  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',extra?.line,opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
  });
  const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.soonest,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];
  const wait=next==null?'':waitWords(toNextDay(state.clock)+(next-today-1)*DAY);

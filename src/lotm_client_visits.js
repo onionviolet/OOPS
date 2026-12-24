@@ -11,6 +11,7 @@
 // passed over when there is nothing to go on:
 //   kind 'sent'     somebody they know, who has heard how your last softened answer turned out (`heard`)
 //   kind 'further'  the next step of a trouble you told them the truth about (`from`)
+export const DAY=1440,branchDay=clock=>Math.floor(clock/DAY);
 const visit = (after, ask, saw, clear, say, soft, none, next, more = {}) => ({after, ask, saw, clear, choices: {say, soft, none}, next, ...more});
 const pick = (label, pence, cost, said, back) => ({label, pence, cost, said, ...(back ? {back: {id: back[0], after: back[1]}} : {})});
 // A person who comes back about an answer. Paying costs the fee; standing on it costs the person.
