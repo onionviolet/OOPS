@@ -99,3 +99,40 @@ test('merit work is once a day, says when it comes back, and buys a Clown the re
   assert.equal(lotmNextStep(view(p)).control,'book.lotm.bf_start_fool_7');ok(run(p,'bf_start_fool_7'));
  }finally{setSeq7Loaded(was);}
 });
+
+// Plays the desk for some days with one answer to everything, and returns every visit in order.
+function weeks(days,key,back='pay',start=clown(9000)){
+ let p=start;const seen=[];
+ for(let day=1;day<=days;day++){p=sleep(p);
+  for(let i=0;i<2;i++){const r=desk(p).rows[0];if(!r)break;seen.push({day,...r});if(!r.back&&!r.saw)p=readFor(p,r.id);p=answer(p,r.id,r.back?back:key);}
+  p=nextDay(ok(p));}
+ return {p,seen};
+}
+test('someone you softened a reading for sends a person who has heard how it went',()=>{
+ const {seen}=weeks(16,'soft'),sent=seen.filter(r=>r.kind==='sent');
+ assert.deepEqual([...new Set(sent.map(r=>r.name))].sort(),['Joss Fenner','Miss Crewe','Mrs. Tolley']);
+ assert.match(sent.find(r=>r.id==='edda').ask,/^Edda says you told her steam\./,'the last softened answer is the one they heard about');
+ assert.equal(seen.some(r=>r.kind==='further'),false,'nobody was told the truth, so nobody asks what comes next');
+});
+test('someone you told the truth asks about the next step of the same trouble, and sends nobody',()=>{
+ const {seen}=weeks(16,'say'),further=seen.filter(r=>r.kind==='further');
+ assert.deepEqual(further.map(r=>r.name).sort(),['Bram Coyle','Edda Marsh','Mr. Pell']);
+ assert.equal(seen.some(r=>r.kind==='sent'),false);
+ assert.match(further.find(r=>r.id==='bram').ask,/Dr\. Lyle has written/);
+});
+test('a person who has nothing to go on from what you said is never shown an assembled visit',()=>{
+ const {seen}=weeks(16,'none');assert.equal(seen.some(r=>r.kind==='sent'||r.kind==='further'),false);
+});
+test('when someone leaves for good the others mention it for a few days, and only then',()=>{
+ let p=clown(9000);p=answer(readFor(p,'edda'),'edda','soft');for(let i=0;i<3;i++)p=nextDay(p);
+ p=answer(p,'edda','stand');
+ const asks=n=>{let q=p;for(let i=0;i<n;i++)q=nextDay(q);return desk(q).rows.map(r=>r.ask).join(' | ');};
+ assert.doesNotMatch(asks(1),/Edda Marsh/);assert.match(asks(2),/Edda Marsh tells people she paid you for an answer and got a hint\./);
+ assert.equal(asks(2).match(/Edda Marsh tells/g).length,1,'one person says it');assert.doesNotMatch(asks(5),/Edda Marsh/);
+});
+test('the small questions are asked once at the old pace, then only every five days',()=>{
+ const {seen}=weeks(26,'soft'),edda=seen.filter(r=>r.id==='edda'&&!r.back),first=edda.findIndex(r=>r.kind==='again');
+ assert.ok(first>0);const again=edda.slice(first);assert.ok(again.length>=1);
+ for(let i=1;i<again.length;i++)assert.ok(again[i].day-again[i-1].day>=5);
+ const once=edda.slice(0,first).map(r=>r.visit);assert.equal(new Set(once).size,once.length,'nothing repeats before that');
+});
