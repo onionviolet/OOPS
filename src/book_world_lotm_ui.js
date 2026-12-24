@@ -421,7 +421,12 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    howTo.push('Finding a step spends nothing. Review its current terms at the normal control; using it rechecks your body, supplies and available support.');
    const steps=v.actions.filter(a=>/\.(report_in|accept_allocation|ingest|request_assessment|request_prescreen|request_exam)/.test(a.id));
    for(const a of steps)plan.append(row(node('span',`${a.label} · ${a.duration?`${a.duration} min`:'immediate'}. ${a.eligible?'Available now.':tidyReasons(a.reasons)||'Not available right now.'}`),button('Find step',`plan_${a.id}`,()=>findControl(a.id),false,'Focus the existing control without starting it.')));
-   if(!steps.length)plan.append(node('p','No progression step is currently offered here. Known acting guidance and the normal walking controls below retain their own requirements.'));
+   // A Clown is saving up, so the plan is the shopping list.
+   if(v.goal){const g=v.goal,n=x=>x.toLocaleString('en-US');
+    for(const x of g.forMerit)plan.append(node('p',`· ${x.name[0].toUpperCase()+x.name.slice(1)} · ${x.merit} merit at the evidence store`));
+    for(const x of g.forMoney)plan.append(node('p',`· ${x.name} · ${n(x.pence)} pence at the docks`));
+    plan.append(node('p',g.brewing?'The dose is settling at the bench.':`You have ${g.merit} merit and ${n(g.money)} pence.${g.recipe?' You hold the formula.':''}`));}
+   else if(!steps.length)plan.append(node('p','No progression step is currently offered here. Known acting guidance and the normal walking controls below retain their own requirements.'));
    path.append(plan);
   }
   if(v.actingGuidance?.length){
@@ -745,7 +750,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   const brokerStep=a=>/(?:^|\.)lot_(pay|verify|settle|reject)_/.exec(a.id)?.[1];
   const lotNo=new Map();
   if(v.clients){const desk=node('section');desk.dataset.lotmClients='';desk.append(node('h3','At your desk'));
-   for(const c of v.clients.rows){const one=node('div');one.dataset.lotmClient=c.id;one.append(node('strong',`${c.name}, ${c.who}`),node('p',c.ask));
+   for(const c of v.clients.rows){const one=node('div');one.dataset.lotmClient=c.id;if(c.idea)one.dataset.idea=c.idea;one.append(node('strong',`${c.name}, ${c.who}`),node('p',c.ask));
     if(c.saw){const saw=node('p',`You saw: ${c.saw}`);saw.dataset.lotmSaw=c.clear?'plain':'faint';one.append(saw);}
     for(const a of c.actions)one.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(a.cost?[node('span',a.cost)]:!a.eligible?[node('span',tidyReasons(a.reasons))]:[])));
     desk.append(one);}
