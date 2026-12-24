@@ -9,12 +9,15 @@ import {HOME_WORKERS} from './home_workers.js';
 import {centerModes} from './center_modes.js';
 import {definePanel} from './panel_kit.js';
 import {expandWorkspaceModule} from './workspace_layout.js';
+import {registerOwnedWorkPanel} from './adventure_notebook.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {DOMICILE_FURNITURE as F,HOME_PLACES as P,nativeHomeEntries,nativeRoomEntries,HOME_STARTS as S,HOME_IMPROVEMENTS as I,HOME_SUPPLIES,HOME_SITE,HOME_MATERIALS as M,HOME_BUILDINGS as B,HOME_WORLD} from './home_content.js';
 import {homeUsable,homeCapacity,homeComfort,homeDescription,householdHomeContext} from './home_model.js';
 import {householdPresentation} from './absorb_p23/household/host.js';
 import {createHouseholdScene} from './household_scene.js';
 import {createMeterBar} from './meter_bar.js';
+// Building stays on the page it is ordered from.
+registerOwnedWorkPanel((_work,definition)=>definition?.group==='home_work'?'home_panel':null);
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const select=label=>{const n=el('select');n.setAttribute('aria-label',label);return n;};
 const option=(value,label)=>{const n=el('option',label);n.value=value;return n;};

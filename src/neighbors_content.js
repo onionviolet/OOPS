@@ -199,7 +199,7 @@ export const CHAPTERS = Object.freeze({
     'harl.prowler': {who: 'harl', title: 'Something in the grain', days: 4,
         doing: 'Something has been getting into the Pennicks’ grain at night. Harl means to sit up for it alone.',
         help: [
-            {id: 'sit', label: 'Sit up with her', work: 240, gain: 3, also: {pennicks: 1}, xp: {'Night vision': 30}, next: 'harl.drill',
+            {id: 'sit', label: 'Sit up with her', evening: true, work: 240, gain: 3, also: {pennicks: 1}, xp: {'Night vision': 30}, next: 'harl.drill',
                 you: 'You and Harl waited in the dark until a fat badger walked into your laps. She calls it a wolf whenever you are listening.'},
             {id: 'lead', label: 'Take the late watch so she sleeps', skill: ['Combat', 3], gain: 3, also: {pennicks: 1}, next: 'harl.drill',
                 you: 'You chased the thing off while Harl slept. She patted your head and told nobody why.'},

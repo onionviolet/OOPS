@@ -240,3 +240,20 @@ test('the log names what moved on and the digest says how it went', () => {
     assert.ok(heard.length);
     for (const line of heard) assert.ok(line.endsWith('went on without you.') && !stories.some(t => line.includes(t)), line);
 });
+
+test('a night watch can only start in the evening', () => {
+    const open = day => neighborWorld(fresh(), day).open.harl?.id === 'harl.prowler';
+    const day = Array.from({length: 30}, (_, i) => i + 1).find(open);
+    const at = (minute, d = day) => neighborAction(fresh(), frame({day: d, calendarMinute: d * 1440 + minute}), 'help:harl.prowler:sit');
+    const morning = at(9 * 60 + 13);
+    assert.equal(morning.ok, false);
+    assert.equal(morning.messages[0], 'Starts in the evening, from 18:00.');
+    assert.equal(at(17 * 60 + 59).ok, false);
+    assert.equal(at(18 * 60).ok, true);
+    assert.equal(at(21 * 60).ok, true);
+    // On the last day a late start would run past midnight and the watch would be lost.
+    let last = day;
+    while (open(last + 1)) last++;
+    assert.equal(at(20 * 60, last).ok, true);
+    assert.equal(at(21 * 60, last).messages[0], 'Too late to start tonight.');
+});

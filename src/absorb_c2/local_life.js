@@ -3,6 +3,7 @@ import {natural} from '../basics.js';
 import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
 import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
+import {NEIGHBORS,CHAPTERS} from '../neighbors_content.js';
 import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,neighborWorld,recordRunner} from '../neighbors.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
@@ -370,6 +371,25 @@ function runnerOptions(s,c) {
             disabled:!available||!finite(c.money)||c.money<helpCost||s.helped===Number.MAX_SAFE_INTEGER},
         {id:'decline',label:'Wish the runner well (free, keep your coins)',disabled:!available}
     ];
+}
+
+// What could want an answer now. Banked time stops when a key appears that was not
+// there when the spend began, so 'free' (nothing under way) marks the end of any work.
+export function localLifeNews(s,c) {
+    if(c.worldId!=='base.frontier'||!c.alive)return [];
+    const news=ready(c)&&!s.neighbors?.work?[{key:'free',why:'Your work has ended.'}]:[];
+    if(c.location!=='Village')return news;
+    if(s.encounter)news.push({key:`runner:${s.hubDay}`,why:'A supply runner is waiting at the well.'});
+    if(!s.neighbors||!(c.day>0))return news;
+    const world=neighborWorld(s.neighbors,c.day);
+    if(world.parcel)news.push({key:'parcel',why:'The runner left a parcel for you with Hesk.'});
+    for(const {id,name} of NEIGHBORS){
+        const open=world.open[id];
+        // Trouble turns up with the date. Nobody comes calling about it before six.
+        if(open)news.push({key:`trouble:${open.id}`,asleep:c.calendarMinute%1440<360,
+            why:`${name[0].toUpperCase()}${name.slice(1)} could use a hand: ${CHAPTERS[open.id].title}.`});
+    }
+    return news;
 }
 
 // One live invitation. The first runner's news also enters Reports through neighborDigestRows.

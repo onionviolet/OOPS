@@ -43,6 +43,7 @@ import {configureLifeEvents} from './life_events_domain.js';
 import {configureSkillRecords} from './skill_records_domain.js';
 import {configureSkillLadder} from './skill_ladder_domain.js';
 import {configureReturnDigest} from './return_digest_domain.js';
+import {configureAwayOffers} from './away_offers_domain.js';
 import {configureAwayBank} from './away_bank_domain.js';
 import {configureFarmSupply} from './management/farm_supply.js';
 import {commitSimulationCommand,previewSimulationCommand} from './simulation.js';
@@ -55,7 +56,8 @@ export const neutralWritable = operations => operations.tradeWritable || operati
 // Native composition for the two carried-tool owners. Neither domain configures
 // the other. The independent lamp factory receives only its supported operations.
 export function configureNativeToolDomains(operations) {
-    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally});
+    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally, waiting: operations.waiting});
+    configureAwayOffers({...operations, writable:neutralWritable(operations), calendar:()=>current_game_time});
     configureHpBrewingDomain({persist: operations.persist, writable: operations.tradeWritable || operations.writable,
         world: operations.world, location: operations.location, inventory: () => operations.actor().getItems(), itemOwners: operations.itemOwners,
         assertSpend: operations.assertSpend,

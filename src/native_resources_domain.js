@@ -1,5 +1,5 @@
 import {domainRegistry, registerDomain} from './domain_registry.js';
-import {createHarvest,validateHarvest,validateHarvestEnvelope,supportedHarvest,drawSpecimen,addCarcass,beginHarvest,cancelHarvest,advanceHarvest,setHarvestRoutine,pauseHarvestRoutine,resumeHarvestRoutine,cancelHarvestRoutine,observeCarcass,lastHarvestPelt,recordPeltAppraisal} from './harvest.js';
+import {createHarvest,validateHarvest,validateHarvestEnvelope,supportedHarvest,drawSpecimen,addCarcass,beginHarvest,cancelHarvest,advanceHarvest,harvestWorkWaiting,setHarvestRoutine,pauseHarvestRoutine,resumeHarvestRoutine,cancelHarvestRoutine,observeCarcass,lastHarvestPelt,recordPeltAppraisal} from './harvest.js';
 import {validateHabitat,migrateHabitat,planHabitatAction,HABITAT as H,HAY_KEY} from './habitat_care.js';
 import {SHEEP_HOLDER} from './fleece_from_care.js';
 import {addMoodThought,readMood} from './mood_thoughts_domain.js';
@@ -54,7 +54,9 @@ function tickHarvest(minutes){
     if(!harvestOwner||!ports.harvestWritable())return;
     // Auto handling is an idle combat companion; explicit handling occupies the player.
     const ready=harvestOwner.job&&!harvestOwner.job.automatic || ports.harvestAutomaticReady();
-    if(!ready || !harvestOwner.job && !harvestOwner.auto)return;
+    if(!ready || !harvestWorkWaiting(harvestOwner))return;
+    // The full save below reads the whole life. A minute that only counts down goes with the next ordinary save.
+    if(harvestOwner.job?.remaining>minutes){harvestOwner.job.remaining-=minutes;harvestPanel?.render();return;}
     try {ports.harvestTransaction(()=>{for(const plan of advanceHarvest(harvestOwner,minutes,ports.harvestContext(),{ready:true}))ports.grantHarvest(plan);});}
     catch(e){ports.logMessage('Carcass processing paused: '+e.message,'notification');}
     harvestPanel?.render();

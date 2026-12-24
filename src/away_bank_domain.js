@@ -1,4 +1,4 @@
-import {registerDomain} from './domain_registry.js';
+import {registerDomain, domainRegistry} from './domain_registry.js';
 import {computeAway} from './away_ledger.js';
 import {formatDuration} from './number_format.js';
 import {describeSpend, spendSnapshot} from './away_tally.js';
@@ -36,7 +36,7 @@ function capacityParts(){
     return [...capacitySources].map(([id,s])=>{const n=s.minutes(root);return {id,minutes:Number.isFinite(n)||n===Infinity?Math.max(0,n):0,reason:s.reason};}).filter(p=>p.minutes>0);
 }
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
-let ports=null,state=null,pending=null,busy=false,stopAsked=false,lastSpend='',lastSpendLines=[];
+let ports=null,state=null,pending=null,spendStart=null,busy=false,stopAsked=false,lastSpend='',lastSpendLines=[];
 export function configureAwayBank(operations){ports=operations;}
 const now=()=>ports?.now?.()??Date.now();
 const capacity=()=>Math.max(AWAY_BANK_DEFAULTS.capacity+capacityParts().reduce((n,p)=>n+p.minutes,0),ports?.capacity?.()??0);
@@ -90,14 +90,19 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     const n=minutes==='all'?state.bankedMinutes:Math.min(Math.floor(minutes),state.bankedMinutes);
     if(!(n>=1))throw new Error('No time is banked.');
     const root=ports.root(),before=root.clock,tally=snapshot(),mark=recordMark();
-    busy=true;stopAsked=false;
+    spendStart=before;busy=true;stopAsked=false;
     // Debit as the minutes are played: a reload or closed window mid-spend saves the world as far as it got,
     // so the bank in that save has to be that much smaller.
     let paid=0;
     const debit=()=>{const played=Math.max(0,ports.root().clock-before);state.bankedMinutes=Math.max(0,state.bankedMinutes-(played-paid));paid=played;return played;};
-    try{await ports.fastForward(n,{untilClock:before+n,continueWhile:()=>!stopAsked,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;debit();}
+    // Whatever already waited when you pressed Play was yours to leave. Only something new stops the clock.
+    const known=new Set((ports.waiting?.()??[]).map(n=>n.key));let why='';
+    const called=()=>{why=(ports.waiting?.()??[]).find(n=>!known.has(n.key)&&!n.asleep)?.why??'';return !!why;};
+    const continueWhile=()=>!stopAsked&&!called()&&!domainRegistry.project('awayOffers','stop',ports.root().clock-before);
+    try{await ports.fastForward(n,{untilClock:before+n,continueWhile,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;spendStart=null;debit();}
     const consumed=paid;
     lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`
+        :consumed<n&&why?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}. ${why} The rest stays banked.`
         :consumed<n?`Stopped after ${formatDuration(consumed)} of ${formatDuration(n)}, at a choice that waits for you; the rest stays banked.`
         :`Spent ${formatDuration(consumed)} of banked time. ${state.bankedMinutes?`${formatDuration(state.bankedMinutes)} is still banked.`:'The bank is now empty.'}`;
     lastSpendLines=describeSpend(tally,snapshot(),recordsSince(mark));
@@ -112,9 +117,11 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
         state={lastSeen:at,bankedMinutes:slice?.bankedMinutes??0,remainderMs:slice?.remainderMs??0,lastReturn:null};
         pending=slice&&Number.isFinite(seen)?{lastSeen:seen,at}:null;lastSpend='';lastSpendLines=[];
     },
-    projection:()=>{
+    projection:mode=>{
+        if(mode==='spendStart')return spendStart;
         if(!state)return null;settle();
         return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,lastSpendLines,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
+            nothingRunning:!!ports?.waiting?.()?.some(n=>n.key==='free'),
             busy,writable:ports?.writable?.()!==false};
     },
     commands:{spend:spendAwayBank,stop:stopAwayBankSpend}});

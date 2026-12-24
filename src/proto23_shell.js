@@ -100,7 +100,7 @@ function mountAttributeInspector(){
 }
 // Presentation only: authoritative values come from the supplied native reader;
 // item commands delegate to the original row control, with its native guards.
-export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,readItemCard}) {
+export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,readItemCard,useBlocked}) {
     const player=node('section',null,'shell-character');player.id='proto23_character';
     const statline=node('div',null,'shell-statline shell-core-stats'),equipment=node('div',null,'shell-equipment');
     const secondary=node('section',null,'shell-secondary-stats'),secondaryHeading=node('div',null,'shell-secondary-heading'),secondaryGrid=node('div',null,'shell-secondary-grid');secondary.hidden=true;secondary.setAttribute('aria-label','Secondary attributes');secondary.append(secondaryHeading,secondaryGrid);
@@ -486,6 +486,14 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         const top=document.querySelector('.workspace-module[data-module=vitals]')?.getBoundingClientRect(),end=document.querySelector('.workspace-module[data-module="combat-controls"]')?.getBoundingClientRect();
         if(root.dataset.parity!=='r3'&&top?.height&&end?.height){const height=Math.min(innerHeight*.42,Math.ceil(end.bottom-top.top));const root=document.getElementById('main_content'),value=height+'px';if(root.style.getPropertyValue('--shell-upper-height')!==value)root.style.setProperty('--shell-upper-height',value);}
         fitSecondary();
+        // A Use button that would refuse is greyed and says why, on the row and in the item details.
+        for(const item of document.querySelectorAll('#inventory_content_div [data-character_item]')){
+            const use=item.querySelector('.item_use_button');if(!use)continue;
+            const why=useBlocked?.(item.dataset.character_item)||'';
+            if((use.dataset.blocked||'')===why)continue;
+            if(why){use.dataset.blocked=why;use.title=why;use.setAttribute('aria-disabled','true');}
+            else{delete use.dataset.blocked;use.removeAttribute('title');use.removeAttribute('aria-disabled');}
+        }
         if(!selected)return;
         const row=rowForSelection();
         const comparison=selected.key?compareWorn?.(selected.key):null;
@@ -497,7 +505,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
         // Scrolling the pack repositions the source tooltip. Only changes to
         // the displayed item or available actions should replace its buttons.
         const commands=row&&[...row.querySelectorAll('.item_fav_div,.equip_item_button,.item_use_button,.item_auto_use_button,.known-item-binding')].map(n=>[n.className,n.textContent]);
-        const next=JSON.stringify([selected,kind,name,occupied,row?.dataset.item_count,tooltip?.innerHTML,commands,frame.reason,root.dataset.parity,root.dataset.parityExpanded,comparison]);
+        const next=JSON.stringify([selected,kind,name,occupied,row?.dataset.item_count,tooltip?.innerHTML,commands,frame.reason,row?.querySelector('.item_use_button')?.dataset.blocked,root.dataset.parity,root.dataset.parityExpanded,comparison]);
         if(next===signature)return;
         signature=next;
         detail.dataset.itemKind=kind;
@@ -542,7 +550,9 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
                         title.tabIndex=-1;title.focus({preventScroll:true});
                     }
                 });
-                b.dataset.shellItemAction=label;b.disabled=!!frame.reason;b.title=frame.reason;
+                const why=frame.reason||(selector==='.item_use_button'&&native.dataset.blocked)||'';
+                b.dataset.shellItemAction=label;b.disabled=!!why;b.title=why;
+                if(why&&why!==frame.reason)controls.append(node('span',why,'ui-disabled-reason'));
                 (selector==='.item_auto_use_button'&&root.dataset.parity==='r3'?more:controls).append(b);
             }
         }

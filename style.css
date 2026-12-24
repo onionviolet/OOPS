@@ -1221,6 +1221,11 @@ input[type=checkbox], input[type=radio] {
 	color: gold;
 }
 
+.item_use_button[aria-disabled="true"] {
+	opacity: .45;
+	cursor: default;
+}
+
 .item_use_button {
 	display: var(--item_use_button_display);
 	width: 39px;

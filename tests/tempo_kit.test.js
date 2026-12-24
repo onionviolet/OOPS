@@ -299,3 +299,11 @@ test('a wrong rumour is corrected by the first blow, and the log says the rumour
     assert.equal(tempoView(b).lines.filter(l => /^The rumour was wrong: the bruiser hits for about \d+, not 99\.$/.test(l)).length, 1);
     assert.doesNotThrow(() => validateTempoBattle(structuredClone(b), plan.state.simulation.sessions.player));
 });
+
+test('the back-lane knife fight is lit by the same clock the header shows', () => {
+    const helpers = {me: {stats}, vitals: {health: 10, max_health: 10, stamina: 5, max_stamina: 5}, enemyProfile: () => ({})};
+    const light = minute => tempoOpener('lotm.lane.knife').spec({clock: 1000 + 56 * 1440 + minute, lotm: {initializedAt: 1000}}, {}, helpers).conditions.light;
+    assert.equal(light(3 * 60 + 43), 'dark');
+    assert.equal(light(12 * 60), 'day');
+    assert.equal(light(21 * 60), 'dark');
+});

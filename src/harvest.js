@@ -176,6 +176,8 @@ export function observeCarcass(state,species,specimenKey,{clock,skill=0}={}){
     specimen.observations??=[];specimen.observations.push(observation);state.sequence++;
     return structuredClone(observation);
 }
+/** A job under way, or an automatic one that has a carcass to start on. */
+export function harvestWorkWaiting(state){return !!state.job||state.auto&&HARVEST_SPECIES.some(s=>state.lots[s]?.length);}
 export function advanceHarvest(state,minutes,context,{ready=true}={}){
     const results=[];
     if(state.job&&ready){const remaining=state.job.remaining;if(remaining<=minutes){const elapsedAfterFinish=Math.max(0,minutes-remaining);const completionContext={...context,clock:Math.max(state.job.specimen.born,context.clock-elapsedAfterFinish)};results.push(finishHarvest(state,state.job.specimen,state.job.choice,completionContext));state.job=null;}else state.job.remaining-=minutes;}

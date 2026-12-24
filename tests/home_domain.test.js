@@ -10,7 +10,7 @@ class Place extends Part{constructor(data={}){super(data);Object.assign(this,dat
 function setup(itemFactory=key=>JSON.parse(key),work=false){
     const c={world:'base.frontier',location:'Village',clock:0,sequence:0,alive:true,ready:true,fresh:true,money:200,body:{form:'human',ownerId:'player',controllerId:'player',hands:2,mobile:true},inventory:{},nativeRights:{},wet:false};
     const locations={Village:new Place({name:'Village',is_unlocked:true,crafting:new Part(),connected_locations:[]}),Shack:new Place({name:'Shack',housing:new Part()})};locations.Village.activities.meditating=new Part();
-    let paths=0,fail=false,last;
+    let paths=0,fail=false,last;const said=[];
     const registry=work?createContentRegistry({worlds:[{id:HOME_WORLD}]}):null;
     let root=work?createExpansionState(19):null;
     const currentPlan=()=>({state:root,external:{money:c.money},gameplay:{player:{inventory:{...c.inventory},skills:{},reputation:{}}}});
@@ -26,13 +26,13 @@ function setup(itemFactory=key=>JSON.parse(key),work=false){
         plan.absorbPublish?.();c.clock=plan.state.clock;c.sequence=plan.state.sequence;c.money=plan.external.money;c.inventory=plan.gameplay.player.inventory;
         if(work){root=plan.state;c.calendar=plan.calendar;c.calendarClock=c.clock;c.location=plan.nativeLocation||c.location;c.ready=!root.simulation?.jobs.some(j=>j.actorId==='player');domainRegistry.refresh();}
     };
-    configureHomes({locations,SafeLocation:Place,read:()=>c,assertSpend:()=>{},itemFactory,pathing:()=>paths++,bedAccess:()=>{},effects:()=>{},setForm:()=>{},log:()=>{},
+    configureHomes({locations,SafeLocation:Place,read:()=>c,assertSpend:()=>{},itemFactory,pathing:()=>paths++,bedAccess:()=>{},effects:()=>{},setForm:()=>{},log:text=>said.push(text),
         ...(work?{root:()=>root,registry}:{}),
         plan:work?makePlan:minutes=>({state:{clock:c.clock+minutes,sequence:c.sequence,actors:{player:{worldId:c.world}},simulation:null},external:{money:c.money},gameplay:{player:{inventory:{...c.inventory},skills:{},reputation:{}}}}),
         commit
     });domainRegistry.load({});
     if(work)domainRegistry.initialize();
-    return {c,locations,get paths(){return paths;},get last(){return last;},fail:()=>{fail=true;},
+    return {c,locations,said,get paths(){return paths;},get last(){return last;},fail:()=>{fail=true;},
         advance:minutes=>commit(makePlan(minutes)),
         save:()=>JSON.stringify(domainRegistry.save({expansion:root,inventory:c.inventory,location:c.location,calendar:c.calendar,money:c.money})),
         restore:bytes=>{
@@ -121,6 +121,7 @@ test('one paid travel shelter gives rainy-day drying at the camp where it is pit
  function finish(r,destination){
     r.advance(6);
     for(let i=0;i<5;i++){run(work);r.advance(10);}
+    assert.equal(r.said.filter(text=>text==='Travel shelter is built.').length,1);
     assert.equal(residenceState().projects.tent,undefined);
     assert.equal(residenceState().properties.tent.anchor,HOME_SITE);
     r.walk(inside);run(pack);
@@ -154,4 +155,25 @@ test('one paid travel shelter gives rainy-day drying at the camp where it is pit
     assert.equal(resumed.save(),saved);
     assert.equal(finish(resumed,destination),expected);
  }
+});
+
+test('a played minute never builds the names of what you carry, which only the home panel reads',()=>{
+    let built=0;
+    const r=setup(key=>{built++;return JSON.parse(key);},true);
+    r.c.inventory[homeKey('Rough wood log')]=3;
+    executeHome(quoteHome({type:'start',profile:'builder'}));
+    executeHome(quoteHome({type:'gather',item:'Home fallen poles'}));
+    r.advance(1);assert.ok(r.last.state.simulation);built=0;
+    r.advance(1);r.advance(1);
+    assert.equal(built,0);
+    assert.equal(projectHomes().context.itemNames[homeKey('Rough wood log')],'Rough wood log');
+});
+
+test('building work belongs to the Homes panel, so the Notebook does not take over the page',async()=>{
+ await import('../src/home_panel.js');
+ const {notebookAttention}=await import('../src/adventure_notebook.js');
+ const registry={simulation:{commands:new Map([['home.work.shelter.build.solo',{group:'home_work'}]])},actions:new Map()};
+ const s={clock:10,actors:{player:{facts:{},techniques:{}}},pending:[],simulation:{sessions:{},jobs:[{id:'job',actorId:'player',commandId:'home.work.shelter.build.solo',label:'Lash a lean-to',due:15}],events:{}}};
+ const active=notebookAttention(s,registry);
+ assert.equal(active.panel,'home_panel');assert.equal(active.ownPanel,true);
 });

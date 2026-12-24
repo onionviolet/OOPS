@@ -95,7 +95,7 @@ test('household hearth routine: 200 played minutes equal 200 spent minutes (TMR4
     const r = await bothPaths(start, 200);
     nonVacuous(hearthState(start), hearthState(r.spendSnap), 'hearth');
     assertSamePlay(r, 'hearth');
-    assert.equal(r.recap.bankedMinutes, 0); assert.equal(r.recap.lastSpend, 'Spent 3 h 20 min of banked time.');
+    assert.equal(r.recap.bankedMinutes, 0); assert.equal(r.recap.lastSpend, 'Spent 3 h 20 min of banked time. The bank is now empty.');
 });
 
 test('woodcutting routine: 120 played minutes equal 120 spent minutes, with its random draws (TMR4)', async () => {

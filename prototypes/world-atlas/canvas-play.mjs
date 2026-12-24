@@ -34,3 +34,14 @@ export async function matchRecord(row,getPage) {
         offset=page.offset+page.size;
     }
 }
+
+// Every paragraph a locator names, as c12p3.
+export function anchorsIn(locator) {
+    return [...String(locator||'').matchAll(/(?:c|第)(\d+)章?\s*p(\d+)/g)].map(m=>'c'+Number(m[1])+'p'+Number(m[2]));
+}
+// A returned reading that became a game choice. One stored line can hold many
+// observations, so only those inside the scene's paragraphs are marked.
+export function ideasFor(row,marks) {
+    const at=anchorsIn(row.locator);
+    return marks.filter(m=>m.key===row.key&&m.file===row.file&&m.line===row.line&&at.some(a=>m.at.includes(a))).map(m=>m.idea);
+}

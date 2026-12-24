@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as h from '../src/harvest.js';
 import {stageFurnaceStep} from '../src/patient_furnace.js';
 import {boot} from '../scripts/headless/runner.mjs';
+import {domainRegistry} from '../src/domain_registry.js';
+import {configureResourceDomains,setHarvestOwner} from '../src/native_resources_domain.js';
 
 const ctx = clock => ({clock,skill:0,tool:100});
 const rat = (key,overkill=0,species='Wolf rat') => h.drawSpecimen({key,species,clock:0,
@@ -134,4 +136,24 @@ test('ordinary play keeps carcasses as default and explains a short pelt order a
     assert.match(text,/0 of 1 whole pelt · 1 damaged/);
     assert.match(text,/Still need 1 whole pelt/);
     assert.deepEqual(g.errors,[]);
+});
+
+test('only a carcass started or finished takes the full save; the minutes between just count down',()=>{
+    const s=lot(rat('first'),rat('second'));
+    s.auto=true;
+    let clock=0,saves=0;
+    configureResourceDomains({harvestWritable:()=>true,harvestAutomaticReady:()=>true,harvestReady:()=>true,
+        harvestContext:()=>ctx(clock),grantHarvest:()=>{},logMessage:text=>assert.fail(text),
+        harvestTransaction:run=>{saves++;run();}});
+    setHarvestOwner(s);
+    const other=lot(rat('first'),rat('second'));other.auto=true;
+    for(clock=1;clock<=30;clock++) {
+        domainRegistry.tick(1);
+        h.advanceHarvest(other,1,ctx(clock));
+        assert.deepEqual(s,other,'the same state minute by minute');
+    }
+    assert.equal(s.processed,2);
+    assert.equal(s.job,null);
+    assert.equal(saves,3,'start, finish and start, finish');
+    setHarvestOwner(null);
 });
