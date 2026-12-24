@@ -1,9 +1,12 @@
 import {snapshotReaders} from '../prototypes/world-atlas/build.mjs';
-import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
+import plainTest from 'node:test';import {existsSync,statSync} from 'node:fs';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
 import {projectFindSubjects,readFindSubjects,buildFindIndex,searchAtlas,findWorldChoices} from '../prototypes/world-atlas/atlas-find.mjs';
 import {entityLibrary} from '../prototypes/world-atlas/entity-library.mjs';import {loadWorldRules} from '../prototypes/world-atlas/world-rules.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
-const actual=(async()=>{const rules=loadWorldRules(root),snapshot=JSON.parse(await readFile(new URL('../work/atlas-snapshot/snapshot.json',import.meta.url),'utf8'));const subjects=await readFindSubjects({readers:snapshotReaders(snapshot),library:entityLibrary([],new Map()),books:snapshot.books});return {subjects:subjects.rows,rules,index:buildFindIndex({subjects:subjects.rows,rules})};})();
+// The Atlas snapshot is a local file that only the main folder has. A worktree's .git is a file, so it skips; the main folder still fails without it.
+const missing=!existsSync(root+'work/atlas-snapshot/snapshot.json')&&existsSync(root+'.git')&&statSync(root+'.git').isFile();
+const test=(name,run)=>plainTest(name,{skip:missing&&'work/atlas-snapshot/snapshot.json is not in this worktree; the main folder runs this test'},run);
+const actual=missing?null:(async()=>{const rules=loadWorldRules(root),snapshot=JSON.parse(await readFile(new URL('../work/atlas-snapshot/snapshot.json',import.meta.url),'utf8'));const subjects=await readFindSubjects({readers:snapshotReaders(snapshot),library:entityLibrary([],new Map()),books:snapshot.books});return {subjects:subjects.rows,rules,index:buildFindIndex({subjects:subjects.rows,rules})};})();
 test('actual duplicate RI labels have separate demonstrated scopes and an explicit shared title filter',async()=>{
  const {subjects,rules,index}=await actual;
  assert.ok(subjects.some(r=>r.world==='ri'&&r.origin==='reader'));assert.ok(rules.records.some(r=>r.world==='reverend-insanity'&&r.id==='gu.rank.precursor'));

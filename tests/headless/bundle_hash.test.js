@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,writeFile,readdir,stat,utimes,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {hashTree} from '../../scripts/headless/runner.mjs';
+import {hashTree, pruneBundles} from '../../scripts/headless/runner.mjs';
 
 test('native bundle metadata hash preserves serial depth-first identity and invalidation',async t=>{
  const root=await mkdtemp(join(tmpdir(),'yairpg-hash-'));
@@ -27,4 +27,13 @@ test('native bundle metadata hash preserves serial depth-first identity and inva
  assert.notEqual(await digest(hashTree),after,'mtime remains an invalidation input even at the same size');
  assert.equal(await digest(hashTree),await digest(serial));
  await assert.rejects(hashTree(join(root,'missing'),createHash('sha256'),filter),{code:'ENOENT'});
+});
+
+test('a folder clears only its own old copies of the game, and keeps the newest two and any a run may still use',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'yairpg-prune-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const put=async(name,minutes)=>{const at=new Date(Date.now()-minutes*60000);await writeFile(join(dir,name),'x');await utimes(join(dir,name),at,at);};
+ await put('game-mine-1.mjs',1);await put('game-mine-2.mjs',10);await put('game-mine-3.mjs',20);await put('game-mine-4.mjs',90);await put('game-mine-5.mjs',200);
+ await put('game-other-1.mjs',500);await put('game-0123456789abcdef.mjs',500);
+ await pruneBundles(dir,join(dir,'game-mine-1.mjs'),'game-mine-');
+ assert.deepEqual((await readdir(dir)).sort(),['game-0123456789abcdef.mjs','game-mine-1.mjs','game-mine-2.mjs','game-mine-3.mjs','game-other-1.mjs']);
 });

@@ -68,14 +68,15 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     await hashTree(join(root, 'locales'), hash, () => true);
     hash.update(await readFile(fileURLToPath(import.meta.url)));
     hash.update(await readFile(join(root, 'scripts/headless/scenario.mjs')));
-    const dir = join(tmpdir(), 'yairpg-headless'), out = join(dir, `game-${hash.digest('hex').slice(0, 16)}.mjs`);
+    const dir = join(tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
+    const out = join(dir, `${own}${hash.digest('hex').slice(0, 16)}.mjs`);
     if(!force) try {await stat(out); return out;} catch {}
     await mkdir(dir, {recursive:true});
     const {build} = await import('esbuild');
     const tmp = out + `.${randomUUID()}.tmp.mjs`;
     try {
         await build({entryPoints:[join(root, 'src/main.js')], bundle:true, format:'esm', platform:'browser', target:'es2022',
-            outfile:tmp, logLevel:'error', sourcemap:'inline',
+            outfile:tmp, logLevel:'error', sourcemap:process.env.HEADLESS_SOURCEMAP ? 'inline' : false, // the map is four fifths of the file and nothing reads it by default
             plugins:[{name:'headless-internals', setup(b) {
                 b.onLoad({filter:/[\\/]src[\\/]main\.js$/}, async a => ({contents:(await readFile(a.path, 'utf8')) + HARNESS_TAIL, loader:'js'}));
             }}]});
@@ -86,26 +87,25 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
             catch (error) { if (error.code !== 'EEXIST') throw error; }
         }
     } finally { await rm(tmp, {force:true}); }
-    await pruneBundles(dir, out);
+    await pruneBundles(dir, out, own);
     return out;
 }
 
-// Each source state (paths and mtimes, so every worktree too) writes a ~40 MB bundle.
-// Keep the newest few and anything recent enough that a concurrent run may still import it.
-const KEEP_BUNDLES = 12, KEEP_MS = 60 * 60 * 1000;
-async function pruneBundles(dir, keep) {
+// Each source state (paths and mtimes) writes a ~13 MB bundle. A folder clears only its own older ones:
+// it keeps the newest two and anything recent enough that a run still going may import it again.
+const KEEP_BUNDLES = 2, KEEP_MS = 30 * 60 * 1000;
+export async function pruneBundles(dir, keep, own) {
     const {rm} = await import('node:fs/promises');
     const now = Date.now(), files = [];
     for(const name of await readdir(dir).catch(() => [])) {
-        if(!name.startsWith('game-')) continue;
+        if(!name.startsWith(own)) continue;
         const path = join(dir, name);
         try {files.push({path, tmp:name.includes('.tmp.'), mtime:(await stat(path)).mtimeMs});} catch {}
     }
     files.sort((a, b) => b.mtime - a.mtime);
     let kept = 0;
     for(const f of files) {
-        if(f.path === keep || now - f.mtime < KEEP_MS) continue;
-        if(!f.tmp && ++kept <= KEEP_BUNDLES) continue;
+        if(!f.tmp && ++kept <= KEEP_BUNDLES || f.path === keep || now - f.mtime < KEEP_MS) continue;
         await rm(f.path, {force:true}).catch(() => {});
     }
 }
