@@ -1,4 +1,5 @@
 import {formatDuration} from '../number_format.js';
+import {moneyText} from '../reveal_chain.js';
 import {natural} from '../basics.js';
 import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
@@ -16,7 +17,9 @@ export const LAID_UP_BONUS = 6;
 // Neighbours notice steady service: native Village reputation per completed
 // watch shift or relay receipt. A local default; another village sets its own.
 export const VILLAGE_STANDING = Object.freeze({watch:2,relay:3});
-const WATCH_FORFEIT=`12 coins, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation`;
+// Village prices read the way the purse does.
+const coin=amount=>moneyText(amount,'base.frontier');
+const watchForfeit=()=>`${coin(12)}, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation`;
 export const WATCH_SCHEDULE = Object.freeze({period:1440,opens:420,closes:600});
 export const MARKET_SCHEDULE = Object.freeze({period:10080,opens:540,closes:1020});
 export const PARCEL_STOPS = Object.freeze([
@@ -121,16 +124,16 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
     if(s.watching) {
         const day=Math.floor(c.calendarMinute/1440);
         if(!ready(c)||c.location!=='Village'||day!==s.watchDay) {
-            p.messages.push(`Village watch interrupted after ${s.watchMinutes} minutes: ${WATCH_FORFEIT} forfeited. Persistence XP already earned stays; accept another morning shift.`);s.watching=false;s.watchMinutes=0;
+            p.messages.push(`Village watch interrupted after ${formatDuration(s.watchMinutes)}: ${watchForfeit()} forfeited. Persistence XP already earned stays; accept another morning shift.`);s.watching=false;s.watchMinutes=0;
         } else if(delta>0) {
             s.watchMinutes=Math.min(1440,s.watchMinutes+delta);
             addXp(p,'Persistence',Math.min(delta,60)*.1);
             if(c.calendarMinute%1440>=1200) {
                 s.watching=false;s.watchShifts++;
                 const cover=neighborFlags(s.neighbors,c.day).harlHurt?LAID_UP_BONUS:0;p.native.money+=12+cover;
-                if(cover)p.messages.push(`Harl is still limping, so the elder adds ${cover} coins for covering her rounds.`);
+                if(cover)p.messages.push(`Harl is still limping, so the elder adds ${coin(cover)} for covering her rounds.`);
                 addXp(p,'Perception',3);p.native.reputation.Village=(p.native.reputation.Village||0)+VILLAGE_STANDING.watch;
-                p.messages.push(`Village watch complete: 12 coins, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation. Another shift opens next morning.`);
+                p.messages.push(`Village watch complete: ${coin(12)}, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation. Another shift opens next morning.`);
             }
         }
     }
@@ -161,7 +164,7 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
             s.lastHubAttempt=c.clock;
             const odds=Math.min(LOCAL_LIFE_BALANCE.hubCap,LOCAL_LIFE_BALANCE.hubBase+s.hubMisses*LOCAL_LIFE_BALANCE.hubStep);
             if(roll(rng)<odds) {s.encounter='runner';s.hubDay=day;s.hubMisses=0;
-                p.messages.push('A supply runner pauses by the Village well. You can offer five coins for their meal or let them continue.');}
+                p.messages.push(`A supply runner pauses by the Village well. You can offer ${coin(LOCAL_LIFE_BALANCE.helpCost)} for their meal or let them continue.`);}
             else s.hubMisses=Math.min(100,s.hubMisses+1);
         }
     } else s.lastHubAttempt=c.clock;
@@ -253,7 +256,7 @@ function commitmentRows(s,c,available) {
     }else if(s.parcelStep===2 && !terms.moved && now<start+HANDOFF_WINDOW){
         offer('patrol_later','Keep Wend’s handoff and book Tessa’s 13:00 patrol');
         if(now<opensAt(terms,EARLY_PATROL+PATROL_WINDOW)){
-            lines.push(`Tessa’s ${quote(EARLY_PATROL,EARLY_PATROL+PATROL_MINUTES)} patrol overlaps the handoff. A full round pays ${PATROL_BASE_PAY} coins and uses her loaned lantern and baton.`);
+            lines.push(`Tessa’s ${quote(EARLY_PATROL,EARLY_PATROL+PATROL_MINUTES)} patrol overlaps the handoff. A full round pays ${coin(PATROL_BASE_PAY)} and uses her loaned lantern and baton.`);
             offer('patrol_move','Ask Wend for 13:30, then book Tessa’s 11:00 patrol');
         }
     }
@@ -303,10 +306,10 @@ export function localLifeAction(raw,c,id) {
         const window=recurringWindow(WATCH_SCHEDULE,c.calendarMinute,s.watchDay);
         if(s.watching||!window.open)return fail(s.watching?'You are already on watch.':`Watch accepts 07:00–10:00; next opening in ${window.nextIn} minutes.`);
         s.watching=true;s.watchDay=window.cycle;s.watchMinutes=0;s.lastClock=c.clock;s.lastLocation=c.location;
-        s.looking=false;p.messages.push(`Watch accepted. Stay idle in Village until 20:00 for 12 coins, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation. Played watch minutes train Persistence and keep. Leaving Village or other work before 20:00 forfeits the rest.`);
+        s.looking=false;p.messages.push(`Watch accepted. Stay idle in Village until 20:00 for ${coin(12)}, 3 Perception XP and +${VILLAGE_STANDING.watch} Village reputation. Played watch minutes train Persistence and keep. Leaving Village or other work before 20:00 forfeits the rest.`);
     } else if(id==='stop_watch') {
         if(!s.watching)return fail('No active watch shift.');
-        p.messages.push(`You leave the watch after ${s.watchMinutes} minutes: ${WATCH_FORFEIT} forfeited. Persistence XP already earned stays; try another morning.`);s.watching=false;s.watchMinutes=0;
+        p.messages.push(`You leave the watch after ${formatDuration(s.watchMinutes)}: ${watchForfeit()} forfeited. Persistence XP already earned stays; try another morning.`);s.watching=false;s.watchMinutes=0;
     } else if(id==='market') {
         if(c.location!=='Village')return fail('Market day is in Village.');
         const window=recurringWindow(MARKET_SCHEDULE,c.calendarMinute,s.marketClaim);
@@ -331,7 +334,7 @@ export function localLifeAction(raw,c,id) {
         if(s.parcelStep===0 && c.millUnlocked!==true)return fail('Clear the Cave room and report to the village elder to open the Eastern mill route first.');
         s.parcelStarted=true;s.parcelStep++;
         if(s.parcelStep===3){s.parcelRuns++;p.native.money=8;addXp(p,'Perception',2);p.native.reputation.Village=VILLAGE_STANDING.relay;
-            p.messages.push(`Parcel relay complete: the old craftsman accepts the receipt. 8 coins, 2 Perception XP and +${VILLAGE_STANDING.relay} Village reputation.`);}
+            p.messages.push(`Parcel relay complete: the old craftsman accepts the receipt. ${coin(8)}, 2 Perception XP and +${VILLAGE_STANDING.relay} Village reputation.`);}
         else p.messages.push(`Parcel handoff complete. Next: ${PARCEL_STOPS[s.parcelStep].text}`);
     } else if(id==='mentor') {
         if(c.location!=='Village')return fail('The elder gives route advice in Village.');
@@ -340,19 +343,19 @@ export function localLifeAction(raw,c,id) {
         if(c.location!=='Village' || !s.encounter) return fail('The runner is not waiting here.');
         if(id==='help') {
             if(s.helped===Number.MAX_SAFE_INTEGER)return fail('The runner help account is full.');
-            if(!finite(c.money) || c.money<LOCAL_LIFE_BALANCE.helpCost) return fail('Offering a meal costs five coins.');
+            if(!finite(c.money) || c.money<LOCAL_LIFE_BALANCE.helpCost) return fail(`Offering a meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`);
             p.native.money=-LOCAL_LIFE_BALANCE.helpCost;addXp(p,'Perception',LOCAL_LIFE_BALANCE.helpXp);s.helped++;s.runnerMealsIssued++;
-            p.messages.push('You pay five coins for the runner’s meal and listen to their account of the road. Perception +2 XP. The runner leaves one meal ticket: later exchange it in Village with one coin for one Stale bread.');
+            p.messages.push(`You pay ${coin(LOCAL_LIFE_BALANCE.helpCost)} for the runner’s meal and listen to their account of the road. Perception +2 XP. The runner leaves one meal ticket: later exchange it in Village with ${coin(RUNNER_MEAL_COST)} for one Stale bread.`);
         } else {s.declined++;p.messages.push('You wish the runner well and let them continue. No cost or penalty.');}
         s.encounter=null;
         if(natural(c.day)&&c.day>0) s.neighbors=recordRunner(s.neighbors||startNeighbors(c.day),c.day,id==='help');
     } else if(id==='runner_meal') {
         if(c.location!=='Village')return fail('Use the runner meal ticket in Village.');
         if(s.runnerMealsUsed>=s.runnerMealsIssued)return fail('No unused runner meal ticket.');
-        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail('Using the runner meal ticket costs one coin.');
+        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail(`Using the runner meal ticket costs ${coin(RUNNER_MEAL_COST)}.`);
         s.runnerMealsUsed++;p.native.money=-RUNNER_MEAL_COST;
         p.native.items.push({item_id:'Stale bread',count:1});
-        p.messages.push('One runner meal ticket and one coin exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.');
+        p.messages.push(`One runner meal ticket and ${coin(RUNNER_MEAL_COST)} exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.`);
     } else if(id==='meal') {
         if(c.location!=='Village') return fail('The midday bread table is in Village.');
         const window=recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim),flags=neighborFlags(s.neighbors,c.day);
@@ -367,7 +370,7 @@ function runnerOptions(s,c) {
     const {helpCost,helpXp}=LOCAL_LIFE_BALANCE;
     const available=ready(c)&&c.location==='Village';
     return [
-        {id:'help',label:`Offer a meal (${helpCost} coins, +${helpXp} Perception XP and a meal ticket)`,
+        {id:'help',label:`Offer a meal (${coin(helpCost)}, +${helpXp} Perception XP and a meal ticket)`,
             disabled:!available||!finite(c.money)||c.money<helpCost||s.helped===Number.MAX_SAFE_INTEGER},
         {id:'decline',label:'Wish the runner well (free, keep your coins)',disabled:!available}
     ];
@@ -405,7 +408,7 @@ export function localLifeWaiting(s,c,act) {
     if(!s.encounter) return null;
     const actions=runnerOptions(s,c);
     return {key:`runner-${s.hubDay}`,who:'A supply runner',where:'Village well',reason:'The runner is waiting for a meal before heading back out.',
-        hint:reason||(actions[0].disabled?'Offering a meal costs five coins.':''),actions,act};
+        hint:reason||(actions[0].disabled?`Offering a meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`:''),actions,act};
 }
 
 export function localLifeView(raw,c) {
@@ -430,15 +433,15 @@ export function localLifeView(raw,c) {
             ...commitment.rows,
             ...(s.parcelStep===3 && c.location==='Village'?[{id:'parcel_again',label:'Start another Village parcel relay',
                 disabled:!available||!!(s.parcelCommitment?.patrol&&!s.parcelCommitment.started)}]:[]),
-            ...(relayOpen(s,c) && s.parcelStep<3?[{id:'parcel',label:`Parcel relay ${s.parcelStep+1}/3${s.parcelStep===2?` (receipt pays 8 coins, +${VILLAGE_STANDING.relay} Village reputation)`:''}: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&!c.millUnlocked?' Clear the Cave room and report to the village elder to open Eastern mill first.':''}${s.parcelStarted&&!s.parcelCommitment?' The parcel waits while you travel or rest; nothing is lost.':''}`,detail:handoff,disabled:!available||!!handoff||c.location!==PARCEL_STOPS[s.parcelStep].location||(s.parcelStep===0&&!c.millUnlocked)}]:[]),
+            ...(relayOpen(s,c) && s.parcelStep<3?[{id:'parcel',label:`Parcel relay ${s.parcelStep+1}/3${s.parcelStep===2?` (receipt pays ${coin(8)}, +${VILLAGE_STANDING.relay} Village reputation)`:''}: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&!c.millUnlocked?' Clear the Cave room and report to the village elder to open Eastern mill first.':''}${s.parcelStarted&&!s.parcelCommitment?' The parcel waits while you travel or rest; nothing is lost.':''}`,detail:handoff,disabled:!available||!!handoff||c.location!==PARCEL_STOPS[s.parcelStep].location||(s.parcelStep===0&&!c.millUnlocked)}]:[]),
             ...(c.location==='Village'?[
                 {id:'mentor',label:'Ask the village elder what to do next',disabled:!available},
                 ...(!relayOpen(s,c)?[{id:'parcel',label:"Elder's parcel work: once the village knows your face, or with the courier's pamphlet",detail:`${elderTrust(c).reason} The visiting courier's pamphlet also opens it.`,disabled:true}]:[]),
                 ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Courier: route pamphlet read':'Visiting courier: read route pamphlet (unlocks parcel relay)',disabled:!available||s.pamphletRead}]:[]),
-                {id:s.watching?'stop_watch':'watch',label:s.watching?`Leave watch (${s.watchMinutes} minutes served; forfeits ${WATCH_FORFEIT})` : watch.open?`Accept Village watch (until 20:00; 12 coins, +${VILLAGE_STANDING.watch} Village reputation; leaving early forfeits them)`:`Village watch: opens in ${formatDuration(watch.nextIn)} (07:00–10:00)`,disabled:!available||(!s.watching&&!watch.open)},
+                {id:s.watching?'stop_watch':'watch',label:s.watching?`Leave watch (${s.watchMinutes} minutes served; forfeits ${watchForfeit()})` : watch.open?`Accept Village watch (until 20:00; ${coin(12)}, +${VILLAGE_STANDING.watch} Village reputation; leaving early forfeits them)`:`Village watch: opens in ${formatDuration(watch.nextIn)} (07:00–10:00)`,disabled:!available||(!s.watching&&!watch.open)},
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
                 {id:'meal',label:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open},
-                ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use runner meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; 1 coin → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
+                ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use runner meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; ${coin(RUNNER_MEAL_COST)} → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
                 ...(s.encounter?runnerOptions(s,c):[])]:[])],
         encounter:c.location==='Village'?s.encounter?'A supply runner is waiting by the well.':'Now and then a runner stops by when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
@@ -459,10 +462,10 @@ export function localLifeQuestView(raw,c={}) {
     const s=normalizeLocalLife(raw);
     return [
         ...(s.watchDay!=null?[{id:'village.watch',name:'Village watch',completed:!s.watching,
-            description:`Repeatable morning watch. Stay idle in Village until 20:00. Leaving or other work first forfeits ${WATCH_FORFEIT}; Persistence XP already earned stays.`,
-            objective:s.watching?`On watch: ${s.watchMinutes} played minutes. Stay until 20:00; 12 coins and +${VILLAGE_STANDING.watch} Village reputation on completion.`:`${s.watchShifts} shifts completed. Accept another at 07:00–10:00.`}]:[]),
+            description:`Repeatable morning watch. Stay idle in Village until 20:00. Leaving or other work first forfeits ${watchForfeit()}; Persistence XP already earned stays.`,
+            objective:s.watching?`On watch: ${s.watchMinutes} played minutes. Stay until 20:00; ${coin(12)} and +${VILLAGE_STANDING.watch} Village reputation on completion.`:`${s.watchShifts} shifts completed. Accept another at 07:00–10:00.`}]:[]),
         ...(relayOpen(s,c)?[{id:'village.parcel',name:'Village parcel relay',completed:s.parcelStep===3,
             description:`${s.pamphletRead?'The courier pamphlet':'The elder'} connects the elder, millers and old craftsman. Use ordinary travel between handoffs.`,
-            objective:s.parcelStep===3?`${s.parcelRuns} relays delivered. 8 coins, 2 Perception XP and +${VILLAGE_STANDING.relay} Village reputation paid for the last receipt. Start another in Village.`:`Next stop ${s.parcelStep+1}/3: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&c.millUnlocked!==true?' Before collecting: clear the Cave room and report to the village elder to open Eastern mill.':''}`}]:[])
+            objective:s.parcelStep===3?`${s.parcelRuns} relays delivered. ${coin(8)}, 2 Perception XP and +${VILLAGE_STANDING.relay} Village reputation paid for the last receipt. Start another in Village.`:`Next stop ${s.parcelStep+1}/3: ${PARCEL_STOPS[s.parcelStep].text}${s.parcelStep===0&&c.millUnlocked!==true?' Before collecting: clear the Cave room and report to the village elder to open Eastern mill.':''}`}]:[])
     ];
 }
