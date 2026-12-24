@@ -417,7 +417,7 @@ body:has(#return_digest:not([hidden]) .return-digest-waiting:not([hidden]) [data
     #return_panel #return_digest .return-digest-body > .return-digest-side {display:block;}
     #return_panel #return_digest .return-digest-side > strong, #return_panel .return-digest-due > strong {display:block;font-weight:normal;color:var(--ui-accent);}
 }
-/* A short screen keeps the actions in view: the place picture waits until the welcome ends. */
+/* A short screen keeps the actions in view: the place text and picture wait until the welcome ends. Its controls stay. */
 @media (max-height: 900px) {
-    #main_content [data-region="actions"]:has(#return_panel) [data-module="village-scene"] {display:none;}
+    #main_content.workspace-active[data-parity="r3"] [data-region="actions"]:has(#return_panel) #village_scene :is(.scene-place-head > :not(.village-work), .scene-location-header, .quiet-place-detail) {display:none;}
 }
