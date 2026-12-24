@@ -39,6 +39,23 @@ export function quoteJourney(baseMinutes, {parts = journeyParts(), now = null} =
     return {base: baseMinutes, minutes, parts, arriveAt: now ? clockAfter(now, minutes) : null};
 }
 
+// The words on a travel row. null when no route is known.
+export function walkLabel(baseMinutes, {now, format, parts}) {
+    const quote = Number.isFinite(baseMinutes) && baseMinutes > 0 ? quoteJourney(baseMinutes, {now, ...(parts && {parts})}) : null;
+    return quote && {text: `${format(quote.minutes)}, arrive ${quote.arriveAt.text}`, title: journeyTitle(quote, format)};
+}
+
+// A row is drawn once but can stay up for hours, as the way out of a fight does, so the clock redraws it.
+export function refreshWalkLabels(spans, options) {
+    for (const span of spans) {
+        const label = walkLabel(Number(span.dataset.walkBase), options);
+        if (!label || span.textContent === label.text) continue;
+        span.textContent = label.text;
+        const row = span.closest('.action_travel');
+        if (row) row.title = label.title;
+    }
+}
+
 const times = mult => `×${Number(mult.toFixed(2))}`;
 // The hover line: base, each known cause, then the arrival. Plain text so every travel row can use it as a title.
 export function journeyTitle(quote, format = m => `${m}m`) {

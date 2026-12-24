@@ -7,7 +7,7 @@ import {effectDescription} from './ui/effect_words.js';
 import {attachSkillEvolution,focusSkillGrowth} from './skill_evolution_native.js';
 import {locationMapMarks, locationMapDanger} from './ui/map_marks.js';
 import {bookFinishLines} from './book_finish_lines.js';
-import {quoteJourney, journeyTitle} from './journey_quote.js';
+import {walkLabel, refreshWalkLabels} from './journey_quote.js';
 import {keptShopKeys} from './shop_locks.js';
 import {gearItemFactsHtml} from './gear_item_facts.js';
 import {craftBatchGoal} from './craft_batch_goal.js';
@@ -3056,11 +3056,12 @@ function create_fast_travel_choices() {
 
 // AK17: travel rows show the quoted walk (what change_location charges), with its causes and arrival in the hover.
 function quoted_travel_time(action, base_minutes) {
-    const quote = Number.isFinite(base_minutes) && base_minutes > 0 ? quoteJourney(base_minutes, {now: current_game_time}) : null;
-    if(!quote) return format_time({time: {minutes: base_minutes}});
-    action.title = journeyTitle(quote, minutes => format_time({time: {minutes}}));
-    return format_time({time: {minutes: quote.minutes}}) + `, arrive ${quote.arriveAt.text}`;
+    const label = walkLabel(base_minutes, {now: current_game_time, format: walk_minutes});
+    if(!label) return walk_minutes(base_minutes);
+    action.title = label.title;
+    return `<span data-walk-base="${base_minutes}">${label.text}</span>`;
 }
+const walk_minutes = minutes => format_time({time: {minutes}});
 
 function remove_fast_travel_choice({location_id}) {
     if(!location_choice_divs["fast_travel"]) {
@@ -4955,7 +4956,8 @@ function update_displayed_time() {
 
     //color coding like it used to be done with icon?
 
-    set_HTML(time_field, current_game_time.toString() + ", <b>" + time_of_the_day + "</b>"); if(skill_list) renderRecentLearning(skill_list, character.getLevelableComponent(), learning_readers);
+    set_HTML(time_field, current_game_time.toString() + ", <b>" + time_of_the_day + "</b>");
+    refreshWalkLabels(document.querySelectorAll('[data-walk-base]'), {now: current_game_time, format: walk_minutes}); if(skill_list) renderRecentLearning(skill_list, character.getLevelableComponent(), learning_readers);
 }
 
 function update_displayed_temperature(optionalWeather = {}) {

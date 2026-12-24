@@ -1253,8 +1253,12 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const leaveText = leave?.textContent.replace(/\s+/g, ' ').trim() || '';
         const route = /^Go back to (?:\[([^\]]+)\]|([^[]+?))(?: \[([^\]]+)\])?$/.exec(leaveText);
         const withdraw = route ? [`Withdraw to ${route[1] || route[2]}`, route[3]].filter(Boolean).join(' · ') : 'Withdraw';
-        if (cardKey !== `${place}\n${leaveText}`) {
-            cardKey = `${place}\n${leaveText}`; textKey = ''; section.replaceChildren();
+        // The arrival clock moves every minute; only its words are redrawn, not the card.
+        const routeKey = `${place}\n${leaveText.replace(/, arrive [^\]]*/, '')}`;
+        const label = section.querySelector('[data-fight-option="leave"]');
+        if (label && label.textContent !== withdraw) label.textContent = withdraw;
+        if (cardKey !== routeKey) {
+            cardKey = routeKey; textKey = ''; section.replaceChildren();
             // PS296 (Weibao: "wasted space for the combat one... what happened to the original?"): in a native fight YAIR's own Opponent box
             // above is the fight view. This card keeps no second copy of the fighters: only the folded approach line and Withdraw.
             const card = renderSceneCard(section, {kind: 'fight', id: 'fight-situation', header: {}, stakes: ' ',
