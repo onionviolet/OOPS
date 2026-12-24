@@ -28,6 +28,7 @@ try {
         ok('the recap says what was banked', before.lastReturn?.minutes >= 179);
         const clock0 = await p.evaluate(() => window.simulationTestHooks.clock());
         const button = p.locator('#away_bank_spend');
+        await p.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
         await button.waitFor({state: 'visible'});
         await p.screenshot({path: join(out, 'before-spend.png')});
         await button.click();

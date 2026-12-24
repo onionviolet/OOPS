@@ -88,7 +88,7 @@ test('digest row shows the bank and spends it from the button', async () => {
     const line = els.find(e => e.className === 'return-digest-bank'), btn = els.find(e => e.id === 'away_bank_spend');
     const how = els.find(e => e.className === 'return-digest-bank-how'), summary = els.find(e => e.className === 'return-digest-bank-summary');
     assert.equal(line.textContent, 'You were away 1 h 30 min. 1 h 35 min banked to play.');
-    assert.match(how.children[1].textContent, /Playing banked time runs your routine/); assert.equal(summary.hidden, true); assert.equal(btn.textContent, 'Play 1 h of banked time');
+    assert.match(how.children[1].textContent, /Playing banked time runs your routine/); assert.equal(summary.hidden, true); assert.equal(btn.textContent, 'Play just 1 h');
     // From a day up the human unit leads and what did not fit is named; the bank's rule waits in the fold.
     row.update(null, {bank: {bankedMinutes: 10080, capacity: 10080, lastReturn: {minutes: 456011, dropped: 445931}, spendMinutes: 60, writable: true}});
     assert.equal(line.textContent, 'You were away 316 days 16 h. The bank is full at 7 days, so 309 days 16 h did not fit.');
@@ -163,18 +163,20 @@ test('S5: a stamp with its UTC offset reads as the true instant in any timezone;
     } finally {if(tz === undefined) delete process.env.TZ; else process.env.TZ = tz;}
 });
 
-test('a long return with no news can still be marked read, which ends the welcome', () => {
+test('a long return with no news shows one play button and is marked read once they act', () => {
     const doc = {createElement: tag => {const l = {};
         const e = {tagName: tag.toUpperCase(), children: [], dataset: {}, hidden: false, textContent: '', append(...c) {e.children.push(...c);}, replaceChildren(...c) {e.children = c;},
             setAttribute() {}, addEventListener: (t, f) => {l[t] = f;}, click: () => l.click()}; return e;}};
     let marked = 0;
     const row = createReturnDigestRow({doc, markRead() {marked++;}, spendBank: async () => {}});
     const bank = {bankedMinutes: 95, capacity: 10080, lastReturn: {minutes: 90, dropped: 0}, spendMinutes: 60, writable: true};
-    const find = text => {const walk = e => e.textContent === text ? e : e.children.map(walk).find(Boolean); return walk(row.node);};
+    const find = test => {const walk = e => test(e) ? e : e.children.map(walk).find(Boolean); return walk(row.node);};
     row.update({visible: false}, {bank});
-    const button = find('Mark as read');
-    assert.equal(button.hidden, false); assert.equal(row.node.dataset.unread, 'true');
-    button.click(); row.update({visible: false}, {bank});
+    const button = find(e => e.textContent === 'Mark as read'), one = find(e => e.id === 'away_bank_spend'), all = find(e => e.id === 'away_bank_spend_all');
+    const fold = find(e => e.className === 'return-digest-bank-how');
+    assert.equal(button.hidden, true); assert.equal(row.node.dataset.unread, 'true');
+    assert.equal(all.hidden, false); assert.ok(fold.children.includes(one)); assert.match(one.textContent, /^Play just 1 h/);
+    row.acted(); row.update({visible: false}, {bank});
     assert.equal(marked, 1); assert.equal(button.hidden, true); assert.equal(row.node.dataset.unread, 'false');
 });
 
@@ -296,4 +298,22 @@ test('the bank says when nothing is running, before and after a spend', async ()
         news = []; row.update(null, {bank:project()});
         assert.doesNotMatch(line(), /Nothing is running/);
     } finally {delete ports.waiting; wire();}
+});
+
+test('news reads as one short list: only a person is named, a passed chance keeps its fold, and acting keeps the answer', async () => {
+    const {createDom} = await import('../scripts/headless/dom.mjs');
+    let marked = 0;
+    const row = createReturnDigestRow({doc: createDom().document, markRead() {marked++;}});
+    const line = (text, extra = '') => ({text: text + extra, when: 'just now', at: 1});
+    const groups = [{id: 'person:a', kind: 'person', personId: 'a', label: 'Harl', lines: [line('Harl saw you.'), line('Harl asked.')]},
+        {id: 'around', kind: 'around', label: 'Around', lines: Array.from({length: 6}, (_, i) => line(`News ${i}.`))},
+        {id: 'missed', kind: 'missed', label: 'Missed', lines: [line('A shower passed', ' (you could have chosen: stand in it).')]}];
+    const bank = {bankedMinutes: 95, capacity: 10080, lastReturn: {minutes: 90, dropped: 0}, spendMinutes: 60, writable: true};
+    row.update({visible: true, groups, livelihoods: [], money: {lines: [], exceptions: []}, spanText: 'about a day'}, {bank});
+    const list = row.node.querySelector('.return-digest-groups');
+    assert.doesNotMatch(list.textContent, /Around|Missed|·/);
+    assert.equal(list.querySelectorAll('.return-digest-who').length, 1);
+    assert.equal(list.querySelectorAll('details').length, 1);
+    row.acted(); row.acted();
+    assert.equal(marked, 1); assert.equal(row.node.dataset.unread, 'false');
 });

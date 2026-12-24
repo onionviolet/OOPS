@@ -116,6 +116,7 @@ async function showReports(page) {
     return digest;
 }
 async function spendHour(page, balance) {
+    await page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
     await page.locator('#away_bank_spend').click();
     await page.waitForFunction(previous => {
         const bank = window.simulationTestHooks.project('awayBank');

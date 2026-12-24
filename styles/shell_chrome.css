@@ -361,20 +361,20 @@ html.load-failed {overflow:hidden;}
 }
 /* The return digest is one scroll. Pinned buttons used to cover the news on a short screen, so they follow the heading and
    anyone waiting, and the older news comes after them. */
-#message_log_div #return_digest {display:flex;flex-direction:column;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0;}
-#message_log_div #return_digest[hidden] {display:none;}
-#message_log_div #return_digest .return-digest-body {display:contents;}
-#message_log_div #return_digest > *,
-#message_log_div #return_digest .return-digest-body > * {flex:none;order:2;}
-#message_log_div #return_digest .return-digest-body > :is(strong, .return-digest-waiting) {order:0;}
+:is(#message_log_div,#return_panel) #return_digest {display:flex;flex-direction:column;align-items:stretch;overflow-y:auto;overscroll-behavior:contain;padding-bottom:0;}
+:is(#message_log_div,#return_panel) #return_digest[hidden] {display:none;}
+:is(#message_log_div,#return_panel) #return_digest :is(.return-digest-body, .return-digest-side) {display:contents;}
+:is(#message_log_div,#return_panel) #return_digest > *,
+:is(#message_log_div,#return_panel) #return_digest :is(.return-digest-body, .return-digest-side) > * {flex:none;order:2;}
+:is(#message_log_div,#return_panel) #return_digest :is(.return-digest-body, .return-digest-side) > :is(strong, .return-digest-waiting) {order:0;}
 /* The away line explains the buttons, so it comes right before them. An empty line takes no room. */
-#message_log_div #return_digest > .return-digest-actions {order:1;}
-#message_log_div #return_digest :is(.return-digest-body, .return-digest-actions, .return-digest-keys) > :is(p, ul):empty {display:none;}
-#message_log_div #return_digest .return-digest-keys {order:1;padding-block:var(--ui-space-2);}
-#message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
+:is(#message_log_div,#return_panel) #return_digest > .return-digest-actions {order:1;}
+:is(#message_log_div,#return_panel) #return_digest :is(.return-digest-side, .return-digest-actions, .return-digest-keys) > :is(p, ul, .return-digest-due):empty {display:none;}
+:is(#message_log_div,#return_panel) #return_digest .return-digest-keys {order:1;padding-block:var(--ui-space-2);}
+:is(#message_log_div,#return_panel) #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
 /* While time plays, the count and the way to stop it stay in view however short the panel is or far it is scrolled. */
-#message_log_div #return_digest[data-playing="true"] .return-digest-keys {order:-1;position:sticky;top:0;z-index:var(--ui-layer-raised);background:var(--ui-navy);}
-#message_log_div #return_digest[data-playing="true"] .return-digest-keys > :not(#away_bank_stop, .return-digest-status) {display:none;}
+:is(#message_log_div,#return_panel) #return_digest[data-playing="true"] .return-digest-keys {order:-1;position:sticky;top:0;z-index:var(--ui-layer-raised);background:var(--ui-navy);}
+:is(#message_log_div,#return_panel) #return_digest[data-playing="true"] .return-digest-keys > :not(#away_bank_stop, .return-digest-status) {display:none;}
 #return_digest .return-digest-waiting {
     margin-block:var(--ui-space-2);
     padding-inline-start:var(--ui-space-3);
@@ -389,3 +389,36 @@ html.load-failed {overflow:hidden;}
 
 /* The return panel already asks about the runner, so Local life names them without asking again. */
 body:has(#return_digest:not([hidden]) .return-digest-waiting:not([hidden]) [data-return-action="help"]) :is([data-local-life-action="help"], [data-local-life-action="decline"]) {display:none;}
+
+/* The unread return heads the centre column as one short list (UR177: comments-1223 return, "A tightened"). */
+#main_content.workspace-active #return_panel :is(button, summary) {font-size:inherit;}
+#return_panel {order:-9;flex:none;max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:var(--ui-space-2) var(--ui-space-3);border-bottom:1px solid var(--ui-hairline);background:var(--ui-navy);color:var(--ui-text);text-align:start;}
+#return_panel #reports_dock {border:0;padding:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--ui-space-3);align-items:center;}
+#return_panel #reports_dock > * {grid-column:1 / -1;}
+#return_panel #reports_dock [data-dock-row="next"] {display:contents;}
+#return_panel #reports_dock [data-dock-row="next"] b {grid-area:1 / 1;font-weight:normal;color:var(--ui-accent);}
+#return_panel #reports_dock [data-dock-row="next"] br {display:none;}
+#return_panel #reports_dock [data-dock-row="next"] small {grid-area:2 / 2;}
+#return_panel #reports_dock [data-dock-row="next"] + button {grid-area:1 / 3 / 3 / 4;background:var(--ui-accent);color:var(--ui-navy);}
+#return_panel #reports_dock .return-next-line {grid-area:1 / 2;font-size:var(--ui-type-title);line-height:var(--ui-line-body);}
+#return_panel #return_digest {display:flex;flex-direction:column;max-height:none;overflow:visible;margin:var(--ui-space-2) 0 0;padding:var(--ui-space-1) 0 0;border:0;border-top:1px solid var(--ui-hairline);}
+#return_panel #return_digest .return-digest-body > .return-digest-side > * {order:0;}
+#return_panel #return_digest > :is(.return-digest-body, .return-digest-actions, .return-digest-keys) {order:0;}
+#return_panel #return_digest p {margin-block:0;}
+#return_panel #return_digest .return-digest-side > strong, #return_panel .return-digest-due > strong {display:none;}
+#return_panel #return_digest .return-digest-waiting {margin-block:var(--ui-space-1);padding:0;border:0;}
+#return_panel .return-digest-due p {display:inline;margin:0;margin-inline-end:var(--ui-space-2);}
+#return_panel .return-digest-groups {margin-block:var(--ui-space-1);padding:0;list-style:none;color:var(--ui-muted);}
+#return_panel .return-digest-groups ul {margin:0;padding:0;list-style:none;}
+#return_panel #return_digest .return-digest-actions {border-top:1px solid var(--ui-hairline);margin-top:var(--ui-space-2);padding-top:var(--ui-space-1);}
+#return_panel #return_digest .return-digest-keys {padding-block:var(--ui-space-1);}
+#return_panel #away_bank_spend_all, #return_panel .return-digest-keys #away_bank_spend {font-weight:bold;}
+@media (min-width: 1600px) {
+    #return_panel #return_digest .return-digest-body {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--ui-space-4);}
+    #return_panel #return_digest .return-digest-body > .return-digest-side {display:block;}
+    #return_panel #return_digest .return-digest-side > strong, #return_panel .return-digest-due > strong {display:block;font-weight:normal;color:var(--ui-accent);}
+}
+/* A short screen keeps the actions in view: the place picture waits until the welcome ends. */
+@media (max-height: 900px) {
+    #main_content [data-region="actions"]:has(#return_panel) [data-module="village-scene"] {display:none;}
+}

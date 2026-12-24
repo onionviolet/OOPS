@@ -137,7 +137,8 @@ export function showReturnCard(card, {original, hour, doc = globalThis.document}
     });
     actions.append(done, keep);
     root.append(actions);
-    home.insertBefore(root, doc.getElementById('return_digest') || doc.getElementById('message_box_div'));
+    const since = doc.getElementById('return_digest');
+    home.insertBefore(root, since?.parentElement === home ? since : doc.getElementById('message_box_div'));
     paintVillageSky(sky, {phase: hour == null ? 'Day' : hour >= 20 || hour < 5 ? 'Night' : hour < 8 ? 'Dawn' : hour >= 18 ? 'Dusk' : 'Day', weather: ''});
     return root;
 }

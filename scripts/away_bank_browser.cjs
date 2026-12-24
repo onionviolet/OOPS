@@ -34,6 +34,7 @@ fs.mkdirSync(output, {recursive: true});
   s = await save(page);
   line('saving rebases lastSeen and keeps the bank', s.awayBank.bankedMinutes >= 120 && !('lastSeen' in s.awayBank), JSON.stringify(s.awayBank));
   const bankBefore = s.awayBank.bankedMinutes, clockBefore = s.expansion.clock;
+  await page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
   await page.locator('#away_bank_spend').click();await page.waitForTimeout(4000);
   s = await save(page);
   const used = bankBefore - s.awayBank.bankedMinutes, ran = s.expansion.clock - clockBefore;

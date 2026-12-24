@@ -89,12 +89,14 @@ fs.mkdirSync(output, {recursive: true});
   ({page, context} = await open(JSON.stringify(away)));
   s = await log(page);
   line('return opens on the newest line', s.gap < 24, show(s));
+  await page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
   await page.locator('#away_bank_spend').click();await page.waitForTimeout(8000);
   s = await log(page);
   line('following after a batched hour of banked time', s.gap < 24, show(s));
   await page.screenshot({path: path.join(output, '4-batched.png')});
   await scrollUp(page);
   const reading = await log(page);
+  await page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
   await page.locator('#away_bank_spend').click();await page.waitForTimeout(8000);
   s = await log(page);
   // Old lines of a full category are dropped as new ones land, so the offset may move; the reader must not be pulled down.
