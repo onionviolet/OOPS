@@ -113,7 +113,8 @@ export function witnessLine({witness, who, topic, outcome = ''}) {
 
 export function talkModel({person, place = '', topics, hiddenMore = false, stages = RAPPORT_STAGES, deeds = [], manner = '', cheat = false, regard = 0}) {
     const heardCount = topics.filter(t => t.state === 'heard').length;
-    const rapport = rapportOf({heardCount, regard, stages});
+    // Someone you have helped is no stranger, even before the first question.
+    const rapport = rapportOf({heardCount: heardCount || (deeds.length ? 1 : 0), regard, stages});
     let open = topics.filter(t => t.state === 'new' || t.state === 'locked');
     // Lost memory has three ways to ask the same question. Do not infer a
     // lock group for unrelated speakers from shared effect descriptions.

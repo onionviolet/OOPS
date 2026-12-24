@@ -10,6 +10,7 @@ const DOSES = [
 ];
 const short = label => label.split(' · ')[0].split(' (')[0].replace(/ and read the terms$/, '').trim();
 const price = label => label.split(' · ').slice(1).join(' · ').replace(/ \([^)]*\)/g, '');
+const doseName = label => /([A-Z]\w+ )+dose/.exec(label.replace(/^(Hold|Drink|Take) /, ''))?.[0] || 'dose';
 const inTown = v => !!v?.enrolled && !v.resident && Array.isArray(v.actions);
 const WHERE = 'In the Tingen workroom, ';
 
@@ -51,7 +52,11 @@ export function lotmNextStep(v) {
     const sign = open(/\.sign_contract$/);
     if (sign) return {id: 'sign', control: sign.id, line: `${short(sign.label).split(':')[0]}.`, how: `${short(sign.label).split(': ')[1]}. It brings no potion.`};
     const drink = open(/\.ingest/);
-    if (drink) return {id: 'drink', control: drink.id, line: 'Drink the dose, or decline it.', how: 'Drinking can\'t be undone. It disturbs your senses at first, and your supervisor sees you through. Declining costs nothing.'};
+    if (drink) return {id: 'drink', control: drink.id, line: `Drink the ${doseName(drink.label)}${/\.ingest$/.test(drink.id) ? ', or decline it' : ''}.`, how: 'Drinking can\'t be undone. It disturbs your senses at first, and your supervisor sees you through.' + (/\.ingest$/.test(drink.id) ? ' Declining costs nothing.' : '')};
+    // The panel offers a dose only where it can be drunk, so elsewhere the path says one is held.
+    const held = v.path?.crossings.find(c => c.type === 'ingest' && c.met), back = v.moves.find(m => m.id === 'lotm.move.workroom' && m.eligible);
+    if (held && back) return {id: 'drink', control: back.id, line: `Go back to the workroom and drink the ${doseName(held.label)}.`,
+        how: `It is a ${back.minutes} min walk. Your supervisor has to be there. Drinking can't be undone.`};
     const lesson = open(/\.lesson$/);
     if (lesson) return {id: 'lesson', control: lesson.id, line: 'Take the control lesson.', how: `${formatDuration(lesson.duration)}, 1 spirituality. It teaches you to use the sight, and then clients can come to you.`};
     const acting = actingStep(v);
@@ -68,9 +73,10 @@ export function lotmNextStep(v) {
     if (later) return {id: 'assess', control: later.id, line: `${short(later.label)}.`, how: 'The potion has settled. This is the way to the next one.'};
     const errand = open(/\.errand_/);
     if (errand && declined) return {id: 'work', control: errand.id, line: `${short(errand.label)}.`, how: `${price(errand.label)}.${offers.length ? ' If you change your mind, the dose is still on offer.' : ''}`};
-    // The second potion settles by its own acts, which the panel lists without a count.
-    const role = !declined && v.path?.position >= 2 && open(/\.act_clown/);
-    if (role) return {id: 'act', control: role.id, line: `${short(role.label).split(':')[0]}.`, how: `${formatDuration(role.duration)}. Playing the clown settles the second potion, as readings settled the first.`};
+    // The second potion settles by its own acts. The guide takes them in turn, so six of them aren't one act six times.
+    const roles = !declined && v.path?.position >= 2 ? v.actions.filter(a => a.eligible && /\.act_clown/.test(a.id)) : [], tally = v.path?.crossings.find(c => c.type === 'digest');
+    const role = roles[(tally?.have || 0) % (roles.length || 1)];
+    if (role) return {id: 'act', control: role.id, line: `${short(role.label).split(':')[0]}.`, how: `${formatDuration(role.duration)}. Playing the clown settles the second potion, as readings settled the first${tally ? `: ${tally.have} of ${tally.need} done` : ''}.`};
     return v.beyonder || declined ? openDay(v, errand) : null;
 }
 
@@ -81,8 +87,10 @@ function openDay(v, errand) {
         : errand ? {id: errand.id, label: short(errand.label), pay: `${price(errand.label)}.`} : null;
     const walks = v.moves.filter(m => m.eligible).map(m => `${m.to} is ${formatDuration(m.minutes)} away`);
     if (!paid && !walks.length) return null;
-    return {id: 'open', ...(paid ? {control: paid.id} : {}), line: 'No set goal from here. The day is yours.',
-        how: [paid && `Paid work: ${paid.label}. ${paid.pay}`, walks.length && `${walks.join('; ')}.`].filter(Boolean).join(' ')};
+    // A path that goes on names its next potion and what is still missing, so there is something to work toward.
+    const path = !v.path?.capped && v.beyonder ? v.path : null, need = path?.next && path.crossings.find(c => !c.met);
+    return {id: 'open', ...(paid ? {control: paid.id} : {}), line: need ? `Work toward ${path.next.replace(/^.* · /, '')}, or take the day as it comes.` : 'No set goal from here. The day is yours.',
+        how: [need && (need.type === 'ingest' ? 'The last potion has settled. The next dose has to be brewed: Brewing bench in the workroom shows what goes in it.' : `Still to do: ${need.label.toLowerCase()}, ${need.have} of ${need.need}.`), paid && `Paid work: ${paid.label}. ${paid.pay}`, walks.length && `${walks.join('; ')}.`].filter(Boolean).join(' ')};
 }
 
 /** Ready rows (ready_rows.js) for the page the life opens on. Each row opens its control; none of them acts by itself. */

@@ -146,6 +146,12 @@ export const neighborsDue = () => needing(1);
 /** Everyone who could use a hand, the most pressing first. */
 export const neighborsNeeding = () => needing(Infinity);
 
+/** What helping one of the village folk has come to, by the name they go by: {regard, deeds}, or null for anyone else. */
+export function neighborKnows(name) {
+    const now = read(), person = now && neighborView(now.state, now.c).people.find(p => p.name === name);
+    return person ? {regard: person.regard, deeds: person.history.filter(h => h.mine).map(h => h.text)} : null;
+}
+
 /** The job the player is lending a hand with, in words for the work line; '' when none. */
 export function neighborWork() {
     const now = read();

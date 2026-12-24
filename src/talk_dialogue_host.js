@@ -9,6 +9,7 @@ import {renderTalkView} from './ui/talk_view.js';
 import {storyRecap} from './lore_history_view.js';
 import {readPort} from './ui_ports.js';
 import {tieValue} from './person_ties.js';
+import {neighborKnows} from './neighbors_ui.js';
 
 export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
     const lines = [], groups = new Map();
@@ -48,7 +49,9 @@ export function mountTalkView({actionDiv, npcId, name, role, place, dialogue, tr
     const [shortName, ...title] = String(name).split(', ');
     const person = {id: npcId, name: shortName, role: role || title.join(', ')};
     // PX53: regard is trust plus affection on the one relationship edge store (AREA_GUIDE: People and ties).
-    const expansion = readPort('expansion'), regard = tieValue(expansion, npcId, 'trust') + tieValue(expansion, npcId, 'affection');
+    const expansion = readPort('expansion'), folk = neighborKnows(shortName);
+    if (folk) deeds.push(...folk.deeds.slice(0, 2));
+    const regard = Math.max(folk?.regard || 0, tieValue(expansion, npcId, 'trust') + tieValue(expansion, npcId, 'affection'));
     const model = talkModel({person, place, topics: topicsFromLines(lines), hiddenMore, deeds, manner, regard});
     // PX45, UR98: rapport reads as a sentence; a ring-and-pip track made a feeling look like a progress bar.
     const answerNode = actionDiv.querySelector('#dialogue_answer_div');

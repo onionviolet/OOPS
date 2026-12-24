@@ -168,3 +168,10 @@ test('only the three available Hesk alternatives share the Lost memory warning',
     assert.equal(view('another',topics).open.some(t=>t.memoryChoice),false);
     assert.equal(view('villageElder',topics.slice(1)).open.some(t=>t.memoryChoice),false);
 });
+
+test('someone you have helped is not called a stranger before the first question', () => {
+    const person = {id: 'old craftsman', name: 'Wend', role: 'the old craftsman'}, stage = extra => talkModel({person, topics: [], ...extra}).rapport.stage.id;
+    assert.equal(stage({}), 'stranger');
+    assert.equal(stage({deeds: ['You laid his roof with him.'], regard: 3}), 'familiar');
+    assert.equal(stage({regard: 3}), 'stranger', 'regard alone, with nothing shared, opens nothing');
+});
