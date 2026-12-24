@@ -6,6 +6,7 @@ import {AWAY_OFFERS} from '../src/away_offers_content.js';
 import {recordedPelt} from '../src/harvest.js';
 import {readMaterialLineage} from '../src/material_lineage.js';
 import {supplyMatches} from '../src/traveler_supplies.js';
+import {validateMaterialLineageEnvelope} from '../src/material_lineage_domain.js';
 
 const DAY=1440, goal={askId:'mender.patch',item:'Rat pelt',quantity:1,grade:null};
 const dessa=(leaves,open=true)=>({id:'traveler_2',name:'Dessa',leaves,open});
@@ -26,6 +27,7 @@ test('a pelt skinned with Harl fits the mender who asks for one, and says where 
     const skin=AWAY_OFFERS.find(r=>r.key==='well-count').options.find(o=>o.id==='skin');
     const key=recordedPelt({...skin.item,key:'well-count:1',born:DAY,clock:DAY+180});
     assert.equal(supplyMatches(goal,key,DAY+180),true);
+    validateMaterialLineageEnvelope({inventories:{[key]:{count:1}}}); // what every save runs
     assert.equal(readMaterialLineage(key).history.at(-1).inputs[0].facts.evidence.specimen.species,skin.item.species);
 });
 
@@ -53,6 +55,7 @@ test('the held pelt is bought once at the ordinary price, with its own record, a
     assert.equal(r.money,-10);
     const key=recordedPelt({...r.held,clock:m.f.now});
     assert.equal(supplyMatches(goal,key,m.f.now),true);
+    validateMaterialLineageEnvelope({inventories:{[key]:{count:1}}}); // what every save runs
     assert.match(readMaterialLineage(key).history.at(-1).inputs[0].facts.evidence.specimen.key,/^gray:/);
     s=reload(r.next);
     for(const id of ['buy','sell','hold'])assert.equal(has(s,m.f,id),undefined,id);
