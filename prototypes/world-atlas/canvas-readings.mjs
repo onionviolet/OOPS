@@ -123,7 +123,7 @@ export function observations(row, source) {
 }
 
 // Only qualified, non-partial files. Preserve competing lanes instead of merging on a power's name.
-function filesFor(key, names, prefixes) {
+export function filesFor(key, names, prefixes) {
     const files = new Set(names), chosen = [];
     for (const name of names.sort()) {
         if (!name.startsWith(key+'c')) continue;

@@ -437,6 +437,7 @@ import {createContentPackPanel} from './content_pack_ui.js';
 import {SafeLocation as OptionalPackLocation,LocationHousing} from './models/location.js';
 import {createStartProbe} from './start_probe_ui.js';
 import {mountNewGameBeginning} from './new_game_beginning.js';
+import './ui/idea_link.js';
 import {entryAnswers as lotmEntryAnswers} from './book_world_lotm_entry.js';
 import {KEEPER_PREFIX as GU_KEEPER_START} from './world_packs/book_gu_keeper_ids.js';
 import {KEEPER_DIALS as GU_KEEPER_MEANS} from './world_packs/book_gu_keeper.js';
