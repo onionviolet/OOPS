@@ -2,6 +2,7 @@ import {linkFixtureInput,copyFixtureTree} from './helpers/fixture_fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,cp,readdir,readFile,writeFile} from 'node:fs/promises';
+import {rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -89,6 +90,8 @@ test('changed context fields and explicit invalidation of nested inputs refresh 
 // the shared composition root nor player storage. Browser floor is separate.
 async function candidate() {
     const root=fileURLToPath(new URL('..',import.meta.url)),temp=await mkdtemp(join(tmpdir(),'yairpg-p3-test-'));
+    // The game stays loaded from here until the run ends. Links are removed, never what they point to.
+    process.on('exit',()=>rmSync(temp,{recursive:true,force:true}));
     for(const entry of await readdir(root,{withFileTypes:true})) {
         if(entry.name==='.git')continue;
         const from=join(root,entry.name),to=join(temp,entry.name);
