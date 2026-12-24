@@ -1,7 +1,7 @@
 // Village neighbors: the world runs on the calendar plus the player's choices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, regardWords, whyNot} from '../src/neighbors.js';
+import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, regardWords, whyNot, awayNews} from '../src/neighbors.js';
 import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL} from '../src/neighbors_content.js';
 import {normalizeLocalLife, advanceLocalLife, localLifeAction, LAID_UP_BONUS} from '../src/absorb_c2/local_life.js';
 
@@ -200,6 +200,17 @@ test('the view shows who needs help, what it costs and what already happened', (
     assert.deepEqual(wend.trouble.options.map(o => [o.cost, o.disabled]), [['3 h of work', false], ['3 Rough wood logs', true], ['2C 5W', false]]);
     const later = neighborView(fresh(), frame({day: 6}));
     assert.ok(later.people.find(p => p.id === 'wend').history[0].text);
+});
+
+test('the parcel card tells the runner’s story, so the list of news does not tell it again', () => {
+    const mentions = (s, day) => awayNews(neighborWorld(s, day)).filter(n => n.who === 'runner').length;
+    const fed = recordRunner(fresh(), 1, true);
+    assert.equal(neighborWorld(fed, 4).parcel, true);
+    assert.equal(mentions(fed, 4), 0, 'the card is up');
+    assert.equal(mentions(neighborAction(fed, frame({day: 4}), 'claim:parcel').state, 5), 0, 'nor once it is collected');
+    assert.equal(mentions(recordRunner(fresh(), 1, false), 4), 1, 'with no parcel there is no card, so the news stays');
+    const later = neighborWorld(fresh(), 8);
+    assert.deepEqual(awayNews(later), later.news.filter(n => !n.mine), 'nothing else is dropped');
 });
 
 test('the runner is remembered once, however many more runners visit', () => {

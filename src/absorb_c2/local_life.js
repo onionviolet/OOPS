@@ -395,7 +395,7 @@ export function localLifeNews(s,c) {
     return news;
 }
 
-// One live invitation. The first runner's news also enters Reports through neighborDigestRows.
+// One live invitation. The parcel's card tells the runner's news itself (awayNews leaves it out of the list).
 export function localLifeWaiting(s,c,act) {
     if(c.worldId!=='base.frontier'||!c.alive) return null;
     const away=c.location!=='Village';

@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews} from './neighbors.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
@@ -184,8 +184,7 @@ export function neighborDigestRows(seenAt, clock) {
     const now = read();
     if (!now || !Number.isFinite(clock)) return [];
     const sinceMidnight = now.c.calendarMinute % 1440;
-    return neighborWorld(now.state, now.c.day).news
-        .filter(n => !n.mine)
+    return awayNews(neighborWorld(now.state, now.c.day))
         .map(n => ({text: n.text, at: clock - sinceMidnight - (now.c.day - n.day) * 1440}))
         .filter(row => row.at > (seenAt ?? clock) && row.at <= clock);
 }

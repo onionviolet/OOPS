@@ -206,6 +206,9 @@ export function neighborAction(raw, c, id) {
 /** The calendar day `ago` minutes before this frame. */
 const dayBefore = (c, ago) => natural(c.calendarMinute)
     ? c.day - (Math.floor(c.calendarMinute / 1440) - Math.floor((c.calendarMinute - ago) / 1440)) : c.day;
+/** What the return list tells: nothing the player did, and not the parcel, which has a card with the same words. */
+export const awayNews = world => world.news.filter(n => !n.mine && n.chapter !== 'runner.fed');
+
 // The log says who and what; the digest and the Village folk group tell how it went.
 function headline(news) {
     if (news.who === 'runner') return 'word has come back about the supply runner.';
