@@ -280,7 +280,7 @@ test('while banked time plays, only the progress and the stop button hold the co
     assert.equal(row.node.dataset.playing, 'false');
 });
 
-test('the bank says when nothing is running, before and after a spend', async () => {
+test('with nothing running the bank is one closed line, and playing it waits inside', async () => {
     let news = [];
     ports.waiting = () => news; wire();
     try {
@@ -289,14 +289,27 @@ test('the bank says when nothing is running, before and after a spend', async ()
         news = [{key:'free', why:'Your work has ended.'}];
         assert.equal(project().nothingRunning, true);
         const row = createReturnDigestRow({doc:createDom().document, markRead() {}, spendBank() {}});
-        const line = () => row.node.querySelector('.return-digest-keys .return-digest-status').textContent;
+        const $ = sel => row.node.querySelector(sel);
+        const status = () => $('.return-digest-keys .return-digest-status').textContent;
+        const fold = $('.return-digest-bank-how'), title = () => fold.querySelector('summary').textContent;
         row.update(null, {bank:project()});
-        assert.match(line(), /^Nothing is running/);
+        assert.equal(title(), '2 h banked. Nothing is running to use it.');
+        assert.equal($('.return-digest-bank-summary').hidden, true, 'the total is said once');
+        for (const id of ['#away_bank_spend', '#away_bank_spend_all']) assert.equal($(id).parentElement, fold, id);
+        assert.match(fold.querySelector('p').textContent, /only pass/);
+        assert.equal(status(), '');
         await spend();
         row.update(null, {bank:project()});
-        assert.match(line(), /^Spent 1 h.*Nothing is running/);
+        assert.match(status(), /^Spent 1 h/);
+        assert.equal(title(), '1 h banked. Nothing is running to use it.');
         news = []; row.update(null, {bank:project()});
-        assert.doesNotMatch(line(), /Nothing is running/);
+        assert.equal(title(), 'How banked time works');
+        assert.equal($('#away_bank_spend').closest('.return-digest-bank-how'), null, 'with work running the button is out again');
+        const away = {...project(), bankedMinutes:120, lastReturn:{minutes:120, dropped:0}};
+        row.update(null, {bank:{...away, nothingRunning:true}});
+        assert.equal($('.return-digest-bank').textContent, 'You were away 2 h.');
+        row.update(null, {bank:{...away, nothingRunning:false}});
+        assert.equal($('.return-digest-bank').textContent, 'You were away 2 h. 2 h banked to play.');
     } finally {delete ports.waiting; wire();}
 });
 

@@ -25,7 +25,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     button.type = 'button';
     const bankLine = node(doc, 'p', '', 'return-digest-bank'), spend = node(doc, 'button', 'Play banked time'), bankStatus = node(doc, 'p', '', 'return-digest-status');
     const bankFold = node(doc, 'details', '', 'return-digest-bank-how'), bankHow = node(doc, 'p');
-    bankFold.append(node(doc, 'summary', 'How banked time works'), bankHow);
+    const bankTitle = node(doc, 'summary', 'How banked time works');
+    bankFold.append(bankTitle, bankHow);
     const recoveryLine = node(doc, 'p', '', 'return-digest-recovery');
     const bankSummary = node(doc, 'p', '', 'return-digest-bank-summary');
     spend.type = 'button'; spend.id = 'away_bank_spend';
@@ -54,7 +55,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     // The centre panel is the scroller when the row sits in it.
     const toTop = () => {(root.closest?.('#return_panel') || root).scrollTop = 0;};
     let signature = '';
-    let read = false, stepFolded = false;
+    let read = false, stepFolded = 'none';
     let lastOffer = '', offerKey, receipt = '', retry = '', playing = false;
     // The supplier owns eligibility and execution. Re-read it on click, even for an old mounted button.
     function showWaiting(offer, locked) {
@@ -203,17 +204,21 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         bankLine.hidden = !banked || !r;
         bankFold.hidden = !banked || !canSpend && !(r?.dropped && bank.capacityGrowth);
         // The away line already gives the total, so the summary only speaks when there is no such line.
-        bankSummary.hidden = !banked || !!r;
+        const idle = canSpend && !!bank.nothingRunning;
+        bankSummary.hidden = !banked || !!r || idle;
         const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
         root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
         const more = canSpend && bank.bankedMinutes > bank.spendMinutes;
         spendAll.hidden = !more;
         // One button spends the time. With more banked than one step plays, the single step waits inside the fold.
-        if (more !== stepFolded) {
-            stepFolded = more;
-            if (more) bankFold.append(spend);
-            else keys.replaceChildren(spend, spendAll, stop, bankStatus, button);
+        // With nothing running it would only pass, so both wait there and the fold's own line says so.
+        const folded = idle ? 'both' : more ? 'step' : 'none';
+        if (folded !== stepFolded) {
+            stepFolded = folded;
+            keys.replaceChildren(spend, spendAll, stop, bankStatus, button);
+            if (folded !== 'none') bankFold.append(spend);
+            if (folded === 'both') bankFold.append(spendAll);
         }
         const lines = bank?.lastSpendLines ?? [];
         spent.hidden = !banked || !lines.length;
@@ -227,9 +232,11 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         } else recoveryLine.textContent = '';
         if (banked) {
             // What happened, in one line. The bank's rule waits behind the fold.
-            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank ${r.minutes - r.dropped < bank.capacity ? `already had some time in it and holds ${formatDuration(bank.capacity)}` : `is full at ${formatDuration(bank.capacity)}`}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
+            bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank ${r.minutes - r.dropped < bank.capacity ? `already had some time in it and holds ${formatDuration(bank.capacity)}` : `is full at ${formatDuration(bank.capacity)}`}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 && !idle ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
             bankHow.textContent = [r?.dropped && bank.capacityGrowth || '',
+                idle ? 'With nothing running, playing it would only pass the time.' : '',
                 canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
+            bankTitle.textContent = idle ? `${formatDuration(bank.bankedMinutes)} banked. Nothing is running to use it.` : 'How banked time works';
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;
             if (canSpend) {
                 spend.textContent = more ? `Play just ${formatDuration(bank.spendMinutes)}` : `Play ${formatDuration(bank.spendMinutes)} of banked time`;
@@ -238,7 +245,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 spendAll.disabled = spend.disabled;
             }
             // The outcome stays readable after the last banked minute is played.
-            if (!bank.busy) bankStatus.textContent = [bank.lastSpend, canSpend && bank.nothingRunning && 'Nothing is running, so banked time would only pass.'].filter(Boolean).join(' ');
+            if (!bank.busy) bankStatus.textContent = bank.lastSpend || '';
             else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
         } else {bankLine.textContent = bankHow.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
