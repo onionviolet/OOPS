@@ -278,3 +278,15 @@ test('each choice answers you at once',async t=>{
  await enable(t);
  for(const c of scene(pass(start('say'),30)).choices)assert.ok(c.said?.length>20,c.key);
 });
+
+test('Right now says he is at the door and Show me leads to the choices, before and after the hour is paid',async t=>{
+ await enable(t);
+ const {lotmNextStep}=await import('../src/lotm_first_steps.js');
+ const p=pass(start('say'),29);assert.equal(lotmNextStep(view(p)).id,'busy');
+ const mid=pass(p,1);
+ for(const q of [mid,pass(mid,30)]){
+  const step=lotmNextStep(view(q));
+  assert.match(step.line,/Bram Coyle.*door/);assert.equal(step.control,scene(q).choices[0].id);
+ }
+ assert.equal(lotmNextStep(view(choose(mid,'keep'))).id,'busy');
+});
