@@ -2057,7 +2057,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
         for(const id of publication.changes)if(p00Hidden[id]&&nativeSkillDiscovery(skills[id],character))nativeDiscoveryFeedback?.publish({type:'native-skill-discovery',id,settled:true});
         if(publication.changes.length) character.updateStatsAndDisplay();
         if(plan.calendar && (p23LivingGear!==undefined||previousNight !== is_night(current_game_time))) {character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}
-        if((townAccess.length || villageTextChanged && current_location.id === "Village") && current_location.tags.safe_zone) update_displayed_normal_location(current_location);
+        if((townAccess.length || villageTextChanged && current_location.id === "Village") && current_location.tags.safe_zone) refresh_place_under_talk();
         if(!deferWhileHidden(renderPublicationPanels,renderPublicationPanels))renderPublicationPanels();
         if(plan.p00EarnedTitles){for(const id of plan.p00EarnedTitles)log_message(`Title earned: ${title_by_id[id].name}. ${title_by_id[id].text}`,'level_up');titlesPanel?.announce(plan.p00EarnedTitles);}
     } catch(error) {console.error("Saved expedition display could not refresh; reload to restore it.", error);}
@@ -3459,6 +3459,7 @@ function change_location({location_id, event, skip_travel_time = false, do_quest
             catch(error) {log_message(error.message,"notification");return;}
         }
     }
+    if(previous_location && previous_location.id !== location.id) leave_talk();
     setCurrentLocation(location);
 
     if(!pathfinder) {
@@ -4868,6 +4869,19 @@ function start_dialogue(event) {
     }
 }
 
+// The place is redrawn when gear, ways out or its words change. A talk in progress keeps the page: covering it
+// left the talk open with no way to finish it, and every Talk button locked. Finishing it draws the place afresh.
+function refresh_place_under_talk() {
+    if(!current_dialogue_source.id) update_displayed_normal_location(current_location);
+}
+
+// Walking off ends the talk, whichever way out was used.
+function leave_talk() {
+    if(!current_dialogue_source.id || current_game_action) return;
+    content_stack.length = 0;
+    current_dialogue_source = {};
+}
+
 function end_dialogue() {
     current_dialogue_source = {};
     remove_from_content_stack(content_stack_removal_options.TOP);
@@ -4878,7 +4892,7 @@ function end_dialogue() {
 
 function reload_normal_location() {
     if(!travel_times[current_location.id]) update_pathing();
-    update_displayed_normal_location(current_location);
+    refresh_place_under_talk();
     renderTickPanels();
 }
 function renderExportReward() {
