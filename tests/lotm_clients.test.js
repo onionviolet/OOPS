@@ -151,6 +151,7 @@ function raiseShopper(){
 const withSeq7=work=>{const was=seq7Loaded();setSeq7Loaded(true);try{work();}finally{setSeq7Loaded(was);}};
 test('at the docks the guide buys each thing in turn, then sends you back to brew',()=>withSeq7(()=>{
  let p=shopper();assert.equal(lotmNextStep(view(p)).control,'lotm.move.docks');
+ {const poor=structuredClone(p);poor.external.money=1472;const saving=lotmNextStep(view(poor));assert.equal(saving.id,'save');assert.match(saving.how,/pence from the broker at the docks, and you have 1,472\./,'while you save, it says who sells it');}
  p=at(p,L.docks);const need=view(p).goal.forMoney.length;
  for(let i=0;i<need;i++){const s=lotmNextStep(view(p));assert.match(s.control,/bf_ing_/);assert.match(s.how,/pence/);p=act(p,s.control);}
  assert.equal(lotmNextStep(view(p)).control,'lotm.move.workroom');
