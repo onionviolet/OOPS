@@ -94,7 +94,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         invitation.replaceChildren(...parts);
         if (!invitation.hidden && !locked) root.scrollTop = 0;
     }
-    let sceneSignature = '', response = '';
+    let sceneSignature = '', response = '', habitResponse = false;
+    const routines = doc.getElementById?.('options_counted_on');
+    routines?.addEventListener('change', () => {
+        try { domainRegistry.command('awayOffers','enable')(routines.checked); }
+        catch (error) { status.textContent = error.message; }
+        refresh();
+    });
     const cards = new Map();
     function showScenes(offers, locked) {
         const next = JSON.stringify([offers, locked, response]);
@@ -115,6 +121,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 choice.addEventListener('click', () => {
                     if (playing || choice.disabled || sceneSignature !== next) return;
                     choice.disabled = true;
+                    habitResponse = !!offer.habit;
                     try {
                         // The command quotes again against the current purse, day and exact inventory.
                         response = domainRegistry.command('awayOffers','act')(offer.key, action.id).messages.join(' ');
@@ -151,6 +158,12 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     function update(digest, {writable = true, bank = null, recovery = null} = {}) {
         refresh = () => update(digest, {writable, bank, recovery});
         const shown = !!digest?.visible, banked = !!bank && (bank.bankedMinutes > 0 || !!bank.lastReturn || !!bank.lastSpend);
+        const enabled = domainRegistry.project('awayOffers','enabled');
+        if (routines) {
+            routines.checked = !!enabled;
+            routines.disabled = playing || !!bank?.busy || !writable;
+        }
+        if (!enabled && habitResponse) { response = ''; habitResponse = false; }
         const offers = domainRegistry.project('awayOffers') ?? [];
         const pending = offers.some(o => o.pending);
         const locked = playing || !!bank?.busy || !writable || bank?.writable === false;

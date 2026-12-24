@@ -62,6 +62,7 @@ By default a new slice declares data through the seam named here and does not ad
 - Test: `tests/neighbors.test.js`.
 - A favor outside a chapter goes through `recordNeighborFavor` as a dated act. It changes regard from that day forward without rewriting the chapter table.
 - Return choices live in `away_offers_content.js`. Add a row with a stable key and option ids. `away_offers.js` derives the choices from played time. `away_offers_domain.js` stages arrivals and saves `awayOffers` with the native plan. No slice means the first eligible step starts the wait. `away_bank_domain.js` checks for stops and `return_digest_ui.js` calls the `act` command. See `tests/away_offers.test.js`.
+- People who count on a routine use the same rows, card and `awayOffers` save. Add a `habit` row with a kill list, purchase vendor or completed command IDs. `away_offers_habits.js` chooses one visit, settles named days and counts finished shifts. The domain reads the native day or the lead’s cast calendar, then pays the native purse or resource in the same plan. Banked days can earn shares but never lengthen an absence. The Options checkbox calls `enable`, off by default. Missing records begin empty except for proven kills and dated acts. See `tests/away_offers_habits.test.js`.
 - Limits: editing a shipped chapter's `days`, `alone` rules or order rewrites an existing save's past, because history is derived. Append chapters and tails instead. Regard here is its own count, not `simulation.relationships`.
 
 ## Standing and reputation

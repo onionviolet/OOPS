@@ -44,6 +44,6 @@ export function stageNativeTrade({state, gameplay, owners, money, market, itemLo
         nativeBuyValue:quote.buyValue,buyDebit,sellValue:quote.sellValue,marketExplanation:quote.marketLife?.quote.explanation||null});
     nextState.history = nextState.history.slice(-100);
     validateExpansionState(nextState);
-    return {state: nextState, external: {money: balance}, gameplay: nextGameplay, ownership: {vendor: ownership.vendor},
+    return {boughtFrom:quote.buy.length ? quote.vendorId : null, state: nextState, external: {money: balance}, gameplay: nextGameplay, ownership: {vendor: ownership.vendor},
         market: nextMarket, itemLog: recordAcquisitions(itemLog, quote.buy.map(e => ({key: e.item_key, count: e.count})), getItem)};
 }

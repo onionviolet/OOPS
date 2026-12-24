@@ -4,12 +4,73 @@ import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
+import {habitGains,recordAct} from './away_offers_habits.js';
+import {dayIndex} from './world_day_index.js';
+import {BE_PROFILE_ID} from './seat_profiles.js';
+import {castCalendar} from './lotm_cast_calendar.js';
+import {applySimulationEffects} from './simulation_effects.js';
 import {recordNeighborFavor} from './neighbors.js';
 
 let ports, state, rows = AWAY_OFFERS;
 export function configureAwayOffers(operations, content = AWAY_OFFERS) {
     ports = operations;
     rows = content;
+}
+
+const totalKills = (r,kills) => r.kills.reduce((n,id)=>n+(kills?.[id]??0),0);
+const localCalendar = (root,calendar) => root.lotm?.entryProfile===BE_PROFILE_ID ? castCalendar(root).calendar : calendar;
+const atDay = (root,calendar) => dayIndex({calendar:localCalendar(root,calendar)});
+const empty = now => ({schema:1,since:now,entries:[],habits:{},terms:{}});
+
+// Old lives have kill totals but no hunt dates. A completed, dated family
+// scene is stronger evidence. Never reconstruct a missed promise or pay arrears.
+function restored(slice,save) {
+    let next=structuredClone(slice);
+    const root=save?.expansion, calendar=save?.['current time'];
+    if(!root || !calendar || next?.habits)return next;
+    for(const r of rows){
+        if(!r.habit || r.world!==root.actors?.player?.worldId)continue;
+        const n=r.kills && totalKills(r,save.enemy_killcount);
+        const dates=r.cast ? r.commands.flatMap(id=>{
+            const at=root.simulation?.knowledge?.player?.[id+'.seen']?.at;
+            return root.actors.player.completed?.[id] && Number.isSafeInteger(at) && at<=root.clock ?
+                [atDay({...root,clock:at},calendar)] : [];
+        }).sort((a,b)=>a-b) : [];
+        if(!n && !dates.length)continue;
+        next??=empty(calendarMinutes(calendar));
+        next.habits??={};next.terms??={};
+        if(n)next.habits[r.key]={n,days:0,first:null,last:null};
+        if(dates.length){
+            // Count only days with dated evidence between family evenings.
+            const lived=new Set(Object.values(root.simulation.knowledge.player)
+                .filter(x=>Number.isSafeInteger(x.at) && x.at<=root.clock)
+                .map(x=>atDay({lotm:root.lotm,clock:x.at},calendar)));
+            const between=(a,b)=>[...lived].filter(d=>d>a && d<=b).length;
+            for(const day of dates){
+                const prior=next.habits[r.key]?.last;
+                if(prior)next.terms[r.key].gap=between(prior,day);
+                recordAct(next,r.key,day);
+            }
+            next.terms[r.key].gap=between(dates.at(-1),atDay(root,calendar));
+        }
+    }
+    return next;
+}
+
+// A strike can be saved between calendar steps. Capture the same kill
+// delta in that detached envelope without publishing a failed strike.
+function snapshot() {
+    let saved=state ? structuredClone(state) : undefined;
+    if(!ports?.kills)return saved;
+    for(const r of rows){
+        if(!r.kills || r.world!==ports.root()?.actors?.player?.worldId)continue;
+        const n=totalKills(r,ports.kills())-(saved?.habits?.[r.key]?.n??0);
+        if(n<=0)continue;
+        saved??=empty(calendarMinutes(ports.calendar()));
+        saved.habits??={};saved.terms??={};
+        recordAct(saved,r.key,atDay(ports.root(),ports.calendar()),n);
+    }
+    return saved;
 }
 
 function frame(plan) {
@@ -20,7 +81,26 @@ function frame(plan) {
         && !life.watching && !life.looking && !life.neighbors?.work && !ports.processing?.()
         && !plan?.p00Travel && !plan?.nativeLocation && !(player.facts['original_frontier.travel.remaining'] > 0)
         && !root.simulation?.jobs?.some(j => j.actorId === 'player');
-    return {world:player.worldId, place:ports.location(), now:calendarMinutes(plan?.calendar ?? ports.calendar()),
+    const old=ports.root(), calendar=plan?.calendar??ports.calendar();
+    const day=atDay(root,calendar), previous=atDay(old,ports.calendar());
+    const acts={},actsOn={},levels={};
+    for(const r of rows){
+        if(!r.habit || r.world!==player.worldId)continue;
+        if(r.skill)levels[r.key]=r.power ? root.simulation?.powers?.player?.[r.power]?.mastery??0 : ports.skillLevel?.(r.skill)??0;
+        if(r.kills){
+            acts[r.key]=Math.max(0,totalKills(r,ports.kills?.())-(state?.habits?.[r.key]?.n??0));
+            actsOn[r.key]=previous;
+        }
+        if(r.vendor && plan?.boughtFrom===r.vendor)acts[r.key]=1;
+        if(r.commands && plan)acts[r.key]=r.commands.reduce((n,id)=>n+Math.max(0,
+            (player.completed?.[id]??0)-(old.actors.player.completed?.[id]??0)),0);
+    }
+    const spendStart=domainRegistry.project('awayBank','spendStart');
+    const banked=spendStart!=null;
+    const skip=old.lotm?.entryProfile===BE_PROFILE_ID && (day-previous>1 ||
+        old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
+    return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,hour:localCalendar(root,calendar).hour,
+        seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
         alive, free, money:actor.money, get items(){return actor.getItems();}};
 }
 
@@ -31,12 +111,28 @@ function stageState(plan, next) {
     plan.absorbPublish = () => {publish?.(); state = next;};
 }
 
+function pay(plan,{row,amount}) {
+    if(row.resource)applySimulationEffects(plan,[{type:'resource',actor:'player',key:row.resource,amount}],
+        {actorId:'player'},ports.registry,'away.'+row.key);
+    else plan.external.money+=amount;
+}
+
 function stageArrival(plan) {
-    if (!ports?.localLife || !plan.calendar || plan.replacementEnvelope || plan.nativePatch?.awayOffers) return;
+    if (!ports?.localLife || plan.replacementEnvelope || plan.nativePatch?.awayOffers) return;
     const elapsed = plan.state.clock - ports.root().clock;
-    if (elapsed <= 0 || state?.entries.length === rows.length) return;
+    if(elapsed<0)return;
     const next = advanceOffers(state, rows, frame(plan), elapsed);
-    if (next !== state) stageState(plan,next);
+    if(next===state)return;
+    for(const gain of habitGains(state,next,rows))pay(plan,gain);
+    stageState(plan,next);
+}
+
+function enable(on) {
+    if(!ports.writable() || domainRegistry.project('awayBank')?.busy)throw Error('Wait until the game can save.');
+    const plan=ports.plan(0,false), f=frame(plan);
+    const next=advanceOffers({...(state??empty(f.now)),enabled:on===true},rows,f,0);
+    stageState(plan,next);
+    ports.commit(plan);
 }
 
 function act(key,id) {
@@ -47,11 +143,13 @@ function act(key,id) {
     const plan = ports.plan(minutes,false);
     if (plan.state.clock - ports.root().clock !== minutes) throw Error('Finish the waiting decision first.');
     plan.external.money += result.money;
+    if(result.reward)pay(plan,result.reward);
     if (result.spend) {
         ports.assertSpend(result.spend);
         applyGameplayEffect(plan.gameplay,{type:'item',key:result.spend,amount:1},'player',true);
     }
-    const item = result.buy ? {key:ports.templates[result.buy].getInventoryKey(),count:1} : option?.item;
+    const gift=result.buy??result.gift?.item;
+    const item = gift ? {key:ports.templates[gift].getInventoryKey(),count:result.gift?.count??1} : option?.item;
     if (item) {
         applyGameplayEffect(plan.gameplay,{type:'item',key:item.key,amount:item.count},'player');
         (plan.acquisitions ??= []).push({owner:'player',...item});
@@ -62,7 +160,9 @@ function act(key,id) {
         (plan.unlocks ??= []).push({kind:'skill',id:skill});
         applyGameplayEffect(plan.gameplay,{type:'xp',skill,amount},'player');
     }
-    stageState(plan,result.next);
+    const next=minutes ? advanceOffers(result.next,rows,{...frame(plan),free:false,hunting:false},minutes) : result.next;
+    for(const gain of habitGains(result.next,next,rows))pay(plan,gain);
+    stageState(plan,next);
     if (option?.regard) {
         // The native host advances local life during commit, before registry staging.
         plan.offerFavor = option.regard;
@@ -74,9 +174,9 @@ function act(key,id) {
 
 export const awayOffersDomain = registerDomain({
     id:'awayOffers', initialState:()=>null,
-    save:()=>state ? structuredClone(state) : undefined,
+    save:snapshot,
     validate:slice=>validateOffers(slice,rows),
-    load:slice=>{validateOffers(slice,rows); state=structuredClone(slice);},
+    load:(slice,save)=>{validateOffers(slice,rows); state=restored(slice,save);},
     stage(plan) {
         if (plan.offerFavor) {
             const life = plan.localLifeResult?.state ?? structuredClone(ports.localLife());
@@ -87,10 +187,11 @@ export const awayOffersDomain = registerDomain({
         stageArrival(plan);
     },
     projection(mode, elapsed) {
+        if(mode==='enabled')return state?.enabled===true;
         if (!state || !ports) return mode === 'stop' ? false : [];
         const f = frame();
         if (mode === 'stop') return stopsSpend(state,rows,f,elapsed);
         return offerCards(state,rows,f);
     },
-    commands:{act}
+    commands:{act,enable}
 });

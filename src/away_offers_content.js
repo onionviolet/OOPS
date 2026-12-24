@@ -1,3 +1,5 @@
+import {LOTM_FLAT_PLACE} from './lotm_home_world.js';
+import {COPYING_HAND,meritRes} from './book_world_lotm_merit.js';
 import {gradedKey} from './harvest.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
@@ -15,18 +17,18 @@ const pelts = 12; // A dozen salvageable coats even on the poorest count.
 const quality = 60; // Whole but cooling, below the fresh novice grade of 70%.
 const regard = 2; // From a stranger to someone Harl trusts, halfway to a friend's lesson.
 
-export const AWAY_OFFERS = [{
-    key:'well-count', idea:'idea-0001', world:'base.frontier', place:'Village',
-    wait:30, // Half of even the short bank button leaves time in hand.
+const well = {
+    key:'well-count', tally:'rats', idea:'idea-0001', world:'base.frontier', place:'Village',
+    wait:1440, bankWait:30, // One live day, or half the short bank button.
     title:'The count at the well',
     text:'Harl’s patrol found a nest of wolf rats dead under the field wall. She had the lot carted to the well. “You live nearest. I need a name on the claim.”',
     talk:'A man at the well says town pays half again as much.',
     fee:{
-        id:'cart', amount:cart, reason:'the cart', label:'Pay the Pennicks now.',
+        id:'cart', amount:cart, reason:'the cart', label:'Pay the Pennicks now. Clear the cart debt.',
         owed:'Red and Gray Pennick lent the cart.', receipt:'Gray takes the cart money. Red makes him count it twice.'
     },
     shop:{
-        label:'Buy Dunstan’s healing potion before dusk (18:00).', item:'Healing potion',
+        label:'Buy from Dunstan before dusk (18:00). Get one healing potion.', item:'Healing potion',
         receipt:'Dunstan wraps the bottle in straw.', closed:'Dunstan packed up his potion at dusk.',
         price:200, // One potion at its normal value, affordable from the sale with change.
         until:18*60 // The Village calendar changes from Day to Dusk at 18:00.
@@ -66,4 +68,65 @@ export const AWAY_OFFERS = [{
             receipt:'Harl holds a hide up to the light. “See? No holes.”'
         }
     ]
+};
+
+// A shift is two ordinary hides at the buyer's rate, or seven half-hour files at
+// one merit apiece. Whole units give the teacher 3/20 or 1/7. No player XP.
+const village = 'base.frontier', tingen = 'book.lotm.tingen';
+const bread = {item:'Stale bread', count:2};
+export const AWAY_OFFERS = [well, {
+    key:'rats', habit:true, world:village,
+    kills:['Starving wolf rat','Wolf rat','Elite wolf rat','Elite wolf rat guardian','Wall rat'],
+    skill:'Pest killer', pupil:'Gray Pennick', who:'Red Pennick', work:180,
+    title:'The mill broom', stopped:'A hole in the sack',
+    ask:'Gray Pennick stands at the cave mouth with a mill broom, holding it like a spear. “Which hole do I watch?”',
+    miss:'Red Pennick brings a flour sack with a hole you could put a thumb through. There are droppings in the loft again.',
+    late:'Red taps the flour off the broom. “You said you’d see to the rats.”',
+    again:'Red has sewn up the sack. The hole is on the other side now.',
+    act:'hunted wolf rats', task:'Kill a wolf rat', unit:'wolf rats', single:'wolf rat',
+    lesson:'Gray turns the broom round. The handle fits down the hole.', booked:'Red chalks the date on the mill door.',
+    shift:'Gray hunts rats for the mill', teach:'Show Gray where to wait.', job:'Gray caught two rats and sold the pelts', share:3, gross:2*hide,
+    name:'Give Red a hunting day.', bonus:2, payment:'Red pays', arrange:15,
+    close:'Leave the broom at the mill.', gift:bread, kept:'Red gives you the two stale loaves saved for you.'
+}, {
+    key:'shop', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
+    title:'The end of the counter', stopped:'Two loaves',
+    ask:'Dunstan moves the scales along a little. There is room for your elbows now. “When shall I expect you?”',
+    miss:'Dunstan has two loaves going hard on the shelf that he says are yours.',
+    late:'Dunstan turns a loaf over. Your name is still on the slip underneath.',
+    again:'Dunstan cuts a slice off your loaf. It takes both hands.',
+    act:'bought from Dunstan', task:'Buy something from Dunstan', unit:'purchases',
+    booked:'Dunstan pencils the day on a strip of brown paper.',
+    name:'Ask him to keep a shopping day.', bonus:2, payment:'Dunstan gives you back', arrange:10,
+    close:'Tell him to sell the next batch.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
+}, {
+    key:'copy', habit:true, world:tingen,
+    commands:['merit_case_file_copy','merit_cited_file_copy','merit_case_file_copy_home','merit_cited_file_copy_home','copy_file.submit'].map(id=>'book.lotm.'+id),
+    skill:'Copying hand', power:COPYING_HAND, resource:meritRes.earned, currency:'merit',
+    pupil:'Bredt', who:'Warden Hale', work:60,
+    title:'The margin', stopped:'The bottom tray',
+    ask:'Bredt has copied the case number three times. It still runs into the margin. “Where do you start?”',
+    miss:'Warden Hale lifts the bottom tray. The oldest file has left a brown rectangle on the desk.',
+    late:'Hale opens the duty book at your name. The ink beside it is quite dry.',
+    again:'Hale brings the files this time. The bottom tray comes with them.',
+    act:'copied case files', task:'Finish a case copy', unit:'case copies',
+    lesson:'Bredt fits the whole number in. There’s room for the year.', booked:'Hale blots the entry.',
+    shift:'Bredt copies seven files', teach:'Rule a page for Bredt and check the first file.', job:'Bredt copied seven files', share:1, gross:7,
+    name:'Put your name in Hale’s duty book.', bonus:1, payment:'Hale adds a bonus of', arrange:10,
+    close:'Hand back the pen.', gift:{amount:1}, kept:'Hale signs the slip for your neatness bonus.'
+}, {
+    key:'supper', habit:true, world:tingen, who:'Melissa', cast:true, home:LOTM_FLAT_PLACE,
+    // Only completed evenings at home with a sibling. No inference from
+    // relocation, a meal title, or being at the flat at the right hour.
+    commands:['c.dinner','k.dinner','m.dinner','n.evening','v.dinner','v.evening','x.dinner','aa.evening','au.family','az.return-for-dinner'].map(id=>'book.lotm.kj3'+id),
+    title:'Three places', stopped:'The third plate',
+    ask:'Melissa sets the clock beside your plate. “Which evening shall we keep? I can have this in pieces the rest of the week.”',
+    miss:'Melissa still sets out three plates. Yours went back in the cupboard clean again last night.',
+    late:'Melissa puts your fork back in the drawer. “I wrote the day down.”',
+    again:'There are two plates on the table. Melissa fetches a third from the high shelf.',
+    act:'spent time with your family', task:'Spend the evening with your family', unit:'family visits',
+    booked:'Melissa circles the date twice.',
+    name:'Mark an evening on her calendar.', bonus:2, payment:'Benson puts in', purpose:' for your fare', arrange:10,
+    meet:{work:60,from:18,until:23,label:'Sit down with the family.',where:'Be at the flat between 18:00 and 23:00.'},
+    close:'Tell her to eat without you.', gift:{amount:6}, kept:'Melissa gives you the fare she saved for your ride home.'
 }];

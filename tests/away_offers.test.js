@@ -88,7 +88,7 @@ test('ten hours stop at the well on both a fresh and an older life, even across 
 });
 
 test('a quote cannot buy the potion, reveals no total and survives reload and file import until collected once',async()=>{
-    const l=life(); l.play(30);
+    const l=life(); l.play(DAY+30);
     assert.equal(button('repeat'),undefined);
     assert.match(button('buy').label,/Costs .*you have/i);
     act('sign');
@@ -121,7 +121,7 @@ test('a quote cannot buy the potion, reveals no total and survives reload and fi
 });
 
 test('the passing buyer leaves only her own choice, even if the life waits days',()=>{
-    const l=life(); l.play(30); assert.ok(button('sell'));
+    const l=life(); l.play(DAY+30); assert.ok(button('sell'));
     l.play(120); l.reload();
     assert.match(JSON.stringify(card()),/buyer has left/);
     assert.throws(()=>act('sell'));
@@ -132,7 +132,7 @@ test('the passing buyer leaves only her own choice, even if the life waits days'
 });
 
 test('cash buys the one potion before dusk and the buyer trades exact graded stock on later visits',async()=>{
-    const l=life(); l.play(30);
+    const l=life(); l.play(DAY+30);
     assert.equal(button('trade'),undefined);
     act('sell'); act('buy');
     assert.equal(l.hero.money,40); assert.equal(l.game.inventory[potion],1);
@@ -150,9 +150,9 @@ test('cash buys the one potion before dusk and the buyer trades exact graded sto
 });
 
 test('skinning spends three hours and grants the first level, honest hides and dated regard, with the cart still due',async()=>{
-    const l=life(); l.play(30);
+    const l=life(); l.play(DAY+30);
     const start=l.root.clock;
-    assert.equal(neighborWorld(l.local.neighbors,1).regard.harl,undefined);
+    assert.equal(neighborWorld(l.local.neighbors,2).regard.harl,undefined);
     assert.equal(l.game.skills.Butchering.xp,0);
     assert.equal(l.game.inventory[pelt],undefined);
     act('skin'); await l.transfer();
@@ -160,14 +160,14 @@ test('skinning spends three hours and grants the first level, honest hides and d
     assert.equal(l.hero.money,0);
     assert.deepEqual(l.game.skills.Butchering,{enabled:true,xp:40});
     assert.equal(l.game.inventory[pelt],12);
-    assert.equal(neighborWorld(l.local.neighbors,1).regard.harl,2);
+    assert.equal(neighborWorld(l.local.neighbors,2).regard.harl,2);
     assert.throws(()=>act('cart'),/Costs/);
     l.hero.money=25; act('cart');
     assert.equal(l.hero.money,0); assert.equal(button('cart'),undefined);
 });
 
 test('paying the cart up front charges once and failed publication leaves the choice open',()=>{
-    const l=life(25); l.play(30);
+    const l=life(25); l.play(DAY+30);
     act('cart'); l.flags.fail=true;
     assert.throws(()=>act('sell'),/Saving failed/);
     assert.equal(l.hero.money,0);
@@ -183,10 +183,10 @@ test('ordinary play waits for a live, free hero in the right world and place',()
         if(flag==='watch')l.local.watching=true;
         if(flag==='work')l.local.neighbors.work={t:'test'};
         if(flag==='journey')l.root.actors.player.facts['original_frontier.travel.remaining']=10;
-        l.play(60,{p00Travel:flag==='travel'});
+        l.play(DAY,{p00Travel:flag==='travel'});
         assert.equal(card(),undefined,flag);
     }
-    const l=life(); l.play(29); assert.equal(card(),undefined);
+    const l=life(); l.play(DAY-1); assert.equal(card(),undefined);
     l.play(1); assert.ok(button('skin'));
 });
 
@@ -201,7 +201,7 @@ test('another row uses the same wait, choice and native payment without a specia
 });
 
 test('ordinary PLAY card carries its idea and rejects a stale click after the buyer leaves',()=>{
-    const l=life(); l.play(30);
+    const l=life(); l.play(DAY+30);
     const doc={createElement:tag=>({tagName:tag.toUpperCase(),dataset:{},children:[],setAttribute(){},
         append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},
         addEventListener(type,fn){this[type]=fn;}})};
@@ -219,7 +219,7 @@ test('ordinary PLAY card carries its idea and rejects a stale click after the bu
 });
 
 test('two distinct lots have identical public quotes until noon and a forged claim is rejected',()=>{
-    const l=life(2438); l.play(30); act('sign');
+    const l=life(2438); l.play(DAY+30); act('sign');
     const signed=l.save(), quotes=[], counted=[];
     for(const lot of [0,2**32-1]){
         signed.awayOffers.entries[0].lot=lot;
@@ -234,7 +234,7 @@ test('two distinct lots have identical public quotes until noon and a forged cla
 });
 
 test('dusk closes the one sale on the Village clock and the buyer names a fixed departure',()=>{
-    const l=life(2438); l.play(30);
+    const l=life(2438); l.play(DAY+30);
     assert.match(button('sell').label,/10:30/);
     l.play(60); assert.match(button('sell').label,/10:30/);
     l.play(509); assert.equal(button('buy').disabled,false);
@@ -244,13 +244,13 @@ test('dusk closes the one sale on the Village clock and the buyer names a fixed 
 });
 
 test('a spend notices later business once, then lets the player keep going',async()=>{
-    const l=life(); l.play(30); act('sign');
+    const l=life(); l.play(DAY+30); act('sign');
     l.play(1640);
     assert.equal((await spendAwayBank('all')).consumed,10);
     assert.ok(button('collect'));
     assert.equal((await spendAwayBank(15)).consumed,15);
     assert.ok(button('collect'));
-    const seller=life(); seller.play(30); act('sell');
+    const seller=life(); seller.play(DAY+30); act('sell');
     seller.game.inventory[pelt]=1; seller.play(3*DAY-510-5);
     assert.equal((await spendAwayBank(60)).consumed,5);
     assert.ok(button('trade'));
@@ -258,7 +258,7 @@ test('a spend notices later business once, then lets the player keep going',asyn
 });
 
 test('a sale quote stays bound to the offered grade when the pack changes',()=>{
-    const l=life(); l.play(30); act('sell');
+    const l=life(); l.play(DAY+30); act('sell');
     l.game.inventory[pelt]=1; l.play(3*DAY);
     const id=card().actions[0].id;
     const other=gradedKey('Rat pelt',80,'whole');

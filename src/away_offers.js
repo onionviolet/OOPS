@@ -1,15 +1,17 @@
 // Played calendar stamps only. An absent slice starts on the first eligible step,
-// never by replaying an old life's elapsed days. Each row opens once per life.
+// never by replaying an old life's elapsed days. The written scene opens once per life.
 import {moneyText} from './reveal_chain.js';
 import {readItemKey} from './inventory_key.js';
 import {natural} from './basics.js';
 import {hashStreamSeed} from './hash_rng.js';
 
+import {advanceHabits,answerHabit,habitQuote,tally,validateHabits,validateVisit} from './away_offers_habits.js';
+
 const DAY = 24 * 60;
 const day = at => Math.floor(at / DAY);
 const words = (value, args) => typeof value === 'function' ? value(args) : value;
 const clock = at => [Math.floor(at % DAY / 60), at % 60].map(n => String(n).padStart(2,'0')).join(':');
-const here = (row, frame) => frame.world === row.world && frame.place === row.place;
+const here = (row, frame) => frame.world === row.world && (row.habit || frame.place === row.place);
 const findOption = (row, entry) => row.options.find(o => o.id === entry.option);
 const closes = (row, e) => day(e.at) * DAY + row.shop.until;
 const stillHere = (option, e, now) => !option.expires || now < e.at + option.expires;
@@ -18,11 +20,14 @@ export function validateOffers(state, rows) {
     if (state == null) return;
     const check = ok => {if (!ok) throw Error('Invalid saved offer.');};
     check(state.schema === 1 && natural(state.since) && Array.isArray(state.entries));
+    check(state.bankPlayed===undefined || natural(state.bankPlayed));
+    validateHabits(state,rows,check);
     const seen = new Set();
     for (const e of state.entries) {
         const row = rows.find(r => r.key === e?.key);
-        check(row && !seen.has(e.key) && natural(e.at) && e.at <= state.since);
+        check(row && !seen.has(e.key) && natural(e.at) && (row.habit || e.at <= state.since));
         seen.add(e.key);
+        if(row.habit){validateVisit(state,row,e,check);continue;}
         check(e.paid === undefined || (row.fee && e.paid === true));
         check(e.bought === undefined || (row.shop && e.bought === true));
         const option = findOption(row, e);
@@ -37,11 +42,17 @@ export function validateOffers(state, rows) {
 }
 
 export function advanceOffers(state, rows, frame, elapsed) {
-    if (!frame.free || elapsed <= 0 || state?.entries.some(e => !e.option)) return state;
-    const eligible = rows.filter(row => here(row, frame) && !state?.entries.some(e => e.key === row.key));
-    if (!eligible.length) return state;
-    const current = state ?? {schema:1, since:frame.now - elapsed, entries:[]};
-    const row = eligible.find(r => frame.now - current.since >= r.wait);
+    const next = advanceHabits(state,rows,frame);
+    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && !e.option)) return next;
+    const eligible = rows.filter(row => !row.habit && here(row, frame) && !next?.entries.some(e => e.key === row.key));
+    if (!eligible.length) return next;
+    let current = next ?? {schema:1,since:frame.now-elapsed,entries:[]};
+    if (frame.banked && eligible.some(r=>r.bankWait)) {
+        current = {...current,bankPlayed:(current.bankPlayed??0)+elapsed};
+    }
+    if (current.enabled && current.entries.some(e=>e.kind && !e.option && rows.some(r=>r.key===e.key && here(r,frame)))) return current;
+    const row = eligible.find(r => frame.banked && r.bankWait ?
+        current.bankPlayed>=r.bankWait : frame.now-current.since>=r.wait);
     if (!row) return current;
     return {...current, since:frame.now, entries:[...current.entries, {key:row.key, at:frame.now}]};
 }
@@ -56,6 +67,7 @@ export function stopsSpend(state, rows, frame, elapsed = 0) {
     return state.entries.some(e => {
         const row = rows.find(r => r.key === e.key);
         if (!here(row, frame)) return false;
+        if (row.habit && (e.option || !state.enabled)) return false;
         if (!e.option) return before < e.at && now >= e.at;
         if (!elapsed) return false;
         const {claim, trade} = findOption(row,e);
@@ -69,34 +81,40 @@ export function stopsSpend(state, rows, frame, elapsed = 0) {
     });
 }
 
-function quote(row, e, frame) {
+function quote(row, e, frame, state, rows) {
+    if(row.habit)return habitQuote(row,e,frame,state);
     const {now, money} = frame, option = findOption(row, e);
     const fee = e.paid ? 0 : row.fee?.amount ?? 0;
     const actions = [], lines = [];
     const add = (id, label, result, cost = 0) => {
-        if (cost) label += ` Costs ${moneyText(cost)}${cost > money ? `; you have ${moneyText(money)}` : ''}.`;
+        if (cost) label += ` Costs ${moneyText(cost)}.${cost > money ? ` You have ${moneyText(money)}.` : ''}`;
         actions.push({id, label, disabled:!frame.free || money < cost, result});
     };
     const net = amount => amount - fee;
     const proceeds = amount => fee ? `${moneyText(net(amount))} after ${moneyText(fee)} for ${row.fee.reason}` : moneyText(amount);
     if (!option) {
         lines.push(row.text);
+        const source=rows.find(r=>r.key===row.tally);
+        const line=state.habits?.[row.tally];
+        if(state.enabled && source && line)lines.push(tally(source,line));
         for (const o of row.options) {
             if (!stillHere(o, e, now)) {lines.push(o.left); continue;}
             const gain = o.gain ?? 0;
             const label = words(o.label, {fee, until:o.expires && clock(e.at + o.expires)});
             const amount = o.deduct && !o.claim ? net(gain) : gain;
-            const payout = gain ? `Get ${moneyText(amount)} now${o.deduct && fee ? ' after paying for '+row.fee.reason : ''}.` : '';
+            const spend = o.work || o.cost ? '' : o.deduct && fee && !o.claim ?
+                `Costs ${moneyText(fee)} for ${row.fee.reason} out of the sale.` : 'Costs nothing now.';
+            const payout = gain ? `Get ${moneyText(amount)} now.` : '';
             const after = words(o.after);
             const message = [o.receipt, gain && `You got ${moneyText(amount)}.`, o.work && after].filter(Boolean).join(' ');
-            add(o.id, [label,payout,after].filter(Boolean).join(' '), {choose:o, money:amount, message}, o.cost);
+            add(o.id, [label,spend,payout,after].filter(Boolean).join(' '), {choose:o, money:amount, message}, o.cost);
         }
         if (row.talk) lines.push(row.talk);
     }
     if (option?.claim) {
         const c = option.claim;
         if (e.collected !== undefined) {
-            if (day(now) >= day(e.collected) + c.every) add('repeat', words(c.repeat), {repeat:true, message:option.receipt});
+            if (day(now) >= day(e.collected) + c.every) add('repeat', words(c.repeat)+' Costs nothing now.', {repeat:true, message:option.receipt});
         } else if (now < e.due) {
             lines.push(words(c.waiting, day(now) === day(e.due) ? 'today' : 'tomorrow'));
         } else {
@@ -104,7 +122,7 @@ function quote(row, e, frame) {
             const [low,high] = e.small ? [c.smallMin,c.smallMax] : [c.min,c.max];
             const count = low + Math.floor(e.lot / 2**32 * (high - low + 1));
             const gain = count * c.rate;
-            add('collect', `${c.collect} ${count} ${c.units}. Get ${proceeds(gain)}.`,
+            add('collect', `${c.collect} ${count} ${c.units}. Costs ${fee ? moneyText(fee)+' for '+row.fee.reason : 'nothing'}. Get ${moneyText(net(gain))}.`,
                 {collect:true, money:net(gain), message:`${count} ${c.units}. You took ${proceeds(gain)}.`});
         }
     }
@@ -116,7 +134,7 @@ function quote(row, e, frame) {
             for (const key of keys) {
                 const item = readItemKey(key);
                 const grade = [item.completeness, item.quality && item.quality+'%'].filter(Boolean).join(', ');
-                add('trade:'+hashStreamSeed(0,key), `${t.label}${grade ? ' ('+grade+')' : ''}. Get ${moneyText(t.rate)} now.`,
+                add('trade:'+hashStreamSeed(0,key), `${t.label}${grade ? ' ('+grade+')' : ''}. Costs one ${t.item.toLowerCase()}. Get ${moneyText(t.rate)} now.`,
                     {spend:key, money:t.rate, message:`You got ${moneyText(t.rate)}.`});
             }
         } else if (days === 0) lines.push(t.absent);
@@ -138,7 +156,7 @@ export function offerCards(state, rows, frame) {
     if (!state || !frame.alive) return [];
     return state.entries.slice().reverse().flatMap(e => {
         const row = rows.find(r => r.key === e.key);
-        const card = here(row,frame) && quote(row,e,frame);
+        const card = here(row,frame) && quote(row,e,frame,state,rows);
         if (!card) return [];
         return [{...card, actions:card.actions.map(({id,label,disabled}) => ({id,label,disabled}))}];
     });
@@ -147,11 +165,15 @@ export function offerCards(state, rows, frame) {
 export function chooseOffer(state, rows, frame, key, id, lot) {
     const row = rows.find(r => r.key === key), next = structuredClone(state);
     const e = next?.entries.find(entry => entry.key === key);
-    const action = e && here(row,frame) && quote(row,e,frame)?.actions.find(a => a.id === id);
+    const action = e && here(row,frame) && quote(row,e,frame,state,rows)?.actions.find(a => a.id === id);
     if (!action) throw Error('That offer has passed.');
     if (!frame.free) throw Error('Finish what you’re doing first.');
     if (action.disabled) throw Error(action.label);
     const result = action.result, o = result.choose;
+    if (row.habit) {
+        answerHabit(next,row,e,frame,result);
+        return {next,...result,money:0};
+    }
     if (o) {
         e.option = o.id;
         e.chosen = frame.now;
