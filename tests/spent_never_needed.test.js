@@ -28,9 +28,10 @@ test('a neighbour\'s request says "costs" for the coins and goods it takes, and 
             poor.forEach((row, i) => {
                 const {o} = all.find(x => x.key === row.id), done = neighborAction(state, c(day, rich), row.id); if (!done.ok) return;
                 const paid = -done.native.money > 0 || done.native.items.some(x => x.spend); seen.add(row.id);
-                if (paid) { assert.match(skilled[i].reason, COSTS, row.id); assert.doesNotMatch(skilled[i].reason, NEEDS, row.id); }
-                for (const it of done.native.items.filter(x => x.spend)) assert.match(skilled[i].reason, new RegExp(`Costs ${it.count} `), row.id);
-                if (o.skill) { assert.match(row.reason, new RegExp(`^Needs ${o.skill[0]} ${o.skill[1]}`)); assert.match(row.cost, new RegExp(`needs ${o.skill[0]} ${o.skill[1]}`), row.id); }
+                // The price stands beside the button once; the reason only says what you're short of.
+                if (paid) { assert.match(skilled[i].reason, /^You have (\d|nothing)/, row.id); assert.doesNotMatch(`${skilled[i].cost} ${skilled[i].reason}`.replace(/needs \w+ \d+/, ''), NEEDS, row.id); }
+                for (const it of done.native.items.filter(x => x.spend)) assert.match(skilled[i].cost, new RegExp(`\\b${it.count} `), row.id);
+                if (o.skill) { if (row.reason) assert.match(row.reason, new RegExp(`^Needs ${o.skill[0]} ${o.skill[1]}`)); assert.match(row.cost, new RegExp(`needs ${o.skill[0]} ${o.skill[1]}`), row.id); }
                 else assert.doesNotMatch(`${row.cost} ${row.reason}`, NEEDS, row.id);
             });
             const open_ = poor.map(r => r.id).filter(id => !all.find(x => x.key === id).o.work), pick = open_[(way + day) % (open_.length || 1)], done = pick && way && neighborAction(state, c(day, rich), pick);
