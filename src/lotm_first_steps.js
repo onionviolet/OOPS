@@ -135,7 +135,11 @@ export function lotmFirstRows(v, {open} = {}) {
         const job = row(m.action, `${formatDuration(m.minutes)} · earns ${m.pay} merit`, 'work');
         rows.push(waiting ? {...job, state: 'near', gap: 'Report in first.'} : job);
     }
-    for (const c of v.clients?.rows || []) for (const a of c.actions) rows.push({...row(a, a.cost || (c.back ? 'Came back about a reading' : 'Pays for a reading'), 'talk'), ...(c.saw || c.back ? {} : {label: `Read for ${c.name}`})});
+    // One row a person, whatever the question. The answers themselves only make sense at the desk.
+    for (const c of v.clients?.rows || []) {
+        const a = c.actions.find(x => x.eligible) || c.actions[0];
+        rows.push({...row(a, c.back ? 'Came back about a reading' : c.saw ? 'Waiting for your answer' : 'Here for a reading', 'talk'), label: `See ${c.name}`});
+    }
     if (waiting) for (const m of v.moves) rows.push({id: m.id, label: short(m.label), verb: 'travel', state: 'near', gap: 'Report in first.', detail: formatDuration(m.minutes), open: () => open?.(m.id)});
     // The guided step, then the life's own choices, then paid work, then the bench.
     const first = lotmNextStep(v)?.control, rank = r => r.id === first ? 0 : /\.(accept_|decline|ingest|lesson|act_)/.test(r.id) ? 1 : r.verb === 'work' ? 2 : 3;

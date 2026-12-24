@@ -7,7 +7,7 @@ import {setSeq7Loaded,seq7Loaded} from '../src/book_world_lotm_seq7.js';
 import {validateLotmState} from '../src/book_world_lotm_state.js';
 import {validateLotmEnvelope} from '../src/book_world_lotm_envelope.js';
 import {LOTM_CLIENTS} from '../src/lotm_client_visits.js';
-import {lotmNextStep} from '../src/lotm_first_steps.js';
+import {lotmNextStep,lotmFirstRows} from '../src/lotm_first_steps.js';
 
 const ok=p=>{assert.ok(validateLotmState(p.state));assert.ok(validateLotmEnvelope(save(p)));return p;};
 const pass=(p,m)=>{const to=p.state.clock+m;for(let i=0;p.state.clock<to&&i<60;i++)p=wait(p,to-p.state.clock);return p;};
@@ -51,6 +51,7 @@ test('a softened reading comes back days later, and she remembers it',()=>{
  let p=clown();p=answer(readFor(p,'edda'),'edda','soft');assert.equal(money(p),60);p=nextDay(nextDay(p));
  assert.match(who(p,'edda').ask,/^Edda wants you to know how fast the new machine goes/);assert.equal(who(p,'edda').back,false);
  p=nextDay(p);const back=who(p,'edda');assert.equal(back.back,true);assert.match(back.ask,/fourth payment/);assert.equal(back.actions.length,2);
+ assert.deepEqual(lotmFirstRows(view(p)).filter(r=>/\.client\./.test(r.id)&&/Edda/.test(r.label)).map(r=>[r.label,r.detail]),[['See Edda Marsh','Came back about a reading']]);
  const paid=answer(structuredClone(p),'edda','pay');assert.equal(money(paid),0);
  assert.equal(who(nextDay(nextDay(ok(paid))),'edda').visit,'e2','she goes on with what she was asking');
  let gone=answer(structuredClone(p),'edda','stand');assert.equal(money(gone),60);for(let i=0;i<4;i++){gone=nextDay(gone);assert.equal(who(gone,'edda'),undefined);}

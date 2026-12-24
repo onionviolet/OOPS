@@ -752,7 +752,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   if(v.clients){const desk=node('section');desk.dataset.lotmClients='';desk.append(node('h3','At your desk'));
    for(const c of v.clients.rows){const one=node('div');one.dataset.lotmClient=c.id;if(c.idea)one.dataset.idea=c.idea;one.append(node('strong',`${c.name}, ${c.who}`),node('p',c.ask));
     if(c.saw){const saw=node('p',`You saw: ${c.saw}`);saw.dataset.lotmSaw=c.clear?'plain':'faint';one.append(saw);}
-    for(const a of c.actions)one.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(a.cost?[node('span',a.cost)]:!a.eligible?[node('span',tidyReasons(a.reasons))]:[])));
+    for(const a of c.actions)one.append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons)),...(a.cost?[' ',node('span',a.cost)]:!a.eligible?[' ',node('span',tidyReasons(a.reasons))]:[])));
     desk.append(one);}
    if(v.clients.none)desk.append(node('p',v.clients.none));
    actions.append(desk);}
