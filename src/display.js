@@ -83,7 +83,7 @@ import { quests, questManager } from "./quests.js";
 import {FARM_ORDER, farmDelivery, farmTrade} from './quest_delivery.js';
 import { get_current_light_level, get_current_light_level_for_roofed_location, get_current_temperature_smoothed, is_raining } from "./weather.js";
 import { PointyStarParticle, RainParticle, SnowParticle } from "./particles.js";
-import { get_game_version, releaseName } from "./game_version.js";
+import { get_game_version, releaseName, versionLine } from "./game_version.js";
 import { playable_races } from "./races.js";
 import { config } from "./config.js";
 import { height_stats } from "./models/person.js";
@@ -7136,18 +7136,8 @@ function hide_loading_screen() {
 function set_loading_screen_versions(save_version) {
     const loading_screen = document.getElementById("loading_screen_version_info");
     const current_version = get_game_version();
-    let html_content = `<a href="changelog.html" target="_blank" rel="noopener">${releaseName()}. What’s new</a><br>Save game version: ${save_version || "none"}<br> Current game version: ${current_version}<br>`;
-    if(save_version) {
-      if(save_version === current_version) {
-        html_content += "<div class='top_border'>No changes since the last time you played~</div>"
-        } else if(is_a_older_than_b(save_version, current_version)) {
-            html_content += "<div class='top_border'>Game has been updated since the last time you played, check the changelog for more details</div>";
-        } else {
-            html_content += "<div class='top_border'>Your save is from a newer version of the game. Continuing is likely to lead to multiple issues!</div>";
-        }
-    }
-
-    set_HTML(loading_screen, html_content);
+    const older = !!save_version && is_a_older_than_b(save_version, current_version);
+    set_HTML(loading_screen, `<a href="changelog.html" target="_blank" rel="noopener">${releaseName()}. What’s new</a><br>${versionLine(save_version, current_version, older)}`);
 }
 
 function set_loading_screen_progress(message) {

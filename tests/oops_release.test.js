@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {OOPS_RELEASE, releaseName} from '../src/game_version.js';
+import {OOPS_RELEASE, releaseName, versionLine} from '../src/game_version.js';
 
 test('the release number and date a player sees match the top of What\u2019s new', () => {
     assert.ok(Number.isInteger(OOPS_RELEASE.number) && OOPS_RELEASE.number > 0);
@@ -17,4 +17,11 @@ test('the What\u2019s new link on the title page takes the page\u2019s own colou
     const before = css.slice(0, css.indexOf('#loading_screen_version_info a {color:inherit;}'));
     assert.ok(before.length < css.length);
     assert.equal((before.match(/\{/g) || []).length, (before.match(/\}/g) || []).length, 'the rule sits outside every window-size block');
+});
+
+test('the title says one short thing about your save, so it stays clear of PLAY', () => {
+    assert.equal(versionLine(undefined, 'v0.6'), 'Version v0.6');
+    assert.equal(versionLine('v0.6', 'v0.6'), 'Version v0.6', 'nothing changed, so nothing more to say');
+    assert.equal(versionLine('v0.5', 'v0.6', true), 'Updated from v0.5 to v0.6 since you last played.');
+    assert.match(versionLine('v0.7', 'v0.6', false), /^Your save is from a newer version, v0\.7\./);
 });

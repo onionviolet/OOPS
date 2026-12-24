@@ -13,4 +13,11 @@ function releaseName() {
     return `OOPS Release ${OOPS_RELEASE.number} · ${OOPS_RELEASE.date}`;
 }
 
-export { game_version, get_game_version, OOPS_RELEASE, releaseName }
+/** The one line under the release on the title page. `older`: the save comes from an earlier version. */
+function versionLine(saved, current, older = false) {
+    if (!saved || saved === current) return `Version ${current}`;
+    return older ? `Updated from ${saved} to ${current} since you last played.`
+        : `Your save is from a newer version, ${saved}. Playing it in ${current} is likely to break it.`;
+}
+
+export { game_version, get_game_version, OOPS_RELEASE, releaseName, versionLine }
