@@ -18,7 +18,8 @@ export function createCapabilityRunsPanel({runs, read, commit, shows = () => tru
     home.append(launch);
     definePanel({id: 'capability-runs', title: 'Capability runs', role: 'actions', node: home,
         home: document.getElementById('location_actions_div'), defaultDock: 'center', after: 'beginning',
-        discovered: () => true, eligible: () => Object.keys(runs).some(shows)});
+        discovered: () => true, eligible: () => Object.keys(runs).some(shows),
+        matters: () => Object.keys(runs).some(id => shows(id) && !!read(id)?.active)});
 
     const root = element('section', '', 'center-mode-hidden');
     root.id = 'capability_runs_view';

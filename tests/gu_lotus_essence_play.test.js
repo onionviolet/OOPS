@@ -13,7 +13,7 @@ const LINE = /Gu grammar · Monarch Lotus[^.]*\./;
 test('a player can press the Lotus act, and it survives a reload and an export import', {timeout: 240000}, async () => {
     const game = await boot(null, {seed: 1, wallStart, heroName: null});
     const text = () => (game.document.querySelector('#capability_runs_view')?.textContent ?? '').replace(/\s+/g, ' ');
-    const open = async () => { await game.clickText('Capability runs'); await game.click('[data-capability-run="workshop"]'); };
+    const open = async () => { await game.fill('select[aria-label="Other known panels"]', 'capability-runs'); await game.click('[data-capability-run="workshop"]'); };
     const seen = {};
     try {
         await open();

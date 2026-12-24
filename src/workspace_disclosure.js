@@ -31,7 +31,8 @@ export function createReferenceDisclosure({root = document, read}) {
             // Remove undiscovered names from text/labels as well as the screen.
             // Changing only hidden would leave names in label/search scans.
             if (!visible && node.classList.contains('active_selection_button')) root.getElementById(fallback)?.click();
-            node.hidden = false;
+            // A tab you have not come across is not on screen; its name stays out of the page.
+            node.hidden = !visible;
             node.classList.toggle('ui-locked-tab', !visible);
             node.setAttribute('aria-disabled', String(!visible));
             node.textContent = visible ? binding.label : '???????';

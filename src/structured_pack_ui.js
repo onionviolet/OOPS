@@ -410,5 +410,5 @@ trim(jobRows,new Set(view.active?view.jobs.map(j=>j.id):[]));
             status?.focus({preventScroll:true});status?.scrollIntoView({block:'nearest'});
         });
     }:null);
-    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);tellStory(null);tellLine('');offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
+    render();registerWorkspaceModule({id:'beginning',title:'Your beginning',node:panel,home:'right',eligible:()=>!panel.hidden,matters:()=>!!lastView?.active});const offDial=subscribeDisplaySettings(()=>render(true)),timer=setInterval(()=>{if(moved())render();},250);return {render,destroy(){setStructuredCenterPlace(null);tellStory(null);tellLine('');offDial();clearInterval(timer);releaseTarget();releaseWork();releaseReady();releasePupilClock();releaseGuTab?.();unregisterWorkspaceModule('beginning');panel.remove();story.remove();}};
 }
