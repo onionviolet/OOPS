@@ -33,3 +33,5 @@
     :root:is([data-feel-stage="moving"], [data-feel-stage="still"]) body #loading_screen > #loading_screen_play_button {margin-top:var(--ui-space-3);}
     :root:is([data-feel-stage="moving"], [data-feel-stage="still"]) body #loading_screen > .loading_support {order:8;align-items:center;text-align:center;}
 }
+
+#loading_screen_version_info a {color: inherit;}
