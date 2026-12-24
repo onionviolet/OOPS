@@ -11,7 +11,7 @@ import {createReturnDigestRow} from '../src/return_digest_ui.js';
 import {configureAwayOffers, awayOffersDomain as offers} from '../src/away_offers_domain.js';
 
 const DAY = 1440, version = 'v0.5.5.30';
-const pelt = gradedKey('Rat pelt', 60, 'whole'), potion = JSON.stringify({id:'Healing potion'});
+const pelt = gradedKey('Rat pelt', 60, 'whole'), balm = JSON.stringify({id:'Healing balm'});
 const card = () => domainRegistry.project('awayOffers')[0];
 const button = id => card()?.actions.find(a => a.id === id || (id === 'trade' && a.id.startsWith('trade:')));
 const act = id => domainRegistry.command('awayOffers', 'act')(card().key, id);
@@ -42,7 +42,7 @@ function life(money = 0, rows) {
     const ports = {root:()=>root, actor:()=>hero, calendar:()=>calendar, localLife:()=>local, location:()=>flags.place,
         idle:()=>!flags.fighting&&!flags.sleeping&&!flags.job, worldWorkBlocked:()=>flags.busy,
         writable:()=>true, plan, commit, assertSpend:key=>assert.ok(game.player.inventory[key]),
-        templates:{'Healing potion':{getInventoryKey:()=>potion}}};
+        templates:{'Healing balm':{getInventoryKey:()=>balm}}};
     configureAwayOffers(ports,rows);
     configureAwayBank({...ports, persist:fn=>fn(), fastForward:async(n,o)=>{
         for(let i=0;i<n&&o.continueWhile();i++) {play(1); o.onProgress();}
@@ -81,13 +81,13 @@ test('ten hours stop at the well on both a fresh and an older life, even across 
         assert.equal(card().idea,'idea-0001');
         act('sell');
         await l.transfer();
-        assert.equal(l.hero.money,money+240);
+        assert.equal(l.hero.money,money+60);
         assert.equal(awayBankDomain.save().bankedMinutes,570);
         assert.equal(button('sell'),undefined);
     }
 });
 
-test('a quote cannot buy the potion, reveals no total and survives reload and file import until collected once',async()=>{
+test('a quote cannot buy the balm, reveals no total and survives reload and file import until collected once',async()=>{
     const l=life(); l.play(DAY+30);
     assert.equal(button('repeat'),undefined);
     assert.match(button('buy').label,/Costs .*you have/i);
@@ -108,8 +108,8 @@ test('a quote cannot buy the potion, reveals no total and survives reload and fi
     assert.equal(button('collect').label,counted);
     act('collect');
     const paid=l.hero.money;
-    assert.ok(paid>=215&&paid<=375);
-    assert.equal((paid+25)%20,0);
+    assert.ok(paid>=59&&paid<=115);
+    assert.equal((paid+25)%7,0);
     assert.ok(!before.includes(String(paid)));
     await l.transfer();
     assert.throws(()=>act('collect'));
@@ -117,7 +117,7 @@ test('a quote cannot buy the potion, reveals no total and survives reload and fi
     l.play(4*DAY); act('repeat');
     assert.equal(l.hero.money,paid);
     l.play(DAY); act('collect');
-    assert.ok(l.hero.money>paid && l.hero.money<=paid+100);
+    assert.ok(l.hero.money>paid && l.hero.money<=paid+35);
 });
 
 test('the passing buyer leaves only her own choice, even if the life waits days',()=>{
@@ -131,11 +131,12 @@ test('the passing buyer leaves only her own choice, even if the life waits days'
     assert.equal(button('buy'),undefined);
 });
 
-test('cash buys the one potion before dusk and the buyer trades exact graded stock on later visits',async()=>{
-    const l=life(); l.play(DAY+30);
+test('cash buys the one balm before dusk and the buyer trades exact graded stock on later visits',async()=>{
+    const l=life(100); l.play(DAY+30); // about a new life's purse: short of the balm until the heap is sold
     assert.equal(button('trade'),undefined);
+    assert.equal(button('buy').disabled,true);
     act('sell'); act('buy');
-    assert.equal(l.hero.money,40); assert.equal(l.game.inventory[potion],1);
+    assert.equal(l.hero.money,40); assert.equal(l.game.inventory[balm],1);
     assert.throws(()=>act('buy'));
     l.game.inventory[pelt]=2;
     await l.transfer();
@@ -172,7 +173,7 @@ test('paying the cart up front charges once and failed publication leaves the ch
     assert.throws(()=>act('sell'),/Saving failed/);
     assert.equal(l.hero.money,0);
     l.flags.fail=false; act('sell');
-    assert.equal(l.hero.money,265);
+    assert.equal(l.hero.money,85);
 });
 
 test('ordinary play waits for a live, free hero in the right world and place',()=>{
@@ -277,4 +278,17 @@ test('the player can leave the choice for later and still play the rest of the b
     assert.equal(domainRegistry.project('awayBank').bankedMinutes,0);
     assert.equal(card().pending,true, 'the claim still waits');
     assert.equal(l.hero.money,0);
+});
+
+test('a full pack gets one pelt sale, the worst first, since the buyer pays the same for any grade',()=>{
+    const l=life(); l.play(DAY+30); act('sell');
+    const scraps=gradedKey('Rat pelt',85,'scraps'), torn=gradedKey('Rat pelt',55,'damaged'), poor=gradedKey('Rat pelt',50,'whole');
+    Object.assign(l.game.inventory,{[pelt]:1,[torn]:1,[poor]:1,[scraps]:1});
+    l.play(3*DAY);
+    for(const key of [scraps,torn,poor,pelt]){
+        assert.equal(card().actions.filter(a=>a.id.startsWith('trade')).length,1);
+        act(button('trade').id);
+        assert.equal(l.game.inventory[key]??0,0,key);
+    }
+    assert.equal(button('trade'),undefined);
 });

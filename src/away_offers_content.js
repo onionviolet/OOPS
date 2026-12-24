@@ -5,9 +5,10 @@ import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 
 // Proposed terms in wen and played minutes. Format prices when the life reads them.
-const cart = 25; // A little over two watch shifts for a cart and two millers' trouble.
-const heap = 265; // Leaves 240 in hand, nearly a tenth of a 2,438-wen purse.
-const rate = 20; // Twice a pelt's base price for removing a whole rat from the fields.
+const cart = 25; // Two watch shifts for a cart and two millers' trouble.
+const heap = 85; // Leaves 60 in hand: four turns in the fields, a little over half a new hand's day (15 per two hours).
+// Bigger sums made a day's fieldwork pointless. A rich life picks for what lasts, not for the coin.
+const rate = 7; // Under twice a tail's base value of 4, because the count also proves the field is clear.
 const hide = 10; // Rat pelt's ordinary value even after local shops have bought too many.
 const visits = 3; // A short circuit of nearby villages with a day here on each circuit.
 const claims = 4; // A patrol needs several days to find another small nest.
@@ -28,9 +29,9 @@ const well = {
         owed:'Red and Gray Pennick lent the cart.', receipt:'Gray takes the cart money. Red makes him count it twice.'
     },
     shop:{
-        label:'Buy from Dunstan before dusk (18:00). Get one healing potion.', item:'Healing potion',
-        receipt:'Dunstan wraps the bottle in straw.', closed:'Dunstan packed up his potion at dusk.',
-        price:200, // One potion at its normal value, affordable from the sale with change.
+        label:'Buy from Dunstan before dusk (18:00). Get one healing balm.', item:'Healing balm',
+        receipt:'Dunstan wraps the jar in straw.', closed:'Dunstan packed up his balm at dusk.',
+        price:120, // Its normal value: out of reach of a new purse (about 100) until the heap is sold.
         until:18*60 // The Village calendar changes from Day to Dusk at 18:00.
     },
     options:[
@@ -52,12 +53,12 @@ const well = {
             label:()=>`Sign Hesk’s book. ${moneyText(rate)} per sound tail. Spoiled tails don’t count. Collect from him tomorrow at noon. You get first pick of later claims.`,
             receipt:'Hesk writes your name at the head of the page.',
             claim:{
-                rate, min:12, max:20, // Spoilage puts seven of nine counts above the cash offer.
+                rate, min:12, max:20, // Spoilage puts eight of nine counts above the cash offer, by up to twice.
                 noon:12*60, // The elder counts in daylight and pays after the morning round.
                 waiting:when=>`Hesk is still counting. ${moneyText(rate)} per sound tail. Collect ${when} at noon.`,
                 collect:'Collect from Hesk.', units:'sound tails',
                 every:claims, repeat:()=>`Hesk offers you a small claim first. Sign for ${moneyText(rate)} per sound tail tomorrow at noon.`,
-                smallMin:3, smallMax:5 // These claims pay 60 to 100, well below the first heap.
+                smallMin:3, smallMax:5 // These claims pay 21 to 35: a turn or two in the fields.
             }
         },
         {

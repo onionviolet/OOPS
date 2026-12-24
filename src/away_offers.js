@@ -57,7 +57,13 @@ export function advanceOffers(state, rows, frame, elapsed) {
     return {...current, since:frame.now, entries:[...current.entries, {key:row.key, at:frame.now}]};
 }
 
-const stock = (frame, trade) => Object.keys(frame.items).filter(k => readItemKey(k)?.id === trade.item);
+// The buyer pays one price, so offer the worst pelt first. A long life can carry hundreds of grades.
+const worth = key => {
+    const item = readItemKey(key);
+    return ['scraps','damaged','whole'].indexOf(item.completeness ?? 'whole') * 1000 + (item.quality ?? 0);
+};
+const stock = (frame, trade) => Object.keys(frame.items).filter(k => readItemKey(k)?.id === trade.item)
+    .sort((a,b) => worth(a) - worth(b));
 
 // Each opening stops only the spend that crossed it. A second press plays on, so
 // the player can leave any of them for later without giving up the claim.
@@ -131,7 +137,7 @@ function quote(row, e, frame, state, rows) {
         if (days > 0 && days % t.every === 0) {
             const keys = stock(frame,t);
             if (!keys.length) lines.push(words(t.empty));
-            for (const key of keys) {
+            for (const key of keys.slice(0,1)) {
                 const item = readItemKey(key);
                 const grade = [item.completeness, item.quality && item.quality+'%'].filter(Boolean).join(', ');
                 add('trade:'+hashStreamSeed(0,key), `${t.label}${grade ? ' ('+grade+')' : ''}. Costs one ${t.item.toLowerCase()}. Get ${moneyText(t.rate)} now.`,
