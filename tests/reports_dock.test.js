@@ -84,3 +84,12 @@ test('the saved tail leaves blow-by-blow combat behind and keeps the outcome', a
     for(const line of ['Wolf rat was hit [CRIT] for 1 slashing damage', 'Hero evaded an attack', 'Hero was hit for 7 piercing damage']) assert.equal(isStrikeLine(line), true, line);
     for(const line of ['You and Wend shingled the workshop.', 'Title earned: Back Again.', 'Hero obtained "Cheap iron sword x1"']) assert.equal(isStrikeLine(line), false, line);
 });
+
+test('in a fight the next step stays only when it is about this fight, and the way out is not said twice', () => {
+    const next = {line: 'Infested field: 2 of 15 cleared.', how: 'What you cleared stays cleared.', here: true};
+    const rows = leave => dockRows({logLines: 0, next, today: null, fight: 'Auto-fighting at Infested field', leave});
+    assert.deepEqual(rows('').map(r => r.kind), ['fight', 'progress']);
+    assert.equal(rows('')[1].hint, next.how);
+    assert.deepEqual(rows('Withdraw and rest.').map(r => r.kind), ['fight', 'progress', 'leave']);
+    assert.equal(rows('Withdraw and rest.')[1].hint, undefined);
+});

@@ -26,6 +26,10 @@ export const FIRST_HOUR_STEPS = [
     {id: 'ask-to-leave', when: s => !s.tasks[1], ...elder,
         line: 'Talk to Old Hesk again.',
         how: 'Under People, choose Talk beside Old Hesk, then say you want to leave.'},
+    // In the field already: say how far along it is and that leaving loses nothing.
+    {id: 'in-field', when: s => !s.tasks[2] && !s.fieldCleared && s.location === 'Infested field' && !!s.field, here: true,
+        line: s => `Infested field: ${s.field.cleared} of ${s.field.total} cleared.`,
+        how: 'Fight on while your health and stamina last. You can leave to rest: what you cleared stays cleared.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
@@ -78,7 +82,7 @@ export function nextStep(state) {
     const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
     // A row may word its line from what the state holds; readers of a step always get plain text.
     const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), row.how].filter(Boolean).join(' ')};
-    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id)) {
+    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id) && !(step.id === 'clear-cave' && state.cave?.name === state.location)) {
         const rest = restStep(state);
         if (rest) return rest;
     }
@@ -86,6 +90,11 @@ export function nextStep(state) {
     if (step?.id !== 'clear-cave' || !state.cave) return step;
     const {name, cleared, total} = state.cave;
     const progress = name+' · '+cleared+'/'+total+(total-cleared===1 ? ' groups. One left.' : ' groups cleared.');
+    if (state.location === name) {
+        const {where, destination, ...inside} = step;
+        return {...inside, here: true, line: `${name}: ${cleared} of ${total} cleared.`,
+            how: 'Fight on while your health and stamina last. You can leave to rest: what you cleared stays cleared.'};
+    }
     if (state.location === step.destination) {
         return {...step, destination:name, line:progress,
             how:'Recover here if needed. Press Enter under Ways out.'};
@@ -245,6 +254,7 @@ export function createNextStepCard({host, read, show, enabled = () => true, else
         if (step?.id === shown?.id && step?.destination === shown?.destination &&
             step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
+        card.dataset.here = String(!!step?.here);
         button.hidden = !step?.where && !step?.go; // waiting has nothing to press
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }

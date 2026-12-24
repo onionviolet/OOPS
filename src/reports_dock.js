@@ -80,7 +80,8 @@ export const whoNeeds = people => {
 };
 
 export function dockRows({logLines, next, today, headerHasClock = false, fight = null, leave = '', due = [], back = false, needing = []}) {
-    if (fight) return [{kind: 'fight', text: fight}, ...(leave ? [{kind: 'leave', text: leave}] : [])];
+    // A step about this very fight stays: a place cleared over several visits has to show it is getting somewhere.
+    if (fight) return [{kind: 'fight', text: fight}, ...(next?.here ? [{kind: 'progress', label: 'Next step', text: next.line, ...(leave ? {} : {hint: next.how})}] : []), ...(leave ? [{kind: 'leave', text: leave}] : [])];
     // The next step stays here once the log fills: sending it back under the top strip pushed every panel down (UR144).
     const rows = [];
     if (next) rows.push({kind: 'next', label: 'Next step', text: next.line, hint: next.how});
@@ -140,7 +141,7 @@ function mount() {
         else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: after a crossing the old world's step shows nothing until the card's own timer catches up.
         const world = document.documentElement.dataset.world || 'native', village = world === 'native';
-        const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
+        const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || '', here: nextCard.dataset.here === 'true'} : null;
         let today = null; try { today = todayDigest(); } catch { today = null; }
         const fresh = stream.querySelectorAll(':scope > :not(.report-earlier)').length;
         empty.hidden = stream.children.length > EMPTY_NOTE_UNTIL;

@@ -7,7 +7,7 @@ import {configureRoutes, observeRouteArrival, idleRouteStep} from "./recorded_ro
 import {configureActivityTitle, publishActivity} from "./activity_title_native.js";
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
 import {pressureText, zonePressure} from "./zone_pressure.js";
-import {bindFightOutlook, fightLeaveLine, placeOutlook} from "./fight_outlook.js";
+import {bindFightOutlook, fightLeaveLine, leftLine, placeOutlook} from "./fight_outlook.js";
 import {configureRiFirstNightBed,prepareRiFirstNightSleep,continueRiFirstNightSleep,settleRiFirstNightSleep} from './ri_first_night_bed.js';
 import './timer_coalesce.js'; // first: stale interval ticks from a busy boot run once (G18 follow-up)
 import {MISTGLASS_ARTIFACT} from './artifact_refining.js';
@@ -3442,6 +3442,8 @@ function change_location({location_id, event, skip_travel_time = false, do_quest
     if(typeof current_location !== "undefined" && current_location.id !== location.id){
         //so it's not called when initializing the location on page load or on reloading current location due to new unlocks
         log_message([`[ Entering ${location.name} ]`, pressureText(location)].filter(Boolean).join(" "), "message_travel");
+        const left = leftLine(current_location);
+        if(left) log_message(left, "message_travel");
     }
 
     if(location.crafting) {

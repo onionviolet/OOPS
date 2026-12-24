@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {leftLine} from '../src/fight_outlook.js';
 import assert from 'node:assert/strict';
 import {loadNative} from './helpers/native_loader.mjs';
 import {fightForecast, foesWord, forecastText, leaveAdvice} from '../src/fight_forecast.js';
@@ -56,4 +57,12 @@ test('leaving is offered while there is still time, and only in a fight that is 
     assert.match(now({health: 28}), /^Health 28\/60\./);
     assert.equal(leaveAdvice(newLife(60, {maxStamina: 40, stamina: 0}), foes, {left: 13, total: 15}), '', 'a strong fighter is not nagged');
     assert.doesNotMatch(now({health: 28}, 15), /stay cleared/, 'nothing cleared yet, nothing to promise');
+});
+
+test('walking out of a half-cleared place says what stays cleared', () => {
+    const zone = {name: 'Infested field', tags: {combat_zone: true}, enemy_count: 15, enemy_groups_killed: 17};
+    assert.equal(leftLine(zone), 'Infested field: 2 of 15 cleared. They stay cleared while you rest.');
+    assert.equal(leftLine({...zone, enemy_groups_killed: 15}), '');
+    assert.equal(leftLine({...zone, tags: {}}), '');
+    assert.equal(leftLine(undefined), '');
 });

@@ -41,6 +41,12 @@ export function placeOutlook(character, zone, {swing = 1, trade = null, rested =
     return {forecast, warning: forecastText(forecast, {left: zone.enemy_count - cleared(zone), word}), cleared: cleared(zone), total: zone.enemy_count, word};
 }
 
+// Said once on the way out, so a second visit reads as going on and not as starting over.
+export function leftLine(zone) {
+    if (!zone?.tags?.combat_zone || !zone.enemy_count || !cleared(zone)) return '';
+    return `${zone.name}: ${cleared(zone)} of ${zone.enemy_count} cleared. They stay cleared while you rest.`;
+}
+
 // The line for a fight already underway in a place that is cleared group by group.
 export function fightLeaveLine(character, zone, {swing = 1} = {}) {
     if (!zone?.tags?.combat_zone || !zone.enemy_count) return '';
