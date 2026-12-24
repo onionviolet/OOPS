@@ -127,6 +127,24 @@ test('C2 panel reattaches after native location menu clears unchanged view',()=>
     } finally {if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
 });
 
+test('rows that cannot be used now are one line, each name keeping its reason on hover', async () => {
+    const {createDom} = await import('../scripts/headless/dom.mjs');
+    const prior=globalThis.document, doc=createDom().document;
+    globalThis.document=doc;
+    try {
+        const container=doc.createElement('div'), context=frame({clock:1000,calendarMinute:390});
+        const p=createLocalLifePanel({container,read:()=>({state:normalizeLocalLife(),context}),act:()=>{}});
+        const buttons=[...p.panel.querySelectorAll('button')];
+        assert.equal(buttons.filter(b=>b.disabled).length,0);
+        const line=p.panel.querySelector('.local-life-later');
+        assert.match(line.textContent,/^Later today: watch, market, bread\./);
+        assert.match(line.textContent,/Not yet: .*parcel work/);
+        const watch=line.querySelector('[data-local-life-action="watch"]');
+        assert.match(watch.title,/Village watch: opens in/);
+        assert.equal(watch.getAttribute('aria-disabled'),'true');
+    } finally {if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
+});
+
 test('parcel first row and quest disclose the mill prerequisite until it is open',()=>{
  const s={pamphletRead:true};
  assert.match(localLifeView(s,frame({millUnlocked:false})).rows.find(r=>r.id==='parcel').label,/Cave room.*report/);

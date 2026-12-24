@@ -422,7 +422,7 @@ export function localLifeView(raw,c) {
     const method=localSearchMethod(c),dark=method.id==='touch',lead=!found && knowsWellLinen(c);
     const commitment=commitmentRows(s,c,available);
     const handoff=handoffReason(s,c.calendarMinute);
-    return {visible,commitments:commitment.lines,title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?'Nothing left to find here.':
+    const view={visible,commitments:commitment.lines,title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?'Nothing left to find here.':
         lead?'Tessa’s report marks a scrap of linen by the well.':
         dark?'Something might be tucked away around here, but it is too dark to look. I would have to feel for it.':'Something might be tucked away around here.',
         summaryDetail:places[c.location]&&!found&&!lead?`${Math.round(chance(s,c)*100)}% chance per look, rising 5 points with each miss up to 40%; Perception adds up to 10. ${method.text} Search work already done is kept.`:'',
@@ -445,6 +445,12 @@ export function localLifeView(raw,c) {
                 ...(s.encounter?runnerOptions(s,c):[])]:[])],
         encounter:c.location==='Village'?s.encounter?'A supply runner is waiting by the well.':'Now and then a runner stops by when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
+    const left=1440-(c.calendarMinute%1440), soon=window=>window.nextIn>0&&window.nextIn<left;
+    const names={look:!found&&'looking around',stop_watch:'leaving the watch',parcel:'parcel work',parcel_again:'another relay',mentor:'the elder’s advice',
+        pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&'bread',runner_meal:'meal ticket',help:'the runner',decline:'the runner'};
+    const today={watch:soon(watch),market:soon(market),meal:soon(window)};
+    view.rows=view.rows.map(row=>row.disabled?{...row,later:names[row.id]||'',today:!!today[row.id]}:row);
+    return view;
 }
 
 // Facts other systems may read (storylet salience): what the player is doing here now.
