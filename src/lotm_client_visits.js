@@ -254,67 +254,68 @@ export const LOTM_CLIENTS = [
             'Mr. Pell spent it on stamps.', 'Mr. Pell said that Miss Avery had, at least, never charged him.'),
     }},
 ];
-// What they took away from the last answer, in their own words. A promise
-// alone doesn't tell us the weather. Wait for the complaint to be settled.
+// When they come back with an old question, they start from what your last answer did.
+// `settled` waits until a careless promise has been made good. `more` keeps the next round from sounding like this one.
+const often = n => ['', '', 'twice', 'three times', 'four times', 'five times'][n] || `${n} times`;
 const repeats = {
     edda: {
         w1: {
-            ask: 'Can I hang all eleven sheets out this Thursday?',
-            later: 'whether Thursday will be dry',
-            say: "You promised me a dry day and I hung all eleven.",
-            settled: "You promised me a dry day and it rained.",
-            soft: "You said grey, so I kept five by the stove.",
-            none: "You couldn't tell me, and my window's free."
+            ask: "I've eleven sheets promised again. Will Thursday be dry?",
+            more: 'Same line, same eleven. Is it dry on Thursday?',
+            say: 'I pegged out all eleven last time.',
+            settled: 'Last time you said dry, and I had eleven wet sheets on the stairs.',
+            soft: 'I hung six last time, and kept five by the stove.',
+            none: 'I looked out of the window last time. It was only weather.'
         },
         w2: {
-            ask: 'Should I ask for my money today?',
-            later: 'whether to press for her money',
-            say: "You said I wasn't first, so I went round that night.",
-            soft: "You told me to be patient and I have been.",
-            none: "When you couldn't tell me, I thought of asking in church."
+            ask: "He still hasn't paid me for spring. Do I ask him today?",
+            more: 'He bows to me in the street now, and not a penny. Do I ask him again?',
+            say: 'I went round with my sleeves up. He paid the other one first.',
+            soft: "I've been patient, like you said. So has he.",
+            none: 'I asked him in church. He sang louder.'
         },
-        ru: n => `"That's ${n} you've promised me a dry Thursday. It rained again."`
+        ru: n => `"That's ${often(n)} it's rained on your word," says Edda.`
     },
     bram: {
         w1: {
-            ask: 'Will I need extra oil for fog tonight?',
-            later: 'whether to carry more oil for fog',
-            say: 'You promised fog and I carried double.',
-            settled: 'You promised fog and I carried double under a clear sky.',
-            soft: 'You mentioned rings, so I took a little extra.',
-            none: "You couldn't tell me, so I said I'd try the river."
+            ask: 'Will there be fog tonight? I want to know how much oil to take.',
+            more: "What'll it be tonight, fog or clear?",
+            say: 'I took double last time.',
+            settled: 'Last time I took double, and you could see every star.',
+            soft: 'I took a bit extra last time, for the rings.',
+            none: 'I went by the smell of the river last time.'
         },
         w2: {
-            ask: 'Would my wife prefer gloves or a scarf now?',
-            later: 'whether his wife would prefer gloves or a scarf',
-            say: 'I bought the gloves you chose and walked home.',
-            soft: 'You said either would do and she said the scarf was very blue.',
-            none: "I asked her myself and she said to mend the kettle."
+            ask: "I'd like to bring my wife something home. The gloves, or a scarf?",
+            more: "There's a bit left over this week. Gloves for her, or a scarf?",
+            say: 'She does the stove in the gloves I bought her.',
+            soft: 'The scarf is still in its paper. Too blue for church, she says.',
+            none: 'I mended the kettle, like she asked.'
         },
-        ru: n => `"That's ${n} I've carried double for you. It was clear again."`
+        ru: n => `"That's ${often(n)} I've carried double under a clear sky," says Bram.`
     },
     pell: {
         w1: {
-            ask: 'Will Miss Avery write back?',
-            later: 'whether Miss Avery will answer',
-            say: 'You promised an answer and I bought a letter opener.',
-            settled: 'I bought a letter opener on your word and the postman told me to stop asking.',
-            soft: 'You said it was opened, and I called that a start.',
-            none: "You couldn't tell me and the postman avoids me."
+            ask: 'I have written to Miss Avery again. Will she answer this one?',
+            more: 'I have sent Miss Avery a shorter letter. Will she answer it?',
+            say: 'I keep the letter opener by the door.',
+            settled: 'I use the letter opener for bills.',
+            soft: 'You saw it opened. I keep thinking about that.',
+            none: 'The postman takes the other side of the street now.'
         },
         w2: {
-            ask: 'Will the new clerk have my place?',
-            later: 'whether the new clerk will replace him',
-            say: "You said he'd ask about spelling, so I left my dictionary out.",
-            soft: 'You told me to mind my adding, so I practised my sevens.',
-            none: "I said I'd give myself till Friday to worry."
+            ask: 'The new clerk is still faster than I am. Is he after my desk?',
+            more: 'The new clerk did a whole ledger before lunch. Should I be worried?',
+            say: 'I have left my dictionary out, and it has been moved.',
+            soft: 'I have practiced my sevens.',
+            none: 'I worried until Friday. Then it was Monday.'
         },
-        ru: n => `"That's ${n} you've promised me an answer. The postman wants me to stop asking."`
+        ru: n => `"That is ${often(n)} now," says Mr. Pell. "The postman has stopped saying good morning."`
     }
 };
 for (const c of LOTM_CLIENTS) {
     const {w1,w2,ru} = repeats[c.id];
-    c.visits.w1 = {...c.visits.u1, opening: null, ask: w1.ask, after: 5, next: 'w2', kind: 'again', repeat: w1};
+    c.visits.w1 = {...c.visits.u1, ask: w1.ask, after: 5, next: 'w2', kind: 'again', repeat: w1};
     c.visits.w2 = {...c.visits.u2, ask: w2.ask, after: 5, next: 'w1', kind: 'again', repeat: w2};
     c.visits.ru.repeat = ru;
 }

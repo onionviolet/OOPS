@@ -505,11 +505,11 @@ function oneClient(id,place){
  return p;
 }
 const cases=[
- ['edda',1,[/rained/,/stove/,/window/]],
- ['edda',2,[/that night/,/patient/,/church/]],
- ['bram',1,[/clear/,/rings/,/river/]],
- ['bram',2,[/walked/,/blue/,/kettle/]],
- ['pell',1,[/letter opener.*stop asking/,/opened/,/postman avoids/]],
+ ['edda',1,[/wet sheets/,/stove/,/window/]],
+ ['edda',2,[/sleeves/,/patient/,/church/]],
+ ['bram',1,[/every star/,/rings/,/river/]],
+ ['bram',2,[/the gloves I bought/,/too blue/i,/kettle/]],
+ ['pell',1,[/for bills/,/opened/,/side of the street/]],
  ['pell',2,[/dictionary/,/sevens/,/Friday/]]
 ];
 for(const [id,n,words] of cases)test('returning clients: '+id+' question '+n+' follows the latest answer through reload',()=>{
@@ -544,14 +544,14 @@ for(const [id,n,words] of cases)test('returning clients: '+id+' question '+n+' f
    q.state.actors.player.completed[base+w+'.'+replies[(j+1)%3]]=1;
    const later=who(reload(q),id);
    check(later,j);
-   assert.match(later.ask,/fourth time/);
-   assert.notEqual(later.ask,second.ask);
+   if(j!==i)assert.notEqual(later.ask,second.ask);
    // Without that new fact a single recorded choice is still unambiguous.
    delete facts[base+'told.'+w];
    delete q.state.actors.player.completed[base+w+'.'+replies[(j+1)%3]];
    const third=who(reload(q),id);
    check(third,j);
-   assert.match(third.ask,/third time/);
+   // The same answer twice running still isn't met with the same words.
+   assert.notEqual(third.ask,second.ask);
   }
  }
 });
@@ -582,7 +582,7 @@ test('returning clients: a second broken promise brings different words',()=>{
    const repeat=who(p,id);
    assert.equal(repeat.visit,'ru');
    assert.notEqual(repeat.ask,first.ask);
-   assert.match(repeat.ask,n===2?/twice/:/3 times/);
+   assert.match(repeat.ask,n===2?/twice/:/three times/);
    p=answer(p,id,'pay');
   }
  }
@@ -619,11 +619,16 @@ test('returning clients: an old fog reading in progress still belongs to Bram',(
 });
 
 test('returning clients: an unsettled promise does not prove what happened',()=>{
- for(const [id,expected] of [['edda',/hung all eleven/],['bram',/carried double/],['pell',/letter opener/]]){
+ for(const [id,expected] of [['edda',/pegged out all eleven/],['bram',/took double/],['pell',/letter opener/]]){
   const p=oneClient(id,'w1');
   p.state.actors.player.facts['book.lotm.client.'+id+'.told.u1']='say';
   const row=who(reload(p),id);
   assert.match(row.ask,expected);
-  assert.doesNotMatch(row.ask,/rained|clear sky|stop asking/);
+  assert.doesNotMatch(row.ask,/rained|wet|star|bills/);
  }
+});
+test('returning clients: an inspector still says why he wants the oil',()=>{
+ const p=oneClient('bram','w1');
+ p.state.actors.player.facts[bramKey+'told.b7']='soft';
+ assert.match(who(reload(p),'bram').ask,/spare oil for the men/);
 });

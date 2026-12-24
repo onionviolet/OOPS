@@ -108,15 +108,13 @@ export function clientFacts(state,f){
 }
 // They came back about that answer before asking this, so they don't tell you again how well it's going.
 const settled=(c,was,how,facts)=>{const id=c.visits[was]?.choices[how]?.back?.id;return id&&facts[`book.lotm.${P}${c.id}.back.${id}`]===false?c.visits[id].since:'';};
-const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]
- ||n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 function repeatQuestion(player,c,id,visit,get){
  const words=visit.repeat;
  if(!words)return visit.ask;
  const done=key=>player.completed?.[CLIENT_PREFIX+c.id+'.'+id+'.'+key]||0;
  if(visit.reckoning){
   const paid=done('pay');
-  return paid?words(paid===1?'twice':(paid+1)+' times'):visit.ask;
+  return paid?words(paid+1):visit.ask;
  }
  // Older saves counted replies but kept only the first round's words.
  // Mixed totals cannot tell us which reply came last.
@@ -124,9 +122,7 @@ function repeatQuestion(player,c,id,visit,get){
  const count=keys.reduce((sum,k)=>sum+done(k),0);
  const last=get('told.'+id)??(count?(keys.length===1?keys[0]:null):get('told.u'+id[1]));
  const line=last==='say'&&words.settled&&get('back.ru')===false?words.settled:words[last];
- if(!count)return line?`"${line} ${visit.ask}"`:`"${visit.ask}"`;
- const ask=`${c.name} asks for the ${ordinal(count+2)} time ${words.later}.`;
- return line?`${ask} "${line}"`:ask;
+ return `"${line?line+' ':''}${count%2?words.more:words.ask}"`;
 }
 /** What the desk shows: who is here, what they ask or came back about, the sign once read, and the choices with their costs. */
 export function clientsView(state,f,preview){
