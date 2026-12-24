@@ -6,6 +6,13 @@ export const TACTICS = Object.freeze({
     lure: Object.freeze({itemId: 'P23 scent pouch'}),
 });
 
+// The words on the shelf. Ids stay as saves know them.
+export const tacticWords = Object.freeze({
+    throw: Object.freeze({name: 'Throwing stone', description: 'Throw one instead of swinging.'}),
+    smoke: Object.freeze({name: 'Smoke pellet', description: 'Breaks off a fight. You get away, and earn nothing from it.'}),
+    lure: Object.freeze({name: 'Scent pouch', description: 'Its smell draws animals. Open one in the Village for a field outing.'}),
+});
+
 export function validateCombatOptions(state) {
     if (state === undefined) return; // Old saves have no optional family.
     check(state && Object.keys(state).sort().join(',') === 'breakRequested,lastEvent,phase,schema,selected', 'Invalid combat options fields.');

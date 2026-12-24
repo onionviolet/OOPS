@@ -1,6 +1,6 @@
 export function createGrowthPanel({read,act}) {
     const panel=document.createElement('details');panel.id='p23_growth_panel';panel.className='expedition_panel';
-    const title=document.createElement('summary');title.textContent='Study conditioning (proposal)';
+    const title=document.createElement('summary');title.textContent='Study conditioning';
     const body=document.createElement('div'),notice=document.createElement('p');panel.append(title,body,notice);
     let signature;
     function render(){const host=document.getElementById('location_actions_div');if(host&&panel.parentElement!==host)host.append(panel);

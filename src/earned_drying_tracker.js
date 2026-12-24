@@ -10,7 +10,7 @@ export function earnedDryingTracker(state) {
     const collected = count(state, DRYING_REWARD_ID);
     const progress = completed - collected * 2;
     return {completed, collected, progress, ready: progress >= 2,
-        id: 'earned_drying', text: `Drying work (proposal): ${completed} batches completed. Next reward at ${(collected + 1) * 2} batches; ${collected} Tree sap collected. Each finished drying job counts once, after spending its wet stave, stamina and time. Collect one Tree sap from Eda’s available stock. This records local drying work.`};
+        id: 'earned_drying', text: `Drying work: ${completed} batches completed. Next reward at ${(collected + 1) * 2} batches; ${collected} Tree sap collected. Each finished drying job counts once, after spending its wet stave, stamina and time. Collect one Tree sap from Eda’s available stock. This records local drying work.`};
 }
 
 export const dryingRewardDefinition = {

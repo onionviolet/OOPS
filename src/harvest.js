@@ -58,6 +58,11 @@ export function harvestGrade(specimen,{clock,skill=0,tool=0},part){
     return {completeness,quality,integrity:Math.round(integrity),freshness};
 }
 export function gradedKey(id,quality,completeness){return JSON.stringify({id,quality,...(completeness?{completeness}:{})});}
+// A pelt handed over ready skinned. It carries the same record as one you skinned yourself, so whoever takes a raw pelt takes this one.
+export function recordedPelt({item,species,quality,completeness,count,key,born,clock}){
+    // An ordinary carcass, killed cleanly. The save checks every detail of the animal behind a pelt.
+    return harvestedMaterialOutput(drawSpecimen({species,key,clock:born},()=>.5),{part:'pelt',quality,completeness,count,item_key:JSON.stringify({id:item})},{clock,skill:0,tool:0}).item_key;
+}
 export function validateGradedKey(key){
     const v=JSON.parse(key);
     if(v.lineage){readMaterialLineage(key);const plain={...v};delete plain.lineage;validateGradedKey(JSON.stringify(plain));return v;}

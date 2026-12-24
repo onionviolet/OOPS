@@ -1,7 +1,7 @@
 // Village neighbors: the world runs on the calendar plus the player's choices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, whyNot} from '../src/neighbors.js';
+import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, regardWords, whyNot} from '../src/neighbors.js';
 import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL} from '../src/neighbors_content.js';
 import {normalizeLocalLife, advanceLocalLife, localLifeAction, LAID_UP_BONUS} from '../src/absorb_c2/local_life.js';
 
@@ -238,7 +238,7 @@ test('the log names what moved on and the digest says how it went', () => {
     const heard = neighborAdvance(fresh(), frame({day: 8}), 10).messages.filter(m => m.startsWith('Village news:'));
     const stories = neighborWorld(fresh(), 8).news.map(n => n.text);
     assert.ok(heard.length);
-    for (const line of heard) assert.ok(line.endsWith('went on without you.') && !stories.some(t => line.includes(t)), line);
+    for (const line of heard) assert.ok(/ managed without you: /.test(line) && !stories.some(t => line.includes(t)), line);
 });
 
 test('a night watch can only start in the evening', () => {
@@ -256,4 +256,10 @@ test('a night watch can only start in the evening', () => {
     while (open(last + 1)) last++;
     assert.equal(at(20 * 60, last).ok, true);
     assert.equal(at(21 * 60, last).messages[0], 'Too late to start tonight.');
+});
+
+test('what a neighbor thinks of you never promises help the game does not give', () => {
+    const top = regardWords(99);
+    assert.notEqual(top, regardWords(4), 'the last step still reads as more than a friend');
+    assert.doesNotMatch(top, /take your side|against|protect|defend/);
 });

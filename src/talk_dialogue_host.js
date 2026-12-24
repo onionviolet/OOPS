@@ -29,6 +29,9 @@ export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
     return {lines, hiddenMore: hidden};
 }
 
+/** Some lines were written with asterisks around what a person does. The words are enough. */
+export const plainAnswer = text => String(text).replace(/\*([^*\s][^*]*)\*/g, '$1');
+
 /** What the box under a name says: a result handed up from another view, else the reply to the line just picked, else who you are looking at. */
 export function dialogueBoxText({message = '', reply = '', description}) {
     if (message) return {text: message, is_description: true};
@@ -42,7 +45,7 @@ export function mountTalkView({actionDiv, npcId, name, role, place, dialogue, tr
     // A line authored as plain text has no translation key; the translator reports "text not found, id: 'X'". Show X.
     const plain = text => text.replace(/^"|"$/g, '').replace(/^text not found, id: '(.*)'$/, '$1');
     const labelOf = key => { const n = natives.find(x => x.dataset.textline === key); return plain(n ? n.textContent : translate(dialogue.textlines[key].name)); };
-    const {lines, hiddenMore} = nativeTalkLines({dialogue, shownKeys, labelOf: key => labelOf(key), answerOf: line => translate(line.text)});
+    const {lines, hiddenMore} = nativeTalkLines({dialogue, shownKeys, labelOf: key => labelOf(key), answerOf: line => plainAnswer(translate(line.text))});
     const recap = storyRecap(readPort('expansion'), npcId)?.line;
     const deeds = recap ? [recap.replace(/^Story so far: /, '')] : [], manner = '';
     // PX43: "Old Hesk, the village elder" is a name and a role. Sentences use the name; the role rides beside it.

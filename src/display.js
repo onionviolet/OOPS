@@ -6,7 +6,7 @@ import {localMoneyLabel, localPurseLabel, coinPricesHere} from './ui/local_money
 import {effectDescription} from './ui/effect_words.js';
 import {attachSkillEvolution,focusSkillGrowth} from './skill_evolution_native.js';
 import {locationMapMarks, locationMapDanger} from './ui/map_marks.js';
-import {bookFinishLines} from './book_finish_lines.js';
+import {bookFinishLines, bookFinishedText} from './book_finish_lines.js';
 import {walkLabel, refreshWalkLabels} from './journey_quote.js';
 import {keptShopKeys} from './shop_locks.js';
 import {gearItemFactsHtml} from './gear_item_facts.js';
@@ -73,7 +73,7 @@ import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
 import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
 import {readPort,ports,whenPortsReady} from './ui_ports.js';
-import {mountTalkView, dialogueBoxText} from './talk_dialogue_host.js';
+import {mountTalkView, dialogueBoxText, plainAnswer} from './talk_dialogue_host.js';
 import {craftCue} from "./craft_cues.js";
 import {renderCraftingDetail, focusFirstBlocker, craftReceiptText, UNKNOWN_MATERIAL_LABEL} from "./crafting_detail.js";
 import { effect_templates } from "./active_effects.js";
@@ -809,7 +809,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
             if(upcoming.length) item_tooltip += `<br>Finishing it will provide:${upcoming.map(l => `<br>- ${l}`).join('')}`;
         }
         else {
-            item_tooltip += `<br><br>Reading it provided ${character.name} with:${bookFinishLines(book_stats[item.name], format_bonuses).map(l => `<br>- ${l}`).join('')}`;
+            item_tooltip += bookFinishedText(book_stats[item.name], character.name, format_bonuses);
             if(item.flavor_description) {
                 item_tooltip += `<br><br><span class="italic">"${item.flavor_description}"</span>`;
             }
@@ -824,7 +824,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
         item_tooltip += `<br><br>Material type: ${item.material_type}`;
     }
 
-    if(!options.skip_inventory_count && !(options.quality?.length>1)) item_tooltip += `<br><br>Carried, exact variant: ${character.getItems()[item.getInventoryKey()]?.count || 0}`;
+    if(!options.skip_inventory_count && !(options.quality?.length>1)) item_tooltip += `<br><br>You carry: ${character.getItems()[item.getInventoryKey()]?.count || 0}`;
     if(!options.skip_known_uses) item_tooltip += knownUsesHTML(item, known_recipe_variants());
 
     if(options.pending) {
@@ -5347,10 +5347,10 @@ function update_displayed_textline_answer({text, is_description}) {
     }
     
     if(is_description) {
-        document.getElementById("dialogue_answer_div").innerText =  "*"+text+"*";
+        document.getElementById("dialogue_answer_div").innerText = plainAnswer(text);
         document.getElementById("dialogue_answer_div").classList.remove("italic");
     } else {
-        document.getElementById("dialogue_answer_div").innerText = text;
+        document.getElementById("dialogue_answer_div").innerText = plainAnswer(text);
         document.getElementById("dialogue_answer_div").classList.add("italic");
     }
 }

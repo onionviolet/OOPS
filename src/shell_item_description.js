@@ -15,7 +15,7 @@ export function descriptionCopy(tooltip, {omitTitle=true}={}) {
         if(index===0&&omitTitle)continue;
         const text=row.textContent.trim(),key=text.replace(/\s+/g,' ');
         if(seen.has(key))continue;seen.add(key);
-        if(/^Carried, exact variant:/.test(text)){extra.append(row);continue;}
+        if(/^You carry:/.test(text)){extra.append(row);continue;}
         if(/^(Treatment|Last work):/.test(text)){extra.append(row);continue;}
         if(/^Known uses \(tracking does not reserve stock\):$/.test(text)){row.textContent='Known uses';row.title='Tracking does not reserve stock.';}
         if(/^(Component tier|Basic stats):?/.test(text)){if(!/^Basic stats:?[\s]*$/.test(text))extra.append(row);continue;}

@@ -34,7 +34,7 @@ export function createPeopleOverview() {
         // hide them and keep the cards.
         let bonds = new Map();
         try {
-            const people = rows.length ? relationshipWebPeople(state, facts, {rows, memory: domainRegistry.command("memory", "read")?.()}) : [];
+            const people = rows.length ? relationshipWebPeople(state, facts, {rows, memory: domainRegistry.command("memory", "read")?.(), promises: domainRegistry.project("awayOffers", "standing") ?? []}) : [];
             bonds = new Map(people.map(person => [person.id, person]));
             const spec = people.length ? relationshipWebSpec(people) : null, signature = JSON.stringify(spec);
             if(signature !== webSignature) {

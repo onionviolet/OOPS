@@ -100,8 +100,10 @@ export function returnDigest(state, registry, {facts = {}, lifeRecord = null, se
     const people = knownPeopleView(state, facts);
     const feed = given ?? eventFeed(state, registry, facts, lifeRecord);
     const own = feed.news.filter(m => m.id.startsWith('receipt:'));
-    const around = feed.news.filter(m => !m.id.startsWith('receipt:'));
-    const missed = [...feed.heard];
+    // A chance that closed days ago can't be taken back. The Journal keeps it.
+    const recent = e => clock - e.at < 2 * 1440;
+    const around = feed.news.filter(m => !m.id.startsWith('receipt:') && (!m.passed || recent(m)));
+    const missed = feed.heard.filter(recent);
     const reports = feed.leads.find(e => e.id === 'chronicle:reports');
     if (reports) missed.push({text: `${reports.label}. ${reports.detail}`, at: reports.at});
     // L14 world events, already worded by the host: digestRowsFromEvents (read_models/time_digest_bridge.js) gives {around, missed}.

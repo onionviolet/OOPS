@@ -2,17 +2,21 @@ import {registerDomain, domainRegistry} from './domain_registry.js';
 import {calendarMinutes} from './world_rhythm.js';
 import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
-import {advanceOffers, chooseOffer, offerCards, stopsSpend, validateOffers} from './away_offers.js';
+import {advanceOffers, chooseOffer, offerCards, standing, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
-import {habitGains,recordAct} from './away_offers_habits.js';
+import {favorLeft,habitGains,holdOffer,recordAct} from './away_offers_habits.js';
+import {readGains,switchReads} from './away_offers_reads.js';
+import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
+import {recordedPelt} from './harvest.js';
 import {BE_PROFILE_ID} from './seat_profiles.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {recordNeighborFavor} from './neighbors.js';
 
-let ports, state, rows = AWAY_OFFERS;
-export function configureAwayOffers(operations, content = AWAY_OFFERS) {
+const CONTENT = [...AWAY_OFFERS, ...READ_ROWS];
+let ports, state, rows = CONTENT;
+export function configureAwayOffers(operations, content = CONTENT) {
     ports = operations;
     rows = content;
 }
@@ -21,6 +25,15 @@ const totalKills = (r,kills) => r.kills.reduce((n,id)=>n+(kills?.[id]??0),0);
 const localCalendar = (root,calendar) => root.lotm?.entryProfile===BE_PROFILE_ID ? castCalendar(root).calendar : calendar;
 const atDay = (root,calendar) => dayIndex({calendar:localCalendar(root,calendar)});
 const empty = now => ({schema:1,since:now,entries:[],habits:{},terms:{}});
+
+// Dunstan used to count what you bought. Those days say nothing about selling, so they are dropped.
+function current(slice) {
+    if(!slice?.entries?.some?.(e=>e?.key==='shop') && !slice?.habits?.shop)return slice;
+    const next=structuredClone(slice);
+    delete next.habits?.shop;delete next.terms?.shop;
+    next.entries=next.entries.filter(e=>e?.key!=='shop');
+    return next;
+}
 
 // Old lives have kill totals but no hunt dates. A completed, dated family
 // scene is stronger evidence. Never reconstruct a missed promise or pay arrears.
@@ -73,6 +86,20 @@ function snapshot() {
     return saved;
 }
 
+// The maker's own odds and materials. An unlearned recipe means nobody asks for it.
+function makers(world) {
+    const found={};
+    for(const r of rows){
+        if(r.read!=='order' || r.world!==world)continue;
+        const recipe=ports.recipe?.(...r.recipe);
+        if(!recipe?.isUnlocked() || recipe.materials.some(m=>!m.material_id))continue;
+        const need=Object.fromEntries(recipe.materials.map(m=>[m.material_id,m.count]));
+        found[r.key]={chance:recipe.get_success_chance(1), need, makes:recipe.getResult().result_id,
+            cost:Object.entries(need).reduce((n,[id,count])=>n+ports.templates[id].value*count,0)};
+    }
+    return found;
+}
+
 function frame(plan) {
     const root = plan?.state ?? ports.root(), actor = ports.actor();
     const life = ports.localLife(), player = root.actors.player;
@@ -91,7 +118,7 @@ function frame(plan) {
             acts[r.key]=Math.max(0,totalKills(r,ports.kills?.())-(state?.habits?.[r.key]?.n??0));
             actsOn[r.key]=previous;
         }
-        if(r.vendor && plan?.boughtFrom===r.vendor)acts[r.key]=1;
+        if(r.vendor && plan?.soldTo===r.vendor)acts[r.key]=1;
         if(r.commands && plan)acts[r.key]=r.commands.reduce((n,id)=>n+Math.max(0,
             (player.completed?.[id]??0)-(old.actors.player.completed?.[id]??0)),0);
     }
@@ -99,9 +126,10 @@ function frame(plan) {
     const banked=spendStart!=null;
     const skip=old.lotm?.entryProfile===BE_PROFILE_ID && (day-previous>1 ||
         old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
-    return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,hour:localCalendar(root,calendar).hour,
+    return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,favorUsed:plan?.favorUnits??0,hour:localCalendar(root,calendar).hour,
         seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
-        alive, free, money:actor.money, get items(){return actor.getItems();}};
+        alive, free, money:actor.money, menders:ports.menders?.(calendarMinutes(calendar))??[], get items(){return actor.getItems();},
+        ...(state?.reads ? {maker:makers(player.worldId)} : {})};
 }
 
 // Write the offer and its effects in the same envelope. No live publication on storage failure.
@@ -117,6 +145,21 @@ function pay(plan,{row,amount}) {
     else plan.external.money+=amount;
 }
 
+function grant(plan,item,count) {
+    const key=ports.templates[item].getInventoryKey();
+    applyGameplayEffect(plan.gameplay,{type:'item',key,amount:count},'player');
+    (plan.acquisitions ??= []).push({owner:'player',key,count});
+}
+
+function settle(plan,before,after) {
+    for(const gain of readGains(before,after,rows)){
+        if(gain.money)plan.external.money+=gain.money;
+        if(gain.item)grant(plan,gain.item,gain.count);
+        if(gain.regard && plan.gameplay?.player?.reputation)
+            applyGameplayEffect(plan.gameplay,{type:'reputation',region:gain.region,amount:gain.regard},'player');
+    }
+}
+
 function stageArrival(plan) {
     if (!ports?.localLife || plan.replacementEnvelope || plan.nativePatch?.awayOffers) return;
     const elapsed = plan.state.clock - ports.root().clock;
@@ -124,7 +167,16 @@ function stageArrival(plan) {
     const next = advanceOffers(state, rows, frame(plan), elapsed);
     if(next===state)return;
     for(const gain of habitGains(state,next,rows))pay(plan,gain);
+    settle(plan,state,next);
     stageState(plan,next);
+}
+
+function enableReads(on) {
+    if(!ports.writable() || domainRegistry.project('awayBank')?.busy)throw Error('Wait until the game can save.');
+    if(!on && !state?.reads)return;
+    const plan=ports.plan(0,false), f=frame(plan);
+    stageState(plan,switchReads(state??{schema:1,since:f.now,entries:[]},on===true,f.day));
+    ports.commit(plan);
 }
 
 function enable(on) {
@@ -149,7 +201,9 @@ function act(key,id) {
         applyGameplayEffect(plan.gameplay,{type:'item',key:result.spend,amount:1},'player',true);
     }
     const gift=result.buy??result.gift?.item;
-    const item = gift ? {key:ports.templates[gift].getInventoryKey(),count:result.gift?.count??1} : option?.item;
+    const made=result.held ?? (option?.item && {key:key+':'+f.now,born:f.now,...option.item});
+    const item = gift ? {key:ports.templates[gift].getInventoryKey(),count:result.gift?.count??1} :
+        made && {key:recordedPelt({...made,clock:calendarMinutes(plan.calendar??ports.calendar())}),count:made.count};
     if (item) {
         applyGameplayEffect(plan.gameplay,{type:'item',key:item.key,amount:item.count},'player');
         (plan.acquisitions ??= []).push({owner:'player',...item});
@@ -160,8 +214,10 @@ function act(key,id) {
         (plan.unlocks ??= []).push({kind:'skill',id:skill});
         applyGameplayEffect(plan.gameplay,{type:'xp',skill,amount},'player');
     }
+    for(const gift of result.gifts??[])grant(plan,gift.item,gift.count);
     const next=minutes ? advanceOffers(result.next,rows,{...frame(plan),free:false,hunting:false},minutes) : result.next;
     for(const gain of habitGains(result.next,next,rows))pay(plan,gain);
+    settle(plan,state,next);
     stageState(plan,next);
     if (option?.regard) {
         // The native host advances local life during commit, before registry staging.
@@ -175,8 +231,8 @@ function act(key,id) {
 export const awayOffersDomain = registerDomain({
     id:'awayOffers', initialState:()=>null,
     save:snapshot,
-    validate:slice=>validateOffers(slice,rows),
-    load:(slice,save)=>{validateOffers(slice,rows); state=restored(slice,save);},
+    validate:slice=>validateOffers(current(slice),rows),
+    load:(slice,save)=>{slice=current(slice);validateOffers(slice,rows); state=restored(slice,save);},
     stage(plan) {
         if (plan.offerFavor) {
             const life = plan.localLifeResult?.state ?? structuredClone(ports.localLife());
@@ -187,13 +243,22 @@ export const awayOffersDomain = registerDomain({
         stageArrival(plan);
     },
     projection(mode, elapsed) {
+        // Here `elapsed` names the shop: how many more things it takes at full price today.
+        if(mode==='favor'){
+            const r=state?.enabled && ports && rows.find(r=>r.favor && r.vendor===elapsed);
+            return r ? favorLeft(state,r,frame()) : 0;
+        }
+        // And here a traveler: what the person you taught could do about the pelt they asked for.
+        if(mode==='hold')return state?.enabled && ports ? holdOffer(state,rows,frame(),elapsed) : '';
         if(mode==='enabled')return state?.enabled===true;
+        if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];
         const f = frame();
+        if (mode === 'standing') return standing(state,rows,f);
         const cards = offerCards(state,rows,f);
         if (mode !== 'stop') return cards;
         const at = stopsSpend(state,rows,f,elapsed);
         return at ? cards.find(c => c.key === at.key)?.title || true : false; // whose offer it is, for the line that says why
     },
-    commands:{act,enable}
+    commands:{act,enable,reads:enableReads}
 });

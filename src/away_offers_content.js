@@ -1,6 +1,5 @@
 import {LOTM_FLAT_PLACE} from './lotm_home_world.js';
 import {COPYING_HAND,meritRes} from './book_world_lotm_merit.js';
-import {gradedKey} from './harvest.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 
@@ -63,7 +62,7 @@ const well = {
         },
         {
             id:'skin', work, xp:{skill:'Butchering',amount:xp},
-            item:{key:gradedKey('Rat pelt',quality,'whole'),count:pelts}, regard:{who:'harl',amount:regard},
+            item:{item:'Rat pelt',species:'Wolf rat',quality,completeness:'whole',count:pelts}, regard:{who:'harl',amount:regard},
             label:({fee})=>`Skin them with Harl. Costs ${formatDuration(work)}. No coin.${fee ? ' You still owe for the cart.' : ''}`,
             after:`Gain ${xp} Butchering XP, ${pelts} whole rat pelts at ${quality}% and +${regard} regard from Harl.`,
             receipt:'Harl holds a hide up to the light. “See? No holes.”'
@@ -87,20 +86,30 @@ export const AWAY_OFFERS = [well, {
     act:'hunted wolf rats', task:'Kill a wolf rat', unit:'wolf rats', single:'wolf rat',
     lesson:'Gray turns the broom round. The handle fits down the hole.', booked:'Red chalks the date on the mill door.',
     shift:'Gray hunts rats for the mill', teach:'Show Gray where to wait.', job:'Gray caught two rats and sold the pelts', share:3, gross:2*hide,
+    // One of a shift's two. A careful novice's fresh hide, at what the buyer pays for any other.
+    hold:{item:'Rat pelt', job:'Gray caught two rats', price:hide, goal:{askId:'mender.patch',item:'Rat pelt',quantity:1,grade:null}, made:{species:'Wolf rat',quality:70,completeness:'whole'}},
     name:'Give Red a hunting day.', bonus:2, most:10, payment:'Red pays', arrange:15,
     close:'Leave the broom at the mill.', gift:bread, kept:'Red gives you the two stale loaves saved for you.'
 }, {
-    key:'shop', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
+    key:'sales', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
     asks:{place:'Village'},
     title:'The end of the counter', stopped:'Two loaves',
     ask:'Dunstan moves the scales along a little. There is room for your elbows now. “When shall I expect you?”',
     miss:'Dunstan has two loaves going hard on the shelf that he says are yours.',
-    late:'Dunstan turns a loaf over. Your name is still on the slip underneath.',
+    late:['There’s a stack of hides on Dunstan’s counter, and they aren’t yours. “The runner came by. I’d have taken yours first.”',
+        'Dunstan turns the strip of paper round for you to read. He has drawn a line through your day.',
+        'Dunstan leaves the scales where they are. “Give me a day you mean.”'],
     again:'Dunstan cuts a slice off your loaf. It takes both hands.',
-    act:'bought from Dunstan', task:'Buy something from Dunstan', unit:'purchases',
+    act:'sold to Dunstan', task:'Sell something to Dunstan', unit:'sales',
     booked:'Dunstan pencils the day on a strip of brown paper.',
-    name:'Ask him to keep a shopping day.', bonus:2, most:6, payment:'Dunstan gives you back', arrange:10,
-    close:'Tell him to sell the next batch.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
+    name:'Ask him to keep a day for you.', arrange:10,
+    // On the day-17 test life twenty adds 160 to 180 wen to a day's sales of about 340, and a selling trip to the Slums can beat it.
+    // A hundred doubled that life's income, so keeping the day was always best.
+    favor:{after:3, units:20,
+        soon:'Dunstan buys as if his shelf were empty: the price won’t drop for your first 20 things, that day and every kept day after.',
+        now:'That day he buys as if his shelf were empty: the price won’t drop for your first 20 things.',
+        mark:'full price for 20 things', lost:'His price drops as you sell again.'},
+    close:'Tell him not to wait for you.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
 }, {
     key:'copy', habit:true, world:tingen,
     commands:['merit_case_file_copy','merit_cited_file_copy','merit_case_file_copy_home','merit_cited_file_copy_home','copy_file.submit'].map(id=>'book.lotm.'+id),

@@ -30,8 +30,9 @@ function loans(sim, me, personId) {
 const own = (record, id) => record && Object.hasOwn(record, id) ? record[id] : undefined;
 
 /** memory: the person-memory slice (optional); facts: the native context facts (location, calendarMinute);
+ *  promises: days and orders the lead has agreed to, as {who, by, label};
  *  rows: knownPeopleView rows the caller already has (the People panel passes its own, so it is read once). */
-export function relationshipWebPeople(state, facts = {}, {memory, rows} = {}) {
+export function relationshipWebPeople(state, facts = {}, {memory, rows, promises = []} = {}) {
     const observer = observerView(state), me = observer.actorId, sim = state.simulation;
     const chronicle = me === 'player' ? state.chronicle?.relationships : undefined;
     const day = Number.isSafeInteger(facts.calendarMinute) ? Math.floor(facts.calendarMinute / 1440) : null;
@@ -39,7 +40,8 @@ export function relationshipWebPeople(state, facts = {}, {memory, rows} = {}) {
         const ties = own(chronicle, row.id)?.ties || {};
         const owes = OBLIGATIONS.filter(o => o.person === row.id && o.open(observer, ties))
             .map(o => ({by: o.by, label: o.label, settled: o.settled(observer, ties), strained: !!o.strained}))
-            .concat(loans(sim, me, row.id));
+            .concat(loans(sim, me, row.id), me === 'player' ? promises.filter(p => p.who === row.name || p.who === row.name.split(' ')[0])
+                .map(p => ({by: p.by, label: p.label, settled: false, strained: false})) : []);
         const person = own(sim?.people, row.id);
         // Same gate as the workshop's visible reaction: alive, in front of you, on a known day.
         const here = !!person && person.life === 'alive' && person.location === facts.location;

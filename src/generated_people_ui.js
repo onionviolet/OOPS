@@ -9,15 +9,21 @@ import {planStoryRequest,publishStoryRequest,salientRequestPerson,validateStoryR
 import {createGeneratedPeople,advanceGeneratedPeople,validateGeneratedPeople,generatedPeopleView,interactGeneratedPerson} from './generated_people.js';
 import {ensureWorldHistory,villageHistoryContext,originLine,historyBrief} from './world_history_consumers.js';
 import {villageAuthoredNames} from './name_grammar.js';
-import {patchRequest} from './traveler_supplies.js';
+import {nextDeparture,patchRequest} from './traveler_supplies.js';
 import {menderStock,peltHandover,showToolRoll} from './ui/traveler_supplies.js';
 import {stamp} from './ui/binding_choice.js';
 let current=null;
 export function restoreGeneratedPeople(save) {if(save.generated_people?.storyRequests&&!save.expansion)throw Error('Remembered requests require their history owner.');validateStoryRequests(save.generated_people,save.expansion);current=save.generated_people==null?null:structuredClone(validateGeneratedPeople(save.generated_people));}
+/** Met travelers who asked for a pelt: whether they are here still waiting, and when they next leave. */
+export function menders(at) {
+    if(!current)return [];
+    return generatedPeopleSnapshot(at).people.filter(p=>p.met&&!p.resident&&patchRequest(p.goal))
+        .map(p=>({id:p.id,name:p.name,open:p.status!=='on_road'&&!p.goal.fulfilled,leaves:nextDeparture(p,at)}));
+}
 export function generatedPeopleSnapshot(at) {return advanceGeneratedPeople(current,at);}
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 // Registration lives here, independent of simulation_content and authored households.
-export function registerGeneratedPeople({read,save,persist,authoredNames=[],itemKey,canSupply,supplyStock,publishSupply,publishReward,publishMint,publishCost}) {
+export function registerGeneratedPeople({read,save,persist,authoredNames=[],itemKey,canSupply,supplyStock,publishSupply,publishReward,publishMint,publishCost,holdOffer=()=>''}) {
     const panel=node('details');panel.id='generated_people_panel';panel.append(node('summary','Village travelers'));
     const status=node('p'),body=node('div');panel.append(status,body);let signature;const expanded=new Set();
     status.setAttribute?.('role','status');
@@ -80,7 +86,7 @@ export function registerGeneratedPeople({read,save,persist,authoredNames=[],item
             if(!selected||commit.isConnected===false)return;
             if(request)requestAct('deliver',request.id,null,person.id,selected);else act(person.id,'help',selected);
         });
-        return peltHandover({person,stock,reserved:!!request,disabled,commit,selected,choose:key=>{selected=key;choices.set(person.id,{key,request:request?.id});}});
+        return peltHandover({person,stock,helper:holdOffer(person.id),reserved:!!request,disabled,commit,selected,choose:key=>{selected=key;choices.set(person.id,{key,request:request?.id});}});
     }
     function render() {
         const c=read(),people=generatedPeopleSnapshot(c.at),view=generatedPeopleView(people);
@@ -92,7 +98,7 @@ export function registerGeneratedPeople({read,save,persist,authoredNames=[],item
         const mender=supplyStock&&view.find(p=>patchRequest(p.goal)&&!p.goal.fulfilled);
         const stock=mender?menderStock(mender.goal,supplyStock(),canSupply):[];
         const encounters=observerView(c.expansion).facts()['storylets.enabled']===true;
-        const next=JSON.stringify([view,current?.storyRequests,c.expansion?.loreHistory,c.supplyIndex,c.money,c.canWrite,c.inVillage,c.busy,stock,encounters]);
+        const next=JSON.stringify([view,current?.storyRequests,c.expansion?.loreHistory,c.supplyIndex,c.money,c.canWrite,c.inVillage,c.busy,stock,encounters,mender&&holdOffer(mender.id)]);
         panel.hidden=!c.inVillage&&!current;
         if(signature!==next){signature=next;body.replaceChildren();const disabled=!c.canWrite||!c.inVillage||c.busy;
             const brief=historyBrief(c.expansion);if(brief){const b=node('p',brief);b.dataset.historyBrief='1';body.append(b);}

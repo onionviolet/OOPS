@@ -210,7 +210,7 @@ const dayBefore = (c, ago) => natural(c.calendarMinute)
 function headline(news) {
     if (news.who === 'runner') return 'word has come back about the supply runner.';
     const title = CHAPTERS[news.chapter].title;
-    return `${PEOPLE.get(news.who).name}, ${title[0].toLowerCase()}${title.slice(1)}, went on without you.`;
+    return `${PEOPLE.get(news.who).name} managed without you: ${title[0].toLowerCase()}${title.slice(1)}.`;
 }
 
 /** Time passing: work done in person, and news the player is in the Village to hear. */
@@ -259,6 +259,9 @@ function costWords(o) {
     return parts.join(' · ');
 }
 
+// The cost already stands on the line above, so the reason only says what you hold.
+const sayOnce = (cost, reason) => reason.toLowerCase() === `${cost}.`.toLowerCase() ? '' : reason.startsWith(`Costs ${cost};`) ? reason.replace(`Costs ${cost}; you`, 'You') : reason;
+
 export function neighborView(state, c) {
     const world = neighborWorld(state, c.day);
     const people = NEIGHBORS.map(p => {
@@ -271,7 +274,7 @@ export function neighborView(state, c) {
                 working: working ? {label: working.label, minutes: state.work.minutes, need: working.work, words: `${span(working.work - state.work.minutes)} to go`} : null,
                 options: chapter.help.filter(o => o.regard === undefined || regard >= o.regard).map(o => {
                     const reason = whyNot(o, state, world, {...c, who: p.id});
-                    return {id: `help:${now.id}:${o.id}`, label: o.label, cost: costWords(o), disabled: !!reason || !!working, reason};
+                    return {id: `help:${now.id}:${o.id}`, label: o.label, cost: costWords(o), disabled: !!reason || !!working, reason: sayOnce(costWords(o), reason)};
                 }),
             } : null,
             lesson: regard >= FRIEND_REGARD ? {

@@ -8,6 +8,7 @@ import {configureActivityTitle, publishActivity} from "./activity_title_native.j
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
 import {pressureText, zonePressure} from "./zone_pressure.js";
 import {bindFightOutlook, fightLeaveLine, leftLine, placeOutlook} from "./fight_outlook.js";
+import {fightBegan, fightEnded} from "./fight_costs.js";
 import {configureRiFirstNightBed,prepareRiFirstNightSleep,continueRiFirstNightSleep,settleRiFirstNightSleep} from './ri_first_night_bed.js';
 import './timer_coalesce.js'; // first: stale interval ticks from a busy boot run once (G18 follow-up)
 import {MISTGLASS_ARTIFACT} from './artifact_refining.js';
@@ -69,7 +70,7 @@ import {stageReadingResult} from './absorb_p23/host_joins/tranche_three.js';
 import {createReadingSalvagePanel} from './absorb_p23/host_joins/tranche_three_ui.js';
 import {Tool} from './items.js';
 import {createCombatOptionsPanel} from './absorb_p23/host_joins/combat_options_ui.js';
-import {TACTICS,createCombatOptions,validateCombatOptions} from './absorb_p23/combat_options/runtime.js';
+import {TACTICS, tacticWords,createCombatOptions,validateCombatOptions} from './absorb_p23/combat_options/runtime.js';
 import {createLivingGearPanel} from './absorb_p23/host_joins/tranche_two_ui.js';
 import {createLivingGear,registerLivingGearItems,LIVING_GEAR} from './absorb_p23/living_gear/index.js';
 import {livingGearKind,stageLivingEquip,stageLivingTime} from './absorb_p23/host_joins/tranche_two.js';
@@ -278,7 +279,7 @@ function canOfferHarvest(key){
     if(favourite_items[key])return false;
     try {assertNativeItemDisposition(expansionState,key);return true;} catch {return false;}
 }
-bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,canOfferHarvest});
+bindTradeHost({commitNativeTrade,get_context,previewP23MarketPurchase,interruptP23NativeWork,canOfferHarvest,sellFavor:vendor=>domainRegistry.project('awayOffers','favor',vendor)??0});
 document.getElementById("inventory_content_div").canFoldLot=canOfferHarvest;
 import { character, 
          time_until_wet,
@@ -616,7 +617,7 @@ let title_check_ticks = 0;
 import {createVillageLives, advanceVillageLives, addVillageRecruit} from './npc_lives.js';
 import {createVillageLivesPanel} from './npc_lives_ui.js';
 import {registerQuestBoard} from './quest_board_ui.js';
-import {restoreGeneratedPeople, generatedPeopleSnapshot, registerGeneratedPeople} from './generated_people_ui.js';
+import {menders, restoreGeneratedPeople, generatedPeopleSnapshot, registerGeneratedPeople} from './generated_people_ui.js';
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
 import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal,holdForUnread} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';import {hearLoad,doneHearing,mustHold,missingTemplate} from './unread_parts.js';
@@ -703,7 +704,7 @@ registerLayoutSignal('travel',()=>expansionState.actors.player.facts['original_f
 ensureStreams(expansionState);
 bindGameStreams(() => expansionState);
 registerLivingGearItems({item_templates,Amulet,getItem,WeaponComponent,Weapon});
-for(const [tactic,{itemId}]of Object.entries(TACTICS))item_templates[itemId]||=new OtherItem({id:itemId,name:itemId,description:tactic==='throw'?'One paid native projectile replaces a swing.':tactic==='smoke'?'Escape a native fight without its rewards.':'Offer a repeatable native field outing.',value:tactic==='throw'?3:tactic==='smoke'?8:6});
+for(const [tactic,{itemId}]of Object.entries(TACTICS))item_templates[itemId]||=new OtherItem({id:itemId,...tacticWords[tactic],value:tactic==='throw'?3:tactic==='smoke'?8:6});
 inventoryTemplates.Basic.unshift(new TradeItemGroup({items:[LIVING_GEAR.aura,LIVING_GEAR.collector,LIVING_GEAR.weapon,...Object.values(TACTICS).map(t=>t.itemId)].map(item_name=>new TradeItem({item_name,count:[Object.values(TACTICS).some(t=>t.itemId===item_name)?6:2],quality:Object.values(TACTICS).some(t=>t.itemId===item_name)?undefined:[100,100],chance:1}))}));
 book_stats[ANTHOLOGY] ||= new BookData({required_time:12,literacy_xp_rate:0});
 item_templates[ANTHOLOGY] ||= new Book({id:ANTHOLOGY,name:ANTHOLOGY,value:5,description:'A retained anthology of original village stories. Read again for another remembered story.'});
@@ -1650,7 +1651,7 @@ function trancheFourFrame() {
  const c=p23HereContext(),lc=p23LeisureContext(),field=fieldView(p23Field,c),leisure=leisureMemoryView(p23Leisure,lc),repeat=repeatSearchView(p23Repeat,c),market=marketLifeView(p23Market,p23MarketContext('villageTrader'));
  const visible=c.worldId==='base.frontier'&&c.location==='Village'&&!current_dialogue_source.id&&!current_combat&&!is_in_trade(),disabled=!workLedgerCanWrite()||!c.idle||!c.conscious||!c.controlled;
  const lines=[],actions=[];
- if(field.visible){lines.push(`${field.summary} Physical bed stock: ${field.stock}. Familiarity: ${field.minutes}/30 minutes${field.familiar?' · familiar search learned':''}.`);
+ if(field.visible){lines.push(`${field.summary}${field.stock?'':' You already picked this one.'} ${field.familiar?'You know this ground well.':`Learning the ground: ${field.minutes} of 30 minutes.`}`);
   if(field.pending)lines.push(`Searching: ${field.pending.progress}/${field.pending.requiredMinutes} played minutes.`);
   if(current_activity?.id==='scouting')actions.push({id:'stopScout',label:'Stop scouting',disabled:!workLedgerCanWrite()});else actions.push({id:'scout',label:'Scout Village · learn the ground without extra XP',disabled});
   for(const row of field.rows)actions.push({...row,id:row.id==='stop'?'stopField':row.id,disabled:row.id==='stop'?!workLedgerCanWrite():disabled||row.disabled});
@@ -1664,7 +1665,7 @@ function trancheFourFrame() {
   if(leisure?.last)lines.push(`Last round: chose ${leisure.last.target}, rolled ${leisure.last.face}${leisure.last.matched?' · matched':''}.`);
  }
  if(!lc.personKnown)actions.push({id:'meetEda',label:'Speak with the Village cup maker',disabled});
- else {lines.push('Eda · adult Village cup maker.');if(leisure?.person)lines.push(leisure.person.text);
+ else {lines.push('Eda makes cups for the Village.');if(leisure?.person)lines.push(leisure.person.text);
   if(p23Leisure){actions.push({id:'edaTalk',label:'Speak with Eda again',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});
    if(['none','used'].includes(p23Leisure.offer))actions.push({id:'edaHelp',label:'Give Eda one actual coin for her worn cup',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive||c.money<1},{id:'edaRefuse',label:'Decline Eda’s cup request',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});}
  }
@@ -2417,7 +2418,7 @@ function fieldPreparation() {
     const armor = carried.find(item => item.tags?.armor && item.equip_slot && !equipment[item.equip_slot]);
     const meal = field?.warning && !(full_stats.stamina_regeneration_flat > 0) && carried.find(item => item.tags?.food && item.effects?.some(e => effect_templates[e.effect]?.effects?.stats?.stamina_regeneration_flat?.flat > 0));
     return {field, unworn: armor?.getName?.() || '', meal: meal?.getName?.() || '',
-        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => ({name, groups: look({weapon: item_templates[id], quality: 50})?.forecast.groups})).filter(w => w.groups > 0)};
+        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => ({name, groups: look({weapon: item_templates[id], quality: 50})?.forecast.tired})).filter(w => w.groups > 0)};
 }
 function chronicleContext() {
     const stats = character.getFullStats(), stance = current_stance.getStats();
@@ -5106,6 +5107,7 @@ function set_new_combat({enemies} = {}) {
     // the zone clear. Resume that boundary without awarding the kill twice.
     if(savedEncounter && p23CombatOptions&&['exchange-break','encounter-break'].includes(p23CombatOptions.phase)){current_combat.showPausedCombatOptions();combatOptionsPanel?.render();return;}
     if(savedEncounter && !enemies.some(e=>e.is_alive)) {finish_combat_round(false);return;}
+    fightBegan(current_location.id, full_stats.health, full_stats.max_health);
     current_combat.start();
 }
 
@@ -5229,6 +5231,7 @@ function finish_combat_round(was_special_combat) {
     awakenOptionalStart(true);
     // Clear rewards may move the player. Retain the defeated zone for its event.
     const cleared_location=current_location;
+    fightEnded(cleared_location.id, full_stats.health, full_stats.max_health);
     if(!was_special_combat){
         const contribution=recordOriginalFrontierEncounter(expansionState,campaignContext(),cleared_location.id,cleared_location.enemy_groups_killed+1);
         if(contribution)persistExpansion(contribution);
@@ -5316,6 +5319,7 @@ function kill_target({target_index, fighter_index, is_target_an_attacker, do_que
 }
 
 function kill_player({is_combat = true}) {
+    if(is_combat) fightEnded(current_location?.id, 0, full_stats.max_health);
     if(nativeLivingStrike&&is_combat){
         game_stats.total_deaths++;publishDefeat(combatDefeat(current_location,current_combat));log_message('%HeroName% has lost consciousness','hero_defeat');
         const sleep=!!(game_options.auto_return_to_bed&&last_location_with_bed&&(!optionalPackState.structured||optionalPackState.structured.locationIds.includes(last_location_with_bed)));
@@ -10084,7 +10088,7 @@ configureCraftingDomain({actor:()=>character,read:()=>({body:currentNativeBody()
     addItem:(key,count)=>character.addToInventory([{item_key:key,count}]),removeItem:(key,count)=>character.removeFromInventory([{item_key:key,item_count:count}]),
     persist:markDurable=>{const save=create_save();if(!save)throw Error('The item action could not be saved.');validateSaveEnvelope(JSON.parse(save),game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,save,markDurable);},
     refresh:()=>{character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();update_displayed_character_inventory();update_displayed_effects();update_displayed_crafting_recipes();}});
-configureNativeToolDomains({kills:()=>enemy_killcount,itemName:id=>displayItemName(item_templates[id]),leatherwork:{context:salvageContext,inspect:identifySalvageCopy,make:craftSalvage,history:()=>p23Salvage,canSpend:canConsumeNativeCraftingItem,known:id=>item_log.is_known(id),canCraft:id=>global_flags.is_crafting_unlocked&&recipes.crafting.equipment[id]?.isUnlocked()},enrollLocal:()=>actSimulation({type:'enroll'}),redrawSkill:s=>update_displayed_skill_description(s),fastForward:(n,options)=>fastForward(n,options),waiting:()=>localLifeNews(localLife,localLifeContext()),tally:()=>awayTally(),furnaceAssigned:()=>!!cheatState?.held?.['patient-furnace']?.card.state.away.assigned,cohortBattle:{resume:()=>featureBattleHost.resume(featureBattleToken(expansionState)),act:c=>featureBattleHost.act(c),view:()=>featureBattleHost?.view(),running:()=>featureBattleHost?.isRunning()||false},lifeRecord:()=>lifeRecord,refreshPractice:()=>mistglassPanel?.render(),worldWorkBlocked:nativeOccupationReason,locations,SafeLocation:OptionalPackLocation,body:currentNativeBody,refreshScene:()=>{if(current_location){update_pathing();if(current_location.tags.safe_zone)update_displayed_normal_location(current_location);}},tradeWritable:()=>workLedgerCanWrite()&&!restoringNativeSave&&!lifeStorageFailure&&character.is_alive,trader:id=>NPCRegistry.get(id).getTraderComponent(),currentTrader:()=>current_trader,refreshTrade:()=>update_displayed_trader_inventory(),trainingAction:(id,options)=>actTraining(id,options),trainingProfile:()=>p23EncounterProfile,combat:()=>current_combat,continuation:()=>continuationState,villageLives:()=>npcLives,setVillageLives:value=>{npcLives=value;},root:()=>expansionState,skills:()=>skills,plan:(minutes,travel=true)=>{const p=p23Plan();return minutes?advanceChroniclePlan(p,minutes,travel):p;},localLife:()=>localLife,processing:()=>!!harvestOwner?.job,commit:persistExpansion,campaignContext:()=>campaignContext(),structured:()=>optionalPackState.structured||null,enemy:Enemy,registry:expeditionRegistry,actor:()=>character,world:()=>expansionState.actors.player.worldId,templates:item_templates,itemFactory:getItemFromKey,craftsman:()=>NPCRegistry.get('oldCraftsman'),craftsmanHere:()=>current_location?.npcs?.includes('oldCraftsman')&&NPCRegistry.get('oldCraftsman').getDialogueAvailability().getStatus().is_unlocked&&(!expansionState.simulation?.people.oldCraftsman||expansionState.simulation.people.oldCraftsman.life==='alive'&&expansionState.simulation.people.oldCraftsman.location===current_location.id),craftsmanTaught:()=>global_flags.is_crafting_unlocked===true,skillLevel:skill=>character.getTotalSkillLevel(skill),stationTier:kind=>current_location?.crafting?.tiers?.[kind]||0,location:()=>current_location?.id,count:id=>character.getItems()[item_templates[id].getInventoryKey()]?.count||0,
+configureNativeToolDomains({menders,kills:()=>enemy_killcount,itemName:id=>displayItemName(item_templates[id]),leatherwork:{context:salvageContext,inspect:identifySalvageCopy,make:craftSalvage,history:()=>p23Salvage,canSpend:canConsumeNativeCraftingItem,known:id=>item_log.is_known(id),canCraft:id=>global_flags.is_crafting_unlocked&&recipes.crafting.equipment[id]?.isUnlocked()},enrollLocal:()=>actSimulation({type:'enroll'}),redrawSkill:s=>update_displayed_skill_description(s),fastForward:(n,options)=>fastForward(n,options),waiting:()=>localLifeNews(localLife,localLifeContext()),tally:()=>awayTally(),furnaceAssigned:()=>!!cheatState?.held?.['patient-furnace']?.card.state.away.assigned,cohortBattle:{resume:()=>featureBattleHost.resume(featureBattleToken(expansionState)),act:c=>featureBattleHost.act(c),view:()=>featureBattleHost?.view(),running:()=>featureBattleHost?.isRunning()||false},lifeRecord:()=>lifeRecord,refreshPractice:()=>mistglassPanel?.render(),worldWorkBlocked:nativeOccupationReason,locations,SafeLocation:OptionalPackLocation,body:currentNativeBody,refreshScene:()=>{if(current_location){update_pathing();if(current_location.tags.safe_zone)update_displayed_normal_location(current_location);}},tradeWritable:()=>workLedgerCanWrite()&&!restoringNativeSave&&!lifeStorageFailure&&character.is_alive,trader:id=>NPCRegistry.get(id).getTraderComponent(),currentTrader:()=>current_trader,refreshTrade:()=>update_displayed_trader_inventory(),trainingAction:(id,options)=>actTraining(id,options),trainingProfile:()=>p23EncounterProfile,combat:()=>current_combat,continuation:()=>continuationState,villageLives:()=>npcLives,setVillageLives:value=>{npcLives=value;},root:()=>expansionState,skills:()=>skills,plan:(minutes,travel=true)=>{const p=p23Plan();return minutes?advanceChroniclePlan(p,minutes,travel):p;},localLife:()=>localLife,processing:()=>!!harvestOwner?.job,commit:persistExpansion,campaignContext:()=>campaignContext(),structured:()=>optionalPackState.structured||null,enemy:Enemy,registry:expeditionRegistry,actor:()=>character,world:()=>expansionState.actors.player.worldId,templates:item_templates,itemFactory:getItemFromKey,craftsman:()=>NPCRegistry.get('oldCraftsman'),craftsmanHere:()=>current_location?.npcs?.includes('oldCraftsman')&&NPCRegistry.get('oldCraftsman').getDialogueAvailability().getStatus().is_unlocked&&(!expansionState.simulation?.people.oldCraftsman||expansionState.simulation.people.oldCraftsman.life==='alive'&&expansionState.simulation.people.oldCraftsman.location===current_location.id),craftsmanTaught:()=>global_flags.is_crafting_unlocked===true,skillLevel:skill=>character.getTotalSkillLevel(skill),recipe:(kind,id)=>global_flags.is_crafting_unlocked?recipes[kind]?.items[id]:null,stationTier:kind=>current_location?.crafting?.tiers?.[kind]||0,location:()=>current_location?.id,count:id=>character.getItems()[item_templates[id].getInventoryKey()]?.count||0,
     itemOwners:()=>[character,character.getItems(),item_log,favourite_items,favourite_consumables,expansionState.streams,NPCRegistry.get('oldCraftsman').getItems()],assertSpend:id=>assertNativeItemDisposition(expansionState,id.startsWith('{')?id:item_templates[id].getInventoryKey()),
     addItem:(id,count)=>character.addToInventory([{item_id:id,count}]),removeItem:(id,count)=>character.removeFromInventory([{item_key:item_templates[id].getInventoryKey(),item_count:count}]),
     persist:markDurable=>{const save=create_save();if(!save)throw Error('The tool repair could not be saved.');validateSaveEnvelope(JSON.parse(save),game_version);lifeSaveStorage.setItem(is_on_dev()?dev_save_key:save_key,save,markDurable);},
@@ -10450,7 +10454,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         notes:()=>writeVillageCareer('notes'),tutor:()=>writeVillageCareer('tutor'),readNotes:()=>start_reading(WATCHCRAFT_BOOK),
         practice:()=>start_activity('meditating')});
     const travelerSupplyIndex=()=>buildVillageObtainability(villageTablesFromNative({items:item_templates,trader:traders['village trader'],stock:inventoryTemplates[traders['village trader'].inventory_template],inventory:character.getItems(),activities:locations.Village.activities,enemies:Object.fromEntries(Object.entries(enemy_templates).filter(([id])=>/wolf rat/i.test(id)).map(([id,e])=>[id,{loot_list:e.loot_list,knownKills:enemy_killcount[id]||0}])),recipes,craftingKnown:global_flags.is_crafting_unlocked,gatheringKnown:global_flags.is_gathering_unlocked,tools:Object.fromEntries(Object.entries(locations.Village.activities).map(([id,a])=>[id,!!character.getEquipment()[activities[a.activity_name]?.required_tool_type]])),season:current_game_time.getSeason()}));
-    registerGeneratedPeople({read:()=>({supplyIndex:travelerSupplyIndex(),money:character.money,season:current_game_time.getSeason(),at:calendarMinutes(current_game_time),seed:generatedPeopleSeed(),expansion:expansionState,
+    registerGeneratedPeople({holdOffer:who=>domainRegistry.project('awayOffers','hold',who)??'',read:()=>({supplyIndex:travelerSupplyIndex(),money:character.money,season:current_game_time.getSeason(),at:calendarMinutes(current_game_time),seed:generatedPeopleSeed(),expansion:expansionState,
         inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',
         canWrite:ownsSave&&!foundationSaveBlocked&&!importProbeToken&&!is_loading_error&&!lifeStorageFailure,
         busy:!!(nativeOccupationReason()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())}),
@@ -10577,7 +10581,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const reference=document.createElement('section');reference.id='reading_reference';
     const referenceKnown=()=>['ABC for kids','Old combat manual'].some(id=>item_templates[id].isFinished());
     referenceRender=()=>{
-        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference (proposal)';
+        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference';
         const text=document.createElement('p');text.textContent=`Completed reading opens your reference desk. ${Object.values(enemy_killcount).filter(n=>n>0).length} creatures recorded from your own encounters.`;
         const button=document.createElement('button');button.type='button';button.textContent='Open Journal & Bestiary';button.onclick=()=>openWorkspaceModule('records');reference.append(heading,text,button);
     };
