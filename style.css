@@ -1834,14 +1834,13 @@ i {
 
 .trade_ammount_button {
 	cursor: pointer;
-	font-family: inherit;
+	font: inherit;
 	font-weight: bold;
 	font-size: var(--ui-type-body);
-	line-height: inherit;
 	color: inherit;
 	background: none;
 	border: 0;
-	padding: 0 0 0 5px;
+	padding: 0 0 0 var(--ui-space-2);
 	float: left;
 }
 .trade_ammount_buttons {

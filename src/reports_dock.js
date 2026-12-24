@@ -237,7 +237,7 @@ function mount() {
         if (!document.getElementById('return_panel') || !at?.closest || at.closest('#return_panel, summary')) return;
         // Only a press on something that acts: a blank spot or the place picture is not one.
         if (at.closest('button, a, input, select, [role="button"], .location_choices, .location_choice_dropdown, .activity_div') &&
-            at.closest('#main_content [data-region="actions"], #main_content [data-region="focus"]')) welcomeOver();
+            at.closest('#main_content [data-region="actions"], #main_content #current_focus')) welcomeOver();
     });
     render();
     setInterval(render, 1000);
