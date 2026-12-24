@@ -370,7 +370,7 @@ html.load-failed {overflow:hidden;}
 #message_log_div #return_digest .return-digest-keys {order:1;padding-block:var(--ui-space-2);}
 #message_log_div #return_digest .return-digest-keys button ~ button {margin-inline-start:var(--ui-space-2);}
 /* While time plays, the count and the way to stop it stay in view however short the panel is or far it is scrolled. */
-#message_log_div #return_digest[data-playing="true"] .return-digest-keys {order:-1;position:sticky;top:0;z-index:1;background:var(--ui-navy);}
+#message_log_div #return_digest[data-playing="true"] .return-digest-keys {order:-1;position:sticky;top:0;z-index:var(--ui-layer-raised);background:var(--ui-navy);}
 #message_log_div #return_digest[data-playing="true"] .return-digest-keys > :not(#away_bank_stop, .return-digest-status) {display:none;}
 #return_digest .return-digest-waiting {
     margin-block:var(--ui-space-2);
