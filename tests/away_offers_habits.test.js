@@ -373,6 +373,20 @@ test('a regular day pays more each time it is kept, a miss starts it again, and 
     }
 });
 
+test('on the day you promised, someone expects you, until you come or call it off',()=>{
+    const l=life();toggle(true);steady(l,'sell',3);
+    const expected=()=>offers.projection('today');
+    assert.deepEqual(expected(),[]);
+    act('sales','name');assert.deepEqual(expected(),[],'not on the day you agree');
+    l.next();assert.deepEqual(expected(),[]);
+    l.next();assert.deepEqual(expected(),['Dunstan']);
+    l.reload();assert.deepEqual(expected(),['Dunstan']);
+    l.sell();assert.deepEqual(expected(),[],'you came');
+    l.play(2*DAY);assert.deepEqual(expected(),['Dunstan']);
+    act('sales','end');assert.deepEqual(expected(),[]);
+    toggle(false);assert.deepEqual(expected(),[]);
+});
+
 test('a standing day can be called off, owes nobody after that, and People can name it while it stands',()=>{
     for(const r of rows){
         let f={world:r.world,place:r.asks?.place,hour:20,day:5,previous:5,now:5*DAY,levels,seed:1,alive:true,free:true};

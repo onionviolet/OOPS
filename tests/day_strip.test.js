@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayStripModel, hourWords, unitsOf, workFromExpansion, clockWords, todayLine, nextThing, dueLine} from '../src/ui/day_strip.js';
+import {dayStripModel, hourWords, unitsOf, workFromExpansion, clockWords, todayLine, nextThing, dueLine, expectLine} from '../src/ui/day_strip.js';
 import {projectCalendar} from '../src/world_calendar.js';
 import {WORLD_CALENDAR_PROFILES} from '../src/world_calendar_content.js';
 
@@ -95,5 +95,9 @@ test('the status line names who cannot wait', () => {
     assert.equal(dueLine([{name: 'Wend'}]), 'Wend needs you');
     assert.equal(dueLine([{name: 'the Pennicks', plural: true}]), 'the Pennicks need you');
     assert.equal(dueLine([{name: 'Wend'}, {name: 'Old Hesk'}, {name: 'Harl'}]), 'Wend, Old Hesk and Harl need you');
+    assert.equal(expectLine([]), '');
+    assert.equal(expectLine(['Dunstan']), 'Dunstan expects you');
+    assert.equal(expectLine(['Dunstan', 'Harl']), 'Dunstan and Harl expect you');
+    assert.equal(todayLine({model: empty, due: [dueLine([{name: 'Wend'}]), expectLine(['Dunstan'])].join(', ')}), 'Today: Wend needs you, Dunstan expects you');
     assert.equal(todayLine({model: empty, due: 'Wend needs you', next: 'Clear the cave'}), 'Today: Wend needs you · next: Clear the cave');
 });

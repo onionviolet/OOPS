@@ -11,6 +11,7 @@
 // place header already says "Calendar unknown here", so saying it twice would repeat one fact.
 import {resolveWorldCalendar} from '../world_calendar.js';
 import {neighborsDue} from '../neighbors_ui.js';
+import {domainRegistry} from '../domain_registry.js';
 import {WORLD_CALENDAR_PROFILES} from '../world_calendar_content.js';
 import {readPort} from '../ui_ports.js';
 import {registerPanelSettings, getDisplaySetting, subscribeDisplaySettings} from '../display_settings.js';
@@ -111,6 +112,8 @@ export function nextThing({ready = [], digest = null} = {}) {
 // While Reports shows a "Next step", that is the screen's one next: the status line does not offer a second.
 const stepShown = () => { const card = document.getElementById('next_step'); return !!card && !card.hidden && card.dataset.readIn === (document.documentElement.dataset.world || 'native'); };
 export const dueLine = due => due.length === 0 ? '' : `${due.length === 1 ? due[0].name : `${due.slice(0, -1).map(d => d.name).join(', ')} and ${due.at(-1).name}`} ${due.length === 1 && !due[0].plural ? 'needs' : 'need'} you`;
+// Someone you gave this day to. Until you come, the day isn't empty.
+export const expectLine = names => names.length === 0 ? '' : names.length === 1 ? `${names[0]} expects you` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} expect you`;
 
 // What a Reports line says: its full original wording, without the Open button, voice line or border.
 const lineText = node => {
@@ -179,7 +182,7 @@ export function mountDayStrip({host = placeDock(), stream = document.getElementB
         // Nothing planned: the status line says so in one line (PS190). Only when the strip is hidden for lack of anything timed.
         const fold = mode() === 'timed' && !model.hidden && !model.ahead.length; // the status line shows in every view, so a centre view does not hide the fold
         let line = '';
-        if (fold) { let ready = [], digest = null; try { ready = collectReady(); } catch { ready = []; } try { digest = todayDigest(); } catch { digest = null; } line = todayLine({model, commitment:digest?.commitment, due: dueLine(neighborsDue()), next: stepShown() ? '' : nextThing({ready, digest})}); }
+        if (fold) { let ready = [], digest = null; try { ready = collectReady(); } catch { ready = []; } try { digest = todayDigest(); } catch { digest = null; } line = todayLine({model, commitment:digest?.commitment, due: [dueLine(neighborsDue()), expectLine(domainRegistry.project('awayOffers', 'today') ?? [])].filter(Boolean).join(', '), next: stepShown() ? '' : nextThing({ready, digest})}); }
         setStatusText('today', line, {idle: true, title: 'What is set for the rest of today, and what to do next.'});
         if (hide) return;
         root.style.setProperty('--day-now', `${model.nowFraction * 100}%`);

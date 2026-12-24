@@ -183,6 +183,9 @@ export function standing(state, rows, frame) {
     });
 }
 
+/** Who is expecting the lead today. */
+export const expecting = (state, rows, frame) => [...new Set(standing(state,rows,frame).filter(p => p.by === 'you' && p.due === frame.day).map(p => p.who))];
+
 export function offerCards(state, rows, frame) {
     if (!state || !frame.alive) return [];
     return state.entries.slice().reverse().flatMap(e => {

@@ -308,7 +308,7 @@ export function holdOffer(s,rows,f,who) {
 
 /** What stands between the lead and one person, for lists of who owes whom. */
 export function habitPromise(r,e) {
-    if(named(e))return {who:r.who,by:'you',label:lower(r.task)+' on day '+e.due+(favored(r,e.kept+1)?', '+r.favor.mark:'')};
+    if(named(e))return {who:r.who,by:'you',due:e.due,label:lower(r.task)+' on day '+e.due+(favored(r,e.kept+1)?', '+r.favor.mark:'')};
     if(covering(e))return {who:r.pupil,by:'them',label:'a share of the work you taught'};
     return null;
 }
