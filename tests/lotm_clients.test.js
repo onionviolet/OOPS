@@ -40,6 +40,13 @@ test('a reading shows the sign first, then a choice with its cost; two people a 
  p=nextDay(p);assert.deepEqual(desk(p).rows.map(r=>r.id),['pell','edda'],'nobody is kept away by a person you ignore');
 });
 
+test('an answer is reported once, with its fee printed on the choice beforehand',()=>{
+ const said=[],p=readFor(clown(),'edda'),{host,box}=hostOver(p,{logMessage:t=>said.push(t)});host.tick(0);
+ assert.deepEqual(host.view().clients.rows.find(r=>r.id==='edda').actions.map(a=>a.cost.split('.')[0]),['30 pence','60 pence','No fee']);
+ host.act('book.lotm.client.edda.e1.soft');host.tick(1);
+ assert.equal(said.filter(t=>/straight from your desk/.test(t)).length,1);assert.equal(money(box.p),60);
+});
+
 test('a softened reading comes back days later, and she remembers it',()=>{
  let p=clown();p=answer(readFor(p,'edda'),'edda','soft');assert.equal(money(p),60);p=nextDay(nextDay(p));
  assert.match(who(p,'edda').ask,/^Edda wants you to know how fast the new machine goes/);assert.equal(who(p,'edda').back,false);

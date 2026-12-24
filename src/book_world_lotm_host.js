@@ -65,7 +65,7 @@ import {itemIdentityOf,itemReading,itemReadingLine} from './item_identity.js';
 import {gradeRiteAtTransition} from './book_world_lotm_ritual.js';
 import {benchWithRite} from './read_models/rite_state_bridge.js';
 import {meritView,clownGoal} from './book_world_lotm_merit.js';
-import {CLIENT_PREFIX,clientsView} from './lotm_clients.js';
+import {CLIENT_PREFIX,clientsView,isClientSlip} from './lotm_clients.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
 import {watchLeadView} from './book_world_lotm_watch_lead.js';
 import {BENCH_PREFIX,INGREDIENT_BY_NAME,benchRowList,seedBenchStock,stockSeeded,characteristicBrewId} from './book_world_lotm_bench.js';
@@ -344,7 +344,7 @@ export function createLotmHost(ports){
  let told=null;
  function noteSaid(s){
   if(!s.lotm||lotmCastLife(s)){told=null;return;}
-  const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&typeof n?.value==='string');
+  const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&!isClientSlip(key)&&typeof n?.value==='string');
   const before=told,now=new Map(notes.map(([key,n])=>[key,n]));told={life,clock:s.clock,notes:now};
   if(!before||before.life!==life||before.clock>s.clock)return;
   const fresh=notes.filter(([key,n])=>{const old=before.notes.get(key);return !old||old.at!==n.at||old.value!==n.value;}).sort((a,b)=>a[1].at-b[1].at);
@@ -614,7 +614,7 @@ export function createLotmHost(ports){
   const holds=Object.fromEntries(['dose','clownDose',...pathwayRows.flatMap(r=>[r.holds.base,r.holds.next]),...generatedRows.flatMap(r=>[r.holds.base,r.holds.next]),'sealed3','frog','hairs','ink',...pathwayRows.filter(r=>r.market).flatMap(r=>[r.market.baseHold,r.market.nextHold]),...LOTM_SAMPLES].map(n=>[n,f[`lotm.holds.${n}`]||0]));
   // W11-D: the player's own tagged skills with their kind-of-power line (holder only; untagged or unspent skills are left out).
   const skills=Object.entries(c.gameplay?.player?.skills||{}).filter(([,k])=>k?.xp>0).map(([id])=>({id,power:channelNote({skill_id:id},{holder:true})})).filter(x=>x.power);
-  const records=Object.entries(know).filter(([k])=>k.startsWith('book.lotm.')).map(([k,r])=>({id:k,text:r.value,stage:r.stage,at:r.at})).sort((a,b)=>(b.at??0)-(a.at??0));
+  const records=Object.entries(know).filter(([k])=>k.startsWith('book.lotm.')&&!isClientSlip(k)).map(([k,r])=>({id:k,text:r.value,stage:r.stage,at:r.at})).sort((a,b)=>(b.at??0)-(a.at??0));
   const homeKey=profileKeyOf(s),homeChurch=homeKey?districtById(LOTM_PROFILES[homeKey].home)?.church:null,dist=districtOfPlace(at),district=dist&&{id:dist.id,label:dist.label,team:dist.team,officer:dist.officerLabel,officerHere:f['lotm.officerHere'],responders:respondersFor(dist.id,homeChurch).line,home:!!f[`lotm.home.${dist.id}`],onShift:onShift(dist,s.clock),shift:!!dist.shift,claim:dist.claim,why:dist.why,endorsed:!!f[`lotm.home.${dist.id}`]||f[`lotm.flag.endorsed.${dist.id}`]===true,attention:f['lotm.officerAttention']};
   const doseLabels=pathwayRows.flatMap(r=>[[r.holds.base,`prepared ${r.potion} dose`],[r.holds.next,`prepared ${r.next} dose`]]).filter(([k])=>holds[k]).map(x=>x[1]);
   const clearance=at===L.workroom?clearanceView(f['lotm.roleName'],f['lotm.presentRoles']?f['lotm.presentRoles'].split(','):[]):[];

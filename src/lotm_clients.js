@@ -13,6 +13,10 @@ export const branchDay=clock=>Math.floor(clock/DAY);
 export const toNextDay=clock=>DAY-clock%DAY;
 // In whole hours, so a wait on the page doesn't redraw it every minute.
 export const waitWords=minutes=>formatDuration(Math.ceil(minutes/60)*60);
+// The date a careless answer was given. The answer itself is already in its own note, so nothing reads this one out.
+export const isClientSlip=key=>key.startsWith(`book.lotm.${P}`)&&key.includes('.slip.');
+// The fee stands first, in the same words whatever the answer.
+const fee=o=>o.pence>0?`${o.pence} pence. ${o.cost}`:o.cost;
 const step=(c,v,what)=>`${P}${c.id}.${v}.${what}`,atDesk=(c,v,read)=>all(eq(`lotm.client.${c.id}.now`,v),eq(`lotm.client.${c.id}.read`,read));
 const open=all(eq('lotm.enrolled'),has('reportedIn'),has('promoted'),eq('lotm.home.evernight'));
 function visitCommands(c,id,v){
@@ -64,7 +68,7 @@ export function clientsView(state,f,preview){
  const {all:people,seen,here}=desk(state),today=branchDay(state.clock);
  const rows=here.map(({c,id,visit,read,did})=>{
   const [was,how]=did.split('.'),opens=visit.opens&&was?visit.opens[how]:'';
-  const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),cost:o.cost,pence:o.pence})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
+  const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),cost:fee(o),pence:o.pence})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
   return {id:c.id,name:c.name,who:c.who,visit:id,ask:[opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
  });
  const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.due,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];

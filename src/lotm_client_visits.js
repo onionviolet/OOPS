@@ -18,7 +18,7 @@ export const LOTM_CLIENTS = [
     {id: 'edda', name: 'Edda Marsh', who: 'laundress', first: 'e1', visits: {
         e1: visit(0, 'Edda counts out 60 pence twice and asks if you ever do halves. A man will lend her two pounds for a wringing machine. Should she sign?',
             'The first payments go easily. The fourth falls in a wet week, with no washing going out.', true,
-            pick('Tell her about the fourth payment', 30, 'Half fee. She won\'t sign, and wrings by hand another winter.', 'Edda put half the money back in her purse. "Then I\'ll keep my own two hands," she said.'),
+            pick('Tell her about the fourth payment', 30, 'She won\'t sign, and wrings by hand another winter.', 'Edda put half the money back in her purse. "Then I\'ll keep my own two hands," she said.'),
             pick('Say it starts well', 60, 'True as far as it goes. She\'ll sign on it.', 'Edda went straight from your desk to sign.', ['r1', 3]),
             couldnt('She decides alone tonight.', 'Edda nodded as if that were an answer, and went to look at the machine again.'), 'e2', {idea: 'idea-0112'}),
         r1: returned('Edda\'s cuffs are wet. "You said it starts well. You never said a word about the fourth payment. He\'s had the machine back, and he\'s kept the money."', 60,
