@@ -7,11 +7,11 @@ import {pressureTemplate} from '../src/zone_pressure.js';
 
 // A new Village life, as the first screen shows it.
 const newLife = (power, extra = {}) => ({power: 1.2 * power, attackPoints: 32, evasionPoints: 25, speed: 1,
-    critRate: .05, critMultiplier: 1.3, stamina: 40, swingCost: 1, health: 60, maxHealth: 60, stats: {defense: 1}, ...extra});
+    critRate: .05, critMultiplier: 1.3, stamina: 40, swingCost: 1, health: 60, maxHealth: 60, stats: {defense: 1, agility: 8, intuition: 10, strength: 12, dexterity: 10}, ...extra});
 
 test('the estimate agrees with whole first visits played in the built game', async () => {
     const {enemy_templates, item_templates} = await loadNative('export {item_templates} from "./src/items.js"; export {enemy_templates} from "./src/enemies.js";', {prefix: 'forecast-'});
-    const foes = ['Starving wolf rat', 'Wolf rat'].map(name => pressureTemplate(enemy_templates[name], 1.05).stats);
+    const foes = ['Starving wolf rat', 'Wolf rat'].map(name => ({...pressureTemplate(enemy_templates[name], 1.05).stats, counterTrait: enemy_templates[name].counterTrait}));
     const at = (id, extra) => {
         const held = id && item_templates[id], mods = held ? held.getStats(50) : {};
         return fightForecast(newLife(held ? held.getAttack(50) : 1, {speed: mods.attack_speed?.multiplier ?? 1, critRate: .05 + (mods.crit_rate?.flat ?? 0), ...extra}), foes);
@@ -23,7 +23,14 @@ test('the estimate agrees with whole first visits played in the built game', asy
         assert.ok(groups >= low - .5 && groups <= high + .5, `${id || 'bare hands'}: ${groups.toFixed(2)} against ${low} to ${high}`);
     }
     if(process.env.SHOW)for(const id of [...Object.keys(played),'Cheap iron spear'])console.log(id,at(id));
-    assert.match(forecastText(at('Cheap iron dagger'), {left: 15, word: 'wolf rat'}).line, /^Your stamina and half your health .* about 2 wolf rats\.$/, 'the dagger runs out of both together, as it did in play');
+    assert.match(forecastText(at('Cheap iron dagger'), {left: 15, word: 'wolf rat'}).line, /^Your stamina and half your health .* about 1 wolf rat\.$/, 'the dagger runs out of both together, as it did in play');
+    // 10,000 separately written fights a weapon: rats down before stamina ran out, and before half health.
+    const fought = {'Cheap iron dagger': [1.54, 1.25], 'Cheap iron sword': [2.46, 1.74], 'Cheap iron axe': [4.33, 2.74], 'Cheap iron battle hammer': [6.58, 3.86]};
+    for (const [id, [tired, hurt]] of Object.entries(fought)) {
+        const f = at(id);
+        assert.ok(f.hurt < hurt * 1.25 && f.hurt > hurt * .8, `${id} half health: ${f.hurt.toFixed(2)} against ${hurt}`);
+        assert.ok(f.tired < tired * 1.25 && f.tired > tired * .8, `${id} stamina: ${f.tired.toFixed(2)} against ${tired}`);
+    }
     assert.equal(at('Cheap iron battle hammer').limit, 'health');
     assert.ok(at('Cheap iron battle hammer').groups > 2 * at('Cheap iron dagger').groups);
     assert.ok(at('Cheap iron sword', {stamina: 0}).groups === 0);
@@ -35,6 +42,10 @@ test('the warning says which runs out first, and says nothing when one visit is 
     assert.equal(forecastText({groups: .2, limit: 'stamina'}, {left: 15}).short, 'Rest first');
     assert.equal(forecastText({groups: 20, limit: 'stamina'}, {left: 15}), null);
     assert.equal(forecastText(null, {left: 15}), null);
+});
+test('a count is rounded down, because a warning that comes late is no warning', () => {
+    assert.match(forecastText({groups: 1.8, limit: 'health', tired: 5, hurt: 1.8}, {left: 15, word: 'wolf rat'}).line, /about 1 wolf rat\./);
+    assert.match(forecastText({groups: .8, limit: 'health', tired: 5, hurt: .8}, {left: 15, word: 'wolf rat'}).line, /about 1 wolf rat\./);
 });
 test('foes are named by the ending they share, and otherwise counted as fights', () => {
     assert.equal(foesWord(['Starving wolf rat', 'Wolf rat']), 'wolf rat');

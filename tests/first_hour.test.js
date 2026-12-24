@@ -107,7 +107,7 @@ test('the guide prepares a new life for the field instead of only sending it the
     const offer=nextStep({tasks:sent,weapons:[{name:'battle hammer',groups:6.2},{name:'axe',groups:4.7},{name:'dagger',groups:1.8}],field});
     assert.equal(offer.id,'get-weapon');
     assert.match(offer.how,/About the spare weapon/);
-    assert.match(offer.how,/battle hammer about 6, axe 5, dagger 2/,'the choice shows what each weapon is worth');
+    assert.match(offer.how,/battle hammer about 6, axe 4, dagger 1/,'the choice shows what each weapon is worth');
     assert.doesNotMatch(nextStep({tasks:sent}).how,/undefined|about NaN/);
     const armed={tasks:sent,armed:true,wielding:true,location:'Village',hp:60,maxHp:60,stamina:40,maxStamina:40,field};
     const wear=nextStep({...armed,unworn:'Cheap leather pants'});

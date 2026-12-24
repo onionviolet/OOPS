@@ -7,6 +7,7 @@ import {sayReason} from './locked_control.js';
 import {openingStep} from './opening_steps.js';
 import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
+import {groupsWord} from './fight_forecast.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
 // The Village board has Talk on the row. Other layouts use the inspection
@@ -34,7 +35,7 @@ export const FIRST_HOUR_STEPS = [
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
         // What each choice is worth out there, from the same estimate the way out uses.
-        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${Math.round(w.groups)}`).join(', ')}.` : ''},
+        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
         line: 'Hold the weapon the elder gave you before the field.',
