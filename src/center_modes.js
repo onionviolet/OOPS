@@ -35,11 +35,12 @@ export const refreshCenterReturnLabel = returnLabel.refresh;
 // Ephemeral navigation only. Native commands still own stopping work and trade.
 export function createCenterModes(paint) {
     const stack = [];
-    const draw = (direction='open') => paint(stack.at(-1)?.mode || 'local', stack.length, stack.at(-2)?.mode || 'local', direction);
+    const draw = (direction='open') => paint(stack.at(-1)?.mode || 'local', stack.length, stack.at(-2)?.mode || 'local', direction, stack.at(-1)?.backName);
     return {
-        open(mode, stop) {
-            if (stack.at(-1)?.mode === mode) { stack.at(-1).stop = stop; draw(); return; }
-            stack.push({mode, stop}); draw();
+        // backName: what Back returns to when that is inside this same view, such as a talk from one of its topics.
+        open(mode, stop, backName) {
+            if (stack.at(-1)?.mode === mode) { Object.assign(stack.at(-1), {stop, backName}); draw(); return; }
+            stack.push({mode, stop, backName}); draw();
         },
         close(mode) {
             const at = stack.findLastIndex(entry => entry.mode === mode);
@@ -120,7 +121,7 @@ export function centerModes() {
         for(const[key,node]of nativeHeadings)node.hidden=key!==mode;
         return heading;
     }
-    owner = createCenterModes((mode, depth, destination,direction) => {
+    owner = createCenterModes((mode, depth, destination,direction,backName) => {
         const previousMode=activeMode;
         const changed=activeMode!==mode;
         if(changed&&direction!=='back')returnFocus.set(mode,document.activeElement);
@@ -138,7 +139,7 @@ export function centerModes() {
         const board = root?.querySelector('.workspace-board');
         if (board && depth && !board.dataset.heldRows) { board.dataset.heldRows = board.style.getPropertyValue('grid-template-rows') || ' '; board.style.setProperty('grid-template-rows', getComputedStyle(board).gridTemplateRows, 'important'); }
         else if (board && !depth && board.dataset.heldRows) { const was = board.dataset.heldRows.trim(); delete board.dataset.heldRows; if (was) board.style.setProperty('grid-template-rows', was, 'important'); else board.style.removeProperty('grid-template-rows'); }
-        const label = views.get(destination)?.label || {mixing:'Village mixing counter',dialogue:'Conversation',reading:'Reading',sleep:'Resting',activity:'Current work',action:'Current work',crafting:'Crafting',trade:'Trade',storage:'Storage'}[destination];
+        const label = backName || views.get(destination)?.label || {mixing:'Village mixing counter',dialogue:'Conversation',reading:'Reading',sleep:'Resting',activity:'Current work',action:'Current work',crafting:'Crafting',trade:'Trade',storage:'Storage'}[destination];
         returnLabel.draw(mode, label);
         nav.dataset.centerMode = mode;
         for (const [key, id] of Object.entries(surfaces)) {

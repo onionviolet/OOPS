@@ -89,7 +89,7 @@ import {resolveWorldCalendar, createCalendarLog} from './world_calendar.js';
 import {worldWeatherWords,lifeTemperature} from './world_weather_display.js';import {placeDescriber} from './place_descriptions.js';
 const mixtureSeed=()=>streamSeed(expansionState,STREAMS.craft,"village.mixtures@1");
 const generatedPeopleSeed=()=>streamSeed(expansionState,scopedStream("world.people"),"village.generated_people@2");
-import {getMixtureOwner,setMixtureOwner,MIXTURE_ID} from './mixture_state.js';
+import {mixtureDrinkReason, getMixtureOwner,setMixtureOwner,MIXTURE_ID} from './mixture_state.js';
 import {stageMixtureAction,commitMixturePlan} from './mixture_native.js';
 import {createMixturePanel} from './mixture_ui.js';
 import {createStoryletPanel} from './storylet_ui.js';
@@ -6307,9 +6307,14 @@ function character_unequip_item(item_slot) {
     }
 }
 
+function mixtureDrinkBlocked() {
+    return mixtureDrinkReason({alive:character.is_alive,writable:workLedgerCanWrite(),reasons:[...nativeActionReasons(expansionState),nativeOccupationReason()].filter(Boolean),world:expansionState.actors.player.worldId,combat:!!current_combat,activity:!!(current_activity||current_game_action),dialogue:!!current_dialogue_source.id,sleeping:is_sleeping,reading:is_reading,trade:is_in_trade()});
+}
+
 function performMixtureAction(request) {
     const reasons=nativeActionReasons(expansionState);if(reasons.length||!character.is_alive)throw new Error(reasons.join(" ")||"A living character is needed.");
-    if(!workLedgerCanWrite()||(request.type!=='use'&&current_location?.id!=='Village')||expansionState.actors.player.worldId!=='base.frontier'||expeditionOccupiesPlayer()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())throw new Error('Use the mixing counter while free in Village.');
+    if(request.type==='use'){const why=mixtureDrinkBlocked();if(why)throw new Error(why);}
+    else if(!workLedgerCanWrite()||current_location?.id!=='Village'||expansionState.actors.player.worldId!=='base.frontier'||expeditionOccupiesPlayer()||current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade())throw new Error('Use the mixing counter while free in Village.');
     if(request.key)assertNativeItemDisposition(expansionState,request.key);
     const plan=stageMixtureAction({owner:getMixtureOwner(),seed:mixtureSeed(),inventory:character.getItems(),money:character.money,clock:calendarMinutes(current_game_time),request,expansion:expansionState});
     commitMixturePlan(plan,{createSave:create_save,validateEnvelope:save=>validateSaveEnvelope(save,game_version),
@@ -10573,7 +10578,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         if(base?.type!=='JOB')return label;
         return enough_time_for_earnings(activity)?`${label} · next full-round pay in ${format_working_time(activity.gathering_time_needed-activity.gathering_time%activity.gathering_time_needed)}`:`${label} · no time for another full paid round`;
     };
-    ({renderChest:refreshChest}=mountProto23Shell({storageOpen:is_storage_open,transferStorage:commitNativeStorage,compareWorn:key=>structuredEquipmentView(key),readItemCard:makeItemCardReader({getItemFromKey,getItemRarity,equipmentOf:()=>character.getEquipment(),durability}),read:()=>{
+    ({renderChest:refreshChest}=mountProto23Shell({useBlocked:key=>JSON.parse(key).id===MIXTURE_ID?mixtureDrinkBlocked():'',storageOpen:is_storage_open,transferStorage:commitNativeStorage,compareWorn:key=>structuredEquipmentView(key),readItemCard:makeItemCardReader({getItemFromKey,getItemRarity,equipmentOf:()=>character.getEquipment(),durability}),read:()=>{
         const stats=character.getFullStats();
         return {stats:[['STR',stats.strength],['AGL',stats.agility],['DEX',stats.dexterity],['INT',stats.intuition],['Attack',character.getAttackPower()],['Defense',stats.defense]].map(([label,value])=>[label,Number.isFinite(value)?Number(value.toFixed(1)):'???']),
             equipment:[...document.querySelectorAll('#character_equipment_div .equipment_slot_div, #character_tools_div .equipment_slot_div')].map(slot=>{const id=slot.id.replace(/_slot$/,'');const item=character.getEquipment()[id==='fishing'?'fishing_pole':id];return {id,label:id.replaceAll('_',' '),name:item?displayItemName(item):null};}),

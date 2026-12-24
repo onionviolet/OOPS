@@ -1,3 +1,4 @@
+import {formatGlance, formatDuration} from './number_format.js';
 import {copy as clone} from './basics.js';
 import {resolveResponsiveLock,validateVillageRuleOwner,villageRuleRoot} from './mixture_rules.js';
 import {fnv1a, xorshift32} from './hash_rng.js';
@@ -93,10 +94,24 @@ export function validateProduct(p,id=p?.id){
 }
 export function mixtureKey(product){validateProduct(product);return JSON.stringify({id:MIXTURE_ID,mixture:product.id});}
 export function productFromKey(s,key){const k=JSON.parse(key);if(k.id!==MIXTURE_ID||typeof k.mixture!=='string'||!s?.products?.[k.mixture])fail('Missing generated product reference.');const p=validateProduct(s.products[k.mixture],k.mixture);if(key!==mixtureKey(p))fail('Noncanonical mixture key.');return p;}
+// Why a vial cannot be drunk now, for the Use button and the drink itself; '' when it can. Drinking works anywhere free.
+export function mixtureDrinkReason({alive,writable,reasons=[],world,combat,activity,dialogue,sleeping,reading,trade}){
+    if(reasons.length)return reasons.join(' ');
+    if(!alive)return 'A living character is needed.';
+    if(combat)return 'Drink it before a fight.';
+    if(!writable)return 'Saving is unavailable here.';
+    if(world!=='base.frontier')return 'Drink it in your home world.';
+    if(activity)return 'Stop your current work first.';
+    if(dialogue)return 'Finish the talk first.';
+    if(sleeping)return 'Wake up first.';
+    if(reading)return 'Stop reading first.';
+    if(trade)return 'Finish trading first.';
+    return '';
+}
 export function mixturePresentation(s,p){
     const known=s?.knowledge?.[p.id]?.observed;
     return currentProductAppearanceView(p,s?.knowledge,{name:`${p.process==='steep'?'Steeped':'Boiled'} Village mixture`,description:known?
-        `Observed dose: +${p.dose.health} health regeneration, +${p.dose.stamina} stamina regeneration; agility -${p.dose.sedation}. ${p.dose.duration} minutes. Same family replaces the previous dose.`:
+        `Observed dose: +${formatGlance(p.dose.health)} health regeneration, +${formatGlance(p.dose.stamina)} stamina regeneration; agility -${formatGlance(p.dose.sedation)}. ${formatDuration(p.dose.duration)}. Same family replaces the previous dose.`:
         'An untested mix. It works whether you know it or not; drink a dose to find out how. A new dose of the same kind replaces the last.'});
 }
 // Exact rational aliquots: traces are never rounded. This slice exposes whole vials.

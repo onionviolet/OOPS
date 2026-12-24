@@ -5,6 +5,7 @@
 // every number is an authored dial with its reason (AD49 calibration against held-back source fights is the next step, WS5).
 // Leaf of the world packs: reads each world's own facts, registers through tempo_starters.js, writes back in the fight's own commit.
 import {registerTempoOpener} from './tempo_starters.js';
+import {lotmLight} from './book_world_lotm_events.js';
 import {practiseDuelKit} from './hp_duel_mastery.js';
 import {riLeadDayFacts, RI_LEAD_DAY, RI_DAY_DIETS, RI_DAY_ITEMS, RI_WOLF_AT_WALL, RI_WOLF_PART_ITEMS, RI_MEAT_NOTE} from './ri_lead_day_facts.js';
 import {riWolfFoe, riWolfParts, riRecordWolfKill, riWolfTideView, RI_WOLF_TIDE_FACT, RI_WOLF_TIDE_DIALS, RI_WOLF_SPECIES} from './ri_wolf_tide.js';
@@ -39,7 +40,7 @@ registerTempoOpener({id: 'lotm.lane.knife', label: 'Face the knifeman in the bac
         return {visible: true, eligible: true, reason: 'A robbery, until the knife comes out. Then whether he lives is your choice. If he drops you, you wake hurt.'};
     },
     spec: (state, context, helpers) => ({id: 'lotm-lane-knife', title: 'A knifeman in the back lane', floor: 1, stakes: TINGEN_STAKES,
-        conditions: {light: 'day', place: 'Tingen back lane'},
+        conditions: {light: lotmLight(state).night ? 'dark' : 'day', place: 'Tingen back lane'},
         fighters: [you(helpers, {moves: PLAIN}),
             foe(helpers, {id: 'lotm.lane.knifeman', name: 'The knifeman', hp: TINGEN_BRAWL.foeHp.value, body: {attack: 6, agility: 5, dexterity: 6, intuition: 5, attack_speed: .9, defense: 1, crit_rate: .08, crit_multiplier: 1.5, attack_count: 1},
                 goals: {survive: .7, aim: .3}, tags: ['person'], wants: 'He wants your purse, not your life. Hurt him and the knife may come out.',

@@ -11,6 +11,7 @@ export const TAIL_REST = 5;      // days of ordinary life between the later, sma
 export const HELP_REPUTATION = 1;
 // A save first seen this late has not been watching since day 1; its village starts today.
 const FRESH_DAYS = 3;
+const EVENING_STARTS = 18 * 60;
 const PEOPLE = new Map(NEIGHBORS.map(p => [p.id, p]));
 const ORDER = [...PEOPLE.keys(), 'runner'];
 const own = (table, key) => Object.hasOwn(table, key) ? table[key] : undefined;
@@ -137,6 +138,12 @@ const addXp = (native, table) => { for (const [skill, n] of Object.entries(table
 /** Why an option cannot be taken now, in the player's words; '' when it can. */
 export function whyNot(option, state, world, c) {
     if (c.location !== 'Village') return 'Go to the Village to help with this.';
+    if (option.evening && natural(c.calendarMinute)) {
+        const minute = c.calendarMinute % 1440;
+        if (minute < EVENING_STARTS) return 'Starts in the evening, from 18:00.';
+        // On the trouble's last day, work that runs past midnight would be lost.
+        if (world.open[c.who]?.left <= 1 && minute + option.work > 1440) return 'Too late to start tonight.';
+    }
     if (option.regard !== undefined && (world.regard[c.who] || 0) < option.regard) return 'They do not know you well enough yet.';
     if (option.skill && !((c.level?.(option.skill[0]) ?? 0) >= option.skill[1])) return `Needs ${option.skill[0]} ${option.skill[1]}.`;
     if (option.coins && !(c.money >= option.coins)) return `Costs ${moneyText(option.coins)}; you have ${moneyText(c.money || 0)}.`;

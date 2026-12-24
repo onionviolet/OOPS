@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {quoteJourney, clockAfter, journeyTitle, setJourneyPace, journeyParts, villageRoadPace} from '../src/journey_quote.js';
 import {placeExits} from '../src/nearby_context_view.js';
 
@@ -51,4 +52,17 @@ test('Ways out shows the quoted minutes and arrival, not the raw route', () => {
     assert.match(exit.role, /08:16/);
     assert.doesNotMatch(exit.role, /20/);
     assert.match(exit.title, /×0.8 Running/);
+});
+
+test('a drawn walk label follows the clock instead of keeping the arrival it was drawn with', async () => {
+    const {refreshWalkLabels, walkLabel} = await import('../src/journey_quote.js');
+    const format = m => `${m}m`, row = {title: ''};
+    const span = {dataset: {walkBase: '15'}, textContent: walkLabel(15, {now: {hour: 7, minute: 25}, format, parts: []}).text, closest: () => row};
+    assert.equal(span.textContent, '15m, arrive 07:40');
+    refreshWalkLabels([span], {now: {hour: 8, minute: 45}, format, parts: []});
+    assert.equal(span.textContent, '15m, arrive 09:00');
+    assert.match(row.title, /Arrive 09:00$/);
+    const display = readFileSync(new URL('../src/display.js', import.meta.url), 'utf8');
+    assert.match(display, /data-walk-base/, 'travel rows are marked for refresh');
+    assert.match(display.slice(display.indexOf('function update_displayed_time')), /refreshWalkLabels/, 'the clock redraws them');
 });
