@@ -379,3 +379,15 @@ test('Melissa asks at her own table while people are up, and Dunstan at his coun
     assert.equal(visit({rats:line(5)},5,village,rows,{place:'elsewhere',hour:4}).length,1);
 });
 
+
+test('a card left unanswered holds other visitors for two days, then they come, and it can still be answered',()=>{
+    const open={key:'rats',kind:'ask',n:10,days:5,gap:0,at:5*DAY+600};
+    const waiting={schema:1,enabled:true,since:0,entries:[open],habits:{rats:line(5),shop:line(5)},terms:{}};
+    const at=(day,state=waiting)=>advanceOffers(state,rows,{world:village,place:'Village',now:day*DAY+660,day,previous:day,
+        acts:{},actsOn:{},levels,hour:11,seed:1,banked:false,free:true,alive:true,money:0,items:{}},1);
+    const fresh=day=>({...waiting,habits:{rats:line(day),shop:line(day)}});
+    assert.deepEqual(at(6,fresh(6)).entries.map(e=>e.key),['rats'],'one visitor at a time at first');
+    assert.deepEqual(at(7,fresh(7)).entries.map(e=>e.key),['rats','shop'],'two days on, the next one comes');
+    const cards=offerCards(at(7,fresh(7)),rows,{world:village,place:'Village',now:7*DAY+660,day:7,money:0,items:{},levels,alive:true,free:true});
+    assert.ok(cards.find(c=>c.key==='rats').actions.some(a=>!a.disabled),'the old card still takes an answer');
+});

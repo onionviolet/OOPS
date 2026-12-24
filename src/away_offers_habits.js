@@ -100,6 +100,10 @@ function settleDays(s,r,f) {
     }
 }
 
+// A card nobody has answered keeps other visitors away for two days. After that it stays open, and they come anyway.
+const HOLD = 2*24*60;
+export const holdsUp = (e,now) => !e.option && now-e.at<HOLD;
+
 // Asked takes precedence. One invitation per person, even if declined.
 // A later stop needs another actual turn. A second stop gets its own scene.
 function nextVisit(s,rows,f) {
@@ -143,9 +147,9 @@ export function advanceHabits(state,rows,f) {
     if(!s?.enabled || !f.alive || (!f.free && !f.hunting))return s;
     const visit=nextVisit(s,local,f);
     if(!visit)return s;
-    // Only one unanswered visit at a time. An old question can give way
+    // Only one new visit at a time. An old question can give way
     // to its consequence after the player has changed their routine.
-    if(s.entries.some(e=>e.kind && !e.option && e.key!==visit.key && local.some(r=>r.key===e.key)))return s;
+    if(s.entries.some(e=>e.kind && holdsUp(e,f.now) && e.key!==visit.key && local.some(r=>r.key===e.key)))return s;
     return {...s,entries:[...s.entries.filter(e=>e.key!==visit.key),visit]};
 }
 
