@@ -329,3 +329,28 @@ test('a refusal and a miss read the same calendar day as the rest of the life',(
     assert.equal(p.slice().entries[0].result,'missed');
     assert.equal(p.money,money-terms.forfeit);
 });
+
+test('posting the same rule again the same day costs nothing more and keeps the turn you owe',()=>{
+    const at=(day,over={})=>frame({day,previous:day,now:DAY*day+600,place:well.place,...over});
+    let s=pick(open('well-rope',at(2)),'charge',at(2)).next;
+    s=advanceOffers(s,[well],at(2),1);const once=s.entries[0].place.paid;assert.ok(once>0);
+    s=pick(s,'change',at(2)).next;s=pick(s,'charge',at(2)).next;s=advanceOffers(s,[well],at(2),1);
+    assert.equal(s.entries[0].place.paid,once,'one coin a day');
+    s=pick(s,'change',at(2)).next;s=pick(s,'free',at(2)).next;s=advanceOffers(s,[well],at(2),1);
+    s=pick(s,'change',at(2)).next;s=pick(s,'charge',at(2)).next;s=advanceOffers(s,[well],at(2),1);
+    assert.equal(s.entries[0].place.paid,once,'nor by way of another rule');
+    let t=pick(open('well-rope',at(2)),'turns',at(2)).next;
+    for(let d=3;!t.entries[0].place.owing;d++)t=advanceOffers(t,[well],at(d,{previous:d-1}),DAY);
+    const day=t.entries[0].day,owed=structuredClone(t.entries[0].place);
+    t=pick(t,'change',at(day)).next;const same=pick(t,'turns',at(day)).next;
+    assert.deepEqual(same.entries[0].place,owed);validateOffers(same,rows);
+    t=pick(t,'free',at(day)).next;t=pick(pick(t,'change',at(day)).next,'turns',at(day)).next;
+    assert.equal(t.entries[0].place.owing,true,'another rule in between doesn’t clear it either');
+});
+
+test('an order left open for two days no longer holds back what is waiting for you',()=>{
+    const f=(day,hour)=>frame({day,previous:day,now:DAY*day+hour*60});
+    const s=open('boot',f(2,12)), held=(day,hour)=>card(s,f(day,hour));
+    assert.equal(held(2,13).holding,true);assert.equal(held(4,11).holding,true);
+    assert.equal(held(4,12).holding,false);assert.equal(held(4,12).pending,true,'it can still be answered');
+});

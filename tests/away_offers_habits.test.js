@@ -452,6 +452,23 @@ test('a missed day ends it, says what you did instead, and reads differently the
     assert.match(second,/2 days you’ve promised and missed/);
 });
 
+// A day agreed with Dunstan in Release 1, when he counted what you bought.
+const bought={schema:1,since:0,enabled:true,entries:[{key:'shop',kind:'ask',n:5,days:5,gap:0,at:5*DAY,option:'name',chosen:5*DAY,due:7,kept:0}],
+    habits:{shop:{n:5,days:5,first:1,last:5}},terms:{shop:{span:4,gap:0}}};
+test('a day already agreed with Dunstan keeps its old terms, its history and its pay, until it is missed',async()=>{
+    const l=life({time:{year:999,month:4,day:6,hour:8,minute:0,day_count:6},old:{expansion:createExpansionState(4),character:{money:500},enemy_killcount:{},awayOffers:structuredClone(bought),'current time':{year:999,month:4,day:6,hour:8,minute:0,day_count:6}}});
+    const buy=()=>l.play(0,{boughtFrom:'villageTrader'});
+    assert.match(card('shop').title,/Day 7/);assert.match(card('shop').text,/Buy something from Dunstan on day 7/);
+    await l.transfer();assert.deepEqual(offers.save().entries,bought.entries);assert.deepEqual(offers.save().habits,bought.habits);
+    l.next();const before=l.hero.money;buy();assert.equal(l.hero.money,before+2);assert.match(card('shop').title,/Day 9/);
+    l.sell();l.next();l.sell();l.next();buy();l.sell();assert.equal(l.hero.money,before+6);
+    assert.equal(offers.save().habits.sales.days,3,'Sales are counted beside it');assert.equal(card('sales'),undefined,'One agreement with him at a time');
+    l.next();l.next();l.next();assert.match(card('shop').text,/You promised day 11 and/);
+    assert.ok(!card('shop').actions.some(a=>a.id==='name'),'The old terms are not offered again');
+    act('shop','close');l.sell();l.reload();
+    assert.equal(offers.save().habits.shop,undefined);assert.match(card('sales').text,/sold to Dunstan on 4 days/);
+});
+
 test('days bought under the old rule are dropped, and nothing else is',()=>{
     const old={schema:1,since:0,enabled:true,entries:[{key:'shop',kind:'ask',n:5,days:5,gap:0,at:DAY}],
         habits:{shop:{n:5,days:5,first:1,last:5},rats:{n:4,days:2,first:1,last:2}},terms:{shop:{span:4,gap:0},rats:{span:1,gap:0}}};

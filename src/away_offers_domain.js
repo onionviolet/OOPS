@@ -3,8 +3,8 @@ import {calendarMinutes} from './world_rhythm.js';
 import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, standing, stopsSpend, validateOffers} from './away_offers.js';
-import {AWAY_OFFERS} from './away_offers_content.js';
-import {favorLeft,habitGains,holdOffer,recordAct} from './away_offers_habits.js';
+import {AWAY_OFFERS,PAST_OFFERS} from './away_offers_content.js';
+import {favorLeft,habitGains,holdOffer,recordAct,stillOwed} from './away_offers_habits.js';
 import {readGains,switchReads} from './away_offers_reads.js';
 import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
@@ -14,7 +14,7 @@ import {castCalendar} from './lotm_cast_calendar.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {recordNeighborFavor} from './neighbors.js';
 
-const CONTENT = [...AWAY_OFFERS, ...READ_ROWS];
+const CONTENT = [...AWAY_OFFERS, ...PAST_OFFERS, ...READ_ROWS];
 let ports, state, rows = CONTENT;
 export function configureAwayOffers(operations, content = CONTENT) {
     ports = operations;
@@ -26,9 +26,11 @@ const localCalendar = (root,calendar) => root.lotm?.entryProfile===BE_PROFILE_ID
 const atDay = (root,calendar) => dayIndex({calendar:localCalendar(root,calendar)});
 const empty = now => ({schema:1,since:now,entries:[],habits:{},terms:{}});
 
-// Dunstan used to count what you bought. Those days say nothing about selling, so they are dropped.
+// Dunstan used to count what you bought. Those days say nothing about selling, so they are dropped,
+// unless you already agreed on a day with him: that agreement runs on its own terms until it ends.
 function current(slice) {
-    if(!slice?.entries?.some?.(e=>e?.key==='shop') && !slice?.habits?.shop)return slice;
+    const held=slice?.entries?.find?.(e=>e?.key==='shop');
+    if((!held && !slice?.habits?.shop) || stillOwed(held))return slice;
     const next=structuredClone(slice);
     delete next.habits?.shop;delete next.terms?.shop;
     next.entries=next.entries.filter(e=>e?.key!=='shop');
@@ -118,7 +120,7 @@ function frame(plan) {
             acts[r.key]=Math.max(0,totalKills(r,ports.kills?.())-(state?.habits?.[r.key]?.n??0));
             actsOn[r.key]=previous;
         }
-        if(r.vendor && plan?.soldTo===r.vendor)acts[r.key]=1;
+        if(r.vendor && plan?.[r.past?'boughtFrom':'soldTo']===r.vendor)acts[r.key]=1;
         if(r.commands && plan)acts[r.key]=r.commands.reduce((n,id)=>n+Math.max(0,
             (player.completed?.[id]??0)-(old.actors.player.completed?.[id]??0)),0);
     }

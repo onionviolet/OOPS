@@ -19,6 +19,8 @@ const active = (rows,f) => rows.filter(r=>r.habit && r.world===f.world);
 const covering = e => e?.option==='teach';
 const named = e => e?.option==='name' || e?.option==='back';
 const agreement = (s,r) => s.entries.find(e=>e.key===r.key);
+/** Terms no longer offered, still owed to someone who agreed to them: a kept day, or a missed one not yet answered. */
+export const stillOwed = e => named(e) || (e?.kind==='late' && !e.option);
 const usual = (l,t) => l.days>1 ? Math.max(1,(t.span ?? l.last-l.first)/(l.days-1)) : 1;
 // The nth day kept in a row. A miss ends the run, so the next promise starts low.
 // A row with a favour pays no coins: the person does something only they can.
@@ -135,13 +137,16 @@ function nextVisit(s,rows,f) {
     const candidates=[];
     for(const r of rows){
         const l=s.habits?.[r.key], t=s.terms?.[r.key]??{}, e=agreement(s,r);
-        if(!l?.days || covering(e) || ['close','stop','end'].includes(e?.option))continue;
+        if(!l?.days || covering(e) || ['close','stop','end'].includes(e?.option) || (r.past && !named(e)))continue;
         const gap=gapOf(l,t,f);
         let kind;
         if(named(e)){
             if(f.day>e.due)kind='late';
         }else if((!e || (e.kind==='stop' && e.option==='ignore' && !e.refused && !e.ignored && l.n>e.n)) &&
-            l.days>=ASK_DAYS && gap<=2 && qualified(r,f)){if(canAsk(r,f))kind='ask';}
+            l.days>=ASK_DAYS && gap<=2 && qualified(r,f)){
+            // One agreement a person: an older one runs out first.
+            if(canAsk(r,f) && !rows.some(o=>o.past && o.who===r.who && stillOwed(agreement(s,o))))kind='ask';
+        }
         else if((l.days>=3 || l.n>=6) && gap>=Math.max(5,3*usual(l,t))){
             if(!e || e.kind==='ask')kind='stop';
             else if(e.kind==='stop' && e.option==='ignore' && l.n>e.n)kind='again';
@@ -156,7 +161,7 @@ function nextVisit(s,rows,f) {
 }
 
 export function advanceHabits(state,rows,f) {
-    const local=active(rows,f);
+    const local=active(rows,f).filter(r=>!r.past || stillOwed(state && agreement(state,r)));
     if(!local.length)return state;
     let s=state;
     if(local.some(r=>{
@@ -256,7 +261,7 @@ export function habitQuote(r,e,f,s) {
         if(r.skill && !e.refused && qualified(r,f)){
             add('teach',r.teach,terms(r,frequency(r,s)),r.work,r.skill+' 3');
         }
-        add('name',r.name,promise(r,f.day+2),r.arrange);
+        if(!r.past)add('name',r.name,promise(r,f.day+2),r.arrange);
         if(e.kind==='ask' && r.skill)add('refuse','Say no.','The work stays yours. '+r.pupil+' won’t ask again.');
         else{
             add('close',r.close,r.kept+(r.gift.amount?' You get '+money(r,r.gift.amount)+'.':'')+' '+r.who+' stops asking.');

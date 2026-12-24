@@ -256,8 +256,12 @@ export function answerRead(row,e,f,r){
     }
     if(r.give){e.result='done';e.end=f.day;r.money=r.pay;}
     if(r.kind){
-        e.option=r.kind;e.chosen=f.now;e.day=f.day;delete e.used;delete e.asking;
-        e.place={...newPlace(),...(e.place?{cond:Math.max(40,e.place.cond),paid:e.place.paid,gifts:e.place.gifts,regard:e.place.regard,turnsDue:e.place.turnsDue}:{})};
+        const same=e.option===r.kind && e.place?.cond>0;
+        e.option=r.kind;e.chosen=f.now;delete e.asking;
+        if(same)return; // The same rule on the same day is no new day: today's coin and any turn you owe both stand.
+        if(e.used!==f.day)delete e.used;
+        e.day=f.day;
+        e.place={...newPlace(),...(e.place?{cond:Math.max(40,e.place.cond),paid:e.place.paid,gifts:e.place.gifts,regard:e.place.regard,turnsDue:e.place.turnsDue,owing:e.place.owing}:{})};
     }
     if(r.turn)e.place=takeTurn(e.place);
     if(r.change)e.asking=true;

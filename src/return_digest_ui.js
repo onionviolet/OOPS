@@ -176,7 +176,8 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         }
         if (!enabled && habitResponse) { response = ''; habitResponse = false; }
         const offers = domainRegistry.project('awayOffers') ?? [];
-        const pending = offers.some(o => o.pending);
+        // A question left open for two days stops holding the rest back, here as it does for the next visitor.
+        const pending = offers.some(o => o.holding);
         const locked = playing || !!bank?.busy || !writable || bank?.writable === false;
         showScenes(offers, locked);
         showWaiting(banked && !pending ? readPort('returnWaiting') : null, locked);

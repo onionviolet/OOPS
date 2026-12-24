@@ -189,7 +189,7 @@ export function offerCards(state, rows, frame) {
         const row = rows.find(r => r.key === e.key);
         const card = visible(row,e,frame) && quote(row,e,frame,state,rows);
         if (!card) return [];
-        return [{...card, actions:card.actions.map(({id,label,disabled}) => ({id,label,disabled}))}];
+        return [{...card, holding:pendingCard(state,e,frame.now), actions:card.actions.map(({id,label,disabled}) => ({id,label,disabled}))}];
     });
 }
 

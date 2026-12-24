@@ -142,3 +142,18 @@ export const AWAY_OFFERS = [well, {
     meet:{work:60,from:18,until:23,label:'Sit down with the family.',where:'Be at the flat between 18:00 and 23:00.'},
     close:'Tell her to eat without you.', gift:{amount:6}, kept:'Melissa gives you the fare she saved for your ride home.'
 }];
+
+// Dunstan's first agreement counted what you bought and paid coins. Nobody is offered it any more.
+// Someone who already agreed keeps those terms until they miss a day or call it off.
+export const PAST_OFFERS = Object.freeze([{
+    key:'shop', habit:true, past:true, world:village, vendor:'villageTrader', who:'Dunstan',
+    title:'The end of the counter', stopped:'Two loaves',
+    ask:'Dunstan moves the scales along a little. There is room for your elbows now. “When shall I expect you?”',
+    miss:'Dunstan has two loaves going hard on the shelf that he says are yours.',
+    late:'Dunstan turns a loaf over. Your name is still on the slip underneath.',
+    again:'Dunstan cuts a slice off your loaf. It takes both hands.',
+    act:'bought from Dunstan', task:'Buy something from Dunstan', unit:'purchases',
+    booked:'Dunstan pencils the day on a strip of brown paper.',
+    name:'Ask him to keep a shopping day.', bonus:2, most:6, payment:'Dunstan gives you back', arrange:10,
+    close:'Tell him to sell the next batch.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
+}]);
