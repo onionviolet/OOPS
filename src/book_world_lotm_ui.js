@@ -21,7 +21,7 @@ import {ONCE_DONE_REASON} from './simulation.js';
 import {PERSPECTIVE_CONTROLS} from './perspective_controls.js';
 import {observerForProfile,registerCapability} from './observer_view.js';
 import {renderFigure} from './ui/figure.js';
-import {ladderFigureSpec} from './ability_ladder_figure.js';
+import {ladderFigureSpec,riskText} from './ability_ladder_figure.js';
 import {lotmRungAbilities} from './book_world_lotm_path.js';
 import {riteCircleSpec,makingSpec,riskLedger} from './ui/rite_figure.js';
 import {walkMapBlock} from './ui/walk_map.js';
@@ -414,7 +414,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    plan.append(node('summary',`Plan the next crossing · ${p.next}`),...(p.ready?[node('p','The recorded preparations are met. Taking the dose remains a separate irreversible action.')]:[]));
    if(!p.ready)howTo.push('Prepare this current body for the next crossing. Met requirements record preparation, not a completed promotion.');
    for(const c of p.crossings){const r=node('p',`${c.met?'✓':'·'} ${c.label}${typeof c.need==='number'?` (${c.have}/${c.need})`:''}${c.irreversible?' · irreversible':''}`);r.dataset.crossing=c.id;plan.append(r);}
-   if(p.failure)plan.append(node('p',`Risk: ${p.failure.signs}. ${p.failure.outcome}.`));
+   if(p.failure)plan.append(node('p',riskText(p.failure)));
    howTo.push('Finding a step spends nothing. Review its current terms at the normal control; using it rechecks your body, supplies and available support.');
    const steps=v.actions.filter(a=>/\.(report_in|accept_allocation|ingest|request_assessment|request_prescreen|request_exam)/.test(a.id));
    for(const a of steps)plan.append(row(node('span',`${a.label} · ${a.duration?`${a.duration} min`:'immediate'}. ${a.eligible?'Available now.':tidyReasons(a.reasons)||'Not available right now.'}`),button('Find step',`plan_${a.id}`,()=>findControl(a.id),false,'Focus the existing control without starting it.')));

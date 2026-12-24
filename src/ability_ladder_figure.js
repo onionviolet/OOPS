@@ -34,6 +34,10 @@ export function plannedFill(view, planned) {
 
 const INFERRED_COST = /cost|amount/i, INFERRED_LIMIT = /cooldown|charge|recharge/i;
 const limitWords = limit => limit.kind === 'cooldown' ? `recovers in ${limit.minutes} min` : limit.kind === 'charges' ? `${limit.max} uses, then recharges` : null;
+// An item cost is keyed by its inventory key; the reader sees the item's name.
+const costName = c => { const key = String(c.key ?? c.type); if (key[0] === '{') try { return JSON.parse(key).id.toLowerCase(); } catch { /* read as written */ } return key.replace(/_/g, ' '); };
+/** A rung's risk in the player's words. The source notes which part of the code owns the outcome after a semicolon. */
+export const riskText = failure => `Risk: ${failure.signs}. ${failure.outcome.replace(/;\s*owned by .*$/i, '')}.`;
 /**
  * One line per typed ability record (L10 cards): label, cost and limit. A cost or limit the source does not
  * state but the record proposes (costBasis amounts 'proposal', or named in `unstated`) is marked inferred;
@@ -43,7 +47,7 @@ export function abilityLines(cards = []) {
     return cards.map(card => {
         const costInferred = card.costBasis?.amounts === 'proposal' || (card.unstated ?? []).some(u => INFERRED_COST.test(u));
         const limitInferred = (card.unstated ?? []).some(u => INFERRED_LIMIT.test(u));
-        const cost = card.cost.length ? `${card.cost.map(c => `${-c.amount} ${String(c.key ?? c.type).replace(/_/g, ' ')}`).join(' and ')}${costInferred ? ' (inferred)' : ''}` : 'cost not stated';
+        const cost = card.cost.length ? `${card.cost.map(c => `${-c.amount} ${costName(c)}`).join(' and ')}${costInferred ? ' (inferred)' : ''}` : 'cost not stated';
         const limit = limitWords(card.limit ?? {kind: 'none'});
         return `${card.label}: ${cost}${limit ? `; ${limit}${limitInferred ? ' (inferred)' : ''}` : ''}`;
     });
@@ -141,7 +145,7 @@ export function ladderFigureSpec(view, options = {}) {
     if (here.length || view.grants.length) spec.notes.push({text: `What this rung gives: ${(here.length ? here : view.grants).join('; ')}.`});
     if ((ahead.length || view.nextGrants?.length) && !view.capped) spec.notes.push({text: `What the next rung gives: ${(ahead.length ? ahead : view.nextGrants).join('; ')}.`});
     if (insightUsed) spec.notes.push({text: 'Some rungs here are shown by insight, not by what you have learned.'});
-    if (options.crossings !== false && view.failure) spec.notes.push({state: 'strained', text: `Risk: ${view.failure.signs}. ${view.failure.outcome}.`});
+    if (options.crossings !== false && view.failure) spec.notes.push({state: 'strained', text: riskText(view.failure)});
     return spec;
 }
 

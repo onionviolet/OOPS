@@ -113,7 +113,7 @@ test('the guide prepares a new life for the field instead of only sending it the
     const wear=nextStep({...armed,unworn:'Cheap leather pants'});
     assert.equal(wear.id,'wear-armor');assert.match(wear.line,/Cheap leather pants/);assert.equal(wear.where,'belongings');
     const eat=nextStep({...armed,meal:'Stale bread'});
-    assert.equal(eat.id,'eat-first');assert.match(eat.line,/Stale bread/);
+    assert.equal(eat.id,'eat-first');assert.match(eat.line,/Stale bread/);assert.match(eat.open,/data-category="all"/);
     assert.equal(nextStep({...armed,meal:'Stale bread',stamina:3}).id,'rest-first','eating while spent wastes the meal');
     const go=nextStep(armed);
     assert.equal(go.id,'fight-rats');

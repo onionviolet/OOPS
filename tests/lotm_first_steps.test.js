@@ -123,3 +123,34 @@ test('after the second potion the guide still has something to say', () => {
     const role = lotmNextStep({...v, actions: [...v.actions, act]});
     assert.equal(role.control, act.id); assert.match(role.how, /settles the second potion/);
 });
+
+test('a released dose is never forgotten: away from the workroom the guide leads back to it', () => {
+    const {host, step, go, pass, move} = life();
+    go('report_in', 'accept_allocation', 'ingest', 'lesson'); pass(5);
+    for (let i = 0; i < 40 && !step()?.control?.endsWith('ingest_clown'); i++) {
+        const now = step();
+        if (!now.control) pass(30);
+        else if (now.control.startsWith('lotm.move.')) move(host.view().moves.find(m => m.id === now.control).to);
+        else go(now.control.replace('book.lotm.', ''));
+    }
+    assert.match(step().line, /^Drink the Clown dose\.$/); assert.doesNotMatch(step().how, /Declining/);
+    move(host.view().moves.find(m => m.id === 'lotm.move.docks').to);
+    assert.match(step().line, /Go back to the workroom and drink the Clown dose/);
+    assert.ok(enabled(host, step().control));
+});
+
+test('Reports says what came of an act, counts the ones that settle a potion, and repeats nothing on load', () => {
+    const said = [], p = fresh(480), {host, box} = hostOver(p, {logMessage: text => said.push(text)});
+    const pass = minutes => { box.p = wait(box.p, minutes); host.tick(minutes); };
+    host.act('book.lotm.report_in'); host.act('book.lotm.accept_allocation'); host.act('book.lotm.ingest');
+    assert.match(said.at(-1), /^The dose is gone for good/);
+    host.act('book.lotm.lesson'); assert.match(said.at(-1), /^The dose/, 'Nothing is said before the work is done'); pass(5);
+    assert.match(said.at(-1), /^You can now deliberately look/);
+    host.act('book.lotm.act_reading'); pass(10); assert.match(said.at(-1), /You read for a client .* in you a little more each time\. 1 of 6 done\.$/);
+    host.act('book.lotm.act_reading'); pass(10); assert.equal(said.at(-1), 'You read for a client and kept it vague: a hint, never a promise. 2 of 6 done.');
+    host.act('book.lotm.merit_cold_room_watch'); pass(60); host.act('book.lotm.merit_cold_room_watch'); pass(60);
+    assert.match(said.at(-1), /^You sat with the covered dead.*Merit earned: \d+\.$/, 'a shift done again still says what it paid');
+    const count = said.length; host.tick(5); assert.equal(said.length, count);
+    const again = [], next = hostOver(box.p, {logMessage: text => again.push(text)}); next.host.tick(1); next.host.tick(1);
+    assert.deepEqual(again, []);
+});

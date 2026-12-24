@@ -311,7 +311,7 @@ export function createLotmHost(ports){
   recordEmergent(plan,def);
   syncLotmCast(plan.state);
   if(id==='book.lotm.ingest' && plan.state.actors.player.completed[id]>(s.actors.player.completed[id]??0)) plan.earnedTingenDose=true;
-  persist(plan);
+  noteSaid(s);persist(plan);noteSaid(state());
   accrueHarm(plan.state,def);
   noteStage(plan.state);
   if(id===SLEEP||def.bodyCare?.kind==='sleep')ports.beginSleep();
@@ -348,6 +348,21 @@ export function createLotmHost(ports){
   if(mishap)ports.logMessage?.(mishap.value,'notification');
   return plan;
  }
+ // What an act leaves the player knowing is also what came of it, so Reports says it as it lands. The first read of a life only records
+ // it, so a reload repeats nothing. A cast life has its own reports. An act done again says its first sentence, what it paid, and how far along it is.
+ let told=null;
+ function noteSaid(s){
+  if(!s.lotm||lotmCastLife(s)){told=null;return;}
+  const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&typeof n?.value==='string');
+  const before=told,now=new Map(notes.map(([key,n])=>[key,n]));told={life,clock:s.clock,notes:now};
+  if(!before||before.life!==life||before.clock>s.clock)return;
+  const fresh=notes.filter(([key,n])=>{const old=before.notes.get(key);return !old||old.at!==n.at||old.value!==n.value;}).sort((a,b)=>a[1].at-b[1].at);
+  for(const [key,n] of fresh){
+   const again=before.notes.get(key)?.value===n.value,line=again?n.value.split(/(?<=[.!?])\s/).filter((part,i)=>!i||/\d/.test(part)).join(' '):n.value;
+   const acts=/\.acting\./.test(key)?lotmPathView(s,ctx(s).facts).crossings.find(c=>c.type==='digest'):null;
+   try{ports.logMessage?.(acts?`${line} ${Math.min(acts.have,acts.need)} of ${acts.need} done.`:line,'notification');}catch{/* the act already landed */}
+  }
+ }
  // The last stage this host reported; the first read after load only records it, so a reload repeats nothing.
  let shownStage=null;
  function noteStage(s){const now=lotmLossLine(harmState(),s).stage.id,line=lotmStageNote(shownStage,now);shownStage=now;if(line)try{ports.logMessage?.(line,'notification');}catch{/* the change already landed */}}
@@ -377,6 +392,7 @@ export function createLotmHost(ports){
   // Inbox settlement publishes a new root. Cast wakes and reports must work
   // from that root or their save can put the spent pressure back in the inbox.
   const s=state();
+  noteSaid(s);
   if(s.lotm){
    if(ports.sleeping())restHarm(s,minutes);
    noteStage(s);

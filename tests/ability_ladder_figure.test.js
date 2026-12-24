@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {renderFigure, figureText, validateFigureSpec} from '../src/ui/figure.js';
-import {ladderFigureSpec, ladderGlance, rungFill, plannedFill, abilityLines} from '../src/ability_ladder_figure.js';
+import {ladderFigureSpec, ladderGlance, rungFill, plannedFill, abilityLines, riskText} from '../src/ability_ladder_figure.js';
 import {pathView, definePath} from '../src/ascension_paths.js';
 import {lotmPathView} from '../src/book_world_lotm_path.js';
 import {LOTM_DIGEST_ACTS} from '../src/book_world_lotm_ids.js';
@@ -194,4 +194,11 @@ test('the skills feed is path-neutral: a potion rung and a cultivation realm giv
     const adv = {path: {stages: [{id: 'a'}, {id: 'b'}, {id: 'c'}]}, rungs: {b: {abilities: potion}, c: {abilities: realm}}};
     assert.equal(rungCards(adv, 0).next.length, 2, 'the next rung holds its cards');
     assert.equal(rungCards(adv, 2).here.length, 1);
+});
+
+test('an item cost and a risk read as words, never as a stored key or a code note', () => {
+    const [line] = abilityLines([{id: 'x', label: 'Paper stand-in', cost: [{key: '{"id":"Paper doll"}', amount: -1}]}]);
+    assert.match(JSON.stringify(line), /1 paper doll/); assert.doesNotMatch(JSON.stringify(line), /\{\\"id/);
+    assert.equal(riskText({signs: 'Whispers', outcome: 'You lose control; owned by the backlash lane (hook lotm.backlash)'}), 'Risk: Whispers. You lose control.');
+    assert.equal(riskText({signs: 'Whispers', outcome: 'You lose control; it can kill'}), 'Risk: Whispers. You lose control; it can kill.');
 });

@@ -20,6 +20,8 @@ const elder = {
 // First row whose `when` is true wins. `where` names a workspace module for the Show me button and
 // `place` its player name. `open` is a free inspection Show me performs (the elder's card) and `focus`
 // the control it lands on, so the guide points at the shortest visible route (PX28, UR140).
+// The inventory may be on a tab that hides the item the step names.
+const ALL_ITEMS = '.inventory-tabs [data-category="all"]';
 export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
@@ -37,13 +39,13 @@ export const FIRST_HOUR_STEPS = [
         // What each choice is worth out there, from the same estimate the way out uses.
         more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
-    {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
+    {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: 'Hold the weapon the elder gave you before the field.',
         how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
-    {id: 'wear-armor', when: s => !s.tasks[2] && !s.fieldCleared && !!s.unworn, where: 'belongings', place: 'Inventory',
+    {id: 'wear-armor', when: s => !s.tasks[2] && !s.fieldCleared && !!s.unworn, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: s => `Put on your ${s.unworn} before the field.`,
         how: 'In Inventory, open it and press Equip.'},
-    {id: 'eat-first', when: s => !s.tasks[2] && !s.fieldCleared && !!s.meal, where: 'belongings', place: 'Inventory',
+    {id: 'eat-first', when: s => !s.tasks[2] && !s.fieldCleared && !!s.meal, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: s => `Eat ${s.meal} before the field.`,
         how: 'In Inventory, open it and press Eat. For an hour you get stamina back while you fight.'},
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions', destination: 'Infested field',
