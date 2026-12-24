@@ -8,7 +8,6 @@ import {formatDuration} from './number_format.js';
 import {natural,object,positive} from './basics.js';
 
 const DAY=24*60;
-const dayOf=at=>Math.floor(at/DAY);
 const clamp=n=>Math.min(100,Math.max(0,n));
 const WORDS=['promise','try','bring','no'];
 
@@ -54,7 +53,9 @@ function visit(row,kind,before,money){
 
 export const takeTurn=p=>({...p,owing:false,cond:clamp(p.cond+25),regard:p.regard+1});
 const open=e=>e.read==='rule' && !e.option || e.read==='order' && !e.option || e.asking===true;
+// A card on screen waiting for an answer. One that its switch hides holds nobody up.
 export const unansweredRead=e=>!!e.read && open(e);
+export const pendingCard=(state,e)=>e.read ? !!state.reads && open(e) : !e.option && (!e.kind || !!state.enabled);
 const running=e=>['promise','try','bring'].includes(e.option) && !e.result;
 const atPlace=(row,f)=>f.place===row.place;
 const openHours=(row,kind,f)=>kind!=='shut' || f.hour>=row.hours[0] && f.hour<row.hours[1];
@@ -82,7 +83,7 @@ export function validateRead(row,e,check){
         check(natural(e.kept) && (e.paid===undefined || natural(e.paid)));
         check(e.terms===undefined ? !running(e) : object(e.terms) && natural(e.terms.pay) && natural(e.terms.days) && natural(e.terms.forfeit??0));
         check(running(e) ? natural(e.due) : true);
-        check(e.result===undefined ? e.end===undefined : ['done','missed'].includes(e.result) && natural(e.end));
+        check(e.result===undefined ? e.end===undefined : ['done','missed','refused'].includes(e.result) && natural(e.end));
     }else{
         check(e.option===undefined || Object.hasOwn(ruleKinds,e.option));
         check(e.asking===undefined || e.asking===true);
@@ -137,7 +138,7 @@ function returns(row,e){
 }
 // One new asker at a time, and only where they stand.
 export function openRead(state,rows,f){
-    if(!state?.reads || !f.free || !f.alive || state.entries.some(e=>!e.option && !(e.kind && e.ignored) || e.asking))return state;
+    if(!state?.reads || !f.free || !f.alive || state.entries.some(e=>pendingCard(state,e)))return state;
     for(const row of rows){
         if(!row.read || row.world!==f.world || !atPlace(row,f))continue;
         if(row.read==='order' && !f.maker?.[row.key])continue;
@@ -145,8 +146,7 @@ export function openRead(state,rows,f){
         let kept=0;
         if(e){
             const after=row.read==='order' && returns(row,e);
-            const since=e.option==='no'?dayOf(e.chosen):e.end;
-            if(!after || f.day<since+after)continue;
+            if(!after || f.day<e.end+after)continue;
             kept=e.kept+(e.result==='done'?1:0);
         }else{
             if(row.toldBy){
@@ -161,9 +161,11 @@ export function openRead(state,rows,f){
     return state;
 }
 
-export function readStops(row,e,before,now){
-    if(unansweredRead(e))return before<e.at && now>=e.at;
-    return row.read==='order' && running(e) && before<e.due*DAY && now>=e.due*DAY;
+// Stops once when the card arrives, and once on the last day of an open order.
+export function readStops(row,e,f,elapsed){
+    if(unansweredRead(e))return f.now-elapsed<e.at && f.now>=e.at;
+    const before=f.day-(Math.floor(f.now/DAY)-Math.floor((f.now-elapsed)/DAY));
+    return row.read==='order' && running(e) && before<e.due && f.day>=e.due;
 }
 
 const percent=n=>Math.round(n*100)+' in 100';
@@ -180,14 +182,14 @@ function orderQuote(row,e,f,add,lines){
         if(e.kept)lines.push('You’ve delivered for '+row.who+' before, so the pay is better.');
         add('promise','Promise it.',
             `Get ${money(t.promise.pay)} if it’s here ${by(t.promise.days)}. Miss that and you pay ${money(t.promise.forfeit)}, and ${row.who} stops asking.`,
-            {word:'promise',terms:t.promise,message:'“Then I’ll count on it.”'});
+            {word:'promise',terms:t.promise,message:row.say.promise});
         add('try','Say you’ll try.',
             `Get ${money(t.try.pay)} if it’s here ${by(t.try.days)}. A miss costs only what you used.`,
-            {word:'try',terms:t.try,message:'“Try, then. I won’t hold my breath.”'});
+            {word:'try',terms:t.try,message:row.say.try});
         add('bring','Ask for the materials.',
             `You get ${list(maker.need)} now and ${money(t.bring.pay)} for the work, ${by(t.bring.days)}. If it fails, the loss is ${row.who}’s, and there’s no second bundle.`,
             {word:'bring',terms:t.bring,gifts:Object.entries(maker.need).map(([item,count])=>({item,count})),message:row.who+' hands over the bundle.'});
-        add('no','Say no.','Keep your time. '+row.who+' looks elsewhere.',{word:'no',message:'“Fair. I’ll ask around.”'});
+        add('no','Say no.','Keep your time. '+row.who+' looks elsewhere.',{word:'no',message:row.say.no});
         return;
     }
     if(running(e)){
@@ -201,8 +203,7 @@ function orderQuote(row,e,f,add,lines){
             {give:true,spend:key,pay:e.terms.pay,message:row.done},!atPlace(row,f) || !key);
         return;
     }
-    const day=e.option==='no'?dayOf(e.chosen):e.end;
-    if(f.day<=day || f.day>day+3)return;
+    if(f.day<=e.end || f.day>e.end+3)return;
     lines.push(e.option==='no'?row.elsewhere:e.result==='done'?row.done:row.missed,
         e.paid?`It cost you ${money(e.paid)}.`:'');
 }
@@ -210,14 +211,14 @@ function orderQuote(row,e,f,add,lines){
 function ruleQuote(row,e,f,add,lines){
     const money=n=>moneyText(n,row.world);
     if(!e.option || e.asking){
-        lines.push(e.option?`${row.who} taps the old rule on the wall. “This isn’t holding. Change it, or leave it up?”`:row.text,row.why);
+        lines.push(e.option?row.again:row.text,row.why);
         const effect={
             charge:`You pay ${money(row.fee)} each day you use ${row.thing}. Fewer people come, and the takings mend it.`,
             turns:`No coin. You owe ${formatDuration(row.turnWork)} of mending every ${row.turnEvery} days, and a missed turn gets noticed.`,
             free:`Nothing to pay or do. More people come, and it may wear out.`,
             shut:`Nothing to pay. Fewer come, it lasts, and you can’t use it late either.`
         };
-        for(const kind of Object.keys(ruleKinds))add(kind,row.kinds[kind],effect[kind],{kind,message:'You chalk it up where everybody will read it.'});
+        for(const kind of Object.keys(ruleKinds))add(kind,row.kinds[kind],effect[kind],{kind,message:row.posted});
         return;
     }
     const p=e.place;
@@ -227,8 +228,8 @@ function ruleQuote(row,e,f,add,lines){
     if(p.regard<0)lines.push('People remember who chalked this up.');
     if(e.option==='turns' && p.owing)
         add('turn','Take your turn mending.',`Costs ${formatDuration(row.turnWork)}. ${row.thing[0].toUpperCase()+row.thing.slice(1)} gets better.`,
-            {turn:true,choose:{work:row.turnWork},message:'You mend until your hands smell of it.'},!atPlace(row,f));
-    add('change','Ask to change the rule.',`${row.who} puts the question again. The old rule holds until you answer.`,{change:true,message:'“Let’s hear it, then.”'},!atPlace(row,f));
+            {turn:true,choose:{work:row.turnWork},message:row.mended},!atPlace(row,f));
+    add('change','Ask to change the rule.',`${row.who} puts the question again. The old rule holds until you answer.`,{change:true,message:row.hear},!atPlace(row,f));
 }
 
 export function quoteRead(row,e,f){
@@ -243,7 +244,8 @@ export function quoteRead(row,e,f){
 export function answerRead(row,e,f,r){
     if(r.word){
         e.option=r.word;e.chosen=f.now;
-        if(r.word!=='no'){e.terms=r.terms;e.due=f.day+r.terms.days;}
+        if(r.word==='no'){e.result='refused';e.end=f.day;}
+        else{e.terms=r.terms;e.due=f.day+r.terms.days;}
     }
     if(r.give){e.result='done';e.end=f.day;r.money=r.pay;}
     if(r.kind){

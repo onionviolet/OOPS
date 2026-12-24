@@ -6,7 +6,7 @@ import {natural} from './basics.js';
 import {hashStreamSeed} from './hash_rng.js';
 
 import {advanceHabits,answerHabit,habitQuote,tally,validateHabits,validateVisit} from './away_offers_habits.js';
-import {answerRead,openRead,quoteRead,readStops,settleReads,unansweredRead,validateRead} from './away_offers_reads.js';
+import {answerRead,openRead,quoteRead,readStops,settleReads,pendingCard,validateRead} from './away_offers_reads.js';
 
 const DAY = 24 * 60;
 const day = at => Math.floor(at / DAY);
@@ -55,7 +55,7 @@ export function advanceOffers(state, rows, frame, elapsed) {
 }
 
 function advanceAsks(next, rows, frame, elapsed) {
-    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && !e.option || unansweredRead(e))) return next;
+    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && pendingCard(next,e))) return next;
     const eligible = rows.filter(row => !row.habit && !row.read && here(row, frame) && !next?.entries.some(e => e.key === row.key));
     if (!eligible.length) return next;
     let current = next ?? {schema:1,since:frame.now-elapsed,entries:[]};
@@ -84,7 +84,7 @@ export function stopsSpend(state, rows, frame, elapsed = 0) {
     const {now} = frame, before = now - elapsed;
     return state.entries.find(e => {
         const row = rows.find(r => r.key === e.key);
-        if (row.read) return state.reads && frame.world === row.world && readStops(row,e,before,now);
+        if (row.read) return state.reads && frame.world === row.world && readStops(row,e,frame,elapsed);
         if (!here(row, frame)) return false;
         if (row.habit && (e.option || !state.enabled)) return false;
         if (!e.option) return before < e.at && now >= e.at;

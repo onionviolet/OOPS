@@ -218,7 +218,7 @@ function host({old,unlocked=true}={}){
         assertSpend:()=>{},templates:{'Rat pelt':template('Rat pelt',10),'Piece of wolf rat leather':template('Piece of wolf rat leather',20),'Stale bread':template('Stale bread',20)}});
     domain.load(old);
     return {play(minutes){commit(plan(minutes));},get money(){return money;},get gameplay(){return gameplay;},
-        failNext(v){fail=v;},go(p){place=p;},give(id){gameplay.player.inventory[JSON.stringify({id})]=1;},
+        failNext(v){fail=v;},stop:n=>domain.projection('stop',n),go(p){place=p;},give(id){gameplay.player.inventory[JSON.stringify({id})]=1;},
         reload(slice){domain.load(slice);},card:key=>domain.projection().find(c=>c.key===key),
         act:(key,id)=>domain.commands.act(key,id),on:v=>domain.commands.reads(v),slice:()=>domain.save()};
 }
@@ -276,4 +276,47 @@ test('time spent switched off charges nothing and wears nothing',()=>{
         assert.equal(h.money,money);
         if(word==='free')assert.equal(now.place.cond,was.place.cond);
     }
+});
+
+const pendingRead={key:'boot',at:DAY,read:'order',kept:0};
+const visitRows=AWAY_OFFERS.filter(r=>r.habit);
+test('a card hidden by its switch never holds up anyone else',()=>{
+    const f=frame({now:DAY*9,day:9,previous:9});
+    // Orders off again with one unanswered: the well still comes.
+    const hidden=advanceOffers({schema:1,since:0,entries:[pendingRead],reads:false},rows,f,1);
+    assert.ok(hidden.entries.some(e=>e.key==='well-count'));
+    // A routine visit left behind with its switch off does not block an order.
+    const visit={key:'shop',kind:'ask',n:5,days:5,gap:0,at:DAY};
+    const left={...on(),enabled:false,habits:{shop:{n:5,days:5,first:1,last:5}},terms:{},entries:[visit]};
+    assert.ok(advanceOffers(left,[...visitRows,boot],f,1).entries.some(e=>e.key==='boot'));
+    // A showing visit does, even one that follows an ignored one.
+    const shown={...left,enabled:true,entries:[{...visit,ignored:true}]};
+    assert.ok(!advanceOffers(shown,[...visitRows,boot],f,1).entries.some(e=>e.key==='boot'));
+});
+
+test('banked time stops once for a new order and once at its due day, then plays on',()=>{
+    const h=host();h.on(true);h.play(300);
+    assert.equal(h.stop(300),'Harl’s heel');
+    h.play(1);
+    assert.equal(h.stop(1),false);
+    h.act('boot','promise');
+    const due=h.slice().entries[0].due;
+    h.play(DAY*(due-1));
+    assert.equal(h.stop(DAY),'Harl’s heel');
+    h.on(false);
+    assert.notEqual(h.stop(DAY),'Harl’s heel');
+});
+
+test('a refusal and a miss read the same calendar day as the rest of the life',()=>{
+    const h=host();h.on(true);h.play(300);h.act('boot','no');
+    assert.equal(h.card('boot'),undefined);
+    h.play(DAY);
+    assert.match(h.card('boot').text,/lumpy new heel/);
+    const p=host();p.on(true);p.play(300);p.act('boot','promise');
+    const money=p.money,{due,terms}=p.slice().entries[0];
+    p.play(DAY*(due-1));
+    assert.equal(p.slice().entries[0].result,undefined,'still open on the due day');
+    p.play(DAY);
+    assert.equal(p.slice().entries[0].result,'missed');
+    assert.equal(p.money,money-terms.forfeit);
 });
