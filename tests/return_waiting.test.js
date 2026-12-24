@@ -93,6 +93,7 @@ test('what needs you in the Village is named once each: the runner, a neighbour,
     const first = localLifeNews(quiet, c);
     assert.equal(first.filter(n => n.key.startsWith('trouble:')).length, open.length);
     assert.ok(open.length && first.every(n => n.why));
+    assert.deepEqual(localLifeNews(normalizeLocalLife({schema:1}), c), first, 'a save that has not met the neighbours yet already knows what waits');
     const runner = localLifeNews({...quiet, encounter:'runner', hubDay:4}, c).find(n => n.key === 'runner:4');
     assert.match(runner.why, /runner/);
     const id = open[0].id, busy = {...quiet, neighbors:{...quiet.neighbors, work:{t:id, c:'x', minutes:1}}};

@@ -190,8 +190,10 @@ export const awayOffersDomain = registerDomain({
         if(mode==='enabled')return state?.enabled===true;
         if (!state || !ports) return mode === 'stop' ? false : [];
         const f = frame();
-        if (mode === 'stop') return stopsSpend(state,rows,f,elapsed);
-        return offerCards(state,rows,f);
+        const cards = offerCards(state,rows,f);
+        if (mode !== 'stop') return cards;
+        const at = stopsSpend(state,rows,f,elapsed);
+        return at ? cards.find(c => c.key === at.key)?.title || true : false; // whose offer it is, for the line that says why
     },
     commands:{act,enable}
 });

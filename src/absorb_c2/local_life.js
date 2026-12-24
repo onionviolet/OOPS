@@ -380,8 +380,8 @@ export function localLifeNews(s,c) {
     const news=ready(c)&&!s.neighbors?.work?[{key:'free',why:'Your work has ended.'}]:[];
     if(c.location!=='Village')return news;
     if(s.encounter)news.push({key:`runner:${s.hubDay}`,why:'A supply runner is waiting at the well.'});
-    if(!s.neighbors||!(c.day>0))return news;
-    const world=neighborWorld(s.neighbors,c.day);
+    if(!(c.day>0))return news;
+    const world=neighborWorld(s.neighbors||startNeighbors(c.day),c.day);
     if(world.parcel)news.push({key:'parcel',why:'The runner left a parcel for you with Hesk.'});
     for(const {id,name} of NEIGHBORS){
         const open=world.open[id];
