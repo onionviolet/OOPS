@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh,run,wait,at,holds,save,hostOver} from './lotm_helpers.js';
+import {fresh,run,wait,at,holds,save,hostOver,registry,ctx} from './lotm_helpers.js';
+import {setSimulationProgram} from '../src/simulation.js';
 import {LOTM_LOCATIONS as L} from '../src/book_world_lotm_ids.js';
 import {INGREDIENT_BY_NAME} from '../src/book_world_lotm_bench.js';
 import {setSeq7Loaded,seq7Loaded} from '../src/book_world_lotm_seq7.js';
@@ -135,4 +136,57 @@ test('the small questions are asked once at the old pace, then only every five d
  assert.ok(first>0);const again=edda.slice(first);assert.ok(again.length>=1);
  for(let i=1;i<again.length;i++)assert.ok(again[i].day-again[i-1].day>=5);
  const once=edda.slice(0,first).map(r=>r.visit);assert.equal(new Set(once).size,once.length,'nothing repeats before that');
+});
+
+// A Clown with both merit goods, enough pence for the rest, standing in the workroom.
+function shopper(){
+ let p=clown();for(let i=0;i<6;i++)p=pass(run(p,i%2?'act_clown_mimic':'act_clown_turn'),20);
+ while(view(p).merit.balance<40){p=nextDay(p);p=pass(run(p,'merit_cold_room_watch'),60);}
+ p=run(run(p,'merit_buy_fool_7_sheet'),'merit_buy_panther_fluid');p.external.money=9000;return p;
+}
+const withSeq7=work=>{const was=seq7Loaded();setSeq7Loaded(true);try{work();}finally{setSeq7Loaded(was);}};
+test('at the docks the guide buys each thing in turn, then sends you back to brew',()=>withSeq7(()=>{
+ let p=shopper();assert.equal(lotmNextStep(view(p)).control,'lotm.move.docks');
+ p=at(p,L.docks);const need=view(p).goal.forMoney.length;
+ for(let i=0;i<need;i++){const s=lotmNextStep(view(p));assert.match(s.control,/bf_ing_/);assert.match(s.how,/pence/);p=act(p,s.control);}
+ assert.equal(lotmNextStep(view(p)).control,'lotm.move.workroom');
+}));
+test('an ingredient the broker has run out of is named, and never walked to',()=>withSeq7(()=>{
+ const p=shopper(),[one]=view(p).goal.forMoney,left=q=>{const v=view(q);v.goal.forMoney=v.goal.forMoney.filter(x=>x.slug===one.slug).map(x=>({...x,stock:0}));v.goal.pence=one.pence;return lotmNextStep(v);};
+ assert.notEqual(left(p).control,'lotm.move.docks');assert.match(left(p).how,/The broker has no true mist treant rhizome to sell\./);
+ assert.match(left(at(p,L.docks)).how,/The broker has no true mist treant rhizome to sell\./);
+}));
+test('nothing is on the shopping list while the dose settles or once you hold it',()=>withSeq7(()=>{
+ let p=at(shopper(),L.docks);for(const x of view(p).goal.forMoney)p=run(p,`bf_ing_${x.slug}`);
+ p=run(at(p,L.workroom),'bf_start_fool_7');const clear=q=>{const g=view(q).goal;assert.deepEqual([g.forMerit,g.forMoney,g.pence],[[],[],0]);assert.doesNotMatch(lotmNextStep(view(q)).how,/costs [\d,]+ pence/);};
+ clear(p);while(!view(p).goal.ready)p=pass(p,60);clear(p);p=run(p,'bf_collect_fool_7');assert.equal(view(p).goal.dose,true);clear(p);
+ assert.match(lotmNextStep(view(p)).control,/drink_magician|move\.workroom/);
+}));
+test('two assignments queued in Release 1 are both paid, minute by minute, and a third waits for tomorrow',()=>{
+ for(const [id,minutes,pay] of [['case_file_copy',30,1],['cold_room_watch',60,2]]){
+  let p=nextDay(pass(run(clown(),'merit_case_file_copy'),30));const before=view(p).merit.balance,d=registry.simulation.commands.get(`book.lotm.merit_${id}`);
+  const out=setSimulationProgram(p.state,registry,d.id,2,ctx(p,d.targetId),p.state.sequence);
+  p={...p,state:out.state,external:out.external??p.external,gameplay:out.gameplay??p.gameplay};for(let i=0;i<minutes*2+5;i++)p=wait(p,1);
+  assert.equal(p.state.simulation.programs.player.status,'complete');assert.equal(view(p).merit.balance-before,pay*2);
+  assert.throws(()=>run(p,`merit_${id}`));
+ }
+});
+test('an empty desk counts a complaint on its way as the next visit',()=>{
+ // Edda alone, waiting five days for her small question, with a complaint due in two.
+ let p=clown(9000);const f=p.state.actors.player.facts;for(const c of ['bram','pell'])f[`book.lotm.client.${c}.gone`]=true;
+ f['book.lotm.client.edda.next']='w1';p=answer(readFor(p,'edda'),'edda','say');
+ assert.match(desk(p).none,/Someone will come in 2 days\./);
+ let days=0;while(!desk(p).rows.length){p=nextDay(p);days++;}
+ assert.equal(days,2);assert.equal(who(p,'edda').back,true);
+});
+test('someone you settled a complaint with doesn’t open with how well it’s going',()=>{
+ for(const c of LOTM_CLIENTS)for(const v of Object.values(c.visits))if(!v.kind)for(const [key,o] of Object.entries(v.choices)){
+  const said=o.back&&c.visits[v.next]?.opens?.[key];if(said&&c.visits[o.back.id].since)assert.notEqual(c.visits[o.back.id].since,said);}
+ let p=clown(9000);for(const c of ['bram','pell'])p.state.actors.player.facts[`book.lotm.client.${c}.gone`]=true;
+ p=answer(readFor(p,'edda'),'edda','soft');
+ assert.match(who(nextDay(p),'edda').ask,/how fast the new machine goes/,'she still has it the next day');
+ for(let i=0;i<3;i++)p=nextDay(p);
+ assert.equal(who(p,'edda').back,true);p=nextDay(answer(p,'edda','pay'));
+ for(let i=0;i<4&&!who(p,'edda');i++)p=nextDay(p);
+ assert.match(who(p,'edda').ask,/^The machine has gone back/);assert.doesNotMatch(who(p,'edda').ask,/how fast/);
 });

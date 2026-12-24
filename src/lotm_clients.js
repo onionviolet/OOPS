@@ -51,14 +51,16 @@ function standing(state){
  const facts=state.actors?.player?.facts||{},notes=state.simulation?.knowledge?.player||{},today=branchDay(state.clock);
  return LOTM_CLIENTS.filter(c=>facts[`book.lotm.${P}${c.id}.gone`]!==true).map(c=>{
   const get=k=>facts[`book.lotm.${P}${c.id}.${k}`],note=k=>notes[`book.lotm.${P}${c.id}.${k}`],said=note('said');
-  const back=Object.keys(c.visits).filter(id=>get(`back.${id}`)===true).map(id=>{
+  const backs=Object.keys(c.visits).filter(id=>get(`back.${id}`)===true).map(id=>{
    const from=Object.values(c.visits).flatMap(v=>Object.values(v.choices)).find(o=>o.back?.id===id);
-   return {id,due:branchDay(note(`slip.${id}`)?.at??state.clock)+from.back.after};}).filter(b=>b.due<=today).sort((a,b)=>a.due-b.due)[0];
+   return {id,due:branchDay(note(`slip.${id}`)?.at??state.clock)+from.back.after};}).sort((a,b)=>a.due-b.due),back=backs.find(b=>b.due<=today);
   const next=nextVisit(c,facts),saidDay=said?branchDay(said.at):null,read=get('read')===next;
   // A sign already read is settled first; then an answer that has come back; then the next question.
   const id=read?next:back?.id||next,visit=c.visits[id];
   const due=read?today:Math.max(saidDay==null?today:saidDay+1,back&&!read?back.due:saidDay==null?today:saidDay+visit.after);
-  return {c,id,visit,due,read,did:String(get('did')||''),said:said?.value||null,seenToday:saidDay===today};
+  return {c,id,visit,due,read,did:String(get('did')||''),said:said?.value||null,seenToday:saidDay===today,
+   // When they next climb your stairs, with a question or about an answer.
+   soonest:Math.min(due,backs.length?Math.max(backs[0].due,saidDay==null?today:saidDay+1):Infinity)};
  });
 }
 function desk(state){
@@ -74,17 +76,19 @@ export function clientFacts(state,f){
  const here=f['lotm.flag.promoted']?desk(state).here:[];
  for(const c of LOTM_CLIENTS){const x=here.find(x=>x.c===c);f[`lotm.client.${c.id}.now`]=x?.id||'';f[`lotm.client.${c.id}.read`]=!!x?.read;}
 }
+// They came back about that answer before asking this, so they don't tell you again how well it's going.
+const settled=(c,was,how,facts)=>{const id=c.visits[was]?.choices[how]?.back?.id;return id&&facts[`book.lotm.${P}${c.id}.back.${id}`]===false?c.visits[id].since:'';};
 /** What the desk shows: who is here, what they ask or came back about, the sign once read, and the choices with their costs. */
 export function clientsView(state,f,preview){
  if(!f['lotm.flag.promoted']||!f['lotm.home.evernight'])return null;
  const {all:people,seen,here}=desk(state),today=branchDay(state.clock);
  const facts=state.actors.player.facts,gap=gapLine(state);
  const rows=here.map(({c,id,visit,read,did},i)=>{
-  const [was,how]=did.split('.'),opens=visit.kind==='sent'?c.heard[softened(c,facts)]:visit.opens&&was?visit.opens[how]:'';
+  const [was,how]=did.split('.'),opens=visit.kind==='sent'?c.heard[softened(c,facts)]:visit.opens&&was?settled(c,was,how,facts)||visit.opens[how]:'';
   const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),cost:fee(o),pence:o.pence})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
   return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
  });
- const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.due,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];
+ const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.soonest,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];
  const wait=next==null?'':waitWords(toNextDay(state.clock)+(next-today-1)*DAY);
  return {rows,seen,cap:CLIENT_CAP,none:rows.length?'':people.length?`Nobody is at your desk. Someone will come in ${wait}.`:'Nobody comes to your desk now. Word got round.'};
 }

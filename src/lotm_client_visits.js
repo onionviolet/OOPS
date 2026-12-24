@@ -5,6 +5,7 @@
 //   opens    what they say first, by the answer you gave last time (they remember it)
 //   clear    whether the sign was plain. Saying a faint sign as fact is a guess; softening a plain one leaves something out.
 //   back     the visit a careless answer brings, and how many days later
+//   since    what they say first on the next visit, once they've come back about the last answer and you've settled it
 //   idea     the reading this grew from (Workbench, Ideas and backlogs)
 // The five numbered visits and the small questions (u) are written. The other two come from what you told this person, and are
 // passed over when there is nothing to go on:
@@ -44,7 +45,7 @@ export const LOTM_CLIENTS = [
             pick('Say it starts well', 60, 'True as far as it goes. She\'ll sign on it.', 'Edda went straight from your desk to sign.', ['r1', 3]),
             couldnt('She decides alone tonight.', 'Edda nodded as if that were an answer, and went to look at the machine again.'), 'e2', {idea: 'idea-0112'}),
         r1: returned('Edda\'s cuffs are wet. "You said it starts well. You never said a word about the fourth payment. He\'s had the machine back, and he\'s kept the money."', 60,
-            'Edda counted it, the way she counts everything. "You could have told me," she said. She\'ll be back.', 'Edda looked at you for a while. "I can get hints for nothing," she said, and went down the stairs.'),
+            'Edda counted it, the way she counts everything. "You could have told me," she said. She\'ll be back.', 'Edda looked at you for a while. "I can get hints for nothing," she said, and went down the stairs.', {since: 'The machine has gone back, and Edda is wringing by hand again.'}),
         e2: visit(1, 'Her girl Nan is fourteen and has been offered a place as a maid across the river. Should she go?',
             'Something shut. A door, or a lid. That was all.', false,
             pick('Tell her it\'s a locked door', 60, 'You\'d be guessing. She\'ll keep Nan at home on it.', 'Edda sent word across the river that Nan wasn\'t coming.', ['r2', 4]),
@@ -60,7 +61,7 @@ export const LOTM_CLIENTS = [
             couldnt('The letter stays in her apron.', 'Edda put the letter back in her apron and patted it flat.'), 'e4',
             {opens: {say: 'Nan is at home folding sheets, and not speaking.', soft: 'Nan starts across the river on Monday. The room has a window.', none: 'Edda saw the house. The only lock was on the linen press, so Nan is going.'}}),
         r3: returned('"She knew," says Edda. "What she didn\'t know was that I knew. That\'s six sheets a week I\'ve lost."', 60,
-            'Edda said it was the best part of a week\'s sheets, and that she\'d remember you gave it back.', 'Edda said she\'d ask the shirts next time.'),
+            'Edda said it was the best part of a week\'s sheets, and that she\'d remember you gave it back.', 'Edda said she\'d ask the shirts next time.', {since: 'The customer with the letter has found another laundress. Edda passes her in the street.'}),
         e4: visit(1, 'A customer died owing her for a year of washing. The son will pay half if she signs that it\'s settled. Is there more?',
             'A drawer with the money in it, and a son who has already counted it.', true,
             pick('Tell her about the drawer', 60, 'She\'ll ask for all of it, and may see nothing this month.', 'Edda went back to the son and asked him about the drawer. He asked who she\'d been talking to.'),
@@ -112,7 +113,7 @@ export const LOTM_CLIENTS = [
             pay: {label: 'Take the 60 pence', pence: 60, cost: 'It\'s owed.', said: 'Bram put it down in four neat stacks.'},
             stand: {label: 'Tell him to keep it for a doctor', pence: 0, cost: 'No fee. He\'ll remember it.', said: 'Bram held the coins for a while and then put them in a different pocket.'}}},
         r1: returned('Bram\'s wife has come instead. "He says you told him to rest. He says you said it the way you\'d say good morning. He\'s been in bed two days."', 60,
-            'She put it toward the coal. She said Bram would be back, because Bram would.', 'She said she\'d tell him that. She said it the way you\'d say good night.'),
+            'She put it toward the coal. She said Bram would be back, because Bram would.', 'She said she\'d tell him that. She said it the way you\'d say good night.', {since: 'Bram is up again. He takes your stairs one at a time.'}),
         b2: visit(1, 'His wife wants a second doctor. But old Dr. Lyle has treated them for nothing for ten years, and he\'d hear about it. Lyle says it\'s dust. Is it?',
             'It isn\'t dust. There\'s a shadow on the lung, and Lyle\'s hand shakes as he writes the wrong word.', true,
             pick('Tell him it isn\'t dust', 60, 'He\'ll see the second doctor, and Dr. Lyle will stop calling.', 'Bram said he\'d go tomorrow, and asked you not to mention it to Dr. Lyle.'),
@@ -120,7 +121,7 @@ export const LOTM_CLIENTS = [
             couldnt('He\'ll take Lyle\'s word for it.', 'Bram said Dr. Lyle had never been wrong yet, and coughed.'), 'b3',
             {idea: 'idea-0116', opens: {say: 'Bram takes your stairs slowly, and stops to look at the lamp.', soft: 'Bram has had a cough all week.', none: 'The company gave the fifth street to a younger man.'}}),
         r2: returned('"You said no harm," says Bram. "You didn\'t say hurry." He can only manage two streets now.', 60,
-            'Bram took it and said you weren\'t to feel bad. That was worse.', 'Bram said that was fair. His wife was waiting at the bottom of the stairs, and she didn\'t look up.'),
+            'Bram took it and said you weren\'t to feel bad. That was worse.', 'Bram said that was fair. His wife was waiting at the bottom of the stairs, and she didn\'t look up.', {since: 'Bram has seen the second doctor now. He says it was the word soon that he\'d have liked.'}),
         b3: visit(1, 'The company wants a boy to carry his ladder. Bram can name his nephew, who is careless, or a stranger. Will the nephew fall?',
             'A ladder with nobody on it. That could mean anything.', false,
             pick('Tell him the boy will fall', 60, 'You\'d be guessing. The boy loses the work on it.', 'Bram gave the company a stranger\'s name.', ['r3', 4]),
@@ -128,7 +129,7 @@ export const LOTM_CLIENTS = [
             couldnt('He\'ll ask his sister.', 'Bram said he\'d ask the boy\'s mother, who at least had met him.'), 'b4',
             {opens: {say: 'The second doctor has Bram on cod oil and short rounds. Dr. Lyle crosses the street when he sees him.', soft: 'Bram hasn\'t got round to the second doctor.', none: 'Dr. Lyle came again. It\'s dust again.'}}),
         r3: returned('"The stranger\'s boy broke two lamps," says Bram. "My sister wants to know what her son ever did to you."', 60,
-            'Bram said he\'d give it to the boy, and tell him it was from a friend.', 'Bram said he\'d have to tell his sister something. He couldn\'t think what.'),
+            'Bram said he\'d give it to the boy, and tell him it was from a friend.', 'Bram said he\'d have to tell his sister something. He couldn\'t think what.', {since: 'The stranger\'s boy carries the ladder with both hands now.'}),
         b4: visit(1, 'One lamp on Low Street keeps going out, and the company fines him for it. Is somebody doing it?',
             'A woman reaching up with a shawl, so her window stays dark while someone comes in.', true,
             pick('Tell him about the woman', 60, 'He has to report her or go on paying the fine.', 'Bram knew the window. He sat for a bit, and said he\'d think about it.'),
@@ -177,7 +178,7 @@ export const LOTM_CLIENTS = [
             pick('Ask him for the reason first', 20, 'He pays for your time, and may not like the question.', 'Mr. Pell said it was private, put down 20 pence and stood on the landing for a minute before he went.'),
             couldnt('He\'ll be back when he\'s ready to say it.', 'Mr. Pell said that his friend would be very disappointed.'), 'p2', {idea: 'idea-0115'}),
         r1: returned('Mr. Pell puts his hat on your desk. "She broke it off, on my word, and my word was yours. There was nothing wrong with the man. I didn\'t want to eat my supper alone."', 60,
-            'Mr. Pell said he\'d put it toward an apology, once he knew what one cost.', 'Mr. Pell said yes, he supposed it was. He forgot his hat, and sent a boy for it.'),
+            'Mr. Pell said he\'d put it toward an apology, once he knew what one cost.', 'Mr. Pell said yes, he supposed it was. He forgot his hat, and sent a boy for it.', {since: 'They\'ve made it up. Mr. Pell carried the note across town himself.'}),
         p2: visit(1, 'The friend is his sister. Mr. Pell says so to the window. If she marries, he\'ll be in the house by himself. Would she stay if he asked?',
             'She stays. She\'s at the same table at fifty, and so is he.', true,
             pick('Tell him what staying looks like', 60, 'He\'ll let her go, and live alone.', 'Mr. Pell didn\'t say anything. Then he asked where a person buys a wedding present.'),
@@ -191,14 +192,14 @@ export const LOTM_CLIENTS = [
             couldnt('He keeps quiet, and sleeps badly.', 'Mr. Pell said that he hadn\'t really wanted to know.'), 'p4',
             {idea: 'idea-0117', opens: {say: 'His sister has gone to her new house. He has cut his own sandwich, badly.', soft: 'His sister stayed. He says the suppers are very quiet.', none: 'He still hasn\'t asked his sister.'}}),
         r3: returned('"Not this month, you said. It was the first of the next. They asked who knew." The office has stopped a month of Mr. Pell\'s wages.', 60,
-            'Mr. Pell wrote you a receipt for it. He couldn\'t help it.', 'Mr. Pell said he\'d have liked the hint to be larger.'),
+            'Mr. Pell wrote you a receipt for it. He couldn\'t help it.', 'Mr. Pell said he\'d have liked the hint to be larger.', {since: 'Harker has been let go. Mr. Pell is having toast for supper until his wages start again.'}),
         p4: visit(1, 'Ought he to call on Harker\'s wife?', 'A kitchen. Somebody has put out two cups. You can\'t tell if one is for him.', false,
             pick('Tell him she\'s expecting him', 60, 'You\'d be guessing. He\'ll go tonight.', 'Mr. Pell bought a cake on the way.', ['r4', 3]),
             pick('Say there were two cups', 40, 'He\'ll make of it what he likes.', 'Mr. Pell said two was a good number of cups.'),
             couldnt('He\'ll write a letter instead.', 'Mr. Pell said he\'d write. He\'s better in writing.'), 'p5',
             {opens: {say: 'He told the office himself. Harker is gone, and nobody has thanked Mr. Pell.', soft: 'Harker gave him a bottle. He hasn\'t opened it.', none: 'Harker has borrowed another three pounds.'}}),
         r4: returned('"They were for her brother," says Mr. Pell. "The cups. She asked what I wanted, and I found I didn\'t know." He has brought back the cake.', 60,
-            'Mr. Pell took the money and left you the cake. It was seed cake.', 'Mr. Pell took the cake with him.'),
+            'Mr. Pell took the money and left you the cake. It was seed cake.', 'Mr. Pell took the cake with him.', {since: 'He hasn\'t been back to Harker\'s wife. He walks home by the other street.'}),
         p5: visit(1, 'They\'ve offered him Harker\'s desk, and the books with it. Ought he to take them?',
             'The desk by the window. The same finger going down his page, year after year, and never stopping.', true,
             pick('Tell him about the years', 60, 'He takes it with his eyes open, and works late.', 'Mr. Pell said that it sounded like a great deal of work. He sounded pleased.'),

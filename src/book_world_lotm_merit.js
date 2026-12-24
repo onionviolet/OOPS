@@ -108,9 +108,12 @@ export function clownGoal(f,money){
  const row=rowById('fool_7'),recipe=f['lotm.flag.bf.fool_7.formula']===true,offers={panther_fluid:PANTHER.slug};
  const parts=row.slots.map(s=>INGREDIENT_BY_NAME[s.select.material]).filter(i=>!((f[`lotm.bf.holds.${i.slug}`]||0)>0)).map(i=>{
   const store=Object.keys(offers).find(k=>offers[k]===i.slug&&(f[`lotm.merit.left.${k}`]||0)>0);
-  return {name:i.name,slug:i.slug,pence:i.pence,...(store?{merit:NIGHTHAWKS.store.find(r=>r.id===store).price,buy:`book.lotm.merit_buy_${store}`}:{})};});
- const formula=NIGHTHAWKS.store.find(r=>r.id==='fool_7_sheet');
- return {recipe,merit:f['lotm.merit.balance']||0,money,brewing:f['lotm.flag.bf.fool_7.brewing']===true,ready:f['lotm.bf.ready.fool_7']===true,dose:(f['lotm.holds.magicianDose']||0)>0,
+  return {name:i.name,slug:i.slug,pence:i.pence,stock:f[`lotm.bf.stock.${i.slug}`]||0,...(store?{merit:NIGHTHAWKS.store.find(r=>r.id===store).price,buy:`book.lotm.merit_buy_${store}`}:{})};});
+ const formula=NIGHTHAWKS.store.find(r=>r.id==='fool_7_sheet'),brewing=f['lotm.flag.bf.fool_7.brewing']===true,dose=(f['lotm.holds.magicianDose']||0)>0;
+ const now={recipe,merit:f['lotm.merit.balance']||0,money,brewing,ready:f['lotm.bf.ready.fool_7']===true,dose,broker:f['lotm.brokerHere']===true};
+ // Once it's on the bench or in your hand there is nothing left to buy.
+ if(brewing||dose)return {...now,forMerit:[],forMoney:[],pence:0};
+ return {...now,
   forMerit:[...(recipe?[]:[{name:'the Magician formula',merit:formula.price,buy:'book.lotm.merit_buy_fool_7_sheet'}]),...parts.filter(p=>p.merit)],
   forMoney:parts.filter(p=>!p.merit),pence:parts.filter(p=>!p.merit).reduce((n,p)=>n+p.pence,0)};
 }

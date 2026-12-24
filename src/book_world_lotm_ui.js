@@ -425,7 +425,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    if(v.goal){const g=v.goal,n=x=>x.toLocaleString('en-US');
     for(const x of g.forMerit)plan.append(node('p',`· ${x.name[0].toUpperCase()+x.name.slice(1)} · ${x.merit} merit at the evidence store`));
     for(const x of g.forMoney)plan.append(node('p',`· ${x.name} · ${n(x.pence)} pence at the docks`));
-    plan.append(node('p',g.brewing?'The dose is settling at the bench.':`You have ${g.merit} merit and ${n(g.money)} pence.${g.recipe?' You hold the formula.':''}`));}
+    plan.append(node('p',g.dose?'You hold the finished dose.':g.brewing?'The dose is settling at the bench.':`You have ${g.merit} merit and ${n(g.money)} pence.${g.recipe?' You hold the formula.':''}`));}
    else if(!steps.length)plan.append(node('p','No progression step is currently offered here. Known acting guidance and the normal walking controls below retain their own requirements.'));
    path.append(plan);
   }
