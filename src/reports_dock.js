@@ -131,6 +131,8 @@ function mount() {
     showEarlier();
     // On reload, the saved tail loads before the live world port is bound.
     whenPortsReady(showEarlier);
+    // The unread return's own box at the head of the centre column; mounted only while the welcome is up.
+    const returnPanel = document.createElement('div'); returnPanel.id = 'return_panel';
     let signature = '', watched = null;
     const render = () => {
         const nextCard = document.getElementById('next_step');
@@ -147,10 +149,10 @@ function mount() {
         // The set-aside notice, a fight, or a layout without that column leaves it in Reports.
         const centre = document.querySelector('#main_content [data-region="actions"]');
         const away = back && !fight && !!centre && !document.getElementById('return_card');
-        let panel = document.getElementById('return_panel');
+        let panel = returnPanel.isConnected ? returnPanel : null;
         const held = document.activeElement;
-        if (away && since.parentElement?.id !== 'return_panel') {
-            panel = document.createElement('div'); panel.id = 'return_panel';
+        if (away && since.parentElement !== returnPanel) {
+            panel = returnPanel;
             panel.append(card, since); centre.prepend(panel);
             if (held && panel.contains(held)) held.focus({preventScroll: true});
         } else if (!away && panel) {
