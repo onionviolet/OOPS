@@ -119,7 +119,10 @@ test('someone you softened a reading for sends a person who has heard how it wen
  assert.equal(seen.some(r=>r.kind==='further'),false,'nobody was told the truth, so nobody asks what comes next');
 });
 test('someone you told the truth asks about the next step of the same trouble, and sends nobody',()=>{
- const {seen}=weeks(18,'say'),further=seen.filter(r=>r.kind==='further');
+ // The fog reading waits for Bram's return, so Lyle's letter comes a day later.
+ const {seen}=weeks(19,'say'),further=seen.filter(r=>r.kind==='further');
+ assert.deepEqual(seen.filter(r=>r.id==='bram'&&['r6','u1','t1'].includes(r.visit)).map(r=>[r.day,r.visit]),
+  [[16,'r6'],[18,'u1'],[19,'t1']]);
  assert.deepEqual(further.map(r=>r.name).sort(),['Bram Coyle','Edda Marsh','Mr. Pell']);
  assert.equal(seen.some(r=>r.kind==='sent'),false);
  assert.match(further.find(r=>r.id==='bram').ask,/Dr\. Lyle has written/);
@@ -467,3 +470,160 @@ test('a settling potion occupies the bench only and still needs a hand to bottle
  assert.equal(x.host.view().goal.dose,false);
  assert.ok(x.host.view().goal.brewing);
 }));
+
+const replies=['say','soft','none'];
+const small=new Set(['u1','u2','w1','w2','ru']);
+for(const [policy,minimum,quiet] of [['say',29,[19]],['soft',27,[16,19]],['none',18,[15,19,20]],['mixed',27,[]]]){
+ test('returning clients: twenty days of '+policy+' answers',()=>{
+  let p=clown(500),stakes=0;
+  const openings=new Set();
+  for(let day=1;day<=20;day++){
+   const rows=desk(p).rows;
+   assert.ok(rows.length<=2);
+   if(!rows.length)assert.ok(quiet.includes(day),'new empty day '+day);
+   for(const r of rows){
+    const key=r.name+' '+r.ask;
+    assert.ok(!openings.has(key),key);
+    openings.add(key);
+    if(!small.has(r.visit))stakes++;
+    if(!r.back)p=readFor(p,r.id);
+    p=answer(p,r.id,r.back?'pay':policy==='mixed'?replies[day%3]:policy);
+   }
+   p=nextDay(sleep(p));
+  }
+  assert.ok(stakes>=minimum,stakes+' visits with stakes');
+ });
+}
+
+// Old saves kept the first answer and totals for each later choice, but no order across choices.
+function oneClient(id,place){
+ const p=clown(500),f=p.state.actors.player.facts;
+ for(const c of LOTM_CLIENTS)if(c.id!==id)f['book.lotm.client.'+c.id+'.gone']=true;
+ f['book.lotm.client.'+id+'.next']=place;
+ f['book.lotm.client.edda.told.e7']='none';
+ f[bramKey+'told.b6']=f[bramKey+'told.b7']='none';
+ return p;
+}
+const cases=[
+ ['edda',1,[/rained/,/stove/,/window/]],
+ ['edda',2,[/that night/,/patient/,/church/]],
+ ['bram',1,[/clear/,/rings/,/river/]],
+ ['bram',2,[/walked/,/blue/,/kettle/]],
+ ['pell',1,[/letter opener.*stop asking/,/opened/,/postman avoids/]],
+ ['pell',2,[/dictionary/,/sevens/,/Friday/]]
+];
+for(const [id,n,words] of cases)test('returning clients: '+id+' question '+n+' follows the latest answer through reload',()=>{
+ const base='book.lotm.client.'+id+'.',u='u'+n,w='w'+n;
+ const first=who(oneClient(id,u),id).ask;
+ const check=(row,i)=>{
+  assert.notEqual(row.ask,first);
+  assert.match(row.ask,words[i]);
+  if(i===2)assert.doesNotMatch(row.ask,/you saw|you said|you told/i);
+ };
+ for(const [i,prior] of replies.entries()){
+  let p=oneClient(id,w);
+  const f=p.state.actors.player.facts;
+  f[base+'told.'+u]=prior;
+  if(n===1&&prior==='say')f[base+'back.ru']=false;
+  const second=who(reload(p),id);
+  check(second,i);
+  p=reload(pass(run(p,'client.'+id+'.'+w+'.read'),5));
+  p=reload(pass(p,5));
+  assert.equal(who(p,id).ask,second.ask);
+  assert.ok(who(p,id).saw);
+  for(const [j,latest] of replies.entries()){
+   let q=reload(answer(structuredClone(p),id,latest));
+   // Skip over the other topic. Its answer displaced the shared last reply.
+   const facts=q.state.actors.player.facts;
+   facts[base+'next']=w;
+   facts[base+'did']='w'+(3-n)+'.none';
+   if(n===1&&latest==='say')facts[base+'back.ru']=false;
+   q.state.clock+=10*1440;
+   // Even when there is an older, different reply in the totals, the
+   // most recent one is known after answering on this version.
+   q.state.actors.player.completed[base+w+'.'+replies[(j+1)%3]]=1;
+   const later=who(reload(q),id);
+   check(later,j);
+   assert.match(later.ask,/fourth time/);
+   assert.notEqual(later.ask,second.ask);
+   // Without that new fact a single recorded choice is still unambiguous.
+   delete facts[base+'told.'+w];
+   delete q.state.actors.player.completed[base+w+'.'+replies[(j+1)%3]];
+   const third=who(reload(q),id);
+   check(third,j);
+   assert.match(third.ask,/third time/);
+  }
+ }
+});
+test('returning clients: older mixed replies do not identify a last answer',()=>{
+ for(const [id,n,words] of cases){
+  const p=oneClient(id,'w'+n),base='book.lotm.client.'+id+'.';
+  p.state.actors.player.facts[base+'told.u'+n]='say';
+  for(const key of ['soft','none'])p.state.actors.player.completed[base+'w'+n+'.'+key]=1;
+  const row=who(reload(p),id);
+  assert.ok(row.ask);
+  for(const word of words)assert.doesNotMatch(row.ask,word);
+  assert.doesNotMatch(row.ask,/you saw|you said|you told/i);
+ }
+});
+test('returning clients: a second broken promise brings different words',()=>{
+ for(const id of ['edda','bram','pell']){
+  let p=oneClient(id,'w1');
+  p=answer(readFor(p,id),id,'say');
+  p=nextDay(nextDay(reload(p)));
+  const first=who(p,id);
+  assert.equal(first.visit,'ru');
+  p=answer(p,id,'pay');
+  for(let n=2;n<=3;n++){
+   p.state.actors.player.facts['book.lotm.client.'+id+'.next']='w1';
+   p=pass(sleep(p),5*1440);
+   p=answer(readFor(p,id),id,'say');
+   p=nextDay(nextDay(reload(p)));
+   const repeat=who(p,id);
+   assert.equal(repeat.visit,'ru');
+   assert.notEqual(repeat.ask,first.ask);
+   assert.match(repeat.ask,n===2?/twice/:/3 times/);
+   p=answer(p,id,'pay');
+  }
+ }
+});
+test('returning clients: no fog visit before Bram calls up from the street',()=>{
+ for(const place of ['u1','w1']){
+  let p=oneClient('bram',place);
+  delete p.state.actors.player.facts[bramKey+'told.b6'];
+  p=reload(answer(readFor(p,'bram'),'bram','say'));
+  p=nextDay(nextDay(p));
+  assert.equal(who(p,'bram'),undefined);
+  assert.match(desk(p).none,/2 days/);
+  p=reload(nextDay(nextDay(p)));
+  assert.equal(who(p,'bram').visit,'r6');
+  p=answer(p,'bram','pay');
+  p.state.clock+=5*1440;
+  assert.equal(who(reload(p),'bram').visit,place);
+ }
+});
+
+test('returning clients: an old fog reading in progress still belongs to Bram',()=>{
+ for(const place of ['u1','w1']){
+  let p=oneClient('bram',place);
+  p=pass(run(p,'client.bram.'+place+'.read'),5);
+  const f=p.state.actors.player.facts;
+  f[bramKey+'told.b6']='say';
+  f[bramKey+'back.r6']=true;
+  p=reload(pass(reload(p),5));
+  assert.match(who(p,'bram').saw,/ring round/);
+  p=reload(answer(p,'bram','none'));
+  p.state.simulation.knowledge.player[bramKey+'slip.r6']={...p.state.simulation.knowledge.player[bramKey+'said'],at:p.state.clock-1440};
+  assert.equal(who(pass(p,3*1440),'bram').visit,'r6');
+ }
+});
+
+test('returning clients: an unsettled promise does not prove what happened',()=>{
+ for(const [id,expected] of [['edda',/hung all eleven/],['bram',/carried double/],['pell',/letter opener/]]){
+  const p=oneClient(id,'w1');
+  p.state.actors.player.facts['book.lotm.client.'+id+'.told.u1']='say';
+  const row=who(reload(p),id);
+  assert.match(row.ask,expected);
+  assert.doesNotMatch(row.ask,/rained|clear sky|stop asking/);
+ }
+});

@@ -245,11 +245,7 @@ export const LOTM_CLIENTS = [
         u1: visit(2, 'He has written to a Miss Avery at the stamp office. Will she answer?', 'An envelope, open. You can\'t tell which end of the post it\'s at.', false,
             pick('Tell him she\'ll answer', 60, 'He\'ll wait in for the post on your word.', 'Mr. Pell bought a letter opener.', ['ru', 2]),
             pick('Say you saw it opened', 40, 'He\'ll count that as half an answer.', 'Mr. Pell said that opened was a start.'),
-            couldnt('He\'ll ask the postman.', 'Mr. Pell said he\'d ask the postman, who has begun to avoid him.'), 't1',
-            {again: {ask: 'He has written to Miss Avery again. "Do you think she\'ll answer this one?"',
-                opening:get=>({say:'Mr. Pell still has the letter opener. He uses it for bills.',
-                    soft:'"You saw it opened," says Mr. Pell. "I keep thinking about that."',
-                    none:'Mr. Pell says the postman takes the other side of the street now.'})[get('told.u1')]}}),
+            couldnt('He\'ll ask the postman.', 'Mr. Pell said he\'d ask the postman, who has begun to avoid him.'), 't1'),
         u2: visit(2, 'The new clerk adds faster than he does. Is that the end of him?', 'The new clerk leaning over to ask Mr. Pell how to spell a ship.', true,
             pick('Tell him what you saw', 60, 'He\'ll be unbearable at the office for a week.', 'Mr. Pell has been leaving a dictionary where people can see it.'),
             pick('Tell him to mind his adding', 60, 'He\'ll sit up all week doing sums he doesn\'t need.', 'Mr. Pell went home to practice his sevens.'),
@@ -258,8 +254,67 @@ export const LOTM_CLIENTS = [
             'Mr. Pell spent it on stamps.', 'Mr. Pell said that Miss Avery had, at least, never charged him.'),
     }},
 ];
-// Once both small questions have been asked they come round again, but only every five days.
+// What they took away from the last answer, in their own words. A promise
+// alone doesn't tell us the weather. Wait for the complaint to be settled.
+const repeats = {
+    edda: {
+        w1: {
+            ask: 'Can I hang all eleven sheets out this Thursday?',
+            later: 'whether Thursday will be dry',
+            say: "You promised me a dry day and I hung all eleven.",
+            settled: "You promised me a dry day and it rained.",
+            soft: "You said grey, so I kept five by the stove.",
+            none: "You couldn't tell me, and my window's free."
+        },
+        w2: {
+            ask: 'Should I ask for my money today?',
+            later: 'whether to press for her money',
+            say: "You said I wasn't first, so I went round that night.",
+            soft: "You told me to be patient and I have been.",
+            none: "When you couldn't tell me, I thought of asking in church."
+        },
+        ru: n => `"That's ${n} you've promised me a dry Thursday. It rained again."`
+    },
+    bram: {
+        w1: {
+            ask: 'Will I need extra oil for fog tonight?',
+            later: 'whether to carry more oil for fog',
+            say: 'You promised fog and I carried double.',
+            settled: 'You promised fog and I carried double under a clear sky.',
+            soft: 'You mentioned rings, so I took a little extra.',
+            none: "You couldn't tell me, so I said I'd try the river."
+        },
+        w2: {
+            ask: 'Would my wife prefer gloves or a scarf now?',
+            later: 'whether his wife would prefer gloves or a scarf',
+            say: 'I bought the gloves you chose and walked home.',
+            soft: 'You said either would do and she said the scarf was very blue.',
+            none: "I asked her myself and she said to mend the kettle."
+        },
+        ru: n => `"That's ${n} I've carried double for you. It was clear again."`
+    },
+    pell: {
+        w1: {
+            ask: 'Will Miss Avery write back?',
+            later: 'whether Miss Avery will answer',
+            say: 'You promised an answer and I bought a letter opener.',
+            settled: 'I bought a letter opener on your word and the postman told me to stop asking.',
+            soft: 'You said it was opened, and I called that a start.',
+            none: "You couldn't tell me and the postman avoids me."
+        },
+        w2: {
+            ask: 'Will the new clerk have my place?',
+            later: 'whether the new clerk will replace him',
+            say: "You said he'd ask about spelling, so I left my dictionary out.",
+            soft: 'You told me to mind my adding, so I practised my sevens.',
+            none: "I said I'd give myself till Friday to worry."
+        },
+        ru: n => `"That's ${n} you've promised me an answer. The postman wants me to stop asking."`
+    }
+};
 for (const c of LOTM_CLIENTS) {
-    c.visits.w1 = {...c.visits.u1, ...c.visits.u1.again, after: 5, next: 'w2', kind: 'again'};
-    c.visits.w2 = {...c.visits.u2, after: 5, next: 'w1', kind: 'again'};
+    const {w1,w2,ru} = repeats[c.id];
+    c.visits.w1 = {...c.visits.u1, opening: null, ask: w1.ask, after: 5, next: 'w2', kind: 'again', repeat: w1};
+    c.visits.w2 = {...c.visits.u2, ask: w2.ask, after: 5, next: 'w1', kind: 'again', repeat: w2};
+    c.visits.ru.repeat = ru;
 }

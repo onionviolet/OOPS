@@ -1,6 +1,6 @@
 // Paid readings for the three people in lotm_client_visits.js, once a Seer has had the second potion. A reading takes ten minutes and
 // one spirituality; what you do with it is a separate, free choice, so the sign is on the page before you decide.
-// Nothing new is saved: the next question, what you told them and any careless answer still to come back are facts on the player, and
+// The desk keeps the next question, what you told them and any careless answer still to come back as facts on the player, and
 // every wait is counted from the note the last answer left (as the brew does).
 import {LOTM_LOCATIONS as L,LOTM_IDS as I,LOTM_READING_MINUTES} from './book_world_lotm_ids.js';
 import {eq,all,has,af,money,use,know,cmd,freeze} from './book_world_lotm_kit.js';
@@ -28,7 +28,7 @@ function visitCommands(c,id,v){
   const when=all(open,atDesk(c,id,!v.reckoning));
   return cmd(step(c,id,key),o.label,L.workroom,{alone:true,once:false,visibleWhen:when,requires:when,costs:o.pence<0?[money(o.pence)]:[],
    effects:[...(o.pence>0?[money(o.pence)]:[]),know(`${P}${c.id}.said`,o.said,'player','player','observation',U),
-    ...(v.reckoning?[af(`${P}${c.id}.back.${id}`,false)]:[af(`${P}${c.id}.read`,''),...(v.resume?[]:[af(`${P}${c.id}.next`,v.next)]),af(`${P}${c.id}.did`,`${id}.${key}`),...(v.kind?[]:[af(`${P}${c.id}.told.${id}`,key)])]),
+    ...(v.reckoning?[af(`${P}${c.id}.back.${id}`,false)]:[af(`${P}${c.id}.read`,''),...(v.resume?[]:[af(`${P}${c.id}.next`,v.next)]),af(`${P}${c.id}.did`,`${id}.${key}`),...(v.kind&&v.kind!=='again'?[]:[af(`${P}${c.id}.told.${id}`,key)])]),
     ...(o.back?[af(`${P}${c.id}.back.${o.back.id}`),know(`${P}${c.id}.slip.${o.back.id}`,o.said,'player','player','observation',U)]:[]),
     ...(o.leaves?[af(`${P}${c.id}.gone`)]:[])]});});
  return [...read,...answers];
@@ -72,11 +72,18 @@ function standing(state){
    return {id,due:branchDay(note(`slip.${id}`)?.at??state.clock)+from.back.after};}).sort((a,b)=>a.due-b.due),back=backs.find(b=>b.due<=today);
   const next=nextVisit(c,facts,state.simulation?.jobs),saidDay=said?branchDay(said.at):null,read=get('read')===next;
   // A sign already read is settled first; then an answer that has come back; then the next question.
-  const id=read?next:back?.id||next,visit=c.visits[id];
-  const due=read?today:Math.max(saidDay==null?today:saidDay+1,back&&!read?back.due:saidDay==null?today:saidDay+visit.after);
+  // After he puts off the doctor, Bram calls up from the street before
+  // asking about fog. Honour a reading already underway in an older save.
+  const fog=c.id==='bram'&&(next==='u1'||next==='w1');
+  const waiting=fog&&get('back.r6')===true;
+  const started=waiting&&state.simulation?.jobs?.some(j=>j.commandId==='book.lotm.'+step(c,next,'read'));
+  const id=read||started?next:back?.id||next,visit=c.visits[id];
+  const earliest=saidDay==null?today:saidDay+1;
+  const ordinary=saidDay==null?today:Math.max(earliest,saidDay+visit.after);
+  const due=read||started?today:back?Math.max(earliest,back.due):waiting?Infinity:ordinary;
   return {c,id,visit,due,read,did:String(get('did')||''),said:said?.value||null,seenToday:saidDay===today,
    // When they next climb your stairs, with a question or about an answer.
-   soonest:Math.min(due,backs.length?Math.max(backs[0].due,saidDay==null?today:saidDay+1):Infinity)};
+   soonest:Math.min(due,backs.length?Math.max(backs[0].due,earliest):Infinity)};
  });
 }
 function desk(state){
@@ -101,6 +108,26 @@ export function clientFacts(state,f){
 }
 // They came back about that answer before asking this, so they don't tell you again how well it's going.
 const settled=(c,was,how,facts)=>{const id=c.visits[was]?.choices[how]?.back?.id;return id&&facts[`book.lotm.${P}${c.id}.back.${id}`]===false?c.visits[id].since:'';};
+const ordinal=n=>['','','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'][n]
+ ||n+([11,12,13].includes(n%100)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+function repeatQuestion(player,c,id,visit,get){
+ const words=visit.repeat;
+ if(!words)return visit.ask;
+ const done=key=>player.completed?.[CLIENT_PREFIX+c.id+'.'+id+'.'+key]||0;
+ if(visit.reckoning){
+  const paid=done('pay');
+  return paid?words(paid===1?'twice':(paid+1)+' times'):visit.ask;
+ }
+ // Older saves counted replies but kept only the first round's words.
+ // Mixed totals cannot tell us which reply came last.
+ const keys=Object.keys(visit.choices).filter(done);
+ const count=keys.reduce((sum,k)=>sum+done(k),0);
+ const last=get('told.'+id)??(count?(keys.length===1?keys[0]:null):get('told.u'+id[1]));
+ const line=last==='say'&&words.settled&&get('back.ru')===false?words.settled:words[last];
+ if(!count)return line?`"${line} ${visit.ask}"`:`"${visit.ask}"`;
+ const ask=`${c.name} asks for the ${ordinal(count+2)} time ${words.later}.`;
+ return line?`${ask} "${line}"`:ask;
+}
 /** What the desk shows: who is here, what they ask or came back about, the sign once read, and the choices with their costs. */
 export function clientsView(state,f,preview){
  if(!f['lotm.flag.promoted']||!f['lotm.home.evernight'])return null;
@@ -110,9 +137,10 @@ export function clientsView(state,f,preview){
   const [was,how]=did.split('.'),opens=visit.kind==='sent'?c.heard[softened(c,facts)]:visit.opens&&was?settled(c,was,how,facts)||visit.opens[how]:'';
   const get=key=>facts[CLIENT_PREFIX+c.id+'.'+key],opening=visit.opening?.(get);
   const extra=c.id==='bram'&&bramVisit(state,id);
+  const ask=repeatQuestion(state.actors.player,c,id,visit,get);
   const quote=o=>extra?.fee&&o.pence<extra.fee?{cost:extra.fee+' pence. '+o.cost.replace(/^No fee\. /,''),pence:extra.fee}:{cost:fee(o),pence:o.pence};
   const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),...quote(o)})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
-  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.role?.(get)||c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',extra?.line,opening||opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
+  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.role?.(get)||c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',extra?.line,opening||opens,ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
  });
  const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.soonest,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];
  const wait=next==null?'':waitWords(toNextDay(state.clock)+(next-today-1)*DAY);
