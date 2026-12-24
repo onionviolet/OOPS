@@ -11,7 +11,7 @@
 //
 // One live game per process: each boot reinstalls the browser globals.
 import {setTimeout as realDelay} from 'node:timers/promises';
-import {readFile, mkdir, writeFile, readdir, stat, link, rename, rm} from 'node:fs/promises';
+import {readFile, mkdir, writeFile, readdir, stat, lstat, utimes, link, rename, rm} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {webcrypto} from 'node:crypto';
 import {tmpdir} from 'node:os';
@@ -70,7 +70,7 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     hash.update(await readFile(join(root, 'scripts/headless/scenario.mjs')));
     const dir = join(tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
     const out = join(dir, `${own}${hash.digest('hex').slice(0, 16)}.mjs`);
-    if(!force) try {await stat(out); return out;} catch {}
+    if(!force) try {const now = new Date(); await utimes(out, now, now); return out;} catch {} // a copy in use counts as new
     await mkdir(dir, {recursive:true});
     const {build} = await import('esbuild');
     const tmp = out + `.${randomUUID()}.tmp.mjs`;
@@ -91,20 +91,30 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     return out;
 }
 
-// Each source state (paths and mtimes) writes a ~13 MB bundle. A folder clears only its own older ones:
-// it keeps the newest two and anything recent enough that a run still going may import it again.
-const KEEP_BUNDLES = 2, KEEP_MS = 30 * 60 * 1000;
+// Each source state (paths and mtimes) writes a ~20 MB bundle. A folder keeps its newest two and anything
+// recent enough that a run still going may import it again. Copies from other folders, which may be gone
+// for good, go once nobody has used them for three hours. A folder that still wants one builds it again.
+const KEEP_BUNDLES = 2, KEEP_MS = 30 * 60 * 1000, KEEP_OTHERS_MS = 3 * 60 * 60 * 1000;
+const BUNDLE_NAME = /^game-[0-9a-f]{8}-[0-9a-f]{16}\.mjs(\.[0-9a-f-]{36}\.tmp\.mjs)?$/;
 export async function pruneBundles(dir, keep, own) {
     const {rm} = await import('node:fs/promises');
     const now = Date.now(), files = [];
     for(const name of await readdir(dir).catch(() => [])) {
-        if(!name.startsWith(own)) continue;
+        const mine = name.startsWith(own);
+        if(!mine && !BUNDLE_NAME.test(name)) continue;
         const path = join(dir, name);
-        try {files.push({path, tmp:name.includes('.tmp.'), mtime:(await stat(path)).mtimeMs});} catch {}
+        try {
+            const info = await lstat(path);
+            if(info.isFile()) files.push({path, mine, tmp:name.includes('.tmp.'), mtime:info.mtimeMs});
+        } catch {}
     }
     files.sort((a, b) => b.mtime - a.mtime);
     let kept = 0;
     for(const f of files) {
+        if(!f.mine) {
+            if(now - f.mtime >= KEEP_OTHERS_MS) await rm(f.path, {force:true}).catch(() => {});
+            continue;
+        }
         if(!f.tmp && ++kept <= KEEP_BUNDLES || f.path === keep || now - f.mtime < KEEP_MS) continue;
         await rm(f.path, {force:true}).catch(() => {});
     }

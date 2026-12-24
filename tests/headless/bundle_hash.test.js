@@ -37,3 +37,15 @@ test('a folder clears only its own old copies of the game, and keeps the newest 
  await pruneBundles(dir,join(dir,'game-mine-1.mjs'),'game-mine-');
  assert.deepEqual((await readdir(dir)).sort(),['game-0123456789abcdef.mjs','game-mine-1.mjs','game-mine-2.mjs','game-mine-3.mjs','game-other-1.mjs']);
 });
+
+test('copies left by other folders go after three unused hours, and nothing else does',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'yairpg-prune-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const put=async(name,minutes)=>{const at=new Date(Date.now()-minutes*60000);await writeFile(join(dir,name),'x');await utimes(join(dir,name),at,at);};
+ const hash='0123456789abcdef',half='.11111111-2222-4333-8444-555555555555.tmp.mjs';
+ await put(`game-aaaaaaaa-${hash}.mjs`,1);
+ await put(`game-bbbbbbbb-${hash}.mjs`,170);await put(`game-cccccccc-${hash}.mjs`,190);await put(`game-dddddddd-${hash}.mjs${half}`,190);
+ for(const name of ['notes.mjs','game-save.mjs',`game-${hash}.mjs`,`game-eeeeeeee-${hash}.mjs.bak`])await put(name,9999);
+ await mkdir(join(dir,`game-ffffffff-${hash}.mjs`));await utimes(join(dir,`game-ffffffff-${hash}.mjs`),new Date(0),new Date(0));
+ await pruneBundles(dir,join(dir,`game-aaaaaaaa-${hash}.mjs`),'game-aaaaaaaa-');
+ assert.deepEqual((await readdir(dir)).sort(),['notes.mjs','game-save.mjs',`game-${hash}.mjs`,`game-eeeeeeee-${hash}.mjs.bak`,`game-ffffffff-${hash}.mjs`,`game-aaaaaaaa-${hash}.mjs`,`game-bbbbbbbb-${hash}.mjs`].sort());
+});
