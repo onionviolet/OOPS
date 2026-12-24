@@ -90,6 +90,19 @@ Codex interpretation, December 12
 - **Planning effect:** [Three outcomes and tested examples](../audits/ATLAS_CREATOR_DECISION_2026-12-12.md). A demonstration tests the goal. It does not set its scope.
 - **Relationship to earlier entries:** Extends the standing Atlas direction and protagonist walkthroughs. The Canvas and individual examples are implementation choices.
 
+<a id="back-to-the-main-goals"></a>
+
+## 2026-12-23 · Back to the main goals
+
+> Is OOPS getting sidetracked its not advancing the main things nor improving the tie in between  the batched readers and more, nor is it increasing the look of the main gameplay and more?? dont forget we still have the api to use.?
+
+Agent interpretation, December 23
+
+- **Status:** active correction. It follows a stretch of small wording, price and clothing fixes.
+- **Current interpretation:** The [three equal outcomes](#atlas-equal-goals) come first again. Work goes to the [full loop](../MAIN_GAME_ROADMAP.md#now--one-full-loop), a route from a reading to a choice in the game and back, and a main screen that looks better by putting the place first.
+- **Open questions:** Whether the picture-first screen becomes the default is his to decide. Any API spend needs a proposal with a top cost first.
+- **Relationship to earlier entries:** Repeats the December 12 direction. Small polish waits.
+
 ## 2026-12-12 · Finding a way into the Atlas
 
 > for the atlas we might have the visually reimagine from the scratch from the grounds up towards a certain end goal since now it partially loses visual identity,
