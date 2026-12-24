@@ -5,6 +5,7 @@ import {routeSpeedGain} from './known_routes.js';
 import {current_location, travel_times, pathWear} from './runtime_state.js';
 import {createEconomyStandingPanel} from './economy_standing_ui.js';
 import * as rules from './economy_standing.js';
+import {moneyText} from './reveal_chain.js';
 import {chargeGrudge, grudgeNow} from './craft_grudge.js';
 // Owner of the economy-standing save slice (G40-G42). State lives here; trade.js and the Known
 // Routes panel call in, and the host binds coin movement (the purse stays with economy_domain).
@@ -99,9 +100,9 @@ function mishap(region, t) {
     let next = state, note = '';
     if(state.insurance) {
         const {state: filed, claim, note: n} = rules.fileClaim(state, hit.loss, t);
-        next = filed; note = claim ? ` Your policy files a claim: ${claim.amount} coins owed in ${Math.round((claim.due - t) / rules.DAY)} days.` : ` ${n || ''}`;
+        next = filed; note = claim ? ` Your policy files a claim: ${moneyText(claim.amount)} owed in ${Math.round((claim.due - t) / rules.DAY)} days.` : ` ${n || ''}`;
     }
-    state = rules.addCause(next, {kind: 'pity', region, detail: `${hit.loss} coins lost`, source: 'road mishap'}, t); ports.log?.(hit.why + note);
+    state = rules.addCause(next, {kind: 'pity', region, detail: `${hit.loss} coins lost`, source: 'road mishap'}, t); ports.log?.(rules.mishapWords(hit, moneyText) + note);
 }
 export const routeWearRows = () => Object.entries(state.traffic).filter(([k]) => k.startsWith('path:'))
     .map(([k, count]) => ({leg: k.slice(5).replace('>', ' to '), count, gain: routeSpeedGain(count)})).sort((a, b) => b.count - a.count);

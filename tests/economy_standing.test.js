@@ -154,3 +154,12 @@ test('arriving keeps the return quote and invalidates routes that can use the wo
         runtime.setTravelTimes(travel_times);
     }
 });
+
+test('a road mishap says what happened, how much it took and what share of the purse', () => {
+    const find = (region, purse) => { for(let now = 0; now < 90000; now += 37) { const m = s.rollMishap({region, purse, now}); if(m) return m; } };
+    const money = n => `<${n}>`;
+    const village = find('Village', 4848), slums = find('Slums', 1000);
+    assert.equal(village.loss, 509);
+    assert.equal(s.mishapWords(village, money), 'A mishap on the road into Village, a pickpocket or a dropped load, cost you <509>. That is about 10% of the coins you were carrying.');
+    assert.equal(s.mishapWords(slums, money), `A crew in the Slums lightened your purse by <${slums.loss}>. That is about 14% of the coins you were carrying.`);
+});

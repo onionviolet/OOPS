@@ -294,9 +294,13 @@ export function rollMishap({region, purse, now, seed = 'mishap'}) {
     const danger = roadDanger(region);
     if(!(purse >= 10) || roll(seed, region, now) >= danger * DIALS.roadDanger.mishap) return null;
     const loss = Math.max(1, Math.floor(purse * DIALS.roadDanger.share * (1 + danger)));
-    const why = danger >= 0.3 ? `A crew in the ${region} lightened your purse by ${loss}.` : `You lost ${loss} coins on the road into ${region}.`;
-    return {loss, region, why};
+    return {loss, region, crew: danger >= 0.3, share: Math.round(100 * loss / purse)};
 }
+/** What the player reads. The rule keeps no single cause, so the words name the two the dial names. */
+export const mishapWords = ({loss, region, crew, share}, money) =>
+    (crew ? `A crew in the ${region} lightened your purse by ${money(loss)}.`
+        : `A mishap on the road into ${region}, a pickpocket or a dropped load, cost you ${money(loss)}.`)
+    + ` That is about ${share}% of the coins you were carrying.`;
 // File a claim for a loss the policy covers: the broker then owes the player (a ledger row) until due.
 export function fileClaim(state, loss, now) {
     const p = state.insurance;
