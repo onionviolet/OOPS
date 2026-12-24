@@ -61,7 +61,7 @@ async function screen(p,name,controls=false){
         assert.ok(await shown(q(s)),name+' '+s+' in reach');
     }
     const way=q('[data-nearby-verb="go:Wild willow stand"]');
-    assert.ok(await shown(await way.isVisible()?way:q('#current_focus [data-board-group=exits]')),name+' Ways out');
+    assert.ok(await shown(await way.isVisible()?way:q('#current_focus [data-nearby-group=exits]')),name+' Ways out');
     assert.ok(await shown(q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first()),name+' active quest');
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' no horizontal overflow');
     console.log(name,'quest and exits',controls?'with full offer controls':'');

@@ -27,14 +27,24 @@ export const FIRST_HOUR_STEPS = [
         how: 'Under People, choose Talk beside Old Hesk, then say you want to leave.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
-        how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.'},
+        how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
+        // What each choice is worth out there, from the same estimate the way out uses.
+        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${Math.round(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
         line: 'Hold the weapon the elder gave you before the field.',
         how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
+    {id: 'wear-armor', when: s => !s.tasks[2] && !s.fieldCleared && !!s.unworn, where: 'belongings', place: 'Inventory',
+        line: s => `Put on your ${s.unworn} before the field.`,
+        how: 'In Inventory, open it and press Equip.'},
+    {id: 'eat-first', when: s => !s.tasks[2] && !s.fieldCleared && !!s.meal, where: 'belongings', place: 'Inventory',
+        line: s => `Eat ${s.meal} before the field.`,
+        how: 'In Inventory, open it and press Eat. For an hour you get stamina back while you fight.'},
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions', destination: 'Infested field',
-        line: 'Clear the wolf rats in the Infested field.',
-        how: 'Under Ways out, press the Enter button beside Infested field. Fights run on their own. Watch your health.'},
+        line: s => s.field ? `Clear the wolf rats in the Infested field. ${s.field.cleared}/${s.field.total} cleared.` : 'Clear the wolf rats in the Infested field.',
+        how: 'Under Ways out, press the Enter button beside Infested field.',
+        // One visit is not enough for a new life, so the plan is to leave in time and come back.
+        more: s => s.field?.warning ? `${s.field.warning.line} Withdraw then and rest here. What you cleared stays cleared.` : ''},
     {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, ...elder,
         line: 'The field is clear. Tell the elder.',
         how: 'In the Village, find Old Hesk under People and choose Talk.'},
@@ -49,21 +59,25 @@ export const FIRST_HOUR_STEPS = [
         how: 'Open Journal at the top, then read the quest "Lost memory".'},
 ];
 
-// Below this share of health, resting comes before the next fight.
-const REST_BELOW = 0.5;
-function restStep({location, hp, maxHp, bed}) {
-    if (!(maxHp > 0) || !(hp < maxHp * REST_BELOW)) return null;
-    const step = {id: 'rest-first', line: 'Rest before the next fight. Health ' + Math.round(hp) + '/' + Math.round(maxHp) + '.'};
-    // A bed is only named once the player has one; health also returns on its own in safety.
-    if (bed && location !== 'Shack') return {...step, where: 'local-actions', destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while your health returns.'};
-    if (location === 'Shack') return {...step, how: 'Sleep here until your health is back.'};
-    return {...step, how: location === 'Village' ? 'Wait here until your health is back. It returns on its own.' : 'Go back to the Village and wait there while your health returns.'};
+// A visit ends at half health or no stamina, so the next one starts from nearly full.
+const REST_BELOW = 0.9;
+function restStep({location, hp, maxHp, stamina, maxStamina, bed, safe}) {
+    const hurt = maxHp > 0 && hp < maxHp * REST_BELOW, tired = maxStamina > 0 && stamina < maxStamina * REST_BELOW;
+    if (!hurt && !tired) return null;
+    const low = [hurt && `health ${Math.round(hp)}/${Math.round(maxHp)}`, tired && `stamina ${Math.floor(stamina)}/${Math.round(maxStamina)}`].filter(Boolean).join(', ');
+    const step = {id: 'rest-first', line: `Rest before the next fight. ${low[0].toUpperCase()}${low.slice(1)}.`};
+    // A bed is only named once the player has one; health and stamina also return on their own in safety.
+    if (bed && location !== 'Shack') return {...step, where: 'local-actions', destination: 'Shack', how: 'Sleep in the Shack, or wait in the Village while you recover.'};
+    if (location === 'Shack') return {...step, how: 'Sleep here until you have recovered.'};
+    return {...step, how: location === 'Village' || safe ? 'Wait here until you have recovered. It returns on its own.' : 'Go back to the Village and wait there while you recover.'};
 }
 
 export function nextStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
-    const step = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
-    if (step?.id === 'fight-rats' || step?.id === 'clear-cave') {
+    const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
+    // A row may word its line from what the state holds; readers of a step always get plain text.
+    const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), row.how].filter(Boolean).join(' ')};
+    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id)) {
         const rest = restStep(state);
         if (rest) return rest;
     }

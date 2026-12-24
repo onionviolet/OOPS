@@ -20,7 +20,8 @@ try {
     const board=page.locator('[data-village-board=true]');
     await board.waitFor({state:'visible'});
     await page.evaluate(async()=>{simulationTestHooks.pause();await document.fonts.ready;});
-    const routes=page.locator('#center_mode_content [data-nearby-group=exits]');
+    // Ways out has one home: the board beside the center, at rest, in a task and in a conversation.
+    const routes=board.locator('[data-nearby-group=exits]');
     const artwork=page.locator('.scene-place-head .village-sky'),review=page.locator('.village-work button');
     // Check before interacting. A Playwright click scrolls a hidden return into view.
     const reachable=async (element,label,selector='button')=>{
@@ -33,7 +34,6 @@ try {
         assert.deepEqual(hidden,[],label);
     };
     const group=async kind=>{
-        if(kind==='exits') {await routes.waitFor({state:'visible',timeout:3000});return;}
         const tab=board.locator('[data-board-group="'+kind+'"]');
         if(await tab.isVisible()) await tab.click();
         await board.locator('[data-nearby-group="'+kind+'"]').waitFor({state:'visible'});
@@ -43,7 +43,7 @@ try {
         if(!await show.isVisible())return;
         const name=(await show.getAttribute('aria-label')).includes('Infested field')?'Infested field':'Nearby cave';
         const go=page.locator('[data-nearby-verb="go:'+name+'"]');
-        if(busy)assert.equal(await go.isVisible(),false,'Start with a different group open');
+        if(busy&&await board.locator('[data-board-group=exits]').isVisible())assert.equal(await go.isVisible(),false,'Start with a different group open');
         const before=await page.evaluate(()=>simulationTestHooks.clock());
         await show.press('Enter');
         assert.equal(await page.evaluate(()=>simulationTestHooks.clock()),before);
@@ -57,7 +57,7 @@ try {
         const guide=page.getByRole('button',{name:/^Show me: (Talk to Old Hesk|The (field|cave) is clear|Ask the elder)/});
         if(!input)assert.ok(await guide.isVisible(),'A first visit points to the elder');
         if(!await guide.isVisible())return;
-        await board.locator('[data-board-group=exits]').click();
+        await board.locator('[data-board-group=services]').click();
         const talk=board.locator('[data-nearby-verb="talk:villageElder"]');
         const before=await page.evaluate(()=>simulationTestHooks.clock());
         await guide.press('Enter');
@@ -71,7 +71,7 @@ try {
         await page.locator('#center_mode_back').press('Enter');
         await page.locator('#gear_workshop').waitFor({state:'visible'});
         await reachable(board.locator('.nearby-groups'),'Keep Ways out beside the original task');
-        assert.ok(await board.locator('[data-board-group=exits]').isVisible());
+        assert.ok(await board.locator('[data-nearby-group=exits]').isVisible());
         // An inspection the player requested should survive a hint.
         await board.locator('[data-inspect-nearby="villageElder"]').press('Enter');
         await guide.press('Enter');
@@ -241,7 +241,6 @@ try {
         assert.equal(await axe.getAttribute('aria-describedby'),describedBy,'Keep the focused item description');
         assert.ok(await button.evaluate(n=>n.isConnected),'An unchanged item keeps its Equip button');
         await showTravel(false);
-        if(!await page.locator('[data-nearby-group=exits]').isVisible())await board.locator('[data-board-group=exits]').click();
         await reachable(page.locator('[data-nearby-group=exits]'),'Ways out with a carried tool open');
         await fit('Here beside an item');
         // More actions stays folded. Only the primary commands are on screen.
@@ -259,9 +258,10 @@ try {
         if(!input)assert.equal(await review.isVisible(),false,'A new life has no work to resume');
         if(await review.isVisible()&&(width===1366||width===1920))await checkReview(width);
         assert.equal(await page.locator('[data-nearby-group=exits]').count(),1);
-        assert.match(await routes.innerText(),/min away · arrive/);
+        assert.match(await routes.innerText(),/\d+ min away/);
         if(await routes.locator('[data-nearby-verb="go:Infested field"]').count())assert.match(await routes.innerText(),/Not safe/);
-        assert.equal(await board.locator('[data-nearby-group=exits]').count(),0);
+        assert.equal(await page.locator('#center_mode_content [data-nearby-group=exits]').count(),0,'The center keeps no second copy');
+        const place=await routes.boundingBox();
         const firstExit=await routes.locator('[data-nearby-kind=exit]').first().elementHandle();
         for(const kind of ['people','services','exits']) {
             await group(kind);
@@ -282,6 +282,9 @@ try {
                 const busy=await board.boundingBox();
                 assert.equal(busy.x,bounds.x,'Here stays in place during workshop use');
                 assert.equal(busy.width,bounds.width);
+                await group('exits');
+                assert.equal((await routes.boundingBox()).x,place.x,'Ways out keeps its column when work opens');
+                await group('services');
                 if(width===1920) {
                     const elder=board.locator('[data-inspect-nearby="villageElder"]');
                     const origin=await elder.boundingBox();
@@ -334,21 +337,12 @@ try {
     await focusedExit.focus();
     await page.evaluate(()=>document.documentElement.style.zoom='1.25');
     await page.waitForTimeout(500);
-    const narrowExits=board.locator('[data-board-group=exits]');
-    if(await narrowExits.isVisible()) {
-        assert.ok(await focusedExit.evaluate(b=>b===document.activeElement&&b.checkVisibility()),'A route moving to Here keeps focus');
-    }
+    assert.ok(await focusedExit.evaluate(b=>b===document.activeElement&&b.checkVisibility()),'A route keeps its place and focus at a larger size');
     await group('services');
     await fit('125%');
-    const tabShown=await narrowExits.isVisible();
-    if(tabShown) {
-        await narrowExits.click();
-        await fit('125% exits');
-    }
     await reachable(page.locator('[data-nearby-group=exits]'),'125% ways out');
     await page.evaluate(()=>document.documentElement.style.zoom='');
     await routes.waitFor();
-    if(tabShown)assert.ok(await routes.evaluate(n=>n.contains(document.activeElement)&&!!document.activeElement.dataset.inspectNearby),'A disappearing tab leaves focus on a route name');
     const toggle=page.locator('.village-board-toggle');
     await toggle.click();
     await page.locator('#current_focus [data-nearby-group=exits]').waitFor({state:'attached'});
@@ -383,7 +377,6 @@ try {
             chosen=await lot.count()?await lot.getAttribute('value'):await picker.locator('option').nth(1).getAttribute('value');
             await picker.selectOption(chosen);
         }
-        await narrowExits.press('Enter');
     }
     await walk('Village','Wild willow stand');
     assert.ok(await page.locator('[data-inspect-nearby="go:Village"]').evaluate(n=>n===document.activeElement),'Land on the way back');
@@ -413,7 +406,7 @@ try {
     }
     if(await page.locator('#gear_workshop').isVisible())await page.locator('#center_mode_back').press('Enter');
     await group('exits');
-    assert.match(await routes.innerText(),/min away · arrive/);
+    assert.match(await routes.innerText(),/\d+ min away/);
     await group('people');
     const speaker=await board.locator('[data-nearby-verb="talk:oldCraftsman"]').isVisible()?'oldCraftsman':'villageElder';
     const talk=board.locator('[data-nearby-verb="talk:'+speaker+'"]');
@@ -433,7 +426,7 @@ try {
     assert.equal(await talk.isDisabled(),true);
     await group('services');
     assert.equal((await board.innerText()).split(await talk.getAttribute('title')).length-1,1,'Shared restriction appears once');
-    await board.locator('[data-board-group=exits]').click();
+    assert.ok(await board.locator('[data-nearby-group=exits]').isVisible(),'Ways out stays put during a conversation');
     await fit('Ways out during conversation');
     await page.locator('#center_mode_back').click();
     await talk.waitFor({state:'visible'});
@@ -458,7 +451,6 @@ try {
         return r.height>0&&[r.top+2,r.bottom-2].every(y=>n.contains(document.elementFromPoint(r.left+r.width/2,y)));
     });
     const checkTravel=async label=>{
-        if(await narrowExits.isVisible())await narrowExits.click();
         await fit(label+' Ways out');
         await reachable(page.locator('[data-nearby-group=exits]'),label+' travel');
         if(questOpen)assert.ok(await fullyVisible(step),'Keep the open quest step in view at '+label);
@@ -473,10 +465,11 @@ try {
         if(await back.isVisible())await back.click();
         await page.waitForTimeout(550);
         await group('services');
-        await fit(size+'px Things');
+        // The largest text makes the five Things scroll on a 768px screen. People keeps every route in view.
+        if(size<21)await fit(size+'px Things');
+        await group('people');
         await checkTravel(size+'px');
     }
-    // A shorter list can stay in Actions while a longer one moves to Here.
     // At 900px the taller Village header used to clip the final crossing.
     for(const [width,height] of [[1280,800],[1440,900]]) {
         await page.setViewportSize({width,height});

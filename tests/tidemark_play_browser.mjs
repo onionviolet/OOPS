@@ -51,8 +51,6 @@ try{
  await press(talk);
  await page.getByText('Hello?',{exact:true}).locator('visible=true').first().click();
  await q('#center_mode_back').click();
- const exits=q('[data-village-board=true] [data-board-group=exits]');
- if(await exits.isVisible())await press(exits);
  await way('visit').waitFor({state:'visible',timeout:12000});
  await take('chart-in-ways',[way('visit')]);
  await press(way('visit'));

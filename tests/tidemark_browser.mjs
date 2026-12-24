@@ -94,7 +94,7 @@ async function frame(name,controls={},save=false){
 const buttons=(...list)=>Object.fromEntries(list.map(id=>[id,action(id)]));
 async function review(home=false){
     const b=way(home?'home':'visit');
-    if(!home&&!await b.isVisible())await press(q('[data-village-board=true] [data-board-group=exits]'));
+    if(!home&&!await b.isVisible())await press(q('[data-village-board=true] [data-nearby-group=exits]'));
     await hit(b,'Here opens passage');
     const before=await check();
     await press(b);
@@ -325,9 +325,7 @@ async function fit(){
     await game.page.waitForFunction(px=>parseFloat(getComputedStyle(document.querySelector('#current_focus')).fontSize)===px,+size);
     if(await q('#center_mode_back').isVisible())await press(q('#center_mode_back'));
     await game.page.waitForTimeout(420);
-    const tab=q('[data-village-board=true] [data-board-group=exits]');
     const quest=q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
-    if(await tab.isVisible())await press(tab);
     const village={visit:way('visit'),...await quest.isVisible()?{quest}:{}};
     await frame('ways',village);
     await review();

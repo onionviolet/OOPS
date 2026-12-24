@@ -39,7 +39,7 @@ async function walk() {
         const here=page.locator('#current_focus'),ways=here.locator('[data-nearby-verb="go:Wild willow stand"]');
         const quest=page.locator('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
         assert.ok(await seen(quest),name+' shows the active quest');
-        assert.ok(await seen(await ways.isVisible()?ways:here.locator('[data-board-group=exits]')),name+' keeps Ways out');
+        assert.ok(await seen(await ways.isVisible()?ways:here.locator('[data-nearby-group=exits]')),name+' keeps Ways out');
         assert.ok(await seen(page.locator('#center_mode_back')),name+' keeps Back');
         assert.ok(await seen(picker),name+' shows the selected hide');
         assert.ok(await seen(repeat),name+' shows Repeat');

@@ -21,6 +21,12 @@ test('an active fight takes the briefing slot even when the log is full', () => 
     }
     assert.equal(dockRows({logLines: 0, next, today})[0].kind, 'next');
 });
+test('a fight you are losing says so in the briefing slot, with the way out', () => {
+    const rows = dockRows({logLines: 0, next, today, fight: 'Auto-fighting at Infested field', leave: 'You are out of stamina.'});
+    assert.deepEqual(rows.map(r => r.kind), ['fight', 'leave']);
+    assert.equal(rows[1].text, 'You are out of stamina.');
+    assert.equal(dockRows({logLines: 0, next, today, leave: 'stale'}).some(r => r.kind === 'leave'), false, 'no advice outside a fight');
+});
 test('running commitments appear only when there are some', () => {
     const rows = dockRows({logLines: 0, next: null, today: {...today, open: [], running: {count: 2, nextIn: 30}}});
     assert.deepEqual(rows.map(r => r.kind), ['clock', 'running']);

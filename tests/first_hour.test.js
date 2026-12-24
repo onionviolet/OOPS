@@ -62,7 +62,8 @@ test('a whole farm order can supply a concrete lead after the cave, only on the 
 });
 test('every step names its place in words and a known module', () => {
     for (const row of FIRST_HOUR_STEPS) {
-        assert.ok(row.line.length > 5 && row.how.length > 10, row.id);
+        const line = typeof row.line === 'function' ? row.line({unworn: 'Cheap leather pants', meal: 'Stale bread'}) : row.line;
+        assert.ok(line.length > 5 && row.how.length > 10, row.id);
         assert.ok(['local-actions', 'records', 'focus', 'belongings'].includes(row.where), row.id);
     }
     assert.equal(nextStep(null), null);
@@ -76,7 +77,8 @@ test('low health puts rest before the next fight, and a healthy hero is sent on'
     assert.equal(rest.where,undefined,'waiting offers no Show me');
     assert.equal(nextStep({tasks:sent,...hurt,bed:true}).destination,'Shack');
     assert.match(nextStep({tasks:sent,...hurt,location:'Forest road'}).how,/Village/);
-    assert.equal(nextStep({tasks:sent,...hurt,hp:31}).id,'fight-rats');
+    assert.equal(nextStep({tasks:sent,...hurt,hp:31}).id,'rest-first','half health is where a visit ends, so it is no place to start one');
+    assert.equal(nextStep({tasks:sent,...hurt,hp:57}).id,'fight-rats');
     // Talking and carrying steps do not wait for health.
     assert.equal(nextStep({tasks:sent,armed:false,hp:6,maxHp:61}).id,'get-weapon');
 });
@@ -98,4 +100,33 @@ test('the way back to Old Hesk changes with the conversation, not only with the 
     assert.match(make(true), /^Keep talking to Old Hesk\./);
     assert.equal(make(true, {id: 'need to', text: 'But I want to leave'}), 'Tell Old Hesk you want to leave. Choose “But I want to leave”.');
     assert.equal(make(true, {id: 'need to', text: 'I can do more.'}), 'Tell Old Hesk you want to leave. Choose “I can do more”.');
+});
+
+test('the guide prepares a new life for the field instead of only sending it there',()=>{
+    const sent=[true,true,false], field={cleared:0,total:15,word:'wolf rat',warning:{line:'You’ll run out of stamina after about 2 wolf rats.'}};
+    const offer=nextStep({tasks:sent,weapons:[{name:'battle hammer',groups:6.2},{name:'axe',groups:4.7},{name:'dagger',groups:1.8}],field});
+    assert.equal(offer.id,'get-weapon');
+    assert.match(offer.how,/About the spare weapon/);
+    assert.match(offer.how,/battle hammer about 6, axe 5, dagger 2/,'the choice shows what each weapon is worth');
+    assert.doesNotMatch(nextStep({tasks:sent}).how,/undefined|about NaN/);
+    const armed={tasks:sent,armed:true,wielding:true,location:'Village',hp:60,maxHp:60,stamina:40,maxStamina:40,field};
+    const wear=nextStep({...armed,unworn:'Cheap leather pants'});
+    assert.equal(wear.id,'wear-armor');assert.match(wear.line,/Cheap leather pants/);assert.equal(wear.where,'belongings');
+    const eat=nextStep({...armed,meal:'Stale bread'});
+    assert.equal(eat.id,'eat-first');assert.match(eat.line,/Stale bread/);
+    assert.equal(nextStep({...armed,meal:'Stale bread',stamina:3}).id,'rest-first','eating while spent wastes the meal');
+    const go=nextStep(armed);
+    assert.equal(go.id,'fight-rats');
+    assert.match(go.how,/run out of stamina after about 2 wolf rats/);
+    assert.match(go.how,/stays cleared/,'a player who leaves early must know nothing is lost');
+    assert.match(go.how,/Enter/);
+    assert.match(nextStep({...armed,field:{...field,cleared:4}}).line,/4\/15/);
+    assert.doesNotMatch(nextStep({...armed,field:{...field,warning:null}}).how,/run out/);
+});
+test('spent stamina also means rest first',()=>{
+    const state={tasks:[true,true,false],armed:true,wielding:true,location:'Village',hp:60,maxHp:60,stamina:3,maxStamina:40};
+    const rest=nextStep(state);
+    assert.equal(rest.id,'rest-first');assert.match(rest.line,/stamina 3\/40/i);assert.doesNotMatch(rest.line,/health/i);
+    assert.match(nextStep({...state,hp:20}).line,/health 20\/60.*stamina 3\/40/i);
+    assert.equal(nextStep({...state,stamina:38}).id,'fight-rats');
 });

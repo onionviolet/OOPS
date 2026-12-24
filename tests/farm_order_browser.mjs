@@ -359,7 +359,7 @@ async function deal(){
     await key(exit);
     if(await q('#center_mode_back').isVisible())await key('#center_mode_back');
     assert.ok(await hit(current()));
-    assert.ok(await hit(q('[data-board-group=exits]')));
+    assert.ok(await hit(q('[data-nearby-group=exits]')));
     await snap('home');
     await returned(final);
     assert.equal(merchant(await snapshot()),afford?0:1);

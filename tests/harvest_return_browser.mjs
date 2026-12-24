@@ -74,7 +74,7 @@ async function start(data){
 async function checkBoard(p,label){
     const q=s=>p.locator(s);
     await p.locator('[data-village-board=true]').waitFor();await shot(p,label);
-    const ways=await q(travel('Shack')).isVisible()?q(travel('Shack')):q('#current_focus [data-board-group=exits]');
+    const ways=await q(travel('Shack')).isVisible()?q(travel('Shack')):q('#current_focus [data-nearby-group=exits]');
     assert.ok(await hit(ways),label+' Ways out');
     assert.ok(await hit(q('#journal_show_quests')),label+' Journal');
 }
@@ -93,7 +93,7 @@ async function ordinary(p){
 
 async function checkWays(p,label){
     const ways=p.locator('[data-nearby-group=exits]');
-    if(!await ways.isVisible())await key(p.locator('[data-village-board=true] [data-board-group=exits]'));
+    if(!await ways.isVisible())await key(p.locator('[data-village-board=true] [data-nearby-group=exits]'));
     await shot(p,label+'-routes');
     const buttons=ways.locator('button[data-nearby-kind=exit],button[data-nearby-verb]');
     const rects=await buttons.evaluateAll(items=>items.map(el=>{
@@ -222,7 +222,7 @@ async function checkPack(p,{b,lotName}){
 async function checkChest(p,{a,b,lotNumbers,lotName}){
     const q=s=>p.locator(s);
     const route=q(travel('Shack'));
-    if(!await route.isVisible())await key(q('[data-board-group=exits]'));
+    if(!await route.isVisible())await key(q('[data-nearby-group=exits]'));
     await key(route);await q('#open_storage_div').waitFor({state:'visible'});
     await shot(p,'shack');
     const before=await snapshot(p);

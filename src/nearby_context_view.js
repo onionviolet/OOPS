@@ -19,15 +19,17 @@ export const heardName = line => {const m = String(line || '').replace(/<[^>]*>/
 // UIC127: the ways out of a place, read from the same links the action list uses. A fight has none.
 // `act` is the verb the player presses; `role` is the walk, with a warning where the far side is not safe.
 // AK17: the minutes come from the journey quote, so the row shows what the walk charges and when it arrives.
-export function placeExits(location, context, travelTimes = {}, pace = {}) {
+// `outlook(place)` says what a fighting place would cost this character now, where they could know it.
+export function placeExits(location, context, travelTimes = {}, pace = {}, outlook = () => null) {
     if (!location || LAYOUT_SPEC.placeList?.exits === false) return [];
     return (location.connected_locations || []).map(link => link.location)
         .filter(to => to && to.canBeStarted(context) && !to.is_challenge)
         .map(to => {
             const base = travelTimes[location.id]?.[to.id], safe = !!to.tags?.safe_zone;
             const quote = Number.isFinite(base) && base > 0 ? quoteJourney(base, pace) : null;
+            const warning = safe ? null : outlook(to)?.warning;
             return {id: `go:${to.id}`, name: to.name, safe, act: safe ? `Go to ${to.name}` : `Enter ${to.name}`,
-                role: [quote ? `${formatDuration(quote.minutes)} away` : '', quote?.arriveAt ? `arrive ${quote.arriveAt.text}` : '', safe ? '' : 'Not safe'].filter(Boolean).join(' · '),
+                role: [quote ? `${formatDuration(quote.minutes)} away` : '', quote?.arriveAt ? `arrive ${quote.arriveAt.text}` : '', safe ? '' : warning ? `Not safe: ${warning.short[0].toLowerCase()}${warning.short.slice(1)}` : 'Not safe'].filter(Boolean).join(' · '),
                 title: journeyTitle(quote, formatDuration), pace: quote?.parts.map(part => part.source).join(' · ')};
         });
 }
@@ -120,11 +122,9 @@ export function boardHint(subject,shared=null) {
     return '';
 }
 
-// The same trip can move between two columns. The wide view keeps the
-// arrival time. The duration stays visible in both, with details on Inspect.
-export function roadWalkHint(subject,inActions) {
-    const words=inActions?subject.role:boardHint(subject);
-    return words.replace(/ away(?= · arrive |$)/,'');
+// Short walks on the road keep only their minutes. Details stay on Inspect.
+export function roadWalkHint(subject) {
+    return boardHint(subject).replace(/ away(?= · arrive |$)/,'');
 }
 
 // The Village's authored introductions carry the occupation inside the
@@ -147,21 +147,8 @@ export function villageIntroduction(subject,hint,people=[]) {
     return match?{name:match[1],role:match[2]||match[3]}:null;
 }
 
-// Leave room for both navigation strips and the section heading. Estimate
-// from the native list, whose position is independent of where the exits sit.
-// Measuring the relocated group itself would cause it to switch back and forth.
-function roomForWays(list,count,shortWalks) {
-    const view=list.ownerDocument.defaultView;
-    const scale=list.currentCSSZoom||1;
-    const line=parseFloat(view.getComputedStyle(list).fontSize)*scale;
-    const bounds=list.getBoundingClientRect();
-    const space=view.innerHeight-view.scrollY-bounds.bottom;
-    // In a narrow Actions column the estimate drops below the place name.
-    // At the largest type even the warning or crossing can wrap again.
-    const rows=bounds.width<(shortWalks?17:22)*line?5:bounds.width<27*line?4:
-        view.matchMedia('(min-height:900px)').matches?3:2.5;
-    return space>=line*(8+count*rows);
-}
+// The most routes a narrow board shows under its people or things.
+const MANY_WAYS=5;
 
 export function createNearbyContextView({choose,act,document:doc=globalThis.document} = {}) {
     const el=(tag,text='')=>{const n=doc.createElement(tag);n.textContent=text;return n;};
@@ -218,24 +205,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         } else move(delta);
         buttons.get(returnId)?.focus();};
     list.addEventListener('keydown',navigate);
-    // One set of travel controls. Only an idle board lends them to Actions.
-    // Keep the original buttons, handlers and inspection return target across moves.
-    const moveExits=after=>{
-        const group=groups.get('exits');
-        if(!group || (after ? group.previousElementSibling===after : group.parentNode===list))return;
-        const focused=group.contains(doc.activeElement)?doc.activeElement:null;
-        if(after) {
-            after.after(group);
-            group.addEventListener('keydown',navigate);
-        } else {
-            list.append(group);
-            group.removeEventListener('keydown',navigate);
-        }
-        group.classList.toggle('village-ways',!!after);
-        focused?.focus({preventScroll:true});
-    };
     const resetBoard=()=>{
-        moveExits(null);
         if(layoutSwitch.parentNode!==node)shortcuts.before(layoutSwitch);
         layoutSwitch.hidden=true;
     };
@@ -253,10 +223,10 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             b.setAttribute('aria-label',current?'Talking with '+subject.name:introduction?.meet||a.label||subject.name);
         }
     };
-    const update=({frame,selected=null,description='',here=false,heading,waysAfter}={})=>{
+    const update=({frame,selected=null,description='',here=false,heading}={})=>{
         const previousSpeaker=lastArgs.frame?.dialogue;
         const fromBoard=node.dataset.placeBoard==='true';
-        lastArgs={frame,selected,description,here,heading,waysAfter};node.dataset.here=String(!!here);
+        lastArgs={frame,selected,description,here,heading};node.dataset.here=String(!!here);
         layoutSwitch.hidden=!(here&&(frame?.inVillage||frame?.road));
         text(layoutSwitch,frame?.road?'Road board':'Village board');
         if(!layoutSwitch.hidden&&heading&&layoutSwitch.parentNode!==heading.parentNode)heading.after(layoutSwitch);
@@ -292,14 +262,10 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         // Nearby town walks have a short name and no danger warning. Leave
         // more space for a crossing, an unsafe area or a long place name.
         const shortWalks=frame?.road&&model.exits.every(row=>row.safe&&row.id.startsWith('go:')&&row.name.length<=15);
-        const paths=board&&waysAfter&&model.exits.length&&(model.people.length||model.services.length)
-            &&roomForWays(waysAfter,model.exits.length,shortWalks)?waysAfter:null;
-        const available=[...tabs.keys()].filter(kind=>model[kind].length&&!(paths&&kind==='exits'));
-        // A focused route must stay in the visible group when Actions runs
-        // out of room. If the tab itself goes away, land on a name, never Go.
-        const exits=groups.get('exits');
-        const leavingTab=paths&&doc.activeElement===tabs.get('exits').tab;
-        if(board&&!paths&&exits?.parentNode!==list&&exits?.contains(doc.activeElement))activeGroup='exits';
+        // Ways out stays in this list, so it never changes place while the player works, talks or walks. A few routes
+        // stay in view under the other groups. A long list takes a tab of its own, or a narrow board would cut it off.
+        const longWays=model.exits.length>MANY_WAYS;
+        const available=[...tabs.keys()].filter(kind=>model[kind].length&&(kind!=='exits'||longWays));
         if(board&&previousSpeaker&&!speaking)activeGroup='people';
         activeGroup=(!speaking&&available.find(kind=>model[kind].includes(model.subject))) ||
             (available.includes(activeGroup)?activeGroup:available[0]||'people');
@@ -308,12 +274,14 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
         for(const [kind,label,subjects] of [['people',board?'People':'People here',model.people],['services',board?'Things':here?'Things here':'Services & stations',model.services],['exits','Ways out',model.exits]]){
             let group=groups.get(kind);if(!group){group=el('section');group.dataset.nearbyGroup=kind;const heading=el('h3'),body=el('div');group.append(heading,body);groups.set(kind,group);list.append(group);}
             group.hidden=!subjects.length;text(group.firstChild,`${label} · ${subjects.length}`);
-            const {tab,label:shortLabel,count:tabCount}=tabs.get(kind);
-            tab.hidden=!available.includes(kind);
-            tab.setAttribute('aria-pressed',String(kind===activeGroup));
-            text(tabCount,` · ${subjects.length}`);
-            tab.setAttribute('aria-label',`${shortLabel} · ${subjects.length}`);
-            group.dataset.current=String(kind===activeGroup);
+            const own=tabs.get(kind);
+            own.tab.hidden=!available.includes(kind);
+            own.tab.setAttribute('aria-pressed',String(kind===activeGroup));
+            text(own.count,` · ${subjects.length}`);
+            own.tab.setAttribute('aria-label',`${own.label} · ${subjects.length}`);
+            const always=kind==='exits'&&!longWays;
+            group.dataset.always=String(always);
+            group.dataset.current=String(always||kind===activeGroup);
             const body=group.lastChild;
             for(const [index,subject] of subjects.entries()){
                 let button=buttons.get(subject.id);if(!button){button=el('button');button.type='button';button.append(el('strong'),el('small'));button.dataset.inspectNearby=subject.id;button.onclick=()=>select(subject.id);buttons.set(subject.id,button);
@@ -321,9 +289,9 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
                 // Selection adds a detail pane. Keep the directory short beside it.
-                const compact=board&&!(paths&&kind==='exits');
+                const compact=board;
                 let hint=compact?boardHint(subject,shared):subject.role;
-                if(board&&shortWalks&&kind==='exits')hint=roadWalkHint(subject,!!paths);
+                if(board&&shortWalks&&kind==='exits')hint=roadWalkHint(subject);
                 const talking=speaking&&frame.road&&subject.kind==='person'&&subject.id===frame.dialogue;
                 if(talking)hint='';
                 const introduction=compact&&frame.inVillage&&villageIntroduction(subject,hint,model.people);
@@ -342,8 +310,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 button.dataset.nearbyKind=subject.kind;button.setAttribute('aria-pressed',String(subject.id===model.selectedId));button.title=subject.title || (speaking?subject.name:subject.kind==='exit'?`${subject.name}: see the way there`:`Inspect ${subject.name}`);
             }
         }
-        moveExits(paths);
-        if(leavingTab||wayBack)buttons.get(model.exits[0].id)?.focus({preventScroll:true});
+        if(wayBack)buttons.get(model.exits[0].id)?.focus({preventScroll:true});
         let removedFocus=false;for(const [id,button] of buttons)if(!model.subjects.some(s=>s.id===id)){removedFocus ||= doc.activeElement===button;rowOf.get(id)?.remove();rowOf.delete(id);for(const key of [...verbButtons.keys()])if(key.startsWith(`${id}\0`))verbButtons.delete(key);button.remove();buttons.delete(id);}
         const subject=model.subject;detail.hidden=!subject||speaking;
         // PX90: the populated Village list already shows what can be inspected.

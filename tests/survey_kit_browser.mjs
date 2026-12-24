@@ -30,7 +30,7 @@ export async function playSurvey({mode,game,q,nav,press,snap,check,frame,transfe
         bench=q('[data-nearby-verb="gear-workshop"]');use=q('[data-workshop-section=kit-use]');
         tool=q('[data-binding-field=kit-tool]');panel=q('#expedition_panel');
         cancel=panel.locator(':scope>div>button');back=q('#center_mode_back');work=q('[data-status-slot=work]');
-        exits=q('[data-village-board=true] [data-board-group=exits]');
+        exits=q('[data-village-board=true] [data-nearby-group=exits]');
         quest=q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
     }
     controls();

@@ -94,7 +94,7 @@ async function orderStock(s) {
 }
 async function board(name){
     const route=q('[data-nearby-verb="go:'+(short?'Nearby cave':'Forest road')+'"]');
-    const ways=await route.isVisible()?route:q('#current_focus [data-board-group=exits]');
+    const ways=await route.isVisible()?route:q('#current_focus [data-nearby-group=exits]');
     assert.ok(await hit(ways),name+' Ways out');
     assert.ok(await hit(q('#journal_div [data-quest_id="Lost memory"] .quest_task_div:not(.task_finished)').first()),name+' current task');
     assert.ok(await hit(q('#center_mode_back')),name+' Back');
@@ -166,7 +166,7 @@ async function refill(start){
     assert.ok(start.harvest.auto);
     const go=async id=>{
         const route=q('[data-nearby-verb="go:'+id+'"]');
-        if(!await route.isVisible()&&await q('[data-board-group=exits]').isVisible())await key(q('[data-board-group=exits]'));
+        if(!await route.isVisible()&&await q('[data-nearby-group=exits]').isVisible())await key(q('[data-nearby-group=exits]'));
         await key(route);await beat();
         assert.equal((await snapshot())['current location'],id);
     };

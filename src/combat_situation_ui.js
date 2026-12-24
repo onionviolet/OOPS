@@ -652,7 +652,7 @@ function moveConditions(option, scene) {
         ? 'Harder to get away.' : 'More likely to stumble.'}`;
 }
 
-export function mountFightSituation({getCombat, readout, every = 400, report = null, foeKindOf = null}) {
+export function mountFightSituation({getCombat, readout, leaving = () => '', every = 400, report = null, foeKindOf = null}) {
     watchBestiaryTerms({kind: foeKindOf}); // PS50: bestiary rows name your terms for each kind of foe
     const section = document.createElement('section');
     section.id = 'fight_situation'; section.className = 'fight-situation'; section.setAttribute('aria-label', 'Fight situation');
@@ -767,15 +767,17 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         nativeLeave = leave;
         nativeLeave?.setAttribute('data-withdraw-proxy', '');
     };
-    const publishFight = (mode, text = '') => {
+    const publishFight = (mode, text = '', leave = '') => {
         const root = document.getElementById('main_content');
         if (!root) return;
         if (mode) {
             if (root.dataset.activeFight !== mode) root.dataset.activeFight = mode;
             if (root.dataset.fightReport !== text) root.dataset.fightReport = text;
+            if ((root.dataset.fightLeave || '') !== leave) { if (leave) root.dataset.fightLeave = leave; else delete root.dataset.fightLeave; }
         } else {
             if (root.dataset.activeFight) delete root.dataset.activeFight;
             if (root.dataset.fightReport) delete root.dataset.fightReport;
+            if (root.dataset.fightLeave) delete root.dataset.fightLeave;
         }
     };
     let previousLog = [], previousNoticeWasError = false, approachOpen = false;
@@ -1236,7 +1238,7 @@ export function mountFightSituation({getCombat, readout, every = 400, report = n
         const inCombat = !!combat && !combat.is_ended && !!combat.attackers?.[0]?.tags?.main_character;
         const place = document.getElementById('location_name_span')?.textContent.trim() || '';
         drawHeroCycle(inCombat ? combat : null);
-        publishFight(inCombat ? 'native' : '', place ? `Auto-fighting at ${place}` : 'Auto-fighting');
+        publishFight(inCombat ? 'native' : '', place ? `Auto-fighting at ${place}` : 'Auto-fighting', inCombat && !combat.is_special_combat ? leaving() : '');
         if (inCombat) alignHeroCycle();
         const shown = !!actions && inCombat && actions.checkVisibility?.() !== false;
         if (!shown) {

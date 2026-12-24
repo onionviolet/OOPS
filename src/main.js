@@ -7,6 +7,7 @@ import {configureRoutes, observeRouteArrival, idleRouteStep} from "./recorded_ro
 import {configureActivityTitle, publishActivity} from "./activity_title_native.js";
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
 import {pressureText, zonePressure} from "./zone_pressure.js";
+import {bindFightOutlook, fightLeaveLine, placeOutlook} from "./fight_outlook.js";
 import {configureRiFirstNightBed,prepareRiFirstNightSleep,continueRiFirstNightSleep,settleRiFirstNightSleep} from './ri_first_night_bed.js';
 import './timer_coalesce.js'; // first: stale interval ticks from a busy boot run once (G18 follow-up)
 import {MISTGLASS_ARTIFACT} from './artifact_refining.js';
@@ -2405,6 +2406,18 @@ function calendarSnapshot() {
 function metVillageElder() {
     const status = dialogues["village elder"].textlines.hello.getAvailabilityComponent().getStatus();
     return status.is_locked || status.is_finished;
+}
+bindFightOutlook({enemy_templates, enemy_killcount});
+const outlookAt = place => placeOutlook(character, place, {swing: current_stance.stamina_cost});
+// What the opening's guide needs to get a new life ready for the field. Every value is read, none is stored.
+const ELDER_WEAPONS = {'Cheap iron battle hammer': 'battle hammer', 'Cheap iron axe': 'axe', 'Cheap iron spear': 'spear', 'Cheap iron sword': 'sword', 'Cheap iron dagger': 'dagger'};
+function fieldPreparation() {
+    const zone = locations['Infested field'], look = trade => placeOutlook(character, zone, {swing: current_stance.stamina_cost, trade, rested: true}), field = look(null);
+    const equipment = character.getEquipment(), carried = Object.values(character.getItems()).map(row => row.item).filter(Boolean);
+    const armor = carried.find(item => item.tags?.armor && item.equip_slot && !equipment[item.equip_slot]);
+    const meal = field?.warning && !(full_stats.stamina_regeneration_flat > 0) && carried.find(item => item.tags?.food && item.effects?.some(e => effect_templates[e.effect]?.effects?.stats?.stamina_regeneration_flat?.flat > 0));
+    return {field, unworn: armor?.getName?.() || '', meal: meal?.getName?.() || '',
+        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => ({name, groups: look({weapon: item_templates[id], quality: 50})?.forecast.groups})).filter(w => w.groups > 0)};
 }
 function chronicleContext() {
     const stats = character.getFullStats(), stance = current_stance.getStats();
@@ -10074,7 +10087,7 @@ configureResourceDomains({harvestContext,harvestWritable,harvestReady,harvestAut
     readInspector:()=>({harvest:harvestOwner,mixtures:getMixtureOwner(),ruleTrace:getMixtureOwner()?.ruleLaws?.receipts?.[getMixtureOwner()?.ruleLaws?.lastReceipt]?.trace,expansion:expansionState,inventory:character.getItems(),clock:calendarMinutes(current_game_time),handling:{context:harvestContext(),ready:harvestReady(),automaticReady:harvestWritable()&&harvestAutomaticReady()}}),
     developer:()=>is_on_dev()||new URLSearchParams(location.search).get('harvest-inspector')==='1'});
 domainRegistry.initialize();
-bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP:(skill,request,rate=1)=>craftPractice(skill,request,rate), readVillageLedgerSentence, get_current_combat:()=>current_combat});
+bindNativeView({readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP:(skill,request,rate=1)=>craftPractice(skill,request,rate), readVillageLedgerSentence, get_current_combat:()=>current_combat, readFightLeaveLine:()=>fightLeaveLine(character,current_location,{swing:current_stance.stamina_cost})});
 bindTranslationReaders(() => character.getBioComponent(), () => character.name);
 await translationManager.init(language);
 translationManager.translateUI(language);
@@ -10531,7 +10544,8 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
             const room=depths.getAvailabilityComponent().getStatus().is_unlocked?depths:locations['Cave room'];
             return {
                 location:current_location?.id,
-                hp:full_stats.health,maxHp:full_stats.max_health,bed:!!locations.Shack?.getAvailabilityComponent().getStatus().is_unlocked,
+                hp:full_stats.health,maxHp:full_stats.max_health,stamina:full_stats.stamina,maxStamina:full_stats.max_stamina,safe:!!current_location?.tags?.safe_zone,
+                ...fieldPreparation(),bed:!!locations.Shack?.getAvailabilityComponent().getStatus().is_unlocked,
                 order:current_farm_order(),
                 cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
@@ -10591,7 +10605,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         const dealing=current_trader?{id:current_trader,name:NPCRegistry.get(current_trader).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:'Merchant',met:true,traits:[],relationship:null}:null;
         const people=[...authored,...travelers,...(dealing&&!authored.some(p=>p.id===dealing.id)?[dealing]:[])],things=inVillage?[{id:'homes',name:'Homes',description:'Your homes and what you may use there, furniture and storage, and ways to get a home.'},{id:'mixing',name:'Village mixing counter',description:'Mix your own ingredients and see what happens.'},...(document.querySelector('.choice_craft')?[{id:'crafting',name:'Crafting stations',description:'Benches and tools for making things.'}]:[]),{id:'herbal-experiments',name:'Village common herb verge',description:'Gather common herbs, and look over what you carry and what you have brewed.'},...(workshop?.discovered?[{id:'gear-workshop',name:'Gear workshop',description:'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}]:[]),{id:'projects',name:'Projects',description:'Read about a project before you agree to it.'}]:(current_location?.stations||[]);
         const nativeBusy=!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),busy=nativeBusy||!!nativeOccupationReason();
-        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time});const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?'Finish your current work or conversation first.':''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?'Finish your current work or conversation first.':''};})];
+        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time},outlookAt);const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?'Finish your current work or conversation first.':''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?'Finish your current work or conversation first.':''};})];
         const weatherNode=document.getElementById('weather_div'),weatherLabel=weatherNode?.querySelector('.material-icons')?.textContent.trim()==='ac_unit'?'Snow':is_raining()?'Rain':'Dry',temperatureText=weatherNode?.querySelector('span:not(.material-icons):not(.temperature_tooltip)')?.textContent||'';
         const {enemies,heroAttackNext}=readNativeCadence(current_combat?.defenders_ui_slot,current_combat?.attackers_ui_slot),enemy=enemies[0]||null;
         return {inVillage,workshop,worldId:expansionState.actors.player.worldId,calendar:readLocalCalendar(),skyPhase:current_game_time.getTimeOfDay(),weatherWords:readLocalWeatherWords(),place:current_location?.name||current_location?.id||'',placeTypes:projectPlaceTypes(current_location?.types,{stageOf:(type,stage)=>location_types[type]?.stages?.[stage],penalty:get_location_type_penalty,statName:stat=>stat_names[stat]??stat}),clock:`${current_location?.name||current_location?.id} · ${current_game_time.toString()} · ${current_game_time.getTimeOfDaySimple()} · ${weatherLabel} · ${temperatureText}`,people,things,exits,actions,dialogue:current_dialogue_source.id||current_trader,doing:{work:current_activity?.activity_name||null,acting:current_game_action||null,asleep:is_sleeping,reading:!!is_reading,talking:current_dialogue_source.id||null,weapon:character.getEquipment().weapon?.weapon_type||null,worn:wornBy(character.getEquipment()),gear:gearBy(character.getEquipment()),roofed:!!current_location?.is_under_roof},enemy,enemies,heroAttackNext,history:expansionState,services:inVillage?[{id:'waypost-clerk',name:'Waypost supply clerk',role:'Supply clerk',met:true,traits:[],relationship:null}]:[]};

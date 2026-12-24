@@ -79,8 +79,8 @@ export const whoNeeds = people => {
     return `${shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0]} could use a hand.`;
 };
 
-export function dockRows({logLines, next, today, headerHasClock = false, fight = null, due = [], back = false, needing = []}) {
-    if (fight) return [{kind: 'fight', text: fight}];
+export function dockRows({logLines, next, today, headerHasClock = false, fight = null, leave = '', due = [], back = false, needing = []}) {
+    if (fight) return [{kind: 'fight', text: fight}, ...(leave ? [{kind: 'leave', text: leave}] : [])];
     // The next step stays here once the log fills: sending it back under the top strip pushed every panel down (UR144).
     const rows = [];
     if (next) rows.push({kind: 'next', label: 'Next step', text: next.line, hint: next.how});
@@ -148,7 +148,7 @@ function mount() {
         logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
         const fight = document.getElementById('main_content')?.dataset.fightReport;
         const needing = village && back ? neighborsNeeding() : [];
-        const rows = dockRows({logLines: fresh, fight, next, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
+        const rows = dockRows({logLines: fresh, fight, leave: document.getElementById('main_content')?.dataset.fightLeave || '', next, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.
         if (nextCard) nextCard.style.display = fight || rows.some(r => r.kind === 'next') ? 'none' : '';
         const hasNavigation = !!fight && !!stream.querySelector('[data-report-session-only]');
@@ -177,6 +177,11 @@ function mount() {
                 see.onclick = () => openNeighbors(row.who);
                 card.append(see);
             }
+            if (row.kind === 'leave') {
+                // The fight card owns the way out; this presses the same button.
+                const out = document.querySelector('[data-fight-option="leave"]:not(:disabled)');
+                if (out) { const go = document.createElement('button'); go.type = 'button'; go.textContent = 'Withdraw'; go.onclick = () => document.querySelector('[data-fight-option="leave"]:not(:disabled)')?.click(); card.append(go); }
+            }
             if (row.kind === 'next') {
                 const show = document.createElement('button'); show.type = 'button'; show.textContent = 'Show me';
                 show.setAttribute('aria-label', `Show me: ${row.text}`);
@@ -202,7 +207,7 @@ function mount() {
     // headless page). Any change to the log, or the page coming back into view, repaints at once.
     new MutationObserver(render).observe(stream, {childList: true});
     const root = document.getElementById('main_content');
-    if (root) new MutationObserver(render).observe(root, {attributes: true, attributeFilter: ['data-fight-report']});
+    if (root) new MutationObserver(render).observe(root, {attributes: true, attributeFilter: ['data-fight-report', 'data-fight-leave']});
     // Save slices load before the workspace stamps the restored world's id.
     new MutationObserver(showEarlier).observe(document.documentElement, {attributes: true, attributeFilter: ['data-world']});
     document.addEventListener('visibilitychange', render);

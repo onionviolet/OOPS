@@ -8,6 +8,7 @@ export let nativeWorkLedgerQuality;
 export let nativeCraftXP;
 export let readVillageLedgerSentence;
 export let get_current_combat;
+export let readFightLeaveLine;
 export function bindNativeView(readers) {
     readLocalWeatherWords = readers.readLocalWeatherWords;
     get_current_book = readers.get_current_book;
@@ -18,4 +19,5 @@ export function bindNativeView(readers) {
     nativeCraftXP = readers.nativeCraftXP;
     readVillageLedgerSentence = readers.readVillageLedgerSentence;
     get_current_combat = readers.get_current_combat;
+    readFightLeaveLine = readers.readFightLeaveLine;
 }

@@ -376,7 +376,7 @@ export async function playShelf({mode,game,q,nav,press,check,frame,transfer,revi
         }
         await textSize(size);
         await find(true);
-        const exits=q('[data-village-board=true] [data-board-group=exits]'),quest=q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
+        const exits=q('[data-village-board=true] [data-nearby-group=exits]'),quest=q('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first();
         const ways=q('[data-nearby-group=exits]');
         const names=ways.locator('[data-nearby-kind=exit]'),verbs=ways.locator('[data-nearby-verb]');
         const keep=async()=>{

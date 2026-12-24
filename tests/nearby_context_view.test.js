@@ -127,14 +127,23 @@ test('Village overview keeps route cost, warnings and crossings while inspection
     assert.equal(model.services[1].role,'Mix ingredients.');
 });
 
-test('a road walk keeps its time when a conversation takes the center and gives it back',async()=>{
+test('a road walk reads the same whether or not a conversation has the center',async()=>{
     const {roadWalkHint}=await import('../src/nearby_context_view.js');
     const exit=Object.freeze({kind:'exit',role:'1 h 14 min away · arrive 11:18'});
-    assert.equal(roadWalkHint(exit,false),'1 h 14 min');
-    assert.equal(roadWalkHint(exit,true),'1 h 14 min · arrive 11:18');
+    assert.equal(roadWalkHint(exit),'1 h 14 min');
     assert.equal(exit.role,'1 h 14 min away · arrive 11:18');
-    assert.equal(roadWalkHint({kind:'exit',role:'1 h away'},false),'1 h');
-    assert.equal(roadWalkHint({kind:'exit',role:'38 min away · arrive 05:48 · Not safe'},false),'38 min away · Not safe');
+    assert.equal(roadWalkHint({kind:'exit',role:'1 h away'}),'1 h');
+    assert.equal(roadWalkHint({kind:'exit',role:'38 min away · arrive 05:48 · Not safe'}),'38 min away · Not safe');
+});
+
+test('an unsafe way out says what it would cost you, once you could know',async()=>{
+    const {placeExits}=await import('../src/nearby_context_view.js');
+    const field={id:'Field',name:'Field',tags:{combat_zone:true},canBeStarted:()=>true};
+    const here={id:'Flat',connected_locations:[{location:field}]};
+    const role=outlook=>placeExits(here,{}, {Flat:{Field:5}}, {}, outlook)[0].role;
+    assert.equal(role(()=>({warning:{short:'Out of stamina after about 2 wolf rats'}})),'5 min away · Not safe: out of stamina after about 2 wolf rats');
+    assert.equal(role(()=>null),'5 min away · Not safe');
+    assert.equal(role(()=>({warning:null})),'5 min away · Not safe','a fight you can win in one visit keeps the plain word');
 });
 
 test('Village overview drops repeated labels and keeps useful roles and blocked reasons',async()=>{

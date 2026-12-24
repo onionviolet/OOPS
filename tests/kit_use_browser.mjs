@@ -32,7 +32,7 @@ const visible=target=>target.evaluate(node=>{
 });
 const controls=page=>({
     exit:page.locator('[data-nearby-verb="go:Wild willow stand"]'),
-    ways:page.locator('#current_focus [data-board-group=exits]'),
+    ways:page.locator('#current_focus [data-nearby-group=exits]'),
     quest:page.locator('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first(),
     back:page.locator('#center_mode_back'),
 });

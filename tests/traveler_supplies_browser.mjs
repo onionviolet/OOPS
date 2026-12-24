@@ -84,7 +84,7 @@ async function frame(name,{check=true,save=false}={}){
     frames.push(entry);console.log(JSON.stringify(entry));
     if(check){
         const exit=sel('[data-nearby-verb="go:Wild willow stand"]');
-        await hit(await exit.isVisible()?exit:sel('#current_focus [data-board-group=exits]'),'Ways out');
+        await hit(await exit.isVisible()?exit:sel('#current_focus [data-nearby-group=exits]'),'Ways out');
         await hit(sel('#journal_div .quest_div_expanded .quest_task_div:not(.task_finished):visible').first(),'quest');
         if(await panel().isVisible())await hit(back(),'Back');
         assert.equal((await session.uiCheck()).pageOverflow,0);
