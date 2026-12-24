@@ -105,6 +105,7 @@ const rows = [
     ['more-walks', 'in-world', 'Disclosure group: farther places this character knows, nearest first, with walk times.'],
     ['topic-person', 'in-world', 'Conversations with a person in this character’s life.'],
     ['clients', 'in-world', 'People who come to this character’s desk for a reading.'],
+    ['usual', 'in-world', 'This character’s own working day, and a clerk who brings them a file.'],
     ['client', 'in-world', 'One client and what they asked.'],
     ['saw', 'in-world', 'The sign this character read for a client.'],
     ['shut', 'in-world', 'Actions this character can’t take right now, each with its reason.'],
