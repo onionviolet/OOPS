@@ -26,6 +26,34 @@ export function loadIdeaMap(paths = ideaPaths()) {
     if (map?.schema !== 'oops-idea-map/1' || !Array.isArray(map.ideas)) throw Error('The idea map has an unknown shape.');
     return map;
 }
+// The Atlas reads every map beside the main one (`*.map.json`), so a list of ideas
+// can stay in its own file. Pinning still works on one file at a time.
+export function loadIdeaMaps(paths = ideaPaths()) {
+    const main = loadIdeaMap(paths), dir = dirname(paths.file);
+    const more = existsSync(dir) ? readdirSync(dir).filter(name => name.endsWith('.map.json') && join(dir, name) !== paths.file).sort()
+        .map(name => loadIdeaMap({file: join(dir, name)})) : [];
+    const maps = [main, ...more].filter(Boolean);
+    if (!maps.length) return null;
+    const all = {schema: maps[0].schema, editions: {}, ideas: []}, seen = new Set();
+    maps.forEach((map, n) => {
+        for (const [key, edition] of Object.entries(map.editions)) all.editions[n + ':' + key] = edition;
+        for (const idea of map.ideas) {
+            if (seen.has(idea.id)) throw Error('Two maps use ' + idea.id + '.');
+            seen.add(idea.id);
+            all.ideas.push({...idea, edition: n + ':' + idea.edition});
+        }
+    });
+    return all;
+}
+// An idea is in the game when a choice in the source carries its key.
+export function ideasInGame(gameRoot = root) {
+    const dir = join(gameRoot, 'src'), found = new Set();
+    for (const name of existsSync(dir) ? readdirSync(dir).filter(name => name.endsWith('.js')) : [])
+        for (const m of readFileSync(join(dir, name), 'utf8').matchAll(/\bidea:\s*['"](idea-\d{4})['"]/g)) found.add(m[1]);
+    return found;
+}
+export const ideaList = (map, built) => (map?.ideas || []).map(({id, name, taken, support}) =>
+    ({id, name, taken, support: support || '', built: built.has(id)}));
 // "17-20 24" -> [17,18,19,20,24]
 export function paragraphList(ranges) {
     return String(ranges).trim().split(/[\s,]+/).flatMap(part => {
@@ -108,12 +136,13 @@ export function resolveIdea(map, id, base = ideaPaths().base) {
             words: row ? words(row) : ''};
     });
     // Never show text that no longer matches: it may be the wrong passage.
-    return {id, name: idea.name, taken: idea.taken, changed: idea.changed, edition: edition.title || idea.edition,
+    return {id, name: idea.name, taken: idea.taken, changed: idea.changed, choice: idea.choice || '',
+        examples: idea.examples || [], support: idea.support || '', edition: edition.title || idea.edition,
         key: edition.key, status, differs, passage: status === 'matched' ? passage : [], readings};
 }
 // Canvas rows that became a choice. Only readings whose bytes still match.
-export function ideaMarks(map, base = ideaPaths().base) {
-    return (map?.ideas || []).flatMap(idea => (resolveIdea(map, idea.id, base)?.readings || [])
+export function ideaMarks(map, base = ideaPaths().base, built = null) {
+    return (map?.ideas || []).filter(idea => !built || built.has(idea.id)).flatMap(idea => (resolveIdea(map, idea.id, base)?.readings || [])
         .filter(r => r.ok).map(r => ({idea: idea.id, key: r.key, file: r.file, line: r.line, at: sceneAnchors(idea)})));
 }
 export function pinIdeas(map, base, only) {

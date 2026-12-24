@@ -1,6 +1,6 @@
 // Development-only, read-only projections of public world definitions.
 import {entityLibrary} from './entity-library.mjs';
-import {ideaPaths,loadIdeaMap,resolveIdea,ideaMarks} from './idea-map.mjs';
+import {ideaPaths,loadIdeaMaps,resolveIdea,ideaMarks,ideaList,ideasInGame} from './idea-map.mjs';
 import {createGameServer,startSave,visitUrl} from './idea-game.mjs';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -227,12 +227,14 @@ function ideaGamePort() {
 async function ideaRoute(req, res, url) {
     if (!ownHost(req)) return res.writeHead(403).end();
     const json = (code, body) => res.writeHead(code, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(body));
-    const paths = ideaPaths(), map = loadIdeaMap(paths);
-    if (url.pathname === '/idea-marks') return json(200, {marks:ideaMarks(map, paths.base)});
+    const paths = ideaPaths(), map = loadIdeaMaps(paths), gameRoot = process.env.ATLAS_GAME_ROOT || root;
+    if (url.pathname === '/idea-list') return json(200, {ideas:ideaList(map, ideasInGame(gameRoot))});
+    if (url.pathname === '/idea-marks') return json(200, {marks:ideaMarks(map, paths.base, ideasInGame(gameRoot))});
     const id = url.searchParams.get('idea') || '', found = resolveIdea(map, id, paths.base);
     if (!found) return json(404, {error:'No source is recorded for this key on this computer.'});
-    const prepared = !!startSave(paths.starts, id);
-    if (url.pathname === '/idea-source') return json(200, {...found, prepared});
+    const prepared = !!startSave(paths.starts, id), built = ideasInGame(gameRoot).has(id);
+    if (url.pathname === '/idea-source') return json(200, {...found, prepared, built});
+    if (!built) return json(404, {error:'This idea is not in the game yet.'});
     return res.writeHead(302, {Location:visitUrl(await ideaGamePort(), req.socket.localPort, id, prepared), 'Cache-Control':'no-store'}).end();
 }
 const hasAsset = file => existsSync(new URL(file, import.meta.url));
@@ -344,7 +346,7 @@ const server=createServer(async(req,res)=>{
             const body=await readFile(new URL(file,import.meta.url));
             return res.writeHead(200,{'Content-Type':type}).end(body);
         }
-        if (req.method === 'GET' && /^\/idea-(?:source|marks|play)(?:\?|$)/.test(req.url))
+        if (req.method === 'GET' && /^\/idea-(?:source|marks|play|list)(?:\?|$)/.test(req.url))
             return await ideaRoute(req, res, new URL(req.url, 'http://localhost'));
         if (req.method === 'GET' && req.url.split('?')[0] === '/canvas-readings') {
             const {canvasReadings} = await import('./canvas-readings.mjs');

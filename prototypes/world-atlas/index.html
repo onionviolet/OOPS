@@ -61,7 +61,7 @@ import {nativePlayEvidenceView} from '/atlas-native-evidence-view.mjs';
 import {renderCheatCatalogue} from '/cheat-catalogue-view.mjs';
 import {ideaOwners} from '/idea-owners-view.mjs';
 import {cardWorldTrial} from '/card-world-trial.mjs';
-import {ideaView} from '/idea-view.mjs';
+import {ideaView,ideaListView} from '/idea-view.mjs';
 import {sourceGamePage, scenesView, mechanicsView, progressView} from '/atlas-views.mjs';
 import {implementationView, snapshotStatus} from '/implementation-view.mjs';
 import {transferView} from '/transfer-view.mjs';
@@ -157,7 +157,7 @@ function route(){
      visionTheme:s.id==='progress'&&a==='vision'?b:null,
      handoffId:s.id==='workbench'&&a==='handoffs'&&b!=='replays'?b:null,
      handoffTab:s.id==='workbench'&&a==='handoffs'&&b==='replays'?'replays':null,
-     ideaTab:s.id==='workbench'&&a==='ideas'&&b==='registry'?'registry':null,
+     ideaTab:s.id==='workbench'&&a==='ideas'&&['registry','readings'].includes(b)?b:null,
      ideaFocus:s.id==='workbench'&&a==='ideas'&&b==='registry'&&c?decodeURIComponent(c):null,
      cheatTab:s.id==='library'&&a==='cheats'&&['index','candidates'].includes(b)?b:null,
      cheatId:s.id==='library'&&a==='cheats'?(['index','candidates'].includes(b)?c:b):null,
@@ -192,7 +192,7 @@ function showPage(){
  const conceptViews={
    cheats:[['Catalogue','library/cheats'+(r.cheatId&&!r.cheatTab?'/'+r.cheatId:''),!r.cheatTab],
      ['Runtime and variations','library/cheats/index'+(r.cheatId&&r.cheatTab!=='candidates'?'/'+r.cheatId:''),r.cheatTab==='index'],['Candidates','library/cheats/candidates',r.cheatTab==='candidates']],
-   ideas:[['Owner directory','workbench/ideas',!r.ideaTab],['Boards and code index','workbench/ideas/registry',Boolean(r.ideaTab)]],
+   ideas:[['Owner directory','workbench/ideas',!r.ideaTab],['Choices from the readings','workbench/ideas/readings',r.ideaTab==='readings'],['Boards and code index','workbench/ideas/registry',r.ideaTab==='registry']],
    handoffs:[['Saved handoffs','workbench/handoffs',!r.handoffTab],['Earned replays','workbench/handoffs/replays',Boolean(r.handoffTab)]],
  }[r.view];
  if(conceptViews){
@@ -237,7 +237,7 @@ function showPage(){
  if(r.section==='codex')return codexView({...shared,ledger:r.ledger,focus:r.focus,go});
  if(r.section==='changes')return changesView(shared);
  ({pipeline:()=>readingPipeline(shared),coverage:()=>readingSurvey(shared),campaigns:()=>campaignSequencingView(shared),rules:()=>worldRulesView({...shared,worldId:r.ruleWorld,focus:r.ruleFocus}),cheats:()=>r.cheatTab?cheatsView({...shared,tab:r.cheatTab,focus:r.cheatId}):renderCheatCatalogue(main,r.cheatId),outputs:()=>r.output?readingOutputRecords(shared,r.output):readingOutputs({...shared,bookKey:r.bookKey}),shelves:()=>libraryShelves(shared),mechanics:()=>mechanicReadiness(shared),
-   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
+   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab==='readings'?ideaListView(shared):r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
 }
 function worldView(w,view,shared){
  if(view==='entry'){
