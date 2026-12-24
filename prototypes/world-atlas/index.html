@@ -237,7 +237,7 @@ function showPage(){
  if(r.section==='codex')return codexView({...shared,ledger:r.ledger,focus:r.focus,go});
  if(r.section==='changes')return changesView(shared);
  ({pipeline:()=>readingPipeline(shared),coverage:()=>readingSurvey(shared),campaigns:()=>campaignSequencingView(shared),rules:()=>worldRulesView({...shared,worldId:r.ruleWorld,focus:r.ruleFocus}),cheats:()=>r.cheatTab?cheatsView({...shared,tab:r.cheatTab,focus:r.cheatId}):renderCheatCatalogue(main,r.cheatId),outputs:()=>r.output?readingOutputRecords(shared,r.output):readingOutputs({...shared,bookKey:r.bookKey}),shelves:()=>libraryShelves(shared),mechanics:()=>mechanicReadiness(shared),
-   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab==='readings'?ideaListView(shared):r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
+   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab==='readings'?ideaListView({main,element:el}):r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
 }
 function worldView(w,view,shared){
  if(view==='entry'){
