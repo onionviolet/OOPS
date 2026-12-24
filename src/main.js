@@ -10563,7 +10563,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     const reference=document.createElement('section');reference.id='reading_reference';
     const referenceKnown=()=>['ABC for kids','Old combat manual'].some(id=>item_templates[id].isFinished());
     referenceRender=()=>{
-        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference (proposal)';
+        reference.replaceChildren();const heading=document.createElement('h3');heading.textContent='Reading reference';
         const text=document.createElement('p');text.textContent=`Completed reading opens your reference desk. ${Object.values(enemy_killcount).filter(n=>n>0).length} creatures recorded from your own encounters.`;
         const button=document.createElement('button');button.type='button';button.textContent='Open Journal & Bestiary';button.onclick=()=>openWorkspaceModule('records');reference.append(heading,text,button);
     };

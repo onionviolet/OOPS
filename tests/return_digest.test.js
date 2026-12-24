@@ -104,6 +104,7 @@ test('gallery fixture is the same digest as a figure with a text form (UR37)', (
 test('a chance that closed days ago is not news on the way back in, a fresh one is', () => {
     const state = initializeExpedition(createExpansionState(7)); state.clock = 20 * 1440;
     const old = {at: 6 * 1440, text: 'The shower has passed.'}, fresh = {at: 19 * 1440, text: 'The cart left without you.'};
-    const d = returnDigest(state, registry, {facts: {location: 'Village'}, seenAt: 0, feed: {news: [], leads: [], life: [], heard: [old, fresh]}});
+    const d = returnDigest(state, registry, {facts: {location: 'Village'}, seenAt: 0, feed: {news: [{id: 'simulation:news:1', at: 6 * 1440, passed: true, text: 'Rain · the opportunity has passed.'}, {id: 'simulation:news:2', at: 6 * 1440, text: 'The mill reopened.'}], leads: [], life: [], heard: [old, fresh]}});
+    assert.deepEqual(d.groups.find(g => g.kind === 'around').lines.map(l => l.text), ['The mill reopened.']);
     assert.deepEqual(d.groups.find(g => g.kind === 'missed').lines.map(l => l.text), [fresh.text]);
 });

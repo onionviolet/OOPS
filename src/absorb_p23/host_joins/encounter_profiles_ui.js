@@ -1,7 +1,7 @@
 export function createTrainingPanel({read, act}) {
     const panel = document.createElement('details');
     panel.id = 'p23_encounter_profile_panel'; panel.className = 'expedition_panel'; panel.open = true;
-    const summary = document.createElement('summary'); summary.textContent = 'Reed-circle rung (proposal)';
+    const summary = document.createElement('summary'); summary.textContent = 'Reed-circle rung';
     const body = document.createElement('div'), notice = document.createElement('p'); panel.append(summary, body, notice);
     function render() {
         const host = document.getElementById('location_actions_div'); if (panel.parentElement !== host) host.append(panel);
