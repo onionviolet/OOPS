@@ -44,7 +44,16 @@ test('an order asks for four kinds of word and each shows its own real terms',()
 test('one asker at a time, across the well and the new ones',()=>{
     const s=advanceOffers(on(),rows,frame({now:DAY*3}),1);
     assert.equal(s.entries.length,1);
-    assert.equal(advanceOffers(s,rows,frame({now:DAY*9}),1).entries.filter(e=>!e.option).length,1);
+    assert.equal(advanceOffers(s,rows,frame({now:DAY*4}),1).entries.length,1);
+});
+
+test('an unanswered card holds orders and rule questions for two days, then they come and it stays open',()=>{
+    const claim={schema:1,since:DAY*2,reads:true,entries:[{key:'well-count',at:DAY*2}]};
+    const later=d=>advanceOffers(claim,[...rows.filter(r=>r.key==='well-count'),boot],frame({now:DAY*d,day:d,previous:d}),1);
+    assert.deepEqual(later(3).entries.map(e=>e.key),['well-count']);
+    const s=later(4);
+    assert.deepEqual(s.entries.map(e=>e.key),['well-count','boot']);
+    assert.ok(offerCards(s,rows,frame({now:DAY*4,day:4})).find(c=>c.key==='well-count').actions.some(a=>!a.disabled));
 });
 
 test('the word given decides pay, who carries a failure and who comes back',()=>{
@@ -278,7 +287,7 @@ test('time spent switched off charges nothing and wears nothing',()=>{
     }
 });
 
-const pendingRead={key:'boot',at:DAY,read:'order',kept:0};
+const pendingRead={key:'boot',at:DAY*8,read:'order',kept:0};
 const visitRows=AWAY_OFFERS.filter(r=>r.habit);
 test('a card hidden by its switch never holds up anyone else',()=>{
     const f=frame({now:DAY*9,day:9,previous:9});
@@ -286,7 +295,7 @@ test('a card hidden by its switch never holds up anyone else',()=>{
     const hidden=advanceOffers({schema:1,since:0,entries:[pendingRead],reads:false},rows,f,1);
     assert.ok(hidden.entries.some(e=>e.key==='well-count'));
     // A routine visit left behind with its switch off does not block an order.
-    const visit={key:'sales',kind:'ask',n:5,days:5,gap:0,at:DAY};
+    const visit={key:'sales',kind:'ask',n:5,days:5,gap:0,at:DAY*8};
     const left={...on(),enabled:false,habits:{sales:{n:5,days:5,first:1,last:5}},terms:{},entries:[visit]};
     assert.ok(advanceOffers(left,[...visitRows,boot],f,1).entries.some(e=>e.key==='boot'));
     // A showing visit does, even one that follows an ignored one.

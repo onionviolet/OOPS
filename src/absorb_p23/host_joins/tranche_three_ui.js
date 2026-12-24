@@ -2,7 +2,7 @@ import {SALVAGE} from '../salvage/salvage.js';
 
 export function createReadingSalvagePanel({read,act}) {
     const panel=document.createElement('details');panel.id='p23_reading_salvage_panel';panel.className='expedition_panel';
-    const summary=document.createElement('summary');summary.textContent='Books, earned rest and leatherwork (proposal)';
+    const summary=document.createElement('summary');summary.textContent='Books, rest and leatherwork';
     const body=document.createElement('div'),notice=document.createElement('p');panel.append(summary,body,notice);
     function render(){const host=document.getElementById('location_actions_div');if(panel.parentElement!==host)host.append(panel);
         const f=read();panel.hidden=!f.visible;body.replaceChildren();if(panel.hidden)return;

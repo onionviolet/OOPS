@@ -73,7 +73,7 @@ export function planHomeBuilding(s,r,c,out,t) {
         if(prior)out.simEffects.push({type:'resource',actor:'player',key:progress,amount:-prior});
         out.simEffects.push({type:'fact',scope:'actor',actor:'player',key:permitKey(id,kind),value:true});
         s.projects[id]={home:id,kind,at:c.clock,required:kind==='build'?B[id].minutes:15,materials};s.beginning=false;
-        out.message=`Materials reserved at the actual site for ${kind}. Contribute five minutes at a time; completed contributions survive pauses, travel and reload. No housing is granted before completion.`;return true;
+        out.message=`Materials set aside for the ${kind}. Work on it five minutes at a time. What you finish stays done, and you can move in once it is complete.`;return true;
     }
     case 'work': {
         const p=s.projects?.[r.home];check(p&&c.location===projectLocation(p),'return to the unfinished work site');

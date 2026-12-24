@@ -55,7 +55,10 @@ export const takeTurn=p=>({...p,owing:false,cond:clamp(p.cond+25),regard:p.regar
 const open=e=>e.read==='rule' && !e.option || e.read==='order' && !e.option || e.asking===true;
 // A card on screen waiting for an answer. One that its switch hides holds nobody up.
 export const unansweredRead=e=>!!e.read && open(e);
-export const pendingCard=(state,e)=>e.read ? !!state.reads && open(e) : !e.option && (!e.kind || !!state.enabled);
+// After two days it stays open to answer, and other people come anyway.
+const HOLD=2*24*60;
+export const holdsUp=(e,now)=>!e.option && now-e.at<HOLD;
+export const pendingCard=(state,e,now)=>now-e.at<HOLD && (e.read ? !!state.reads && open(e) : !e.option && (!e.kind || !!state.enabled));
 const running=e=>['promise','try','bring'].includes(e.option) && !e.result;
 const atPlace=(row,f)=>f.place===row.place;
 const openHours=(row,kind,f)=>kind!=='shut' || f.hour>=row.hours[0] && f.hour<row.hours[1];
@@ -138,7 +141,7 @@ function returns(row,e){
 }
 // One new asker at a time, and only where they stand.
 export function openRead(state,rows,f){
-    if(!state?.reads || !f.free || !f.alive || state.entries.some(e=>pendingCard(state,e)))return state;
+    if(!state?.reads || !f.free || !f.alive || state.entries.some(e=>pendingCard(state,e,f.now)))return state;
     for(const row of rows){
         if(!row.read || row.world!==f.world || !atPlace(row,f))continue;
         if(row.read==='order' && !f.maker?.[row.key])continue;

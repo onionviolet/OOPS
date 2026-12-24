@@ -6,7 +6,7 @@ import {natural} from './basics.js';
 import {hashStreamSeed} from './hash_rng.js';
 
 import {advanceHabits,answerHabit,habitQuote,tally,habitPromise,validateHabits,validateVisit} from './away_offers_habits.js';
-import {answerRead,openRead,quoteRead,readStops,settleReads,pendingCard,readPromise,validateRead} from './away_offers_reads.js';
+import {answerRead,holdsUp,openRead,quoteRead,readStops,settleReads,pendingCard,readPromise,validateRead} from './away_offers_reads.js';
 
 const DAY = 24 * 60;
 const day = at => Math.floor(at / DAY);
@@ -55,14 +55,14 @@ export function advanceOffers(state, rows, frame, elapsed) {
 }
 
 function advanceAsks(next, rows, frame, elapsed) {
-    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && pendingCard(next,e))) return next;
+    if (!frame.free || elapsed <= 0 || next?.entries.some(e => !e.kind && pendingCard(next,e,frame.now))) return next;
     const eligible = rows.filter(row => !row.habit && !row.read && here(row, frame) && !next?.entries.some(e => e.key === row.key));
     if (!eligible.length) return next;
     let current = next ?? {schema:1,since:frame.now-elapsed,entries:[]};
     if (frame.banked && eligible.some(r=>r.bankWait)) {
         current = {...current,bankPlayed:(current.bankPlayed??0)+elapsed};
     }
-    if (current.enabled && current.entries.some(e=>e.kind && !e.option && rows.some(r=>r.key===e.key && here(r,frame)))) return current;
+    if (current.enabled && current.entries.some(e=>e.kind && holdsUp(e,frame.now) && rows.some(r=>r.key===e.key && here(r,frame)))) return current;
     const row = eligible.find(r => frame.banked && r.bankWait ?
         current.bankPlayed>=r.bankWait : frame.now-current.since>=r.wait);
     if (!row) return current;

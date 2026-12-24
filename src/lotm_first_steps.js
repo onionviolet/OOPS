@@ -82,9 +82,10 @@ export function lotmNextStep(v) {
 
 // No set step is left, so say so and name one thing worth doing.
 function openDay(v, errand) {
-    const job = (v.merit?.missions || []).find(m => m.action?.eligible);
-    const paid = job ? {id: job.action.id, label: short(job.action.label), pay: `${formatDuration(job.minutes)}, earns ${job.pay} merit. Merit buys from the church store.`}
-        : errand ? {id: errand.id, label: short(errand.label), pay: `${price(errand.label)}.`} : null;
+    // Money first: the church store sells nothing for this life's own path, so merit is only a fallback and says what it buys.
+    const job = !errand && (v.merit?.missions || []).find(m => m.action?.eligible);
+    const paid = errand ? {id: errand.id, label: short(errand.label), pay: `${price(errand.label)}.`}
+        : job ? {id: job.action.id, label: short(job.action.label), pay: `${formatDuration(job.minutes)}, earns ${job.pay} merit. Merit buys a few goods of another path from the church store.`} : null;
     const walks = v.moves.filter(m => m.eligible).map(m => `${m.to} is ${formatDuration(m.minutes)} away`);
     if (!paid && !walks.length) return null;
     // A path that goes on names its next potion and what is still missing, so there is something to work toward.

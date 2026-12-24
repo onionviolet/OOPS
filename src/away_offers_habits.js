@@ -5,7 +5,7 @@ import {hashStreamSeed} from './hash_rng.js';
 import {natural,positive,object} from './basics.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
-import {pendingCard} from './away_offers_reads.js';
+import {holdsUp,pendingCard} from './away_offers_reads.js';
 
 // How many days of the same work make someone count on it. Five kept the Village silent for a new life's first week.
 const ASK_DAYS = 3;
@@ -170,9 +170,9 @@ export function advanceHabits(state,rows,f) {
     if(!s?.enabled || !f.alive || (!f.free && !f.hunting))return s;
     const visit=nextVisit(s,local,f);
     if(!visit)return s;
-    // Only one unanswered visit at a time. An old question can give way
+    // Only one new visit at a time. An old question can give way
     // to its consequence after the player has changed their routine.
-    if(s.entries.some(e=>e.kind && !e.option && e.key!==visit.key && local.some(r=>r.key===e.key)) || s.entries.some(e=>e.read && pendingCard(s,e)))return s;
+    if(s.entries.some(e=>e.kind && holdsUp(e,f.now) && e.key!==visit.key && local.some(r=>r.key===e.key)) || s.entries.some(e=>e.read && pendingCard(s,e,f.now)))return s;
     return {...s,entries:[...s.entries.filter(e=>e.key!==visit.key),visit]};
 }
 
