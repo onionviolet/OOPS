@@ -231,3 +231,23 @@ test('the phone picture folds the description only where its reopening button sh
     const css = await readFile(new URL('../styles/live_stage.css', import.meta.url), 'utf8'), folds = css.split('\n').filter(l => /#location_description_div:not\(\[data-prose-open="true"\]\) \{max-height:0/.test(l));
     assert.equal(folds.length, 1); assert.match(folds[0], /#main_content\[data-workspace-mode="dock"\]/);
 });
+
+test('the living scene starts off, an old stored default does not count as a choice, and a real choice is kept', async () => {
+    const {FEEL_SETTINGS} = await import('../src/ui/feel_finish.js');
+    const {normalizeDisplaySettings, registerPanelSettings} = await import('../src/display_settings.js');
+    const row = FEEL_SETTINGS.find(s => s.key === 'stage');
+    assert.equal(row.default, 'off');
+    registerPanelSettings({id: 'feel', title: 'Feel', settings: FEEL_SETTINGS});
+    const read = stored => normalizeDisplaySettings(stored)['panel.feel.stage'];
+    assert.equal(read({}), 'off');
+    assert.equal(read({'panel.feel.stage': 'on'}), 'off', 'on was the old default');
+    for (const chosen of ['moving', 'still', 'off']) assert.equal(read({'panel.feel.stage': chosen}), chosen);
+});
+
+test('with the living scene off, its start screen, result line and page rules all stand down', async () => {
+    const {readFileSync} = await import('node:fs');
+    const rules = file => readFileSync(new URL(`../styles/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.split('{').at(-2)?.trim()).filter(Boolean);
+    const shown = /\[data-feel-stage="moving"\]/;
+    for (const selector of rules('title_screen.css')) if (!selector.startsWith('@')) assert.ok(shown.test(selector) || /^#title_(scene|left_off)/.test(selector), selector);
+    for (const selector of rules('live_stage.css')) if (selector.includes('data-feel-worlds')) assert.match(selector, shown);
+});

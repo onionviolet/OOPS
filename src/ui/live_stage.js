@@ -16,8 +16,8 @@ const worlds = () => getDisplaySetting('panel.feel.worlds') === 'on';
 // A phone has no spare column: there the picture takes the place card's own room, where the card kept two lines of a longer text.
 const onPhone = () => !!globalThis.matchMedia?.('(max-width: 48rem)')?.matches && document.getElementById('main_content')?.dataset.parity !== 'r3';
 const MIN_HEIGHT = 96, ROWS = 172, WORK_FPS = 9, FIGHT_FPS = 15;
-const setting = () => getDisplaySetting('panel.feel.stage') || 'on';
-const motionAllowed = () => setting() === 'on' && effectsCap() === 'full' && getDisplaySetting('panel.look.motion') !== 'reduce'
+const setting = () => getDisplaySetting('panel.feel.stage') || 'off';
+const motionAllowed = () => setting() === 'moving' && effectsCap() === 'full' && getDisplaySetting('panel.look.motion') !== 'reduce'
     && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
 /** Pure: screen pixels per drawn pixel, so figures keep a readable size in a short strip and a tall one. */

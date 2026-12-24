@@ -19,7 +19,8 @@ export const FEEL_SETTINGS = [
         description: 'A row you can do now gets a ready edge, and pulses once when it becomes ready. One short of ready gets a dashed edge.'},
     {key: 'light', label: 'Time-of-day light', default: 'on', options: [['on', 'On'], ['dim', 'Dim'], ['off', 'Off']],
         description: 'The page behind the panels follows the hour and the weather: brighter by day, deep at night, grey in rain, warm indoors.'},
-    {key: 'stage', label: 'Living scene', default: 'on', options: [['on', 'Moving'], ['still', 'Still picture'], ['off', 'Off']],
+    // 'on' was the default until 2026-12-23. The moving picture now has its own value, so a stored 'on' is no choice and reads as off.
+    {key: 'stage', label: 'Living scene', default: 'off', options: [['off', 'Off'], ['moving', 'Moving'], ['still', 'Still picture']],
         description: 'The free space under your actions shows the place you are in, the hour, the weather and what you are doing. It takes only room nothing else needs.'},
     {key: 'worlds', label: 'Other worlds in view', default: 'off', options: [['off', 'Off'], ['on', 'On']],
         description: 'Some lives get rooms painted for their own world, the picture stays above the story list, and what you just did plays out in it. Small creatures you keep float beside you, and sink when no meal is waiting. On a phone the picture sits under the place name. Needs Living scene.'},

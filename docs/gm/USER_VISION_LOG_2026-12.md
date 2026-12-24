@@ -113,7 +113,16 @@ Later the same evening:
 
 - **Status:** active direction. It replaces the main screen part of the interpretation above.
 - **Current interpretation:** Gameplay and procedural systems come first. The picture-first screen and new scene art are parked. What is already in his copy stays as it is, and nothing visual is switched on.
-- **Open questions:** What the game should look like. He says today's view is not what he is going for, so settle the style with him before making more art. Whether the scene pictures already in the game stay is his choice.
+- **Open questions:** What the game should look like. He says today's view is not what he is going for, so settle the style with him before making more art. Whether the scene pictures already in the game stay was his choice, and he answers it below.
+
+At 9:17 that night:
+
+> Some ui element like provine war build stuff should keep text saying no build or whatever since it supplements the view, lets return OOPS to as it was, removing the disharmonious view,  more to consider?
+
+- **Status:** active direction, his words above. It answers the open question above.
+- **Current interpretation:** The Living scene starts off, for new games and for saves that only carry the old default. Off means the main screen, start screen, talk and mixing look as they did before December 21. The gameplay and text made since then stay, and every result the picture showed is said once in text.
+- **Kept:** The art and the setting. Anyone who turns the scene on keeps it on.
+- **Open questions:** What the game should look like next is still his to settle.
 
 ## 2026-12-12 · Finding a way into the Atlas
 
