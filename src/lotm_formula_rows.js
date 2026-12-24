@@ -66,7 +66,7 @@ const MINUTES = {9: 120, 8: 180, 7: 360, 6: 720, 5: 1440, 4: 2880, 3: 4320, 2: 7
 export const LOTM_TIERS = Object.freeze({
     supplier: Object.freeze({minSeq: 8, stock: 4, markupPercent: 0, reason: 'Sequence 9 and 8 materials are ordinary herbs, powders and fresh organs that a Tingen supplier keeps (table 0.2: main materials 50 to 200 and about 300 pounds).'}),
     order: Object.freeze({minSeq: 5, stock: 2, markupPercent: 25, reason: 'Sequence 7 to 5 materials are rare enough that the broker takes a special order, at a premium, and has only a little stock (table 0.2: 500 to 4000 pounds each).'}),
-    none: Object.freeze({minSeq: 0, stock: 0, markupPercent: 0, reason: 'Sequence 4 and above come as a finished potion plus a rite from a church; no Tingen route sells the formula or its materials (table 0.1).'})});
+    none: Object.freeze({minSeq: 0, stock: 0, markupPercent: 0, reason: 'Nobody in Tingen sells the formula or ingredients for Sequence 4 and above.'})});
 export const tierOf = seq => seq >= LOTM_TIERS.supplier.minSeq ? 'supplier' : seq >= LOTM_TIERS.order.minSeq ? 'order' : 'none';
 export const DOSE_MARGIN_PERCENT = 120;
 
@@ -119,11 +119,11 @@ function build(r) {
         ...(full ? {key: itemKey(itemName(canon))} : {}), evidence: evidence || (role === 'main' ? tags[0] : tags[1]) || null});
     const slots = [...main.map(slotOf('main', 'm')), ...aux.map(slotOf('aux', 'a'))];
     const gaps = [];
-    if(auxStatus === 'missing') gaps.push('Auxiliary materials are not in the notes (M).');
-    if(tags[4]) gaps.push('The table lists alternate main materials (an OR line); only the first listed is used here.');
+    if(auxStatus === 'missing') gaps.push('The list of other ingredients is missing.');
+    if(tags[4]) gaps.push('This brew uses the first of several possible main ingredients.');
     if(full && [...main, ...aux].some(m => !m[1])) gaps.push('Some amounts are not stated; one lot of each material is assumed.');
-    if(ritual === 'missing') gaps.push('The rite is not in the notes (M).');
-    if(!full) gaps.push('Inspect-only: the notes do not name every material, so no brew is offered.');
+    if(ritual === 'missing') gaps.push('The formula doesn’t describe the rite.');
+    if(!full) gaps.push('You need the full list of ingredients to brew this potion.');
     const row = {id, world: LOTM_WORLD, name, pathway, seq, status: full ? 'brewable' : 'inspect-only', slots, minutes: MINUTES[seq], bench: 'Tingen supervised workroom', route: routeOf(r),
         evidence: [`Potion table row ${key}`, source ? `source: ${source}` : null, notes ? `note: ${notes}` : null].filter(Boolean), gaps};
     if(ritual !== 'missing') row.ritual = ritual === 'none' ? {needed: false, text: 'No rite is needed this early on the path.', scale: 'solitary', materials: [], evidence: tags[2] || 'table 0.1'}
@@ -134,7 +134,7 @@ function build(r) {
         if(FORMULA_CANON[seq]) {
             const [pounds, evidence] = FORMULA_CANON[seq];
             row.price = {pence: scalePence(pounds), canon: {pounds, evidence}, proposal: true, scale: 'canon price scaled by LOTM_PRICE_SCALE'};
-        } else gaps.push('No formula price in the notes and no Tingen route sells it.');
+        } else gaps.push('The price is unknown. Nobody sells this formula in Tingen.');
     }
     return defineProcess(row);
 }

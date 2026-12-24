@@ -121,7 +121,7 @@ function benchDetail(s,c,id,{registry,asleep}){
  const slots=row.slots.map(sl=>{const ing=INGREDIENT_BY_NAME[sl.select.material],held=ing?f[`lotm.bf.holds.${ing.slug}`]||0:0;
   return {id:sl.id,role:sl.role,name:sl.select.material,amount:sl.amount||null,need:sl.qty,held,evidence:sl.evidence,tier:ing?.tier||null,pence:ing?.pence??null,stock:ing?f[`lotm.bf.stock.${ing.slug}`]||0:0,
    buy:ing&&ing.tier!=='none'&&held<sl.qty?prev(`book.lotm.bf_ing_${ing.slug}`):null,
-   noRoute:ing&&ing.tier==='none'?`${LOTM_TIERS.none.reason} Canon route: ${row.route.text}`:null};});
+   noRoute:ing&&ing.tier==='none'?`${LOTM_TIERS.none.reason} ${row.route.text}`:null};});
  const summary=benchRowList(s,f).find(r=>r.id===id);
  const actions=[];
  if(brewable&&!viaMain){

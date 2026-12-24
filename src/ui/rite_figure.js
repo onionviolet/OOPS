@@ -56,7 +56,7 @@ export function makingSpec(d) {
     if(d.via) notes.push({text: d.via});
     if(!tracks.length) return null;
     return {id: `bench-${d.id}-making`, size: Math.max(520, 112 + 100 * Math.max(...tracks.map(t => t.steps.length - 1))), title: `${d.name} · Sequence ${d.seq}`,
-        summary: held ? 'What to gather, then the brew from formula to drinking.' : 'Inspect only: the notes do not name every material, so nothing is counted.',
+        summary: held ? 'What to gather, then the brew from formula to drinking.' : d.via ? 'Check your supplies at Hale’s bench.' : 'The ingredient list is incomplete. Your supplies aren’t counted here.',
         tracks, notes, legend: legendFor('making', tracks.flatMap(t => t.steps))};
 }
 

@@ -72,7 +72,7 @@ test('every choice in every visit runs, pays what it prints and leads somewhere'
  for(const c of LOTM_CLIENTS)for(const [id,v] of Object.entries(c.visits))for(const [key,o] of Object.entries(v.choices)){
   if(o.pence>0&&!v.reckoning)assert.match(o.cost,/./);
   if(o.pence<0)assert.match(o.cost,new RegExp(String(-o.pence)));
-  if(!v.reckoning)assert.ok(c.visits[v.next]&&!c.visits[v.next].reckoning,`${c.id}.${id} goes on`);
+  if(!v.reckoning)assert.ok(v.resume?v.next===null:c.visits[v.next]&&!c.visits[v.next].reckoning,`${c.id}.${id} goes on`);
   if(o.back)assert.ok(c.visits[o.back.id].reckoning);
   if(key==='none'&&!v.reckoning)assert.equal(o.pence,0);
  }
@@ -119,13 +119,19 @@ test('someone you softened a reading for sends a person who has heard how it wen
  assert.equal(seen.some(r=>r.kind==='further'),false,'nobody was told the truth, so nobody asks what comes next');
 });
 test('someone you told the truth asks about the next step of the same trouble, and sends nobody',()=>{
- const {seen}=weeks(16,'say'),further=seen.filter(r=>r.kind==='further');
+ const {seen}=weeks(18,'say'),further=seen.filter(r=>r.kind==='further');
  assert.deepEqual(further.map(r=>r.name).sort(),['Bram Coyle','Edda Marsh','Mr. Pell']);
  assert.equal(seen.some(r=>r.kind==='sent'),false);
  assert.match(further.find(r=>r.id==='bram').ask,/Dr\. Lyle has written/);
 });
 test('a person who has nothing to go on from what you said is never shown an assembled visit',()=>{
- const {seen}=weeks(16,'none');assert.equal(seen.some(r=>r.kind==='sent'||r.kind==='further'),false);
+ const {seen}=weeks(16,'none');
+ for(const [id,key] of [['bram','b6'],['edda','e7']]){
+  const visits=seen.filter(r=>r.id===id).map(r=>r.visit);
+  assert.equal(visits.filter(v=>v===key).length,1);
+  assert.ok(visits.indexOf(key)<visits.indexOf('u1'));
+ }
+ assert.equal(seen.some(r=>r.kind==='sent'||r.kind==='further'),false);
 });
 test('when someone leaves for good the others mention it for a few days, and only then',()=>{
  let p=clown(9000);p=answer(readFor(p,'edda'),'edda','soft');for(let i=0;i<3;i++)p=nextDay(p);
@@ -179,7 +185,7 @@ test('two assignments queued in Release 1 are both paid, minute by minute, and a
 test('an empty desk counts a complaint on its way as the next visit',()=>{
  // Edda alone, waiting five days for her small question, with a complaint due in two.
  let p=clown(9000);const f=p.state.actors.player.facts;for(const c of ['bram','pell'])f[`book.lotm.client.${c}.gone`]=true;
- f['book.lotm.client.edda.next']='w1';p=answer(readFor(p,'edda'),'edda','say');
+ f['book.lotm.client.edda.next']='w1';f['book.lotm.client.edda.told.e7']='none';p=answer(readFor(p,'edda'),'edda','say');
  assert.match(desk(p).none,/Someone will come in 2 days\./);
  let days=0;while(!desk(p).rows.length){p=nextDay(p);days++;}
  assert.equal(days,2);assert.equal(who(p,'edda').back,true);
@@ -194,4 +200,129 @@ test('someone you settled a complaint with doesn’t open with how well it’s g
  assert.equal(who(p,'edda').back,true);p=nextDay(answer(p,'edda','pay'));
  for(let i=0;i<4&&!who(p,'edda');i++)p=nextDay(p);
  assert.match(who(p,'edda').ask,/^The machine has gone back/);assert.doesNotMatch(who(p,'edda').ask,/how fast/);
+});
+
+const reload=p=>ok(JSON.parse(JSON.stringify(p)));
+const laterDesk=(place,doctor='say')=>{
+ const p=clown(500),f=p.state.actors.player.facts;
+ for(const [id,letter] of [['bram','b'],['edda','e']]){
+  const prefix='book.lotm.client.'+id+'.';
+  f[prefix+'next']=place==='b5'?letter+'5':place;
+  for(let i=1;i<=(place==='b5'?4:5);i++)f[prefix+'told.'+letter+i]=i===1?'soft':'say';
+ }
+ f['book.lotm.client.bram.told.b2']=doctor;
+ return reload(p);
+};
+for(const place of ['b5','f1','t1','u1','u2','w1','w2']){
+ test('Release 2 desk at '+place+' asks each new question once and resumes where it left off',()=>{
+  let p=laterDesk(place);
+  if(place==='b5'){
+   for(const id of ['edda','bram'])p=answer(readFor(p,id),id,'none');
+   p=nextDay(p);
+  }
+  const seen={bram:[],edda:[]};
+  for(let day=0;day<9;day++){
+   for(const r of desk(p).rows){
+    if(!seen[r.id])continue;
+    seen[r.id].push(r.visit);
+    if(seen[r.id].length===1)assert.equal(r.visit,r.id==='bram'?'b6':'e7');
+    p=answer(readFor(p,r.id),r.id,'none');
+   }
+   p=nextDay(sleep(reload(p)));
+  }
+  for(const [id,question] of [['bram','b6'],['edda','e7']]){
+   assert.equal(seen[id].filter(v=>v===question).length,1);
+   assert.equal(seen[id][1],place==='b5'?'f1':place);
+  }
+ });
+}
+
+test('an older reading already started or read finishes before a new question',()=>{
+ let p=laterDesk('u1');
+ const key='book.lotm.client.edda.told.e7';
+ // Start the unchanged weather job, then restore the facts available in Release 2.
+ p.state.actors.player.facts[key]='none';
+ p=pass(run(p,'client.edda.u1.read'),5);
+ delete p.state.actors.player.facts[key];
+ p=reload(p);
+ assert.equal(who(p,'edda').visit,'u1');
+ p=reload(pass(p,5));
+ assert.match(who(p,'edda').saw,/Grey/);
+ p=answer(p,'edda','none');
+ assert.equal(who(nextDay(nextDay(reload(p))),'edda').visit,'e7');
+});
+
+test('the doctor Bram saw changes his opening, even before a late second opinion',()=>{
+ assert.match(who(laterDesk('w2','none'),'bram').ask,/Dr. Lyle/);
+ assert.doesNotMatch(who(laterDesk('u1'),'bram').ask,/Dr. Lyle/);
+ const p=laterDesk('f1','soft'),f=p.state.actors.player.facts;
+ f['book.lotm.client.bram.back.r2']=true;
+ assert.match(who(p,'bram').ask,/Dr. Lyle/);
+ f['book.lotm.client.bram.back.r2']=false;
+ assert.doesNotMatch(who(p,'bram').ask,/Dr. Lyle/);
+});
+
+for(const [id,question,key,days,words] of [
+ ['bram','b6','say',4,/said it.d hurt/],['bram','b6','soft',3,/said I.d be glad after/],['edda','e7','say',4,/Glad to do it, you said/]
+])test(id+' remembers '+key+' after a saved reading and collects just one refund',()=>{
+ let p=laterDesk('w1');
+ for(const other of LOTM_CLIENTS)if(other.id!==id)p.state.actors.player.facts['book.lotm.client.'+other.id+'.gone']=true;
+ p=reload(pass(run(p,'client.'+id+'.'+question+'.read'),5));
+ assert.equal(who(p,id).saw,null);
+ p=pass(p,5);
+ const sign=who(p,id).saw;
+ assert.match(sign,id==='bram'?/rail.*stairs/:/loaf.*feet/);
+ p=reload(p);
+ assert.equal(who(p,id).saw,sign);
+ assert.equal(who(p,id).actions.length,3);
+ p=answer(p,id,key);assert.equal(money(p),560);
+ for(let i=1;i<days;i++){p=nextDay(p);assert.equal(who(p,id),undefined);}
+ p=reload(nextDay(p));const back=who(p,id);
+ assert.ok(back.back);assert.match(back.ask,words);
+ p=reload(answer(p,id,'pay'));assert.equal(money(p),500);
+ assert.throws(()=>run(p,'client.'+id+'.'+back.visit+'.pay'));
+ assert.equal(who(nextDay(p),id),undefined);
+ assert.equal(money(p),500);
+});
+
+test('ten days away leave two places, with each person’s oldest debt first',()=>{
+ let p=laterDesk('b5');
+ for(const id of ['edda','bram'])p=answer(readFor(p,id),id,'say');
+ p=nextDay(sleep(p));
+ p=answer(readFor(p,'bram'),'bram','soft');
+ p=nextDay(sleep(p));
+ p=answer(readFor(p,'edda'),'edda','say');
+ const start=p.state.clock;
+ p=reload(pass(p,14400));
+ assert.equal(p.state.clock,start+14400);
+ const paid={bram:[],edda:[]};
+ for(let i=0;i<4;i++){
+  const rows=desk(p).rows;
+  assert.ok(rows.length<=2);
+  if(!i)assert.equal(rows.length,2);
+  for(const r of rows){
+   if(r.back){paid[r.id].push(r.visit);p=reload(answer(p,r.id,'pay'));}
+   else p=answer(readFor(p,r.id),r.id,'none');
+  }
+  assert.equal(desk(p).rows.length,0);
+  p=nextDay(sleep(p));
+ }
+ assert.deepEqual(paid,{bram:['r5','r6b'],edda:['r5','r7']});
+ assert.equal(money(p),500);
+});
+
+test('an unanswered sign waits ahead of an old complaint, which still comes before the next question',()=>{
+ let p=laterDesk('b5');
+ p=answer(readFor(p,'edda'),'edda','say');
+ p=nextDay(nextDay(p));
+ p=readFor(p,'edda');
+ // The fourth day brings the complaint due, even though it is the
+ // other two clients' turn. An unanswered reading keeps her place.
+ p=reload(nextDay(nextDay(p)));
+ assert.match(who(p,'edda').saw,/loaf/);
+ p=answer(p,'edda','soft');assert.equal(money(p),600);
+ p=reload(nextDay(p));
+ assert.equal(who(p,'edda').visit,'r5');
+ p=reload(answer(p,'edda','pay'));assert.equal(money(p),540);
+ assert.equal(who(nextDay(p),'edda').visit,'f1');
 });

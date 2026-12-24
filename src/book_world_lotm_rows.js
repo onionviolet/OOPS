@@ -29,7 +29,7 @@ export const ccRow=Object.freeze({key:'cc',pid:'corpse',slug:'corpse_collector',
   promote:['cc.promoted','The Gravedigger potion is gone for good. Your body is stronger and quicker, and the quiet in the cold room now has voices in it, faint and near. This Sequence needs digesting in turn, by its own role.','observation']},
  sources:{
   base:{look:{slot:'skin',rank:2,concealed:true,seenBy:['beyonder','undead'],text:'Your skin is pale and cold to the touch; dogs keep their distance.'},label:'Corpse Collector source (initiated)',bioDetail:'One consumed supervised dose. Source ownership is separate from digestion; none of the Sequence 8 abilities follows from it alone.'},
-  next:{label:'Gravedigger source (Sequence 8)',bioDetail:'A second consumed dose after an assessed digestion. Canon grants a stronger body, better spirit vision and speech with nearby spirits; the Tingen slice has no spirit encounter that reads them yet.'}}});
+  next:{label:'Gravedigger source (Sequence 8)',bioDetail:'After your assessment you drank the second dose. A Gravedigger grows stronger, sees spirits more clearly and can speak to those nearby. No encounter in Tingen calls for spirit speech yet.'}}});
 // Savant (Q6): Paragon pathway, the Church of Steam and Machinery's complete line [LOTM_PATHWAYS_B s6: 0065, 0059, 0220]; its holder in Tingen is the
 // Machinery team (university quarter, institutions pass F1) and the university president is a Seq 7 Appraiser [1312]. The acting hint is the source's:
 // live as the Savant, study and apply (0059). Chosen over Sailor (acting unknown) and Sleepless (needs a night gate) by the Q1 criteria, and over
@@ -57,7 +57,7 @@ export const savantRow=Object.freeze({key:'sv',pid:'savant',slug:'savant',church
   promote:['sv.promoted','The Archaeologist potion is gone for good. Your body is stronger and old facts about ruins and survival come to you unasked. This Sequence needs digesting in turn, by its own role.','observation']},
  sources:{
   base:{look:{slot:'bearing',rank:2,concealed:true,seenBy:['beyonder'],text:'You answer before the question is finished, as if you had read it.'},label:'Savant source (initiated)',bioDetail:'One consumed supervised dose. Source ownership is separate from digestion; the Sequence 8 abilities do not follow from it alone.'},
-  next:{label:'Archaeologist source (Sequence 8)',bioDetail:'A second consumed dose after the examination. Canon grants a stronger body, ancient and survival knowledge, forbidden-ruin knowledge and simple ritual magic; the Tingen slice has no ruin that reads them yet.'}}});
+  next:{label:'Archaeologist source (Sequence 8)',bioDetail:'After your exam you drank the second dose. An Archaeologist gains strength, survival skills, simple rituals and a knowledge of antiquities and forbidden ruins. No ruin in Tingen calls for these skills yet.'}}});
 // Sailor (further pathway): Tyrant pathway, the Church of the Storm's line; its Tingen holder is the Mandated Punishers at the docks [LOTM_PATHWAYS_A s6: 0006, 0065;
 // institutions pass F1, F3]. The Seq 9 and 8 abilities are the source's (balance on a storm ship, strong body, hidden scales, ten minutes under water; a burst of
 // speed and strength when angry). The notes record NO acting statement for it, so the acts are authored from the ability list (the sea's discipline), and this church's examiner custom is an authored extension of the Nighthawk source pattern. Storm's ordinary-member dial is two days (source default three years); the player route has no wait. All values are proposals.
@@ -81,6 +81,6 @@ export const sailorRow=Object.freeze({key:'sa',pid:'sailor',slug:'sailor',church
   promote:['sa.promoted','The Folk of Rage potion is gone for good. Anger now arrives with speed and strength attached, and it takes longer to cool. This Sequence needs digesting in turn, by its own role.','observation']},
  sources:{
   base:{look:{slot:'marks',rank:2,concealed:true,seenBy:['beyonder'],text:'Fine pale scales show at your wrists when your sleeves ride up.'},label:'Sailor source (initiated)',bioDetail:'One consumed supervised dose. Source ownership is separate from digestion; none of the Sequence 8 abilities follows from it alone.'},
-  next:{label:'Folk of Rage source (Sequence 8)',bioDetail:'A second consumed dose after the examination. Canon grants a burst of attack and speed when angry; the Tingen slice has no fight that reads it yet.'}}});
+  next:{label:'Folk of Rage source (Sequence 8)',bioDetail:'After your exam you drank the second dose. The Folk of Rage strike harder and faster in anger. This doesn’t change fights in Tingen yet.'}}});
 export const pathwayRows=Object.freeze([ccRow,savantRow,sailorRow]);
 export const allRows=Object.freeze([seerRow,...pathwayRows]);

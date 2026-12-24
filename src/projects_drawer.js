@@ -5,7 +5,7 @@ export function projectsHome() {
     if(body?.isConnected)return body;
     drawer=document.createElement('details');drawer.id='projects_drawer';
     const title=document.createElement('summary');title.textContent='Optional projects';
-    const note=document.createElement('p');note.textContent='Original proposals. Open a project to read its terms before opting in.';
+    const note=document.createElement('p');note.textContent='Open a project to see what it costs before you join.';
     body=document.createElement('div');drawer.append(title,note,body);
     definePanel({id:'projects',title:'Projects',role:'optional',node:drawer,
         home:document.getElementById('main_content'),defaultDock:'center',

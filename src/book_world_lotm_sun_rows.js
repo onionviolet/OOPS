@@ -19,7 +19,7 @@ export const SUN_SPEC=Object.freeze({
   promote:['su.promoted','The Light Supplicant potion is gone for good. A glare stays in the corner of your eye and sunlit work (a rite, a ward, a kindled flame) answers your call a little better. This Sequence needs digesting in turn, by its own role.','observation'],
   rushed:['su.rushed','The Light Supplicant potion took, but the Bard potion was not settled. The warmth runs hot and uneven, the hymns come out ragged, and a bright hum behind the eyes does not stop.','observation']},
  sources:{base:{label:'Bard source (initiated)',bioDetail:'One consumed brewed dose. Source ownership is separate from digestion. The song boosts courage and strength for the singer; allies and group effects are a gap.'},
-  next:{label:'Light Supplicant source (Sequence 8)',bioDetail:'A second consumed brewed dose. Canon gives it Sun-domain spells and rituals that counter corpses and ghosts; only a bounded ward is written here (proposal).'}},
+  next:{label:'Light Supplicant source (Sequence 8)',bioDetail:'You drank a second dose. Light Supplicants use spells and rites of the Sun against walking corpses and ghosts. For now you can use one ward against the dead.'}},
  ladder:{s9:['A hymn that steadies and strengthens the singer'],s8:['Sunlight called to ward off the dead'],
   failure:{signs:'Hymns come out ragged, the warmth runs hot and the glare lingers',outcome:'Loss of control if a potion is drunk undigested, out of order or from another pathway'}},
  gaps:[

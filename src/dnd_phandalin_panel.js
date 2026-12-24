@@ -5,7 +5,7 @@ export function createDndPhandalinPanel({read, quote, execute}) {
     const panel = el('section'); panel.id = 'dnd_phandalin_panel'; panel.className = 'expedition_panel';
     const body = el('div'), notice = el('p'); notice.setAttribute('role', 'status');
     panel.append(el('h2', 'Phandalin work yard'),
-        el('p', 'A named test start, not a finished world: a student wizard, a torn Sack and a supply run. Numbers are proposals under SRD 5.2.1.'), body, notice);
+        el('p', 'Try a supply run as a student wizard with a torn sack. This trial uses SRD 5.2.1 rules with numbers that may change.'), body, notice);
     let signature = '';
     // Success shows in the log below; the status line is for refusals only.
     const run = q => { try { execute(q); notice.textContent = ''; } catch (e) { notice.textContent = e.message; } signature = ''; render(); };

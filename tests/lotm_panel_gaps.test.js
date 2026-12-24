@@ -134,3 +134,23 @@ test('work that starts or ends while the workroom is closed is still what Show c
  assert.equal(ui.runningWorkTarget(),null);shown=false;view.jobs=[job];ui.render();ui.render();assert.equal(typeof ui.runningWorkTarget(),'function');
  view.jobs=[];ui.render();assert.equal(ui.runningWorkTarget(),null);
 });
+
+test('the workroom names both formula prices and says what is missing',()=>{
+ const {host}=hostOver(run(fresh(2000),'report_in'));
+ const views=host.view().bench.rows.map(r=>host.view(r.id));
+ const choose=matches=>views.find(v=>matches(v.bench.selected));
+ const brew=choose(d=>d.price?.canon.pounds===230&&d.actions.some(a=>a.id.includes('bf_buy_')));
+ const hale=brew.actions.find(a=>a.id==='book.lotm.buy_formula_cc');
+ assert.match(hale.label,/5 pounds.*230 pounds/);
+ assert.match(brew.bench.selected.actions.find(a=>a.id.includes('bf_buy_')).label,/1200 pence.*230 pounds/);
+ const samples=[brew,choose(d=>d.status==='inspect-only'),choose(d=>!d.ritual),
+  choose(d=>d.formulaRoute),choose(d=>d.slots.some(s=>s.noRoute))];
+ for(const view of samples){
+  const {panel}=mount(view,owed);
+  const bench=panel.querySelector('[data-lotm-bench]');
+  assert.ok(bench?.textContent.includes(view.bench.selected.name));
+  if(view===brew)assert.match(bench.textContent,/1200 pence.*230 pounds/);
+  const words=[bench.textContent,...view.bench.selected.actions.map(a=>a.label),...view.actions.map(a=>a.label)];
+  assert.equal(words.join(' ').match(/.{0,25}(?:\bcanon\b|proposal|in the notes|notes do not|table 0\.1).{0,25}/i)?.[0],undefined);
+ }
+});

@@ -11,7 +11,7 @@ import {panelSection,quotedActionList} from '../../ui/panel_sections.js';
 // Native P12 presenter. No simulation, RNG, inventory or save writes here.
 export function createMistglassPanel({host,read,act}){
     const panel=document.createElement('details');panel.id='p23_mistglass_panel';panel.className='expedition_panel ui-workbench';
-    const summary=document.createElement('summary');summary.textContent='Mistglass conservatory (opt-in proposal)';
+    const summary=document.createElement('summary');summary.textContent='Mistglass conservatory (optional)';
     const body=document.createElement('div'),notice=document.createElement('p');notice.setAttribute('role','status');
     panel.append(summary,body,notice);host.append(panel);
     const text=t=>{const p=document.createElement('p');p.textContent=t;body.append(p);};

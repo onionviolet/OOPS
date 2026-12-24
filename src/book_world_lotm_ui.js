@@ -183,7 +183,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   bench.append(sel);
   const d=b.selected;if(!d){bench.append(node('p','Pick a formula to see its materials, its rite, what is unknown and what you can do about it.'));return;}
   bench.append(node('h3',`${d.name} · Sequence ${d.seq} · ${d.pathway}`));
-  bench.append(node('p',`${d.status==='brewable'?'Brewable':'Inspect-only (the notes do not name every material)'}${d.price?` · formula copy ${d.price.pence} pence (canon ${d.price.canon.pounds} pounds, scaled)`:''} · ${d.minutes} minutes at the bench · formula ${d.formulaKnown?'held':'not held'}`));
+  bench.append(node('p',`${d.status==='brewable'?'Brewable':'Incomplete formula (some ingredients are unknown)'}${d.price?` · formula copy ${d.price.pence} pence (based on ${d.price.canon.pounds} pounds)`:''} · ${formatDuration(d.minutes)} at the bench · formula ${d.formulaKnown?'held':'not held'}`));
   if(d.via)bench.append(node('p',d.via));
   const actionRow=(a,observation)=>{
    const b=kitControl(button(a.label,a.id,()=>{
@@ -235,17 +235,17 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   for(const s of d.slots){
    const li=node('li',`${s.held>=s.need&&d.status==='brewable'?'✓':'○'} ${s.role}: ${s.name}${s.amount?` (${s.amount})`:''}${d.status==='brewable'&&!d.via?` · hold ${s.held}/${s.need}`:''}`);
    if(s.buy){const x=s.buy;li.append(' ',button(`Buy · ${s.pence} pence${s.stock?` (${s.stock} left)`:''}`,x.id,()=>run(()=>act(x.id),''),!x.eligible,tidyReasons(x.reasons)||x.label));}
-   if(s.noRoute){const n=node('small',` No Tingen route. ${s.noRoute}`);li.append(n);}
+   if(s.noRoute){const n=node('small',` ${s.noRoute}`);li.append(n);}
    list.append(li);}
   bench.append(list);
-  if(d.formulaRoute)bench.append(node('p',`No Tingen route for the formula. Canon: ${d.formulaRoute.text}`));
-  else if(d.route)bench.append(node('p',`Canon route: ${d.route.text}`));
-  bench.append(node('p',d.ritual?(d.ritual.needed?`Rite (${d.ritual.scale}): ${d.ritual.text}${d.ritual.materials.length?` · needs ${d.ritual.materials.join(', ')}`:''}. You can still brew without it. Drinking without it risks losing control.`:d.ritual.text):'Rite: not in the notes.'));
+  if(d.formulaRoute)bench.append(node('p',`You can’t get the formula in Tingen. ${d.formulaRoute.text}`));
+  else if(d.route)bench.append(node('p',d.route.text));
+  bench.append(node('p',d.ritual?(d.ritual.needed?`Rite (${d.ritual.scale}): ${d.ritual.text}${d.ritual.materials.length?` · needs ${d.ritual.materials.join(', ')}`:''}. You can still brew without it. Drinking without it risks losing control.`:d.ritual.text):'The rite is unknown.'));
   if(d.rite){const r=d.rite,box=node('div');box.dataset.lotmRite=r.grade;
    box.append(node('p',`${r.label} if drunk now: ${r.grade} · stated loss-of-control odds ${r.odds} percent (pre-signs stay reversible about ${r.recoveryDays} days). Seq ${d.seq} doses cannot be drunk yet, so this is a preview.`));
    for(const c of r.conditions){const p=node('p',c.status==='met'?`${c.label}: met (${c.via})`:c.status==='substituted'?`${c.label}: substituted, fit ${c.fit} (${c.via})`:`${c.label}: absent. Wanted: ${c.wanted}.`);p.dataset.lotmRiteCondition=c.status;box.append(p);}
    bench.append(box);}
-  for(const g of d.gaps){const p=node('p',`Unknown: ${g}`);p.dataset.lotmGap='';bench.append(p);}
+  for(const g of d.gaps){const p=node('p',g);p.dataset.lotmGap='';bench.append(p);}
   for(const a of d.actions.filter(a=>!a.id.startsWith('book.lotm.bf_collect_')))bench.append(actionRow(a));
  }
  // In-world entrance (field_ui.js workshop-door pattern): a Village place action that only opens this panel; it commits nothing.

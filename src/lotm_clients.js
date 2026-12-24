@@ -28,7 +28,7 @@ function visitCommands(c,id,v){
   const when=all(open,atDesk(c,id,!v.reckoning));
   return cmd(step(c,id,key),o.label,L.workroom,{alone:true,once:false,visibleWhen:when,requires:when,costs:o.pence<0?[money(o.pence)]:[],
    effects:[...(o.pence>0?[money(o.pence)]:[]),know(`${P}${c.id}.said`,o.said,'player','player','observation',U),
-    ...(v.reckoning?[af(`${P}${c.id}.back.${id}`,false)]:[af(`${P}${c.id}.read`,''),af(`${P}${c.id}.next`,v.next),af(`${P}${c.id}.did`,`${id}.${key}`),...(v.kind?[]:[af(`${P}${c.id}.told.${id}`,key)])]),
+    ...(v.reckoning?[af(`${P}${c.id}.back.${id}`,false)]:[af(`${P}${c.id}.read`,''),...(v.resume?[]:[af(`${P}${c.id}.next`,v.next)]),af(`${P}${c.id}.did`,`${id}.${key}`),...(v.kind?[]:[af(`${P}${c.id}.told.${id}`,key)])]),
     ...(o.back?[af(`${P}${c.id}.back.${o.back.id}`),know(`${P}${c.id}.slip.${o.back.id}`,o.said,'player','player','observation',U)]:[]),
     ...(o.leaves?[af(`${P}${c.id}.gone`)]:[])]});});
  return [...read,...answers];
@@ -36,12 +36,26 @@ function visitCommands(c,id,v){
 export const clientCommands=freeze(LOTM_CLIENTS.flatMap(c=>Object.entries(c.visits).flatMap(([id,v])=>visitCommands(c,id,v))));
 
 // What you told this person, newest first: [visit, answer]. Only the written visits are kept.
-const told=(c,facts)=>Object.keys(c.visits).filter(id=>c.visits[id].next&&!c.visits[id].kind).reverse()
+const told=(c,facts)=>Object.keys(c.visits).filter(id=>!c.visits[id].reckoning&&!c.visits[id].kind).reverse()
  .map(id=>[id,facts[`book.lotm.${P}${c.id}.told.${id}`]]).filter(([,key])=>key);
 const softened=(c,facts)=>told(c,facts).find(([id,key])=>key==='soft'&&c.heard[id])?.[0];
 const hasCause=(c,v,facts)=>v.kind==='sent'?!!softened(c,facts):v.kind==='further'?facts[`book.lotm.${P}${c.id}.told.${v.from}`]==='say':true;
-// A visit made from an answer you never gave is passed over.
-function nextVisit(c,facts){let id=facts[`book.lotm.${P}${c.id}.next`]||c.first;while(c.visits[id]&&!hasCause(c,c.visits[id],facts))id=c.visits[id].next;return id;}
+// Keep the old place while asking extra questions. A sign already read there
+// (including a reading begun before the update) still belongs to that visit.
+const later=new Set(['f1','t1','u1','u2','w1','w2']);
+function nextVisit(c,facts,jobs=[]){
+ const get=k=>facts[CLIENT_PREFIX+c.id+'.'+k],place=get('next')||c.first;
+ let id=place;
+ while(c.visits[id]&&!hasCause(c,c.visits[id],facts))id=c.visits[id].next;
+ if(!later.has(place))return id;
+ const started=key=>get('read')===key||jobs.some(j=>j.commandId==='book.lotm.'+step(c,key,'read'));
+ if(started(id))return id;
+ const unasked=Object.keys(c.visits).filter(key=>{
+  const v=c.visits[key];
+  return v.resume&&!get('told.'+key)&&(!v.when||v.when(get));
+ });
+ return unasked.find(started)||unasked[0]||id;
+}
 // The others mention somebody who has stopped coming, from the second day to the fourth.
 function gapLine(state){
  const facts=state.actors?.player?.facts||{},notes=state.simulation?.knowledge?.player||{},today=branchDay(state.clock);
@@ -55,7 +69,7 @@ function standing(state){
   const backs=Object.keys(c.visits).filter(id=>get(`back.${id}`)===true).map(id=>{
    const from=Object.values(c.visits).flatMap(v=>Object.values(v.choices)).find(o=>o.back?.id===id);
    return {id,due:branchDay(note(`slip.${id}`)?.at??state.clock)+from.back.after};}).sort((a,b)=>a.due-b.due),back=backs.find(b=>b.due<=today);
-  const next=nextVisit(c,facts),saidDay=said?branchDay(said.at):null,read=get('read')===next;
+  const next=nextVisit(c,facts,state.simulation?.jobs),saidDay=said?branchDay(said.at):null,read=get('read')===next;
   // A sign already read is settled first; then an answer that has come back; then the next question.
   const id=read?next:back?.id||next,visit=c.visits[id];
   const due=read?today:Math.max(saidDay==null?today:saidDay+1,back&&!read?back.due:saidDay==null?today:saidDay+visit.after);
@@ -86,10 +100,11 @@ export function clientsView(state,f,preview){
  const facts=state.actors.player.facts,gap=gapLine(state);
  const rows=here.map(({c,id,visit,read,did},i)=>{
   const [was,how]=did.split('.'),opens=visit.kind==='sent'?c.heard[softened(c,facts)]:visit.opens&&was?settled(c,was,how,facts)||visit.opens[how]:'';
+  const opening=visit.opening?.(key=>facts[CLIENT_PREFIX+c.id+'.'+key]);
   const extra=c.id==='bram'&&bramVisit(state,id);
   const quote=o=>extra?.fee&&o.pence<extra.fee?{cost:extra.fee+' pence. '+o.cost.replace(/^No fee\. /,''),pence:extra.fee}:{cost:fee(o),pence:o.pence};
   const actions=visit.reckoning||read?Object.entries(visit.choices).map(([key,o])=>({...preview('book.lotm.'+step(c,id,key)),...quote(o)})):[{...preview('book.lotm.'+step(c,id,'read')),pence:null}];
-  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',extra?.line,opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
+  return {id:c.id,name:visit.name||c.name,who:visit.name?visit.who:c.who,visit:id,kind:visit.kind||'written',ask:[i===0&&!visit.reckoning?gap:'',extra?.line,opening||opens,visit.ask].filter(Boolean).join(' '),back:!!visit.reckoning,saw:read?visit.saw:null,clear:read?visit.clear:null,actions,...(visit.idea?{idea:visit.idea}:{})};
  });
  const next=people.map(x=>x.seenToday||!here.includes(x)?Math.max(x.soonest,today+1):null).filter(n=>n!=null).sort((a,b)=>a-b)[0];
  const wait=next==null?'':waitWords(toNextDay(state.clock)+(next-today-1)*DAY);

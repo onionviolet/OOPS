@@ -88,7 +88,7 @@ export function workFromExpansion(expansion) {
 }
 
 registerPanelSettings({id: 'day-strip', title: 'Day strip', settings: [
-    {key: 'visible', label: 'Day strip (proposal)', options: [['timed', 'When something is timed'], ['on', 'Always'], ['off', 'Never']], default: 'timed',
+    {key: 'visible', label: 'Day strip', options: [['timed', 'When something is timed'], ['on', 'Always'], ['off', 'Never']], default: 'timed',
         description: 'A thin band of today\'s hours above the place: what was reported today, and what is already set for later. By default it shows once something is timed today. Never stored in the game.'}]});
 // PS199 (round 19, proposal): a ruler with nothing on it reads as noise in a life's first minutes, so by default the strip
 // waits until something is timed today: work under way or a planned entry (a life's schedule joins through `plan`).

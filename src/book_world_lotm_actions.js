@@ -116,7 +116,7 @@ export const lotmPowers=freeze([{id:I.method,revision:1,label:'Material percepti
 // Player wording for a spent pool, read live by energy_resources; kept off the policies so command definitions and saves stay unchanged.
 export const lotmEnergies=freeze([{...LOTM_ENERGY,recoverHint:'Sleep at your lodging to recover it.'},{...BE_SEER_ENERGY,recoverHint:'Cogitate quietly to recover it.'}]);
 export const lotmSources=freeze([{id:I.source,revision:1,label:'Seer source (initiated)',kind:'trait',origin:'acquired',grants:[],bioDetail:'One consumed supervised dose. Source ownership is separate from control, strain and any later digestion; none of those follows from it alone.'},
- {id:I.clown,revision:1,label:'Clown source (Sequence 8)',kind:'trait',origin:'acquired',grants:[],bioDetail:'A second consumed dose after an assessed digestion. Canon grants fine body coordination, combat intuition and facial control; the Tingen slice has no fight or performance that reads them yet.'},
+ {id:I.clown,revision:1,label:'Clown source (Sequence 8)',kind:'trait',origin:'acquired',grants:[],bioDetail:'After your assessment you drank the second dose. A Clown can read a fight and control every movement, down to a twitch of the lips. These gifts don’t affect fights or performances in Tingen yet.'},
  ...pathwayRows.flatMap(pathwaySources),...generatedRows.flatMap(pathwaySources),...seq7Sources,...beSeerSources,...beClownSources]);
 const LIFE_FLAGS=['contract.signed','sealed.held',...lotFlags,...causeFlags];
 const DISTRICT_FLAGS=LOTM_DISTRICTS.map(d=>`endorsed.${d.id}`);
