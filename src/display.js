@@ -863,7 +863,9 @@ function xp_target_name(target) {
             + ` or an aggregate.`);
         return target;
     }
-    return skills[target].getName();
+    // A skill nobody has found yet is named "?????" on its own row; in a sentence that reads as broken.
+    const name = skills[target].getName();
+    return /^\?+$/.test(name) ? "undiscovered skill" : name;
 }
 
 /** 
