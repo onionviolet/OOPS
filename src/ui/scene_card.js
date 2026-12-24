@@ -51,7 +51,14 @@ export function renderSceneCard(host,scene,hooks={}) {
         Object.assign(button.dataset,option.attrs||{});
         const quote=sceneQuoteText(option);
         row.append(button);
-        if(quote)row.append(make('small','scene-card-quote',quote));
+        if(quote) {
+            const words=make('small','scene-card-quote',quote);row.append(words);
+            // In a fight the words name the choice ("Climb out [20m]"), so they press it. Terms moves them into the button, where the press lands anyway.
+            if(scene.kind==='fight'&&!option.blocked&&!option.disabled) {
+                words.dataset.pressable='';
+                words.addEventListener('click',()=>{if(words.parentElement!==button)button.click();});
+            }
+        }
         if(option.blocked) {
             button.disabled=true;button.title=option.blocked;
             const reason=make('small','scene-card-blocked',option.blocked);

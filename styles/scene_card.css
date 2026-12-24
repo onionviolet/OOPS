@@ -7,6 +7,7 @@
 .scene-card-person {min-height:var(--ui-control-sm);}
 .scene-card-option {display:grid;gap:var(--ui-space-1);}
 .scene-card-option > button {min-height:var(--ui-control-md);text-align:left;}
+.scene-card-quote[data-pressable] {cursor:pointer;}
 .scene-card-quote {color:var(--ui-text);font-size:var(--ui-type-small);line-height:var(--ui-line-small);}
 .scene-card-blocked {font-size:var(--ui-type-small);line-height:var(--ui-line-small);font-style:italic;}
 .scene-card-result {border-left:var(--ui-space-1) solid var(--ui-accent);padding-left:var(--ui-space-2)!important;}

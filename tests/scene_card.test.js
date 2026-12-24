@@ -85,3 +85,19 @@ test('scene card styles use tokens only',()=>{
     const css=readFileSync(new URL('../styles/scene_card.css',import.meta.url),'utf8');
     assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b|rgba?\(|\d+px\b/i);
 });
+
+test('in a fight, pressing the words beside a choice presses the choice, once',()=>{
+    const doc=makeDocument(),host=new Element('div',doc),calls=[];
+    const card=renderSceneCard(host,{kind:'fight',options:[
+        {id:'leave',label:'Withdraw',affects:'Climb out [20m]',onChoose:()=>calls.push('leave')},
+        {id:'plead',label:'Plead',cost:'1 coin',onChoose:()=>calls.push('plead')},
+        {id:'shut',label:'Bribe',cost:'9 coins',blocked:'You have 2.',onChoose:()=>calls.push('shut')}]});
+    for(const row of card.children)row.children[0].click=()=>row.children[0].listeners.click?.();
+    const [leave,plead,shut]=card.children;
+    leave.children[1].listeners.click();assert.deepEqual(calls,['leave']);
+    // The Terms row keeps its price inside the button, where the press already reaches it.
+    plead.children[0].append(plead.children[1]);plead.children[1].listeners.click();assert.deepEqual(calls,['leave']);
+    shut.children[1].listeners.click?.();assert.deepEqual(calls,['leave'],'a shut choice stays shut');
+    const talk=renderSceneCard(host,{kind:'talk',options:[{id:'a',label:'Pay',cost:'5 coins',onChoose:()=>calls.push('a')}]});
+    assert.equal(talk.children[0].children[1].listeners.click,undefined,'outside a fight the words are only words');
+});
