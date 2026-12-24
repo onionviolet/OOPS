@@ -131,6 +131,8 @@ function mount() {
     showEarlier();
     // On reload, the saved tail loads before the live world port is bound.
     whenPortsReady(showEarlier);
+    // The unread return's own box at the head of the centre column; mounted only while the welcome is up.
+    const returnPanel = document.createElement('div'); returnPanel.id = 'return_panel';
     let signature = '', watched = null;
     const render = () => {
         const nextCard = document.getElementById('next_step');
@@ -142,7 +144,24 @@ function mount() {
         // While a return is unread this card leads the column as the welcome; afterwards it follows the digest as "Right now".
         const since = document.getElementById('return_digest');
         const back = !!since && !since.hidden && since.dataset.unread === 'true';
-        if (since && back && since.previousElementSibling !== card) since.before(card);
+        const fight = document.getElementById('main_content')?.dataset.fightReport;
+        // An unread return heads the centre column as one short list: the next step, what waits, then the time to spend.
+        // The set-aside notice, a fight, or a layout without that column leaves it in Reports.
+        const centre = document.querySelector('#main_content [data-region="actions"]');
+        const away = back && !fight && !!centre && !document.getElementById('return_card');
+        let panel = returnPanel.isConnected ? returnPanel : null;
+        const held = document.activeElement;
+        if (away && since.parentElement !== returnPanel) {
+            panel = returnPanel;
+            panel.append(card, since); centre.prepend(panel);
+            if (held && panel.contains(held)) held.focus({preventScroll: true});
+        } else if (!away && panel) {
+            log.insertBefore(since, logHead); since.after(card); panel.remove();
+            if (held && (since.contains(held) || card.contains(held))) held.focus({preventScroll: true});
+        }
+        // The panel keeps the text size the player chose for Reports.
+        if (panel?.isConnected) { const size = getComputedStyle(log).fontSize; if (panel.style.fontSize !== size) panel.style.fontSize = size; }
+        if (!away && since && back && since.previousElementSibling !== card) since.before(card);
         else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: after a crossing the old world's step shows nothing until the card's own timer catches up.
         const world = document.documentElement.dataset.world || 'native', village = world === 'native';
@@ -152,7 +171,6 @@ function mount() {
         empty.hidden = stream.children.length > EMPTY_NOTE_UNTIL;
         if (logHead.nextElementSibling !== stream) stream.before(logHead); // the digest section may be placed after the head: the head stays against the log
         logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
-        const fight = document.getElementById('main_content')?.dataset.fightReport;
         const needing = village && back ? neighborsNeeding() : [];
         const rows = dockRows({logLines: fresh, fight, leave: document.getElementById('main_content')?.dataset.fightLeave || '', next, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.
@@ -163,25 +181,30 @@ function mount() {
         const heading = fight ? 'Combat' : back ? needing.length ? 'Welcome home' : 'Welcome back' : 'Right now';
         // One framed card at a time: the set-aside notice is read first, then the welcome follows "Got it".
         if (!fight && document.getElementById('return_card')) rows.length = 0;
-        const key = JSON.stringify([heading, rows, hasNavigation]);
+        const key = JSON.stringify([heading, rows, hasNavigation, away]);
         if (key === signature) return;
         clearReasonWithin(card);
         signature = key; card.hidden = !rows.length; card.replaceChildren();
+        const slot = since?.querySelector('.return-digest-due');
+        slot?.replaceChildren();
         if (!rows.length) return;
         card.classList.toggle('is-welcome', back && !fight); card.setAttribute('aria-label', heading);
-        const title = document.createElement('strong'); title.textContent = heading; card.append(title);
+        if (!away) { const title = document.createElement('strong'); title.textContent = heading; card.append(title); }
         for (const row of rows) {
             const line = document.createElement('p'); line.dataset.dockRow = row.kind;
+            const home = away && row.kind === 'due' && slot ? slot : card;
+            if (home === slot) { const asking = document.createElement('strong'); asking.textContent = 'Asking for you'; slot.append(asking); }
             if (row.label) {
-                const label = document.createElement('b'); label.textContent = `${row.label}: `; line.append(label);
+                const label = document.createElement('b'); label.textContent = away && row.kind === 'next' ? 'Next' : `${row.label}: `; line.append(label);
             }
-            line.append(row.text);
+            if (row.kind === 'next') { const words = document.createElement('span'); words.className = 'return-next-line'; words.textContent = row.text; line.append(words); }
+            else line.append(row.text);
             if (row.hint) { const hint = document.createElement('small'); hint.textContent = row.hint; line.append(document.createElement('br'), hint); }
-            card.append(line);
+            home.append(line);
             if (row.kind === 'due') {
                 const see = document.createElement('button'); see.type = 'button'; see.textContent = 'See what they need';
-                see.onclick = () => openNeighbors(row.who);
-                card.append(see);
+                see.onclick = () => { openNeighbors(row.who); welcomeOver(); };
+                home.append(see);
             }
             if (row.kind === 'leave') {
                 // The fight card owns the way out; this presses the same button.
@@ -191,7 +214,7 @@ function mount() {
             if (row.kind === 'next') {
                 const show = document.createElement('button'); show.type = 'button'; show.textContent = 'Show me';
                 show.setAttribute('aria-label', `Show me: ${row.text}`);
-                show.onclick = () => { nextCard?.querySelector('button')?.click(); const said = document.getElementById('ui_locked_reason'); if (said?.textContent) sayReason(show, said.textContent); };
+                show.onclick = () => { nextCard?.querySelector('button')?.click(); const said = document.getElementById('ui_locked_reason'); if (said?.textContent) sayReason(show, said.textContent); welcomeOver(); };
                 card.append(show);
             }
         }
@@ -207,6 +230,15 @@ function mount() {
             card.append(toggle);
         }
     };
+    // Doing something in the centre or Here column ends the welcome (RPT6). Folds and the panel's own buttons do not.
+    const welcomeOver = () => setTimeout(() => { document.getElementById('return_digest')?.dispatchEvent(new Event('return-acted')); render(); });
+    document.addEventListener('click', event => {
+        const at = event.target;
+        if (!document.getElementById('return_panel') || !at?.closest || at.closest('#return_panel, summary')) return;
+        // Only a press on something that acts: a blank spot or the place picture is not one.
+        if (at.closest('button, a, input, select, [role="button"], .location_choices, .location_choice_dropdown, .activity_div') &&
+            at.closest('#main_content [data-region="actions"], #main_content [data-region="focus"]')) welcomeOver();
+    });
     render();
     setInterval(render, 1000);
     // AT25: a timer alone left the Now line stale after a 1440-minute step (timers are throttled in a hidden or

@@ -88,11 +88,12 @@ try {
         const keep=await byKey('#trader_inventory_div > [data-trader_item]','data-trader_item',target.key);
         const keepButton=keep.locator('[data-shop-lock-key]');
         const beforeKeep=await page.evaluate(()=>get_character_money());
-        if(await keepButton.getAttribute('aria-pressed')!=='true')await keepButton.click();
+        if(await keepButton.getAttribute('aria-pressed')!=='true'){await keep.hover();await keepButton.click();}
         result.keepPlan={key:target.key,description:await keepButton.getAttribute('title'),paid:beforeKeep-await page.evaluate(()=>get_character_money())};
         assert.equal(result.keepPlan.paid,0,'native stock hold charges no money');
         for(const sale of sales) {
             const row=await byKey('#inventory_content_div > [data-character_item]','data-character_item',sale.key);
+            await row.hover();
             await row.locator('[data-trade_ammount="Infinity"]').click({timeout:30000});
         }
         result.saleSettlementQuote=await page.locator('#trade_price_value').innerText();

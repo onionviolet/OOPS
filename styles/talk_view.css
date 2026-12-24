@@ -5,17 +5,15 @@
   padding:var(--ui-space-2) var(--ui-space-3);font:inherit;
   border-inline-start:var(--ui-space-1) solid var(--ui-accent);
 }
-.talk-view {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:var(--ui-space-3);align-items:start;min-width:0;color:var(--ui-text);font-size:var(--ui-type-body);line-height:var(--ui-line-body);}
+.talk-view {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-3);align-items:start;min-width:0;color:var(--ui-text);font-size:var(--ui-type-body);line-height:var(--ui-line-body);}
 .talk-view h3,.talk-view h4 {margin:0 0 var(--ui-space-2);font-size:var(--ui-type-small);line-height:var(--ui-line-small);color:var(--ui-accent);font-weight:var(--ui-weight-strong);}
-.talk-covered,.talk-knows {display:grid;gap:var(--ui-space-2);padding:var(--ui-space-3);border:var(--ui-space-hairline) solid var(--ui-hairline);min-width:0;overflow-wrap:anywhere;}
+.talk-knows {display:grid;gap:var(--ui-space-2);padding:var(--ui-space-3);border:var(--ui-space-hairline) solid var(--ui-hairline);min-width:0;overflow-wrap:anywhere;}
 .talk-empty,.talk-more {margin:0;font-size:var(--ui-type-small);line-height:var(--ui-line-small);font-style:italic;}
-.talk-covered-row summary {cursor:pointer;}
-.talk-covered-row small {display:block;margin-top:var(--ui-space-1);padding-left:var(--ui-space-3);font-size:var(--ui-type-small);line-height:var(--ui-line-small);}
-.talk-covered-row[data-topic-state="heard"] summary {opacity:1;}
-.talk-covered-row[data-topic-state="closed"] summary {opacity:.7;}
 .talk-knows-list {display:grid;gap:var(--ui-space-2);margin:0;padding:0;list-style:none;}
 .talk-knows-row {display:grid;gap:var(--ui-space-1);}
 .talk-knows-row small {font-size:var(--ui-type-small);line-height:var(--ui-line-small);color:var(--ui-accent);}
+.talk-told > small,.talk-told > p {display:block;margin:0;font-size:var(--ui-type-small);line-height:var(--ui-line-small);overflow-wrap:anywhere;}
+.talk-told > small {margin-top:var(--ui-space-2);color:var(--ui-accent);}
 .talk-rapport p {margin:0;font-size:var(--ui-type-small);line-height:var(--ui-line-small);}
 .talk-cheat {margin:0;font-size:var(--ui-type-small);border-left:var(--ui-space-1) dashed var(--ui-accent);padding-left:var(--ui-space-2);}
 .talk-answer {margin:0;padding-left:var(--ui-space-2);border-left:var(--ui-space-1) solid var(--ui-hairline);font-style:italic;}
@@ -26,15 +24,7 @@
 /* Native lines stay in the DOM for keyboard parity and existing hooks, but the view owns the display. */
 .talk-native-list {position:absolute;width:var(--ui-space-hairline);height:var(--ui-space-hairline);overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .talk-answer:empty {display:none;}
-/* Narrow host (the centre column): the card leads, the two ledgers sit side by side beneath it. */
-@container (max-width: 64em) {
-  .talk-view {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
-  .talk-card-slot {grid-column:1 / -1;grid-row:1;}
-}
 
 .talk-memory {min-inline-size:0;margin:var(--ui-space-3) 0;padding:var(--ui-space-2);border:var(--ui-space-hairline) solid var(--ui-accent);}
 .talk-memory legend {padding-inline:var(--ui-space-2);color:var(--ui-accent);font-size:var(--ui-type-body);line-height:var(--ui-line-body);}
-.talk-view .talk-covered[hidden] {display:none;}
-.talk-view .talk-covered[hidden] ~ .talk-knows {grid-column:-2/-1;}
-.talk-view:has(.talk-covered[hidden]) .talk-card-slot {grid-column:1/-1;}
 .talk-view .talk-answer {line-height:var(--ui-line-prose);padding:var(--ui-space-3);}

@@ -31,6 +31,20 @@ function collect(map,key,row){
 const foldAt=12;
 const text=(node,s)=>{if(node.textContent!==s)node.textContent=s;};
 
+// The closed row says one quality for the whole pile, counted in items: the only one, the one
+// most of them share, else the range. Condition stays on the grade picker and the lots.
+function usualQuality(counts,total){
+    const by=new Map();
+    for(const [grade,count] of counts){
+        const quality=parseFloat(grade);
+        by.set(quality,(by.get(quality)||0)+count);
+    }
+    const [[top,most]]=[...by].sort(([,a],[,b])=>b-a);
+    if(by.size===1)return top+'%';
+    if(most*2>total)return 'mostly '+top+'%';
+    return Math.min(...by.keys())+' to '+Math.max(...by.keys())+'%';
+}
+
 export function createHarvestPack(list,narrowed) {
     const doc=list.ownerDocument, headings=new Map();
     const root=doc.getElementById('main_content');
@@ -77,11 +91,12 @@ export function createHarvestPack(list,narrowed) {
         const grade=exact?info.grade:'';
         const title=exact?info.label:part;
         // Worn gear is one line until asked for; Gear above already names each piece.
-        const count=part==='Worn'?' '+rows.length+(rows.length===1?' piece':' pieces'):' ×'+total+(exact?'':' · '+rows.length+' lots');
+        const count=part==='Worn'?' '+rows.length+(rows.length===1?' piece':' pieces'):' ×'+total+(exact?'':', '+usualQuality(counts,total));
         const price=exact?rows[0].querySelector('.item_value')?.textContent||'':'';
         const caption=title+(grade?' '+grade:'')+count+(price?' '+price:'');
-        if(button.textContent!==caption||exact&&!button.title.endsWith(' '+rows.length+' lots')){
-            button.title=caption+(exact?' · '+rows.length+' lots':'');
+        const title_text=caption+(part==='Worn'?'':' · '+rows.length+' lots');
+        if(button.textContent!==caption||button.title!==title_text){
+            button.title=title_text;
             button.replaceChildren(kitElement('span','pack-name',title,doc),
                 kitElement('span','pack-grade',grade?' '+grade:'',doc),
                 kitElement('span','pack-total',caption.slice(title.length+(grade?grade.length+1:0)),doc));

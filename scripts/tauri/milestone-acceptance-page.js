@@ -119,6 +119,7 @@
         const initialReports = await reports('#return_digest');
         requireThat(/You were away 8 h/.test(initialReports), 'Reports did not acknowledge the eight-hour gap');
         for (let hours = 8; hours > 0; hours--) {
+            document.querySelector('.return-digest-bank-how').open = true;
             (await control('#away_bank_spend')).click();
             await wait(() => !bank().busy && bank().bankedMinutes === (hours - 1) * 60, `bank to spend hour ${9 - hours}`);
             await afterSpend?.(hours - 1);

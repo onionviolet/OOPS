@@ -27,6 +27,7 @@ const markMoved=()=>{try{localStorage.setItem(MOVED_KEY,'1');}catch{}};
 export function createManagementPanel({read,registry,command,peek}) {
  if(!hadLayoutAtLoad())markMoved();
  // UR8: the panel owns its node and registers through definePanel; nothing appends it to Location actions.
+ const founded=()=>{try{const world=peek?.()?.state.actors.player.worldId??read().state.actors.player.worldId;return !!domainRegistry.command('organizations','activeFounded')?.(world)?.length;}catch{return false;}};
  const claimHere=()=>{try{return !!domainRegistry.command('organizations','claimHere')?.();}catch{return false;}};
  const element=node('section','',{id:'management_panel','aria-label':'Market courtyard'});element.className='expedition_panel organization-panel';
  const terms=node('p','Work here moves only while you are here to do it. The courtyard keeps no tally against you while you are away.');terms.className='organization-note';
@@ -167,6 +168,6 @@ export function createManagementPanel({read,registry,command,peek}) {
  const visible=()=>{try{const p=peek?.();if(p&&!managementWorldHere(p.state))return claimHere()&&!p.inDialogue&&!p.inCombat;
   const s=read(),v=managementPresentation(s.state,registry,s.context);return (v.visible||claimHere())&&!s.inDialogue&&!s.inCombat;}catch{return false;}};
  definePanel({id:'management',title:'Organizations · Market courtyard',role:'actions',node:element,home:document.getElementById('main_content'),
-  discovered:visible,eligible:visible,emptyText:'Return to the Village to use the market courtyard'});
+  discovered:visible,eligible:visible,matters:()=>claimHere()||founded(),emptyText:'Return to the Village to use the market courtyard'});
  return {element,render};
 }

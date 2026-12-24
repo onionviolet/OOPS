@@ -127,6 +127,24 @@ test('C2 panel reattaches after native location menu clears unchanged view',()=>
     } finally {if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
 });
 
+test('rows that cannot be used now are one line, each name keeping its reason on hover', async () => {
+    const {createDom} = await import('../scripts/headless/dom.mjs');
+    const prior=globalThis.document, doc=createDom().document;
+    globalThis.document=doc;
+    try {
+        const container=doc.createElement('div'), context=frame({clock:1000,calendarMinute:390});
+        const p=createLocalLifePanel({container,read:()=>({state:normalizeLocalLife(),context}),act:()=>{}});
+        const buttons=[...p.panel.querySelectorAll('button')];
+        assert.equal(buttons.filter(b=>b.disabled).length,0);
+        const line=p.panel.querySelector('.local-life-later');
+        assert.match(line.textContent,/^Later today: watch, market, bread\./);
+        assert.match(line.textContent,/Not yet: .*parcel work/);
+        const watch=line.querySelector('[data-local-life-action="watch"]');
+        assert.match(watch.title,/Village watch: opens in/);
+        assert.equal(watch.getAttribute('aria-disabled'),'true');
+    } finally {if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
+});
+
 test('parcel first row and quest disclose the mill prerequisite until it is open',()=>{
  const s={pamphletRead:true};
  assert.match(localLifeView(s,frame({millUnlocked:false})).rows.find(r=>r.id==='parcel').label,/Cave room.*report/);
@@ -259,10 +277,10 @@ test('leaving says what it costs; returning says what waits; the place remembers
     const start=localLifeAction(undefined,c(),'watch');assert.match(start.messages[0],/forfeits the rest/);
     assert.match(localLifeView(undefined,c()).rows.find(r=>r.id==='watch').label,/leaving early forfeits them/);
     const on=advanceLocalLife(start.state,c({clock:480,calendarMinute:480}));
-    assert.match(localLifeView(on.state,c({clock:480,calendarMinute:480})).rows.find(r=>r.id==='stop_watch').label,/60 minutes served; forfeits 12 coins, 3 Perception XP and \+2 Village reputation/);
+    assert.match(localLifeView(on.state,c({clock:480,calendarMinute:480})).rows.find(r=>r.id==='stop_watch').label,/60 minutes served; forfeits 1C 2W, 3 Perception XP and \+2 Village reputation/);
     const left=localLifeAction(on.state,c({clock:480,calendarMinute:480}),'stop_watch');
-    assert.match(left.messages[0],/after 60 minutes: 12 coins, 3 Perception XP and \+2 Village reputation forfeited\. Persistence XP already earned stays/);
-    assert.match(advanceLocalLife(on.state,c({clock:481,calendarMinute:481,location:'Shack'})).messages[0],/interrupted after 60 minutes: 12 coins/);
+    assert.match(left.messages[0],/after 1 h: 1C 2W, 3 Perception XP and \+2 Village reputation forfeited\. Persistence XP already earned stays/);
+    assert.match(advanceLocalLife(on.state,c({clock:481,calendarMinute:481,location:'Shack'})).messages[0],/interrupted after 1 h: 1C 2W/);
     // Relay: mid-relay rows say nothing is lost; before starting they say nothing extra.
     let s={...normalizeLocalLife(),pamphletRead:true};
     assert.doesNotMatch(localLifeView(s,c()).rows.find(r=>r.id==='parcel').label,/nothing is lost/);

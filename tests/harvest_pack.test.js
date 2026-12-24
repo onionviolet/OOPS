@@ -34,7 +34,7 @@ const folded=row=>row.hasAttribute('data-harvest-folded');
 test('a fold counts units and lots separately, filters in place and reveals an exact lookalike',()=>{
     const {list,rows,view,change}=pack();
     const button=list.querySelector('button'),grade=list.querySelector('select');
-    assert.equal(button.textContent,'Rat fang ×24 · 12 lots');
+    assert.equal(button.textContent,'Rat fang ×24, mostly 65%');
     assert.equal(button.getAttribute('aria-expanded'),'false');
     assert.ok(rows.every(folded));
     button.click();
@@ -48,10 +48,24 @@ test('a fold counts units and lots separately, filters in place and reveals an e
     button.click();
     rows[0].dataset.item_count='1';view.refresh();
     assert.equal(list.querySelector('button'),button);
-    assert.equal(button.textContent,'Rat fang ×23 · 12 lots');
+    assert.equal(button.textContent,'Rat fang ×23, mostly 65%');
     rows[1].remove();view.refresh();
     assert.equal(list.querySelector('button'),null);
     assert.ok([...list.children].every(row=>!folded(row)));
+});
+
+test('the closed row says the usual quality in words, by units, whatever the condition',()=>{
+    const caption=grades=>{
+        const {list,rows,view}=pack();
+        rows.forEach((row,i)=>{row.dataset.harvestGrade=grades(i);});
+        view.refresh();
+        const button=list.querySelector('button');
+        assert.match(button.title,/ 12 lots$/);
+        return button.textContent;
+    };
+    assert.equal(caption(i=>i<6?'85% whole':i<10?'85% damaged':'60% whole'),'Rat fang ×24, mostly 85%');
+    assert.equal(caption(i=>i%2?'85% whole':'85% damaged'),'Rat fang ×24, 85%');
+    assert.equal(caption(i=>i<4?'85% whole':i<8?'70% whole':'60% whole'),'Rat fang ×24, 60 to 85%');
 });
 
 test('small packs, search, favorites, storage and trade keep the ordinary exact rows',()=>{

@@ -462,7 +462,7 @@ try {
         assert.ok(hello, 'MCP exposes the visible topic');
         await c.tool('game_click', {key: hello.key});
         const talk = await c.tool('game_look', {scope: '.talk-view'});
-        assert.match(talk.screen, /Already covered/i);
+        assert.match(talk.screen, /Rapport/);
         await c.tool('game_click', {key: '#center_mode_back'});
         assert.equal((await c.tool('game_status')).errors.length, 0);
         console.log(JSON.stringify({slice: 'here-go-talk', result: 'PASS'}));

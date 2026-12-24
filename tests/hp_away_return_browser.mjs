@@ -95,8 +95,9 @@ async function playNext(session) {
 async function spendOneHour(session) {
     const before = await bank(session);
     const startMinute = await clock(session);
+    await session.page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
     const button = spendButton(session);
-    assert.equal(await button.innerText(), 'Play 1 h of banked time');
+    assert.match(await button.innerText(), /^Play (just 1 h|1 h of banked time)$/);
     await button.click();
     await session.page.waitForFunction(balance => {
         const next = simulationTestHooks.project('awayBank');
@@ -155,6 +156,7 @@ try {
     assert.deepEqual((await bank(returned)).lastReturn, {minutes: eightHours, banked: eightHours, dropped: 0});
     assert.match(await digest(returned).innerText(), /You were away 8 h\. 8 h banked to play/);
     assert.equal(await action(returned, train).isDisabled(), true);
+    await returned.page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
     const bankPosition = await spendButton(returned).evaluate(button => {
         const recap = button.closest('#return_digest');
         const report = document.getElementById('message_log_div').getBoundingClientRect();
@@ -186,7 +188,7 @@ try {
     });
     const patienceXpGained = Math.round(finished.patienceXp - checkpoint.patienceXp);
     assert.equal(patienceXpGained, 48);
-    const finalSpend = returned.page.locator('#away_bank_spend + .return-digest-status');
+    const finalSpend = returned.page.locator('.return-digest-keys .return-digest-status');
     const finalSpendText = await finalSpend.innerText();
     assert.equal(finalSpendText, 'Spent 1 h of banked time.');
     const departureText = await summer(returned).innerText();

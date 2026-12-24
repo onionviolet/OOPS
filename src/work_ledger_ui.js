@@ -52,6 +52,8 @@ export function createWorkLedgerUI({container, read, command, cancelExternalEffe
         const view = read() || {}, state = view.state, owed = owedNow(force);
         // Attached or absent (proposed UR82): the panel shows where work can be taken or while any account is open.
         panel.hidden = !view.available && !owed.total;
+        // The bar names the ledger once something is in it: money owed, or a commission taken.
+        panel.dataset.matters = String(!!owed.total || state?.points > 0 || Object.values(state?.commissions || {}).some(c => c.status !== 'available'));
         const next = JSON.stringify({view, busy, owed, chosenTab});
         if (!force && next === signature) return;
         signature = next;

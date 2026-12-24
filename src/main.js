@@ -10666,7 +10666,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         world:Object.values(optionalPackState.packs).find(p=>p.active)?.worldId || expansionState.actors.player.worldId,
         away:expansionState.actors.player.worldId!=='base.frontier'
     }),combatKnown:()=>!!last_combat_location||game_stats.total_hits_done>0});
-    registerWorkspaceModule({id:'ledger',title:'Work Ledger',node:workLedgerPanel.panel,home:'center',eligible:()=>!workLedgerPanel.panel.hidden});
+    registerWorkspaceModule({id:'ledger',title:'Work Ledger',node:workLedgerPanel.panel,home:'center',matters:()=>workLedgerPanel.panel.dataset.matters==='true',eligible:()=>!workLedgerPanel.panel.hidden});
     registerWorkspaceModule({id:'customization',title:'Appearance',node:customizationHost,home:'left'});
     registerWorkspaceModule({id:'customization-effects',title:'Effects & sound',node:effectsHost,home:'center'});
     registerWorkspaceModule({id:'customization-rules',title:'Original rules',node:rulesHost,home:'right'});

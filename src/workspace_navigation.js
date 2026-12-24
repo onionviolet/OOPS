@@ -73,7 +73,7 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
         lifeHomeShownFor=key;if(hereIsEmpty()&&knownWorkspaceModules().some(m=>m.id===target&&m.eligible))expandWorkspaceModule(target);},800);
     // UIC164: an entry whose panel is only a launcher or a tab chooser opens what its top-bar route opens.
     const routeFor=id=>routes.find(route=>route.target===id&&(route.select||route.tab));
-    more.onchange=()=>{const id=more.value;if(id){arrivals.delete(id);const route=routeFor(id),button=route&&buttons.get(route);if(button&&!button.hidden&&button.getAttribute('aria-disabled')!=='true'&&!button.disabled)button.click();else expandWorkspaceModule(id);}more.value='';};nav.append(more);
+    more.onchange=()=>{const id=more.value;if(id){arrivals.delete(id);const route=routeFor(id),button=route&&buttons.get(route);if(button&&(!button.hidden||button.dataset.quiet)&&button.getAttribute('aria-disabled')!=='true'&&!button.disabled)button.click();else expandWorkspaceModule(id);}more.value='';};nav.append(more);
     const help=document.createElement('button');help.type='button';help.textContent='?';help.title='Keyboard shortcuts · ?';nav.append(help);const extras=mountUiExtras({nav,openPanel:expandWorkspaceModule});
     const sheet=document.createElement('dialog');sheet.id='workspace_shortcuts';const title=document.createElement('h2');title.textContent='Panel shortcuts';
     const list=document.createElement('div'),close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>sheet.close();const edit=document.createElement('button');edit.type='button';edit.textContent='Change keybinds';
@@ -110,8 +110,12 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
             if(tab){const control=document.getElementById(tab);hidden=!control||control.hidden||control.dataset.referenceKnown==='false';
                 // A Journal tab whose panel is not eligible yet opened an empty 0x0 view; it appears once the panel is reachable.
                 if(!ids.has(id)||known.some(m=>m.id===id&&!m.eligible))hidden=true;}
+            // A panel stays off the bar until it first matters, unless it is the one open.
             const controlId=controlForRoute(route.id);
             if(controlId&&!observer.sees({control:controlId}))hidden=true;
+            // Off the bar is not shut: All panels and the panel's key still open a quiet one.
+            const quiet=!hidden&&!tab&&known.find(m=>m.id===id)?.matters===false&&centerModes().mode!==`workspace:${id}`;
+            if(quiet){hidden=true;b.dataset.quiet='true';}else delete b.dataset.quiet;
             if(b.hidden!==hidden){if(hold)held=true;else b.hidden=hidden;}
             // Compute disabled and title once, then write only a change: writing the module's value and
             // then the crafting or mixing override flip-flopped them every refresh (2026-10-29 freeze).
@@ -159,7 +163,7 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
         if(event.key==='?'&&!editing){event.preventDefault();showHelp();return;}
         if(editing||!event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat)return;
         const key=/^[a-z]$/i.test(event.key)?event.key.toLowerCase():/^Key[A-Z]$/.test(event.code)?event.code[3].toLowerCase():'';
-        const entry=[...buttons].find(([route,b])=>keyFor(route.id)===key&&!b.hidden&&!lockReason(b));
+        const entry=[...buttons].find(([route,b])=>keyFor(route.id)===key&&(!b.hidden||b.dataset.quiet)&&!lockReason(b));
         if(entry){event.preventDefault();go(entry[0]);}
     });
     // UIL2 (UIX2): route state is a change reader. The spec gives the navigation no `reads` yet, so

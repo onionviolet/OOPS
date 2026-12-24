@@ -44,10 +44,17 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     const scenes = node(doc, 'div', '', 'return-digest-waiting');
     scenes.setAttribute('aria-live', 'polite');
     scenes.tabIndex = -1;
-    body.append(scenes, heading, invitation, spent, money, groups, works, recoveryLine); actions.append(bankSummary, bankLine, bankFold, status);
+    // Two sides for a wide centre column: what waits for you, and who else is asking or what you missed.
+    const mine = node(doc, 'div', '', 'return-digest-side'), others = node(doc, 'div', '', 'return-digest-side');
+    // The centre panel moves "could use a hand" in here (reports_dock.js), between your own offer and the older news.
+    const due = node(doc, 'div', '', 'return-digest-due');
+    mine.append(heading, scenes, invitation, spent, recoveryLine); others.append(due, money, groups, works);
+    body.append(mine, others); actions.append(bankSummary, bankLine, bankFold, status);
     root.append(body, actions, keys);
+    // The centre panel is the scroller when the row sits in it.
+    const toTop = () => {(root.closest?.('#return_panel') || root).scrollTop = 0;};
     let signature = '';
-    let read = false;
+    let read = false, stepFolded = false;
     let lastOffer = '', offerKey, receipt = '', retry = '', playing = false;
     // The supplier owns eligibility and execution. Re-read it on click, even for an old mounted button.
     function showWaiting(offer, locked) {
@@ -92,7 +99,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             if (offer.hint || retry) parts.push(node(doc, 'div', retry || offer.hint));
         }
         invitation.replaceChildren(...parts);
-        if (!invitation.hidden && !locked) root.scrollTop = 0;
+        if (!invitation.hidden && !locked) toTop();
     }
     let sceneSignature = '', response = '', habitResponse = false;
     const routines = doc.getElementById?.('options_counted_on');
@@ -143,13 +150,21 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         }
         scenes.hidden = !parts.length;
         scenes.replaceChildren(...parts);
-        if (!scenes.hidden && !locked) root.scrollTop = 0;
+        if (!scenes.hidden && !locked) toTop();
     }
     let refresh = () => {};
     button.addEventListener('click', () => {
-        try {markRead(); status.textContent = ''; read = true; receipt = response = ''; refresh();} // the welcome ends with it
+        try {markRead(); status.textContent = ''; read = true; receipt = response = ''; refresh();}
         catch (error) {status.textContent = error.message;}
     });
+    // The welcome ends by itself once they act elsewhere. What they were just told stays on the row.
+    const acted = () => {
+        if (read || playing || root.dataset.unread !== 'true') return;
+        read = true;
+        try {markRead(); status.textContent = '';} catch (error) {status.textContent = error.message;}
+        refresh();
+    };
+    root.addEventListener('return-acted', acted);
     const play = amount => async () => {
         playing = true; receipt = retry = response = ''; refresh();
         root.dataset.playing = 'true';
@@ -192,7 +207,14 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
         root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
-        spendAll.hidden = !canSpend || bank.bankedMinutes <= bank.spendMinutes;
+        const more = canSpend && bank.bankedMinutes > bank.spendMinutes;
+        spendAll.hidden = !more;
+        // One button spends the time. With more banked than one step plays, the single step waits inside the fold.
+        if (more !== stepFolded) {
+            stepFolded = more;
+            if (more) bankFold.append(spend);
+            else keys.replaceChildren(spend, spendAll, stop, bankStatus, button);
+        }
         const lines = bank?.lastSpendLines ?? [];
         spent.hidden = !banked || !lines.length;
         if (spent.dataset.lines !== lines.join('\n')) { spent.dataset.lines = lines.join('\n'); spent.replaceChildren(...lines.map(text => node(doc, 'li', text))); }
@@ -210,7 +232,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;
             if (canSpend) {
-                spend.textContent = `Play ${formatDuration(bank.spendMinutes)} of banked time`;
+                spend.textContent = more ? `Play just ${formatDuration(bank.spendMinutes)}` : `Play ${formatDuration(bank.spendMinutes)} of banked time`;
                 spend.disabled = !spendBank || !writable || !bank.writable || bank.busy;
                 spendAll.textContent = `Play it all (${formatDuration(bank.bankedMinutes)})`;
                 spendAll.disabled = spend.disabled;
@@ -220,7 +242,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
         } else {bankLine.textContent = bankHow.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.
-        button.hidden = status.hidden = !shown && !welcoming && !receipt && !response;
+        // While the welcome is up, acting is what marks it read.
+        button.hidden = welcoming || !shown && !receipt && !response;
+        status.hidden = !shown && !welcoming && !receipt && !response;
         button.disabled = !writable;
         button.title = writable ? 'Hide this until more time passes.' : 'Saving is unavailable, so this stays unread.';
         if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
@@ -239,13 +263,15 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
             const item = node(doc, 'li'); item.dataset.digestGroup = g.id;
             const lines = node(doc, 'ul');
             lines.append(...g.lines.map(l => missed(doc, l)));
-            const who = node(doc, openPerson && g.kind === 'person' ? 'button' : 'span', `${g.label} · ${g.lines.length}`, 'return-digest-who');
-            if (who.tagName === 'BUTTON') {who.type = 'button'; who.title = `Open People: ${g.label}`; who.addEventListener('click', () => openPerson(g.personId));}
-            // One passed thing needs no heading and count above it.
-            if (digest.groups.length === 1 && g.lines.length === 1 && g.kind !== 'person') who.hidden = true;
-            item.append(who, lines);
+            // One short list: only a person is named above their lines.
+            if (g.kind === 'person') {
+                const who = node(doc, openPerson ? 'button' : 'span', g.label, 'return-digest-who');
+                if (openPerson) {who.type = 'button'; who.title = `Open People: ${g.label}`; who.addEventListener('click', () => openPerson(g.personId));}
+                item.append(who);
+            }
+            item.append(lines);
             return item;
         }));
     }
-    return {node: root, update};
+    return {node: root, update, acted};
 }

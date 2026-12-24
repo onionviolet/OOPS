@@ -31,12 +31,12 @@ test('old waiting runner survives reload, one payment, later parcel through Hesk
     const f = setup(t);
     assert.match(f.card().node.textContent, /Village well/);
     const row = f.reload(), pay = row.choice('help');
-    assert.match(pay.textContent, /5 coins.*2 Perception XP.*ticket/);
+    assert.match(pay.textContent, /\(5W, \+2 Perception XP.*ticket/);
     pay.click();
     pay.click();
     assert.equal(f.c.money, 5);
     assert.equal(f.state().runnerMealsIssued, 1);
-    assert.match(row.node.textContent, /You pay five coins/);
+    assert.match(row.node.textContent, /You pay 5W/);
     assert.equal(f.reload().choice('help'), null);
     f.c.day = 4;
     row.update();
@@ -55,7 +55,7 @@ test('poor runner host can decline for free, cannot pay or answer outside Villag
     f.c.money = 4;
     row.update();
     assert.ok(row.choice('help').disabled);
-    assert.match(row.node.textContent, /costs five coins/);
+    assert.match(row.node.textContent, /costs 5W/);
     row.choice('decline').click();
     assert.equal(f.c.money, 4);
     assert.equal(f.state().runnerMealsIssued, 0);

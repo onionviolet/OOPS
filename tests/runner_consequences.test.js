@@ -36,7 +36,7 @@ test('FA18 load/view/re-entry/ticks neither refill nor replay paid result',()=>{
  for(let i=0;i<3;i++){localLifeView(s,c);const p=advanceLocalLife(s,c,()=>{throw Error('no roll');});assert.deepEqual(p.native.items,[]);assert.equal(p.native.money,0);assert.equal(p.state.runnerMealsIssued,1);}
  assert.deepEqual(s,before);const used=localLifeAction(s,c,'runner_meal').state;
  assert.equal(localLifeAction(normalizeLocalLife(JSON.parse(JSON.stringify(used))),c,'runner_meal').ok,false);
- assert.match(localLifeView(s,c).rows.find(r=>r.id==='runner_meal').label,/1 coin.*1 Stale bread/);
+ assert.match(localLifeView(s,c).rows.find(r=>r.id==='runner_meal').label,/1W.*1 Stale bread/);
 });
 test('FA18 failing real publisher retains ticket, money and bread then successful envelope joins all',()=>{
  const prior=paid().state,p=localLifeAction(prior,c,'runner_meal'),key=JSON.stringify({id:'Stale bread'});

@@ -68,6 +68,7 @@ async function spend(session, repeats) {
     const button=session.page.locator('#away_bank_spend');
     for(let i=0;i<repeats;i++){
         const before=await bank(session);
+        await session.page.locator('.return-digest-bank-how').evaluateAll(folds => folds.forEach(fold => { fold.open = true; }));
         await button.click();
         await session.page.waitForFunction(n=>{
             const state=window.simulationTestHooks.project('awayBank');

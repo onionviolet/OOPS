@@ -128,16 +128,16 @@ export function setWorkspaceModuleTitle(id, title) {
     }
     updateWorkspace();
 }
-export function registerWorkspaceModule({ id, title, group, role, node, home = node?.parentNode, homeHost, defaultDock, after, eligible = () => true, discovered = () => true, critical = false, decorateShell, unavailableReason, perspective, access }) {
+export function registerWorkspaceModule({ id, title, group, role, node, home = node?.parentNode, homeHost, defaultDock, after, eligible = () => true, discovered = () => true, critical = false, decorateShell, unavailableReason, perspective, access, matters }) {
     const listing = panelListing(id, { title, group, role }); title = listing.title; group = listing.group;
     // UIV1: every module can say what blocks it; the generic line is the last resort, never silence.
     unavailableReason = unavailableReason || (listing.reason ? () => listing.reason : () => 'Not available at this place or story yet'); 
     if (!/^[a-z][a-z0-9_-]*$/.test(id) || !node || !home) throw new Error('Workspace modules require a stable safe ID, node and home.');
     const old = registry.get(id);
-    if (old) { if (old.node !== node) { if (owner && old.node.parentNode) old.node.replaceWith(node); old.node = node; } old.eligible = eligible; old.discovered = discovered; old.critical = critical; old.decorateShell = decorateShell; old.unavailableReason = unavailableReason; old.perspective = perspective; old.access = access; updateWorkspace(); return old; }
+    if (old) { if (old.node !== node) { if (owner && old.node.parentNode) old.node.replaceWith(node); old.node = node; } old.matters = matters; old.eligible = eligible; old.discovered = discovered; old.critical = critical; old.decorateShell = decorateShell; old.unavailableReason = unavailableReason; old.perspective = perspective; old.access = access; updateWorkspace(); return old; }
     const placeholder = null;
     const dock = defaultDock || (typeof home === 'string' ? home : home?.dock);
-    const module = { id, title: String(title), group, node, home: (typeof homeHost === 'string' ? document.getElementById(homeHost) : homeHost) || (home?.append ? home : node.parentNode), homeId: typeof homeHost === 'string' ? homeHost : (node.parentNode?.id || null), defaultDock: ['left','center','right','float'].includes(dock) ? dock : undefined, eligible, discovered, critical, placeholder, after, decorateShell, unavailableReason, perspective, access }; registry.set(id, module);
+    const module = { id, title: String(title), group, node, home: (typeof homeHost === 'string' ? document.getElementById(homeHost) : homeHost) || (home?.append ? home : node.parentNode), homeId: typeof homeHost === 'string' ? homeHost : (node.parentNode?.id || null), defaultDock: ['left','center','right','float'].includes(dock) ? dock : undefined, eligible, discovered, critical, placeholder, after, decorateShell, unavailableReason, perspective, access, matters }; registry.set(id, module);
     if (owner) { owner.layout = withDefaults(owner.layout); makeShell(module); updateWorkspace(); }
     return module;
 }
@@ -249,6 +249,11 @@ function readCraftDetail() { try { const v = localStorage.getItem(CRAFT_DETAIL_K
 function applyCraftDetail(value) { document.documentElement.dataset.craftDetailPlace = CRAFT_DETAIL_PLACES.includes(value) ? value : 'beside'; }
 function applyColorScheme(value) { document.documentElement.dataset.colorScheme = COLOR_SCHEMES.includes(value) ? value : 'standard'; }
 function moduleCritical(id) { return registry.get(id)?.critical === true; }
+// A panel with a `matters` test keeps off the bar until it first matters. All panels and its key still open it.
+function matters(module) {
+    if (!module.matters || module.mattered) return true;
+    try { return module.mattered = !!module.matters(); } catch { return true; }
+}
 // Discovery (A6/V10): a panel is named nowhere until discovered. Discovery is sticky for
 // the session and re-derived on load from save facts (discovered()) or current content
 // (eligible()). Only a flip during play, after the start screen settles, marks a reveal.
@@ -674,7 +679,7 @@ export function setWorkspaceContext(context) {
 export function knownWorkspaceModules() {
     // G18: discovered() is asked once per panel per call (it was asked twice); a panel's discovered() must stay cheap, since navigation polls this.
     const state=readPort('expansion'),seen=new Map(),found=m=>{if(!seen.has(m)){let f=false;try{f=m.discovered()!==false||moduleHasShownTab(m.id);}catch{}seen.set(m,f);}return seen.get(m);};
-    return [...registry.values()].filter(m=>{try{return panelAccessible(state,m)&&(m.known||found(m));}catch{return false;}}).map(m=>({id:m.id,title:m.title,group:m.group,perspective:panelPerspective(state,m),found:found(m),eligible:m.eligible()!==false||moduleHasShownTab(m.id),reason:m.unavailableReason?.()||'Return to the relevant place or finish the current conversation.'}));
+    return [...registry.values()].filter(m=>{try{return panelAccessible(state,m)&&(m.known||found(m));}catch{return false;}}).map(m=>({id:m.id,title:m.title,group:m.group,perspective:panelPerspective(state,m),found:found(m),matters:matters(m),eligible:m.eligible()!==false||moduleHasShownTab(m.id),reason:m.unavailableReason?.()||'Return to the relevant place or finish the current conversation.'}));
 }
 export function expandWorkspaceModule(requested,{title}={}) {
     // COV5/COV12, UR13: a folded id opens its owner (and the owner's tab, when one is named).

@@ -1,5 +1,18 @@
 import {localLifeView} from './local_life.js';
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
+// Rows you cannot use now are one line of names. Each keeps its full wording, the reason, on hover.
+function laterLine(rows) {
+    const said=new Set(), waiting=rows.filter(row=>row.later&&!said.has(row.later)&&said.add(row.later));
+    if(!waiting.length)return null;
+    const line=node('p');line.className='local-life-later';
+    for(const [head,group] of [['Later today: ',waiting.filter(row=>row.today)],['Not yet: ',waiting.filter(row=>!row.today)]]){
+        if(!group.length)continue;
+        line.append(node('span',(line.textContent?' ':'')+head));
+        group.forEach((row,i)=>{const name=node('span',row.later);name.title=row.detail?`${row.label}. ${row.detail}`:row.label;
+            name.dataset.localLifeAction=row.id;name.setAttribute('aria-disabled','true');line.append(name,node('span',i<group.length-1?', ':'.'));});
+    }
+    return line;
+}
 // No timer, inventory or save owner. Root binds its transactional dispatcher.
 export function createLocalLifePanel({container,read,act}) {
     const panel=node('details');panel.id='local_life_panel';panel.className='expedition_panel';
@@ -30,8 +43,9 @@ export function createLocalLifePanel({container,read,act}) {
         body.replaceChildren(...[line(v.summary,v.summaryDetail),v.readiness&&line(v.readiness),line(v.exposure,v.exposureDetail)].filter(Boolean));
         for(const commitment of v.commitments)body.append(line(commitment));
         if(v.encounter)body.append(line(v.encounter,v.encounterDetail));
-        for(const row of v.rows){const b=node('button',row.label);b.type='button';b.disabled=row.disabled;b.dataset.localLifeAction=row.id;if(row.detail)b.title=row.detail;
+        for(const row of v.rows.filter(row=>!row.disabled)){const b=node('button',row.label);b.type='button';b.dataset.localLifeAction=row.id;if(row.detail)b.title=row.detail;
             b.addEventListener('click',()=>{try{const answer=act(row.id);status.textContent=answer?.messages?.join(' ')||'';}catch(e){status.textContent=e.message;}render();});body.append(b);}
+        const later=laterLine(v.rows);if(later)body.append(later);
         if(focused)body.querySelector(`[data-local-life-action="${focused}"]`)?.focus();
     }
     render();return {panel,render,destroy:()=>{panel.remove();remind.remove();reminder.remove();}};
