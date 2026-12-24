@@ -352,7 +352,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    const u=v.usual,dayButton=(label,key)=>control(label,'usual.'+key);
    if(u.blocked){
     usualBox.append(node('p',u.blocked));
-    if(u.canDrop)usualBox.append(dayButton('Drop the rest','drop'));
+    if(u.canDrop)usualBox.append(row(dayButton('Drop that repeat','drop')));
    }
    else if(u.active){
     const line=node('p',(u.paused?u.reason+' ':'')+u.summary);line.setAttribute('role','status');

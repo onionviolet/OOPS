@@ -160,7 +160,7 @@ test('stops before danger, decisions, depleted stamina, short funds, expiring du
   [(p,c)=>{c.vitals.player.health=0;},/danger/i],
   [(p,c)=>{c.vitals.player.stamina=0;},/strength/i],
   [p=>{p.state.simulation.events.choice={actorId:'player',mode:'decision',status:'open',discoveredBy:['player']};},/answer/i],
-  [p=>{p.state.simulation.people['book.lotm.supervisor'].location=L.docks;},/watch/i],
+  [p=>{p.state.simulation.people['book.lotm.supervisor'].location=L.docks;},/Hale is away/],
   [(p,c,d)=>{d.push({open:true,shutsIn:60});},/promise/i],
   [(p,c,d)=>{d.push({standing:true,status:'due',policy:'pay_on_time',amount:p.external.money+1,shutsIn:59});},/money/i]
  ]){
@@ -314,7 +314,7 @@ test('F2 constables '+(waiting?'waiting':'arrive during Watch')+(auto?' on repea
  if(!waiting)start();
  domainRegistry.command('heat','recordAct')({authority:'tingen_police',weight:4.5,id:'door',at:0,known:true,witness:'landlady'});
  assert.ok(constablesQuote(x.box.p.state).visible);
- if(waiting){if(auto)start();else assert.throws(start,/constables/i);}
+ if(waiting){start();if(auto)assert.ok(!job(x));}
  const at=x.box.p.state.clock;
  domainRegistry.command('constables','surrender')({at});
  configureConstables({plan:x.host.sentencePlan});
@@ -368,7 +368,7 @@ test('F5 a stopped two-watch repeat can be dropped after reload and a new day',a
 test('F6 resume from home quotes the command until the walk back',()=>{
  const x=hostOver(clerk());press(x);x.host.cancel(job(x).id);
  x.host.move('lotm.move.lodging');finish(x);press(x,'resume');
- assert.ok(x.host.view().usual.reason.includes('Return to '+L.workroom));
+ assert.ok(x.host.view().usual.reason==='Go back to the workroom first.');
  x.host.move('lotm.move.workroom');finish(x);
  assert.doesNotMatch(x.host.view().usual.reason,/Return to|can’t start/);
 });
@@ -387,7 +387,7 @@ test('Reports give one usual day total from settled jobs, including after reload
  x=hostOver(JSON.parse(JSON.stringify(x.box.p)),{logMessage});
  while(job(x))finish(x);
  x.host.tick(0);x.host.continueDay();
- assert.deepEqual(lines,['My usual day finished. Watch, copy, errand and 8 h of sleep. Earned 3 merit and 12 pence.']);
+ assert.deepEqual(lines,['My usual day is done. Watch, copy, errand and 8 h of sleep. Earned 3 merit and 12 pence.']);
 });
 
 test('F2 a waiting door interrupts time before surrender, and a saved sentence bars starts',t=>{
@@ -395,10 +395,21 @@ test('F2 a waiting door interrupts time before surrender, and a saved sentence b
  const x=hostOver(clerk());press(x);
  domainRegistry.load({constables:{family:'constables@1',latch:{at:1}}});
  advance(x,60);
- assert.equal(x.host.view().merit.balance,3);assert.ok(!job(x));
+ // The watch in hand was honest work. Nothing after it starts.
+ assert.equal(x.host.view().merit.balance,5);assert.ok(!job(x));
+ assert.match(x.host.view().usual.reason,/constables/);
  domainRegistry.command('constables','surrender')({at:x.box.p.state.clock});
  press(x,'resume');assert.match(x.host.view().usual.reason,/cells/);assert.ok(!job(x));
  assert.throws(()=>x.host.act(full(copy)),/cells/);
+});
+
+test('getting away from the constables leaves work, the walk home and sleep to do by hand',t=>{
+ t.after(()=>domainRegistry.load({}));
+ domainRegistry.load({constables:{family:'constables@1',latch:{at:1},handled:['away']}});
+ const x=hostOver(clerk());
+ x.host.act(full(watch));finish(x);assert.equal(x.host.view().merit.balance,5);
+ x.host.move('lotm.move.lodging');finish(x);
+ x.host.act(full('sleep'));assert.equal(job(x).commandId,full('sleep'));
 });
 
 test('injured legs block the walk home on the list and by hand',()=>{
@@ -425,7 +436,7 @@ test('Reports count the changed Watch pay and leave out a skipped copy',()=>{
  const pay=job(x).effects.find(e=>e.key?.endsWith('.earned'));
  pay.amount=1;
  while(job(x))finish(x);
- assert.deepEqual(lines,['My usual day finished. Watch, errand and 8 h of sleep. Earned 1 merit and 12 pence.']);
+ assert.deepEqual(lines,['My usual day is done. Watch, errand and 8 h of sleep. Earned 1 merit and 12 pence.']);
 });
 
 test('F5 a first watch stopped before learning any work can still be dropped',()=>{
