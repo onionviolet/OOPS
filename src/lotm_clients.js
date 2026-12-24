@@ -59,7 +59,8 @@ function nextVisit(c,facts,jobs=[]){
 // The others mention somebody who has stopped coming, from the second day to the fourth.
 function gapLine(state){
  const facts=state.actors?.player?.facts||{},notes=state.simulation?.knowledge?.player||{},today=branchDay(state.clock);
- return LOTM_CLIENTS.filter(c=>facts[`book.lotm.${P}${c.id}.gone`]===true).find(c=>{const d=today-branchDay(notes[`book.lotm.${P}${c.id}.said`]?.at??-9*DAY);return d>=2&&d<=4;})?.left||'';
+ const c=LOTM_CLIENTS.filter(c=>facts[`book.lotm.${P}${c.id}.gone`]===true).find(c=>{const d=today-branchDay(notes[`book.lotm.${P}${c.id}.said`]?.at??-9*DAY);return d>=2&&d<=4;}),left=c?.left;
+ return typeof left==='function'?left(k=>facts[CLIENT_PREFIX+c.id+'.'+k]):left||'';
 }
 // Where each person stands: {c, visit, due (branch day they can next come), read, seen today}.
 function standing(state){

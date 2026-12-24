@@ -404,14 +404,13 @@ for(const lung of ['say','soft','none'])test('the inspector offer after the lung
  const row=who(p,'bram');
  assert.equal(row.visit,'b7');
  assert.match(row.ask,/inspector/);
- if(lung==='say')assert.match(row.ask,/street/);
- else assert.doesNotMatch(row.ask,/street/);
+ assert.match(row.ask,{say:/drained Bram's lung/,soft:/^Bram has a letter/,none:/more than a little/}[lung]);
  p=reload(pass(run(p,'client.bram.b7.read'),5));
  assert.equal(who(p,'bram').saw,null);
  p=reload(pass(p,5));
  const sign=who(p,'bram');
  assert.match(sign.saw,/ladder/);
- assert.match(sign.saw,/lamplighters.*quiet/);
+ assert.match(sign.saw,/friend's name.*fine/);
  assert.deepEqual(sign.actions.map(a=>a.pence),[60,60,0]);
  for(const key of ['say','soft','none']){
   let q=reload(answer(structuredClone(p),'bram',key));
@@ -437,6 +436,10 @@ for(const lung of ['say','soft','none'])test('the inspector offer after the lung
   assert.match(back.ask,key==='say'?/said.*fine.*ladder/:/said.*ladder.*oldest friend/);
   const gone=reload(answer(structuredClone(q),'bram','stand'));
   assert.equal(gone.state.actors.player.facts[bramKey+'gone'],true);
+  // Two days on, somebody else mentions him in the job he now holds.
+  let later=reload(gone);delete later.state.actors.player.facts['book.lotm.client.edda.gone'];
+  later.state.clock+=2*1440;
+  assert.match(who(later,'edda').ask,key==='soft'?/inspects every lamp/:/lights the lamp by your door last/);
   q=reload(answer(q,'bram','pay'));
   assert.equal(money(q),500);
   assert.throws(()=>run(q,'client.bram.'+back.visit+'.pay'));
