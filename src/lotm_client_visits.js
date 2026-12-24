@@ -22,6 +22,7 @@ const sent = (name, who, ask, saw, say, soft, none) => visit(1, ask, saw, true, 
 const further = (from, ask, saw, say, soft, none) => visit(1, ask, saw, true, say, soft, none, 'u2', {kind: 'further', from});
 const couldnt = (cost, said) => pick('Say you couldn\'t tell', 0, `No fee. ${cost}`, said);
 
+const inspector = get => get('told.b7') === 'soft';
 export const LOTM_CLIENTS = [
     {id: 'edda', name: 'Edda Marsh', who: 'laundress', first: 'e1',
         left: 'Edda Marsh tells people she paid you for an answer and got a hint.',
@@ -98,6 +99,7 @@ export const LOTM_CLIENTS = [
             'Edda took the 60 pence and asked you, kindly, to stay off the weather.', 'Edda said the rain had been more use to her.'),
     }},
     {id: 'bram', name: 'Bram Coyle', who: 'lamplighter', first: 'b1',
+        role: get => inspector(get) ? 'lamp inspector' : null,
         left: 'These days Bram Coyle lights the lamp by your door last. He says he went to you for an answer.',
         heard: {b1: 'Bram says you told him to rest, and that he should have asked how much.',
             b2: 'Bram says you told him a second doctor did no harm. He wishes you\'d told him to run.',
@@ -164,10 +166,22 @@ export const LOTM_CLIENTS = [
             'You took it down to him, and told him about the stairs. He said he\'d go this Friday.', 'Bram said he\'d have to find out for himself, then. It took him a while to get to the corner.'),
         r6b: returned('Bram comes up without a stop, whistling. "You said I\'d be glad after, and I am. But I cried for my mother all that morning. You never said."', 60,
             'Bram took it. "Tell the next man about the morning," he said.', 'Bram said he\'d still have gone. He\'d only have liked to be told.'),
+        b7: visit(4, '"The company wants me for inspector," he says. "It pays more. Should I take it?"',
+            'Bram walks his round without a ladder. He writes a fine beside a friend\'s name. The lamplighters go quiet when he walks in.', true,
+            pick('Tell him he\'d have to fine his friends', 60, 'True. He\'ll turn it down.', '"I taught half those men," said Bram. He folded the letter up again.', ['r7', 4]),
+            pick('Tell him there\'s no ladder in it', 60, 'True. He\'ll take the job.', 'Bram asked for your pen. "I\'d best say yes before they ask somebody else."', ['r7b', 4]),
+            couldnt('He\'ll ask his wife.', '"She sent me," said Bram.'), null, {resume:true,
+                when:get=>get('told.b5')!=='say'&&get('back.r5')==null&&get('told.b6')&&!get('back.r6')&&!get('back.r6b'),
+                opening:get=>get('told.b6')==='say'?'Bram calls up from the street. You go down to him.':'Bram has a letter in his hand.'}),
+        r7: returned('"You said I\'d have to fine my friends, so I told them no." Bram waits for the cough to pass. "I got three rungs up the ladder last night. The boy did the rest."', 60,
+            'Bram said the boy had earned it.', 'Bram said he\'d ask the boy next time.'),
+        r7b: returned('"You said there was no ladder, and there isn\'t. I took the job." Bram shuts his book. "I fined my oldest friend last night. We used to walk home together."', 60,
+            'Bram counted it. "That\'s his fine," he said.', '"I\'d have liked a hint about him," said Bram.'),
         u1: visit(2, 'He needs to know how much oil to carry. Will there be fog tonight?', 'A ring round every lamp. That\'s fog, or it\'s tired eyes.', false,
             pick('Promise him fog', 60, 'He\'ll carry double up every street on your word.', 'Bram loaded double oil and went off leaning.', ['ru', 2]),
             pick('Say you saw rings round the lamps', 40, 'He\'ll carry a little extra.', 'Bram took a little extra, and said the rings were pretty, whatever they were.'),
-            couldnt('He\'ll smell the river and guess.', 'Bram said he\'d smell the river. It was right more than half the time.'), 't1'),
+            couldnt('He\'ll smell the river and guess.', 'Bram said he\'d smell the river. It was right more than half the time.'), 't1',
+            {opening:get=>inspector(get)?'The inspector carries spare oil for the men on his round.':''}),
         u2: visit(2, 'His wife\'s birthday. The blue scarf or the gloves?', 'Gloves. Worn through at the thumb, years on.', true,
             pick('Tell him the gloves', 60, 'They cost him more than he meant to spend.', 'Bram bought the gloves, and walked home instead of taking the tram.'),
             pick('Say she\'d like either', 60, 'He\'ll buy the scarf. It\'s cheaper.', 'Bram bought the scarf. She said it was very blue.'),
@@ -229,7 +243,11 @@ export const LOTM_CLIENTS = [
         u1: visit(2, 'He has written to a Miss Avery at the stamp office. Will she answer?', 'An envelope, open. You can\'t tell which end of the post it\'s at.', false,
             pick('Tell him she\'ll answer', 60, 'He\'ll wait in for the post on your word.', 'Mr. Pell bought a letter opener.', ['ru', 2]),
             pick('Say you saw it opened', 40, 'He\'ll count that as half an answer.', 'Mr. Pell said that opened was a start.'),
-            couldnt('He\'ll ask the postman.', 'Mr. Pell said he\'d ask the postman, who has begun to avoid him.'), 't1'),
+            couldnt('He\'ll ask the postman.', 'Mr. Pell said he\'d ask the postman, who has begun to avoid him.'), 't1',
+            {again: {ask: 'He has written to Miss Avery again. "Do you think she\'ll answer this one?"',
+                opening:get=>({say:'Mr. Pell still has the letter opener. He uses it for bills.',
+                    soft:'"You saw it opened," says Mr. Pell. "I keep thinking about that."',
+                    none:'Mr. Pell says the postman takes the other side of the street now.'})[get('told.u1')]}}),
         u2: visit(2, 'The new clerk adds faster than he does. Is that the end of him?', 'The new clerk leaning over to ask Mr. Pell how to spell a ship.', true,
             pick('Tell him what you saw', 60, 'He\'ll be unbearable at the office for a week.', 'Mr. Pell has been leaving a dictionary where people can see it.'),
             pick('Tell him to mind his adding', 60, 'He\'ll sit up all week doing sums he doesn\'t need.', 'Mr. Pell went home to practice his sevens.'),
@@ -240,6 +258,6 @@ export const LOTM_CLIENTS = [
 ];
 // Once both small questions have been asked they come round again, but only every five days.
 for (const c of LOTM_CLIENTS) {
-    c.visits.w1 = {...c.visits.u1, after: 5, next: 'w2', kind: 'again'};
+    c.visits.w1 = {...c.visits.u1, ...c.visits.u1.again, after: 5, next: 'w2', kind: 'again'};
     c.visits.w2 = {...c.visits.u2, after: 5, next: 'w1', kind: 'again'};
 }

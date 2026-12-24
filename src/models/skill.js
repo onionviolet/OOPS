@@ -249,29 +249,8 @@ class Skill {
                         });
                     }
 
-                    if (gains.xp_multipliers) {
-                        Object.keys(gains.xp_multipliers).forEach(xp_multiplier => {
-                            let name;
-                            if(xp_multiplier !== "all" && xp_multiplier !== "hero" && xp_multiplier !== "all_skill" && !xp_multiplier.includes("category_")) {
-
-                                if(!skills[xp_multiplier]) {
-                                    console.warn(`Skill ${this.skill_id} tried to reward an xp multiplier for something that doesn't exist: ${xp_multiplier}. I could be a misspelled skill name`);
-                                    name = xp_multiplier;
-                                } else {
-                                    name = skills[xp_multiplier].getName();
-                                }
-                            } else {
-                                
-                                if(xp_multiplier.includes("category_")) {
-                                    name = xp_multiplier.replace("category_", "") + " skills";
-                                } else {
-                                    name = xp_multiplier.replace("_"," ");
-                                }
-                            }
-
-                            message += `\n x${Math.round(100*gains.xp_multipliers[xp_multiplier])/100} ${name} xp gain`;
-                            
-                        });
+                    for (const line of xpRewardLines(gains.xp_multipliers, true)) {
+                        message += `\n ${line}`;
                     }
                 }
                 return {message, gains, unlocks};
@@ -403,6 +382,30 @@ function get_next_skill_milestone(skill_id){
         level => level > skillXP.current_level);
 }
 
+// Both the milestone preview and the level-up report respect skill discovery.
+// Count matching bonuses separately from the names the player already knows.
+function xpRewardLines(multipliers = {}, round = false) {
+    const lines = [], hidden = new Map();
+    for (const [target, value] of Object.entries(multipliers)) {
+        const bonus = round ? Math.round(100 * value) / 100 : value;
+        let name;
+        if (["all", "hero", "all_skill"].includes(target)) name = target.replace("_", " ");
+        else if (target.startsWith("category_")) name = target.slice(9) + " skills";
+        else if (skills[target]) name = skills[target].getName();
+        else {
+            console.warn(`Unknown skill in XP reward: ${target}`);
+            name = target;
+        }
+        if (name === unknown_skill_name) hidden.set(bonus, (hidden.get(bonus) || 0) + 1);
+        else lines.push(`x${bonus} ${name} xp gain`);
+    }
+    for (const [bonus, count] of hidden) {
+        const targets = count === 1 ? "an undiscovered skill" : `${count} undiscovered skills`;
+        lines.push(`×${bonus} XP for ${targets}`);
+    }
+    return lines;
+}
+
 /**
  * @param milestone milestone from object rewards - {stats: {stat1, stat2... }} 
  * @returns rewards formatted to a nice string
@@ -437,36 +440,8 @@ function format_skill_rewards(milestone){
         }
     }
 
-    if(milestone.xp_multipliers) {
-        const xp_multipliers = Object.keys(milestone.xp_multipliers);
-        let name;
-        if(xp_multipliers[0] !== "all" && xp_multipliers[0] !== "hero" && xp_multipliers[0] !== "all_skill") {
-            if(xp_multipliers[0].includes("category_")) {
-                name = xp_multipliers[0].replace("category_", "") + " skills";
-            } else {
-                name = skills[xp_multipliers[0]].getName();
-            }
-        } else {
-            name = xp_multipliers[0].replace("_"," ");
-        }
-        if(formatted) {
-            formatted += `, x${milestone.xp_multipliers[xp_multipliers[0]]} ${name} xp gain`;
-        } else {
-            formatted = `x${milestone.xp_multipliers[xp_multipliers[0]]} ${name} xp gain`;
-        }
-        for(let i = 1; i < xp_multipliers.length; i++) {
-            let name;
-            if(xp_multipliers[i] !== "all" && xp_multipliers[i] !== "hero" && xp_multipliers[i] !== "all_skill") {
-                if(xp_multipliers[i].includes("category_")) {
-                    name = xp_multipliers[i].replace("category_", "") + " skills";
-                } else {
-                    name = skills[xp_multipliers[i]].getName();
-                }
-            } else {
-                name = xp_multipliers[i].replace("_"," ");
-            }
-            formatted += `, x${milestone.xp_multipliers[xp_multipliers[i]]} ${name} xp gain`;
-        }
+    for (const line of xpRewardLines(milestone.xp_multipliers)) {
+        formatted += (formatted ? ", " : "") + line;
     }
     if(milestone.unlocks) {
         if(milestone.unlocks.skills) {

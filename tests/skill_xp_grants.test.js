@@ -6,6 +6,7 @@ import {loadNative, STANCE_LOCATION_STUBS} from './helpers/native_loader.mjs';
 async function nativeModels() {
     const native = await loadNative(`
         export {character} from './src/data/character.js';
+        export {format_skill_rewards} from './src/models/skill.js';
         export {skills} from './src/data/skills.js';
         export {config} from './src/config.js';
         export {fill_availability_methods} from './src/component_management.js';`, {stubs: STANCE_LOCATION_STUBS, prefix: 'micro-p1-'});
@@ -61,4 +62,19 @@ test('native capped grants preserve ordering, uncapped restoration and parent ca
     const maxXP = xp('Sleeping').total_xp;
     grant('Sleeping', 1000);
     assert.equal(xp('Sleeping').total_xp, maxXP + 1000, 'max-level sentinel keeps existing semantics');
+});
+
+test('a milestone counts undiscovered skills without naming them or showing question marks',async()=>{
+    const {native:{skills,format_skill_rewards}}=await nativeModels();
+    const skill=skills['Spatial awareness'];
+    const {message,gains}=skill.add_xp({xp_to_add:skill.base_xp_cost});
+    assert.deepEqual(gains.xp_multipliers,{Evasion:1.1,'Shield blocking':1.1});
+    for(const text of [message,format_skill_rewards(skill.milestones[1])]){
+        assert.doesNotMatch(text,/\?{2}|Evasion|Shield blocking/);
+        assert.match(text,/1\.1 XP for 2 undiscovered skills/);
+    }
+    skills.Evasion.add_xp({xp_to_add:skills.Evasion.base_xp_cost});
+    const mixed=format_skill_rewards(skill.milestones[1]);
+    assert.match(mixed,/Evasion/);
+    assert.match(mixed,/1\.1 XP for an undiscovered skill/);
 });

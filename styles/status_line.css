@@ -13,7 +13,8 @@
     font-size:var(--ui-type-small);line-height:var(--ui-line-small, 1.3);font-variant-numeric:tabular-nums;color:var(--p23-text);}
 .game-status > [data-status-slot] {display:inline-flex;align-items:center;flex:0 0 auto;min-width:0;padding:0 var(--ui-space-3);border-right:var(--ui-space-hairline) solid var(--p23-line);}
 .game-status > [data-status-slot]:first-child {padding-left:0;}
-.game-status > [data-status-slot][hidden], .game-status > [data-status-slot]:empty {display:none;}
+.game-status > [data-status-slot][hidden], .game-status > [data-status-slot]:empty,
+.game-status-when:has(> .scene-calendar[hidden]), .scene-calendar[hidden] {display:none;}
 .game-status-place[data-semantic-ink] {font-weight:var(--ui-weight-strong);color:var(--sem-place);}
 .game-status .scene-calendar {color:var(--p23-text);}
 .scene-calendar {display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2);}

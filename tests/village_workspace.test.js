@@ -32,3 +32,16 @@ test('scene clock follows the local public calendar and preserves qualified clim
     const unknown=sceneClock({worldId:'unknown',calendar:null,weatherWords:null,clock:homeClock});
     assert.equal(unknown.date,'Calendar unknown here');assert.equal(unknown.weather,'');
 });
+
+test('Tingen probationers see no invented local date beside the game clock',async()=>{
+    const {sceneClock}=await import('../src/village_workspace.js');
+    const {resolveWorldCalendar}=await import('../src/world_calendar.js');
+    const {fresh}=await import('./lotm_helpers.js');
+    const {state}=fresh();
+    const home={day:9,month:4,year:999,hour:12,minute:0};
+    const calendar=resolveWorldCalendar(state,home);
+    assert.equal(calendar,null);
+    const header=sceneClock({history:state,worldId:state.actors.player.worldId,calendar,clock:'Tingen · 09/04/999'});
+    assert.equal(header.date,'');
+    assert.equal(header.description,'');
+});

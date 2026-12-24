@@ -1,4 +1,5 @@
 import {lotmCastLife,lotmBe,castCalendar} from './book_world_lotm_cast_host.js';
+import {LOTM_IDS} from './book_world_lotm_ids.js';
 import {TIME_BANDS} from './cast_schedule.js';
 import {retainCombatInspection} from './combat_subject.js';
 import {bindSubjectGesture} from './recipe_connections.js';
@@ -40,6 +41,8 @@ export function sceneClock(frame) {
     const parts=(frame.clock||'').split(' · ');
     if(!Object.hasOwn(frame,'calendar'))return {date:parts[1]||'',season:parts[1]?.split(',')[1]?.trim(),phase:parts[2],weather:parts[3],temperature:parts[4],description:''};
     const local=frame.calendar,home=frame.worldId==='base.frontier';
+    // Tingen outside the cast lives has no local calendar. Leave the game clock alone.
+    if(!local&&frame.worldId===LOTM_IDS.world)return {date:'',season:null,phase:null,weather:frame.weatherWords??'',temperature:null,description:''};
     return {date:local?`${home?'':local.label+' · '}${formatCalendar(local,{time:true})}`:'Calendar unknown here',
         season:local?.seasonId,phase:home?(frame.skyPhase??parts[2]):null,
         weather:frame.weatherWords??(home?parts[3]:''),temperature:home?parts[4]:null,
@@ -272,6 +275,7 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
             for(const [index,badge]of badges.entries())if(conditions.children[index]!==badge)conditions.insertBefore(badge,conditions.children[index]||null);
         }
 
+        calendar.hidden=!date&&!season&&!header.phase;
         setText(dateText,season?date.replace(', '+season,''):date);
         seasonChip.hidden=!season;
         setAttr(seasonChip,'data-season',season?.toLowerCase()??'');

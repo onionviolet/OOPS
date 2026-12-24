@@ -122,3 +122,12 @@ test('the lead tires through the harm slice: tired slows commands and fights, sl
     assert.equal(restReading({expansion: lead(1580), harm: harmState()}).stage, 'rested');
     assert.throws(() => validateHarm({schema: 1, backlash: {}, rest: {debt: -1, at: 0, world: T}}), /rest record/);
 });
+
+test('the visible Rest bar explains the cost of lost sleep even before it runs out',async()=>{
+    const {normalizeMeter}=await import('../src/meter_bar.js');
+    startRest(lead(0));
+    for(const clock of [0,1100,5000]){
+        const bar=normalizeMeter({...lotmRestMeter(lead(clock)),compact:true});
+        assert.match(bar.annotations.join(' '),/sleep.*slow.*work.*attacks.*heal/i);
+    }
+});

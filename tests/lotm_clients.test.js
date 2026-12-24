@@ -221,6 +221,7 @@ for(const place of ['b5','f1','t1','u1','u2','w1','w2']){
    p=nextDay(p);
   }
   const seen={bram:[],edda:[]};
+  const keptStreets=p.state.actors.player.facts['book.lotm.client.bram.told.b5']!=='say';
   for(let day=0;day<9;day++){
    for(const r of desk(p).rows){
     if(!seen[r.id])continue;
@@ -232,7 +233,9 @@ for(const place of ['b5','f1','t1','u1','u2','w1','w2']){
   }
   for(const [id,question] of [['bram','b6'],['edda','e7']]){
    assert.equal(seen[id].filter(v=>v===question).length,1);
-   assert.equal(seen[id][1],place==='b5'?'f1':place);
+   const expected=id==='bram'&&keptStreets?[question,'b7']:[question];
+   assert.deepEqual(seen[id].slice(0,expected.length+1),[...expected,place==='b5'?'f1':place]);
+   if(id==='bram')assert.equal(seen[id].filter(v=>v==='b7').length,Number(keptStreets));
   }
  });
 }
@@ -325,4 +328,122 @@ test('an unanswered sign waits ahead of an old complaint, which still comes befo
  assert.equal(who(p,'edda').visit,'r5');
  p=reload(answer(p,'edda','pay'));assert.equal(money(p),540);
  assert.equal(who(nextDay(p),'edda').visit,'f1');
+});
+
+test('Mr. Pell remembers his first letter when he asks about Miss Avery again',()=>{
+ for(const [key,words] of [['say',/letter opener/],['soft',/opened/],['none',/postman/]]){
+  let p=clown(500);
+  const f=p.state.actors.player.facts;
+  f['book.lotm.client.pell.next']='u1';
+  f['book.lotm.client.edda.gone']=true;
+  const first=who(p,'pell').ask;
+  p=answer(readFor(p,'pell'),'pell',key);
+  // Resume on the next letter, with the previous answer intact.
+  p.state.actors.player.facts['book.lotm.client.pell.next']='w1';
+  p.state.actors.player.facts['book.lotm.client.pell.back.ru']=false;
+  p.state.clock+=6*1440;
+  const again=who(reload(p),'pell');
+  assert.notEqual(again.ask,first);
+  assert.match(again.ask,/Miss Avery/);
+  assert.match(again.ask,words);
+ }
+});
+
+const bramKey='book.lotm.client.bram.';
+function beforeOffer(place,lung){
+ const p=laterDesk(place),f=p.state.actors.player.facts;
+ f[bramKey+'told.b5']='soft';
+ if(lung)f[bramKey+'told.b6']=lung;
+ return reload(p);
+}
+test('a save past the lung question gets the offer once and keeps its place',()=>{
+ for(const place of ['f1','t1','u1','u2','w1','w2']){
+  let p=beforeOffer(place,'none');
+  assert.equal(who(p,'bram').visit,'b7',place);
+  p=reload(answer(readFor(p,'bram'),'bram','none'));
+  assert.equal(money(p),500);
+  assert.equal(p.state.actors.player.facts[bramKey+'next'],place);
+  // Project the old cursor once every visit is due. The away test below runs the clock.
+  p.state.clock+=10*1440;
+  assert.equal(who(reload(p),'bram').visit,place);
+ }
+});
+test('the offer waits for an older reading even across a reload',()=>{
+ let p=beforeOffer('u1','none');
+ const key=bramKey+'told.b7';
+ p.state.actors.player.facts[key]='none';
+ p=pass(run(p,'client.bram.u1.read'),5);
+ delete p.state.actors.player.facts[key];
+ p=reload(pass(reload(p),5));
+ assert.match(who(p,'bram').saw,/ring round/);
+ p=answer(p,'bram','none');
+ assert.equal(who(pass(p,4*1440),'bram').visit,'b7');
+});
+test('Bram cannot inspect for the company that took his streets',()=>{
+ let p=laterDesk('b5');
+ p=answer(readFor(p,'bram'),'bram','say');
+ p=nextDay(p);
+ p=answer(readFor(p,'bram'),'bram','none');
+ p=pass(p,2*1440);
+ assert.match(who(p,'bram').ask,/streets off me/);
+ p=reload(answer(p,'bram','pay'));
+ assert.equal(who(pass(p,10*1440),'bram').visit,'f1');
+});
+for(const lung of ['say','soft','none'])test('the inspector offer after the lung answer '+lung,()=>{
+ let p=beforeOffer('w1');
+ const f=p.state.actors.player.facts;
+ f['book.lotm.client.edda.gone']=f['book.lotm.client.pell.gone']=true;
+ p=answer(readFor(p,'bram'),'bram',lung);
+ if(lung!=='none'){
+  p=reload(pass(p,10*1440));
+  assert.equal(who(p,'bram').visit,lung==='say'?'r6':'r6b');
+  p=reload(answer(p,'bram','pay'));
+ }
+ for(let day=1;day<4;day++){p=nextDay(p);assert.equal(who(p,'bram'),undefined);}
+ p=nextDay(p);
+ const row=who(p,'bram');
+ assert.equal(row.visit,'b7');
+ assert.match(row.ask,/inspector/);
+ if(lung==='say')assert.match(row.ask,/street/);
+ else assert.doesNotMatch(row.ask,/street/);
+ p=reload(pass(run(p,'client.bram.b7.read'),5));
+ assert.equal(who(p,'bram').saw,null);
+ p=reload(pass(p,5));
+ const sign=who(p,'bram');
+ assert.match(sign.saw,/ladder/);
+ assert.match(sign.saw,/lamplighters.*quiet/);
+ assert.deepEqual(sign.actions.map(a=>a.pence),[60,60,0]);
+ for(const key of ['say','soft','none']){
+  let q=reload(answer(structuredClone(p),'bram',key));
+  const paid=key!=='none';
+  assert.equal(money(q),paid?560:500);
+  if(!paid){
+   assert.equal(q.state.actors.player.facts[bramKey+'told.b7'],'none');
+   assert.equal(who(pass(q,5*1440),'bram').visit,'w1');
+   continue;
+  }
+  if(lung==='none'){
+   const at=q.state.clock;
+   q=reload(pass(q,10*1440));
+   assert.equal(q.state.clock,at+10*1440);
+  }else{
+   q=pass(q,3*1440);
+   assert.equal(who(q,'bram'),undefined);
+   q=reload(nextDay(q));
+  }
+  const back=who(q,'bram');
+  assert.equal(back.who,key==='soft'?'lamp inspector':'lamplighter');
+  assert.equal(back.visit,key==='say'?'r7':'r7b');
+  assert.match(back.ask,key==='say'?/said.*fine.*ladder/:/said.*ladder.*oldest friend/);
+  const gone=reload(answer(structuredClone(q),'bram','stand'));
+  assert.equal(gone.state.actors.player.facts[bramKey+'gone'],true);
+  q=reload(answer(q,'bram','pay'));
+  assert.equal(money(q),500);
+  assert.throws(()=>run(q,'client.bram.'+back.visit+'.pay'));
+  q.state.clock+=5*1440;
+  const resumed=who(q,'bram');
+  assert.equal(resumed.visit,'w1');
+  assert.equal(resumed.who,back.who);
+  if(key==='soft')assert.match(resumed.ask,/oil for/);
+ }
 });
