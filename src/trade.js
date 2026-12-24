@@ -32,6 +32,7 @@ import {socialContest, scaleByMargin} from "./social_contest.js";
 import {gamePeekRoot, STREAMS, gameKeyedRandom} from "./seeded_streams.js";
 import {current_game_time, materialStamp} from "./game_time.js";
 import {moneyText} from './reveal_chain.js';
+import {shortName} from './trade_notice.js';
 
 let current_trader = null;
 let current_quote = null;
@@ -755,7 +756,7 @@ function renderFavor(anchor){
     if(!current_favor){line?.remove();return;}
     if(!line){line=document.createElement('p');line.id='trade_favor';line.setAttribute('role','status');}
     if(line.previousElementSibling!==anchor)anchor.after(line);
-    const who=NPCRegistry.get(current_trader).name,things=n=>n+(n===1?' thing':' things');
+    const who=shortName(NPCRegistry.get(current_trader).getName()),things=n=>n+(n===1?' thing':' things');
     line.textContent=current_favor.units?`${who}’s day: ${things(current_favor.units)} at full price, +${moneyText(current_favor.extra)}.`
         :`${who}’s day: he pays full price for ${things(current_favor.left)}.`;
 }
