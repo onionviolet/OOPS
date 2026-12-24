@@ -11,14 +11,17 @@ A fresh player opens **Talk to someone → Talk to village elder** in the Villag
 
 - **Card (top, actions first, UR42).** "Talking with Village elder · Village", one sentence of stakes ("Saying any of these takes no time. Each line shows
   what it costs before you say it."), the person's last line (the native answer node, moved into the card), then every line you can say, each with its quote.
-- **Already covered (left of the lower row).** Lines you have said (a quiet check, still readable, opens to recall the answer) and lines settled another way.
-- **What the elder knows of you (right).** Sourced rows: what you told them (your own words), what they saw you do (the existing `storyRecap` line),
-  how they act toward you. A fresh life reads "has not spoken with you yet, so they know nothing of you". Beneath it, **Rapport**, a four-stop ladder drawn by the shared figure track, with a sentence naming what the next stage opens.
+- **What the elder knows of you (under the card, only when there is something).** What they saw you do (the existing `storyRecap` line) and
+  how they act toward you. Your own lines are not handed back, and said lines are not listed again (2026-12-24, fewer things on screen).
+  Below it, or alone, **Rapport**, a four-stop ladder drawn by the shared figure track, with a sentence naming what the next stage opens.
 
 Player sentence when it cannot run (PIR9, PIR10): a line that is known but not possible shows its reason beside it. In the base Village nothing is locked
 by a stat, so the only "cannot" is that the elder has nothing new; the card says so.
 
 Route kind (FLR2): real route from a fresh life, by earned steps (the place action), exercised in the rebuilt bundle with headless Chromium at 1920×1080 on a fresh origin.
+
+Where the notes below mention a covered list, a three-column layout or "told" rows, they record the first slice. That list and
+those rows were removed on 2026-12-24.
 
 ## Design decisions in the slice
 

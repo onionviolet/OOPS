@@ -49,7 +49,7 @@ test('three looks: used lines become heard or settled-another-way and stay reada
     assert.deepEqual(lines, []);
     const closed = [{id: 'a', label: 'A', state: 'heard', text: 'Answer A'}, {id: 'b', label: 'B', state: 'closed', text: 'x'}, {id: 'c', label: 'C', state: 'new', rewards: {}}];
     const model = talkModel({person: {id: 'p', name: 'Elder'}, topics: topicsFromLines(closed)});
-    assert.deepEqual(model.covered.map(t => [t.id, t.state, t.recall]), [['a', 'heard', 'Answer A'], ['b', 'closed', '']]);
+    assert.equal('covered' in model, false, 'said lines are not listed a second time');
     assert.deepEqual(model.open.map(t => t.id), ['c']);
 });
 
@@ -63,7 +63,7 @@ test('real elder data: one of three sibling lines said reads as one heard row, n
         assert.equal(heard.length, 2, 'hello, plus one grouped row for the three siblings');
         assert.match(heard.find(l => l.group)?.label, /^One of: label:what happened \/ label:where am i \/ label:dont remember$/);
         const model = talkModel({person: {id: 'p', name: 'Elder'}, topics: topicsFromLines(lines)});
-        assert.equal(model.knows.rows.filter(r => r.kind === 'told').length, 1, 'PX44: the one-of row cannot say which was said, so it tells them nothing');
+        assert.deepEqual(model.knows.rows, [], 'your own lines are not handed back as what they know');
         assert.equal(model.rapport.stage.id, 'acquainted');
     } finally { keys.forEach((k, i) => { [status(k).is_unlocked, status(k).is_locked] = saved[i]; }); }
 });
@@ -78,11 +78,18 @@ test('rapport shows the earned stage without promising a favor', () => {
     assert.equal(rapportOf({heardCount: 99, regard: 99}).next, null);
 });
 
-test('what they know of you: empty state in words, then sourced rows from what you said and did', () => {
-    const empty = knowsOfYou({person: {name: 'Elder'}, topics: []});
-    assert.match(empty.empty, /nothing of you/);
-    const rows = knowsOfYou({person: {name: 'Elder'}, topics: [{state: 'heard', label: 'My head hurts'}, {state: 'new', label: 'x'}], deeds: ['you delivered a crate'], manner: 'Warmer toward you.'}).rows;
-    assert.deepEqual(rows.map(r => r.kind), ['told', 'deed', 'manner']);
+test('what they know of you holds what they saw and how they act, never your own lines back', () => {
+    assert.deepEqual(knowsOfYou({}).rows, []);
+    assert.deepEqual(knowsOfYou({deeds: ['you delivered a crate'], manner: 'Warmer toward you.'}).rows.map(r => r.kind), ['deed', 'manner']);
+    const heard = [{id: 'h', label: 'My head hurts', state: 'heard'}];
+    const plain = talkModel({person: {id: 'p', name: 'Elder'}, topics: heard});
+    assert.deepEqual(plain.knows.rows, []);
+    assert.doesNotMatch(talkText(plain), /knows of you|Already covered|My head hurts/);
+    const doc = makeDocument(), bare = new Element('div', doc), full = new Element('div', doc);
+    assert.deepEqual(renderTalkView(bare, plain).children.map(c => c.className), ['talk-card-slot', 'talk-rapport', 'talk-text']);
+    const known = renderTalkView(full, talkModel({person: {id: 'p', name: 'Elder'}, topics: heard, deeds: ['you delivered a crate']}));
+    assert.deepEqual(known.children.map(c => c.className), ['talk-card-slot', 'talk-knows', 'talk-text']);
+    assert.match(known.find(n => n.className === 'talk-knows')[0].textContent, /knows of youThey sawyou delivered a crate/);
 });
 
 test('witness level decides the text and never tells more than was perceived (SUI3, RPT2)', () => {
@@ -105,13 +112,13 @@ test('cast topic talk quotes show costs without exposing private relationship ch
     assert.equal(rows[1].reason, 'Learn about this topic first.');
 });
 
-test('the view draws card, covered and knows columns through the given document and calls the hook', () => {
+test('the view draws the card and rapport through the given document and calls the hook', () => {
     const doc = makeDocument(), host = new Element('div', doc), chosen = [];
     const topics = topicsFromLines([{id: 'h', label: 'Hello', state: 'new', rewards: {textlines: [1]}}, {id: 'd', label: 'Done', state: 'heard', text: 'You said it.'}]);
     const model = talkModel({person: {id: 'p', name: 'Elder'}, place: 'Village', topics, hiddenMore: true});
     const root = renderTalkView(host, model, {onChoose: t => chosen.push(t.id)});
     assert.equal(root.dataset.talkPerson, 'p');
-    assert.deepEqual(root.children.map(c => c.className), ['talk-covered', 'talk-card-slot', 'talk-knows', 'talk-text']);
+    assert.deepEqual(root.children.map(c => c.className), ['talk-card-slot', 'talk-rapport', 'talk-text']);
     const button = root.find(n => n.tagName === 'button' && n.dataset.topicId === 'h')[0];
     assert.equal(button.dataset.topicState, 'new');
     button.listeners.click();
@@ -119,7 +126,7 @@ test('the view draws card, covered and knows columns through the given document 
     const text = root.find(n => n.dataset.talkText !== undefined)[0].textContent;
     assert.equal(text, talkText(model));
     assert.doesNotMatch(text, /is listening|takes no time/, 'round 5: no preamble while there is something to say');
-    assert.match(text, /Already covered:\n- Done \(heard\)/);
+    assert.doesNotMatch(text, /Already covered|knows of you/);
 });
 
 test('styles use tokens only (UR6)', () => {

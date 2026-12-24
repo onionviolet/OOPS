@@ -88,15 +88,11 @@ export function rapportOf({heardCount = 0, regard = 0, stages = RAPPORT_STAGES} 
     return {stage: stages[index], index, next, toNext: next ? (next.regard != null ? next.regard - regard : next.talk - heardCount) : 0,
         text: stages === RAPPORT_STAGES ? stages[index].label : next ? `${stages[index].label}. Closer, they might offer ${next.opens.charAt(0).toLowerCase()}${next.opens.slice(1)}` : `${stages[index].label}. ${stages[index].opens}`};
 }
-/** What this person now knows of you, as a ledger of sourced rows. `told` rows are your own words, taken from the lines you said. */
-export function knowsOfYou({person, topics = [], deeds = [], manner = ''}) {
-    const rows = [];
-    // PX44: a question tells them nothing about you, and a "one of" row cannot say which was said; only your statements count.
-    for (const t of topics) if (t.state === 'heard' && !t.group && !/\?\s*$/.test(t.label)) rows.push({kind: 'told', source: 'You said', text: t.label});
-    for (const d of deeds) rows.push({kind: 'deed', source: 'They saw', text: d});
+/** What this person knows of you beyond your own lines, as sourced rows. Your words back to you are not news. */
+export function knowsOfYou({deeds = [], manner = ''}) {
+    const rows = deeds.map(d => ({kind: 'deed', source: 'They saw', text: d}));
     if (manner) rows.push({kind: 'manner', source: 'How they act', text: manner});
-    const asked = topics.some(t => t.state === 'heard');
-    return {rows, empty: rows.length ? '' : asked ? `You haven’t told ${person.name} about yourself yet.` : `${person.name} has not spoken with you yet, so they know nothing of you.`};
+    return {rows};
 }
 
 /**
@@ -132,8 +128,8 @@ export function talkModel({person, place = '', topics, hiddenMore = false, stage
     }
     // When every open line takes no time, say it once instead of on each row (UR42); a line with a cost still quotes its own.
     const noTime = open.length > 0 && open.every(t => t.quote.time === NO_TIME);
-    return {person, place, rapport, open, noTime, covered: topics.filter(t => t.state === 'heard' || t.state === 'closed'), hiddenMore,
-        knows: knowsOfYou({person, topics, deeds, manner}), cheat,
+    return {person, place, rapport, open, noTime, hiddenMore,
+        knows: knowsOfYou({deeds, manner}), cheat,
         // Round 5: no preamble while there is something to say; a line that costs time quotes it on its own row.
         stakes: open.some(t => t.state === 'new') ? '' : `${person.name} has nothing new for you right now.`};
 }
@@ -149,8 +145,10 @@ export function talkText(model) {
         lines.push(`- ${t.label}${t.state === 'locked' ? ` (not yet: ${t.reason})` : ''}${/[.?!]$/.test(t.label) && t.state !== 'locked' ? '' : '.'} ${q(t)}`);
     }
     if (!model.open.length) lines.push('- Nothing right now.');
-    if (model.covered.length) { lines.push('', 'Already covered:'); for (const t of model.covered) lines.push(`- ${t.label} (${t.state === 'heard' ? 'heard' : 'settled another way'})`); }
-    lines.push('', `Rapport: ${model.rapport.text}`, '', `What ${model.person.name} knows of you:`);
-    if (model.knows.rows.length) for (const r of model.knows.rows) lines.push(`- ${r.source}: ${r.text}`); else lines.push(`- ${model.knows.empty}`);
+    lines.push('', `Rapport: ${model.rapport.text}`);
+    if (model.knows.rows.length) {
+        lines.push('', `What ${model.person.name} knows of you:`);
+        for (const r of model.knows.rows) lines.push(`- ${r.source}: ${r.text}`);
+    }
     return lines.join('\n');
 }

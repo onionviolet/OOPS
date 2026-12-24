@@ -34,45 +34,36 @@ fs.mkdirSync(output, {recursive: true});
         assert.doesNotMatch(firstText, /is listening/);
         assert.match(firstText, /Opens more to ask\./);
         assert.doesNotMatch(firstText, /Infested|weightlifting|running/i, 'no unmet place or activity named before the click');
-        assert.match(firstText, /know nothing of you/);
+        assert.doesNotMatch(firstText, /knows of you/);
         assert.equal(await page.locator('#talk_view_host .scene-card-option > button[data-topic-state="new"]').count(), 1);
-        await shot('talk-fresh-1920.png'); report.steps.push('fresh: one new line, quote, empty knows ledger');
+        await shot('talk-fresh-1920.png'); report.steps.push('fresh: one new line, quote, no knows ledger');
         // Choose through the view; the native start_textline runs (PIR8).
         await page.locator('#talk_view_host button[data-topic-id="hello"]').click();
         await page.waitForTimeout(300);
         const after = await text();
-        assert.match(after, /Already covered:\n- .*\(heard\)/);
-        assert.match(after, /You told them: /);
+        assert.doesNotMatch(after, /Already covered/);
         assert.match(after, /Acquainted/);
         const answer = await page.locator('#talk_view_host .talk-answer').textContent();
         assert.ok(answer.trim().length > 3, 'the person\'s answer sits in the card');
-        const covered = await page.locator('.talk-covered-row[data-topic-state="heard"]').count();
-        assert.equal(covered, 1);
-        await shot('talk-after-hello-1920.png'); report.steps.push('after one line: heard row, told row, rapport stage, answer in card');
+        await shot('talk-after-hello-1920.png'); report.steps.push('after one line: rapport stage, answer in card');
         // Two options that close each other quote that fact.
         const opts = await page.locator('#talk_view_host .scene-card-option').allTextContents();
         report.options = opts;
         assert.ok(opts.some(t => /Picking one closes the others/.test(t)), 'sibling-closing options say so');
         await shot('talk-options-1920.png');
-        // Sibling lines lock each other: saying one reads as one covered row and one told row, not three.
         await page.locator('#talk_view_host button[data-topic-id="where am i"]').click();
         await page.waitForTimeout(300);
-        const sibling = await text();
-        assert.equal((sibling.match(/^- You told them: /gm) || []).length, 2, 'hello plus one grouped row');
-        assert.match(sibling, /One of: .*Where am I\?/);
-        assert.equal(await page.locator('.talk-covered-row[data-topic-state="heard"]').count(), 2);
-        await shot('talk-sibling-group-1920.png'); report.steps.push('one of three sibling lines said: one grouped heard row, rapport counts it once');
         // Keyboard: Esc leaves (PIR13), place returns.
         await page.keyboard.press('Escape'); await page.waitForTimeout(250);
         assert.equal(await page.locator('#talk_view_host').count(), 0);
-        // Persistence: nothing new is saved by talk state itself; reload and the heard row is derived again.
+        // Persistence: nothing new is saved by talk state itself; reload and rapport is derived again.
         await page.evaluate(() => window.saveProgress && window.saveProgress());
         await page.reload(); await page.getByText('PLAY', {exact: true}).click(); await page.waitForTimeout(500);
         await page.locator('[data-nearby-verb="talk:villageElder"]').click();
         await page.locator('#talk_view_host .talk-view').waitFor({state: 'visible', timeout: 5000});
         const reloaded = await text();
-        assert.match(reloaded, /Already covered:\n- .*\(heard\)/);
-        await shot('talk-reloaded-1920.png'); report.steps.push('save, reload: heard rows derived again, no new save field');
+        assert.match(reloaded, /Rapport: Acquainted/);
+        await shot('talk-reloaded-1920.png'); report.steps.push('save, reload: rapport derived again, no new save field');
         // Text size 21 (the dialogue text-size option) and effects off.
         await page.evaluate(() => { document.documentElement.dataset.effects = 'off'; document.documentElement.style.setProperty('--ui-type-body', '21px'); document.documentElement.style.setProperty('--ui-type-small', '18px'); });
         await page.waitForTimeout(200); await shot('talk-21px-effects-off-1920.png'); report.steps.push('21 px text, effects off');

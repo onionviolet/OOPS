@@ -31,7 +31,7 @@ try {
             assert.equal(native.hidden, 'true');
             assert.notEqual(native.clipped, 'none');
             await p.locator('.talk-view [data-topic-id]').first().click();
-            await p.locator('.talk-view .talk-covered-row').first().waitFor({state:'visible'});
+            await p.locator('.talk-view .talk-rapport').waitFor({state:'visible'});
             await p.locator('#center_mode_back').click();
 
             const travel = async id => {
