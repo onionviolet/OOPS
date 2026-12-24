@@ -249,5 +249,6 @@ test('with the living scene off, its start screen, result line and page rules al
     const rules = file => readFileSync(new URL(`../styles/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.split('{').at(-2)?.trim()).filter(Boolean);
     const shown = /\[data-feel-stage="moving"\]/;
     for (const selector of rules('title_screen.css')) if (!selector.startsWith('@')) assert.ok(shown.test(selector) || /^#title_(scene|left_off)/.test(selector), selector);
+    for (const selector of rules('shell_layout.css')) if (selector.includes('.talk-view')) assert.match(selector, shown, 'columns stay put while you talk');
     for (const selector of rules('live_stage.css')) if (selector.includes('data-feel-worlds')) assert.match(selector, shown);
 });
