@@ -279,3 +279,16 @@ test('the player can leave the choice for later and still play the rest of the b
     assert.equal(card().pending,true, 'the claim still waits');
     assert.equal(l.hero.money,0);
 });
+
+test('a full pack gets one pelt sale, the worst first, since the buyer pays the same for any grade',()=>{
+    const l=life(); l.play(30); act('sell');
+    const scraps=gradedKey('Rat pelt',85,'scraps'), torn=gradedKey('Rat pelt',55,'damaged'), poor=gradedKey('Rat pelt',50,'whole');
+    Object.assign(l.game.inventory,{[pelt]:1,[torn]:1,[poor]:1,[scraps]:1});
+    l.play(3*DAY);
+    for(const key of [scraps,torn,poor,pelt]){
+        assert.equal(card().actions.filter(a=>a.id.startsWith('trade')).length,1);
+        act(button('trade').id);
+        assert.equal(l.game.inventory[key]??0,0,key);
+    }
+    assert.equal(button('trade'),undefined);
+});
