@@ -62,10 +62,12 @@ export function bramScene(s){
  const text=m.answer==='soft'&&s.actors.player.facts[CLIENT+'back.r1']===false?upAgain:openings[m.answer];
  return {text,choices:choices.map(({id,key,label,paid,detail,said})=>({id,key,label:job?label:paid,detail,said}))};
 }
-export function expiredBram(s){
+// What Reports has to be told: that he has come, once, and that he has gone home if nobody answered.
+export function bramNews(s){
  if(!loaded)return;
  const m=meeting(s,watchJob(s));
- if(m&&m.day<branchDay(s.clock))return [...record(m,'gone'),know('client.bram.left','Bram went home.')];
+ if(m&&m.day<branchDay(s.clock))return [...record(m,'gone'),know('client.bram.left','Nobody came to the cold room door, so Bram went home.')];
+ if(!get(s,'came')&&bramScene(s))return [write('came',true),know('client.bram.came','Someone is coughing outside, at the cold room door.')];
 }
 export function bramStopped(s,job){
  if(!loaded||job.commandId!==WATCH)return;

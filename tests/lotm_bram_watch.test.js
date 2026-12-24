@@ -123,7 +123,7 @@ test('skipping time preserves the choice after pay, expiry speaks once even over
  for(const p of [before,paid]){
   const lines=[];let after=reload(tick(p,2880,lines));after=tick(after,1,lines);
   assert.equal(scene(after),undefined);assert.equal(balance(after),2);assert.throws(()=>choose(after,'keep'));
-  assert.equal(lines.filter(x=>x==='Bram went home.').length,1);
+  assert.equal(lines.filter(x=>/Bram went home\.$/.test(x)).length,1);
   assert.equal(scene(pass(run(after,watch),30)),undefined);
  }
 });
@@ -216,7 +216,7 @@ test('a failed late payment can be retried, and a watch across midnight ages by 
  assert.ok(scene(mid));
  const paid=tick(reload(mid),30,lines);
  assert.equal(balance(paid),2);assert.equal(scene(paid),undefined);
- assert.equal(lines.filter(x=>x==='Bram went home.').length,1);
+ assert.equal(lines.filter(x=>/Bram went home\.$/.test(x)).length,1);
 });
 
 test('a debt is separate from the promised reading, even if the debt is waived',async t=>{
@@ -289,4 +289,17 @@ test('Right now says he is at the door and Show me leads to the choices, before 
   assert.match(step.line,/Bram Coyle.*door/);assert.equal(step.control,scene(q).choices[0].id);
  }
  assert.equal(lotmNextStep(view(choose(mid,'keep'))).id,'busy');
+});
+
+test('Reports says once that somebody is at the door, and a man you never saw leaves in words that explain themselves',async t=>{
+ await enable(t);
+ const came=/coughing outside, at the cold room door/;
+ let lines=[];
+ let p=tick(start('say'),29,lines);assert.equal(lines.filter(x=>came.test(x)).length,0);
+ p=reload(tick(p,1,lines));p=reload(tick(p,5,lines));p=tick(p,25,lines);
+ assert.equal(lines.filter(x=>came.test(x)).length,1,'once, across a reload and the end of the hour');
+ assert.ok(scene(p));assert.equal(balance(p),2);
+ lines=[];tick(start('say'),2880,lines);
+ assert.equal(lines.filter(x=>came.test(x)).length,0,'he has already gone');
+ assert.match(lines.find(x=>/Bram went home/.test(x)),/door/);
 });

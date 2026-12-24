@@ -64,7 +64,7 @@ import {brokerView} from './book_world_lotm_broker.js';
 import {itemIdentityOf,itemReading,itemReadingLine} from './item_identity.js';
 import {gradeRiteAtTransition} from './book_world_lotm_ritual.js';
 import {benchWithRite} from './read_models/rite_state_bridge.js';
-import {bramResponse,isBramChoice,watchLabel,expiredBram,sharedWatchAt,WATCH} from './lotm_bram_watch.js';
+import {bramResponse,isBramChoice,watchLabel,bramNews,sharedWatchAt,WATCH} from './lotm_bram_watch.js';
 import {meritView,clownGoal} from './book_world_lotm_merit.js';
 import {CLIENT_PREFIX,clientsView,isClientSlip} from './lotm_clients.js';
 import {COPY_FILE} from './lotm_copy_routine.js';
@@ -380,11 +380,11 @@ export function createLotmHost(ports){
  // MND8 (RCL5): completed jobs may leave pressure in the inbox. Persist moves
  // the inbox and the carrier in the same save before publishing the new harm.
  function drainInbox(s){
-  const r=s.actors?.player?.resources,expired=expiredBram(s),end=sharedWatchAt(s);
-  if(!(expired||(end!=null&&end>harmState().rest?.at)||r?.['book.lotm.pressure']>0||r?.['book.lotm.relief']>0)||!ports.writable())return;
+  const r=s.actors?.player?.resources,news=bramNews(s),end=sharedWatchAt(s);
+  if(!(news||(end!=null&&end>harmState().rest?.at)||r?.['book.lotm.pressure']>0||r?.['book.lotm.relief']>0)||!ports.writable())return;
   const plan=base(s,ports.context());
-  if(expired){
-   noteSaid(s);applySimulationEffects(plan,expired,{actorId:'player'},registry,'book.lotm.client.bram.goneHome');
+  if(news){
+   noteSaid(s);applySimulationEffects(plan,news,{actorId:'player'},registry,'book.lotm.client.bram.news');
    plan.state.sequence++;
   }
   persist(plan);
