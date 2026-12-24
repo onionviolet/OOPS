@@ -15,6 +15,10 @@ const covering = e => e?.option==='teach';
 const named = e => e?.option==='name' || e?.option==='back';
 const agreement = (s,r) => s.entries.find(e=>e.key===r.key);
 const usual = (l,t) => l.days>1 ? Math.max(1,(t.span ?? l.last-l.first)/(l.days-1)) : 1;
+// The nth day kept in a row. A miss ends the run, so the next promise starts low.
+const dayPay = (r,n) => Math.min(r.bonus*n,r.most);
+// Someone who asks across a table or a counter has to be standing at it.
+const canAsk = (r,f) => !r.asks || (f.place===r.asks.place && (r.asks.from===undefined || (f.hour>=r.asks.from && f.hour<r.asks.until)));
 const gapOf = (l,t,f) => t.gap ?? f.day-l.last;
 
 export function validateHabits(s,rows,check) {
@@ -108,7 +112,7 @@ function nextVisit(s,rows,f) {
         if(named(e)){
             if(f.day>e.due)kind='late';
         }else if((!e || (e.kind==='stop' && e.option==='ignore' && !e.refused && !e.ignored && l.n>e.n)) &&
-            l.days>=5 && gap<=2 && qualified(r,f))kind='ask';
+            l.days>=5 && gap<=2 && qualified(r,f)){if(canAsk(r,f))kind='ask';}
         else if((l.days>=3 || l.n>=6) && gap>=Math.max(5,3*usual(l,t))){
             if(!e || e.kind==='ask')kind='stop';
             else if(e.kind==='stop' && e.option==='ignore' && l.n>e.n)kind='again';
@@ -150,8 +154,8 @@ export function habitGains(before,after,rows) {
     for(const r of rows){
         if(!r.habit)continue;
         const e=agreement(after,r), old=before && agreement(before,r);
-        const amount=covering(e)?(e.turns-(old?.turns??0))*r.share:
-            named(e)?(e.kept-(old?.kept??0))*r.bonus:0;
+        let amount=covering(e)?(e.turns-(old?.turns??0))*r.share:0;
+        if(named(e))for(let n=(old?.kept??0)+1;n<=e.kept;n++)amount+=dayPay(r,n);
         if(amount>0)gains.push({row:r,amount});
     }
     return gains;
@@ -201,12 +205,12 @@ export function habitQuote(r,e,f,s) {
         add('stop','Ask '+r.pupil+' to stop.','The shares end. Nobody expects you.');
     }else if(named(e)){
         title=r.who+' · Day '+e.due;
-        if(e.kept)lines.push('You kept day '+e.lastKept+' and got '+money(r,r.bonus)+'.');
-        lines.push(r.task+' on day '+e.due+'. '+payment(r)+' '+r.who+' will come the next day if you miss it.');
+        if(e.kept)lines.push('You kept day '+e.lastKept+' and got '+money(r,dayPay(r,e.kept))+'.');
+        lines.push(r.task+' on day '+e.due+'. '+payment(r,e.kept+1)+' Miss it and '+r.who+' comes the next day'+(e.kept?', and the run starts again at '+money(r,r.bonus):'')+'.');
         if(r.meet){
             lines.push(r.meet.where);
             if(f.day===e.due && f.place===r.home && f.hour>=r.meet.from && f.hour<r.meet.until)
-                add('meet',r.meet.label,'Keep today’s place and get '+money(r,r.bonus)+'.',r.meet.work);
+                add('meet',r.meet.label,'Keep today’s place and get '+money(r,dayPay(r,e.kept+1))+'.',r.meet.work);
         }
     }else if(e.option)return null;
     else{
@@ -215,7 +219,7 @@ export function habitQuote(r,e,f,s) {
         if(r.skill && !e.refused && qualified(r,f)){
             add('teach',r.teach,terms(r,frequency(r,s)),r.work,r.skill+' 3');
         }
-        if(e.kind!=='late')add('name',r.name,promise(r,f.day+2),r.arrange);
+        add('name',r.name,promise(r,f.day+2),r.arrange);
         if(e.kind==='ask' && r.skill)add('refuse','Say no.','The work stays yours. '+r.pupil+' won’t ask again.');
         else{
             add('close',r.close,r.kept+(r.gift.amount?' You get '+money(r,r.gift.amount)+'.':'')+' '+r.who+' stops asking.');
@@ -226,12 +230,12 @@ export function habitQuote(r,e,f,s) {
     return {key:r.key,idea:r.key,habit:true,title,text:lines.join(' '),pending:!e.option,actions};
 }
 
-function payment(r) {
-    return r.payment+' '+money(r,r.bonus)+(r.purpose??'')+'.';
+function payment(r,n) {
+    return r.payment+' '+money(r,dayPay(r,n))+(r.purpose??'')+'.';
 }
 
 function promise(r,due) {
-    return r.task+' on day '+due+' and every other day after. '+payment(r);
+    return r.task+' on day '+due+' and every other day after. '+payment(r,1)+' Each day you keep in a row adds '+money(r,r.bonus)+', up to '+money(r,r.most)+'.';
 }
 
 export function answerHabit(s,r,e,f,result) {
@@ -239,7 +243,7 @@ export function answerHabit(s,r,e,f,result) {
     if(id==='meet'){
         recordAct(s,r.key,f.day);
         e.lastKept=f.day;e.kept++;e.due+=2;
-        result.reward={row:r,amount:r.bonus};
+        result.reward={row:r,amount:dayPay(r,e.kept)};
         return;
     }
     e.option=id;e.chosen=f.now;

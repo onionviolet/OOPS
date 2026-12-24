@@ -10,6 +10,7 @@ import {encodeSaveFile,importSaveFile} from '../src/save_files.js';
 import {awayBankDomain as bank,configureAwayBank,spendAwayBank} from '../src/away_bank_domain.js';
 import {awayOffersDomain as offers,configureAwayOffers} from '../src/away_offers_domain.js';
 import {advanceOffers,offerCards,chooseOffer} from '../src/away_offers.js';
+import {habitGains} from '../src/away_offers_habits.js';
 import {AWAY_OFFERS} from '../src/away_offers_content.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
 
@@ -19,9 +20,10 @@ const act=(key,id)=>offers.commands.act(key,id);
 const toggle=on=>offers.commands.enable(on);
 const rows=AWAY_OFFERS.filter(r=>r.habit);
 const levels={rats:3,copy:3};
+const home={place:rows.find(r=>r.key==='supper').home,hour:20};
 const line=days=>({n:10,days,first:1,last:days});
 function visit(habits,day=5,world=village,content=rows,extra={}) {
-    const f={world,day,previous:day,levels,now:day*DAY,seed:23,free:true,alive:true,...extra};
+    const f={...(world===tingen?home:{place:'Village'}),hour:20,world,day,previous:day,levels,now:day*DAY,seed:23,free:true,alive:true,...extra};
     const s={schema:1,enabled:true,since:1,entries:[],habits,terms:{}};
     const next=advanceOffers(s,content,f,1);
     assert.deepEqual(next,advanceOffers(s,content,f,1));
@@ -56,7 +58,7 @@ test('every invitation quotes the spend and consequence, company never delegates
 });
 
 // Native plan boundary, with real Tingen command completions and the actual bank stop loop.
-function life({p,place='Cave',time,old}={}) {
+function life({p,place='Village',time,old}={}) {
     let root=p?.state??old?.expansion??createExpansionState(4);
     let calendar=new Game_Time(time??old?.['current time']??{year:999,month:4,day:1,hour:8,minute:0,day_count:1});
     const hero={money:old?.character.money??500,is_alive:true,getItems:()=>({})};
@@ -123,7 +125,7 @@ test('the well waits a full day live, thirty banked minutes, independently of th
 });
 
 test('off counts quietly, switch on now, same choice after reload and import, no stale payout',async()=>{
-    const l=life();steady(l);assert.deepEqual(offers.projection(),[]);
+    const l=life({place:'Cave'});steady(l);assert.deepEqual(offers.projection(),[]);
     toggle(true);const seen=card('rats');assert.match(seen.text,/Gray/);
     l.reload();await l.transfer();assert.deepEqual(card('rats'),seen);
     l.flags.fail=true;assert.throws(()=>act('rats','teach'),/Write/);l.flags.fail=false;
@@ -185,6 +187,11 @@ for(const world of ['village','tingen']){
     test('actual older '+world+' evidence never estimates days',{skip:!existsSync(path)},()=>{
         const raw=JSON.parse(readFileSync(path,'utf8')),old=typeof raw==='string'?JSON.parse(raw):raw;
         const l=life({old,place:old['current location']});toggle(true);l.reload();
+        if(world!=='village'){
+            assert.equal(card('supper'),undefined);
+            const h=life({old,place:home.place});toggle(true);
+            for(let i=0;i<24&&!card('supper');i++)h.play(60);
+        }
         if(world==='village'){
             l.play(DAY);
             assert.equal(offers.save().habits.rats.days,0);
@@ -198,7 +205,7 @@ for(const world of ['village','tingen']){
 }
 
 test('the existing option controls the same return buttons, including a stale button and receipt',()=>{
-    const l=life();steady(l);
+    const l=life({place:'Cave'});steady(l);
     const element=tag=>({tagName:tag.toUpperCase(),dataset:{},children:[],setAttribute(){},
         append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},
         addEventListener(type,fn){this[type]=fn;}});
@@ -240,7 +247,7 @@ test('no day count can be forged, and a company agreement cannot be turned into 
 });
 
 test('a family evening rolls past skipped days and pays only once through the meeting',()=>{
-    const f={world:tingen,place:'flat',day:5,previous:5,now:5*DAY,levels,seed:8,alive:true,free:true};
+    const f={world:tingen,...home,day:5,previous:5,now:5*DAY,levels,seed:8,alive:true,free:true};
     let s=advanceOffers({schema:1,since:0,enabled:true,entries:[],habits:{supper:line(5)},terms:{}},rows,f,1);
     s=chooseOffer(s,rows,f,'supper','name').next;
     const jump={...f,now:20*DAY,day:20,skip:true};
@@ -259,7 +266,7 @@ test('a ten-day steady run on each route pays kept days without a stop',()=>{
     for(const r of rows){
         let s={schema:1,since:1,enabled:true,entries:[],habits:{},terms:{}};
         for(let day=1;day<=10;day++){
-            const f={world:r.world,day,previous:day-1,now:day*DAY,levels,seed:1,alive:true,free:true,acts:{[r.key]:1}};
+            const f={world:r.world,place:r.asks?.place,hour:20,day,previous:day-1,now:day*DAY,levels,seed:1,alive:true,free:true,acts:{[r.key]:1}};
             s=advanceOffers(s,rows,f,DAY);
             const [c]=offerCards(s,rows,f);
             if(day<5)assert.equal(c,undefined);
@@ -336,3 +343,39 @@ test('the written opening also names each cost and gain',()=>{
         assert.match(a.label,/Get |Gain |Collect |Clear /);
     }
 });
+
+test('a regular day pays more each time it is kept, a miss starts it again, and you can still name another day',()=>{
+    for(const r of rows){
+        let f={world:r.world,place:r.asks?.place,hour:20,day:5,previous:5,now:5*DAY,levels,seed:1,alive:true,free:true};
+        let s=advanceOffers({schema:1,since:0,enabled:true,entries:[],habits:{[r.key]:line(5)},terms:{}},rows,f,1);
+        s=chooseOffer(s,rows,f,r.key,'name').next;
+        const paid=[];
+        const to=(day,acts)=>{
+            f={...f,previous:day-1,day,now:day*DAY,acts};
+            const next=advanceOffers(s,rows,f,DAY);
+            paid.push(...habitGains(s,next,rows).map(g=>g.amount));
+            s=next;
+        };
+        for(let day=6;day<=19;day++)to(day,day%2?{[r.key]:1}:{});
+        assert.deepEqual(paid,[1,2,3,4,5,6,7].map(n=>Math.min(r.bonus*n,r.most)),r.key);
+        assert.ok(r.most>=3*r.bonus);
+        to(20,{});to(21,{});to(22,{});
+        assert.equal(s.entries[0].kind,'late');
+        const again=offerCards(s,rows,f)[0].actions.find(a=>a.id==='name');
+        assert.match(again.label,/day 24/);
+        s=chooseOffer(s,rows,f,r.key,'name').next;paid.length=0;
+        to(23,{});to(24,{[r.key]:1});
+        assert.deepEqual(paid,[r.bonus]);
+    }
+});
+
+test('Melissa asks at her own table while people are up, and Dunstan at his counter',()=>{
+    for(const key of ['supper','shop']){
+        const r=rows.find(x=>x.key===key), ask=extra=>visit({[key]:line(5)},5,r.world,rows,extra).length;
+        assert.equal(ask({place:r.asks.place,hour:20}),1);
+        assert.equal(ask({place:'elsewhere',hour:20}),0);
+        if(key==='supper')assert.equal(ask({place:r.asks.place,hour:4}),0);
+    }
+    assert.equal(visit({rats:line(5)},5,village,rows,{place:'elsewhere',hour:4}).length,1);
+});
+

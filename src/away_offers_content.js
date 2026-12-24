@@ -87,10 +87,11 @@ export const AWAY_OFFERS = [well, {
     act:'hunted wolf rats', task:'Kill a wolf rat', unit:'wolf rats', single:'wolf rat',
     lesson:'Gray turns the broom round. The handle fits down the hole.', booked:'Red chalks the date on the mill door.',
     shift:'Gray hunts rats for the mill', teach:'Show Gray where to wait.', job:'Gray caught two rats and sold the pelts', share:3, gross:2*hide,
-    name:'Give Red a hunting day.', bonus:2, payment:'Red pays', arrange:15,
+    name:'Give Red a hunting day.', bonus:2, most:10, payment:'Red pays', arrange:15,
     close:'Leave the broom at the mill.', gift:bread, kept:'Red gives you the two stale loaves saved for you.'
 }, {
     key:'shop', habit:true, world:village, vendor:'villageTrader', who:'Dunstan',
+    asks:{place:'Village'},
     title:'The end of the counter', stopped:'Two loaves',
     ask:'Dunstan moves the scales along a little. There is room for your elbows now. “When shall I expect you?”',
     miss:'Dunstan has two loaves going hard on the shelf that he says are yours.',
@@ -98,7 +99,7 @@ export const AWAY_OFFERS = [well, {
     again:'Dunstan cuts a slice off your loaf. It takes both hands.',
     act:'bought from Dunstan', task:'Buy something from Dunstan', unit:'purchases',
     booked:'Dunstan pencils the day on a strip of brown paper.',
-    name:'Ask him to keep a shopping day.', bonus:2, payment:'Dunstan gives you back', arrange:10,
+    name:'Ask him to keep a shopping day.', bonus:2, most:6, payment:'Dunstan gives you back', arrange:10,
     close:'Tell him to sell the next batch.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
 }, {
     key:'copy', habit:true, world:tingen,
@@ -113,21 +114,22 @@ export const AWAY_OFFERS = [well, {
     act:'copied case files', task:'Finish a case copy', unit:'case copies',
     lesson:'Bredt fits the whole number in. There’s room for the year.', booked:'Hale blots the entry.',
     shift:'Bredt copies seven files', teach:'Rule a page for Bredt and check the first file.', job:'Bredt copied seven files', share:1, gross:7,
-    name:'Put your name in Hale’s duty book.', bonus:1, payment:'Hale adds a bonus of', arrange:10,
+    name:'Put your name in Hale’s duty book.', bonus:1, most:3, payment:'Hale adds a bonus of', arrange:10,
     close:'Hand back the pen.', gift:{amount:1}, kept:'Hale signs the slip for your neatness bonus.'
 }, {
     key:'supper', habit:true, world:tingen, who:'Melissa', cast:true, home:LOTM_FLAT_PLACE,
     // Only completed evenings at home with a sibling. No inference from
     // relocation, a meal title, or being at the flat at the right hour.
     commands:['c.dinner','k.dinner','m.dinner','n.evening','v.dinner','v.evening','x.dinner','aa.evening','au.family','az.return-for-dinner'].map(id=>'book.lotm.kj3'+id),
+    asks:{place:LOTM_FLAT_PLACE,from:7,until:23},
     title:'Three places', stopped:'The third plate',
     ask:'Melissa sets the clock beside your plate. “Which evening shall we keep? I can have this in pieces the rest of the week.”',
     miss:'Melissa still sets out three plates. Yours went back in the cupboard clean again last night.',
-    late:'Melissa puts your fork back in the drawer. “I wrote the day down.”',
-    again:'There are two plates on the table. Melissa fetches a third from the high shelf.',
+    late:'Melissa comes to find you with your fork in her coat pocket. “I wrote the day down.”',
+    again:'Melissa has the third plate under her arm, wrapped in newspaper. “Do we still need this one?”',
     act:'spent time with your family', task:'Spend the evening with your family', unit:'family visits',
     booked:'Melissa circles the date twice.',
-    name:'Mark an evening on her calendar.', bonus:2, payment:'Benson puts in', purpose:' for your fare', arrange:10,
+    name:'Mark an evening on her calendar.', bonus:2, most:10, payment:'Benson puts in', purpose:' for your fare', arrange:10,
     meet:{work:60,from:18,until:23,label:'Sit down with the family.',where:'Be at the flat between 18:00 and 23:00.'},
     close:'Tell her to eat without you.', gift:{amount:6}, kept:'Melissa gives you the fare she saved for your ride home.'
 }];
