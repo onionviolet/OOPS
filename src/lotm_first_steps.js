@@ -89,7 +89,7 @@ function openDay(v, errand) {
     if (!paid && !walks.length) return null;
     // A path that goes on names its next potion and what is still missing, so there is something to work toward.
     const path = !v.path?.capped && v.beyonder ? v.path : null, need = path?.next && path.crossings.find(c => !c.met);
-    return {id: 'open', ...(paid ? {control: paid.id} : {}), line: need ? `Work toward ${path.next.replace(/^.* · /, '')}, or take the day as it comes.` : 'No set goal from here. The day is yours.',
+    return {id: 'open', ...(paid ? {control: paid.id} : {}), line: need ? `Work toward the ${need.type === 'ingest' ? doseName(need.label) : 'next dose'}, or take the day as it comes.` : 'No set goal from here. The day is yours.',
         how: [need && (need.type === 'ingest' ? 'The last potion has settled. The next dose has to be brewed: Brewing bench in the workroom shows what goes in it.' : `Still to do: ${need.label.toLowerCase()}, ${need.have} of ${need.need}.`), paid && `Paid work: ${paid.label}. ${paid.pay}`, walks.length && `${walks.join('; ')}.`].filter(Boolean).join(' ')};
 }
 

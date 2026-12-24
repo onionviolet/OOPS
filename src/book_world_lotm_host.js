@@ -349,7 +349,7 @@ export function createLotmHost(ports){
   return plan;
  }
  // What an act leaves the player knowing is also what came of it, so Reports says it as it lands. The first read of a life only records
- // it, so a reload repeats nothing. A cast life has its own reports. An act done again says its first sentence, and how far along it is.
+ // it, so a reload repeats nothing. A cast life has its own reports. An act done again says its first sentence, what it paid, and how far along it is.
  let told=null;
  function noteSaid(s){
   if(!s.lotm||lotmCastLife(s)){told=null;return;}
@@ -358,7 +358,7 @@ export function createLotmHost(ports){
   if(!before||before.life!==life||before.clock>s.clock)return;
   const fresh=notes.filter(([key,n])=>{const old=before.notes.get(key);return !old||old.at!==n.at||old.value!==n.value;}).sort((a,b)=>a[1].at-b[1].at);
   for(const [key,n] of fresh){
-   const again=before.notes.get(key)?.value===n.value,line=again?n.value.split(/(?<=[.!?])\s/)[0]:n.value;
+   const again=before.notes.get(key)?.value===n.value,line=again?n.value.split(/(?<=[.!?])\s/).filter((part,i)=>!i||/\d/.test(part)).join(' '):n.value;
    const acts=/\.acting\./.test(key)?lotmPathView(s,ctx(s).facts).crossings.find(c=>c.type==='digest'):null;
    try{ports.logMessage?.(acts?`${line} ${Math.min(acts.have,acts.need)} of ${acts.need} done.`:line,'notification');}catch{/* the act already landed */}
   }
