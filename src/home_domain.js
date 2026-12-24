@@ -176,7 +176,10 @@ export function stageResidenceClock(plan) {
     plan.nativePatch={...plan.nativePatch,homes:next};
     for(const [id,p]of nativeHomeEntries())if(!p.legacy){const h=next.properties[id],usable=homeRestable(h,c);plan.nativePatch[`availabilities/location/${p.location}`]=h?1:0;plan.nativePatch[`availabilities/location/${p.location}:housing`]=usable?1:0;plan.nativePatch[`availabilities/location/${p.location}:crafting`]=usable&&h.fixtures.hearth&&h.fixtures.tableware?1:0;}
     if(plan.homeLegacyRemoval){const old=plan.p00Household?.state;if(!old?.animal)throw Error('The original companion changed during retrieval.');old.animal=null;plan.nativePatch.household=old;}
-    const previous=plan.absorbPublish;plan.absorbPublish=()=>{previous?.();publish(next);};
+    // Only finished work leaves the list here; giving it up goes through its own action.
+    const finished=Object.values(raw.projects||{}).filter(p=>!next.projects?.[p.home]);
+    const previous=plan.absorbPublish;plan.absorbPublish=()=>{previous?.();publish(next);
+        for(const p of finished)ports.log(`${P[p.home].name} is ${({build:'built',repair:'repaired'})[p.kind]||'weatherproofed'}.`);};
 }
 export function residenceSleepAllowed(){if(!ports)return true;const c=context(),h=homeAt(state,c);return !h||homeRestable(h,c);}
 export function residenceFurnitureInput(c) {return {residences:state,residenceContext:c};}
