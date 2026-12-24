@@ -7,6 +7,7 @@ import {renderTalkView} from '../src/ui/talk_view.js';
 import {validateFigureSpec, figureText} from '../src/ui/figure.js';
 import {quoteTopicTalks} from '../src/cast_topic_talk.js';
 import {dialogues} from '../src/data/dialogues.js';
+import {flag_to_status, status_to_flag} from '../src/components/availability_component.js';
 
 class Element {
     constructor(tag, doc) {this.tagName = tag; this.ownerDocument = doc; this.dataset = {}; this.children = []; this.listeners = {}; this.className = ''; this._text = ''; this.attrs = {};}
@@ -75,6 +76,25 @@ test('real elder data: one of three sibling lines said reads as one heard row, n
         assert.deepEqual(model.knows.rows, [], 'your own lines are not handed back as what they know');
         assert.equal(model.rapport.stage.id, 'acquainted');
     } finally { keys.forEach((k, i) => { [status(k).is_unlocked, status(k).is_locked] = saved[i]; }); }
+});
+
+test('Hesk recalls the chosen memory answer after the native availability round trip', () => {
+    const keys = ['what happened', 'where am i', 'dont remember'];
+    const status = key => elder.textlines[key].getAvailabilityComponent();
+    const saved = keys.map(key => status(key).getStatus());
+    try {
+        for (const chosen of ['where am i', 'dont remember']) {
+            for (const key of keys) Object.assign(status(key), {is_unlocked: true, is_locked: true, is_finished: false});
+            elder.textlines[chosen].otherUnlocks();
+            for (const key of keys) Object.assign(status(key), flag_to_status(status_to_flag(status(key).getStatus())));
+            const {lines} = nativeTalkLines({dialogue: elder, shownKeys: [], labelOf, answerOf: l => l.text});
+            assert.deepEqual(lines.filter(l => l.state === 'heard'), [
+                {id: chosen, label: labelOf(chosen), state: 'heard', text: elder.textlines[chosen].text}
+            ]);
+        }
+    } finally {
+        keys.forEach((key, i) => Object.assign(status(key), saved[i]));
+    }
 });
 
 test('rapport shows the earned stage without promising a favor', () => {

@@ -73,6 +73,11 @@ const money_condition_sets = {
 
 //One dialogue is only allowed to be used on single NPC or interactable; if it needs to be present in two locations, make the NPC/interactable present in both instead
 
+// Every memory answer locks the same topics. Only the answer spoken is finished.
+function finishMemoryAnswer() {
+    this.getAvailabilityComponent().is_finished = true;
+}
+
 //Dialogues for NPCs
 (function(){
     dialogues["village elder"] = new DialogueComponent({
@@ -91,6 +96,7 @@ const money_condition_sets = {
             "what happened": new Textline({
                 name: "elder head hurts",
                 text: "elder head hurts answ",
+                otherUnlocks: finishMemoryAnswer,
                 is_unlocked: false,
                 locks_lines: ["what happened", "where am i", "dont remember"],
                 rewards: {
@@ -103,6 +109,7 @@ const money_condition_sets = {
             "where am i": new Textline({
                 name: "elder where",
                 text: "elder where answ",
+                otherUnlocks: finishMemoryAnswer,
                 is_unlocked: false,
                 locks_lines: ["what happened", "where am i", "dont remember"],
                 rewards: {
@@ -115,6 +122,7 @@ const money_condition_sets = {
             "dont remember": new Textline({
                 name: "elder remember",
                 text: "elder remember answ",
+                otherUnlocks: finishMemoryAnswer,
                 is_unlocked: false,
                 locks_lines: ["what happened", "where am i", "dont remember"],
                 rewards: {

@@ -2,8 +2,7 @@
 // model and mounts src/ui/talk_view.js over the native line list. The native divs stay in the DOM (hidden to sight
 // and to assistive tech) so every route to a line is still the one native start_textline (PIR8).
 // What is "new" is read from the divs update_displayed_dialogue already built, so eligibility cannot drift from
-// the native checks. "Heard" is derived from the line's own lock (it closes itself in locks_lines), so no new save
-// state is written; a line that a sibling closed reads "settled another way".
+// the native checks. Locks close topics, but only the finished flag identifies the elder's chosen memory answer.
 import {topicsFromLines, talkModel} from './read_models/talk_bridge.js';
 import {renderTalkView} from './ui/talk_view.js';
 import {storyRecap} from './lore_history_view.js';
@@ -20,11 +19,21 @@ export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
         if (shownKeys.includes(key)) { lines.push({id: key, label: labelOf(key), state: 'new', rewards: line.rewards, closesOthers: Object.values(line.rewards?.locks?.textlines || {}).flat().some(k => k !== key)}); continue; }
         if (!closed) continue;
         const set = (line.locks_lines || []).filter(k => dialogue.textlines[k]);
-        // Availability cannot say which of several siblings that lock each other was the one said, so they read as one row.
+        // Keep each set of mutually closing topics to one heard row for rapport and recall.
         if (set.length > 1 && set.includes(key)) { const id = [...set].sort().join('|'); (groups.get(id) || groups.set(id, []).get(id)).push(key); }
         else lines.push({id: key, label: labelOf(key), state: set.length === 1 && set[0] === key ? 'heard' : 'closed', text: answerOf(line)});
     }
-    for (const [id, keys] of groups) lines.push({id, label: keys.length > 1 ? `One of: ${keys.map(labelOf).join(' / ')}` : labelOf(keys[0]), state: 'heard', text: keys.length > 1 ? 'You asked one of these; the others were settled by the answer.' : answerOf(dialogue.textlines[keys[0]]), group: keys});
+    for (const [id, keys] of groups) {
+        const finished = dialogue.name === 'village elder' && id === 'dont remember|what happened|where am i'
+            ? keys.filter(key => dialogue.textlines[key].getAvailabilityComponent().is_finished)
+            : [];
+        if (finished.length === 1) {
+            const [key] = finished;
+            lines.push({id: key, label: labelOf(key), state: 'heard', text: answerOf(dialogue.textlines[key])});
+        } else {
+            lines.push({id, label: keys.length > 1 ? `One of: ${keys.map(labelOf).join(' / ')}` : labelOf(keys[0]), state: 'heard', text: keys.length > 1 ? 'You asked one of these; the others were settled by the answer.' : answerOf(dialogue.textlines[keys[0]]), group: keys});
+        }
+    }
     const hidden = Object.values(dialogue.textlines).some(l => !l.is_branch_only && !l.getAvailabilityComponent().is_unlocked && !l.getAvailabilityComponent().is_locked);
     return {lines, hiddenMore: hidden};
 }
