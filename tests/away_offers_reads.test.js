@@ -80,6 +80,9 @@ test('kept brings someone they told, a broken promise ends it, no still ends som
     assert.ok(later(kept,3).entries.some(e=>e.key===told.key));
     const broke=later(pick(s,'promise',f).next,30);
     assert.ok(!broke.entries.some(e=>e.key===told.key));
+    assert.equal(card(kept,frame({day:9,previous:9,now:DAY*9})),undefined,'the last line does not hang about');
+    const running=card(pick(s,'try',f).next,f);
+    assert.match(running.text,/wants a piece of wolf rat leather by/);
     const no=pick(s,'no',f).next;
     assert.equal(card(no,frame({day:2})),undefined,'nothing to read the same day');
     assert.match(card(no,frame({day:3,previous:3,now:DAY*3})).text,new RegExp(boot.elsewhere.slice(0,20)));

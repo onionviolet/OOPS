@@ -6,7 +6,7 @@ const village='base.frontier', tingen='book.lotm.tingen';
 
 export const READ_ROWS=[{
     key:'boot', read:'order', idea:'idea-0002', world:village, place:'Village', who:'Harl', region:'Village',
-    recipe:['butchering','Piece of wolf rat leather'], wait:240, days:2, again:3,
+    recipe:['butchering','Piece of wolf rat leather'], thing:'a piece of wolf rat leather', noun:'leather', wait:240, days:2, again:3,
     title:'Harl’s heel',
     text:'Harl has one boot off and her thumb through the heel. “I need a piece of wolf rat leather. I’m not walking the night watch on a wet foot.”',
     done:'Harl stamps twice in the mended boot and says nothing, which from her is a lot.',
@@ -14,7 +14,7 @@ export const READ_ROWS=[{
     elsewhere:'Harl has a lumpy new heel on her boot. Someone else cut it, and she walks as if it knows.'
 },{
     key:'mill-gap', read:'order', toldBy:'boot', idea:'idea-0002', world:village, place:'Eastern mill', who:'Gray Pennick', region:'Village',
-    recipe:['butchering','Processed rat pelt'], wait:0, days:2, again:4,
+    recipe:['butchering','Processed rat pelt'], thing:'a processed rat pelt', noun:'pelt', wait:0, days:2, again:4,
     title:'The gap under the mill door',
     text:'Gray Pennick is on the floor by the mill door. “Harl says you do what you say. We need a processed rat pelt under here before the damp gets into the flour.”',
     done:'Gray tacks the pelt down and lies with his cheek to the boards, checking for wind.',

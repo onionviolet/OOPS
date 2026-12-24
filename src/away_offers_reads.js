@@ -24,7 +24,7 @@ export function orderTerms(row,maker,kept=0){
 
 // pull: how many still come. A charge and a lock keep some away, free draws more.
 export const ruleKinds={charge:{pull:.6},turns:{pull:1},free:{pull:1.3},shut:{pull:.5}};
-const newPlace=()=>({cond:70,days:0,paid:0,gifts:0,regard:0,turnsDue:0,passers:0,score:0,owing:false});
+const newPlace=()=>({cond:70,days:0,paid:0,gifts:0,regard:0,turnsDue:0,passers:0,score:0,lastGift:0,owing:false});
 
 // One day of wear and mending, then the lead's own visit if they are there.
 export function settlePlace(row,kind,before,{here=false,money=Infinity}={}){
@@ -48,7 +48,7 @@ function visit(row,kind,before,money){
         if(money<row.fee)return p;
         p.paid+=row.fee;
     }
-    if(p.cond>=30 && p.score>=row.thanksAt){p.gifts++;p.score=0;}
+    if(p.cond>=30 && p.score>=row.thanksAt){p.gifts++;p.score=0;p.lastGift=p.days;}
     return p;
 }
 
@@ -74,7 +74,7 @@ export function validateRead(row,e,check){
         if(e.option){
             const p=e.place;
             check(natural(e.day) && object(p) && natural(p.cond) && p.cond<=100 && typeof p.owing==='boolean' && Number.isInteger(p.regard));
-            check(['days','paid','gifts','turnsDue','passers','score'].every(k=>natural(p[k])));
+            check(['days','paid','gifts','turnsDue','passers','score','lastGift'].every(k=>natural(p[k])));
         }
         check(e.used===undefined || positive(e.used) || e.used===0);
     }
@@ -178,16 +178,16 @@ function orderQuote(row,e,f,add,lines){
     if(running(e)){
         const word={promise:'You promised.',try:'You said you’d try.',bring:'You took the materials.'}[e.option];
         const item=maker?.makes ?? '';
-        lines.push(`${word} ${row.who} wants ${item.toLowerCase()} by the end of day ${e.due}, for ${money(e.terms.pay)}.`,
+        lines.push(`${word} ${row.who} wants ${row.thing} by the end of day ${e.due}, for ${money(e.terms.pay)}.`,
             e.terms.forfeit?`Missing it costs you ${money(e.terms.forfeit)}.`:'');
         const key=Object.keys(f.items).find(k=>readItemKey(k)?.id===item);
-        add('give',`Hand over the ${item.toLowerCase()}.`,
+        add('give',`Hand over the ${row.noun}.`,
             !atPlace(row,f)?`Take it to ${row.who} at ${row.place}.`:!key?'You don’t have one yet.':`Get ${money(e.terms.pay)}.`,
             {give:true,spend:key,pay:e.terms.pay,message:row.done},!atPlace(row,f) || !key);
         return;
     }
     const day=e.option==='no'?dayOf(e.chosen):e.end;
-    if(f.day<=day)return;
+    if(f.day<=day || f.day>day+3)return;
     lines.push(e.option==='no'?row.elsewhere:e.result==='done'?row.done:row.missed,
         e.paid?`It cost you ${money(e.paid)}.`:'');
 }
@@ -208,7 +208,7 @@ function ruleQuote(row,e,f,add,lines){
     const p=e.place;
     lines.push(`Posted by you: ${row.kinds[e.option]}`,`${row.thing[0].toUpperCase()+row.thing.slice(1)} is ${state(p.cond)}.`,p.passers?crowd(p.passers):'');
     if(p.paid)lines.push(`You’ve paid ${money(p.paid)} so far.`);
-    if(p.gifts)lines.push(row.thanks);
+    if(p.gifts && p.days-p.lastGift<=1)lines.push(row.thanks);
     if(p.regard<0)lines.push('People remember who chalked this up.');
     if(e.option==='turns' && p.owing)
         add('turn','Take your turn mending.',`Costs ${formatDuration(row.turnWork)}. ${row.thing[0].toUpperCase()+row.thing.slice(1)} gets better.`,
