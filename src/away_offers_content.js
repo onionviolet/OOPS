@@ -102,11 +102,12 @@ export const AWAY_OFFERS = [well, {
     act:'sold to Dunstan', task:'Sell something to Dunstan', unit:'sales',
     booked:'Dunstan pencils the day on a strip of brown paper.',
     name:'Ask him to keep a day for you.', arrange:10,
-    // The price halves after about 56 of one thing, so a saved-up hundred is worth nearly twice as much on his day. A handful gains nothing.
-    favor:{after:3, units:100,
-        soon:'Dunstan buys as if his shelf were empty: the price won’t drop for your first 100 things, that day and every kept day after. Worth saving up for.',
-        now:'That day he buys as if his shelf were empty: the price won’t drop for your first 100 things.',
-        mark:'full price for 100 things', lost:'His price drops as you sell again.'},
+    // On the day-17 test life twenty adds 160 to 180 wen to a day's sales of about 340, and a selling trip to the Slums can beat it.
+    // A hundred doubled that life's income, so keeping the day was always best.
+    favor:{after:3, units:20,
+        soon:'Dunstan buys as if his shelf were empty: the price won’t drop for your first 20 things, that day and every kept day after.',
+        now:'That day he buys as if his shelf were empty: the price won’t drop for your first 20 things.',
+        mark:'full price for 20 things', lost:'His price drops as you sell again.'},
     close:'Tell him not to wait for you.', gift:bread, kept:'You take the two stale loaves Dunstan put by.'
 }, {
     key:'copy', habit:true, world:tingen,

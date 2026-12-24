@@ -426,13 +426,13 @@ test('Dunstan says what is coming from the first day, and three kept days bring 
     assert.match(card('sales').text,/You kept day 5\. .*Keep 2 more in a row/);
     l.play(2*DAY);l.sell();
     assert.match(card('sales').text,/on day 9\. That day he buys as if his shelf were empty/);
-    assert.match(offers.projection('standing')[0].label,/day 9, full price for 100 things/);
+    assert.match(offers.projection('standing')[0].label,/day 9, full price for 20 things/);
     l.next();assert.equal(today(),0,'Not on the free day between');
-    l.next();assert.equal(today(),100);
-    l.sell('villageTrader',60);assert.equal(today(),40);l.reload();assert.equal(today(),40);
-    l.sell('villageTrader',40);assert.equal(today(),0);
+    l.next();assert.equal(today(),20);
+    l.sell('villageTrader',12);assert.equal(today(),8);l.reload();assert.equal(today(),8);
+    l.sell('villageTrader',8);assert.equal(today(),0);
     assert.equal(l.hero.money,500,'He pays in the price, never on top of it');
-    l.play(2*DAY);assert.equal(today(),100,'And again on the next kept day');
+    l.play(2*DAY);assert.equal(today(),20,'And again on the next kept day');
     toggle(false);assert.equal(today(),0);
 });
 
