@@ -51,7 +51,7 @@ export function chapterParagraphs(base, edition, chapter) {
         for (const line of readFileSync(join(dir, name), 'utf8').split(/\r?\n/)) {
             if (line.startsWith('===')) {
                 const head = /^=== (?:Chapter |第)(\d+)/.exec(line);
-                inside = Number(head?.[1]) === chapter && (edition.book == null || line.trimEnd().endsWith('book ' + edition.book));
+                inside = Number(head?.[1]) === chapter && (edition.book == null || new RegExp('\\| book ' + edition.book + '(?: \\||\\s*$)').test(line));
                 if (inside) headers++;
                 continue;
             }

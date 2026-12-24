@@ -53,6 +53,12 @@ test('changed text is named and never shown', () => {
     assert.doesNotMatch(JSON.stringify(found), /Something else/);
 });
 
+test('a volume header may carry page numbers after it', () => {
+    const {base, map} = fixture();
+    writeFileSync(passageFile(base), readFileSync(passageFile(base), 'utf8').replaceAll('| book 1', '| book 1 | pages 4-9'));
+    assert.equal(resolveIdea(map, 'idea-9999', base).status, 'matched');
+});
+
 test('a chapter number found twice resolves to nothing', () => {
     const {base, map} = fixture();
     writeFileSync(passageFile(base), readFileSync(passageFile(base), 'utf8') + '=== Chapter 3: again | book 1\np1: Other.\n');
