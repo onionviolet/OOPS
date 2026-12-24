@@ -289,8 +289,9 @@ setAttr(detail,'data-facts',layout.facts);setAttr(detail,'data-knowledge',knowle
         // lower People/Things tabs would repeat it. Actions and Options stay.
         const focusOwnsNearby=parity&&document.getElementById('main_content').dataset.presentation==='proto23-shell';if(focusOwnsNearby&&['people','things'].includes(placeTab))placeTab='actions';
         // A dead end (UIC267): with nothing under Actions and groups under Options, the place opens on Options until the player picks a tab.
+        // A life that lists what is ready (ready_hub.js) has its own first page, so upkeep choices wait behind their tab.
         // A tab with nothing in it hides; a chosen tab that empties falls back to Actions (PS110: what a world has decides it).
-        refreshOptions();const tabCount=id=>hereKinds.tabs[id]??null,hasAction=tabCount('actions')>0;if(['options',...HERE_HOMES.map(([id])=>id)].includes(placeTab)&&!tabCount(placeTab))placeTab='actions';
+        refreshOptions();const tabCount=id=>hereKinds.tabs[id]??null,hasAction=tabCount('actions')>0||!!document.getElementById('ready_hub');if(['options',...HERE_HOMES.map(([id])=>id)].includes(placeTab)&&!tabCount(placeTab))placeTab='actions';
         const shownTab=placeTab==='actions'&&!placeChosen&&!hasAction?(['options',...HERE_HOMES.map(([id])=>id)].find(id=>tabCount(id))||'actions'):placeTab;shownPlaceTab=shownTab;
         const arrival=focusOwnsNearby&&frame.inVillage&&home.dataset.hereAt==='column'&&nearbyContext.boardMode&&shownTab==='actions';
         const description=document.getElementById('location_description_div')?.textContent.trim()||'';

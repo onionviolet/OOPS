@@ -4,6 +4,7 @@
 // `state.tasks` is the opening quest's per-task finished flags; the rest are plain facts read from the
 // elder's own conversation lines, so the line never asks for a report the elder cannot take.
 import {sayReason} from './locked_control.js';
+import {openingStep} from './opening_steps.js';
 import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
@@ -198,7 +199,7 @@ function pointToNearby(doc,step) {
 }
 
 // Renders into the node it is given (MDL13), and rewrites the DOM only when the step changes.
-export function createNextStepCard({host, read, show, enabled = () => true}) {
+export function createNextStepCard({host, read, show, enabled = () => true, elsewhere = openingStep}) {
     const card = host.ownerDocument.createElement('section');
     card.id = 'next_step'; card.setAttribute('aria-label', 'Next step');
     const label = host.ownerDocument.createElement('strong');
@@ -210,6 +211,7 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
     let shown = null; card.hidden = true;
     button.onclick = () => {
         render();
+        if (shown?.go) { shown.go(); sayReason(button, `Opened ${shown.place}. ${shown.line}`); return; }
         if (!shown?.where) return;
         const doc = host.ownerDocument;
         if(shown.reply){
@@ -235,13 +237,15 @@ export function createNextStepCard({host, read, show, enabled = () => true}) {
         // Sit directly under the top strip; the workspace may mount its strip after this card.
         const bar = host.querySelector(':scope > .workspace-context-bar');
         if (bar && card.previousElementSibling !== bar) bar.after(card);
-        const step = enabled() ? stepHere(host.ownerDocument,read()) : null;
+        const step = enabled() ? stepHere(host.ownerDocument,read()) || elsewhere() : null;
+        // The dock and the day strip show the card only in the world it was read in.
+        card.dataset.readIn = host.ownerDocument.documentElement?.dataset?.world || 'native';
         // CG7: styles hide the optional world door until the elder is met; the attribute is the whole contract.
         if (step?.id === 'ask-elder') host.dataset.firstHourStep = step.id; else delete host.dataset.firstHourStep;
         if (step?.id === shown?.id && step?.destination === shown?.destination &&
             step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
-        button.hidden = !step?.where; // waiting has nothing to press
+        button.hidden = !step?.where && !step?.go; // waiting has nothing to press
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }
     host.prepend(card); render();

@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh, hostOver, run, wait, at} from './lotm_helpers.js';
+import {LOTM_IDS as I} from '../src/book_world_lotm_ids.js';
+import {lotmNextStep, lotmFirstRows} from '../src/lotm_first_steps.js';
+
+// The real workroom view at each point of a new clerk's life: the guide may only name what the panel can do.
+const life = (profile = 'probationer', money = 480) => {
+    const {host, box} = hostOver(fresh(money, profile));
+    const step = () => lotmNextStep(host.view());
+    const go = (...ids) => { for (const id of ids) box.p = run(box.p, id); };
+    return {host, box, step, go, pass: minutes => { box.p = wait(box.p, minutes); }, move: place => { box.p = at(box.p, place); }};
+};
+const enabled = (host, id) => {
+    const v = host.view();
+    return [...v.actions, ...v.moves, ...(v.merit?.missions || []).map(m => m.action)].some(a => a.id === id && a.eligible);
+};
+
+test('a new clerk is sent to report, then offered the choice in full', () => {
+    const {host, step, go} = life();
+    assert.equal(step().control, 'book.lotm.report_in');
+    assert.match(step().line, /^Report to the supervisor/);
+    assert.ok(enabled(host, step().control));
+    go('report_in');
+    const choice = step();
+    assert.match(choice.line, /^Choose/);
+    assert.match(choice.how, /Seer/); assert.match(choice.how, /Corpse Collector/); assert.match(choice.how, /one path for life/i);
+    assert.match(choice.how, /decline/i);
+    assert.ok(enabled(host, choice.control));
+});
+
+test('the Seer path runs dose, lesson, readings and rest, each from its own control', () => {
+    const {host, step, go, pass, move} = life();
+    go('report_in', 'accept_allocation');
+    assert.equal(step().control, 'book.lotm.ingest');
+    assert.match(step().how, /can't be undone/);
+    go('ingest');
+    assert.equal(step().control, 'book.lotm.lesson');
+    assert.match(step().how, /5 min/);
+    go('lesson');
+    assert.equal(step().control, undefined, 'Nothing to press while the lesson runs');
+    assert.match(step().how, /5 min left/);
+    pass(5);
+    assert.equal(step().control, 'book.lotm.act_reading');
+    assert.match(step().how, /0 of 6/);
+    go('act_reading'); pass(10); go('act_reading'); pass(10);
+    // Refusing a request spends nothing, so an empty pool still leaves that one act.
+    assert.equal(step().control, 'book.lotm.act_refusal');
+    go('act_refusal');
+    assert.equal(step().control, 'lotm.move.lodging');
+    assert.match(step().line, /^Sleep/); assert.match(step().how, /0 of 3/);
+    assert.ok(enabled(host, step().control));
+    move(I.lodging ?? 'Tingen probationer lodging');
+    assert.equal(step().control, 'book.lotm.sleep');
+    go('sleep'); pass(120);
+    assert.equal(step().control, 'lotm.move.workroom');
+    assert.match(step().how, /3 of 6/);
+});
+
+test('declining the dose leads to paid work and keeps the offer in sight', () => {
+    const {host, step, go} = life();
+    go('report_in', 'decline');
+    assert.equal(step().control, 'book.lotm.errand_evernight');
+    assert.match(step().how, /12 pence/); assert.match(step().how, /dose/);
+    assert.ok(enabled(host, step().control));
+});
+
+test('the other path and the other churches get steps from the same rules', () => {
+    const cc = life(); cc.go('report_in', 'accept_allocation_cc', 'ingest_cc');
+    assert.match(cc.step().control, /^book\.lotm\.act_/);
+    assert.match(cc.step().how, /0 of 4/);
+    for (const profile of ['storm', 'machinery']) {
+        const {host, step} = life(profile);
+        assert.match(step().control, /^book\.lotm\.report_in_/, profile);
+        assert.ok(enabled(host, step().control), profile);
+    }
+});
+
+test('before the report, the page still shows what the report opens', () => {
+    const {host} = life(), rows = lotmFirstRows(host.view(), {});
+    assert.deepEqual(rows.filter(r => r.state === 'ready').map(r => r.id), ['book.lotm.report_in']);
+    const near = rows.filter(r => r.state === 'near');
+    assert.ok(near.some(r => r.verb === 'work') && near.some(r => r.verb === 'travel'));
+    assert.ok(near.every(r => /Report in first/.test(r.gap)));
+});
+
+test('the first page lists what can be done now, the guided one first, and never fires a choice by itself', () => {
+    const {host, go} = life(); go('report_in');
+    const opened = [], rows = lotmFirstRows(host.view(), {open: id => opened.push(id)});
+    assert.equal(rows[0].id, lotmNextStep(host.view()).control);
+    const ready = rows.filter(r => r.state === 'ready');
+    assert.ok(ready.length >= 5);
+    assert.ok(ready.some(r => r.verb === 'work' && /merit/.test(r.detail)));
+    assert.ok(ready.every(r => r.act === undefined && enabled(host, r.id)));
+    assert.ok(rows.every(r => !/[(·]/.test(r.label)), 'A label is the act. Its price and time sit beside it.');
+    assert.ok(rows.every(r => !/proposal|canon/.test(r.detail)), 'No builder\'s words in a price');
+    rows[0].open(); assert.deepEqual(opened, [rows[0].id]);
+    assert.ok(rows.filter(r => /ordinary ice/.test(r.label)).every(r => r.state === 'rest'), 'Another place\'s goods are not close by');
+});
+
+test('nothing shows outside a new clerk\'s life', () => {
+    for (const v of [null, {}, {enrolled: false, actions: []}, {enrolled: true, resident: true, actions: []}]) {
+        assert.equal(lotmNextStep(v), null); assert.deepEqual(lotmFirstRows(v, {}), []);
+    }
+});

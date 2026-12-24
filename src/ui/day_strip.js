@@ -109,7 +109,7 @@ export function nextThing({ready = [], digest = null} = {}) {
 }
 
 // While Reports shows a "Next step", that is the screen's one next: the status line does not offer a second.
-const stepShown = () => { const card = document.getElementById('next_step'); return (document.documentElement.dataset.world || 'native') === 'native' && !!card && !card.hidden; };
+const stepShown = () => { const card = document.getElementById('next_step'); return !!card && !card.hidden && card.dataset.readIn === (document.documentElement.dataset.world || 'native'); };
 export const dueLine = due => due.length === 0 ? '' : `${due.length === 1 ? due[0].name : `${due.slice(0, -1).map(d => d.name).join(', ')} and ${due.at(-1).name}`} ${due.length === 1 && !due[0].plural ? 'needs' : 'need'} you`;
 
 // What a Reports line says: its full original wording, without the Open button, voice line or border.

@@ -1,0 +1,92 @@
+// What a new Tingen clerk can do first. Reads the workroom's own view (book_world_lotm_host.js) and stores nothing, so
+// each step names a control that exists, and a rule that shuts the control moves the guide on with it.
+import {formatDuration} from './number_format.js';
+import {verbOf} from './ui/action_verbs.js';
+
+// What each first dose is for, in the words of its own path. A path without a line is named by its command.
+const DOSES = [
+    [/accept_allocation$/, 'the Seer dose teaches you to read signs for clients'],
+    [/accept_allocation_cc$/, 'the Corpse Collector dose sets you to work among the dead'],
+];
+const short = label => label.split(' · ')[0].split(' (')[0].replace(/ and read the terms$/, '').trim();
+const price = label => label.split(' · ').slice(1).join(' · ').replace(/ \([^)]*\)/g, '');
+const inTown = v => !!v?.enrolled && !v.resident && Array.isArray(v.actions);
+const WHERE = 'In the Tingen workroom, ';
+
+function restStep(v, lead) {
+    const {reserve, capacity} = v.energy, sleep = v.actions.find(a => a.id === 'book.lotm.sleep');
+    const how = `Spirituality ${reserve} of ${capacity}. ${lead} Sleep takes ${formatDuration(sleep?.duration || 120)} and brings it back.`;
+    if (sleep?.eligible) return {id: 'sleep', control: sleep.id, line: 'Sleep at your lodging.', how};
+    const walk = v.moves.find(m => m.id === 'lotm.move.lodging' && m.eligible);
+    return walk ? {id: 'sleep', control: walk.id, line: 'Sleep at your lodging.', how: `${how} It is a ${walk.minutes} min walk.`} : null;
+}
+
+function actingStep(v) {
+    const acts = (v.actingGuidance || []).filter(a => !a.completed);
+    if (!acts.length) return null;
+    const acting = v.path.crossings.find(c => c.id === 'acting'), tally = `This settles the potion: ${acting.have} of ${acting.need} done.`;
+    const now = acts.find(a => a.visible && a.eligible);
+    if (now) return {id: 'act', control: now.id, line: `${short(now.label)}.`, how: `${tally} ${[now.duration ? formatDuration(now.duration) : '', price(now.label).replace(/,? ?\d+ min$/, '')].filter(Boolean).join(', ')}.`.replace(/ \.$/, '')};
+    if (v.energy && (v.energy.reserve < 1 || v.energy.strain >= v.energy.limit)) {
+        const rest = restStep(v, v.energy.reserve < 1 ? 'Each reading needs 1.' : 'You are too strained to go on.');
+        if (rest) return rest;
+    }
+    for (const a of acts.filter(a => !a.here)) {
+        const walk = v.moves.find(m => m.id === a.moveId && m.eligible);
+        if (walk) return {id: 'act', control: walk.id, line: `Go back to ${walk.to}.`, how: `${short(a.label)} there. ${tally}`};
+    }
+    const shut = acts.find(a => a.visible);
+    return shut ? {id: 'act', control: shut.id, line: `${short(shut.label)}.`, how: shut.reasons.join(' ')} : null;
+}
+
+/** The one thing to do next, or null: {id, line, how, control}. `control` is the panel's own data-lotm id. */
+export function lotmNextStep(v) {
+    if (!inTown(v)) return null;
+    const open = re => v.actions.find(a => a.eligible && re.test(a.id));
+    if (v.sleeping) return {id: 'busy', line: 'You are asleep.', how: 'You wake when it is done.'};
+    const job = v.jobs?.[0];
+    if (job) return {id: 'busy', line: `${short(job.label)}.`, how: `Under way. ${formatDuration(job.left)} left.`};
+    const report = open(/\.report_in/);
+    if (report) return {id: 'report', control: report.id, line: `${short(report.label)}.`, how: `${WHERE}press Report. You hear the terms: a potion that changes you, or a clerk's paid work.`};
+    const sign = open(/\.sign_contract$/);
+    if (sign) return {id: 'sign', control: sign.id, line: `${short(sign.label).split(':')[0]}.`, how: `${short(sign.label).split(': ')[1]}. It brings no potion.`};
+    const drink = open(/\.ingest/);
+    if (drink) return {id: 'drink', control: drink.id, line: 'Drink the dose, or decline it.', how: 'Drinking can\'t be undone. It disturbs your senses at first, and your supervisor sees you through. Declining costs nothing.'};
+    const lesson = open(/\.lesson$/);
+    if (lesson) return {id: 'lesson', control: lesson.id, line: 'Take the control lesson.', how: `${formatDuration(lesson.duration)}, 1 spirituality. It teaches you to use the sight, and then clients can come to you.`};
+    const acting = actingStep(v);
+    if (acting) return acting;
+    const declined = (v.records || []).some(r => r.id === 'book.lotm.declined');
+    const offers = v.actions.filter(a => a.eligible && /\.accept_allocation/.test(a.id));
+    if (offers.length && !declined) {
+        const words = offers.map(a => DOSES.find(([re]) => re.test(a.id))?.[1] || short(a.label).toLowerCase());
+        const said = words.join('; '), paid = 'or decline and live by paid clerk\'s work';
+        return {id: 'choose', control: offers[0].id, line: 'Choose: take a potion, or stay an ordinary clerk.',
+            how: `${said[0].toUpperCase()}${said.slice(1)}; ${paid}. You get one path for life. Accepting a dose doesn't commit you until you drink it.`};
+    }
+    const later = open(/\.(request_assessment|request_prescreen|request_exam)/);
+    if (later) return {id: 'assess', control: later.id, line: `${short(later.label)}.`, how: 'The potion has settled. This is the way to the next one.'};
+    const errand = open(/\.errand_/);
+    if (errand && declined) return {id: 'work', control: errand.id, line: `${short(errand.label)}.`, how: `${price(errand.label)}.${offers.length ? ' If you change your mind, the dose is still on offer.' : ''}`};
+    return null;
+}
+
+/** Ready rows (ready_rows.js) for the page the life opens on. Each row opens its control; none of them acts by itself. */
+export function lotmFirstRows(v, {open} = {}) {
+    if (!inTown(v)) return [];
+    const row = (a, detail, verb) => {
+        const gap = a.reasons?.[0] || '', near = !a.eligible && a.reasons?.length === 1 && /insufficient|too low/i.test(gap);
+        return {id: a.id, label: short(a.label), verb: verb || verbOf(a), state: a.eligible ? 'ready' : near ? 'near' : 'rest', ...(gap ? {gap} : {}), detail, open: () => open?.(a.id)};
+    };
+    // Before the report nothing else opens, so the page says what the report is for.
+    const waiting = v.actions.some(a => a.eligible && /\.report_in/.test(a.id));
+    const rows = v.actions.map(a => row(a, price(a.label) || (a.duration ? formatDuration(a.duration) : 'At once'), /\.errand_/.test(a.id) ? 'work' : null));
+    for (const m of v.merit?.missions || []) if (m.action?.visible) {
+        const job = row(m.action, `${formatDuration(m.minutes)} · earns ${m.pay} merit`, 'work');
+        rows.push(waiting ? {...job, state: 'near', gap: 'Report in first.'} : job);
+    }
+    if (waiting) for (const m of v.moves) rows.push({id: m.id, label: short(m.label), verb: 'travel', state: 'near', gap: 'Report in first.', detail: formatDuration(m.minutes), open: () => open?.(m.id)});
+    // The guided step, then the life's own choices, then paid work, then the bench.
+    const first = lotmNextStep(v)?.control, rank = r => r.id === first ? 0 : /\.(accept_|decline|ingest|lesson|act_)/.test(r.id) ? 1 : r.verb === 'work' ? 2 : 3;
+    return rows.sort((a, b) => rank(a) - rank(b));
+}

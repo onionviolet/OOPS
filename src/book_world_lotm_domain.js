@@ -19,6 +19,8 @@ import {LOTM_DUTIES,LOTM_RENT,lotmRentDefs,LOTM_CIVIL_DUTIES,LOTM_CIVIL_DUTY_ID,
 import {lotmDutyHeld} from './book_world_lotm_positions.js';
 import {registerUpcomingSource} from './upcoming_strip_ui.js';
 import {registerReady} from './ready_rows.js';
+import {registerOpeningSteps} from './opening_steps.js';
+import {lotmNextStep,lotmFirstRows} from './lotm_first_steps.js';
 import {readPort} from './ui_ports.js';
 import {registerWorkAttention} from './work_attention.js';
 import {registerWorkTarget} from './ui/status_line.js';
@@ -123,6 +125,13 @@ registerLineOwner({id:'lotm-pay',matches:t=>/\b(unpaid|missed|owed|owe|behind|fi
  if(!why)return [];
  return [{id:'open-pay',label:`Open Pay (${why})`,title:'Opens the Pay page in the Journal, where the weeks and what is owed show.',run:()=>tab.click()}];
 }});
+// A new clerk's first page. The workroom's view is read once a game minute at most, and only in a life these steps are for.
+let clerkView=null;
+const readClerk=()=>{const s=ports?.state();if(!host||!s?.lotm||s.actors?.player?.worldId!=='book.lotm.tingen'||lotmCastLife(s))return clerkView=null;
+ const key=host.pulse()+s.clock;if(clerkView?.key!==key)clerkView={key,view:host.view()};return clerkView.view;};
+const openAct=id=>{if(expandWorkspaceModule('lotm'))panel?.openAct(id);};
+registerOpeningSteps('lotm',()=>{const step=lotmNextStep(readClerk());return step&&{...step,place:'Tingen workroom',...(step.control?{go:()=>openAct(step.control)}:{})};});
+registerReady({id:'lotm-first',label:'Your day',rows:()=>lotmFirstRows(readClerk(),{open:openAct})});
 registerReady({id:'lotm-work',label:'Your work',verb:'work',rows:()=>lotmWorkRows(readPort('expansion'),{
  collect:()=>{host.collectWage();panel?.render();},open:()=>{if(expandWorkspaceModule('lotm'))panel?.openWage();},
  shift:host?.shiftRead(),openShift:id=>{if(expandWorkspaceModule('lotm'))panel?.openShift(id);}

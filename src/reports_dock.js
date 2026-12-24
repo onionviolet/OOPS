@@ -138,9 +138,9 @@ function mount() {
         const back = !!since && !since.hidden && since.dataset.unread === 'true';
         if (since && back && since.previousElementSibling !== card) since.before(card);
         else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
-        // OPN8: the card follows the Village life; off-Village worlds show nothing until its own timer catches up.
-        const village = (document.documentElement.dataset.world || 'native') === 'native';
-        const next = village && nextCard && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
+        // OPN8: after a crossing the old world's step shows nothing until the card's own timer catches up.
+        const world = document.documentElement.dataset.world || 'native', village = world === 'native';
+        const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
         let today = null; try { today = todayDigest(); } catch { today = null; }
         const fresh = stream.querySelectorAll(':scope > :not(.report-earlier)').length;
         empty.hidden = stream.children.length > EMPTY_NOTE_UNTIL;

@@ -820,5 +820,6 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  function openShift(id){renderNow();return findControl(`shift_${id}`,{focusAction:true});}
  function openWage(){renderNow();const wage=panel.querySelector('[data-lotm-wage]');if(!wage)return false;showTabOf(wage);wage.focus();wage.scrollIntoView({block:'nearest'});return true;}
  function openCopyQuestion(){renderNow();return findControl(COPY_FILE.ask,{focusAction:true})||findControl(COPY_FILE.flag,{focusAction:true});}
- render();return {render,openShift,openWage,openCopyQuestion,runningWorkTarget};
+ function openAct(id){renderNow();return findControl(id,{focusAction:true});}
+ render();return {render,openAct,openShift,openWage,openCopyQuestion,runningWorkTarget};
 }
