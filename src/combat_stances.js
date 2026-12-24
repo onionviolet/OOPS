@@ -127,6 +127,7 @@ stances["defensive"] = new Stance({
     name: "Defensive Measures",
     id: "defensive",
     related_skill: "Defensive measures",
+    description: "Strike slower and softer to brace your shield. Without a shield, this gives you nothing in an ordinary fight.",
     stat_multipliers: {
         attack_power: 0.8,
         attack_speed: 0.8,

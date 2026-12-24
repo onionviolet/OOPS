@@ -40,3 +40,9 @@ test('the fight header counts the same way as Next step',()=>{
     const board={opponents:[{defeated:false}],encounter:{cleared:'5 of 15 cleared',clears:'Clears: [0]'}};
     assert.equal(encounterCaption(board),'1 opponent · inspect · 5 of 15 cleared · Clears: [0]');
 });
+
+test('the Defensive stance says it needs a shield',async()=>{
+    const {stances}=await import('../src/combat_stances.js');
+    assert.match(stances.defensive.getDescription(),/shield/i);
+    assert.match(stances.defensive.getDescription(),/Without a shield/);
+});
