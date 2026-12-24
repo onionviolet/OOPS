@@ -57,7 +57,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
  const encounterSlot=node('div');encounterSlot.dataset.sharedSlot='encounter'; // AR17: shared panels (a fight) render here; not tab-owned, not re-rendered.
  const usualBox=node('div');usualBox.dataset.lotmUsual='';
  const waitBox=node('section'),waitLine=node('p');waitLine.dataset.lotmWaitProgress='';waitLine.setAttribute('role','status');waitBox.append(waitLine);
- panel.append(node('h2','Tingen'),status,meters,usualBox,scene,encounterSlot,path,work,bench,actions,walks,notebook,notice);
+ panel.append(node('h2','Tingen'),status,meters,scene,encounterSlot,path,work,bench,actions,walks,notebook,notice);
  // Round 2 density: in-panel tabs after the heading; Here (actions and walks) comes first (UR42; moved notice per UR13).
  const tabsUi=mountWorkroomTabs({panel,after:panel.firstChild,blocks:{scene,actions,walks,path,work,bench,notebook}});
  decorateActionComponents(panel); // UIV1: blocked reasons visible and Tab-reachable, not title-only.
@@ -345,23 +345,23 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   const control=(label,id)=>button(label,id,()=>run(()=>act(id),''),false);
   if(v.bredt){
    usualBox.append(node('p',v.bredt.text));
-   for(const a of v.bredt.choices)usualBox.append(row(control(a.label,a.id)));
+   for(const a of v.bredt.choices)usualBox.append(row(control(a.label,a.id),' ',node('span',a.cost)));
   }
   if(v.usual){
    const u=v.usual,dayButton=(label,key)=>control(label,'usual.'+key);
    if(u.active){
-    const line=node('p',u.reason||'My usual day');line.setAttribute('role','status');
-    usualBox.append(line,row(...(u.paused?[dayButton('Resume','resume')]:[]),dayButton('Drop','drop'),node('span',u.summary)));
+    const line=node('p',(u.paused?u.reason+' ':'')+u.summary);line.setAttribute('role','status');
+    usualBox.append(node('h3','My usual day'),line,row(...(u.paused?[dayButton('Carry on','resume')]:[]),dayButton(u.paused?'Drop the rest':'Stop after this','drop')));
    }else{
     const edit=node('details');edit.open=!!editing;edit.append(node('summary','Change my day'));
     for(const {key,name} of u.choices){
      const i=u.order.indexOf(key),buttons=[];
-     if(i<0||u.order.length>1)buttons.push(dayButton((i<0?'Add ':'Remove ')+name,'toggle.'+key));
-     if(i>0)buttons.push(dayButton('Move '+name+' up','up.'+key));
+     if(i<0||u.order.length>1)buttons.push(dayButton((i<0?'Add ':'Remove ')+name.toLowerCase(),'toggle.'+key));
+     if(i>0)buttons.push(dayButton('Move '+name.toLowerCase()+' up','up.'+key));
      if(buttons.length)edit.append(row(...buttons));
     }
     edit.append(row(...(u.sleeps>1?[dayButton('Sleep 2 h less','less')]:[]),dayButton('Sleep 2 h more','more')));
-    usualBox.append(row(dayButton('My usual day','start'),node('span',u.summary)),edit);
+    usualBox.append(row(dayButton('My usual day','start'),' ',node('span',u.summary)),edit);
    }
   }
   playerAtlas(v,notebook);
@@ -787,6 +787,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
     desk.append(one);}
    if(v.clients.none)desk.append(node('p',v.clients.none));
    actions.append(desk);}
+  actions.append(usualBox);
   // What can't be done right now waits behind one line, so the rows on the page are the ones that work. Each still says why.
   const shut=node('details'),shutKept=v.day||resident;shut.dataset.lotmShut='';shut.open=shutOpen;shut.ontoggle=()=>{shutOpen=shut.open;};
   for(const a0 of v.actions){const step=brokerStep(a0);if(step&&step!=='pay'&&!a0.eligible)continue;

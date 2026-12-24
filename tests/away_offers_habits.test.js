@@ -528,6 +528,7 @@ test('Bredt brings one doubtful file after the lesson and his own shift, then re
         assert.equal(before.bredt.choices.length,2);
         const answer=()=>z.host.act('bredt.'+key);
         answer();assert.throws(answer);
+        assert.match(z.host.view().usual.reason,/^Bredt has his answer\.$/);
         assert.equal(z.box.p.state.clock-at,key==='hale'?2:0);
         assert.equal(before.merit.balance-z.host.view().merit.balance,key==='bredt'?1:0);
         z.host.act('usual.drop');z.box.p=wait(z.box.p,DAY);watch(z);

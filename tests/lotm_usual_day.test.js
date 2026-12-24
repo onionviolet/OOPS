@@ -143,8 +143,10 @@ test('no second payment on retry, drop or manual detour',()=>{
  x.host.cancel(job(x).id);x=reload(x);assert.equal(program(x).status,'paused');
  press(x,'resume');finish(x);
  assert.equal(job(x).commandId,full(copy));press(x,'drop');finish(x);assert.ok(!job(x));
- press(x);assert.match(program(x).reason,/today/);assert.ok(!job(x));
- press(x,'resume');assert.ok(!job(x));press(x,'drop');
+ // What was already done today is passed over, not asked about.
+ assert.match(x.host.view().usual.summary,/^Errand, then .* Already done today: watch, copy\.$/);
+ press(x);assert.equal(job(x).commandId,full(errand));assert.ok(validateLotmState(x.box.p.state));
+ press(x,'drop');
  assert.equal(x.box.p.state.actors.player.completed[full(watch)],2);
 });
 
@@ -217,20 +219,45 @@ test('workroom controls edit and start, then keep resume and drop beside the rea
  globalThis.MutationObserver??=class{observe(){}disconnect(){}};
  globalThis.IntersectionObserver??=class{observe(){}disconnect(){}};
  const {createLotmPanel}=await import('../src/book_world_lotm_ui.js');
- const {host}=hostOver(clerk(true)),home=document.getElementById('home');
+ const x=hostOver(clerk(true)),{host}=x,home=document.getElementById('home');
  const ui=createLotmPanel({read:()=>host.view(),act:host.act,cancel:host.cancel,home,readOwed:()=>null});
  ui.render();
  const find=id=>home.querySelector('[data-lotm="'+id+'"]');
  assert.ok(find(full(watch)));assert.ok(find(full(errand)));
- const box=home.querySelector('[data-lotm-usual]');
- assert.ok(!box.closest('[data-tab-off]'));
- box.querySelector('details').open=true;
- find('usual.less').click();assert.match(box.textContent,/Sleep 6 h/);
- find('usual.up.errand').click();assert.match(box.textContent,/Watch 1 h · Errand 20 min · Copy 30 min/);
- find('usual.start').click();assert.match(box.textContent,/desk/);
- find('usual.resume').click();assert.ok(find('usual.drop'));
+ const box=()=>home.querySelector('[data-lotm-usual]');
+ // People come first: no day is offered while somebody waits at the desk.
+ assert.ok(!find('usual.start'));
+ seeVisitors(x);ui.render();
+ assert.ok(!box().closest('[data-tab-off]'));
+ assert.match(box().textContent,/Watch, copy, errand, then 8 h of sleep at home\. About 9 h 54 min\./);
+ const deskBox=home.querySelector('[data-lotm-clients]');
+ assert.ok(deskBox.compareDocumentPosition(box())&4,'the desk stands above the routine');
+ box().querySelector('details').open=true;
+ find('usual.less').click();assert.match(box().textContent,/6 h of sleep/);
+ find('usual.up.errand').click();assert.match(box().textContent,/Watch, errand, copy/);
+ find('usual.start').click();
+ assert.match(box().textContent,/Now: watch\. Next: errand, copy, then 6 h of sleep at home\./);
+ assert.equal(find('usual.drop').textContent,'Stop after this');
+ finish(x);host.cancel(job(x).id);ui.render();
+ assert.match(box().textContent,/Still to do: errand, copy/);
+ assert.equal(find('usual.resume').textContent,'Carry on');assert.equal(find('usual.drop').textContent,'Drop the rest');
  find('usual.drop').click();assert.ok(find('usual.start'));
  assert.ok(find(full(watch)));assert.ok(find(full(errand)));
+});
+
+test('a stop for a visitor clears once the visitor has gone',()=>{
+ const x=hostOver(clerk(true));press(x);
+ assert.match(x.host.view().usual.reason,/at your desk/);
+ seeVisitors(x);assert.match(x.host.view().usual.reason,/desk is clear/i);
+ press(x,'resume');assert.equal(job(x).commandId,full(watch));
+});
+
+test('a stopped day no longer lists a job finished by hand since',()=>{
+ const x=hostOver(clerk());press(x);x.host.cancel(job(x).id);
+ assert.match(x.host.view().usual.summary,/watch, copy, errand/);
+ x.host.act(full(copy));finish(x);
+ assert.match(x.host.view().usual.summary,/^Still to do: watch, errand,/);
+ press(x,'resume');finish(x);assert.equal(job(x).commandId,full(errand));
 });
 
 test('walking back by hand during a stop finishes the trip without scheduling another walk',()=>{
