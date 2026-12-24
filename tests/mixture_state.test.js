@@ -39,3 +39,10 @@ test('consumed exposure restores exact native payload/timing with no generated t
     assert.deepEqual(restored.mixtureExposure,e.mixtureExposure);assert.deepEqual(restored.effects.stats,e.effects.stats);assert.equal(restored.duration,22);assert.equal(effect_templates[e.id],undefined);
     validateMixtureEnvelope({mixtures:s,inventories:{person:{}},active_effects:{[e.id]:restored}});const bad=structuredClone(e);bad.effects.stats.agility.flat=0;assert.throws(()=>validateExposure(bad),/payload/);
 });
+test('an observed vial reads rounded and the stored dose stays exact',()=>{
+    const {s,p}=fixture();s.knowledge[p.id]={observed:true};
+    p.dose={health:0.6066666666666667,stamina:1.25,sedation:0.007666666666666666,duration:25};
+    const before=JSON.stringify(p.dose),text=mixturePresentation(s,p).description;
+    assert.match(text,/\+0\.61 health regeneration, \+1\.25 stamina regeneration; agility -0\.007667\./);
+    assert.equal(JSON.stringify(p.dose),before);
+});

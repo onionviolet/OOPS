@@ -1,3 +1,4 @@
+import {formatGlance, formatDuration} from './number_format.js';
 import {copy as clone} from './basics.js';
 import {resolveResponsiveLock,validateVillageRuleOwner,villageRuleRoot} from './mixture_rules.js';
 import {fnv1a, xorshift32} from './hash_rng.js';
@@ -96,7 +97,7 @@ export function productFromKey(s,key){const k=JSON.parse(key);if(k.id!==MIXTURE_
 export function mixturePresentation(s,p){
     const known=s?.knowledge?.[p.id]?.observed;
     return currentProductAppearanceView(p,s?.knowledge,{name:`${p.process==='steep'?'Steeped':'Boiled'} Village mixture`,description:known?
-        `Observed dose: +${p.dose.health} health regeneration, +${p.dose.stamina} stamina regeneration; agility -${p.dose.sedation}. ${p.dose.duration} minutes. Same family replaces the previous dose.`:
+        `Observed dose: +${formatGlance(p.dose.health)} health regeneration, +${formatGlance(p.dose.stamina)} stamina regeneration; agility -${formatGlance(p.dose.sedation)}. ${formatDuration(p.dose.duration)}. Same family replaces the previous dose.`:
         'An untested mix. It works whether you know it or not; drink a dose to find out how. A new dose of the same kind replaces the last.'});
 }
 // Exact rational aliquots: traces are never rounded. This slice exposes whole vials.
