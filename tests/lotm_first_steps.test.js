@@ -116,7 +116,7 @@ test('after the second potion the guide still has something to say', () => {
     go('ingest_clown');
     const open = step();
     assert.equal(open.id, 'open'); assert.match(open.line, /No set goal/);
-    assert.match(open.how, /Paid work: .* earns \d+ merit/); assert.match(open.how, /docks is 20 min away/);
+    assert.match(open.how, /Paid work: .* \d+ pence/); assert.match(open.how, /docks is 20 min away/);
     assert.ok(enabled(host, open.control));
     // With the longer ladder loaded, the panel offers the second potion's own acts.
     const v = host.view(), act = {id: 'book.lotm.act_clown_turn', label: 'Play the fool for the dockhands: a tumble · 20 min', duration: 20, eligible: true};
@@ -153,4 +153,18 @@ test('Reports says what came of an act, counts the ones that settle a potion, an
     const count = said.length; host.tick(5); assert.equal(said.length, count);
     const again = [], next = hostOver(box.p, {logMessage: text => again.push(text)}); next.host.tick(1); next.host.tick(1);
     assert.deepEqual(again, []);
+});
+
+test('with nothing to buy for their own path, a Gravedigger is sent to work that pays money, not merit', () => {
+    const {host, step, go, pass, move} = life();
+    go('report_in', 'accept_allocation_cc');
+    for (let i = 0; i < 60 && step()?.id !== 'open'; i++) {
+        const now = step();
+        if (!now.control) pass(30);
+        else if (now.control.startsWith('lotm.move.')) move(host.view().moves.find(m => m.id === now.control).to);
+        else go(now.control.replace('book.lotm.', ''));
+    }
+    const open = step();
+    assert.match(open.line, /No set goal/); assert.match(open.control, /\.errand_/);
+    assert.match(open.how, /\d+ pence/); assert.doesNotMatch(open.how, /merit/i);
 });
