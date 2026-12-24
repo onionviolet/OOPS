@@ -373,11 +373,13 @@ function runnerOptions(s,c) {
     ];
 }
 
-// What could want an answer in the Village now. Banked time stops when a key appears
-// that was not there when the spend began, so 'free' marks the end of a job.
+// What could want an answer now. Banked time stops when a key appears that was not
+// there when the spend began, so 'free' (nothing under way) marks the end of any work.
 export function localLifeNews(s,c) {
-    if(c.worldId!=='base.frontier'||c.location!=='Village'||!c.alive)return [];
-    const news=s.encounter?[{key:`runner:${s.hubDay}`,why:'A supply runner is waiting at the well.'}]:[];
+    if(c.worldId!=='base.frontier'||!c.alive)return [];
+    const news=ready(c)&&!s.neighbors?.work?[{key:'free',why:'Your work has ended.'}]:[];
+    if(c.location!=='Village')return news;
+    if(s.encounter)news.push({key:`runner:${s.hubDay}`,why:'A supply runner is waiting at the well.'});
     if(!s.neighbors||!(c.day>0))return news;
     const world=neighborWorld(s.neighbors,c.day);
     if(world.parcel)news.push({key:'parcel',why:'The runner left a parcel for you with Hesk.'});
@@ -387,7 +389,6 @@ export function localLifeNews(s,c) {
         if(open)news.push({key:`trouble:${open.id}`,asleep:c.calendarMinute%1440<360,
             why:`${name[0].toUpperCase()}${name.slice(1)} could use a hand: ${CHAPTERS[open.id].title}.`});
     }
-    if(!s.neighbors.work)news.push({key:'free',why:'The work you were helping with has ended.'});
     return news;
 }
 

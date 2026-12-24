@@ -205,7 +205,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 spendAll.disabled = spend.disabled;
             }
             // The outcome stays readable after the last banked minute is played.
-            if (!bank.busy) bankStatus.textContent = bank.lastSpend || '';
+            if (!bank.busy) bankStatus.textContent = [bank.lastSpend, canSpend && bank.nothingRunning && 'Nothing is running, so banked time would only pass.'].filter(Boolean).join(' ');
             else if (!bankStatus.textContent.startsWith('Playing')) bankStatus.textContent = 'Playing banked time…';
         } else {bankLine.textContent = bankHow.textContent = ''; bankSummary.textContent = ''; bankStatus.textContent = '';}
         // The welcome ends with this button, so it stays while there is a welcome, news or not.

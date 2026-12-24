@@ -278,3 +278,22 @@ test('while banked time plays, only the progress and the stop button hold the co
     assert.equal(row.node.dataset.playing, 'false');
 });
 
+test('the bank says when nothing is running, before and after a spend', async () => {
+    let news = [];
+    ports.waiting = () => news; wire();
+    try {
+        load({schema:1, bankedMinutes:120, remainderMs:0});
+        assert.equal(project().nothingRunning, false);
+        news = [{key:'free', why:'Your work has ended.'}];
+        assert.equal(project().nothingRunning, true);
+        const row = createReturnDigestRow({doc:createDom().document, markRead() {}, spendBank() {}});
+        const line = () => row.node.querySelector('.return-digest-keys .return-digest-status').textContent;
+        row.update(null, {bank:project()});
+        assert.match(line(), /^Nothing is running/);
+        await spend();
+        row.update(null, {bank:project()});
+        assert.match(line(), /^Spent 1 h.*Nothing is running/);
+        news = []; row.update(null, {bank:project()});
+        assert.doesNotMatch(line(), /Nothing is running/);
+    } finally {delete ports.waiting; wire();}
+});

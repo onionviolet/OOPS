@@ -121,6 +121,7 @@ export const awayBankDomain=registerDomain({id:'awayBank',initialState:()=>null,
         if(mode==='spendStart')return spendStart;
         if(!state)return null;settle();
         return {bankedMinutes:state.bankedMinutes,capacity:capacity(),capacitySources:capacityParts(),capacityGrowth:AWAY_GROWTH_PLAY.reason,lastReturn:state.lastReturn,lastSpend,lastSpendLines,spendMinutes:Math.min(AWAY_BANK_DEFAULTS.spendMinutes,state.bankedMinutes),
+            nothingRunning:!!ports?.waiting?.()?.some(n=>n.key==='free'),
             busy,writable:ports?.writable?.()!==false};
     },
     commands:{spend:spendAwayBank,stop:stopAwayBankSpend}});

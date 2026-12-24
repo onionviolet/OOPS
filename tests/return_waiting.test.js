@@ -101,7 +101,10 @@ test('what needs you in the Village is named once each: the runner, a neighbour,
     assert.ok(night.length === open.length && night.every(n => n.asleep), 'known at night, but nobody calls before six');
     assert.ok(first.every(n => !n.asleep && /^[A-Z]/.test(n.why)));
     for (let day = 2; day < 6; day++) assert.ok(localLifeNews(quiet, {...c, day}).every(n => /^[A-Z]/.test(n.why)));
-    assert.deepEqual(localLifeNews(quiet, {...c, location:'Forest road'}), []);
+    const busyHands = localLifeNews(quiet, {...c, idle:false});
+    assert.ok(!busyHands.some(n => n.key === 'free'), 'work of your own counts too');
+    assert.deepEqual(localLifeNews(quiet, {...c, location:'Forest road', idle:false}), []);
+    assert.deepEqual(localLifeNews(quiet, {...c, location:'Forest road'}).map(n => n.key), ['free']);
     assert.deepEqual(localLifeNews(quiet, {...c, worldId:'book.lotm.tingen'}), []);
 });
 
