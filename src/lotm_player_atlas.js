@@ -1,6 +1,15 @@
+import {LOTM_SLEEP_MINUTES} from './book_world_lotm_ids.js';
+import {formatDuration} from './number_format.js';
 // The player Atlas reads this life's observations and completed travel only.
 // An offer, reader alternative or another actor's movement cannot teach a route.
 const PLACE = 'book.lotm.cast.place.known.';
+/** The Sleep button's words, with how much sleep would fill Rest as the Rest bar counts it. */
+export function sleepLabel(label, meters) {
+    const needed = meters?.find(m => m.id === 'lotm.rest')?.sleepMinutes;
+    if (!needed) return label;
+    return `${label}, ${needed <= LOTM_SLEEP_MINUTES ? 'enough to fill Rest' : `Rest needs ${formatDuration(needed)}`}`;
+}
+
 export const FLAT_SLEEP = 'book.lotm.flat.sleep';
 export const FLAT_WAKE = 'book.lotm.flat.wake';
 

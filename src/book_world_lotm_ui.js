@@ -1,6 +1,7 @@
 import {makeDayPanel,dayEntry,dayWait,tentReply} from './ui/lotm_day.js';
 import {tentReport,leadSceneOffers} from './lotm_day.js';
 import {mountPlayerAtlas} from './ui/lotm_player_atlas.js';
+import {sleepLabel} from './lotm_player_atlas.js';
 import {scheduleWaitUntil} from './wait_until.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
 import {tickPassFollows} from './simulation_render.js';
@@ -605,7 +606,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    }
   }
   // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
-  const renderObjectAction=(a,maxWords)=>row(button(a.label,a.id,()=>run(()=>{
+  const renderObjectAction=(a,maxWords)=>row(button(a.id==='book.lotm.sleep'?sleepLabel(a.label,v.meters):a.label,a.id,()=>run(()=>{
    const before=(v.records||[]).find(r=>r.id===a.knowledgeKey);
    act(a.id);
    const after=read(selected),job=(after.jobs||[]).find(j=>j.commandId===a.id);

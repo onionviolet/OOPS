@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {knownAddresses, fieldNotes, FLAT_SLEEP, tentWorkWindow} from '../src/lotm_player_atlas.js';
+import {knownAddresses, fieldNotes, FLAT_SLEEP, tentWorkWindow, sleepLabel} from '../src/lotm_player_atlas.js';
 
 test('leaving a previously unlisted address retains a route back only after completing the walk', () => {
     const id = 'book.lotm.cast_walk_duty_flat';
@@ -79,4 +79,13 @@ test('exhaustion brings home into view once, after the active scene, and respect
         update(view,notes);
         assert.equal(atlas.open,false);
     } finally {globalThis.document=previous;}
+});
+
+test('the Sleep button says how much sleep fills Rest, in the same number the Rest bar uses',()=>{
+    const label='Sleep at your lodging to recover spirituality and cool strain · 120 min';
+    const meters=n=>[{id:'lotm.rest',sleepMinutes:n}];
+    assert.equal(sleepLabel(label,meters(550)),'Sleep at your lodging to recover spirituality and cool strain · 120 min, Rest needs 9 h 10 min');
+    assert.equal(sleepLabel(label,meters(90)),'Sleep at your lodging to recover spirituality and cool strain · 120 min, enough to fill Rest');
+    assert.equal(sleepLabel(label,meters(0)),label);
+    assert.equal(sleepLabel(label,undefined),label);
 });
