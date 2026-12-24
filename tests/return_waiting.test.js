@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {configureUiPorts} from '../src/ui_ports.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
-import {normalizeLocalLife, localLifeAction, localLifeWaiting} from '../src/absorb_c2/local_life.js';
+import {normalizeLocalLife, localLifeAction, localLifeWaiting, localLifeNews} from '../src/absorb_c2/local_life.js';
+import {startNeighbors, neighborWorld} from '../src/neighbors.js';
 
 function setup(t) {
     const c = {worldId:'base.frontier', location:'Village', alive:true, idle:true, day:1, clock:15, calendarMinute:735, money:10};
@@ -84,3 +85,23 @@ test('someone who never left sees no return card, and a waiting runner does not 
     assert.equal(row.node.hidden, false);
     assert.match(row.node.textContent, /Village well/);
 });
+
+test('what needs you in the Village is named once each: the runner, a neighbour, work that is done', () => {
+    const c = {worldId:'base.frontier', location:'Village', alive:true, idle:true, day:1, clock:15, calendarMinute:735, money:10};
+    const quiet = normalizeLocalLife({schema:1, neighbors:startNeighbors(1)});
+    const open = Object.values(neighborWorld(quiet.neighbors, 1).open);
+    const first = localLifeNews(quiet, c);
+    assert.equal(first.filter(n => n.key.startsWith('trouble:')).length, open.length);
+    assert.ok(open.length && first.every(n => n.why));
+    const runner = localLifeNews({...quiet, encounter:'runner', hubDay:4}, c).find(n => n.key === 'runner:4');
+    assert.match(runner.why, /runner/);
+    const id = open[0].id, busy = {...quiet, neighbors:{...quiet.neighbors, work:{t:id, c:'x', minutes:1}}};
+    assert.ok(first.some(n => n.key === 'free') && !localLifeNews(busy, c).some(n => n.key === 'free'));
+    const night = localLifeNews(quiet, {...c, calendarMinute:120}).filter(n => n.key.startsWith('trouble:'));
+    assert.ok(night.length === open.length && night.every(n => n.asleep), 'known at night, but nobody calls before six');
+    assert.ok(first.every(n => !n.asleep && /^[A-Z]/.test(n.why)));
+    for (let day = 2; day < 6; day++) assert.ok(localLifeNews(quiet, {...c, day}).every(n => /^[A-Z]/.test(n.why)));
+    assert.deepEqual(localLifeNews(quiet, {...c, location:'Forest road'}), []);
+    assert.deepEqual(localLifeNews(quiet, {...c, worldId:'book.lotm.tingen'}), []);
+});
+

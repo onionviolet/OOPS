@@ -56,7 +56,7 @@ export const neutralWritable = operations => operations.tradeWritable || operati
 // Native composition for the two carried-tool owners. Neither domain configures
 // the other. The independent lamp factory receives only its supported operations.
 export function configureNativeToolDomains(operations) {
-    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally});
+    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally, waiting: operations.waiting});
     configureAwayOffers({...operations, writable:neutralWritable(operations), calendar:()=>current_game_time});
     configureHpBrewingDomain({persist: operations.persist, writable: operations.tradeWritable || operations.writable,
         world: operations.world, location: operations.location, inventory: () => operations.actor().getItems(), itemOwners: operations.itemOwners,

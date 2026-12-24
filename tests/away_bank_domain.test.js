@@ -4,6 +4,7 @@ import {domainRegistry} from '../src/domain_registry.js';
 import {awayBankDomain, savedAtMs} from '../src/away_bank_domain.js';
 import {configureNativeToolDomains} from '../src/native_tool_domains.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
+import {createDom} from '../scripts/headless/dom.mjs';
 
 // Real wiring: configureNativeToolDomains hands the bank its ports; the registry saves and loads it.
 const MIN = 60000;
@@ -240,3 +241,40 @@ test('a long spend reports its progress and stops where asked, keeping the rest 
     assert.equal(project().bankedMinutes, 480);
     assert.match(project().lastSpend, /^You stopped after 2 h of 10 h/);
 });
+
+test('banked time stops when something new needs you, says what, and plays past what already did', async () => {
+    let news = [{key:'trouble:a', why:'Hesk needs a hand.'}];
+    ports.waiting = () => news;
+    const was = ports.fastForward;
+    ports.fastForward = async (n, o) => {for (let i = 0; i < n && o.continueWhile(); i++) {clock++; if (i === 9) news = [...news, {key:'runner:3', why:'A runner is at the well.'}];}};
+    wire();
+    try {
+        load({schema:1, bankedMinutes:60, remainderMs:0});
+        await spend();
+        assert.equal(project().bankedMinutes, 50);
+        assert.equal(project().lastSpend, 'Stopped after 10 min of 1 h. A runner is at the well. The rest stays banked.');
+        news = [...news, {key:'trouble:b', why:'Wend needs a hand.', asleep:true}];
+        const known = news.slice(0, 2), late = news[2];
+        news = known;
+        ports.fastForward = async (n, o) => {for (let i = 0; i < n && o.continueWhile(); i++) {clock++; if (i === 4) news = [...known, late]; if (i === 19) news = [...known, {...late, asleep:false}];}};
+        wire();
+        await spend();
+        assert.match(project().lastSpend, /^Stopped after 20 min of 50 min. Wend needs a hand/, 'it waits for morning');
+        await spend();
+        assert.equal(project().bankedMinutes, 0);
+        assert.match(project().lastSpend, /^Spent 30 min/);
+    } finally {ports.fastForward = was; delete ports.waiting; wire();}
+});
+
+test('while banked time plays, only the progress and the stop button hold the controls', async () => {
+    const doc = createDom().document;
+    let finish;
+    const row = createReturnDigestRow({doc, markRead() {}, stopBank() {}, spendBank:() => new Promise(done => {finish = done;})});
+    row.update(null, {bank:{bankedMinutes:120, spendMinutes:60, lastReturn:null, lastSpend:'', writable:true}});
+    row.node.querySelector('#away_bank_spend').click();
+    assert.equal(row.node.dataset.playing, 'true');
+    assert.equal(row.node.querySelector('#away_bank_stop').hidden, false);
+    finish(); await new Promise(done => setTimeout(done, 0));
+    assert.equal(row.node.dataset.playing, 'false');
+});
+

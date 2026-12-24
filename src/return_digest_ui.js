@@ -146,12 +146,13 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     });
     const play = amount => async () => {
         playing = true; receipt = retry = response = ''; refresh();
+        root.dataset.playing = 'true';
         spend.disabled = spendAll.disabled = true; bankStatus.textContent = 'Playing banked time…';
         stop.disabled = false; stop.hidden = !stopBank;
         let failure = '';
         try {await spendBank(amount, (done, total) => {bankStatus.textContent = `Playing banked time… ${formatDuration(done)} of ${formatDuration(total)}`;});}
         catch (error) {failure = error.message;}
-        finally {stop.hidden = true; playing = false; refresh(); if (failure) bankStatus.textContent = failure;}
+        finally {stop.hidden = true; playing = false; root.dataset.playing = 'false'; refresh(); if (failure) bankStatus.textContent = failure;}
     };
     spend.addEventListener('click', play());
     spendAll.addEventListener('click', play('all'));
