@@ -47,11 +47,11 @@ export async function ideaView({main, element: el, id}) {
         box.append(el('h3', (verdicts[r.verdict] || 'Not judged') + ' · Became a choice in the game'));
         if (r.ok) {
             box.append(el('p', r.words), el('p', r.note));
-            const query = new URLSearchParams({book:r.key, q:r.id, ...(r.anchors[0] ? {anchor:r.anchors[0]} : {})});
-            if (!r.id) query.delete('q');
-            const back = el('p');
-            back.append(link('Open this reading in Canvas', '/studio#canvas?' + query));
-            box.append(back);
+            if (r.anchor) {
+                const back = el('p');
+                back.append(link('Open this reading in Canvas', '/studio#canvas?' + new URLSearchParams({book:r.key, q:r.file, anchor:r.anchor})));
+                box.append(back);
+            } else box.append(el('p', 'Canvas does not list this row at these paragraphs.'));
         } else box.append(el('p', 'This reading file changed since it was checked. ' + r.note));
         box.append(el('small', r.file + ' #' + r.line));
         page.append(box);

@@ -18,12 +18,12 @@ function fixture() {
         `=== Chapter 3: title | book ${book}\np1: The lamp is out.\np2: ${second}\np3: She waits.\n`);
     shard('made_b1_ch003-003.txt', 1, 'A clerk names a rate.');
     shard('made_b2_ch003-003.txt', 2, 'A different volume.');
-    writeFileSync(join(base, 'readings', 'made003_rules.jsonl'),
-        JSON.stringify({id:'made.rule', lens:'decisions', what:'A rate is not money.', locator:'en b1 c3 p2'}) + '\n');
+    writeFileSync(join(base, 'readings', 'madec003_rules.jsonl'),
+        JSON.stringify({id:'made.rule', locator:'en b1 c3 p2', results:[{what:'A rate is not money.', locator:'en b1 c3 p2'}]}) + '\n');
     const map = {schema:'oops-idea-map/1',
         editions:{one:{key:'made', dir:'readings', shards:'made_b1_', book:1}},
         ideas:[{id:'idea-9999', edition:'one', name:'A lamp', taken:'taken', changed:'changed',
-            at:{3:'1-2'}, readings:[['made003_rules.jsonl', 1, 'right', 'note']]}]};
+            at:{3:'1-2'}, readings:[['madec003_rules.jsonl', 1, 'right', 'note']]}]};
     return {base, map:pinIdeas(map, base)};
 }
 const passageFile = base => join(base, 'readings', 'made_b1_ch003-003.txt');
@@ -33,10 +33,13 @@ test('a pinned idea shows its own volume and marks its reading', () => {
     assert.equal(found.status, 'matched');
     assert.deepEqual(found.passage[0].paragraphs.map(p => p.text), ['The lamp is out.', 'A clerk names a rate.']);
     assert.equal(found.readings[0].ok, true);
-    assert.deepEqual(found.readings[0].anchors, ['c3p2']);
+    assert.equal(found.readings[0].anchor, 'c3p2');
     const marks = ideaMarks(map, base);
-    assert.deepEqual(ideasFor({key:'made', file:'made003_rules.jsonl', line:1}, marks), ['idea-9999']);
-    assert.deepEqual(ideasFor({key:'made', file:'made003_rules.jsonl', line:2}, marks), []);
+    const row = {key:'made', file:'madec003_rules.jsonl', line:1, locator:'en b1 c3 p2'};
+    assert.deepEqual(ideasFor(row, marks), ['idea-9999']);
+    assert.deepEqual(ideasFor({...row, line:2}, marks), []);
+    // The same stored line also holds observations from outside the scene.
+    assert.deepEqual(ideasFor({...row, locator:'en b1 c3 p3'}, marks), []);
     assert.deepEqual(paragraphList('1-3 7'), [1, 2, 3, 7]);
 });
 
@@ -50,9 +53,15 @@ test('changed text is named and never shown', () => {
     assert.doesNotMatch(JSON.stringify(found), /Something else/);
 });
 
+test('a chapter number found twice resolves to nothing', () => {
+    const {base, map} = fixture();
+    writeFileSync(passageFile(base), readFileSync(passageFile(base), 'utf8') + '=== Chapter 3: again | book 1\np1: Other.\n');
+    assert.equal(resolveIdea(map, 'idea-9999', base).status, 'unavailable');
+});
+
 test('a rewritten reading loses its mark', () => {
     const {base, map} = fixture();
-    writeFileSync(join(base, 'readings', 'made003_rules.jsonl'), '{"id":"made.rule","what":"new"}\n');
+    writeFileSync(join(base, 'readings', 'madec003_rules.jsonl'), '{"id":"made.rule","what":"new"}\n');
     assert.equal(resolveIdea(map, 'idea-9999', base).readings[0].ok, false);
     assert.deepEqual(ideaMarks(map, base), []);
 });

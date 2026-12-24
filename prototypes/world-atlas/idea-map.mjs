@@ -8,6 +8,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync, readdirSync, existsSync} from 'node:fs';
 import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {filesFor, observations} from './canvas-readings.mjs';
+import {anchorsIn} from './canvas-play.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 export const IDEA_ID = /^idea-\d{4}$/;
@@ -32,30 +34,32 @@ export function paragraphList(ranges) {
         return Array.from({length: to - from + 1}, (_, i) => from + i);
     });
 }
+const sceneAnchors = idea => Object.entries(idea.at).flatMap(([chapter, ranges]) => paragraphList(ranges).map(n => 'c' + chapter + 'p' + n));
 // Chapter numbers repeat between volumes, so the edition names the shard prefix
 // (and its volume when the headers carry one) instead of trusting a number.
+// A chapter found twice is ambiguous and resolves to nothing.
 export function chapterParagraphs(base, edition, chapter) {
     const dir = resolve(base, edition.dir);
     if (!existsSync(dir)) return null;
+    const paragraphs = new Map();
+    let headers = 0;
     for (const name of readdirSync(dir).sort()) {
         if (!name.startsWith(edition.shards) || !name.endsWith('.txt')) continue;
         const range = /ch0*(\d+)-0*(\d+)\.txt$/.exec(name);
         if (range && (chapter < Number(range[1]) || chapter > Number(range[2]))) continue;
-        const paragraphs = new Map();
-        let inside = false, found = false;
+        let inside = false;
         for (const line of readFileSync(join(dir, name), 'utf8').split(/\r?\n/)) {
             if (line.startsWith('===')) {
                 const head = /^=== (?:Chapter |第)(\d+)/.exec(line);
                 inside = Number(head?.[1]) === chapter && (edition.book == null || line.trimEnd().endsWith('book ' + edition.book));
-                found ||= inside;
+                if (inside) headers++;
                 continue;
             }
             const m = inside && /^p(\d+):\s?(.*)$/u.exec(line);
             if (m) paragraphs.set(Number(m[1]), m[2]);
         }
-        if (found) return paragraphs;
     }
-    return null;
+    return headers === 1 ? paragraphs : null;
 }
 function readingLines(base, edition, file) {
     if (!/^[\w.-]+\.jsonl$/.test(file)) return null;
@@ -90,13 +94,17 @@ export function resolveIdea(map, id, base = ideaPaths().base) {
         })};
     });
     const status = !seen ? 'unavailable' : differs.length ? 'changed' : 'matched';
+    const inScene = new Set(sceneAnchors(idea));
     const readings = (idea.readings || []).map(([file, line, verdict, note]) => {
         const lines = readingLines(base, edition, file), at = findReading(lines, line, idea.readingPins?.[file + ':' + line]);
         let row = null;
         if (at) try { row = JSON.parse(lines[at - 1]); } catch { /* reported as changed */ }
+        // The paragraph Canvas can open this row at, taken from the rows it really lists.
+        const source = row && filesFor(edition.key, [file])[0];
+        const anchor = source ? observations(row, {...source, line: at}).flatMap(o => anchorsIn(o.locator)).find(a => inScene.has(a)) ?? '' : '';
         return {file, line: at ?? line, verdict, note: note || '', ok: !!row,
             key: edition.key, id: row?.id ?? '', pass: row?.lens ?? '',
-            anchors: row ? [...new Set([row.first, row.second, row.locator].flatMap(v => /c\d+[ ]?p\d+/.exec(v || '')?.[0].replace(' ', '') || []))] : [],
+            anchor,
             words: row ? words(row) : ''};
     });
     // Never show text that no longer matches: it may be the wrong passage.
@@ -106,7 +114,7 @@ export function resolveIdea(map, id, base = ideaPaths().base) {
 // Canvas rows that became a choice. Only readings whose bytes still match.
 export function ideaMarks(map, base = ideaPaths().base) {
     return (map?.ideas || []).flatMap(idea => (resolveIdea(map, idea.id, base)?.readings || [])
-        .filter(r => r.ok).map(r => ({idea: idea.id, key: r.key, file: r.file, line: r.line})));
+        .filter(r => r.ok).map(r => ({idea: idea.id, key: r.key, file: r.file, line: r.line, at: sceneAnchors(idea)})));
 }
 export function pinIdeas(map, base, only) {
     for (const idea of map.ideas) {
