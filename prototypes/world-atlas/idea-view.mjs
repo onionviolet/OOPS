@@ -51,10 +51,12 @@ export async function ideaView({main, element: el, id}) {
     };
     const back = el('p');
     back.append(link('All choices from the readings', '#workbench/ideas/readings'));
-    page.replaceChildren(back, el('p', stateLabel(found.built)), el('h1', found.name), el('h2', 'From the book'), el('p', found.taken));
-    if (found.support) page.append(el('p', found.support));
+    page.replaceChildren(back, el('h1', found.name), el('h2', stateLabel(found.built)));
+    if (!found.built) page.append(el('p', 'Nobody has built this one, so there is nothing to open in the game.'));
+    page.append(el('h2', 'From the book'), el('p', found.taken));
+    if (found.support) page.append(el('p', found.support + (/in part/.test(found.support) ? ' “In part” means the passage shows some of this, not all of it.' : '')));
     page.append(el('h2', found.built ? 'What we changed' : 'What we added ourselves'), el('p', found.changed));
-    if (found.choice) page.append(el('h2', 'You would choose'), el('p', found.choice));
+    if (found.choice) page.append(el('h2', 'The choice, in our words'), el('p', found.choice));
     if (found.examples.length) page.append(el('h2', 'How it could play, our own writing'));
     for (const [place, text] of found.examples) page.append(el('h3', place), el('p', text));
     if (found.built) {
