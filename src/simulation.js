@@ -391,6 +391,15 @@ function settleJob(out, job, registry, contexts, beforeJob) {
     if(isResponseLoanJob(job.commandId))normalizeResponseLoanPlan(out,{cause:job.id});
     if(job.claim && s.claims[job.claim]?.status === "held") applySimulationEffects(out, [{type: "claim", operation: "settle", key: job.claim}], job.context, registry, job.id);
     const actor = state.actors[job.actorId]; actor.completed[job.commandId] = (actor.completed[job.commandId] || 0) + 1;
+    // A hosted repeat advances only against the receipt of the reserved job.
+    // The host will start the new head after native movement and sleep settle.
+    const program=s.programs[job.actorId];
+    if(program?.route && program.jobId===job.id) {
+        program.route.shift();
+        delete program.jobId;
+        if(--program.remaining) program.commandId=program.route[0];
+        else delete s.programs[job.actorId];
+    }
     recordCausalStoryJobCompletion(out,job,registry);
     recordWorldCompletionJobCompletion(beforeJob,out,job,registry,wcContext||{},applySimulationEffects);
     if(job.commandId === 'remainder_combat_fit.grip_practice') {const module = syncRemainderCombatFitCompletion(state); if(module != null) state.auditRemainder.modules.combat_fit = module;}
@@ -419,6 +428,7 @@ export function cancelSimulationJob(state, registry, jobId, context, expectedSeq
     // A settled routine stays settled when an unrelated job is cancelled.
     if(s.programs[context.actorId] && (s.programs[context.actorId].status !== "complete" || s.programs[context.actorId].commandId === job.commandId)) {
         const program=s.programs[context.actorId]; program.status = "paused";
+        if(program.route && program.jobId===job.id) delete program.jobId;
         if(registry.simulation.commands.get(job.commandId)?.group === "original_frontier" && program.commandId === job.commandId)program.remaining++;
     }
     if(["original_frontier.work_cave_protected","original_frontier.work_forest_protected"].includes(job.commandId)) out.state.actors.player.facts["original_frontier.control.encounterConsumed"] = false;
@@ -434,6 +444,7 @@ export function setSimulationProgram(state, registry, commandId, count, context,
     assert(definition?.automatable && definition.duration > 0, "This command does not support automation.");
     const out = plan(state, context), s = out.state.simulation;
     assert(!s.programs[context.actorId] || s.programs[context.actorId].status !== "running", "Pause the existing routine first.");
+    assert(!s.programs[context.actorId]?.route, "Finish or drop your usual day first.");
     s.programs[context.actorId] = {commandId, remaining: count - 1, status: count === 1 ? "complete" : "running", targetId: context.targetId || null};
     out.commitment = copy(startCommand(out, registry, commandId, context)); validateSimulationState(s, out.state, registry.simulation); return out;
 }
@@ -793,7 +804,7 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
             c.lastAction = {at:state.clock, kind, subject: candidate.commandId || candidate.encounterId || candidate.eventId}; break;
         }
     }
-    for(const [actorId,p] of Object.entries(s.programs).sort(([a],[b]) => a.localeCompare(b))) if(p.status === "running" && !simulationOccupiesActor(state, actorId) && !state.pending.some(j => j.context.actorId === actorId)) {
+    for(const [actorId,p] of Object.entries(s.programs).sort(([a],[b]) => a.localeCompare(b))) if(!p.route && p.status === "running" && !simulationOccupiesActor(state, actorId) && !state.pending.some(j => j.context.actorId === actorId)) {
         const ctx = {...contexts[actorId], actorId, targetId: p.targetId, gameplay: out.gameplay, external: out.external, vitals: out.vitals};
         if(p.remaining === 0) p.status = "complete";
         else {

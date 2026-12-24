@@ -9680,7 +9680,7 @@ function simulateTick() {
             // This zero-minute capture neither advances idle time nor renders.
             domainRegistry.command('skillRecords','observeProgress')?.();
         }
-
+        if(expansionState.simulation?.programs?.player?.route)domainRegistry.command('lotm','continueDay')?.(); // after native recovery and XP
     //uses time_adjustment based on time_variance_accumulator for more precise overall stabilization
     //(instead of only stabilizing relative to previous tick, it stabilizes relative to sum of deviations)
     //probably completely unnecessary lol, but hey, it sounds cool

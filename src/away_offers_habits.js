@@ -61,6 +61,7 @@ export function validateVisit(s,r,e,check) {
     check(e.ignored===undefined || e.ignored===true);
     if(['back','refuse','stop'].includes(e.option))check(r.skill && !e.refused);
     if(covering(e))check(r.skill && !e.refused && positive(e.from) && positive(e.every) && natural(e.turns));
+    if(e.flagLesson!==undefined)check(r.key==='copy'&&covering(e)&&e.flagLesson===true);
     validateHold(r,e,check);
     if(e.trip)check(covering(e) && natural(e.trip.at) && natural(e.trip.before) && e.trip.before<=e.turns);
     if(named(e))check(positive(e.due) && natural(e.kept) && (e.lastKept===undefined||positive(e.lastKept)));
@@ -259,7 +260,8 @@ export function habitQuote(r,e,f,s) {
         if(e.kind!=='ask')title=r.stopped;
         lines.push(scene(r,e),cause(r,e));
         if(r.skill && !e.refused && qualified(r,f)){
-            add('teach',r.teach,terms(r,frequency(r,s)),r.work,r.skill+' 3');
+            const lesson=r.key==='copy'&&f.flagged?' Show him how to flag doubtful numbers.':'';
+            add('teach',r.teach+lesson,terms(r,frequency(r,s)),r.work,r.skill+' 3');
         }
         if(!r.past)add('name',r.name,promise(r,f.day+2),r.arrange);
         if(e.kind==='ask' && r.skill)add('refuse','Say no.','The work stays yours. '+r.pupil+' won’t ask again.');
@@ -324,9 +326,10 @@ export function answerHabit(s,r,e,f,result) {
     if(r.hold && answerHold(r,e,f,result))return;
     e.option=id;e.chosen=f.now;
     if(id==='back'||id==='stop'){
-        delete e.from;delete e.every;delete e.turns;delete e.trip;delete e.hold;
+        delete e.flagLesson;delete e.from;delete e.every;delete e.turns;delete e.trip;delete e.hold;
     }
     if(id==='teach'){
+        if(r.key==='copy'&&f.flagged)e.flagLesson=true;
         result.message=r.lesson;
         e.every=frequency(r,s);e.from=f.day+e.every;e.turns=0;
     }

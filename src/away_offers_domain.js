@@ -12,6 +12,7 @@ import {recordedPelt} from './harvest.js';
 import {BE_PROFILE_ID} from './seat_profiles.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {applySimulationEffects} from './simulation_effects.js';
+import {recordBredtShift} from './lotm_bredt_watch.js';
 import {recordNeighborFavor} from './neighbors.js';
 
 const CONTENT = [...AWAY_OFFERS, ...PAST_OFFERS, ...READ_ROWS];
@@ -130,6 +131,7 @@ function frame(plan) {
         old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
     return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,favorUsed:plan?.favorUnits??0,hour:localCalendar(root,calendar).hour,
         seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
+        flagged:player.facts?.['book.lotm.copy_file.resolution']==='flagged'&&!!player.completed?.['book.lotm.copy_file.submit'],
         alive, free, money:actor.money, menders:ports.menders?.(calendarMinutes(calendar))??[], get items(){return actor.getItems();},
         ...(state?.reads ? {maker:makers(player.worldId)} : {})};
 }
@@ -168,7 +170,10 @@ function stageArrival(plan) {
     if(elapsed<0)return;
     const next = advanceOffers(state, rows, frame(plan), elapsed);
     if(next===state)return;
-    for(const gain of habitGains(state,next,rows))pay(plan,gain);
+    for(const gain of habitGains(state,next,rows)){
+        pay(plan,gain);
+        if(gain.row.key==='copy')recordBredtShift(plan.state,next.entries.find(e=>e.key==='copy'),gain.row.share);
+    }
     settle(plan,state,next);
     stageState(plan,next);
 }
@@ -252,6 +257,12 @@ export const awayOffersDomain = registerDomain({
         }
         // And here a traveler: what the person you taught could do about the pelt they asked for.
         if(mode==='hold')return state?.enabled && ports ? holdOffer(state,rows,frame(),elapsed) : '';
+        if(mode==='office'){
+            if(!state?.enabled||!ports)return null;
+            const f=frame(),c=ports.calendar(),left=(24-c.hour)*60-c.minute;
+            return {pending:offerCards(state,rows,f).some(card=>card.pending),
+                promise:left<=elapsed&&expecting(state,rows,f).length>0};
+        }
         if(mode==='enabled')return state?.enabled===true;
         if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];

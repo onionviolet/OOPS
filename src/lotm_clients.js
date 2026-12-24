@@ -88,6 +88,12 @@ function desk(state){
 }
 // Counted from the notes, so a person who walked out for good still used up their place today.
 const clientsSeen=state=>LOTM_CLIENTS.filter(c=>{const n=state.simulation?.knowledge?.player?.[`book.lotm.${P}${c.id}.said`];return n&&branchDay(n.at)===branchDay(state.clock);}).length;
+// Use the actual desk at both ends. The two places turn over at branch midnight.
+export function deskStop(state,minutes){
+ if(!state.actors.player.facts['book.lotm.promoted'])return;
+ if(desk(state).here.length)return 'Someone is at your desk.';
+ if(minutes>=toNextDay(state.clock)&&desk({...state,clock:state.clock+minutes}).here.length)return 'Someone is due at your desk.';
+}
 export function clientFacts(state,f){
  const here=f['lotm.flag.promoted']?desk(state).here:[];
  for(const c of LOTM_CLIENTS){const x=here.find(x=>x.c===c);f[`lotm.client.${c.id}.now`]=x?.id||'';f[`lotm.client.${c.id}.read`]=!!x?.read;}

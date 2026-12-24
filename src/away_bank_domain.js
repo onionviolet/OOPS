@@ -99,7 +99,14 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     const known=new Set((ports.waiting?.()??[]).map(n=>n.key));let why='';
     const called=()=>{why=(ports.waiting?.()??[]).find(n=>!known.has(n.key)&&!n.asleep)?.why??'';return !!why;};
     const offered=()=>{const title=domainRegistry.project('awayOffers','stop',ports.root().clock-before);if(title&&title!==true)why=`Waiting for your answer: ${title}.`;return !!title;};
-    const continueWhile=()=>!stopAsked&&!called()&&!offered();
+    // Spending a bank on a running list ends with the list, even on a quiet stop.
+    const routine=root.simulation?.programs?.player;
+    const following=routine?.route && routine.status==='running';
+    const continueWhile=()=>{
+        const p=ports.root().simulation?.programs?.player;
+        if(following && (!p?.route || p.status!=='running')){why=p?.reason||'Your usual day ended.';return false;}
+        return !stopAsked&&!called()&&!offered();
+    };
     try{await ports.fastForward(n,{untilClock:before+n,continueWhile,onProgress:()=>onProgress?.(Math.min(n,debit()),n)});}finally{busy=false;spendStart=null;debit();}
     const consumed=paid;
     lastSpend=consumed<n&&stopAsked?`You stopped after ${formatDuration(consumed)} of ${formatDuration(n)}; the rest stays banked.`

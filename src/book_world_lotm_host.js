@@ -23,7 +23,9 @@ import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncD
 // state.lotm and the simulation own the branch, the supervisor's native inventory owns the
 // finite stock, native sleep is joined to book.lotm.sleep (D4). The caller supplies ports;
 // this file imports no main.js and publishes only through the one expansion publisher.
-import {enrollSimulation,previewSimulationCommand,commitSimulationCommand,cancelSimulationJob,setSimulationProgram} from './simulation.js';
+import {bredtVisit,bredtAnswer} from './lotm_bredt_watch.js';
+import {usualDay,usualDayView} from './lotm_usual_day.js';
+import {waitingSimulationChoice,enrollSimulation,previewSimulationCommand,commitSimulationCommand,cancelSimulationJob,setSimulationProgram} from './simulation.js';
 import {simulationFacts,simulationReasonFacts,cloneData,applySimulationEffects,inventory} from './simulation_effects.js';
 import {withDisplayFactsFrame} from './facts_frame.js';
 import {packedCopy} from './simulation_render.js';
@@ -267,7 +269,37 @@ export function createLotmHost(ports){
  function waitPorts(){return {read:()=>{const s=state();return {clock:s.clock,place:s.simulation.people.player.location,state:s};},options:r=>waits(r.state),advance:minutes=>ports.advanceWaitMinute(minutes),blocked:waitReason,nextBoundary:(r,target)=>nextCastBeatTime(r.state,target,currentCastBeatLedger())};}
  function beginWait(id){writable();assert(!waitReason(),waitReason());return createWaitUntil(id,waitPorts());}
  // The one entry point for every button in the Tingen panel; it checks the rules, then starts the command as a timed job (the effects land when the job finishes).
- function act(id){
+ function routine(action){
+  const s=state();
+  if(action==='tick'&&(!s.simulation?.programs?.player?.route||!ports.writable()||ports.restoring()))return;
+  writable();
+  return usualDay(s,action,{
+   clerk:profileKeyOf(s)==='probationer'&&s.actors.player.facts['book.lotm.ingested'],plan:()=>base(s,ports.context()),persist,act,move,
+   choice:t=>waitingSimulationChoice(t)||Object.values(t.opportunities||{}).some(o=>o.blocking&&o.status==='available'),
+   danger:t=>['slipping','lost'].includes(lotmLossLine(harmState(),t).stage.id),
+   duties:ports.duties||(()=>domainRegistry.project('duties')),
+   office:minutes=>domainRegistry.project('awayOffers','office',minutes),
+   bredt:t=>bredtVisit(t,registry.simulation.commands)?.choices.length,
+   quote:id=>{
+    const def=registry.simulation.commands.get(id),c=ctx(s,def);
+    return {q:previewSimulationCommand(s,registry,id,c),c};
+   }
+  });
+ }
+ function act(id,stage){
+  if(id.startsWith('usual.'))return routine(id.slice(6));
+  if(id.startsWith('bredt.')){
+   writable();const s=state(),c=ctx(s);
+   assert(!ports.busy()&&!s.simulation.jobs.length&&!waitingSimulationChoice(s),'Finish your current work first.');
+   const {minutes,effects}=bredtAnswer(s,id,registry.simulation.commands,c.facts['lotm.merit.balance']);
+   if(minutes)assert(c.facts['lotm.supervisorHere']&&ports.planTime,'Hale is away.');
+   const plan=minutes?ports.planTime(minutes):base(s,c);
+   assert(plan.state.clock===s.clock+minutes,'Finish your current work first.');
+   applySimulationEffects(plan,effects,{actorId:'player'},registry,id);
+   plan.state.sequence++;noteSaid(s);persist(plan);noteSaid(state());
+   if(minutes)domainRegistry.tick(minutes);
+   return plan;
+  }
   if(isBramChoice(id)){
    writable();const s=state();
    assert(s.lotm&&!ports.sleeping(),'Wake up first.');
@@ -322,7 +354,7 @@ export function createLotmHost(ports){
   recordEmergent(plan,def);
   syncLotmCast(plan.state);
   if(id==='book.lotm.ingest' && plan.state.actors.player.completed[id]>(s.actors.player.completed[id]??0)) plan.earnedTingenDose=true;
-  noteSaid(s);persist(plan);noteSaid(state());
+  stage?.(plan);noteSaid(s);persist(plan);noteSaid(state());
   accrueHarm(plan.state,def);
   noteStage(plan.state);
   if(id===SLEEP||def.bodyCare?.kind==='sleep')ports.beginSleep();
@@ -341,7 +373,7 @@ export function createLotmHost(ports){
  // A walk is a timed job (district links, real minutes). The body is placed at the destination when the walk starts, because the engine records a job's
  // place at start; the job occupies the player until the arrival record is written. Machinery and Storm lives use their own life-neutral walk set.
  const walkId=(s,from,to)=>{if(castPlaces.some(p=>p.id===from||p.id===to))return castWalkId(from,to);const home=LOTM_PROFILES[profileKeyOf(s)]?.home,suffix=home==='storm'||home==='machinery'?`_${home}`:'';return `book.lotm.walk_${LOTM_PLACE_KEYS[from]}_${LOTM_PLACE_KEYS[to]}${suffix}`;};
- function move(id){
+ function move(id,stage){
   writable();assert(!remotePresenceView(state(),getPrivateLotmCast()?.householdActs).length,'End the remote gathering before walking away.');const s=castState(state()),to=(lotmCastLife(s)?{...MOVES,...castMoves}:MOVES)[id];assert(s.lotm&&to,'No such walk.');
   assert(!s.simulation.jobs.length&&!ports.sleeping()&&!ports.busy(),'Finish or stop your current work first.');
   assert(lotmCastLife(s)||s.simulation.situations?.[I.situation],WALK_AFTER_REPORT);
@@ -355,7 +387,10 @@ export function createLotmHost(ports){
   if(mishap)applySimulationEffects(plan,mishap.effects,{actorId:'player'},registry,mishap.receipt.check.id);
   recordEmergent(plan,def);
   plan.state.simulation.people.player.location=to;castWriteCode(plan.state,'location:player','emergent');plan.nativeLocation=to;plan.nativePatch={'current location':to};
-  syncLotmCast(plan.state);persist(plan);
+  // Walking back for a caller can itself finish the last leg of a paused day.
+  const pending=plan.state.simulation.programs.player;
+  if(!stage&&pending?.route&&pending.status==='paused'&&pending.commandId===def.id)pending.jobId=plan.commitment.id;
+  stage?.(plan);syncLotmCast(plan.state);persist(plan);
   if(mishap)ports.logMessage?.(mishap.value,'notification');
   return plan;
  }
@@ -657,7 +692,7 @@ export function createLotmHost(ports){
   if(merit&&!lotmCastLife(s)){
    merit.publicWork=watchLeadView(s,prevMerit,registry.simulation.commands);
    const p=s.simulation.programs.player;
-   if(p&&merit.missions.some(m=>m.action.id===p.commandId)){
+   if(p&&!p.route&&merit.missions.some(m=>m.action.id===p.commandId)){
     const pending=s.simulation.jobs.some(j=>j.actorId==='player'&&j.commandId===p.commandId);
     merit.routine=p.status==='paused'?`Assignments stopped early. ${p.reason||'The unfinished assignment was stopped; no further assignment will start.'}`:pending?`Assignments in progress. ${p.remaining} further assignment${p.remaining===1?'':'s'} after this one; then stop.`:'Assignments finished. No further assignment will start.';
    }
@@ -667,10 +702,12 @@ export function createLotmHost(ports){
   const publicOffers=objectActs.filter(a=>Object.values(TENT_COMMANDS).includes(a.id)||castTentData?.customer?.acts.some(row=>row.id===a.id));
   const atlas=tentIncident?.local?{local:true,notes:fieldNotes(placeActRecords(s,castTentData),know),offers:publicOffers,
    window:tentWorkWindow(publicOffers,TENT.workClose-(s.clock-s.lotm.initializedAt),TENT_COMMANDS,TENT.workMinutes)}:null;
-  return {enrolled:true,objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,clients,goal,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:[I.source,I.clown,SEQ7_SOURCE,...[...pathwayRows,...generatedRows].flatMap(r=>[r.base,r.nextSource])].some(id=>pathwayPowerWorks(s,id)),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
+  const usual=homeKey==='probationer'&&f['lotm.flag.ingested']?usualDayView(s,registry.simulation.commands):null;
+  const bredt=bredtVisit(s,registry.simulation.commands);
+  return {enrolled:true,...(usual?{usual}:{}),...(bredt?{bredt}:{}),objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,clients,goal,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:[I.source,I.clown,SEQ7_SOURCE,...[...pathwayRows,...generatedRows].flatMap(r=>[r.base,r.nextSource])].some(id=>pathwayPowerWorks(s,id)),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
  }
  function restoreSleep(){const s=state(),job=s.lotm&&sleepJob(s);if(!ports.restoring()||!job||!sleepingCommand(job.commandId))return false;ports.beginSleep();return true;}
- return {beginWait,reviseCommissionEarmark,enroll,cross,resign,signGuard,standWatch,lawRoute,fileExpense,tieAsk,collectGuardPay,startWage,collectWage,shiftRead,workShift,act,cancel,move,wake,tick,pulse,view,purseBalance,payDues,payFine,heldGoods,seizeGoods,sentencePlan,startable,discovered,observer,restoreSleep,upcoming:()=>lotmUpcoming({state:ports.state(),days:getPrivateLotmCast()?.bindings?.days||[]}),inspectConstraints:()=>castRevisionReport(state())};
+ return {continueDay:()=>routine('tick'),beginWait,reviseCommissionEarmark,enroll,cross,resign,signGuard,standWatch,lawRoute,fileExpense,tieAsk,collectGuardPay,startWage,collectWage,shiftRead,workShift,act,cancel,move,wake,tick,pulse,view,purseBalance,payDues,payFine,heldGoods,seizeGoods,sentencePlan,startable,discovered,observer,restoreSleep,upcoming:()=>lotmUpcoming({state:ports.state(),days:getPrivateLotmCast()?.bindings?.days||[]}),inspectConstraints:()=>castRevisionReport(state())};
 }
 
 export function castClockLine(s){return castLocalClock(s)?.clock||'';}
