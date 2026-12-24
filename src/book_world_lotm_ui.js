@@ -312,7 +312,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   for(const a of v.waits||[]){const b=waitButtons.get(a.id),label=v.day?dayWait(a):a.label;if(b&&b.textContent!==label)b.textContent=label;}
   // A resident clock line does not alter the action structure. Update it in
   // place so minute passage retains the controls and their keyboard focus.
-  const residentStatus=v.resident?`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':v.runMode?' · canon run':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`:null;
+  const residentStatus=v.resident?`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`:null;
   if(residentStatus!==null&&status.textContent!==residentStatus)status.textContent=residentStatus;
   const signatureView=v.waits?{...v,waits:v.waits.map(({label,duration,...rest})=>rest)}:{...v};
   if(v.resident){delete signatureView.localClock;delete signatureView.sky;}
@@ -360,7 +360,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   }
   const d=v.district,resident=v.resident===true;bench.hidden=resident;
   status.textContent=`${v.at}${d?` · ${d.label} · supervised by ${d.officer}${d.officerHere?'':' (not here)'}${d.shift?(d.onShift?' (on shift)':' (off shift)'):''}${d.endorsed?'':' · not endorsed here'}`:''}${v.beyonder?'':' · no working Beyonder power'} · ${d?`${d.officer.replace(/^./,c=>c.toUpperCase())}'s attention ${d.attention}`:`Hale's attention ${v.attention}`}${v.sleeping?' · asleep':''}`;
-  if(resident)status.textContent=`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':v.runMode?' · canon run':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`;
+  if(resident)status.textContent=`${v.at} · ${v.localClock}${v.shoppingFirst?' · groceries first':v.authoredDeparture?' · chose to skip the tent reading':''}${v.sleeping?' · asleep':''}${v.sky?` · ${v.sky}`:''}`;
   status.title=resident?'':d?.responders||'';
   const live=new Set();for(const m of v.meters||[]){live.add(m.id);let b=bars.get(m.id);if(!b){b=createMeterBar();bars.set(m.id,b);}b.update({...m,compact:true});if(b.node.parentNode!==meters)meters.append(b.node);}
   for(const [id,b] of bars){if(!live.has(id)){b.node.remove();bars.delete(id);}}

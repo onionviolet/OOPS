@@ -6,6 +6,7 @@ readRewardRule(rule);
 let state = emptyFamiliarity();
 
 const pct = n => Math.round(n * 100) + '%';
+const levels = n => `${n} level${n === 1 ? '' : 's'}`;
 const trim = n => String(Math.round(n * 100) / 100);
 
 // One settled defeat of an opponent kind. Returns the scaled XP and the Reports
@@ -22,7 +23,7 @@ export function settleDefeatXp({kind, rank, base, level}) {
 function rewardLine(kind, r, opponentLevel, holderLevel, seen) {
     if (Math.abs(r.factor - 1) < .05) return undefined;
     const why = [];
-    if (Math.abs(r.byGap - 1) >= .05) why.push(r.gap > 0 ? `it stands ${r.gap} levels above you` : `it is ${-r.gap} levels below you`);
+    if (Math.abs(r.byGap - 1) >= .05) why.push(r.gap > 0 ? `it stands ${levels(r.gap)} above you` : `it is ${levels(-r.gap)} below you`);
     if (r.byFamiliarity < .95) why.push(`you have beaten ${seen} of its kind`);
     return `${kind}: ${trim(r.amount)} XP instead of ${trim(r.base)} (${pct(r.factor)}) because ${why.join(' and ')}.`;
 }

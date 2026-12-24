@@ -69,7 +69,7 @@ import {stageReadingResult} from './absorb_p23/host_joins/tranche_three.js';
 import {createReadingSalvagePanel} from './absorb_p23/host_joins/tranche_three_ui.js';
 import {Tool} from './items.js';
 import {createCombatOptionsPanel} from './absorb_p23/host_joins/combat_options_ui.js';
-import {TACTICS,createCombatOptions,validateCombatOptions} from './absorb_p23/combat_options/runtime.js';
+import {TACTICS, tacticWords,createCombatOptions,validateCombatOptions} from './absorb_p23/combat_options/runtime.js';
 import {createLivingGearPanel} from './absorb_p23/host_joins/tranche_two_ui.js';
 import {createLivingGear,registerLivingGearItems,LIVING_GEAR} from './absorb_p23/living_gear/index.js';
 import {livingGearKind,stageLivingEquip,stageLivingTime} from './absorb_p23/host_joins/tranche_two.js';
@@ -703,7 +703,7 @@ registerLayoutSignal('travel',()=>expansionState.actors.player.facts['original_f
 ensureStreams(expansionState);
 bindGameStreams(() => expansionState);
 registerLivingGearItems({item_templates,Amulet,getItem,WeaponComponent,Weapon});
-for(const [tactic,{itemId}]of Object.entries(TACTICS))item_templates[itemId]||=new OtherItem({id:itemId,name:itemId,description:tactic==='throw'?'One paid native projectile replaces a swing.':tactic==='smoke'?'Escape a native fight without its rewards.':'Offer a repeatable native field outing.',value:tactic==='throw'?3:tactic==='smoke'?8:6});
+for(const [tactic,{itemId}]of Object.entries(TACTICS))item_templates[itemId]||=new OtherItem({id:itemId,...tacticWords[tactic],value:tactic==='throw'?3:tactic==='smoke'?8:6});
 inventoryTemplates.Basic.unshift(new TradeItemGroup({items:[LIVING_GEAR.aura,LIVING_GEAR.collector,LIVING_GEAR.weapon,...Object.values(TACTICS).map(t=>t.itemId)].map(item_name=>new TradeItem({item_name,count:[Object.values(TACTICS).some(t=>t.itemId===item_name)?6:2],quality:Object.values(TACTICS).some(t=>t.itemId===item_name)?undefined:[100,100],chance:1}))}));
 book_stats[ANTHOLOGY] ||= new BookData({required_time:12,literacy_xp_rate:0});
 item_templates[ANTHOLOGY] ||= new Book({id:ANTHOLOGY,name:ANTHOLOGY,value:5,description:'A retained anthology of original village stories. Read again for another remembered story.'});
@@ -1650,7 +1650,7 @@ function trancheFourFrame() {
  const c=p23HereContext(),lc=p23LeisureContext(),field=fieldView(p23Field,c),leisure=leisureMemoryView(p23Leisure,lc),repeat=repeatSearchView(p23Repeat,c),market=marketLifeView(p23Market,p23MarketContext('villageTrader'));
  const visible=c.worldId==='base.frontier'&&c.location==='Village'&&!current_dialogue_source.id&&!current_combat&&!is_in_trade(),disabled=!workLedgerCanWrite()||!c.idle||!c.conscious||!c.controlled;
  const lines=[],actions=[];
- if(field.visible){lines.push(`${field.summary} Physical bed stock: ${field.stock}. Familiarity: ${field.minutes}/30 minutes${field.familiar?' · familiar search learned':''}.`);
+ if(field.visible){lines.push(`${field.summary}${field.stock?'':' You already picked this one.'} ${field.familiar?'You know this ground well.':`Learning the ground: ${field.minutes} of 30 minutes.`}`);
   if(field.pending)lines.push(`Searching: ${field.pending.progress}/${field.pending.requiredMinutes} played minutes.`);
   if(current_activity?.id==='scouting')actions.push({id:'stopScout',label:'Stop scouting',disabled:!workLedgerCanWrite()});else actions.push({id:'scout',label:'Scout Village · learn the ground without extra XP',disabled});
   for(const row of field.rows)actions.push({...row,id:row.id==='stop'?'stopField':row.id,disabled:row.id==='stop'?!workLedgerCanWrite():disabled||row.disabled});
@@ -1664,7 +1664,7 @@ function trancheFourFrame() {
   if(leisure?.last)lines.push(`Last round: chose ${leisure.last.target}, rolled ${leisure.last.face}${leisure.last.matched?' · matched':''}.`);
  }
  if(!lc.personKnown)actions.push({id:'meetEda',label:'Speak with the Village cup maker',disabled});
- else {lines.push('Eda · adult Village cup maker.');if(leisure?.person)lines.push(leisure.person.text);
+ else {lines.push('Eda makes cups for the Village.');if(leisure?.person)lines.push(leisure.person.text);
   if(p23Leisure){actions.push({id:'edaTalk',label:'Speak with Eda again',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});
    if(['none','used'].includes(p23Leisure.offer))actions.push({id:'edaHelp',label:'Give Eda one actual coin for her worn cup',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive||c.money<1},{id:'edaRefuse',label:'Decline Eda’s cup request',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});}
  }

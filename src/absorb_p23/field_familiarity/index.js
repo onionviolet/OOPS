@@ -1,5 +1,6 @@
 import {natural} from '../../basics.js';
 import {Game_Time} from '../../game_time.js';
+import {formatDuration} from '../../number_format.js';
 import {calendarMinutes} from '../../world_rhythm.js';
 
 // Original proposal inspired by Proto23 R04/R37/R59; no foreign code/assets.
@@ -154,8 +155,8 @@ export function fieldView(raw,c) {
     const window=lunarWindow(c.calendar,s.lastHarvestOccurrence),familiar=s.minutes>=FIELD_SITE.familiarMinutes;
     const disabled=!ready(c) || !window.open || !!s.pending;
     return {visible:true,title:FIELD_SITE.name,minutes:s.minutes,familiar,window,
-        summary:window.open?'New phase: open until 04:00.':window.next?
-            `Next window: ${new Game_Time(window.next).toString()} (in ${window.nextIn} minutes).`:'No reachable window on this calendar record.',
+        summary:window.open?'New moon: the herb bed is open until 04:00.':window.next?
+            `Next window: in ${formatDuration(window.nextIn)}, at the new moon.`:'The bed won’t open again.',
         stock:window.claimed?0:1,pending:s.pending?{...s.pending}:null,
         rows:[{id:'gather',label:'Search herb bed (6 minutes)',disabled:disabled||window.remaining<=6},
             ...(familiar?[{id:'familiar-search',label:'Search familiar growth (3 minutes)',disabled:disabled||window.remaining<=3}]:[]),

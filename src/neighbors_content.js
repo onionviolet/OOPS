@@ -296,6 +296,6 @@ export const CHAPTERS = Object.freeze({
 export const RUNNER_PARCEL = Object.freeze([['Golmoon leaf', 2], ['Stale bread', 1]]);
 
 export const REGARD_BANDS = Object.freeze([
-    [-99, 'is short with you'], [0, 'knows your face'], [2, 'trusts you'], [4, 'counts you a friend'], [9, 'is always glad to see you'],
+    [-99, 'is short with you'], [0, 'hardly knows you'], [2, 'trusts you'], [4, 'counts you a friend'], [9, 'is always glad to see you'],
 ]);
 export const FRIEND_REGARD = 4;

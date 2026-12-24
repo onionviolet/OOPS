@@ -10,3 +10,9 @@ export function bookFinishLines(stats, formatBonuses) {
     if(recipes) lines.push(recipes === 1 ? 'a new recipe' : 'new recipes');
     return lines;
 }
+
+/** What a finished book says it gave its reader. A book that gave nothing says nothing. */
+export function bookFinishedText(stats, reader, formatBonuses) {
+    const lines = bookFinishLines(stats, formatBonuses);
+    return lines.length ? `<br><br>Reading it provided ${reader} with:${lines.map(l => `<br>- ${l}`).join('')}` : '';
+}

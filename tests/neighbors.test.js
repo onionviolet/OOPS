@@ -238,7 +238,7 @@ test('the log names what moved on and the digest says how it went', () => {
     const heard = neighborAdvance(fresh(), frame({day: 8}), 10).messages.filter(m => m.startsWith('Village news:'));
     const stories = neighborWorld(fresh(), 8).news.map(n => n.text);
     assert.ok(heard.length);
-    for (const line of heard) assert.ok(line.endsWith('went on without you.') && !stories.some(t => line.includes(t)), line);
+    for (const line of heard) assert.ok(/ managed without you: /.test(line) && !stories.some(t => line.includes(t)), line);
 });
 
 test('a night watch can only start in the evening', () => {
