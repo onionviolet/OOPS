@@ -84,7 +84,7 @@ test('exhaustion brings home into view once, after the active scene, and respect
 test('the Sleep button says how much sleep fills Rest, in the same number the Rest bar uses',()=>{
     const label='Sleep at your lodging to recover spirituality and cool strain · 120 min';
     const meters=n=>[{id:'lotm.rest',sleepMinutes:n}];
-    assert.equal(sleepLabel(label,meters(550)),'Sleep at your lodging to recover spirituality and cool strain · 120 min, Rest needs 9 h 10 min');
+    assert.equal(sleepLabel(label,meters(550)),'Sleep at your lodging to recover spirituality and cool strain · 120 min, Rest needs 9 h 10 min of sleep');
     assert.equal(sleepLabel(label,meters(90)),'Sleep at your lodging to recover spirituality and cool strain · 120 min, enough to fill Rest');
     assert.equal(sleepLabel(label,meters(0)),label);
     assert.equal(sleepLabel(label,undefined),label);

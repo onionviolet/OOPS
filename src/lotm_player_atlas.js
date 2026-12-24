@@ -7,7 +7,7 @@ const PLACE = 'book.lotm.cast.place.known.';
 export function sleepLabel(label, meters) {
     const needed = meters?.find(m => m.id === 'lotm.rest')?.sleepMinutes;
     if (!needed) return label;
-    return `${label}, ${needed <= LOTM_SLEEP_MINUTES ? 'enough to fill Rest' : `Rest needs ${formatDuration(needed)}`}`;
+    return `${label}, ${needed <= LOTM_SLEEP_MINUTES ? 'enough to fill Rest' : `Rest needs ${formatDuration(needed)} of sleep`}`;
 }
 
 export const FLAT_SLEEP = 'book.lotm.flat.sleep';

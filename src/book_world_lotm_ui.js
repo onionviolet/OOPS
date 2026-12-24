@@ -606,7 +606,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
    }
   }
   // A click calls act(id) (the host's act in book_world_lotm_host.js), then reads the view again to show "Started" if a job began.
-  const renderObjectAction=(a,maxWords)=>row(button(a.id==='book.lotm.sleep'?sleepLabel(a.label,v.meters):a.label,a.id,()=>run(()=>{
+  const renderObjectAction=(a,maxWords)=>row(button(a.label,a.id,()=>run(()=>{
    const before=(v.records||[]).find(r=>r.id===a.knowledgeKey);
    act(a.id);
    const after=read(selected),job=(after.jobs||[]).find(j=>j.commandId===a.id);
@@ -762,7 +762,7 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   for(const a0 of v.actions){const step=brokerStep(a0);if(step&&step!=='pay'&&!a0.eligible)continue;
    const a=step?{...a0,reasons:a0.reasons.map(r=>r==='The required knowledge, means or circumstances are missing.'?BROKER_WAIT[step]:r)}:a0;
    if(step&&/an unmarked/.test(a.label)){const id=a.id.replace(/lot_(pay|verify|settle|reject)_/,'lot_');if(!lotNo.has(id))lotNo.set(id,lotNo.size+1);a.label=a.label.replace(/ an unmarked /,` lot ${lotNo.get(id)}, an unmarked `);}
-   (a.eligible||shutKept?actions:shut).append(row(button(a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))));
+   (a.eligible||shutKept?actions:shut).append(row(button(a.id==='book.lotm.sleep'?sleepLabel(a.label,v.meters):a.label,a.id,()=>run(()=>act(a.id),''),!a.eligible,tidyReasons(a.reasons))));
    const power=a.id.startsWith('book.lotm.ab.')?channelNote(a,{holder:true}):'';
    if(power&&currentObserver().sees({capability:'lotm.own-power-notes'})){const pn=node('p',power);pn.dataset.lotmPower=a.id;(a.eligible||shutKept?actions:shut).append(pn);}}
   if(shut.childNodes.length){shut.prepend(node('summary',`Not open right now · ${shut.querySelectorAll('button').length}`));actions.append(shut);}
