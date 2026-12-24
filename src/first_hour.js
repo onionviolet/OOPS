@@ -7,6 +7,7 @@ import {sayReason} from './locked_control.js';
 import {openingStep} from './opening_steps.js';
 import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
+import {groupsWord} from './fight_forecast.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
 // The Village board has Talk on the row. Other layouts use the inspection
@@ -26,11 +27,15 @@ export const FIRST_HOUR_STEPS = [
     {id: 'ask-to-leave', when: s => !s.tasks[1], ...elder,
         line: 'Talk to Old Hesk again.',
         how: 'Under People, choose Talk beside Old Hesk, then say you want to leave.'},
+    // In the field already: say how far along it is and that leaving loses nothing.
+    {id: 'in-field', when: s => !s.tasks[2] && !s.fieldCleared && s.location === 'Infested field' && !!s.field, here: true,
+        line: s => `Infested field: ${s.field.cleared} of ${s.field.total} cleared.`,
+        how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
         // What each choice is worth out there, from the same estimate the way out uses.
-        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${Math.round(w.groups)}`).join(', ')}.` : ''},
+        more: s => s.weapons?.length ? `Rats you can put down in one visit: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory',
         line: 'Hold the weapon the elder gave you before the field.',
@@ -78,7 +83,7 @@ export function nextStep(state) {
     const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
     // A row may word its line from what the state holds; readers of a step always get plain text.
     const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), row.how].filter(Boolean).join(' ')};
-    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id)) {
+    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id) && !(step.id === 'clear-cave' && state.cave?.name === state.location)) {
         const rest = restStep(state);
         if (rest) return rest;
     }
@@ -86,12 +91,18 @@ export function nextStep(state) {
     if (step?.id !== 'clear-cave' || !state.cave) return step;
     const {name, cleared, total} = state.cave;
     const progress = name+' · '+cleared+'/'+total+(total-cleared===1 ? ' groups. One left.' : ' groups cleared.');
+    if (state.location === name) {
+        const {where, destination, ...inside} = step;
+        return {...inside, here: true, line: `${name}: ${cleared} of ${total} cleared.`,
+            how: 'Withdraw at half health, or when stamina runs low, and rest. What you cleared stays cleared.'};
+    }
     if (state.location === step.destination) {
         return {...step, destination:name, line:progress,
             how:'Recover here if needed. Press Enter under Ways out.'};
     }
+    const told = state.cave.warning ? {...step, how: `${state.cave.warning.line} Withdraw then: what you cleared stays cleared. ${step.how}`} : step;
     // Only name a room outside the cave once the player has made progress there.
-    return cleared ? {...step, line:'Clear the Nearby cave. '+progress} : step;
+    return cleared ? {...told, line:'Clear the Nearby cave. '+progress} : told;
 }
 
 // Hesper gave this order in person. Point back along the known road only
@@ -245,6 +256,7 @@ export function createNextStepCard({host, read, show, enabled = () => true, else
         if (step?.id === shown?.id && step?.destination === shown?.destination &&
             step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
+        card.dataset.here = String(!!step?.here);
         button.hidden = !step?.where && !step?.go; // waiting has nothing to press
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }
@@ -262,6 +274,9 @@ export function mountFirstHour({host, quests, active, facts, here, show, setting
     };
     const view = createNextStepCard({host, read, show, enabled: () => setting() !== 'off'});
     subscribe(view.render);
-    const timer = setInterval(view.render, 1000);
-    return {...view, stop: () => clearInterval(timer)};
+    const timer = setInterval(view.render, 1000), doc = host.ownerDocument;
+    // A press may finish the step, so read again once it has been handled.
+    const pressed = () => setTimeout(view.render, 0);
+    doc.addEventListener('click', pressed);
+    return {...view, stop: () => { clearInterval(timer); doc.removeEventListener('click', pressed); }};
 }

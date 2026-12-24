@@ -47,7 +47,7 @@ export function lotmNextStep(v) {
     const job = v.jobs?.[0];
     if (job) return {id: 'busy', line: `${short(job.label)}.`, how: `Under way. ${formatDuration(job.left)} left.`};
     const report = open(/\.report_in/);
-    if (report) return {id: 'report', control: report.id, line: `${short(report.label)}.`, how: `${WHERE}press Report. You hear the terms: a potion that changes you, or a clerk's paid work.`};
+    if (report) return {id: 'report', control: report.id, line: `${short(report.label)}.`, how: `${WHERE}choose "${short(report.label)}". You hear the terms: a potion that changes you, or a clerk's paid work.`};
     const sign = open(/\.sign_contract$/);
     if (sign) return {id: 'sign', control: sign.id, line: `${short(sign.label).split(':')[0]}.`, how: `${short(sign.label).split(': ')[1]}. It brings no potion.`};
     const drink = open(/\.ingest/);
@@ -68,7 +68,21 @@ export function lotmNextStep(v) {
     if (later) return {id: 'assess', control: later.id, line: `${short(later.label)}.`, how: 'The potion has settled. This is the way to the next one.'};
     const errand = open(/\.errand_/);
     if (errand && declined) return {id: 'work', control: errand.id, line: `${short(errand.label)}.`, how: `${price(errand.label)}.${offers.length ? ' If you change your mind, the dose is still on offer.' : ''}`};
-    return null;
+    // The second potion settles by its own acts, which the panel lists without a count.
+    const role = !declined && v.path?.position >= 2 && open(/\.act_clown/);
+    if (role) return {id: 'act', control: role.id, line: `${short(role.label).split(':')[0]}.`, how: `${formatDuration(role.duration)}. Playing the clown settles the second potion, as readings settled the first.`};
+    return v.beyonder || declined ? openDay(v, errand) : null;
+}
+
+// No set step is left, so say so and name one thing worth doing.
+function openDay(v, errand) {
+    const job = (v.merit?.missions || []).find(m => m.action?.eligible);
+    const paid = job ? {id: job.action.id, label: short(job.action.label), pay: `${formatDuration(job.minutes)}, earns ${job.pay} merit. Merit buys from the church store.`}
+        : errand ? {id: errand.id, label: short(errand.label), pay: `${price(errand.label)}.`} : null;
+    const walks = v.moves.filter(m => m.eligible).map(m => `${m.to} is ${formatDuration(m.minutes)} away`);
+    if (!paid && !walks.length) return null;
+    return {id: 'open', ...(paid ? {control: paid.id} : {}), line: 'No set goal from here. The day is yours.',
+        how: [paid && `Paid work: ${paid.label}. ${paid.pay}`, walks.length && `${walks.join('; ')}.`].filter(Boolean).join(' ')};
 }
 
 /** Ready rows (ready_rows.js) for the page the life opens on. Each row opens its control; none of them acts by itself. */

@@ -80,7 +80,8 @@ export const whoNeeds = people => {
 };
 
 export function dockRows({logLines, next, today, headerHasClock = false, fight = null, leave = '', due = [], back = false, needing = []}) {
-    if (fight) return [{kind: 'fight', text: fight}, ...(leave ? [{kind: 'leave', text: leave}] : [])];
+    // A step about this very fight stays: a place cleared over several visits has to show it is getting somewhere.
+    if (fight) return [{kind: 'fight', text: fight}, ...(next?.here ? [{kind: 'progress', label: 'Next step', text: next.line, ...(leave ? {} : {hint: next.how})}] : []), ...(leave ? [{kind: 'leave', text: leave}] : [])];
     // The next step stays here once the log fills: sending it back under the top strip pushed every panel down (UR144).
     const rows = [];
     if (next) rows.push({kind: 'next', label: 'Next step', text: next.line, hint: next.how});
@@ -130,9 +131,14 @@ function mount() {
     showEarlier();
     // On reload, the saved tail loads before the live world port is bound.
     whenPortsReady(showEarlier);
-    let signature = '';
+    let signature = '', watched = null;
     const render = () => {
         const nextCard = document.getElementById('next_step');
+        // Two timers in a row left a finished step up for two seconds. The card's own change repaints it here.
+        if (nextCard && nextCard !== watched) {
+            watched = nextCard;
+            new MutationObserver(render).observe(nextCard, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-here', 'data-read-in']});
+        }
         // While a return is unread this card leads the column as the welcome; afterwards it follows the digest as "Right now".
         const since = document.getElementById('return_digest');
         const back = !!since && !since.hidden && since.dataset.unread === 'true';
@@ -140,7 +146,7 @@ function mount() {
         else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: after a crossing the old world's step shows nothing until the card's own timer catches up.
         const world = document.documentElement.dataset.world || 'native', village = world === 'native';
-        const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || ''} : null;
+        const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || '', here: nextCard.dataset.here === 'true'} : null;
         let today = null; try { today = todayDigest(); } catch { today = null; }
         const fresh = stream.querySelectorAll(':scope > :not(.report-earlier)').length;
         empty.hidden = stream.children.length > EMPTY_NOTE_UNTIL;

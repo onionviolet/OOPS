@@ -62,9 +62,9 @@ test('a whole farm order can supply a concrete lead after the cave, only on the 
 });
 test('every step names its place in words and a known module', () => {
     for (const row of FIRST_HOUR_STEPS) {
-        const line = typeof row.line === 'function' ? row.line({unworn: 'Cheap leather pants', meal: 'Stale bread'}) : row.line;
+        const line = typeof row.line === 'function' ? row.line({unworn: 'Cheap leather pants', meal: 'Stale bread', field: row.here ? {cleared: 1, total: 15} : undefined}) : row.line;
         assert.ok(line.length > 5 && row.how.length > 10, row.id);
-        assert.ok(['local-actions', 'records', 'focus', 'belongings'].includes(row.where), row.id);
+        assert.ok(row.here ? !row.where : ['local-actions', 'records', 'focus', 'belongings'].includes(row.where), row.id);
     }
     assert.equal(nextStep(null), null);
 });
@@ -107,7 +107,7 @@ test('the guide prepares a new life for the field instead of only sending it the
     const offer=nextStep({tasks:sent,weapons:[{name:'battle hammer',groups:6.2},{name:'axe',groups:4.7},{name:'dagger',groups:1.8}],field});
     assert.equal(offer.id,'get-weapon');
     assert.match(offer.how,/About the spare weapon/);
-    assert.match(offer.how,/battle hammer about 6, axe 5, dagger 2/,'the choice shows what each weapon is worth');
+    assert.match(offer.how,/battle hammer about 6, axe 4, dagger 1/,'the choice shows what each weapon is worth');
     assert.doesNotMatch(nextStep({tasks:sent}).how,/undefined|about NaN/);
     const armed={tasks:sent,armed:true,wielding:true,location:'Village',hp:60,maxHp:60,stamina:40,maxStamina:40,field};
     const wear=nextStep({...armed,unworn:'Cheap leather pants'});
@@ -129,4 +129,26 @@ test('spent stamina also means rest first',()=>{
     assert.equal(rest.id,'rest-first');assert.match(rest.line,/stamina 3\/40/i);assert.doesNotMatch(rest.line,/health/i);
     assert.match(nextStep({...state,hp:20}).line,/health 20\/60.*stamina 3\/40/i);
     assert.equal(nextStep({...state,stamina:38}).id,'fight-rats');
+});
+
+test('the guide stays through the fight with what is cleared so far', () => {
+    const state = {tasks: [true, true, false, false], armed: true, wielding: true, hp: 20, maxHp: 60, stamina: 2, maxStamina: 40,
+        field: {cleared: 2, total: 15, warning: {line: 'x'}}};
+    const step = nextStep({...state, location: 'Infested field'});
+    assert.equal(step.id, 'in-field');
+    assert.match(step.line, /2 of 15 cleared/);
+    assert.match(step.how, /stays cleared/);
+    assert.equal(step.here, true);
+    assert.equal(step.where, undefined, 'nothing to show: the player is already there');
+    assert.equal(nextStep({...state, location: 'Village'}).id, 'rest-first', 'back home, rest comes first');
+    const cave = nextStep({...state, fieldCleared: true, fieldReported: true, location: 'Cave room', cave: {name: 'Cave room', cleared: 3, total: 10}});
+    assert.equal(cave.here, true);
+    assert.match(cave.line, /3 of 10 cleared/);
+});
+
+test('the cave says what it will cost before the hour of walking', () => {
+    const state = {tasks: [true, true, false, false], fieldCleared: true, fieldReported: true, location: 'Village',
+        cave: {name: 'Cave room', cleared: 0, total: 10, warning: {line: 'You’ll lose half your health after about 1 fight.'}}};
+    assert.match(nextStep(state).how, /^You’ll lose half your health after about 1 fight\. Withdraw then/);
+    assert.doesNotMatch(nextStep({...state, cave: {...state.cave, warning: null}}).how, /Withdraw/);
 });

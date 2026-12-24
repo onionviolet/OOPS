@@ -7,7 +7,7 @@ import {configureRoutes, observeRouteArrival, idleRouteStep} from "./recorded_ro
 import {configureActivityTitle, publishActivity} from "./activity_title_native.js";
 import {configureReserve, sleepReserveBonus} from "./surplus_reserve_native.js";
 import {pressureText, zonePressure} from "./zone_pressure.js";
-import {bindFightOutlook, fightLeaveLine, placeOutlook} from "./fight_outlook.js";
+import {bindFightOutlook, fightLeaveLine, leftLine, placeOutlook} from "./fight_outlook.js";
 import {configureRiFirstNightBed,prepareRiFirstNightSleep,continueRiFirstNightSleep,settleRiFirstNightSleep} from './ri_first_night_bed.js';
 import './timer_coalesce.js'; // first: stale interval ticks from a busy boot run once (G18 follow-up)
 import {MISTGLASS_ARTIFACT} from './artifact_refining.js';
@@ -374,7 +374,7 @@ import { compare_game_version, crafting_tags_to_skills, get_component_name, is_a
 import { stances } from "./combat_stances.js";
 import { TEMPO_SCHEMA } from "./tempo_fight_contract.js";
 import { registerMixtureGathering, recipes, get_recipe_xp_value, get_component_stats } from "./crafting_recipes.js";
-import { game_version, get_game_version } from "./game_version.js";
+import { game_version, get_game_version, OOPS_RELEASE } from "./game_version.js";
 import { restoreActiveEffect, ActiveEffect, effect_templates } from "./active_effects.js";
 import { open_storage, close_storage, move_item_to_storage, remove_item_from_storage, player_storage, is_storage_open, bind_storage_transfer } from "./data/storage.js";
 import { Verify_Game_Objects } from "./verifier.js";
@@ -3442,6 +3442,8 @@ function change_location({location_id, event, skip_travel_time = false, do_quest
     if(typeof current_location !== "undefined" && current_location.id !== location.id){
         //so it's not called when initializing the location on page load or on reloading current location due to new unlocks
         log_message([`[ Entering ${location.name} ]`, pressureText(location)].filter(Boolean).join(" "), "message_travel");
+        const left = leftLine(current_location);
+        if(left) log_message(left, "message_travel");
     }
 
     if(location.crafting) {
@@ -9979,6 +9981,7 @@ window.loadBackup = load_backup;
 window.importOtherReleaseSave = load_other_release_save;
 window.hardReset = hard_reset;
 window.get_game_version = get_game_version;
+window.oopsRelease = OOPS_RELEASE.number;
 
 window.process_hovered_notificationable = process_hovered_notificationable;
 
@@ -10547,7 +10550,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 hp:full_stats.health,maxHp:full_stats.max_health,stamina:full_stats.stamina,maxStamina:full_stats.max_stamina,safe:!!current_location?.tags?.safe_zone,
                 ...fieldPreparation(),bed:!!locations.Shack?.getAvailabilityComponent().getStatus().is_unlocked,
                 order:current_farm_order(),
-                cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count},
+                cave:{name:room.id,cleared:room.enemy_groups_killed,total:room.enemy_count,warning:placeOutlook(character,room,{swing:current_stance.stamina_cost,rested:true})?.warning||null},
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,

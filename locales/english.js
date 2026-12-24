@@ -26,7 +26,7 @@ const dialogues = {
                     +"You could help us clear some fields of them, how about that? I can provide you with some spare weapon, I believe",
     "elder starting gear": "About the spare weapon...",
     "elder starting gear answ": "Yes? What kind would you prefer? A dagger, a sword, a spear? Or maybe an axe or a hammer? The last two might be a bit too slow to swing, but it's all up to you.",
-    "elder dagger": "I would like a dagger, being fast seems to be the best choice",
+    "elder dagger": "I would like a dagger. I would rather be fast than strong",
     "elder sword": "I would like a sword, for a good swing speed and decent damage",
     "elder spear": "I would like a spear, for perfect balance between the two",
     "elder axe": "I would like an axe, for solid damage from every strike",

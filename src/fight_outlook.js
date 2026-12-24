@@ -25,7 +25,7 @@ export function foesAt(zone) {
     const groups = zone.enemy_groups_list?.length ? zone.enemy_groups_list.map(g => g.enemies) : null, names = groups ? groups.flat() : zone.enemies_list || [];
     const size = groups ? names.length / groups.length : ((zone.enemy_group_size?.[0] ?? 1) + (zone.enemy_group_size?.[1] ?? 1)) / 2;
     const pressure = zonePressure(zone), known = names.filter(name => enemy_templates[name]);
-    return {names: known, stats: known.map(name => pressureTemplate(enemy_templates[name], pressure).stats), groupSize: Math.max(1, size)};
+    return {names: known, stats: known.map(name => ({...pressureTemplate(enemy_templates[name], pressure).stats, counterTrait: enemy_templates[name].counterTrait})), groupSize: Math.max(1, size)};
 }
 const cleared = zone => zone.enemy_groups_killed % zone.enemy_count;
 // Only what the character could know: a place they were told about, or foes they have already put down.
@@ -39,6 +39,12 @@ export function placeOutlook(character, zone, {swing = 1, trade = null, rested =
     const hero = fighterFrom(character, {swing, trade}), forecast = fightForecast(rested ? {...hero, stamina: hero.maxStamina, health: hero.maxHealth} : hero, stats, {groupSize});
     const word = groupSize === 1 ? foesWord(names) : 'fight';
     return {forecast, warning: forecastText(forecast, {left: zone.enemy_count - cleared(zone), word}), cleared: cleared(zone), total: zone.enemy_count, word};
+}
+
+// Said once on the way out, so a second visit reads as going on and not as starting over.
+export function leftLine(zone) {
+    if (!zone?.tags?.combat_zone || !zone.enemy_count || !cleared(zone)) return '';
+    return `${zone.name}: ${cleared(zone)} of ${zone.enemy_count} cleared. They stay cleared while you rest.`;
 }
 
 // The line for a fight already underway in a place that is cleared group by group.
