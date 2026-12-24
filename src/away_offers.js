@@ -68,9 +68,9 @@ const stock = (frame, trade) => Object.keys(frame.items).filter(k => readItemKey
 // Each opening stops only the spend that crossed it. A second press plays on, so
 // the player can leave any of them for later without giving up the claim.
 export function stopsSpend(state, rows, frame, elapsed = 0) {
-    if (!frame.free) return false;
+    if (!frame.free) return undefined;
     const {now} = frame, before = now - elapsed;
-    return state.entries.some(e => {
+    return state.entries.find(e => {
         const row = rows.find(r => r.key === e.key);
         if (!here(row, frame)) return false;
         if (row.habit && (e.option || !state.enabled)) return false;

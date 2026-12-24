@@ -77,7 +77,7 @@ test('ten hours stop at the well on both a fresh and an older life, even across 
         l.reload();
         assert.equal((await spendAwayBank('all')).consumed,20);
         assert.equal(awayBankDomain.save().bankedMinutes,570);
-        assert.match(awayBankDomain.projection().lastSpend,/choice/);
+        assert.match(awayBankDomain.projection().lastSpend,/Waiting for your answer: The count at the well/);
         assert.equal(card().idea,'idea-0001');
         act('sell');
         await l.transfer();
@@ -272,6 +272,7 @@ test('the player can leave the choice for later and still play the rest of the b
     const l=life(0);
     await spendAwayBank(600);
     assert.equal(card().pending,true);
+    assert.equal(domainRegistry.project('awayBank').lastSpend,`Stopped after 30 min of 10 h. Waiting for your answer: ${card().title}. The rest stays banked.`);
     assert.equal(domainRegistry.project('awayBank').bankedMinutes,570);
     assert.equal(domainRegistry.project('awayOffers','stop',0),false);
     await spendAwayBank(570);
