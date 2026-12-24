@@ -155,3 +155,8 @@
     min-width:2ch;
     text-align:center;
 }
+/* Only the chosen row, under the pointer or the keyboard, offers its amounts and Keep. The space stays, so
+   nothing moves, and a stock already kept still says Release. */
+#main_content[data-center-task="trade"] .inventory_item_control:not(:hover, :focus-within) :is(.trade_ammount_button, [data-shop-lock-key][aria-pressed="false"]) {visibility:hidden;}
+/* Worn gear cannot be sold, so its amounts never show. */
+#main_content[data-center-task="trade"] .equipped_item_control .trade_ammount_buttons {display:none;}

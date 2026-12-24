@@ -1834,9 +1834,14 @@ i {
 
 .trade_ammount_button {
 	cursor: pointer;
+	font-family: inherit;
 	font-weight: bold;
 	font-size: var(--ui-type-body);
-	padding-left: 5px;
+	line-height: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	padding: 0 0 0 5px;
 	float: left;
 }
 .trade_ammount_buttons {
@@ -3273,7 +3278,8 @@ i {
 }
 [data-vendor-status] { font-size: var(--ui-type-body); margin-left: round(.4em, 1px); }
 [data-vendor-state="unaffordable"] .item_value,
-[data-vendor-state="unaffordable"] [data-vendor-status] { color: var(--sem-blocked, var(--ui-swatch-095)); }
+[data-vendor-state="unaffordable"] .item_value *,
+[data-vendor-state="unaffordable"] [data-vendor-status] { color: var(--ui-swatch-096) !important; }
 [data-vendor-state="sold-out"], [data-vendor-state="in-basket"] { color: var(--ui-swatch-096); }
 [data-vendor-state="sold-out"] .item_value, [data-vendor-state="sold-out"] .item_name,
 [data-vendor-state="sold-out"] [data-rarity] { color: var(--ui-swatch-096) !important; }

@@ -343,21 +343,23 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     document.addEventListener('focusin',previewFocus);
     const useRow=event=>{
         if(!active()||event.defaultPrevented||!['Enter',' '].includes(event.key))return;
-        const row=event.target;
-        const carried=row.matches('#inventory_content_div > [data-character_item]');
-        if(centerModes().mode==='trade'&&(carried||row.matches('#trader_inventory_div > [data-trader_item]'))){
+        // An amount button answers the keys the same way its row does, moving its own number.
+        const amount=event.target.matches('.trade_ammount_button');
+        const row=amount?event.target.closest('[data-character_item],[data-trader_item]'):event.target;
+        const carried=!!row?.matches('#inventory_content_div > [data-character_item]');
+        if(centerModes().mode==='trade'&&(carried||row?.matches('#trader_inventory_div > [data-trader_item]'))){
             event.preventDefault();
             if(event.repeat)return;
             hidePreview();
             // Use the same one-unit offer or undo and vendor checks as a
             // pointer. Never transfer focus to Accept when a row disappears.
-            row.click();
+            (amount?event.target:row).click();
             if(!row.isConnected||row.getAttribute('aria-disabled')==='true'){
                 const pending=document.getElementById('trade_pending_counts');
                 if(pending&&!pending.hidden){pending.tabIndex=-1;pending.focus({preventScroll:true});}
                 else document.getElementById('cancel_trade_button')?.focus({preventScroll:true});
             }else if(document.activeElement===document.body)row.focus({preventScroll:true});
-        }else if(carried){
+        }else if(carried&&!amount){
             event.preventDefault();
             choose(row);
         }

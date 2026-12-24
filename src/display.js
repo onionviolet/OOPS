@@ -1536,24 +1536,17 @@ function create_trade_buttons(undo=false) {
     const trade_buttons = document.createElement("div");
     trade_buttons.classList.add("trade_ammount_buttons");
 
-    const trade_button_5 = document.createElement("div");
-    trade_button_5.classList.add("trade_ammount_button");
-    trade_button_5.innerText = "5"; trade_button_5.title = undo ? "Remove 5 from the deal" : "Move 5 into the deal";
-    trade_button_5.setAttribute("data-trade_ammount", 5);
-    trade_buttons.appendChild(trade_button_5);
+    for(const [amount, label, move, remove] of [[5, "5", "Move 5 into the deal", "Remove 5 from the deal"],
+        [10, "10", "Move 10 into the deal", "Remove 10 from the deal"],
+        [Infinity, "all", "Move all of them into the deal", "Remove all of these from the deal"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.classList.add("trade_ammount_button");
+        button.textContent = label; button.title = undo ? remove : move;
+        button.setAttribute("data-trade_ammount", amount);
+        trade_buttons.appendChild(button);
+    }
 
-    const trade_button_10 = document.createElement("div");
-    trade_button_10.classList.add("trade_ammount_button");
-    trade_button_10.innerText = "10"; trade_button_10.title = undo ? "Remove 10 from the deal" : "Move 10 into the deal";
-    trade_button_10.setAttribute("data-trade_ammount", 10);
-    trade_buttons.appendChild(trade_button_10);
-
-    const trade_button_max = document.createElement("div");
-    trade_button_max.classList.add("trade_ammount_button");
-    trade_button_max.innerText = "all"; trade_button_max.title = undo ? "Remove all of these from the deal" : "Move all of them into the deal";
-    trade_button_max.setAttribute("data-trade_ammount", Infinity);
-    trade_buttons.appendChild(trade_button_max);
-    
     return trade_buttons;
 }
 
