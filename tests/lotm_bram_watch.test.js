@@ -69,7 +69,8 @@ test('default off matches ten days on Release 2',()=>{
   p=pass(run(tomorrow(p),watch),30);
   for(const m of [0,30]){
    p=pass(p,m);const v=view(p);
-   digest.update(JSON.stringify([p,v.jobs,v.merit,v.clients]));
+   // Only the words have changed since then, so put the old ones back before comparing.
+   digest.update(JSON.stringify([p,v.jobs,v.merit,v.clients]).replaceAll('until the hour was up','while the lamps burned low').replaceAll('on the shelf.','on the shelf (an authored stock).'));
   }
  }
  assert.equal(digest.digest('hex'),'15d5d98294ce3b2ab3d23a4468036956f1a10f38eddaa4d9d374be72501dd40f');
@@ -235,11 +236,11 @@ test('a debt is separate from the promised reading, even if the debt is waived',
 const words=p=>{const s=scene(p);return s&&[s.text,...s.choices.flatMap(c=>[c.label,c.detail||''])].join(' ');};
 const until=(p,visit)=>{for(let i=0;i<8&&bram(p)?.visit!==visit;i++)p=tomorrow(p);assert.equal(bram(p)?.visit,visit);return p;};
 
-test('the lamp is out whatever you told him, since you can always go and light it',async t=>{
+test('the lamp needs cleaning whatever you told him, and at any hour, since you can always go and see to it',async t=>{
  await enable(t);
- for(const key of ['say','soft','none'])assert.match(scene(pass(start(key),30)).text,/lamp.*(is|has gone|gone) out/i);
+ for(const key of ['say','soft','none'])assert.match(scene(pass(start(key),30)).text,/lamp by the door is black with soot/i);
 });
-test('with no answer from you the fifth street is already gone, and lighting his lamp never says otherwise',async t=>{
+test('with no answer from you the fifth street is already gone, and cleaning his lamp never says otherwise',async t=>{
  await enable(t);
  assert.match(scene(pass(start('none'),30)).text,/fifth street.*younger man/i);
  const ask=bram(until(shift('lamp','none'),'b2')).ask;

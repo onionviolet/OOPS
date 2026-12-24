@@ -233,14 +233,14 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   if(making){const fig=node('div');fig.dataset.lotmFigure=making.id;renderFigure(fig,making,{idPrefix:`lotm-${making.id}`});bench.append(fig);}
   const list=node('ul');list.dataset.lotmSlots='';
   for(const s of d.slots){
-   const li=node('li',`${s.held>=s.need&&d.status==='brewable'?'✓':'○'} ${s.role}: ${s.name}${s.amount?` (${s.amount})`:''}${d.status==='brewable'&&!d.via?` · hold ${s.held}/${s.need}`:''}${s.evidence?` [${s.evidence}]`:''}`);
+   const li=node('li',`${s.held>=s.need&&d.status==='brewable'?'✓':'○'} ${s.role}: ${s.name}${s.amount?` (${s.amount})`:''}${d.status==='brewable'&&!d.via?` · hold ${s.held}/${s.need}`:''}`);
    if(s.buy){const x=s.buy;li.append(' ',button(`Buy · ${s.pence} pence${s.stock?` (${s.stock} left)`:''}`,x.id,()=>run(()=>act(x.id),''),!x.eligible,tidyReasons(x.reasons)||x.label));}
    if(s.noRoute){const n=node('small',` No Tingen route. ${s.noRoute}`);li.append(n);}
    list.append(li);}
   bench.append(list);
-  if(d.formulaRoute)bench.append(node('p',`No Tingen route for the formula. Canon: ${d.formulaRoute.text} [${d.formulaRoute.evidence}]`));
-  else if(d.route)bench.append(node('p',`Canon route: ${d.route.text} [${d.route.evidence}]`));
-  bench.append(node('p',d.ritual?(d.ritual.needed?`Rite (${d.ritual.scale}): ${d.ritual.text}${d.ritual.materials.length?` · needs ${d.ritual.materials.join(', ')}`:''} [${d.ritual.evidence}]. You can still brew without it. Drinking without it risks losing control.`:d.ritual.text):'Rite: not in the notes.'));
+  if(d.formulaRoute)bench.append(node('p',`No Tingen route for the formula. Canon: ${d.formulaRoute.text}`));
+  else if(d.route)bench.append(node('p',`Canon route: ${d.route.text}`));
+  bench.append(node('p',d.ritual?(d.ritual.needed?`Rite (${d.ritual.scale}): ${d.ritual.text}${d.ritual.materials.length?` · needs ${d.ritual.materials.join(', ')}`:''}. You can still brew without it. Drinking without it risks losing control.`:d.ritual.text):'Rite: not in the notes.'));
   if(d.rite){const r=d.rite,box=node('div');box.dataset.lotmRite=r.grade;
    box.append(node('p',`${r.label} if drunk now: ${r.grade} · stated loss-of-control odds ${r.odds} percent (pre-signs stay reversible about ${r.recoveryDays} days). Seq ${d.seq} doses cannot be drunk yet, so this is a preview.`));
    for(const c of r.conditions){const p=node('p',c.status==='met'?`${c.label}: met (${c.via})`:c.status==='substituted'?`${c.label}: substituted, fit ${c.fit} (${c.via})`:`${c.label}: absent. Wanted: ${c.wanted}.`);p.dataset.lotmRiteCondition=c.status;box.append(p);}

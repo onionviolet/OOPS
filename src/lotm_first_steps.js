@@ -47,7 +47,7 @@ export function lotmNextStep(v) {
     if (v.sleeping) return {id: 'busy', line: 'You are asleep.', how: 'You wake when it is done.'};
     // Somebody at the cold room door can't wait for the work to finish, and the choices sit far down the page.
     const door = v.merit?.bram;
-    if (door) return {id: 'door', control: door.choices[0].id, line: 'Bram Coyle is at the cold room door.', how: 'You can let him in, light his lamp or leave him to it. He goes home when the day ends.'};
+    if (door) return {id: 'door', control: door.choices[0].id, line: 'Bram Coyle is at the cold room door.', how: 'You can let him in, clean his lamp or leave him to it. He goes home when the day ends.'};
     const job = v.jobs?.[0];
     if (job) return {id: 'busy', line: `${short(job.label)}.`, how: `Under way. ${formatDuration(job.left)} left.`};
     const report = open(/\.report_in/);

@@ -35,7 +35,7 @@ export const NIGHTHAWKS=defineInstitution({id:'nighthawks',world:'lotm',name:'Ni
   {id:'sun_8_sheet',label:'A recovered copy of the Sequence 8 Light Supplicant formula',kind:'formula',price:8,gate:{rule:no('bf.sun_8.formula'),text:'You already hold this formula copy.'},grants:{flag:'bf.sun_8.formula'},
    text:'A sheet from an evidence box, copied by a clerk. Like any copied sheet, the church does not vouch that it is right.'},
   {id:'sunflower_lot',label:'One lot of crystal sunflower from the evidence store',kind:'ingredient',price:3,stock:2,grants:{key:SUNFLOWER.key,slug:SUNFLOWER.slug},
-   text:'Seized with a smuggler\'s cache and kept in the store. Two lots are on the shelf (an authored stock).'}]});
+   text:'Seized with a smuggler\'s cache and kept in the store. Two lots are on the shelf.'}]});
 // Copying practice (mastery_pool.js, MEL-PROD-C05 shape). The copying hand is an ordinary practice power: the first copy learns it,
 // every later copy refines it and feeds the Tingen pool. Two checkpoints change what the work is, not how much it pays:
 // action mastery 20 opens files that cite sealed references; a pool at half its cap lets the copyist work at the lodging.

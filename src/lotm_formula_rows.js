@@ -126,7 +126,7 @@ function build(r) {
     if(!full) gaps.push('Inspect-only: the notes do not name every material, so no brew is offered.');
     const row = {id, world: LOTM_WORLD, name, pathway, seq, status: full ? 'brewable' : 'inspect-only', slots, minutes: MINUTES[seq], bench: 'Tingen supervised workroom', route: routeOf(r),
         evidence: [`Potion table row ${key}`, source ? `source: ${source}` : null, notes ? `note: ${notes}` : null].filter(Boolean), gaps};
-    if(ritual !== 'missing') row.ritual = ritual === 'none' ? {needed: false, text: 'No rite is needed (table 0.1: low Sequences).', scale: 'solitary', materials: [], evidence: tags[2] || 'table 0.1'}
+    if(ritual !== 'missing') row.ritual = ritual === 'none' ? {needed: false, text: 'No rite is needed this early on the path.', scale: 'solitary', materials: [], evidence: tags[2] || 'table 0.1'}
         : {needed: true, text: ritual, scale: RITUALS[key]?.[0] ?? 'solitary', materials: RITUALS[key]?.[1] ?? [], evidence: tags[2] || 'table'};
     if(full) {
         const total = [...main, ...aux].reduce((n, m) => n + (INGREDIENT[itemName(m[0])].pence ?? 0), 0);

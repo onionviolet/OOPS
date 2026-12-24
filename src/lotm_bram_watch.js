@@ -15,16 +15,16 @@ const write=(key,value)=>af('client.bram.watch.'+key,value);
 const completed=s=>s.actors.player.completed[WATCH]||0;
 // Every line here has to agree with what Bram and his wife say at the desk.
 const openings={
- say:'The lamp by the door has gone out, and someone coughs under it. Bram rubs his hands. "I kept off the ladder. Now I\'ve got nothing to do but be cold. Shall I sit a turn for you?"',
- soft:'The lamp by the door is out, and someone coughs under it. Bram has one foot on the bottom rung. "I did rest," he says. "Between streets." He takes his foot down.',
- none:'The lamp by the door has gone out, and someone coughs under it. Bram is sitting on the step. "They gave that fifth street to a younger man," he says. "Would you know why? Only I haven\'t brought anything."'
+ say:'The lamp by the door is black with soot, and someone coughs under it. Bram rubs his hands. "I kept off the ladder. Now I\'ve got nothing to do but be cold. Shall I sit a turn for you?"',
+ soft:'The lamp by the door is black with soot, and someone coughs under it. Bram has one foot on the bottom rung. "I did rest," he says. "Between streets." He takes his foot down.',
+ none:'The lamp by the door is black with soot, and someone coughs under it. Bram is sitting on the step. "They gave that fifth street to a younger man," he says. "Would you know why? Only I haven\'t brought anything."'
 };
-const upAgain='The lamp by the door is out, and someone coughs under it. Bram has one foot on the bottom rung. "I did rest," he says. "Two days. Nobody told the lamps." He takes his foot down.';
+const upAgain='The lamp by the door is black with soot, and someone coughs under it. Bram has one foot on the bottom rung. "I did rest," he says. "Two days. Nobody told the lamps." He takes his foot down.';
 const choices=[
  ['stove','Let him in by the stove · 1 merit today','Let him in by the stove · give Hale 1 merit back','Hale pays for one watcher. After this, Bram takes a turn at every second watch, and that watch costs you half the Rest.',
   'Bram wrote his name under yours, slowly, and sat down by the stove.'],
- ['lamp','Go out and light his lamp · 20 min more, 2 merit','Go out and light his lamp · 20 min','The company won\'t fine him for it. He pays 60 pence at his next reading, even if you can\'t tell him anything.',
-  'The lamp caught on the second match. Bram held the ladder and told you which way to lean.'],
+ ['lamp','Go out and clean his lamp · 20 min more, 2 merit','Go out and clean his lamp · 20 min','The company won\'t fine him for it. He pays 60 pence at his next reading, even if you can\'t tell him anything.',
+  'The glass came clean on the second rag. Bram held the ladder and told you which way to lean.'],
  ['keep','Keep the watch · 2 merit, no extra time','Leave him to it · keep your 2 merit','',
   'You stayed inside. After a while the coughing went off down the street.']
 ].map(([key,label,paid,detail,said])=>({id:PREFIX+key,key,label,paid,detail,said}));

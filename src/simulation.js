@@ -2,6 +2,7 @@ import {domainRegistry} from './domain_registry.js';
 import {watchJob,watchEvent} from './job_records.js';
 import {rehearsal} from './job_takes.js';
 import {bramSettlement,bramStopped} from './lotm_bram_watch.js';
+import {inPlayerWords} from './lotm_player_words.js';
 import {actionModifiers} from './harm_state.js';
 import {normalizeResponseLoanPlan,isResponseLoanJob} from './lotm_charm_response.js';
 import {takenUseReason,settleTakenPowers} from './power_taking.js';
@@ -386,7 +387,7 @@ function settleJob(out, job, registry, contexts, beforeJob) {
     const charmEffects=settledSilverCharmEffects(job,state,registry,contexts[job.actorId]?.charmPresence,out.gameplay[job.actorId]?.inventory||{});
     const effects=definition?.guExchange?settleGuExchangeJob(definition.guExchange,job,definition.duration):
         charmEffects?[...job.effects,...charmEffects]:settleNativeDivination(definition,job,state.clock)??settledAmuletEffects(job,state);
-    applySimulationEffects(out,completionGroup==='book_lotm'?bramSettlement(state,job,effects):effects,effectContext,registry,job.id);
+    applySimulationEffects(out,completionGroup==='book_lotm'?bramSettlement(state,job,inPlayerWords(effects)):effects,effectContext,registry,job.id);
     if(isResponseLoanJob(job.commandId))normalizeResponseLoanPlan(out,{cause:job.id});
     if(job.claim && s.claims[job.claim]?.status === "held") applySimulationEffects(out, [{type: "claim", operation: "settle", key: job.claim}], job.context, registry, job.id);
     const actor = state.actors[job.actorId]; actor.completed[job.commandId] = (actor.completed[job.commandId] || 0) + 1;
