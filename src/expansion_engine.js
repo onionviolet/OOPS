@@ -41,6 +41,7 @@ import {AUDIT_REMAINDER_ENGINE_SCHEMA,validateAuditRemainder} from './audit_rema
 import {BOOK_WORLD_ENGINE_SCHEMA,validateParadiseCampaignState,syncParadiseClock,nextParadiseBoundary} from './book_world_paradise_state.js';
 import {paradiseSimulationContexts} from './book_world_paradise_host.js';
 import {validateMolCampaignState,syncMolClock,nextMolBoundary} from './book_world_mol_state.js';
+import {restoreUsualDay} from './lotm_usual_day.js';
 import {validateLotmState} from './book_world_lotm_state.js';
 import './book_world_lotm_envelope.js';
 import {molSimulationContexts} from './book_world_mol_host.js';
@@ -320,6 +321,7 @@ function migrateExpansionState(saved) {
 export function loadExpansionState(saved, registry, seed = 1) {
     const state = saved == null ? createExpansionState(seed)
         : [1, 2, 3, 4].includes(saved.schema) ? migrateExpansionState(saved) : clone(saved);
+    restoreUsualDay(state);
     return validateExpansionState(migrateCoolingRefinementSituation(state), registry, {full: true});
 }
 

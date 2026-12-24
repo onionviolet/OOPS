@@ -450,3 +450,20 @@ for(const lung of ['say','soft','none'])test('the inspector offer after the lung
   if(key==='soft')assert.match(resumed.ask,/oil for/);
  }
 });
+
+test('a settling potion occupies the bench only and still needs a hand to bottle it',()=>withSeq7(()=>{
+ let p=at(shopper(),L.docks);
+ for(const x of view(p).goal.forMoney)p=run(p,'bf_ing_'+x.slug);
+ p=nextDay(sleep(at(p,L.workroom)));
+ while(desk(p).rows.length){
+  const a=desk(p).rows[0].actions[0];
+  p=act(p,a.id);if(p.state.simulation.jobs.length)p=pass(p,10);
+ }
+ const x=hostOver(run(p,'bf_start_fool_7'));
+ assert.throws(()=>x.host.act('book.lotm.bf_collect_fool_7'));
+ x.host.act('usual.start');
+ assert.equal(x.box.p.state.simulation.jobs[0]?.commandId,'book.lotm.merit_cold_room_watch');
+ x.box.p=pass(x.box.p,60);x.host.tick(60);
+ assert.equal(x.host.view().goal.dose,false);
+ assert.ok(x.host.view().goal.brewing);
+}));

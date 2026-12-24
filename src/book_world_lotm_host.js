@@ -24,7 +24,8 @@ import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncD
 // finite stock, native sleep is joined to book.lotm.sleep (D4). The caller supplies ports;
 // this file imports no main.js and publishes only through the one expansion publisher.
 import {bredtVisit,bredtAnswer} from './lotm_bredt_watch.js';
-import {usualDay,usualDayView} from './lotm_usual_day.js';
+import {recordMark,recordsSince} from './job_records.js';
+import {dayHold,usualDay,usualDayView} from './lotm_usual_day.js';
 import {waitingSimulationChoice,enrollSimulation,previewSimulationCommand,commitSimulationCommand,cancelSimulationJob,setSimulationProgram} from './simulation.js';
 import {simulationFacts,simulationReasonFacts,cloneData,applySimulationEffects,inventory} from './simulation_effects.js';
 import {withDisplayFactsFrame} from './facts_frame.js';
@@ -271,9 +272,13 @@ export function createLotmHost(ports){
  // The one entry point for every button in the Tingen panel; it checks the rules, then starts the command as a timed job (the effects land when the job finishes).
  function routine(action){
   const s=state();
-  if(action==='tick'&&(!s.simulation?.programs?.player?.route||!ports.writable()||ports.restoring()))return;
+  if(action==='tick'&&(!s.simulation?.usualDay||!ports.writable()||ports.restoring()))return;
   writable();
-  return usualDay(s,action,{
+  return usualDay(s,action,dayOps(s));
+ }
+ function dayOps(s){
+  return {
+   minutes:id=>registry.simulation.commands.get(id).duration,
    clerk:profileKeyOf(s)==='probationer'&&s.actors.player.facts['book.lotm.ingested'],plan:()=>base(s,ports.context()),persist,act,move,
    choice:t=>waitingSimulationChoice(t)||Object.values(t.opportunities||{}).some(o=>o.blocking&&o.status==='available'),
    danger:t=>['slipping','lost'].includes(lotmLossLine(harmState(),t).stage.id),
@@ -284,7 +289,7 @@ export function createLotmHost(ports){
     const def=registry.simulation.commands.get(id),c=ctx(s,def);
     return {q:previewSimulationCommand(s,registry,id,c),c};
    }
-  });
+  };
  }
  function act(id,stage){
   if(id.startsWith('usual.'))return routine(id.slice(6));
@@ -388,7 +393,7 @@ export function createLotmHost(ports){
   recordEmergent(plan,def);
   plan.state.simulation.people.player.location=to;castWriteCode(plan.state,'location:player','emergent');plan.nativeLocation=to;plan.nativePatch={'current location':to};
   // Walking back for a caller can itself finish the last leg of a paused day.
-  const pending=plan.state.simulation.programs.player;
+  const pending=plan.state.simulation.usualDay;
   if(!stage&&pending?.route&&pending.status==='paused'&&pending.commandId===def.id)pending.jobId=plan.commitment.id;
   stage?.(plan);syncLotmCast(plan.state);persist(plan);
   if(mishap)ports.logMessage?.(mishap.value,'notification');
@@ -396,14 +401,17 @@ export function createLotmHost(ports){
  }
  // What an act leaves the player knowing is also what came of it, so Reports says it as it lands. The first read of a life only records
  // it, so a reload repeats nothing. A cast life has its own reports. An act done again says its first sentence, what it paid, and how far along it is.
- let told=null;
+ let told=null,mark=recordMark();
  function noteSaid(s){
+  const steps=recordsSince(mark).filter(r=>r.usual);mark=recordMark();
   if(!s.lotm||lotmCastLife(s)){told=null;return;}
+  for(const r of steps)if(r.usualLine)try{ports.logMessage?.(r.usualLine,'notification');}catch{/* already settled */}
   const life=`${s.simulation.seed}:${s.simulation.enrolledAt}`,notes=Object.entries(s.simulation.knowledge?.player||{}).filter(([key,n])=>key.startsWith('book.lotm.')&&!isClientSlip(key)&&typeof n?.value==='string');
   const before=told,now=new Map(notes.map(([key,n])=>[key,n]));told={life,clock:s.clock,notes:now};
   if(!before||before.life!==life||before.clock>s.clock)return;
   const fresh=notes.filter(([key,n])=>{const old=before.notes.get(key);return !old||old.at!==n.at||old.value!==n.value;}).sort((a,b)=>a[1].at-b[1].at);
   for(const [key,n] of fresh){
+   if(steps.some(r=>r.at===n.at&&r.said.includes(n.value)))continue;
    const again=before.notes.get(key)?.value===n.value,line=again?n.value.split(/(?<=[.!?])\s/).filter((part,i)=>!i||/\d/.test(part)).join(' '):n.value;
    const acts=/\.acting\./.test(key)?lotmPathView(s,ctx(s).facts).crossings.find(c=>c.type==='digest'):null;
    try{ports.logMessage?.(acts?`${line} ${Math.min(acts.have,acts.need)} of ${acts.need} done.`:line,'notification');}catch{/* the act already landed */}
@@ -483,7 +491,10 @@ export function createLotmHost(ports){
  }
  // Plan first so the sentence owner can stage its remaining minutes in the same durable write.
  function sentencePlan(minutes){
-  writable();assert(!ports.restoring()&&!ports.busy()&&!state().simulation.sessions?.player&&state().actors.player.worldId===I.world,'Finish your current encounter first.');
+  writable();
+  const job=state().simulation.jobs.find(j=>j.actorId==='player'&&dayHold(j.commandId));
+  if(job&&job.cancellation!=='none'&&!ports.restoring())cancel(job.id);
+  assert(!ports.restoring()&&!ports.busy()&&!state().simulation.sessions?.player&&state().actors.player.worldId===I.world,'Finish your current encounter first.');
   assert(ports.planTime,'The clock is unavailable.');const before=state().clock,plan=ports.planTime(minutes),consumed=plan.state.clock-before;
   assert(Number.isInteger(consumed)&&consumed>=0&&consumed<=minutes,'The clock returned an invalid duration.');
   return {minutes:consumed,at:plan.state.clock,commit:()=>persist(plan),afterCommit:()=>{domainRegistry.tick(consumed);ports.logMessage?.(`You spent ${consumed} minutes in the cells.`,'notification');}};
@@ -702,7 +713,7 @@ export function createLotmHost(ports){
   const publicOffers=objectActs.filter(a=>Object.values(TENT_COMMANDS).includes(a.id)||castTentData?.customer?.acts.some(row=>row.id===a.id));
   const atlas=tentIncident?.local?{local:true,notes:fieldNotes(placeActRecords(s,castTentData),know),offers:publicOffers,
    window:tentWorkWindow(publicOffers,TENT.workClose-(s.clock-s.lotm.initializedAt),TENT_COMMANDS,TENT.workMinutes)}:null;
-  const usual=homeKey==='probationer'&&f['lotm.flag.ingested']?usualDayView(s,registry.simulation.commands,f):null;
+  const usual=homeKey==='probationer'&&f['lotm.flag.ingested']?usualDayView(s,registry.simulation.commands,f,dayOps(s)):null;
   const bredt=bredtVisit(s,registry.simulation.commands);
   return {enrolled:true,...(usual?{usual}:{}),...(bredt?{bredt}:{}),objectActs,atlas,tentIncident,...(lotmCastLife(s)?{resident:true,day,waits:waits(s),elsewhere:castElsewhere(s),localClock:castClockLine(s),sky:skyLine(s)}:{}),skills,pausedLife:ports.pausedLife?.()||null,termDay:Math.floor(s.clock/1440),guard:guardView(s),law:lawView(s,lawCtx(s,c)),groups:groupLines(groupsOf(s)),merit,clients,goal,bench,broker:brokerView(s,f,know),places,marketHeld,cause:causeView(f),mind:lotmMindView(s),profile:profileKeyOf(s),entryProfile:s.lotm?.entryProfile,role:f['lotm.roleName'],clearance,district,doseLabels,beyonder:[I.source,I.clown,SEQ7_SOURCE,...[...pathwayRows,...generatedRows].flatMap(r=>[r.base,r.nextSource])].some(id=>pathwayPowerWorks(s,id)),switchNotice:LOTM_SWITCH_NOTICE,at:castPlaceLabel(at),supervisorHere:f['lotm.supervisorHere'],attention:f['lotm.supervisorAttention'],source:f['lotm.sourceSupported'],method:f['lotm.methodSupported'],sleeping:ports.sleeping(),energy:e?{reserve:e.reserve,capacity:e.policy.capacity,strain:e.strain,limit:e.policy.strainLimit}:null,meters:[...lotmMeters(e),lotmRestMeter(s)].filter(Boolean),path,actingGuidance,holds,issuedDose:allocatedDoseView(s,holds.dose),actions,moves,jobs,records};
  }

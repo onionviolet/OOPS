@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh,run,wait,hostOver,at,save,ctx} from './lotm_helpers.js';
+import {loadExpansionState} from '../src/expansion_engine.js';
+import {domainRegistry} from '../src/domain_registry.js';
+import {configureConstables,constablesQuote,serveSentence} from '../src/book_world_lotm_constables.js';
+import {setSimulationProgram} from '../src/simulation.js';
+import {registry,fresh,run,wait,hostOver,at,save,ctx} from './lotm_helpers.js';
 import {LOTM_LOCATIONS as L} from '../src/book_world_lotm_ids.js';
 import {validateLotmState} from '../src/book_world_lotm_state.js';
 import {validateLotmEnvelope} from '../src/book_world_lotm_envelope.js';
-import {harmState,setHarmState,restReading} from '../src/harm_state.js';
+import {HARM_WORLDS,injurePart,harmState,setHarmState,restReading} from '../src/harm_state.js';
 import {startRest} from '../src/book_world_lotm_harm.js';
 import {clientsView} from '../src/lotm_clients.js';
 import {awayBankDomain,configureAwayBank,spendAwayBank} from '../src/away_bank_domain.js';
-import {encodeSaveFile,importSaveFile} from '../src/save_files.js';
+import {validateSaveEnvelope,encodeSaveFile,importSaveFile} from '../src/save_files.js';
 import {Game_Time} from '../src/game_time.js';
 
 const watch='merit_cold_room_watch',copy='merit_case_file_copy',errand='errand_evernight';
@@ -40,7 +44,7 @@ function clerk(raised=false){
  return structuredClone(learned.get(raised));
 }
 const job=x=>x.box.p.state.simulation.jobs.find(j=>j.actorId==='player');
-const program=x=>x.box.p.state.simulation.programs.player;
+const program=x=>x.box.p.state.simulation.usualDay;
 const press=(x,key='start')=>x.host.act('usual.'+key);
 const advance=(x,n)=>{
  const before=x.box.p.state.clock;
@@ -51,6 +55,7 @@ const advance=(x,n)=>{
 const finish=x=>advance(x,job(x).due-x.box.p.state.clock);
 const reload=x=>{
  const {p,harm}=JSON.parse(JSON.stringify({p:x.box.p,harm:harmState()}));
+ p.state=loadExpansionState(p.state,registry);
  assert.ok(validateLotmState(p.state));assert.ok(validateLotmEnvelope(save(p)));
  setHarmState(harm);
  let restoring=true;
@@ -198,13 +203,14 @@ test('a bank spend stops at a pause and leaves the rest banked',async()=>{
  assert.equal(program(y).status,'paused');
 });
 
+const envelopeFor=p=>({'game version':'v0.5.5.30','current time':new Game_Time({year:999,month:4,day:1,hour:8,minute:0}),character:{name:'Hero',money:p.external.money,xp:{total_xp:0},inventory:{},equipment:{}},
+  skills:{Literacy:{total_xp:0}},locations:{},activities:{},dialogues:{},traders:{},enemy_killcount:{},...save(p),harm:harmState()});
 test('export and import a sleeping routine and refuse a substituted command',async()=>{
  let x=hostOver(clerk());press(x);
  for(let i=0;i<4;i++)finish(x);
  advance(x,6);assert.ok(x.box.sleeping);
  const p=x.box.p,storage={setItem(k,v){this.value=v;}};
- const envelope={'game version':'v0.5.5.30','current time':new Game_Time({year:999,month:4,day:1,hour:8,minute:0}),character:{name:'Hero',money:p.external.money,xp:{total_xp:0},inventory:{},equipment:{}},
-  skills:{Literacy:{total_xp:0}},locations:{},activities:{},dialogues:{},traders:{},enemy_killcount:{},...save(p),harm:harmState()};
+ const envelope=envelopeFor(p);
  await importSaveFile(encodeSaveFile(JSON.stringify(envelope)),{currentVersion:'v0.5.5.30',storage,key:'test',preflight:validateLotmEnvelope});
  p.state=JSON.parse(storage.value).expansion;x=reload(x);finish(x);
  assert.equal(job(x).commandId,full('sleep'));
@@ -212,14 +218,20 @@ test('export and import a sleeping routine and refuse a substituted command',asy
  assert.throws(()=>validateLotmState(x.box.p.state));
 });
 
-test('workroom controls edit and start, then keep resume and drop beside the reason',async()=>{
+async function panelHome(t){
+ const previous=globalThis.document;
+ t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document;});
  const {createDom}=await import('../scripts/headless/dom.mjs');
  const dom=createDom();dom.loadHTML('<html><body><div id="home"></div></body></html>');
  globalThis.document=dom.document;
  globalThis.MutationObserver??=class{observe(){}disconnect(){}};
  globalThis.IntersectionObserver??=class{observe(){}disconnect(){}};
+ return document.getElementById('home');
+}
+test('workroom controls edit and start, then keep resume and drop beside the reason',async t=>{
+ const home=await panelHome(t);
  const {createLotmPanel}=await import('../src/book_world_lotm_ui.js');
- const x=hostOver(clerk(true)),{host}=x,home=document.getElementById('home');
+ const x=hostOver(clerk(true)),{host}=x;
  const ui=createLotmPanel({read:()=>host.view(),act:host.act,cancel:host.cancel,home,readOwed:()=>null});
  ui.render();
  const find=id=>home.querySelector('[data-lotm="'+id+'"]');
@@ -261,9 +273,10 @@ test('an open file for Hale says so where the button would be, and nothing is of
  assert.throws(()=>press(x),/file for Hale/);
 });
 
-test('a refused press is answered beside the button',async()=>{
+test('a refused press is answered beside the button',async t=>{
+ const home=await panelHome(t);
  const {createLotmPanel}=await import('../src/book_world_lotm_ui.js');
- const x=hostOver(clerk()),home=document.createElement('div');document.body.append(home);
+ const x=hostOver(clerk());
  const act=id=>{if(id==='usual.start')throw Error('The office is shut.');return x.host.act(id);};
  const ui=createLotmPanel({read:()=>x.host.view(),act,cancel:x.host.cancel,home,readOwed:()=>null});ui.render();
  home.querySelector('[data-lotm="usual.start"]').click();
@@ -290,4 +303,135 @@ test('walking back by hand during a stop finishes the trip without scheduling an
  tired=false;
  x.host.move('lotm.move.workroom');const y=reload(x);finish(y);
  assert.ok(!program(y));assert.ok(!job(y));
+});
+
+for(const auto of [false,true])for(const waiting of [true,false])
+test('F2 constables '+(waiting?'waiting':'arrive during Watch')+(auto?' on repeat':' by hand'),t=>{
+ domainRegistry.load({});
+ t.after(()=>{configureConstables(null);domainRegistry.load({});});
+ const x=hostOver(clerk(),{planTime:n=>pass(x.box.p,n)}),before=x.host.view().merit.balance;
+ const start=()=>auto?press(x):x.host.act(full(watch));
+ if(!waiting)start();
+ domainRegistry.command('heat','recordAct')({authority:'tingen_police',weight:4.5,id:'door',at:0,known:true,witness:'landlady'});
+ assert.ok(constablesQuote(x.box.p.state).visible);
+ if(waiting){if(auto)start();else assert.throws(start,/constables/i);}
+ const at=x.box.p.state.clock;
+ domainRegistry.command('constables','surrender')({at});
+ configureConstables({plan:x.host.sentencePlan});
+ assert.ok(serveSentence());x.host.continueDay();
+ assert.equal(x.box.p.state.clock-at,720);
+ assert.equal(x.host.view().merit.balance,before);assert.ok(!job(x));
+ if(auto)assert.equal(program(x).status,'paused');
+});
+
+test('F3 Release 2 finishes just the reserved step and the return save opens',{skip:!process.env.RELEASE2},async()=>{
+ const old=await import(process.env.RELEASE2+'/tests/lotm_helpers.js');
+ const {validateSaveEnvelope:oldSave}=await import(process.env.RELEASE2+'/src/save_files.js');
+ const file=p=>JSON.parse(JSON.stringify({...envelopeFor(p),'game version':'v0.6',
+  levels:{person:{main_character:{total_xp:0,skill_xp:{}}}},availabilities:{},npcs:{}}));
+ const {loadExpansionState:loadOld}=await import(process.env.RELEASE2+'/src/expansion_engine.js');
+ const {validateLotmState:check}=await import(process.env.RELEASE2+'/src/book_world_lotm_state.js');
+ const x=hostOver(clerk());press(x);
+ for(const id of hand){
+  assert.equal(job(x).commandId,full(id));
+  let p=JSON.parse(JSON.stringify(x.box.p));
+  p.state=loadOld(oldSave(file(p),'v0.6').expansion,old.registry);assert.ok(check(p.state));
+  const end=job(x).due;
+  while(p.state.clock<end)p=old.wait(p,end-p.state.clock);
+  finish(x);
+  const returned=validateSaveEnvelope(file(p),'v0.6');
+  const y=hostOver({...p,state:loadExpansionState(returned.expansion,registry)});
+  assert.ok(validateLotmState(y.box.p.state));assert.ok(validateLotmEnvelope(save(y.box.p)));
+  y.host.continueDay();assert.ok(!job(y));assert.ok(!program(y));
+  assert.deepEqual(p.state.actors.player.completed,x.box.p.state.actors.player.completed);
+  assert.deepEqual(p.state.actors.player.resources,x.box.p.state.actors.player.resources);
+  assert.equal(p.external.money,x.box.p.external.money);
+  assert.match(y.host.view().usual?.blocked||y.host.view().usual?.summary||'',/usual day stopped/i);
+ }
+});
+
+test('F5 a stopped two-watch repeat can be dropped after reload and a new day',async t=>{
+ const p=clerk(),d=registry.simulation.commands.get(full(watch));
+ let x=hostOver({...p,...setSimulationProgram(p.state,registry,d.id,2,ctx(p,d.targetId))});
+ x.host.cancel(job(x).id);x=reload(x);
+ x.host.act(full(watch));finish(x);advance(x,1440);
+ assert.ok(x.host.view().usual.canDrop);
+ const home=await panelHome(t);
+ const {createLotmPanel}=await import('../src/book_world_lotm_ui.js');
+ createLotmPanel({read:()=>x.host.view(),act:x.host.act,cancel:x.host.cancel,home,readOwed:()=>null}).render();
+ const box=home.querySelector('[data-lotm-usual]');
+ box.querySelector('[data-lotm="usual.drop"]').click();
+ box.querySelector('[data-lotm="usual.start"]').click();
+ assert.equal(job(x).commandId,full(copy));
+});
+
+test('F6 resume from home quotes the command until the walk back',()=>{
+ const x=hostOver(clerk());press(x);x.host.cancel(job(x).id);
+ x.host.move('lotm.move.lodging');finish(x);press(x,'resume');
+ assert.ok(x.host.view().usual.reason.includes('Return to '+L.workroom));
+ x.host.move('lotm.move.workroom');finish(x);
+ assert.doesNotMatch(x.host.view().usual.reason,/Return to|can’t start/);
+});
+test('F6 the warning about tomorrow clears after the visits',()=>{
+ const x=hostOver(clerk(true));seeVisitors(x);x.box.p=sleep(x.box.p);
+ advance(x,1440-x.box.p.state.clock%1440-60);press(x);
+ assert.match(x.host.view().usual.reason,/due/);
+ advance(x,60);seeVisitors(x);
+ assert.doesNotMatch(x.host.view().usual.reason,/due|at your desk/);
+});
+
+test('Reports give one usual day total from settled jobs, including after reload',()=>{
+ const lines=[],logMessage=line=>lines.push(line);
+ let x=hostOver(clerk(),{logMessage});press(x);
+ finish(x);finish(x);
+ x=hostOver(JSON.parse(JSON.stringify(x.box.p)),{logMessage});
+ while(job(x))finish(x);
+ x.host.tick(0);x.host.continueDay();
+ assert.deepEqual(lines,['My usual day finished. Watch, copy, errand and 8 h of sleep. Earned 3 merit and 12 pence.']);
+});
+
+test('F2 a waiting door interrupts time before surrender, and a saved sentence bars starts',t=>{
+ t.after(()=>domainRegistry.load({}));
+ const x=hostOver(clerk());press(x);
+ domainRegistry.load({constables:{family:'constables@1',latch:{at:1}}});
+ advance(x,60);
+ assert.equal(x.host.view().merit.balance,3);assert.ok(!job(x));
+ domainRegistry.command('constables','surrender')({at:x.box.p.state.clock});
+ press(x,'resume');assert.match(x.host.view().usual.reason,/cells/);assert.ok(!job(x));
+ assert.throws(()=>x.host.act(full(copy)),/cells/);
+});
+
+test('injured legs block the walk home on the list and by hand',()=>{
+ const x=hostOver(clerk());press(x);finish(x);finish(x);
+ setHarmState(injurePart(harmState(),HARM_WORLDS['book.lotm.tingen'],'legs',{rung:'maimed',cause:'Impact'}).state);
+ finish(x);
+ assert.match(x.host.view().usual.reason,/legs/i);assert.ok(!job(x));
+ assert.throws(()=>x.host.move('lotm.move.lodging'),/legs/i);
+ setHarmState(null);press(x,'resume');assert.equal(job(x).commandId,full(hand[3]));
+});
+test('a trip still in progress holds the day',()=>{
+ const x=hostOver(clerk());x.box.p.state.actors.player.facts['original_frontier.travel.remaining']=30;
+ press(x);assert.ok(!job(x));assert.match(x.host.view().usual.reason,/journey|trip|travel/i);
+});
+
+test('Bredt cannot bring a file on an imported hint alone',()=>{
+ const p=clerk(),f=p.state.actors.player.facts;
+ f[full('bredt.watch')]=1;f[full('bredt.share')]=1;
+ assert.throws(()=>loadExpansionState(p.state,registry),/Bredt/);
+});
+test('Reports count the changed Watch pay and leave out a skipped copy',()=>{
+ const lines=[],x=hostOver(pass(run(clerk(),copy),30),{logMessage:t=>lines.push(t)});
+ press(x);
+ const pay=job(x).effects.find(e=>e.key?.endsWith('.earned'));
+ pay.amount=1;
+ while(job(x))finish(x);
+ assert.deepEqual(lines,['My usual day finished. Watch, errand and 8 h of sleep. Earned 1 merit and 12 pence.']);
+});
+
+test('F5 a first watch stopped before learning any work can still be dropped',()=>{
+ const p=seed(),d=registry.simulation.commands.get(full(watch));
+ const x=hostOver({...p,...setSimulationProgram(p.state,registry,d.id,2,ctx(p,d.targetId))});
+ x.host.cancel(job(x).id);
+ assert.ok(x.host.view().usual?.canDrop);
+ press(x,'drop');assert.ok(!x.box.p.state.simulation.programs.player);
 });

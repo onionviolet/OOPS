@@ -8,6 +8,7 @@ import {LOTM_IDS as I,LOTM_LOCATIONS as L,LOTM_KEYS as K,LOTM_SAMPLES} from './b
 import {pathwayDoses} from './book_world_lotm_pathways.js';
 import {LOTM_LOTS} from './book_world_lotm_broker.js';
 import {pathwayRows} from './book_world_lotm_rows.js';
+import {restoreUsualDay} from './lotm_usual_day.js';
 import {benchEnvelope} from './book_world_lotm_bench.js';
 const assert=(ok,text)=>{if(!ok)throw Error(text);};
 export const lotmPlaces=()=>[...Object.values(L),...castPlaces.map(p=>p.id)];
@@ -64,4 +65,4 @@ export function migrateLotmPlaces(save){
  for(const person of Object.values(save.expansion.simulation?.people||{}))field(person,'location');
  return changed;
 }
-registerDomain({id:'lotm_envelope',validate:(_slice,envelope)=>{migrateLotmPlaces(envelope);validateLotmEnvelope(envelope);}});
+registerDomain({id:'lotm_envelope',validate:(_slice,envelope)=>{migrateLotmPlaces(envelope);if(envelope.expansion)restoreUsualDay(envelope.expansion);validateLotmEnvelope(envelope);}});

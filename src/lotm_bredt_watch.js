@@ -8,6 +8,17 @@ import {COPY_FILE} from './lotm_copy_routine.js';
 
 const P='book.lotm.bredt.';
 const watches=s=>s.actors.player.completed[WATCH]||0;
+export function validateBredt(s,assert){
+ const {facts:f,completed}=s.actors.player;
+ const when=f[P+'watch'],share=f[P+'share'],answer=f[P+'answer'],back=f[P+'return'];
+ if([when,share,answer,back].every(v=>v===undefined))return;
+ const learned=f['book.lotm.copy_file.resolution']==='flagged'&&completed[COPY_FILE.submit]>0;
+ assert(learned&&Number.isSafeInteger(when)&&when>0&&when<=watches(s)+1&&share===1,'Check Bredt’s lesson and his share.');
+ const told=s.simulation.knowledge.player?.[P+'file'];
+ assert(answer===undefined?back===undefined&&!told:
+  ['hale','bredt'].includes(answer)&&told&&Number.isSafeInteger(back)&&back>when&&back<=watches(s)+1,
+  'Check your answer to Bredt.');
+}
 export function recordBredtShift(s,entry,share){
  const f=s.actors.player.facts;
  if(!entry?.flagLesson||!entry.turns||f[P+'watch']!=null)return;

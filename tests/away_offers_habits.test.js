@@ -112,7 +112,7 @@ function life({p,place='Village',time,old}={}) {
         q=wait(q,30);
         commit({...plan(30),state:q.state,external:q.external,gameplay:q.gameplay});
     }
-    return {hero,flags,play,reload,transfer,copy,save,get root(){return root;},
+    return {hero,flags,play,reload,transfer,copy,save,commit,get root(){return root;},
         strike(){kills['Wolf rat']=(kills['Wolf rat']||0)+1;},
         hunt(n=1){kills['Wolf rat']=(kills['Wolf rat']||0)+n;play(1);},
         sell(vendor='villageTrader',favorUnits=0){play(0,{soldTo:vendor,favorUnits});},
@@ -502,7 +502,7 @@ test('a card left unanswered holds other visitors for two days, then they come, 
     assert.ok(cards.find(c=>c.key==='rats').actions.some(a=>!a.disabled),'the old card still takes an answer');
 });
 
-test('Bredt brings one doubtful file after the lesson and his own shift, then reports back',()=>{
+function flaggedLesson(){
     let p=run(run(run(fresh(),'report_in'),'accept_allocation'),'ingest');
     p=wait(run(p,'merit_cold_room_watch'),60);
     p=wait(run(p,'merit_case_file_copy'),30);
@@ -512,6 +512,10 @@ test('Bredt brings one doubtful file after the lesson and his own shift, then re
     const l=life({p:x.box.p,place:'workroom'});toggle(true);
     l.flags.busy=true;steady(l,'copy');l.flags.busy=false;l.play(1);
     assert.match(card('copy').actions.find(a=>a.id==='teach').label,/flag/i);
+    return l;
+}
+test('Bredt brings one doubtful file after the lesson and his own shift, then reports back',()=>{
+    const l=flaggedLesson();
     act('copy','teach');
     const start=()=>hostOver({state:structuredClone(l.root),external:{money:500},gameplay:l.save().game});
     const watch=y=>{y.host.act('book.lotm.merit_cold_room_watch');y.box.p=wait(y.box.p,60);y.host.tick(60);};
@@ -526,6 +530,13 @@ test('Bredt brings one doubtful file after the lesson and his own shift, then re
         const z=hostOver(structuredClone(y.box.p),{planTime:m=>wait(y.box.p,m)});
         const before=z.host.view(),at=z.box.p.state.clock;
         assert.equal(before.bredt.choices.length,2);
+        const away=hostOver(structuredClone(y.box.p));
+        for(const place of ['lodging','workroom']){
+            const walk=away.host.move('lotm.move.'+place);
+            away.box.p=wait(away.box.p,walk.commitment.due-away.box.p.state.clock);
+            assert.doesNotMatch(away.host.view().usual.reason,/has his answer/,'F7 unanswered file');
+        }
+        assert.equal(away.host.view().bredt.choices.length,2);
         const answer=()=>z.host.act('bredt.'+key);
         answer();assert.throws(answer);
         assert.match(z.host.view().usual.reason,/^Bredt has his answer\.$/);
@@ -546,7 +557,7 @@ test('an unanswered lesson and a promised day stop work on the office calendar',
     l.flags.busy=true;steady(l,'copy');l.flags.busy=false;l.play(1);
     function start(){
         const {host}=hostOver({state:l.root,external:{money:500},gameplay:l.save().game});
-        host.act('usual.start');return host.view().usual.reason;
+        host.act('usual.toggle.copy');host.act('usual.start');return host.view().usual.reason;
     }
     assert.match(start(),/answer/);
     act('copy','name');l.next();l.next();
@@ -554,4 +565,73 @@ test('an unanswered lesson and a promised day stop work on the office calendar',
     assert.match(start(),/promise/);
     assert.equal(offers.projection('office',59).promise,false);
     assert.equal(offers.projection('office',60).promise,true);
+});
+
+function promised(left){
+    const p=wait(run(run(run(run(fresh(),'report_in'),'accept_allocation'),'ingest'),'merit_cold_room_watch'),60);
+    const l=life({p,place:'workroom'});toggle(true);
+    l.flags.busy=true;steady(l,'copy');l.flags.busy=false;l.play(1);
+    act('copy','name');l.next();l.next();l.play(DAY-left);
+    const x=hostOver({state:l.root,external:{money:500},gameplay:l.save().game});
+    if(x.host.view().usual.order[0]==='copy')x.host.act('usual.up.watch');
+    return {l,...x};
+}
+for(const left of [61,90,91])test('F1 Watch then Copy with '+left+' minutes left on Hale’s day',()=>{
+    const {host,box,l}=promised(left);
+    host.act('usual.start');
+    assert.equal(box.p.state.simulation.jobs[0]?.commandId,'book.lotm.merit_'+(left>90?'cold_room_watch':'case_file_copy'));
+    assert.deepEqual(host.view().usual.order,['watch','copy']);
+    if(left===61){
+        const before=host.view().merit.balance;
+        l.commit(box.p);l.play(30);
+        const y=hostOver({state:l.root,external:{money:l.hero.money},gameplay:l.save().game});
+        assert.equal(y.host.view().merit.balance,before+2);
+        assert.equal(offers.projection('office',31).promise,false);
+        y.host.continueDay();
+        assert.equal(y.box.p.state.simulation.jobs[0]?.commandId,'book.lotm.merit_cold_room_watch');
+    }
+});
+test('F1 leave enough time to copy by hand',()=>{
+    const {host,box}=promised(61);
+    host.act('usual.toggle.copy');host.act('usual.start');
+    assert.equal(box.p.state.simulation.jobs.length,0);
+    assert.match(host.view().usual.reason,/promise.*copy/i);
+});
+
+test('F4 Release 2 gives the file back or stops the lesson',{skip:!process.env.RELEASE2},async()=>{
+    const old=await import(process.env.RELEASE2+'/src/away_offers.js');
+    const content=await import(process.env.RELEASE2+'/src/away_offers_content.js');
+    const l=flaggedLesson();
+    const oldState=await import(process.env.RELEASE2+'/src/expansion_engine.js');
+    const helpers=await import(process.env.RELEASE2+'/tests/lotm_helpers.js');
+    const {loadExpansionState}=await import('../src/expansion_engine.js');
+    const through=p=>{
+        const before=JSON.parse(JSON.stringify(p));
+        const returned=oldState.loadExpansionState(before,helpers.registry);
+        assert.deepEqual(loadExpansionState(JSON.parse(JSON.stringify(returned)),registry).actors.player,p.actors.player);
+    };
+    through(l.root);act('copy','teach');through(l.root);
+    const beforeShift=offers.save(),e=beforeShift.entries.find(e=>e.key==='copy');assert.ok(e.flagLesson);
+    l.next();through(l.root);l.next();through(l.root);
+    const y=hostOver({state:l.root,external:{money:500},gameplay:l.save().game});
+    y.host.act('book.lotm.merit_cold_room_watch');y.box.p=wait(y.box.p,60);through(y.box.p.state);
+    for(const key of ['hale','bredt']){
+        const z=hostOver(structuredClone(y.box.p),{planTime:m=>wait(y.box.p,m)});
+        z.host.act('bredt.'+key);through(z.box.p.state);
+        z.box.p=wait(z.box.p,DAY);z.host.act('book.lotm.merit_cold_room_watch');
+        z.box.p=wait(z.box.p,60);through(z.box.p.state);
+    }
+    const frame={world:tingen,place:'workroom',free:true,alive:true,now:e.chosen+1,day:e.from-1,levels};
+    for(const s of [offers.save(),beforeShift])for(const id of ['back','stop']){
+        old.validateOffers(s,content.AWAY_OFFERS);
+        const {next}=old.chooseOffer(s,content.AWAY_OFFERS,frame,'copy',id);
+        offers.validate(next);offers.load(next);
+        const entry=offers.save().entries.find(a=>a.key==='copy');
+        assert.equal(entry.option,id);assert.equal(entry.flagLesson,undefined);
+        if(id==='back'){
+            const ended=old.chooseOffer(next,content.AWAY_OFFERS,frame,'copy','end').next;
+            offers.validate(ended);offers.load(ended);
+            assert.equal(offers.save().entries.find(a=>a.key==='copy').flagLesson,undefined);
+        }
+    }
 });

@@ -1,6 +1,7 @@
 import {domainRegistry} from './domain_registry.js';
 import {watchJob,watchEvent} from './job_records.js';
 import {rehearsal} from './job_takes.js';
+import {dayHold,recordDayStep} from './lotm_usual_day.js';
 import {bramSettlement,bramStopped} from './lotm_bram_watch.js';
 import {inPlayerWords} from './lotm_player_words.js';
 import {actionModifiers} from './harm_state.js';
@@ -152,6 +153,8 @@ function previewCommand(state, registry, commandId, context, rehearse, knownFact
     const harm = context.actorId === 'player' && context.harmSave && context.harmActionClass
         ? actionModifiers(context.harmSave,context.harmActionClass) : null;
     const reasons = [...ruleReason(d.requires, facts),...domainRegistry.commandGuardReasons(state,d,context)];
+    const held=d.group==='book_lotm'&&dayHold(d.id);
+    if(held)reasons.push(held);
     if (harm && !harm.allowed) reasons.push(harm.blockedBy.reason);
     // Expose axes to the existing numeric expression resolver. Commands opt in
     // through their own formulas; these are multipliers/offsets, not odds.
@@ -342,6 +345,11 @@ const needsNativeEffectContext = effect => nativeEffectTypes.has(effect.type);
 function completeJob(out, job, registry, contexts = {}, beforeJob=null) {
     const report = watchJob(out, job, registry.simulation.commands.get(job.commandId));
     settleJob(out, job, registry, contexts, beforeJob); report();
+    const s=out.state.simulation,day=s.usualDay;
+    if(day?.jobId===job.id){
+        recordDayStep(day,out.settled.at(-1));
+        if(!day.remaining)delete s.usualDay;
+    }
 }
 function settleJob(out, job, registry, contexts, beforeJob) {
     const state = out.state, s = state.simulation;
@@ -371,6 +379,7 @@ function settleJob(out, job, registry, contexts, beforeJob) {
             if(support.failure === 'refund') applySimulationEffects(out, refundCosts(job.costs,job.reservationReturns === 1), wcContext||job.context, registry, failureCause);
             if(job.claim) delete s.claims[job.claim];
             if(job.siteId) delete s.sites[job.siteId].reservations[job.id];
+            if(s.usualDay?.jobId===job.id){s.usualDay.status='paused';delete s.usualDay.jobId;}
             const program = s.programs[job.actorId];
             if(program?.commandId === job.commandId) {program.status = "paused"; program.reason = support.failure === 'refund' ? "Accepted work lost its required source, contact or consent; reserved inputs returned." : "Accepted work lost its required support; the disclosed paid effort remains spent."; if(support.failure === 'refund') program.remaining++;}
             if(["original_frontier.work_cave_protected","original_frontier.work_forest_protected"].includes(job.commandId)) state.actors.player.facts["original_frontier.control.encounterConsumed"] = false;
@@ -391,15 +400,6 @@ function settleJob(out, job, registry, contexts, beforeJob) {
     if(isResponseLoanJob(job.commandId))normalizeResponseLoanPlan(out,{cause:job.id});
     if(job.claim && s.claims[job.claim]?.status === "held") applySimulationEffects(out, [{type: "claim", operation: "settle", key: job.claim}], job.context, registry, job.id);
     const actor = state.actors[job.actorId]; actor.completed[job.commandId] = (actor.completed[job.commandId] || 0) + 1;
-    // A hosted repeat advances only against the receipt of the reserved job.
-    // The host will start the new head after native movement and sleep settle.
-    const program=s.programs[job.actorId];
-    if(program?.route && program.jobId===job.id) {
-        program.route.shift();
-        delete program.jobId;
-        if(--program.remaining) program.commandId=program.route[0];
-        else delete s.programs[job.actorId];
-    }
     recordCausalStoryJobCompletion(out,job,registry);
     recordWorldCompletionJobCompletion(beforeJob,out,job,registry,wcContext||{},applySimulationEffects);
     if(job.commandId === 'remainder_combat_fit.grip_practice') {const module = syncRemainderCombatFitCompletion(state); if(module != null) state.auditRemainder.modules.combat_fit = module;}
@@ -415,6 +415,11 @@ export function cancelSimulationJob(state, registry, jobId, context, expectedSeq
     const out = plan(state, context), s = out.state.simulation;
     const job = s.jobs.find(j => j.id === jobId && j.actorId === context.actorId);
     assert(job && job.cancellation !== "none", "This job cannot be cancelled.");
+    stopJob(out,registry,job,context);
+    validateSimulationState(s, out.state, registry.simulation); return out;
+}
+function stopJob(out,registry,job,context){
+    const s=out.state.simulation;
     const report = watchJob(out, job, registry.simulation.commands.get(job.commandId), 'cancelled');
     if(job.cancellation === "refund") applySimulationEffects(out, refundCosts(job.costs,job.reservationReturns === 1), job.commandId.startsWith("world.completion.")?worldCompletionJobContext(out.state,job,{...context,...job.context,gameplay:out.gameplay,vitals:out.vitals,equipment:out.equipment}):job.context, registry, `cancel:${++out.state.sequence}`);
     else out.state.sequence++;
@@ -425,15 +430,15 @@ export function cancelSimulationJob(state, registry, jobId, context, expectedSeq
     if(stopped)applySimulationEffects(out,stopped,job.context,registry,`cancel:${out.state.sequence}`);
     recordLorePracticeCancellation(out,job);
     applySimulationEffects(out,agreedDutyCancellationEffects(out.state,job),job.context,registry,`cancel:${out.state.sequence}`);
+    if(s.usualDay?.jobId===job.id){s.usualDay.status='paused';delete s.usualDay.jobId;}
     // A settled routine stays settled when an unrelated job is cancelled.
     if(s.programs[context.actorId] && (s.programs[context.actorId].status !== "complete" || s.programs[context.actorId].commandId === job.commandId)) {
         const program=s.programs[context.actorId]; program.status = "paused";
-        if(program.route && program.jobId===job.id) delete program.jobId;
         if(registry.simulation.commands.get(job.commandId)?.group === "original_frontier" && program.commandId === job.commandId)program.remaining++;
     }
     if(["original_frontier.work_cave_protected","original_frontier.work_forest_protected"].includes(job.commandId)) out.state.actors.player.facts["original_frontier.control.encounterConsumed"] = false;
-    log(s, state.clock, `${job.label} cancelled; ${job.cancellation === "refund" ? "reserved inputs returned" : "spent inputs forfeited"}.`, `cancel:${out.state.sequence}`);
-    report(); validateSimulationState(s, out.state, registry.simulation); return out;
+    log(s, out.state.clock, `${job.label} cancelled; ${job.cancellation === "refund" ? "reserved inputs returned" : "spent inputs forfeited"}.`, `cancel:${out.state.sequence}`);
+    report();
 }
 
 export function setSimulationProgram(state, registry, commandId, count, context, expectedSequence = state.sequence) {
@@ -444,7 +449,7 @@ export function setSimulationProgram(state, registry, commandId, count, context,
     assert(definition?.automatable && definition.duration > 0, "This command does not support automation.");
     const out = plan(state, context), s = out.state.simulation;
     assert(!s.programs[context.actorId] || s.programs[context.actorId].status !== "running", "Pause the existing routine first.");
-    assert(!s.programs[context.actorId]?.route, "Finish or drop your usual day first.");
+    assert(context.actorId!=='player'||!s.usualDay, "Finish or drop your usual day first.");
     s.programs[context.actorId] = {commandId, remaining: count - 1, status: count === 1 ? "complete" : "running", targetId: context.targetId || null};
     out.commitment = copy(startCommand(out, registry, commandId, context)); validateSimulationState(s, out.state, registry.simulation); return out;
 }
@@ -708,6 +713,16 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
     contexts = currentCausalStoryContexts(out,contexts);
     invalidateCausalStorySupport(out,registry,contexts);
     let work = advanceFoundationInteractions(state);
+    // An arrest can arrive after admission, even between two steps.
+    if(state.lotm){
+        const day=s.usualDay,hold=day&&dayHold(day.commandId);
+        if(hold&&day.status==='running'){day.status='paused';day.reason=hold;work++;}
+        for(const j of s.jobs)if(j.actorId==='player'&&dayHold(j.commandId)){
+            // A walk placed the body at its destination on departure. Never replay it.
+            if(j.cancellation==='none'&&day?.jobId===j.id){delete s.usualDay;s.usualStopped=true;}
+            stopJob(out,registry,j,j.context);work++;
+        }
+    }
     const loreSupported=lorePracticeTimersSupported(state,{...contexts,player:{...contexts.player,gameplay:out.gameplay,vitals:out.vitals,equipment:out.equipment}});
     const wcSupported=worldCompletionTimersSupported(state,{...contexts,player:{...contexts.player,gameplay:out.gameplay,vitals:out.vitals,equipment:out.equipment}});
     for(const j of s.jobs.filter(j => j.due <= state.clock && (loreSupported || !/^lore\.(?:work|warning)\./.test(j.commandId)) && (wcSupported || !j.commandId.startsWith("world.completion."))).sort((a,b) => a.due - b.due || a.sequence - b.sequence)) {
@@ -804,7 +819,7 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
             c.lastAction = {at:state.clock, kind, subject: candidate.commandId || candidate.encounterId || candidate.eventId}; break;
         }
     }
-    for(const [actorId,p] of Object.entries(s.programs).sort(([a],[b]) => a.localeCompare(b))) if(!p.route && p.status === "running" && !simulationOccupiesActor(state, actorId) && !state.pending.some(j => j.context.actorId === actorId)) {
+    for(const [actorId,p] of Object.entries(s.programs).sort(([a],[b]) => a.localeCompare(b))) if(p.status === "running" && !simulationOccupiesActor(state, actorId) && !state.pending.some(j => j.context.actorId === actorId)) {
         const ctx = {...contexts[actorId], actorId, targetId: p.targetId, gameplay: out.gameplay, external: out.external, vitals: out.vitals};
         if(p.remaining === 0) p.status = "complete";
         else {

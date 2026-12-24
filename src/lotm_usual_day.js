@@ -2,8 +2,8 @@
 // finished assignments. A receipt at home alone does not unlock work at Hale's desk.
 import {LOTM_LOCATIONS as L,LOTM_SLEEP_MINUTES} from './book_world_lotm_ids.js';
 import {WATCH,bramScene} from './lotm_bram_watch.js';
-import {bredtVisit} from './lotm_bredt_watch.js';
 import {AT_DESK,deskStop} from './lotm_clients.js';
+import {domainRegistry} from './domain_registry.js';
 import {formatDuration} from './number_format.js';
 
 const BREDT='Bredt has a file for you.';
@@ -17,14 +17,45 @@ const jobs={
 const home=P+'walk_workroom_lodging',back=P+'walk_lodging_workroom',sleep=P+'sleep';
 const walks={[home]:'lotm.move.lodging',[back]:'lotm.move.workroom'};
 const names=new Map([[home,'Walk home'],[back,'Walk back'],[sleep,'Sleep'],...Object.values(jobs)]);
+// Both a single press and a day use the same jobs and the same door.
+export function dayHold(id){
+ if(!names.has(id)&&!id.startsWith(P+'merit_')&&!id.startsWith(P+'copy_file.'))return;
+ const police=domainRegistry.project('constables');
+ if(police?.sentence)return 'You are serving your sentence in the cells.';
+ if(police?.atTheDoor)return 'The constables are at your door.';
+}
 const learned=(s,key)=>Object.hasOwn(jobs,key)&&s.actors.player.completed[jobs[key][0]]>0;
 const routeFor=({order,sleeps})=>[...order.map(k=>jobs[k][0]),home,...Array(sleeps).fill(sleep),back];
 // Leave room for both walks and every job under the repeat limit.
 const validCount=n=>Number.isSafeInteger(n)&&n>=1&&n<=10000-2-Object.keys(jobs).length;
 const label=id=>names.get(id);
+const copies=[jobs.copy[0],jobs.cited[0]];
+function earlier(route,id,i){
+ const rest=route.filter(step=>step!==id);
+ rest.splice(i,0,id);
+ return rest;
+}
 // Watches and files count once a day, whoever pressed the button.
 const doneToday=(facts,id)=>{const key=Object.keys(jobs).find(k=>jobs[k][0]===id);return !!key&&key!=='errand'&&!!facts['lotm.merit.done.'+jobs[key][2].slice(6)];};
-const list=s=>s.simulation.programs.player;
+const list=s=>s.simulation.usualDay||s.simulation.programs.player;
+const STOPPED='Your usual day stopped. Check what’s left before starting again.';
+// Older engines can finish or cancel the job, but cannot advance its list.
+// Never run a second job to reconstruct a receipt that isn't there.
+export function restoreUsualDay(s){
+ const sim=s.simulation,old=sim?.programs?.player;
+ if(!s.lotm||!sim)return;
+ if(old?.route){
+  sim.usualDay=old;
+  delete sim.programs.player;
+ }
+ const p=sim.usualDay;
+ if(!p)return;
+ const missing=p.jobId&&!sim.jobs.some(j=>j.id===p.jobId);
+ if(missing||sim.programs.player||(!p.jobId&&p.status==='running'&&p.at!==s.clock)){
+  delete sim.usualDay;
+  sim.usualStopped=true;
+ }
+}
 const location=s=>s.simulation.people.player.location;
 
 function settings(s){
@@ -37,18 +68,49 @@ function settings(s){
 // No settings or program on an older save. Only the suffix of a learned day
 // can be loaded, never an arbitrary command supplied by an import.
 export function validateUsualDay(s,assert){
- const p=s.simulation?.programs?.player,f=s.actors.player.facts;
+ const p=list(s),f=s.actors.player.facts;
+ assert(!s.simulation.usualDay||Array.isArray(p.route)&&['paused','running'].includes(p.status),'Check the unfinished part of your usual day.');
  if(p?.route===undefined&&f[ORDER]===undefined&&f[SLEEPS]===undefined)return;
  assert(typeof f[ORDER]==='string'&&validCount(f[SLEEPS]),'Check the jobs in your usual day.');
  const {order,sleeps}=settings(s);
  assert(validCount(sleeps)&&new Set(order).size===order.length&&order.every(k=>learned(s,k)),'Check the jobs in your usual day.');
  if(p?.route===undefined)return;
+ const r=p.receipts;
+ if(r!==undefined)assert(r&&Array.isArray(r.jobs)&&r.jobs.length<=order.length&&
+  r.jobs.every(id=>order.some(key=>jobs[key][0]===id))&&
+  new Set(r.jobs).size===r.jobs.length&&[r.sleeps,r.merit,r.pence].every(n=>Number.isSafeInteger(n)&&n>=0)&&r.sleeps<=sleeps,
+  'Check the record of your usual day.');
  const full=routeFor({order,sleeps}),i=full.length-p.remaining;
  // After leaving bed for a visitor, repeat only the walk to the remaining sleep.
  if(p.commandId===home&&i>full.indexOf(home)&&full[i+1]===sleep)full[i]=home;
- assert(Array.isArray(p.route)&&p.route.length===p.remaining&&i>=0&&p.remaining>0&&p.commandId===full[i]&&
-  p.route.every((id,n)=>id===full[i+n])&&(!p.jobId||s.simulation.jobs.some(j=>j.id===p.jobId&&j.actorId==='player'&&j.commandId===p.commandId)),
+ // A promised copy can move earlier without changing tomorrow's order.
+ const matches=path=>p.route.every((id,n)=>id===path[i+n]);
+ const promoted=()=>copies.some(id=>order.some((_,n)=>n<full.indexOf(id)&&matches(earlier(full,id,n))));
+ assert(Array.isArray(p.route)&&p.route.length===p.remaining&&i>=0&&p.remaining>0&&p.commandId===p.route[0]&&
+  (matches(full)||promoted())&&(!p.jobId||s.simulation.jobs.some(j=>j.id===p.jobId&&j.actorId==='player'&&j.commandId===p.commandId)),
   'Check the unfinished part of your usual day.');
+}
+
+// Keep just the completed chores and paid amounts across a reload. Only a
+// published last job carries a line for Reports. No receipt grants a reward.
+export function recordDayStep(day,record){
+ if(record?.status!=='completed'||record.jobId!==day.jobId)return;
+ const r=day.receipts??={jobs:[],sleeps:0,merit:0,pence:0};
+ const id=record.commandId;
+ if(id===sleep)r.sleeps++;
+ else if(!walks[id])r.jobs.push(id);
+ for(const gain of record.gained){
+  if(gain.kind==='coins')r.pence+=gain.amount;
+  if(gain.id==='book.lotm.merit.nighthawks.earned')r.merit+=gain.amount;
+ }
+ record.usual=true;
+ day.route.shift();delete day.jobId;day.at=record.at;
+ if(--day.remaining){day.commandId=day.route[0];return;}
+ const tasks=r.jobs.map(step=>label(step).toLowerCase());
+ const rest=r.sleeps?formatDuration(r.sleeps*LOTM_SLEEP_MINUTES)+' of sleep':'the walk back';
+ const work=(tasks.length?tasks.join(', ')+' and ':'')+rest;
+ const earned=[r.merit&&r.merit+' merit',r.pence&&r.pence+' pence'].filter(Boolean).join(' and ');
+ record.usualLine='My usual day finished. '+work[0].toUpperCase()+work.slice(1)+'. '+(earned?'Earned '+earned+'.':'No pay.');
 }
 
 // The walks go without saying unless one is all that is left.
@@ -64,9 +126,11 @@ function otherWork(p){
  return p.commandId===P+'copy_file.sheet'?'You have a half-copied file for Hale open, under Work & merit.':'Finish your current work first.';
 }
 
-export function usualDayView(s,commands,facts){
+const droppable=p=>p?.status==='paused'&&!p.route&&p.remaining>0&&p.commandId.startsWith(P)&&p.commandId!==P+'copy_file.sheet';
+export function usualDayView(s,commands,facts,ops){
  const p=list(s),running=!!p?.route;
- if(!running&&location(s)!==L.workroom)return;
+ if(droppable(p))return {canDrop:true,blocked:'My usual day has to wait. '+otherWork(p)};
+ if(!running&&location(s)!==L.workroom)return s.simulation.usualStopped?{blocked:STOPPED}:undefined;
  const prefs=settings(s),{known,order,sleeps}=prefs;
  if(!known.length)return;
  const paused=running&&p.status==='paused';
@@ -81,11 +145,15 @@ export function usualDayView(s,commands,facts){
  const ahead=inWords(rest);
  const summary=now?`Now: ${label(now).toLowerCase()}.${ahead?` Next: ${ahead}.`:''}`:
   paused?`Still to do: ${ahead}.`:`${ahead[0].toUpperCase()+ahead.slice(1)}. About ${formatDuration(total)}.${done.length?` Already done today: ${done.map(id=>label(id).toLowerCase()).join(', ')}.`:''}`;
- const stopped=paused?p.reason||'Work stopped.':'';
- return {order,sleeps,summary,active:running,paused,
-  // Whoever stopped the day may have been seen to since.
-  reason:stopped===AT_DESK&&!deskStop(s,0)?'Your desk is clear.':
-   stopped===BREDT&&!bredtVisit(s,commands)?.choices.length?'Bredt has his answer.':stopped,
+ let reason='';
+ if(paused){
+  const live=p.jobId?interruption(s,ops):nextStep(s,p.route,ops).reason;
+  if(live)reason=live;
+  else if(p.reason===BREDT)reason=s.actors.player.facts[P+'bredt.answer']?'Bredt has his answer.':BREDT;
+  else reason=p.reason===AT_DESK?'Your desk is clear.':'Work stopped.';
+ }
+ return {order,sleeps,summary:s.simulation.usualStopped?STOPPED+' '+summary:summary,active:running,paused,
+  reason,
   choices:[...order,...known.filter(k=>!order.includes(k))].map(k=>({key:k,name:jobs[k][1]}))};
 }
 
@@ -103,23 +171,28 @@ function remember(s,{order,sleeps}){
  s.actors.player.facts[SLEEPS]=sleeps;
 }
 
-function stop(s,id,q,c,ops){
+function stop(s,id,q,c,ops,promise,office){
  const v=c.vitals?.player,minutes=q.duration;
+ const hold=dayHold(id);
+ if(hold)return hold;
+ if(s.actors.player.facts['original_frontier.travel.remaining']>0)return 'Finish or cancel your journey first.';
  if(c.nativeAlive===false||v?.health<=0||c.safe===false||ops.danger(s)||s.simulation.sessions.player?.nativeBattle)return 'Danger. Get somewhere safe.';
  if(ops.choice(s)||s.simulation.sessions.player||s.chronicle?.session||c.facts['lotm.copy.question']||bramScene(s))return 'Someone needs your answer.';
  if(ops.bredt(s))return BREDT;
  const visitor=deskStop(s,minutes);
  if(visitor)return visitor;
- const office=ops.office(minutes);
  if(office?.pending)return 'Someone needs your answer.';
  const due=(ops.duties()?.items||[]).filter(d=>d.shutsIn<=minutes);
+ if(promise)return promise;
  if(office?.promise||due.some(d=>d.open))return 'You would miss a promise.';
  const bill=due.filter(d=>d.status==='due'&&d.policy==='pay_on_time').reduce((n,d)=>n+d.amount,0);
  const cost=-(q.costs||[]).filter(e=>e.native&&e.key==='money'&&e.amount<0).reduce((n,e)=>n+e.amount,0);
  if(c.external.money<bill+cost)return 'Not enough money.';
  if(id!==sleep&&v?.stamina<=0)return 'Not enough strength.';
  if(!q.eligible||walks[id]&&s.simulation.jobs.length){
-  return label(id)+' can’t start right now.';
+  const here=q.reasons.find(r=>r.startsWith('Return to '));
+  const away=q.reasons.includes('Meet the participant at their location.')?'Hale is away.':'';
+  return label(id)+'. '+(here||away||q.reasons[0]||'Finish your current work first.');
  }
 }
 
@@ -131,12 +204,12 @@ export function usualDay(s,action,ops){
  const save=change=>{
   const plan=ops.plan();change(plan.state);plan.state.sequence++;ops.persist(plan);
  };
- if(action==='drop'&&active)return save(t=>{delete t.simulation.programs.player;});
+ if(action==='drop'&&droppable(p))return save(t=>{delete t.simulation.programs.player;});
+ if(action==='drop'&&active)return save(t=>{delete t.simulation.usualDay;});
  if(active&&p.jobId){
   if(action!=='tick'&&action!=='resume')throw Error('Finish or drop your usual day first.');
   // A decision can open within a timed job. The job keeps its own clock.
-  const reason=ops.danger(s)||s.simulation.sessions.player?.nativeBattle?'Danger. Get somewhere safe.':
-   ops.choice(s)||s.simulation.sessions.player||s.chronicle?.session||bramScene(s)?'Someone needs your answer.':'';
+  const reason=interruption(s,ops);
   if(reason||action==='resume')return save(t=>Object.assign(list(t),{status:reason?'paused':'running',reason}));
   return;
  }
@@ -147,21 +220,43 @@ export function usualDay(s,action,ops){
  }
  if(active&&action!=='tick'&&!(action==='resume'&&p.status==='paused'))throw Error('Finish or drop your usual day first.');
  if(!active&&otherWork(p))throw Error(otherWork(p));
- let route=active?p.route:routeFor(prefs);
- // A visitor may have brought the player back to the desk between sleeps.
- if(active&&route[0]===sleep&&location(s)===L.workroom)route=[home,...route];
- let id=route[0],{q,c}=ops.quote(id);
- // A file or watch already done today by hand is passed over.
- while(doneToday(c.facts,id)){
-  route=route.slice(1);id=route[0];({q,c}=ops.quote(id));
- }
- const reason=stop(s,id,q,c,ops);
+ const {route,id,reason}=nextStep(s,active?p.route:routeFor(prefs),ops);
  const attach=(t,jobId)=>{
   remember(t,prefs);
-  t.simulation.programs.player={commandId:id,route:[...route],remaining:route.length,
+  delete t.simulation.programs.player;
+  delete t.simulation.usualStopped;
+  t.simulation.usualDay={...(active&&p.receipts?{receipts:p.receipts}:{}),at:t.clock,commandId:id,route:[...route],remaining:route.length,
    status:reason?'paused':'running',...(reason?{reason}:{}),...(jobId?{jobId}:{})};
  };
  if(reason)return save(t=>attach(t));
  const stage=plan=>attach(plan.state,plan.commitment.id);
  return walks[id]?ops.move(walks[id],stage):ops.act(id,stage);
+}
+function interruption(s,ops){
+ return dayHold(list(s).commandId)||(ops.danger(s)||s.simulation.sessions.player?.nativeBattle?'Danger. Get somewhere safe.':
+  ops.choice(s)||s.simulation.sessions.player||s.chronicle?.session||bramScene(s)?'Someone needs your answer.':'');
+}
+function nextStep(s,route,ops){
+ // A visitor may have brought the player back to the desk between sleeps.
+ if(route[0]===sleep&&location(s)===L.workroom)route=[home,...route];
+ let id=route[0],{q,c}=ops.quote(id);
+ // A file or watch already done today by hand is passed over.
+ while(doneToday(c.facts,id)){
+  route=route.slice(1);id=route[0];({q,c}=ops.quote(id));
+ }
+ // The office credits the day on which a copy finishes. Midnight is too late.
+ let office=ops.office(q.duration);
+ const left=office?.copyDue;
+ let promise;
+ if(left!=null){
+  const available=route.filter(step=>copies.includes(step)&&!doneToday(c.facts,step)&&ops.minutes(step)<left&&ops.quote(step).q.eligible);
+  const walk=id===home||id===sleep?ops.minutes(back):0;
+  const reserve=Math.min(...(available.length?available:copies).map(ops.minutes))+walk;
+  if(!available.includes(id)&&q.duration+reserve>=left){
+   if(available.length){
+    id=available[0];route=earlier(route,id,0);({q,c}=ops.quote(id));office=ops.office(q.duration);
+   }else promise='You promised Hale a copy today. There isn’t time for both.';
+  }
+ }
+ return {route,id,reason:stop(s,id,q,c,ops,promise,office)};
 }

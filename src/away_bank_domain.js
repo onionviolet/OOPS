@@ -100,10 +100,10 @@ export async function spendAwayBank(minutes=AWAY_BANK_DEFAULTS.spendMinutes,{onP
     const called=()=>{why=(ports.waiting?.()??[]).find(n=>!known.has(n.key)&&!n.asleep)?.why??'';return !!why;};
     const offered=()=>{const title=domainRegistry.project('awayOffers','stop',ports.root().clock-before);if(title&&title!==true)why=`Waiting for your answer: ${title}.`;return !!title;};
     // Spending a bank on a running list ends with the list, even on a quiet stop.
-    const routine=root.simulation?.programs?.player;
+    const routine=root.simulation?.usualDay;
     const following=routine?.route && routine.status==='running';
     const continueWhile=()=>{
-        const p=ports.root().simulation?.programs?.player;
+        const p=ports.root().simulation?.usualDay;
         if(following && (!p?.route || p.status!=='running')){why=p?.reason||'Your usual day ended.';return false;}
         return !stopAsked&&!called()&&!offered();
     };

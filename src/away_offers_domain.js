@@ -30,6 +30,12 @@ const empty = now => ({schema:1,since:now,entries:[],habits:{},terms:{}});
 // Dunstan used to count what you bought. Those days say nothing about selling, so they are dropped,
 // unless you already agreed on a day with him: that agreement runs on its own terms until it ends.
 function current(slice) {
+    // Release 2 kept the extra lesson flag when Bredt gave back the work.
+    const copy=slice?.entries?.find?.(e=>e?.key==='copy');
+    if(copy?.flagLesson===true&&copy.option!=='teach'){
+        slice=structuredClone(slice);
+        delete slice.entries.find(e=>e.key==='copy').flagLesson;
+    }
     const held=slice?.entries?.find?.(e=>e?.key==='shop');
     if((!held && !slice?.habits?.shop) || stillOwed(held))return slice;
     const next=structuredClone(slice);
@@ -172,7 +178,12 @@ function stageArrival(plan) {
     if(next===state)return;
     for(const gain of habitGains(state,next,rows)){
         pay(plan,gain);
-        if(gain.row.key==='copy')recordBredtShift(plan.state,next.entries.find(e=>e.key==='copy'),gain.row.share);
+        if(gain.row.key==='copy'){
+            const entry=next.entries.find(e=>e.key==='copy'),day=plan.state.simulation?.usualDay;
+            recordBredtShift(plan.state,entry,gain.row.share);
+            if(entry.kept&&day?.receipts&&plan.settled?.some(r=>r.usual&&gain.row.commands.includes(r.commandId)))
+                day.receipts.merit+=gain.amount;
+        }
     }
     settle(plan,state,next);
     stageState(plan,next);
@@ -260,8 +271,9 @@ export const awayOffersDomain = registerDomain({
         if(mode==='office'){
             if(!state?.enabled||!ports)return null;
             const f=frame(),c=ports.calendar(),left=(24-c.hour)*60-c.minute;
+            const due=expecting(state,rows,f),copy=rows.find(r=>r.key==='copy');
             return {pending:offerCards(state,rows,f).some(card=>card.pending),
-                promise:left<=elapsed&&expecting(state,rows,f).length>0};
+                copyDue:copy&&due.includes(copy.who)?left:null,promise:left<=elapsed&&due.length>0};
         }
         if(mode==='enabled')return state?.enabled===true;
         if(mode==='reads')return state?.reads===true;

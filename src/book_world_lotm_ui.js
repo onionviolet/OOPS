@@ -350,7 +350,10 @@ export function createLotmPanel({read,pulse=null,reviseCommissionEarmark,beginWa
   }
   if(v.usual){
    const u=v.usual,dayButton=(label,key)=>control(label,'usual.'+key);
-   if(u.blocked)usualBox.append(node('p',u.blocked));
+   if(u.blocked){
+    usualBox.append(node('p',u.blocked));
+    if(u.canDrop)usualBox.append(dayButton('Drop the rest','drop'));
+   }
    else if(u.active){
     const line=node('p',(u.paused?u.reason+' ':'')+u.summary);line.setAttribute('role','status');
     usualBox.append(node('h3','My usual day'),line,row(...(u.paused?[dayButton('Carry on','resume')]:[]),dayButton(u.paused?'Drop the rest':'Stop after this','drop')));

@@ -10,7 +10,7 @@ export const LOTM_ACCRUAL={divination:{source:'divination peek',weight:1},abilit
 // The function class a command belongs to; unmatched commands stay 'other'.
 export function harmClassOf(def){
  if(def.bodyCare)return def.bodyCare.kind==='sleep'?'rest':'care';
- if(def.journey||String(def.id).startsWith('lotm.move.'))return 'travel';
+ if(def.journey||String(def.id).startsWith('lotm.move.')||String(def.id).startsWith('book.lotm.walk_'))return 'travel';
  if(def.divination||def.lotmAct?.kind==='station'||def.lotmAct&&/^lotm\.rite\./.test(def.lotmAct.rowId))return 'ritual';
  if(def.lotmAct)return 'craft';
  if(def.castAbility)return 'practice';
