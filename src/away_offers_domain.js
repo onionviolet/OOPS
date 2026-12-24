@@ -5,14 +5,17 @@ import {applyGameplayEffect} from './gameplay_transactions.js';
 import {advanceOffers, chooseOffer, offerCards, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
 import {habitGains,recordAct} from './away_offers_habits.js';
+import {readGains} from './away_offers_reads.js';
+import {READ_ROWS} from './away_offers_reads_content.js';
 import {dayIndex} from './world_day_index.js';
 import {BE_PROFILE_ID} from './seat_profiles.js';
 import {castCalendar} from './lotm_cast_calendar.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {recordNeighborFavor} from './neighbors.js';
 
-let ports, state, rows = AWAY_OFFERS;
-export function configureAwayOffers(operations, content = AWAY_OFFERS) {
+const CONTENT = [...AWAY_OFFERS, ...READ_ROWS];
+let ports, state, rows = CONTENT;
+export function configureAwayOffers(operations, content = CONTENT) {
     ports = operations;
     rows = content;
 }
@@ -73,6 +76,20 @@ function snapshot() {
     return saved;
 }
 
+// The maker's own odds and materials. An unlearned recipe means nobody asks for it.
+function makers(world) {
+    const found={};
+    for(const r of rows){
+        if(r.read!=='order' || r.world!==world)continue;
+        const recipe=ports.recipe?.(...r.recipe);
+        if(!recipe?.isUnlocked() || recipe.materials.some(m=>!m.material_id))continue;
+        const need=Object.fromEntries(recipe.materials.map(m=>[m.material_id,m.count]));
+        found[r.key]={chance:recipe.get_success_chance(1), need, makes:recipe.getResult().result_id,
+            cost:Object.entries(need).reduce((n,[id,count])=>n+ports.templates[id].value*count,0)};
+    }
+    return found;
+}
+
 function frame(plan) {
     const root = plan?.state ?? ports.root(), actor = ports.actor();
     const life = ports.localLife(), player = root.actors.player;
@@ -101,7 +118,8 @@ function frame(plan) {
         old.simulation.jobs.some(j=>j.actorId==='player' && j.commandId.startsWith('book.lotm.kj')));
     return {world:player.worldId, place:ports.location(), now:calendarMinutes(calendar), day,previous,acts,actsOn,levels,hour:localCalendar(root,calendar).hour,
         seed:root.simulation?.seed??root.streams?.root??0,banked,spendStart,skip,hunting:!!ports.combat?.() && !banked,
-        alive, free, money:actor.money, get items(){return actor.getItems();}};
+        alive, free, money:actor.money, get items(){return actor.getItems();},
+        ...(state?.reads ? {maker:makers(player.worldId)} : {})};
 }
 
 // Write the offer and its effects in the same envelope. No live publication on storage failure.
@@ -117,6 +135,21 @@ function pay(plan,{row,amount}) {
     else plan.external.money+=amount;
 }
 
+function grant(plan,item,count) {
+    const key=ports.templates[item].getInventoryKey();
+    applyGameplayEffect(plan.gameplay,{type:'item',key,amount:count},'player');
+    (plan.acquisitions ??= []).push({owner:'player',key,count});
+}
+
+function settle(plan,before,after) {
+    for(const gain of readGains(before,after,rows)){
+        if(gain.money)plan.external.money+=gain.money;
+        if(gain.item)grant(plan,gain.item,gain.count);
+        if(gain.regard && plan.gameplay?.player?.reputation)
+            applyGameplayEffect(plan.gameplay,{type:'reputation',region:gain.region,amount:gain.regard},'player');
+    }
+}
+
 function stageArrival(plan) {
     if (!ports?.localLife || plan.replacementEnvelope || plan.nativePatch?.awayOffers) return;
     const elapsed = plan.state.clock - ports.root().clock;
@@ -124,7 +157,16 @@ function stageArrival(plan) {
     const next = advanceOffers(state, rows, frame(plan), elapsed);
     if(next===state)return;
     for(const gain of habitGains(state,next,rows))pay(plan,gain);
+    settle(plan,state,next);
     stageState(plan,next);
+}
+
+function enableReads(on) {
+    if(!ports.writable() || domainRegistry.project('awayBank')?.busy)throw Error('Wait until the game can save.');
+    if(!on && !state?.reads)return;
+    const plan=ports.plan(0,false), f=frame(plan);
+    stageState(plan,{...(state??{schema:1,since:f.now,entries:[]}),reads:on===true});
+    ports.commit(plan);
 }
 
 function enable(on) {
@@ -160,8 +202,10 @@ function act(key,id) {
         (plan.unlocks ??= []).push({kind:'skill',id:skill});
         applyGameplayEffect(plan.gameplay,{type:'xp',skill,amount},'player');
     }
+    for(const gift of result.gifts??[])grant(plan,gift.item,gift.count);
     const next=minutes ? advanceOffers(result.next,rows,{...frame(plan),free:false,hunting:false},minutes) : result.next;
     for(const gain of habitGains(result.next,next,rows))pay(plan,gain);
+    settle(plan,state,next);
     stageState(plan,next);
     if (option?.regard) {
         // The native host advances local life during commit, before registry staging.
@@ -188,6 +232,7 @@ export const awayOffersDomain = registerDomain({
     },
     projection(mode, elapsed) {
         if(mode==='enabled')return state?.enabled===true;
+        if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];
         const f = frame();
         const cards = offerCards(state,rows,f);
@@ -195,5 +240,5 @@ export const awayOffersDomain = registerDomain({
         const at = stopsSpend(state,rows,f,elapsed);
         return at ? cards.find(c => c.key === at.key)?.title || true : false; // whose offer it is, for the line that says why
     },
-    commands:{act,enable}
+    commands:{act,enable,reads:enableReads}
 });

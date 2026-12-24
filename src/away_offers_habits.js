@@ -5,6 +5,7 @@ import {hashStreamSeed} from './hash_rng.js';
 import {natural,positive,object} from './basics.js';
 import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
+import {unansweredRead} from './away_offers_reads.js';
 
 const days = n => n === 1 ? '1 day' : n+' days';
 const count = n => n.toLocaleString('en-US');
@@ -145,7 +146,7 @@ export function advanceHabits(state,rows,f) {
     if(!visit)return s;
     // Only one unanswered visit at a time. An old question can give way
     // to its consequence after the player has changed their routine.
-    if(s.entries.some(e=>e.kind && !e.option && e.key!==visit.key && local.some(r=>r.key===e.key)))return s;
+    if(s.entries.some(e=>e.kind && !e.option && e.key!==visit.key && local.some(r=>r.key===e.key)) || s.entries.some(unansweredRead))return s;
     return {...s,entries:[...s.entries.filter(e=>e.key!==visit.key),visit]};
 }
 
