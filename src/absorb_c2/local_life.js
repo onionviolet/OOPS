@@ -5,6 +5,7 @@ import {recurringWindow} from '../world_rhythm.js';
 import {rankOf,rankAllows} from '../faction_rank.js';
 import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
 import {NEIGHBORS,CHAPTERS} from '../neighbors_content.js';
+import {RUNNER,normalizeRunner,rememberRunner,roadNews,runnerMemory,runnerOpening} from './road_runner.js';
 import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,neighborWorld,recordRunner} from '../neighbors.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
@@ -57,7 +58,8 @@ export function normalizeLocalLife(raw={}) {
         typeof commitment.started!=='boolean' || commitment.started && !commitment.patrol ||
         commitment.patrol==='early' && !commitment.moved || commitment.patrol==='later' && commitment.moved))
         throw new Error('Invalid saved Village commitment.');
-    return {schema:3,...(raw.neighbors?{neighbors:normalizeNeighbors(raw.neighbors)}:{}),...(commitment?{parcelCommitment:{day:commitment.day,patrol:commitment.patrol,moved:commitment.moved,started:commitment.started}}:{}),homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
+    const runner=normalizeRunner(raw.runner);
+    return {schema:3,...(runner?{runner}:{}),...(raw.neighbors?{neighbors:normalizeNeighbors(raw.neighbors)}:{}),...(commitment?{parcelCommitment:{day:commitment.day,patrol:commitment.patrol,moved:commitment.moved,started:commitment.started}}:{}),homeMinutes:count(raw.homeMinutes),itemsBought:count(raw.itemsBought),
         watchDay:stamp(raw.watchDay),watchMinutes:count(raw.watchMinutes),watchShifts:count(raw.watchShifts),
         watching:raw.watching===true,marketClaim:stamp(raw.marketClaim),
         visitorPending:raw.visitorPending===true,visitorMet:raw.visitorMet===true,pamphletRead:raw.pamphletRead===true,parcelStep:Math.min(3,count(raw.parcelStep)),parcelStarted:raw.parcelStarted===true,parcelRuns:count(raw.parcelRuns),
@@ -118,7 +120,7 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
     if(delta>0 && s.visitorPending && ready(c) && c.location==='Village' && !s.visitorMet) {
         s.visitorPending=false;
         if(roll(rng)<.4) {
-        s.visitorMet=true;p.messages.push('A visiting courier offers a Village route pamphlet. Their name now stays in Local life.');
+        s.visitorMet=true;p.messages.push('Pask, a courier passing through, has a route pamphlet for you. Read it under Local life in the Village.');
         }
     }
     if(s.watching) {
@@ -162,10 +164,12 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
         if(s.lastHubAttempt==null || moved) s.lastHubAttempt=c.clock;
         else if(delta>0 && c.clock-s.lastHubAttempt>=LOCAL_LIFE_BALANCE.hubMinutes) {
             s.lastHubAttempt=c.clock;
+            // The neighbors module has her up the road for two days after the first answer.
+            const away=!!roadWorld(s,c)?.open.runner;
             const odds=Math.min(LOCAL_LIFE_BALANCE.hubCap,LOCAL_LIFE_BALANCE.hubBase+s.hubMisses*LOCAL_LIFE_BALANCE.hubStep);
-            if(roll(rng)<odds) {s.encounter='runner';s.hubDay=day;s.hubMisses=0;
-                p.messages.push(`A supply runner pauses by the Village well. You can offer ${coin(LOCAL_LIFE_BALANCE.helpCost)} for their meal or let them continue.`);}
-            else s.hubMisses=Math.min(100,s.hubMisses+1);
+            if(!away && roll(rng)<odds) {s.encounter='runner';s.hubDay=day;s.hubMisses=0;
+                p.messages.push(`${RUNNER.name}, a ${RUNNER.role}, stops by the Village well and asks if you can stand her a meal.`);}
+            else if(!away)s.hubMisses=Math.min(100,s.hubMisses+1);
         }
     } else s.lastHubAttempt=c.clock;
     // The neighbors live on the calendar day; a frame without one (older callers) leaves them alone.
@@ -182,8 +186,8 @@ function villageWaiting(s,c) {
     const notes=[...(open(MARKET_SCHEDULE,s.marketClaim)?['the weekly market is open']:[]),
         ...(open(MEAL_SCHEDULE,s.mealClaim)?['midday bread is on the table']:[]),
         ...(!s.watching&&open(WATCH_SCHEDULE,s.watchDay)?['the watch is taking volunteers until 10:00']:[]),
-        ...(s.visitorMet&&!s.pamphletRead?['the courier’s pamphlet is still unread']:[]),
-        ...(s.encounter?['a supply runner is waiting by the well']:[]),
+        ...(s.visitorMet&&!s.pamphletRead?['Pask’s pamphlet is still unread']:[]),
+        ...(s.encounter?[`${RUNNER.name} the ${RUNNER.role} is waiting by the well`]:[]),
         ...(s.parcelStep===2?['the old craftsman expects your receipt']:[])];
     return notes.length?`${notes.join('; ')}.`.replace(/^./,m=>m.toUpperCase()):'';
 }
@@ -340,22 +344,28 @@ export function localLifeAction(raw,c,id) {
         if(c.location!=='Village')return fail('The elder gives route advice in Village.');
         p.messages.push(!s.pamphletRead&&!s.parcelStarted&&elderTrust(c).ok&&s.parcelStep===0?`Elder: You have kept our watch; I can trust you with a parcel. ${PARCEL_STOPS[0].text}${!c.millUnlocked?' Clear the Cave room, then report back to me to open the Eastern mill route.':''}`:!relayOpen(s,c)?'Elder: Look for the visiting courier’s pamphlet in Village. Meet me through Talk to someone for the field and cave tasks. Clear the Cave room, then report back to open the Eastern mill route.':s.parcelStep<3?`Elder: ${PARCEL_STOPS[s.parcelStep].text}${!c.millUnlocked?' Clear the Cave room, then report back to me to open the Eastern mill route.':''}`:'Elder: Your relay is finished. Morning watch, midday bread and weekly market are repeatable local routines.');
     } else if(id==='help' || id==='decline') {
-        if(c.location!=='Village' || !s.encounter) return fail('The runner is not waiting here.');
+        if(c.location!=='Village' || !s.encounter) return fail(`${RUNNER.name} is not waiting here.`);
         if(id==='help') {
-            if(s.helped===Number.MAX_SAFE_INTEGER)return fail('The runner help account is full.');
-            if(!finite(c.money) || c.money<LOCAL_LIFE_BALANCE.helpCost) return fail(`Offering a meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`);
+            if(s.helped===Number.MAX_SAFE_INTEGER)return fail(`${RUNNER.name} has all the meals she can carry.`);
+            if(!canFeed(c)) return fail(`Offering a meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`);
             p.native.money=-LOCAL_LIFE_BALANCE.helpCost;addXp(p,'Perception',LOCAL_LIFE_BALANCE.helpXp);s.helped++;s.runnerMealsIssued++;
-            p.messages.push(`You pay ${coin(LOCAL_LIFE_BALANCE.helpCost)} for the runner’s meal and listen to their account of the road. Perception +2 XP. The runner leaves one meal ticket: later exchange it in Village with ${coin(RUNNER_MEAL_COST)} for one Stale bread.`);
-        } else {s.declined++;p.messages.push('You wish the runner well and let them continue. No cost or penalty.');}
+            const news=roadNews(s,roadWorld(s,c),!s.neighbors?.acts.some(a=>a.t==='runner'));
+            s.runner=rememberRunner(s,'fed',news.key);
+            p.messages.push(`${RUNNER.name} eats standing up. ${news.text} You pay ${coin(LOCAL_LIFE_BALANCE.helpCost)} and gain ${LOCAL_LIFE_BALANCE.helpXp} Perception XP. She leaves you a meal ticket, worth one Stale bread here for ${coin(RUNNER_MEAL_COST)}.`);
+        } else {
+            const short=!canFeed(c);
+            s.declined++;s.runner=rememberRunner(s,short?'short':'sent');
+            p.messages.push(short?`“No matter. I’ve had weeks like that.” ${RUNNER.name} picks up her pack.`:`“Right you are. I’ll see what the Pennicks have.” ${RUNNER.name} picks up her pack.`);
+        }
         s.encounter=null;
         if(natural(c.day)&&c.day>0) s.neighbors=recordRunner(s.neighbors||startNeighbors(c.day),c.day,id==='help');
     } else if(id==='runner_meal') {
-        if(c.location!=='Village')return fail('Use the runner meal ticket in Village.');
-        if(s.runnerMealsUsed>=s.runnerMealsIssued)return fail('No unused runner meal ticket.');
-        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail(`Using the runner meal ticket costs ${coin(RUNNER_MEAL_COST)}.`);
+        if(c.location!=='Village')return fail('Use the meal ticket in Village.');
+        if(s.runnerMealsUsed>=s.runnerMealsIssued)return fail('No unused meal ticket.');
+        if(!finite(c.money)||c.money<RUNNER_MEAL_COST)return fail(`Using the meal ticket costs ${coin(RUNNER_MEAL_COST)}.`);
         s.runnerMealsUsed++;p.native.money=-RUNNER_MEAL_COST;
         p.native.items.push({item_id:'Stale bread',count:1});
-        p.messages.push(`One runner meal ticket and ${coin(RUNNER_MEAL_COST)} exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.`);
+        p.messages.push(`One meal ticket and ${coin(RUNNER_MEAL_COST)} exchanged for one Stale bread. Use it from inventory for its ordinary meal effect.`);
     } else if(id==='meal') {
         if(c.location!=='Village') return fail('The midday bread table is in Village.');
         const window=recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim),flags=neighborFlags(s.neighbors,c.day);
@@ -366,13 +376,15 @@ export function localLifeAction(raw,c,id) {
     return {...p,ok:true};
 }
 
+const canFeed = c => finite(c.money) && c.money>=LOCAL_LIFE_BALANCE.helpCost;
+const roadWorld = (s,c) => natural(c.day)&&c.day>0 ? neighborWorld(s.neighbors||startNeighbors(c.day),c.day) : null;
 function runnerOptions(s,c) {
     const {helpCost,helpXp}=LOCAL_LIFE_BALANCE;
     const available=ready(c)&&c.location==='Village';
     return [
-        {id:'help',label:`Offer a meal (${coin(helpCost)}, +${helpXp} Perception XP and a meal ticket)`,
-            disabled:!available||!finite(c.money)||c.money<helpCost||s.helped===Number.MAX_SAFE_INTEGER},
-        {id:'decline',label:'Wish the runner well (free, keep your coins)',disabled:!available}
+        {id:'help',label:`Buy her a meal (${coin(helpCost)}, +${helpXp} Perception XP and a meal ticket)`,
+            disabled:!available||!canFeed(c)||s.helped===Number.MAX_SAFE_INTEGER},
+        {id:'decline',label:canFeed(c)?'Say no and wish her a safe road':'Tell her you can’t spare it',disabled:!available}
     ];
 }
 
@@ -382,10 +394,10 @@ export function localLifeNews(s,c) {
     if(c.worldId!=='base.frontier'||!c.alive)return [];
     const news=ready(c)&&!s.neighbors?.work?[{key:'free',why:'Your work has ended.'}]:[];
     if(c.location!=='Village')return news;
-    if(s.encounter)news.push({key:`runner:${s.hubDay}`,why:'A supply runner is waiting at the well.'});
+    if(s.encounter)news.push({key:`runner:${s.hubDay}`,why:`${RUNNER.name} is waiting at the well.`});
     if(!(c.day>0))return news;
     const world=neighborWorld(s.neighbors||startNeighbors(c.day),c.day);
-    if(world.parcel)news.push({key:'parcel',why:'The runner left a parcel for you with Hesk.'});
+    if(world.parcel)news.push({key:'parcel',why:`${RUNNER.name} left a parcel for you with Hesk.`});
     for(const {id,name} of NEIGHBORS){
         const open=world.open[id];
         // Trouble turns up with the date. Nobody comes calling about it before six.
@@ -402,14 +414,18 @@ export function localLifeWaiting(s,c,act) {
     const reason=away?'Return to the Village first.':!ready(c)?'Finish your current action first.':'';
     const world=s.neighbors&&c.day>0&&neighborWorld(s.neighbors,c.day);
     if(world?.parcel) {
-        return {key:'runner-parcel',who:'Hesk',where:'Village',reason:world.news.find(n=>n.who==='runner').text,
+        return {key:'runner-parcel',here:!away,who:'Hesk',where:'Village',reason:world.news.find(n=>n.who==='runner').text,
             hint:reason,actions:[{id:'neighbor:claim:parcel',label:'Collect the parcel (free)',disabled:!!reason}],act};
     }
     if(!s.encounter) return null;
     const actions=runnerOptions(s,c);
-    return {key:`runner-${s.hubDay}`,who:'A supply runner',where:'Village well',reason:'The runner is waiting for a meal before heading back out.',
-        hint:reason||(actions[0].disabled?`Offering a meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`:''),actions,act};
+    return {key:`runner-${s.hubDay}`,here:!away,who:`${RUNNER.name}, ${RUNNER.role}`,where:'Village well',reason:runnerOpening(s,world||roadWorld(s,c)),
+        hint:reason||(actions[0].disabled?`A meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`:''),actions,act};
 }
+
+// Whoever is at the well stands in the People list too, and leads to the same card.
+export const localLifePeople = (s,c) => s.encounter&&c.worldId==='base.frontier'&&c.location==='Village'
+    ? [{id:RUNNER.id,name:RUNNER.name,role:RUNNER.role,met:true,traits:[],relationship:null}] : [];
 
 export function localLifeView(raw,c) {
     const s=normalizeLocalLife(raw),visible=c.worldId==='base.frontier' && (!!places[c.location]||c.location==='Eastern mill');
@@ -437,17 +453,17 @@ export function localLifeView(raw,c) {
             ...(c.location==='Village'?[
                 {id:'mentor',label:'Ask the village elder what to do next',disabled:!available},
                 ...(!relayOpen(s,c)?[{id:'parcel',label:"Elder's parcel work: once the village knows your face, or with the courier's pamphlet",detail:`${elderTrust(c).reason} The visiting courier's pamphlet also opens it.`,disabled:true}]:[]),
-                ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Courier: route pamphlet read':'Visiting courier: read route pamphlet (unlocks parcel relay)',disabled:!available||s.pamphletRead}]:[]),
+                ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Pask’s route pamphlet: read':'Read the route pamphlet Pask left (opens the parcel relay)',disabled:!available||s.pamphletRead}]:[]),
                 {id:s.watching?'stop_watch':'watch',label:s.watching?`Leave watch (${s.watchMinutes} minutes served; forfeits ${watchForfeit()})` : watch.open?`Accept Village watch (until 20:00; ${coin(12)}, +${VILLAGE_STANDING.watch} Village reputation; leaving early forfeits them)`:`Village watch: opens in ${formatDuration(watch.nextIn)} (07:00–10:00)`,disabled:!available||(!s.watching&&!watch.open)},
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
                 {id:'meal',label:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open},
-                ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use runner meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; ${coin(RUNNER_MEAL_COST)} → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
+                ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use a meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; ${coin(RUNNER_MEAL_COST)} → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
                 ...(s.encounter?runnerOptions(s,c):[])]:[])],
-        encounter:c.location==='Village'?s.encounter?'A supply runner is waiting by the well.':'Now and then a runner stops by when things are quiet.':'',
+        encounter:c.location==='Village'?s.encounter?`${RUNNER.name}, the ${RUNNER.role}, is waiting by the well. ${runnerOpening(s,roadWorld(s,c))}`:runnerMemory(s)?`${RUNNER.name} stops by the well when things are quiet.`:'Now and then a supply runner stops by the well when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
     const left=1440-(c.calendarMinute%1440), soon=window=>window.nextIn>0&&window.nextIn<left;
     const names={look:!found&&'looking around',stop_watch:'leaving the watch',parcel:'parcel work',parcel_again:'another relay',mentor:'the elder’s advice',
-        pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&'bread',runner_meal:'meal ticket',help:'the runner',decline:'the runner'};
+        pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&'bread',runner_meal:'meal ticket',help:RUNNER.name,decline:RUNNER.name};
     const today={watch:soon(watch),market:soon(market),meal:soon(window)};
     view.rows=view.rows.map(row=>row.disabled?{...row,later:names[row.id]||'',today:!!today[row.id]}:row);
     return view;

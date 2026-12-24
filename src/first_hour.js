@@ -44,8 +44,9 @@ export const FIRST_HOUR_STEPS = [
         more: s => s.weapons?.length ? `Rats you can put down before you're out of stamina: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
-        line: 'Hold the weapon the elder gave you before the field.',
-        how: 'In Inventory, open the weapon and press Equip. Unarmed, the wolf rats win most fights.'},
+        // Naming both at once: a player who left after the weapon went out without the armor.
+        line: s => s.unworn ? `Hold the weapon the elder gave you and put on your ${s.unworn} before the field.` : 'Hold the weapon the elder gave you before the field.',
+        how: s => `In Inventory, open ${s.unworn ? 'each one' : 'the weapon'} and press Equip. Unarmed, the wolf rats win most fights.`},
     {id: 'wear-armor', when: s => !s.tasks[2] && !s.fieldCleared && !!s.unworn, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: s => `Put on your ${s.unworn} before the field.`,
         how: 'In Inventory, open it and press Equip.'},
@@ -88,7 +89,7 @@ export function nextStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
     const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
     // A row may word its line from what the state holds; readers of a step always get plain text.
-    const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), row.how].filter(Boolean).join(' ')};
+    const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), typeof row.how === 'function' ? row.how(state) : row.how].filter(Boolean).join(' ')};
     if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id) && !(step.id === 'clear-cave' && state.cave?.name === state.location)) {
         const rest = restStep(state);
         if (rest) return rest;

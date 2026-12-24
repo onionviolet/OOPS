@@ -155,7 +155,7 @@ test('the day-one runner is remembered and comes back', () => {
         const soon = neighborWorld(s, 2), later = neighborWorld(s, 4);
         assert.ok(!soon.news.some(x => x.who === 'runner'));
         const news = later.news.find(x => x.who === 'runner');
-        assert.equal(news.text, CHAPTERS[fed ? 'runner.fed' : 'runner.sent'].alone[0].news);
+        assert.equal(news.text, CHAPTERS[fed ? 'runner.fed' : 'runner.sent'].alone.at(-1).news);
         assert.equal(later.parcel, fed);
     }
     const s = recordRunner(fresh(), 1, true);

@@ -10,7 +10,7 @@ test('P14 absent saves preserve finite C2 finds and start without fabricated sto
     const c2=normalizeLocalLife({searches:{Village:{found:true},Shack:{found:true}}});
     assert.equal(localLifeAction(c2,{...frame(),calendarMinute:720},'look').ok,false);
     assert.equal(c2.searches.Shack.found,true);
-    assert.match(view(undefined,frame()).summary,/next supply runner departure/);
+    assert.match(view(undefined,frame()).summary,/supply runner leaves one/);
 });
 test('P14 depletion, stopped feedback, real next occurrence and reload settle each offer once',()=>{
     let s=offer(undefined,frame(10),event(1,10)).state;

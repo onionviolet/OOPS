@@ -18,7 +18,7 @@ export function normalizeRepeatSearch(raw) {
 const plan = state => ({state,native:{money:0,items:[],skillXp:{}},messages:[]});
 const here = c => c.worldId === REPEAT_SEARCH.worldId && c.location === REPEAT_SEARCH.location;
 const ready = c => here(c) && c.alive === true && c.idle === true && natural(c.clock);
-const empty = 'No offered linen scraps remain. Looking stops. The next supply runner departure in Village offers one fresh offcut; missed offers do not accumulate.';
+const empty = 'No offered linen scraps remain. Looking stops. The supply runner leaves one each time she moves on.';
 
 // Called only in the host's real help/decline settlement, never on render,
 // load, calendar catch-up or a synthesized timer. ordinal = helped + declined
@@ -30,7 +30,7 @@ export function replenishRepeatSearch(raw,context,event) {
     if(!here(context) || context.alive !== true || context.clock !== event.clock ||
         (s.lastClock !== null && event.clock < s.lastClock) || event.ordinal <= s.departure) return p;
     s.departure=event.ordinal;s.remaining=1;s.looking=false;s.progress=0;s.lastClock=event.clock;
-    p.messages.push('The departing supply runner offers one clean linen offcut by the Village well. Search for five idle played minutes to collect it. Unclaimed scraps do not stack.');
+    p.messages.push('Corrie leaves a clean linen offcut by the Village well. Look around there for five minutes to pick it up.');
     return p;
 }
 export function repeatSearchAction(raw,c) {

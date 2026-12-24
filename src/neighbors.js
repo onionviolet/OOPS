@@ -172,7 +172,7 @@ export function neighborAction(raw, c, id) {
         if (!world.parcel) return fail('Hesk is not holding anything for you.');
         state.acts.push({d: c.day, t: 'parcel', c: 'claim'});
         for (const [item_id, count] of RUNNER_PARCEL) native.items.push({item_id, count});
-        messages.push('Hesk hands over the runner’s parcel: two golmoon leaves and a heel of bread.');
+        messages.push('Hesk hands over Corrie’s parcel: two golmoon leaves and a heel of bread.');
         return done();
     }
     if (verb === 'lesson') {
@@ -211,7 +211,7 @@ export const awayNews = world => world.news.filter(n => !n.mine && n.chapter !==
 
 // The log says who and what; the digest and the Village folk group tell how it went.
 function headline(news) {
-    if (news.who === 'runner') return 'word has come back about the supply runner.';
+    if (news.who === 'runner') return 'word has come back about Corrie, the supply runner.';
     const title = CHAPTERS[news.chapter].title;
     return `${PEOPLE.get(news.who).name} managed without you: ${title[0].toLowerCase()}${title.slice(1)}.`;
 }
@@ -293,7 +293,7 @@ export function neighborView(state, c) {
         people,
         needing: people.filter(p => p.trouble && !p.trouble.working).length,
         working: people.find(p => p.trouble?.working)?.trouble.working ?? null,
-        parcel: world.parcel ? {id: 'claim:parcel', label: 'Collect what the runner left with Hesk', disabled: c.location !== 'Village', reason: c.location !== 'Village' ? 'In the Village.' : ''} : null,
+        parcel: world.parcel ? {id: 'claim:parcel', label: 'Collect what Corrie left with Hesk', disabled: c.location !== 'Village', reason: c.location !== 'Village' ? 'In the Village.' : ''} : null,
         runner: runner && c.day - runner.day <= 3 ? runner.text : '',
     };
 }

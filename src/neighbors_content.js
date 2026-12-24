@@ -199,16 +199,16 @@ export const CHAPTERS = Object.freeze({
     'harl.prowler': {who: 'harl', title: 'Something in the grain', days: 4,
         doing: 'Something has been getting into the Pennicks’ grain at night. Harl means to sit up for it alone.',
         help: [
-            {id: 'sit', label: 'Sit up with her', evening: true, work: 240, gain: 3, also: {pennicks: 1}, xp: {'Night vision': 30}, next: 'harl.drill',
+            {id: 'sit', label: 'Sit up with her', evening: true, work: 240, gain: 3, also: {pennicks: 1}, xp: {'Night vision': 30}, flags: {prowlerDone: 9999}, next: 'harl.drill',
                 you: 'You and Harl waited in the dark until a fat badger walked into your laps. She calls it a wolf whenever you are listening.'},
-            {id: 'lead', label: 'Take the late watch so she sleeps', skill: ['Combat', 3], gain: 3, also: {pennicks: 1}, next: 'harl.drill',
+            {id: 'lead', label: 'Take the late watch so she sleeps', skill: ['Combat', 3], gain: 3, also: {pennicks: 1}, flags: {prowlerDone: 9999}, next: 'harl.drill',
                 you: 'You chased the thing off while Harl slept. She patted your head and told nobody why.'},
-            {id: 'trap', label: 'Pay for a trap', coins: 15, gain: 1, next: 'harl.drill',
+            {id: 'trap', label: 'Pay for a trap', coins: 15, gain: 1, flags: {prowlerDone: 9999}, next: 'harl.drill',
                 you: 'The trap you bought caught a badger on the second night.'},
         ],
         alone: [
-            {if: {flag: 'runnerWarned'}, news: 'Harl had the runner’s warning and waited by the right wall with her spear. The badger lost.', next: 'harl.drill'},
-            {news: 'Harl sat up alone through a cold night and an old wound in her leg opened. She is limping and the watch could use cover.', flags: {harlHurt: 8}, next: 'harl.limp'},
+            {if: {flag: 'runnerWarned'}, news: 'Harl had Corrie’s warning and waited by the right wall with her spear. The badger lost.', flags: {prowlerDone: 9999}, next: 'harl.drill'},
+            {news: 'Harl sat up alone through a cold night and an old wound in her leg opened. She is limping and the watch could use cover.', flags: {harlHurt: 8, prowlerDone: 9999}, next: 'harl.limp'},
         ]},
     'harl.limp': {who: 'harl', title: 'The bad leg', days: 4,
         doing: 'Harl’s old wound will not close and she keeps saying it has.',
@@ -286,10 +286,13 @@ export const CHAPTERS = Object.freeze({
         alone: [{news: 'Dunstan bought a new scale and made a great show of using it.'}]},
 
     // ---- the runner at the well (opened by the meal choice, never by the calendar) ----
-    'runner.fed': {who: 'runner', title: 'The runner’s road', days: 2, doing: 'The runner you fed is somewhere up the road.', help: [],
-        alone: [{news: 'The runner you fed came back through. They warned Harl about tracks by the mill and left a parcel for you with Hesk.', also: {hesk: 1}, flags: {runnerWarned: 20, runnerParcel: 9999}}]},
-    'runner.sent': {who: 'runner', title: 'The runner’s road', days: 2, doing: 'The runner you waved on is somewhere up the road.', help: [],
-        alone: [{news: 'Word is the runner you waved on slept hungry in the Pennicks’ loft. The Pennicks fed them and heard the road news first.', also: {pennicks: 1}}]},
+    'runner.fed': {who: 'runner', title: 'The runner’s road', days: 2, doing: 'Corrie, the runner you fed, is somewhere up the road.', help: [],
+        alone: [
+            // Harl's badger can be dealt with before Corrie is back. Then there is nothing to warn her about.
+            {if: {flag: 'prowlerDone'}, news: 'Corrie, the runner you fed, came back through and left a parcel for you with Hesk.', also: {hesk: 1}, flags: {runnerParcel: 9999}},
+            {news: 'Corrie, the runner you fed, came back through. She warned Harl about tracks by the mill and left a parcel for you with Hesk.', also: {hesk: 1}, flags: {runnerWarned: 20, runnerParcel: 9999}}]},
+    'runner.sent': {who: 'runner', title: 'The runner’s road', days: 2, doing: 'Corrie, the runner you waved on, is somewhere up the road.', help: [],
+        alone: [{news: 'Word is that Corrie, the runner you waved on, slept hungry in the Pennicks’ loft. They fed her and heard the road news first.', also: {pennicks: 1}}]},
 });
 
 // What the runner leaves at Hesk’s for someone who fed them.

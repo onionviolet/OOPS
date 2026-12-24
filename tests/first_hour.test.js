@@ -63,7 +63,8 @@ test('a whole farm order can supply a concrete lead after the cave, only on the 
 test('every step names its place in words and a known module', () => {
     for (const row of FIRST_HOUR_STEPS) {
         const line = typeof row.line === 'function' ? row.line({unworn: 'Cheap leather pants', meal: 'Stale bread', field: row.here ? {cleared: 1, total: 15} : undefined}) : row.line;
-        assert.ok(line.length > 5 && row.how.length > 10, row.id);
+        const how = typeof row.how === 'function' ? row.how({}) : row.how;
+        assert.ok(line.length > 5 && how.length > 10, row.id);
         assert.ok(row.here ? !row.where : ['local-actions', 'records', 'focus', 'belongings'].includes(row.where), row.id);
     }
     assert.equal(nextStep(null), null);
@@ -151,4 +152,11 @@ test('the cave says what it will cost before the hour of walking', () => {
         cave: {name: 'Cave room', cleared: 0, total: 10, warning: {line: 'You’ll lose half your health after about 1 fight.'}}};
     assert.match(nextStep(state).how, /^You’ll lose half your health after about 1 fight\. Withdraw then/);
     assert.doesNotMatch(nextStep({...state, cave: {...state.cave, warning: null}}).how, /Withdraw/);
+});
+test('leaving after the weapon does not leave the armor unmentioned', () => {
+    const state = {tasks: [true, true, false, false, false], armed: true, wielding: false, fought: false};
+    const step = nextStep({...state, unworn: 'Cheap leather pants'});
+    assert.match(step.line, /Hold the weapon.*put on your Cheap leather pants/);
+    assert.match(step.how, /open each one and press Equip/);
+    assert.doesNotMatch(nextStep(state).line, /put on/);
 });

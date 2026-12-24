@@ -196,7 +196,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         const pending = offers.some(o => o.holding);
         const locked = playing || !!bank?.busy || !writable || bank?.writable === false;
         showScenes(offers, locked);
-        showWaiting(banked && !pending ? readPort('returnWaiting') : null, locked);
+        // Someone at the well shows while you stand there. From elsewhere they wait for a return.
+        const waiting = pending ? null : readPort('returnWaiting');
+        showWaiting(banked || waiting?.here ? waiting : null, locked);
         root.hidden = !shown && !banked && invitation.hidden && scenes.hidden;
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
@@ -254,7 +256,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         status.hidden = !shown && !welcoming && !receipt && !response;
         button.disabled = !writable;
         button.title = writable ? 'Hide this until more time passes.' : 'Saving is unavailable, so this stays unread.';
-        if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = 'While you were away'; signature = ''; return;}
+        if (!shown) {groups.replaceChildren(); works.textContent = ''; money.textContent = ''; heading.textContent = !welcoming && offerKey ? 'Someone is waiting' : !welcoming && receipt ? 'Just now' : 'While you were away'; signature = ''; return;}
         const next = JSON.stringify([digest.spanText, digest.groups, digest.livelihoods, digest.money]);
         if (next === signature) return;
         signature = next;

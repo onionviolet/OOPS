@@ -59,7 +59,7 @@ test('poor runner host can decline for free, cannot pay or answer outside Villag
     row.choice('decline').click();
     assert.equal(f.c.money, 4);
     assert.equal(f.state().runnerMealsIssued, 0);
-    assert.match(row.node.textContent, /wish the runner well/);
+    assert.match(row.node.textContent, /No matter/);
     assert.equal(f.reload().choice('decline'), null);
 });
 
@@ -76,14 +76,23 @@ test('busy bank locks replies and a prior answer at the well invalidates mounted
     assert.equal(f.state().declined, 1);
 });
 
-test('someone who never left sees no return card, and a waiting runner does not open one', t => {
-    setup(t);
+test('someone who never left is not told they were away, but does see who is at the well', t => {
+    const f = setup(t), none = {bank:{bankedMinutes:0, lastReturn:null, lastSpend:''}};
     const row = createReturnDigestRow({doc:createDom().document, markRead() {}});
-    row.update(null, {bank:{bankedMinutes:0, lastReturn:null, lastSpend:''}});
+    row.update(null, none);
+    assert.equal(row.node.hidden, false);
+    assert.match(row.node.textContent, /Someone is waiting.*Corrie/);
+    assert.doesNotMatch(row.node.textContent, /away/);
+    f.c.location = 'Shack';
+    row.update(null, none);
+    assert.equal(row.node.hidden, true);
+    f.c.location = 'Village';
+    f.act('decline');
+    row.update(null, none);
     assert.equal(row.node.hidden, true);
     row.update(null, {bank:{bankedMinutes:60, lastReturn:{minutes:60, dropped:0}, lastSpend:''}});
     assert.equal(row.node.hidden, false);
-    assert.match(row.node.textContent, /Village well/);
+    assert.match(row.node.textContent, /While you were away/);
 });
 
 test('what needs you in the Village is named once each: the runner, a neighbour, work that is done', () => {
@@ -95,7 +104,7 @@ test('what needs you in the Village is named once each: the runner, a neighbour,
     assert.ok(open.length && first.every(n => n.why));
     assert.deepEqual(localLifeNews(normalizeLocalLife({schema:1}), c), first, 'a save that has not met the neighbours yet already knows what waits');
     const runner = localLifeNews({...quiet, encounter:'runner', hubDay:4}, c).find(n => n.key === 'runner:4');
-    assert.match(runner.why, /runner/);
+    assert.match(runner.why, /Corrie/);
     const id = open[0].id, busy = {...quiet, neighbors:{...quiet.neighbors, work:{t:id, c:'x', minutes:1}}};
     assert.ok(first.some(n => n.key === 'free') && !localLifeNews(busy, c).some(n => n.key === 'free'));
     const night = localLifeNews(quiet, {...c, calendarMinute:120}).filter(n => n.key.startsWith('trouble:'));
