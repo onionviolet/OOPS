@@ -10,6 +10,7 @@ import {pendingCard} from './away_offers_reads.js';
 // How many days of the same work make someone count on it. Five kept the Village silent for a new life's first week.
 const ASK_DAYS = 3;
 const days = n => n === 1 ? '1 day' : n+' days';
+const lower = text => text[0].toLowerCase()+text.slice(1);
 const count = n => n.toLocaleString('en-US');
 const money = (r,n) => r.currency ? n+' '+r.currency : moneyText(n,r.world);
 const qualified = (r,f) => !r.skill || f.levels[r.key] >= 3;
@@ -41,7 +42,7 @@ export function validateVisit(s,r,e,check) {
     const l=s.habits?.[r.key];
     check(l && positive(e.n) && e.n<=l.n && natural(e.days) && e.days<=l.days && natural(e.gap));
     check(['ask','stop','late','again'].includes(e.kind) && (e.kind!=='ask'||e.days>=ASK_DAYS));
-    check(e.option===undefined ? e.chosen===undefined : ['teach','refuse','ignore','name','back','close','stop'].includes(e.option) && natural(e.chosen) && e.chosen>=e.at);
+    check(e.option===undefined ? e.chosen===undefined : ['teach','refuse','ignore','name','back','close','stop','end'].includes(e.option) && natural(e.chosen) && e.chosen>=e.at);
     check(e.refused===undefined || (r.skill && e.refused===true));
     check(e.ignored===undefined || e.ignored===true);
     if(['back','refuse','stop'].includes(e.option))check(r.skill && !e.refused);
@@ -49,6 +50,7 @@ export function validateVisit(s,r,e,check) {
     if(e.trip)check(covering(e) && natural(e.trip.at) && natural(e.trip.before) && e.trip.before<=e.turns);
     if(named(e))check(positive(e.due) && natural(e.kept) && (e.lastKept===undefined||positive(e.lastKept)));
     if(e.kind==='late')check(positive(e.missed));
+    check(e.misses===undefined || positive(e.misses));
 }
 
 // A count without dates is a tally only. It cannot establish either recency
@@ -109,7 +111,7 @@ function nextVisit(s,rows,f) {
     const candidates=[];
     for(const r of rows){
         const l=s.habits?.[r.key], t=s.terms?.[r.key]??{}, e=agreement(s,r);
-        if(!l?.days || covering(e) || ['close','stop'].includes(e?.option))continue;
+        if(!l?.days || covering(e) || ['close','stop','end'].includes(e?.option))continue;
         const gap=gapOf(l,t,f);
         let kind;
         if(named(e)){
@@ -122,7 +124,7 @@ function nextVisit(s,rows,f) {
         }
         if(kind)candidates.push({key:r.key,kind,n:l.n,days:l.days,gap,at:f.now,
             ...(e?.option==='refuse'||e?.refused?{refused:true}:{}),
-            ...(kind==='late'?{missed:e.due}:{}),
+            ...(kind==='late'?{missed:e.due,misses:(e.misses??0)+1}:e?.misses?{misses:e.misses}:{}),
             ...(e && (!e.option || e.option==='ignore')?{ignored:true}:{})});
     }
     const tie=e=>hashStreamSeed(f.seed,f.day+':'+e.key);
@@ -181,7 +183,7 @@ function cause(r,e){
     const fact=e.days>=3 ? 'You '+r.act+' on '+days(e.days)+'.' :
         r.kills ? tally(r,e) : 'You made '+count(e.n)+' '+r.unit+'.';
     if(e.kind==='ask')return fact+(e.ignored?' You gave no answer last time.':'');
-    if(e.kind==='late')return fact+' You promised day '+e.missed+' and missed it.';
+    if(e.kind==='late')return fact+' You promised day '+e.missed+' and missed it.'+(e.misses>1?' That’s '+days(e.misses)+' you’ve promised and missed.':'');
     const last=e.refused?' You said no to '+r.pupil+'.':e.ignored?' You gave no answer last time.':'';
     return fact+' You’ve spent '+days(e.gap)+' doing other things since.'+last;
 }
@@ -215,6 +217,7 @@ export function habitQuote(r,e,f,s) {
             if(f.day===e.due && f.place===r.home && f.hour>=r.meet.from && f.hour<r.meet.until)
                 add('meet',r.meet.label,'Keep today’s place and get '+money(r,dayPay(r,e.kept+1))+'.',r.meet.work);
         }
+        add('end','Call it off.',r.who+' stops asking.');
     }else if(e.option)return null;
     else{
         if(e.kind!=='ask')title=r.stopped;
@@ -239,6 +242,13 @@ function payment(r,n) {
 
 function promise(r,due) {
     return r.task+' on day '+due+' and every other day after. '+payment(r,1)+' Each day you keep in a row adds '+money(r,r.bonus)+', up to '+money(r,r.most)+'.';
+}
+
+/** What stands between the lead and one person, for lists of who owes whom. */
+export function habitPromise(r,e) {
+    if(named(e))return {who:r.who,by:'you',label:lower(r.task)+' on day '+e.due};
+    if(covering(e))return {who:r.pupil,by:'them',label:'a share of the work you taught'};
+    return null;
 }
 
 export function answerHabit(s,r,e,f,result) {

@@ -173,6 +173,10 @@ const list=need=>Object.entries(need).map(([id,n])=>n+' × '+id.toLowerCase()).j
 const state=c=>c>=75?'in good repair':c>=45?'getting worn':c>0?'close to failing':'broken';
 const crowd=n=>n>=10?'Plenty of people use it.':n>=6?'People come and go.':n>0?'Few people bother now.':'Nobody is using it.';
 
+/** An order still owed, for lists of who owes whom. A posted rule binds the place, so it stays off them. */
+export const readPromise = (row,e) => row.read==='order' && e.option && running(e) ?
+    {who:row.who, by:'you', label:'bring '+row.thing+' by day '+e.due} : null;
+
 function orderQuote(row,e,f,add,lines){
     const maker=f.maker?.[row.key], money=n=>moneyText(n,row.world);
     if(!e.option){

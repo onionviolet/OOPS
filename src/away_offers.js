@@ -5,8 +5,8 @@ import {readItemKey} from './inventory_key.js';
 import {natural} from './basics.js';
 import {hashStreamSeed} from './hash_rng.js';
 
-import {advanceHabits,answerHabit,habitQuote,tally,validateHabits,validateVisit} from './away_offers_habits.js';
-import {answerRead,openRead,quoteRead,readStops,settleReads,pendingCard,validateRead} from './away_offers_reads.js';
+import {advanceHabits,answerHabit,habitQuote,tally,habitPromise,validateHabits,validateVisit} from './away_offers_habits.js';
+import {answerRead,openRead,quoteRead,readStops,settleReads,pendingCard,readPromise,validateRead} from './away_offers_reads.js';
 
 const DAY = 24 * 60;
 const day = at => Math.floor(at / DAY);
@@ -170,6 +170,17 @@ function quote(row, e, frame, state, rows) {
     if (!lines.length && !actions.length) return null;
     if (!frame.free && actions.length) lines.push('Finish what you’re doing first.');
     return {key:row.key, idea:row.idea, title:row.title, pending:!option, text:lines.filter(Boolean).join(' '), actions};
+}
+
+/** Agreements the lead has made and still has to keep, as {who, by, label}. */
+export function standing(state, rows, frame) {
+    if (!state || !frame.alive) return [];
+    return state.entries.flatMap(e => {
+        const row = rows.find(r => r.key === e.key);
+        if (row.world !== frame.world) return [];
+        const made = row.habit ? state.enabled && habitPromise(row,e) : row.read && state.reads && readPromise(row,e);
+        return made ? [made] : [];
+    });
 }
 
 export function offerCards(state, rows, frame) {

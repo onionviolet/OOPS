@@ -38,6 +38,13 @@ test('closeness rings come from known signals; the inner ring sits between outer
     assert.doesNotMatch(figureText(single), /not here/, 'the web never claims where someone is');
 });
 
+test('a day promised to someone shows beside their name, by first or full name',()=>{
+    const people = relationshipWebPeople(enrolled(), met, {promises: [{who: 'Old craftsman', by: 'you', label: 'kill a wolf rat on day 7'}, {who: 'Nobody Known', by: 'you', label: 'x'}]});
+    const craftsman = people.find(p => p.id === 'oldCraftsman');
+    assert.deepEqual(craftsman.owes, [{by: 'you', label: 'kill a wolf rat on day 7', settled: false, strained: false}]);
+    assert.doesNotMatch(figureText(relationshipWebSpec(people)), /No agreement or shared event yet with[^.]*Old craftsman/);
+});
+
 test('a crowded life keeps the most connected people and points to the cards for the rest', () => {
     const many = Array.from({length: WEB_LIMITS.people + 3}, (_, i) => ({id: `p${i}`, name: `Person ${i}`, here: false, owes: i === 18 ? [{by: 'you', label: 'a debt'}] : [], saw: []}));
     const spec = relationshipWebSpec(many);

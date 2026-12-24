@@ -9,7 +9,7 @@ import {createExpansionState} from '../src/expansion_engine.js';
 import {encodeSaveFile,importSaveFile} from '../src/save_files.js';
 import {awayBankDomain as bank,configureAwayBank,spendAwayBank} from '../src/away_bank_domain.js';
 import {awayOffersDomain as offers,configureAwayOffers} from '../src/away_offers_domain.js';
-import {advanceOffers,offerCards,chooseOffer} from '../src/away_offers.js';
+import {advanceOffers,offerCards,chooseOffer,standing,validateOffers} from '../src/away_offers.js';
 import {habitGains} from '../src/away_offers_habits.js';
 import {AWAY_OFFERS} from '../src/away_offers_content.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
@@ -368,6 +368,42 @@ test('a regular day pays more each time it is kept, a miss starts it again, and 
         to(23,{});to(24,{[r.key]:1});
         assert.deepEqual(paid,[r.bonus]);
     }
+});
+
+test('a standing day can be called off, owes nobody after that, and People can name it while it stands',()=>{
+    for(const r of rows){
+        let f={world:r.world,place:r.asks?.place,hour:20,day:5,previous:5,now:5*DAY,levels,seed:1,alive:true,free:true};
+        let s=advanceOffers({schema:1,since:0,enabled:true,entries:[],habits:{[r.key]:line(5)},terms:{}},rows,f,1);
+        assert.deepEqual(standing(s,rows,f),[],'a question is no promise');
+        s=chooseOffer(s,rows,f,r.key,'name').next;
+        assert.deepEqual(standing(s,rows,f).map(d=>[d.who,d.by]),[[r.who,'you']]);
+        assert.match(standing(s,rows,f)[0].label,/day 7/);
+        assert.deepEqual(standing({...s,enabled:false},rows,f),[],'nothing stands while it is off');
+        const off=offerCards(s,rows,f)[0].actions.find(a=>a.id==='end');
+        assert.match(off.label,/Costs nothing.*stops asking/);
+        s=chooseOffer(s,rows,f,r.key,'end').next;validateOffers(s,rows);
+        assert.deepEqual(standing(s,rows,f),[]);
+        for(let day=6;day<=20;day++){
+            f={...f,previous:day-1,day,now:day*DAY,acts:day%2?{[r.key]:1}:{}};
+            const next=advanceOffers(s,rows,f,DAY);
+            assert.deepEqual(habitGains(s,next,rows),[]);s=next;
+            assert.equal(s.entries[0].kind,'ask','a day called off is never late');
+        }
+    }
+});
+
+test('a second broken promise says it is the second',()=>{
+    const r=rows.find(x=>x.key==='rats');
+    let f={world:r.world,hour:20,day:5,previous:5,now:5*DAY,levels,seed:1,alive:true,free:true};
+    let s=advanceOffers({schema:1,since:0,enabled:true,entries:[],habits:{rats:line(5)},terms:{}},rows,f,1);
+    const seen=[];
+    for(let n=0;n<2;n++){
+        s=chooseOffer(s,rows,f,'rats','name').next;
+        while(s.entries[0].kind!=='late'||s.entries[0].option){f={...f,previous:f.day,day:f.day+1,now:(f.day+1)*DAY,acts:{}};s=advanceOffers(s,rows,f,DAY);}
+        validateOffers(s,rows);seen.push(offerCards(s,rows,f)[0].text);
+    }
+    assert.doesNotMatch(seen[0],/2 days you/);
+    assert.match(seen[1],/That’s 2 days you’ve promised and missed/);
 });
 
 test('Melissa asks at her own table while people are up, and Dunstan at his counter',()=>{

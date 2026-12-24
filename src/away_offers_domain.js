@@ -2,7 +2,7 @@ import {registerDomain, domainRegistry} from './domain_registry.js';
 import {calendarMinutes} from './world_rhythm.js';
 import {streamSeed, STREAMS} from './seeded_streams.js';
 import {applyGameplayEffect} from './gameplay_transactions.js';
-import {advanceOffers, chooseOffer, offerCards, stopsSpend, validateOffers} from './away_offers.js';
+import {advanceOffers, chooseOffer, offerCards, standing, stopsSpend, validateOffers} from './away_offers.js';
 import {AWAY_OFFERS} from './away_offers_content.js';
 import {habitGains,recordAct} from './away_offers_habits.js';
 import {readGains,switchReads} from './away_offers_reads.js';
@@ -235,6 +235,7 @@ export const awayOffersDomain = registerDomain({
         if(mode==='reads')return state?.reads===true;
         if (!state || !ports) return mode === 'stop' ? false : [];
         const f = frame();
+        if (mode === 'standing') return standing(state,rows,f);
         const cards = offerCards(state,rows,f);
         if (mode !== 'stop') return cards;
         const at = stopsSpend(state,rows,f,elapsed);
