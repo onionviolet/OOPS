@@ -25,7 +25,7 @@ import {playerAddresses,castKnown,persistLotmCastPlan,castBeatsPending,castSyncD
 // this file imports no main.js and publishes only through the one expansion publisher.
 import {bredtVisit,bredtAnswer} from './lotm_bredt_watch.js';
 import {recordMark,recordsSince} from './job_records.js';
-import {dayHold,usualDay,usualDayView} from './lotm_usual_day.js';
+import {cellHold,usualDay,usualDayView} from './lotm_usual_day.js';
 import {waitingSimulationChoice,enrollSimulation,previewSimulationCommand,commitSimulationCommand,cancelSimulationJob,setSimulationProgram} from './simulation.js';
 import {simulationFacts,simulationReasonFacts,cloneData,applySimulationEffects,inventory} from './simulation_effects.js';
 import {withDisplayFactsFrame} from './facts_frame.js';
@@ -492,7 +492,7 @@ export function createLotmHost(ports){
  // Plan first so the sentence owner can stage its remaining minutes in the same durable write.
  function sentencePlan(minutes){
   writable();
-  const job=state().simulation.jobs.find(j=>j.actorId==='player'&&dayHold(j.commandId));
+  const job=state().simulation.jobs.find(j=>j.actorId==='player'&&cellHold(j.commandId));
   if(job&&job.cancellation!=='none'&&!ports.restoring())cancel(job.id);
   assert(!ports.restoring()&&!ports.busy()&&!state().simulation.sessions?.player&&state().actors.player.worldId===I.world,'Finish your current encounter first.');
   assert(ports.planTime,'The clock is unavailable.');const before=state().clock,plan=ports.planTime(minutes),consumed=plan.state.clock-before;

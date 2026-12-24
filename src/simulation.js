@@ -1,7 +1,7 @@
 import {domainRegistry} from './domain_registry.js';
 import {watchJob,watchEvent} from './job_records.js';
 import {rehearsal} from './job_takes.js';
-import {dayHold,recordDayStep} from './lotm_usual_day.js';
+import {cellHold,dayHold,recordDayStep} from './lotm_usual_day.js';
 import {bramSettlement,bramStopped} from './lotm_bram_watch.js';
 import {inPlayerWords} from './lotm_player_words.js';
 import {actionModifiers} from './harm_state.js';
@@ -153,7 +153,7 @@ function previewCommand(state, registry, commandId, context, rehearse, knownFact
     const harm = context.actorId === 'player' && context.harmSave && context.harmActionClass
         ? actionModifiers(context.harmSave,context.harmActionClass) : null;
     const reasons = [...ruleReason(d.requires, facts),...domainRegistry.commandGuardReasons(state,d,context)];
-    const held=d.group==='book_lotm'&&dayHold(d.id);
+    const held=d.group==='book_lotm'&&cellHold(d.id);
     if(held)reasons.push(held);
     if (harm && !harm.allowed) reasons.push(harm.blockedBy.reason);
     // Expose axes to the existing numeric expression resolver. Commands opt in
@@ -717,7 +717,7 @@ export function advanceSimulationBoundary(out, registry, contexts = {}) {
     if(state.lotm){
         const day=s.usualDay,hold=day&&dayHold(day.commandId);
         if(hold&&day.status==='running'){day.status='paused';day.reason=hold;work++;}
-        for(const j of s.jobs)if(j.actorId==='player'&&dayHold(j.commandId)){
+        for(const j of s.jobs)if(j.actorId==='player'&&cellHold(j.commandId)){
             // A walk placed the body at its destination on departure. Never replay it.
             if(j.cancellation==='none'&&day?.jobId===j.id){delete s.usualDay;s.usualStopped=true;}
             stopJob(out,registry,j,j.context);work++;

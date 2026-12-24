@@ -17,12 +17,15 @@ const jobs={
 const home=P+'walk_workroom_lodging',back=P+'walk_lodging_workroom',sleep=P+'sleep';
 const walks={[home]:'lotm.move.lodging',[back]:'lotm.move.workroom'};
 const names=new Map([[home,'Walk home'],[back,'Walk back'],[sleep,'Sleep'],...Object.values(jobs)]);
-// Both a single press and a day use the same jobs and the same door.
-export function dayHold(id){
+// Nobody works, walks or sleeps at home from a cell, by hand or by list.
+export function cellHold(id){
  if(!names.has(id)&&!id.startsWith(P+'merit_')&&!id.startsWith(P+'copy_file.'))return;
- const police=domainRegistry.project('constables');
- if(police?.sentence)return 'You are serving your sentence in the cells.';
- if(police?.atTheDoor)return 'The constables are at your door.';
+ if(domainRegistry.project('constables')?.sentence)return 'You are serving your sentence in the cells.';
+}
+// Constables can wait for days after a fight or an escape. They stop the list,
+// and the player decides by hand what to do meanwhile.
+export function dayHold(id){
+ return cellHold(id)||(names.has(id)&&domainRegistry.project('constables')?.atTheDoor?'The constables are at your door. Answer them in Notebook, under People.':undefined);
 }
 const learned=(s,key)=>Object.hasOwn(jobs,key)&&s.actors.player.completed[jobs[key][0]]>0;
 const routeFor=({order,sleeps})=>[...order.map(k=>jobs[k][0]),home,...Array(sleeps).fill(sleep),back];
@@ -110,7 +113,7 @@ export function recordDayStep(day,record){
  const rest=r.sleeps?formatDuration(r.sleeps*LOTM_SLEEP_MINUTES)+' of sleep':'the walk back';
  const work=(tasks.length?tasks.join(', ')+' and ':'')+rest;
  const earned=[r.merit&&r.merit+' merit',r.pence&&r.pence+' pence'].filter(Boolean).join(' and ');
- record.usualLine='My usual day finished. '+work[0].toUpperCase()+work.slice(1)+'. '+(earned?'Earned '+earned+'.':'No pay.');
+ record.usualLine='My usual day is done. '+work[0].toUpperCase()+work.slice(1)+'. '+(earned?'Earned '+earned+'.':'No pay.');
 }
 
 // The walks go without saying unless one is all that is left.
@@ -129,7 +132,10 @@ function otherWork(p){
 const droppable=p=>p?.status==='paused'&&!p.route&&p.remaining>0&&p.commandId.startsWith(P)&&p.commandId!==P+'copy_file.sheet';
 export function usualDayView(s,commands,facts,ops){
  const p=list(s),running=!!p?.route;
- if(droppable(p))return {canDrop:true,blocked:'My usual day has to wait. '+otherWork(p)};
+ if(droppable(p)){
+  const left=names.has(p.commandId)?label(p.commandId).toLowerCase():commands.get(p.commandId)?.label||'other work';
+  return {canDrop:true,blocked:`My usual day has to wait. You stopped partway through a repeat: ${left}.`};
+ }
  if(!running&&location(s)!==L.workroom)return s.simulation.usualStopped?{blocked:STOPPED}:undefined;
  const prefs=settings(s),{known,order,sleeps}=prefs;
  if(!known.length)return;
@@ -190,9 +196,9 @@ function stop(s,id,q,c,ops,promise,office){
  if(c.external.money<bill+cost)return 'Not enough money.';
  if(id!==sleep&&v?.stamina<=0)return 'Not enough strength.';
  if(!q.eligible||walks[id]&&s.simulation.jobs.length){
-  const here=q.reasons.find(r=>r.startsWith('Return to '));
+  const here=q.reasons.some(r=>r.startsWith('Return to '))?id===sleep||id===back?'Go home first.':'Go back to the workroom first.':'';
   const away=q.reasons.includes('Meet the participant at their location.')?'Hale is away.':'';
-  return label(id)+'. '+(here||away||q.reasons[0]||'Finish your current work first.');
+  return here||away||label(id)+' can’t start. '+(q.reasons[0]||'Finish your current work first.');
  }
 }
 
