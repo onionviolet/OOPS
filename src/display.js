@@ -58,6 +58,7 @@ import { format_time, materialStamp, current_game_time, seasons, is_night } from
 import { LAYOUT_SPEC } from "./layout_spec.js";
 import { book_stats, item_templates, Weapon, Armor, Shield, rarity_multipliers, getItemRarity, getItemFromKey, item_log } from "./items.js";
 import { favourite_locations, location_types, locations } from "./data/locations.js";
+import {toldFoes} from "./fight_outlook.js";
 import { get_location_type_penalty } from "./models/location.js";
 import { enemy_killcount, enemy_templates } from "./enemies.js";
 import { formatPercent, formatMultiplier, formatRatio, formatGlance, moneyParts, sleepWords } from "./number_format.js";
@@ -3488,6 +3489,10 @@ function knownInputSources(material) {
             if(replacedHarvestDrop(name,id))species.push(name);
             else from.add(name);
         }
+        // The rats Hesk told them about count too, by the same rule as the place list. Without it a life that skinned
+        // the count's rats at the well was told no source was met, with the field named beside it.
+        if(item_log.items[id]?.number>0)for(const {name,place} of toldFoes(Object.values(locations)))
+            if(replacedHarvestDrop(name,id))species.push(`${name} (${place})`);
         if(species.length){
             const part=Object.keys(HARVEST_PARTS).find(p=>HARVEST_PARTS[p].id===id);
             harvests.push({name:displayItemName(item_templates[id]),species:species.slice(0,4),

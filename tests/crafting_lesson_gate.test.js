@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {boot} from '../scripts/headless/runner.mjs';
+import {gradedKey} from '../src/harvest.js';
 
 // One rule for the button, the "Known uses" link and the craft action: Wend's lesson opens the stations.
 const LEATHER = {category: 'butchering', subcategory: 'items', recipe_id: 'Piece of wolf rat leather'};
@@ -83,4 +84,17 @@ test('the result of a try dates the pelts it spent; it never shows their batch n
     await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
     assert.match(g.text('#crafting_detail'), /Spent 6 Rat pelt \(whole, 60%\)/);
     assert.doesNotMatch(g.text('#crafting_detail'), /batch \d/);
+});
+
+test('a life that never beat a rat is still told where more pelts come from, once Hesk has named the field', async t => {
+    const g = await boot(null, {seed: 20}); t.after(() => g.close());
+    g.internals.global_flags.is_crafting_unlocked = true;
+    const field = g.internals.locations['Infested field'], was = field.is_unlocked;
+    g.internals.character.addToInventory([{item_key: gradedKey('Rat pelt', 60, 'whole'), count: 6}]);
+    field.is_unlocked = false; await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    assert.doesNotMatch(g.text('#crafting_detail'), /Infested field/, 'a closed field is not given away');
+    field.is_unlocked = true; await follow(g);
+    assert.match(g.text('#crafting_detail'), /Rat pelt 0\/6.*Process 6 carcasses for Rat pelt ×1 each\. .*Wolf rat \(Infested field\)\./);
+    assert.doesNotMatch(g.text('#crafting_detail'), /No source met/);
+    field.is_unlocked = was;
 });

@@ -32,6 +32,12 @@ const cleared = zone => zone.enemy_groups_killed % zone.enemy_count;
 // Only what the character could know: a place they were told about, or foes they have already put down.
 const knows = (zone, names) => TOLD_OF.has(zone.id) || names.length > 0 && names.every(name => enemy_killcount[name] > 0);
 
+// The foes a character has been told about but not yet beaten, with the open place each one is in.
+export function toldFoes(zones) {
+    return zones.filter(zone => zone && TOLD_OF.has(zone.id) && zone.is_unlocked)
+        .flatMap(zone => [...new Set(foesAt(zone).names)].filter(name => !(enemy_killcount[name] > 0)).map(name => ({name, place: zone.name})));
+}
+
 // How long health lasts is read off the fights already fought here. Before the first one only stamina decides anything;
 // `mayHurt` is for the words, and gives the drawn number until your own fights replace it.
 function fromOwnFights(drawn, hero, cost) {
