@@ -79,6 +79,11 @@ test('scraps become a strip, and the strip lifts a damaged hide from a weak fold
     assert.match(d.rows.find(r => r.id === 'bind:brace').result, /^kit \d+$/);
 });
 
+test('a batch of ungraded old pelts leaves no empty brackets behind its kit', () => {
+    const key = '{"id":"Rat pelt"}', c = setup(key, {[key]: 4, [log]: 1}, {});
+    assert.match(c.rows.find(r => r.id === 'batch:smoked').result, /^kit \d+$/);
+});
+
 test('a batch too weak for a kit is not offered as a kit route', () => {
     const key = rat(55, 'damaged'), inventory = {[key]: 2, [rat(60, 'scraps')]: 2, [log]: 2};
     const smoke = setup(key, inventory, {'mender.tested.Rat_pelt.raw.damaged': true}).rows.find(r => r.id === 'batch:smoked');

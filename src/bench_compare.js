@@ -40,7 +40,7 @@ function batchRow(treatmentId, facts, inventory, hideQuote, skillReady) {
     const supply = Object.entries(inventory).some(([key, n]) => n > 0 && (key === t.supply || (key.startsWith('{') && readItemKey(key)?.id === t.supply)));
     const made = planned ? [planned.completeness, planned.quality != null && 'q' + planned.quality].filter(Boolean).join(' ') : '';
     const result = !g || g.quality == null ? (g?.outcome === 'stiff' ? 'too stiff' : 'too weak')
-        : `${planned ? '' : 'up to '}${g.outcome === 'partial' ? 'weak ' : ''}kit ${g.quality}${planned ? ` (${made})` : ''}`;
+        : `${planned ? '' : 'up to '}${g.outcome === 'partial' ? 'weak ' : ''}kit ${g.quality}${made ? ` (${made})` : ''}`;
     const reason = !skillReady ? `needs ${t.requires.skill} ${t.requires.level}`
         : g?.quality == null ? 'too weak'
         : same < HIDE_BATCH ? `have ${same} of ${HIDE_BATCH}`
