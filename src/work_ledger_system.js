@@ -147,7 +147,8 @@ export function modifyWorkLedgerChance(state,baseChance,context) {
     return {value,event:null}; // Only observe committed native output to publish an application event.
 }
 export function modifyWorkLedgerQuality(state,baseQuality,context) {
-    validateWorkLedger(state);assert(number(baseQuality,10,250),'Invalid native crafting quality.');
+    validateWorkLedger(state);// Recipes floor quality at 10, then round it down to their own step, so 8 is a real result.
+    assert(number(baseQuality,1,250),'Invalid native crafting quality.');
     if(!state.assistUnlocked||state.connection!=='connected'||!eligible(state,context,false)||context.category!=='woodworking'||context.subcategory!=='components') return {value:baseQuality,event:null};
     assert(number(context.qualityCap,10,200)&&baseQuality<=context.qualityCap,'The assist needs the native component recipe quality limit.');
     return {value:Math.min(context.qualityCap,baseQuality+assistBonus(state)),event:null};

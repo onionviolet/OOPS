@@ -129,7 +129,7 @@ export function neighborWorld(state, day) {
     return memo.world;
 }
 
-export const regardWords = value => REGARD_BANDS.reduce((words, [floor, say]) => value >= floor ? say : words, REGARD_BANDS[0][1]);
+export const regardWords = (value, plural = false) => REGARD_BANDS.reduce((band, next) => value >= next[0] ? next : band)[plural ? 2 : 1];
 
 // ---- what the player can do ----------------------------------------------------
 
@@ -281,7 +281,7 @@ export function neighborView(state, c) {
         const now = world.open[p.id], chapter = now && CHAPTERS[now.id], regard = world.regard[p.id] || 0;
         const working = state.work && chapter && state.work.t === now.id ? chapter.help.find(o => o.id === state.work.c) : null;
         return {
-            id: p.id, name: p.name, role: p.role, regard, words: regardWords(regard),
+            id: p.id, name: p.name, role: p.role, regard, words: regardWords(regard, p.plural),
             trouble: chapter ? {
                 id: now.id, title: chapter.title, doing: chapter.doing, left: now.left, leftWords: leftWords(now.left),
                 working: working ? {label: working.label, minutes: state.work.minutes, need: working.work, words: `${span(working.work - state.work.minutes)} to go`} : null,

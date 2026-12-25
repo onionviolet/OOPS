@@ -56,13 +56,21 @@ test('backing Hesk costs bread, two middays and the millers', () => {
         const meal = localLifeAction(life, noon, 'meal');
         assert.equal(meal.ok, false);
         assert.match(meal.messages[0], /well/);
-        const row = localLifeView(life, noon).rows.find(r => r.id === 'meal');
+        const view = localLifeView(life, noon), row = view.rows.find(r => r.id === 'meal');
         assert.equal(row.disabled, true);
-        assert.match(row.label, /well/);
+        assert.ok(view.commitments.some(line => /No midday bread.*well/.test(line)), 'said on the page, not only on hover');
+        assert.ok(!row.later, 'and said once');
     }
     assert.equal(localLifeAction(life, at(3, {calendarMinute: 3 * 1440 + 750}), 'meal').ok, true);
     // Nobody else's answer shuts the bread table.
     assert.equal(neighborFlags(help(startNeighbors(1), 1, 'hesk.well:haul').state, 1).wellShut, false);
+});
+
+test('the Pennicks are two people', () => {
+    const {state} = help(startNeighbors(1), 1, 'hesk.well:stand');
+    const words = id => neighborView(state, at(1)).people.find(p => p.id === id).words;
+    assert.equal(words('pennicks'), 'are short with you');
+    assert.equal(words('hesk'), 'trusts you');
 });
 
 test('hauling water is for the whole lane', () => {

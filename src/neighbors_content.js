@@ -20,7 +20,7 @@ export const NEIGHBORS = Object.freeze([
     {id: 'hesk', name: 'Old Hesk', role: 'the village elder', first: 'hesk.well', start: 0,
         lesson: {skill: 'Perception', xp: 8, label: 'Walk the lanes with Hesk', line: 'Hesk names every change since yesterday before you have seen one.'},
         tail: ['hesk.quarrel', 'hesk.roadpost']},
-    {id: 'pennicks', name: 'the Pennicks', role: 'the millers', first: 'pennicks.race', start: 1,
+    {id: 'pennicks', name: 'the Pennicks', role: 'the millers', plural: true, first: 'pennicks.race', start: 1,
         lesson: {skill: 'Cooking', xp: 10, label: 'Bake with the Pennicks', line: 'Red shows you how the dough should push back. Gray eats the evidence.'},
         tail: ['pennicks.sacks', 'pennicks.wheel']},
     {id: 'harl', name: 'Harl', role: 'the village guard', first: 'harl.prowler', start: 2,
@@ -322,6 +322,7 @@ export const CHAPTERS = Object.freeze({
 export const RUNNER_PARCEL = Object.freeze([['Golmoon leaf', 2], ['Stale bread', 1]]);
 
 export const REGARD_BANDS = Object.freeze([
-    [-99, 'is short with you'], [0, 'hardly knows you'], [2, 'trusts you'], [4, 'counts you a friend'], [9, 'is always glad to see you'],
+    [-99, 'is short with you', 'are short with you'], [0, 'hardly knows you', 'hardly know you'], [2, 'trusts you', 'trust you'],
+    [4, 'counts you a friend', 'count you a friend'], [9, 'is always glad to see you', 'are always glad to see you'],
 ]);
 export const FRIEND_REGARD = 4;
