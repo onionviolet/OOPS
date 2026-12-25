@@ -257,12 +257,12 @@ test('miss, continuation and finish keep stock distinct from spent lots and neve
         const draw=m=>renderCraftingDetail(root,m,{onCommit:()=>charges++,onContinue:()=>charges++});
         draw(model);
         assert.match(q('.craft_req_count').textContent,/508 carried · 20 per attempt · 20 usable in this group/);
-        assert.match(q('.craft_req_variants').textContent,/batch 500.*batch 509/);
+        assert.match(q('.craft_req_variants').textContent,/01\/01 08:20.*01\/01 08:29/);
         assert.equal(q('[data-craft-continue]').textContent,'Continue ×1');
         assert.match(q('[data-craft-continue]').getAttribute('aria-label'),/4 remaining/);
         assert.equal(q('[data-craft-spent-summary]').textContent,'Failed · 20 spent · +7.9 XP');
         assert.equal(root.querySelectorAll('.craft_spent_lots li').length,10);
-        assert.match(q('.craft_spent_lots').textContent,/batch 490 ×2.*batch 499 ×2/);
+        assert.match(q('.craft_spent_lots').textContent,/01\/01 08:10 ×2.*01\/01 08:19 ×2/);
         q('[data-craft-receipt]').open=true;
         q('[data-craft-spent-summary]').focus();
         draw(model);

@@ -153,7 +153,8 @@ test('protected lots remain outside both folds and external links reveal only ex
         root.dataset.centerTask=task;view.refresh();
         assert.equal(button(),null);
         assert.deepEqual([...list.children],rows);
-        assert.match(rows[0].textContent,/batch 10/);
+        assert.match(rows[0].textContent,/· 01\/01 00:10/);
+        assert.doesNotMatch(rows[0].textContent,/batch/);
     }
     delete root.dataset.centerTask;view.refresh();
     assert.doesNotMatch(list.textContent,/batch/);

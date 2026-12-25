@@ -184,7 +184,7 @@ export function createHarvestPack(list,narrowed) {
                 if(compact)collect(lots,info.name,row);
                 else {
                     const node=row.querySelector('.item_name');
-                    text(node,info.original);
+                    text(node,info.name+' · '+info.stamp);
                     node.removeAttribute('title');
                 }
             }

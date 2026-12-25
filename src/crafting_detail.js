@@ -1,3 +1,5 @@
+import {materialStamp} from './game_time.js';
+import {datedLotName} from './harvest_pack.js';
 import {bindSubjectGesture} from './recipe_connections.js';
 // Crafting screen detail region (2026-10-13, Proto23-inspired list + detail).
 // Presentation only: display.js builds the model from itemRecipeStatus() (the same
@@ -457,8 +459,9 @@ export function craftReceiptText({made, result_name, used, xp, skill_id, skill_l
 
 function lotName(v,full=false) {
     const grade = Number.isFinite(v.quality) && !v.name.includes(v.quality+'%') ? ' '+v.quality+'%' : '';
-    const batch = full && v.batch!=null && !v.name.includes('batch '+v.batch) ? ' · batch '+v.batch : '';
-    return v.name.replace(/(\d+)% quality\)/,'$1%)') + grade + batch;
+    const name = datedLotName(v.name, v.batch), stamp = materialStamp(v.batch);
+    const batch = full && stamp && !name.includes(stamp) ? ' · '+stamp : '';
+    return name.replace(/(\d+)% quality\)/,'$1%)') + grade + batch;
 }
 
 // The native allocator consumes these rows in order, stopping partway
