@@ -1,5 +1,6 @@
 // EL18 frozen player builds: snapshot folders, pointers and pruning.
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {linkFixtureInputSync} from './helpers/fixture_fs.mjs';
@@ -10,7 +11,7 @@ import { createRequire } from 'node:module';
 const { makeSnapshot, readPointer, writePointer, buildsDir } = createRequire(import.meta.url)('../scripts/tauri/snapshot.cjs');
 
 function fakeRoot() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'yairpg-snap-src-'));
+    const root = tempDir(path.join(os.tmpdir(), 'yairpg-snap-src-'));
     const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
     put('index.html', '<script src="dist/bundle.js"></script>');
     put('dist/bundle.js', 'one');
@@ -26,7 +27,7 @@ function fakeRoot() {
 
 test('copies page files and listed packs, keyed by content', () => {
     const { root, put } = fakeRoot();
-    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'yairpg-snap-ud-'));
+    const userData = tempDir(path.join(os.tmpdir(), 'yairpg-snap-ud-'));
     const a = makeSnapshot(root, userData);
     assert.match(a.id, /^v9-[0-9a-f]{12}$/);
     assert.equal(readPointer(userData, 'latest.json'), a.id);
@@ -42,7 +43,7 @@ test('copies page files and listed packs, keyed by content', () => {
 
 test('pointers never name a folder outside builds, and pruning keeps current', () => {
     const { root, put } = fakeRoot();
-    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'yairpg-snap-ud-'));
+    const userData = tempDir(path.join(os.tmpdir(), 'yairpg-snap-ud-'));
     const first = makeSnapshot(root, userData);
     writePointer(userData, 'current.json', first.id);
     for (let i = 0; i < 5; i++) { put('dist/bundle.js', `build ${i}`); makeSnapshot(root, userData); }
@@ -56,7 +57,7 @@ test('pointers never name a folder outside builds, and pruning keeps current', (
 });
 
 test('frozen desktop build includes linked local assets and keeps independent bytes',()=>{
- const work=fs.mkdtempSync(path.join(os.tmpdir(),'oops-snapshot-test-'));
+ const work=tempDir(path.join(os.tmpdir(),'oops-snapshot-test-'));
  try{
   const root=path.join(work,'source'),linked=path.join(work,'local-fonts');
   fs.mkdirSync(path.join(root,'dist'),{recursive:true});fs.mkdirSync(path.join(root,'resources'),{recursive:true});fs.mkdirSync(linked);

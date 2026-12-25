@@ -1,8 +1,9 @@
 import {linkFixtureInput} from '../helpers/fixture_fs.mjs';
 // Frozen P7 differential. Run explicitly; the coordinator owns the full suite.
 import test from 'node:test';
+import {tempDir} from '../helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtemp,cp,readdir,readFile,writeFile} from 'node:fs/promises';
+import {cp, readdir, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -14,7 +15,7 @@ const ports="\nexport {whenCastLoaded as p5CastReady} from './book_world_lotm_ca
 test('actor reads, observer promotions, state and exact save bytes equal the frozen eager path',async t=>{
  const baseline=process.env.YAIRPG_CONTEXT_BASELINE;
  if(!baseline){t.skip('Set YAIRPG_CONTEXT_BASELINE to frozen pre-P7 source and pack');return;}
- const temp=await mkdtemp(join(tmpdir(),'yairpg-context-equivalence-')),receipts=[];
+ const temp=tempDir(join(tmpdir(),'yairpg-context-equivalence-')),receipts=[];
  // Use one frozen dependency tree; concurrent unrelated source edits cannot enter one side.
  for(const pack of ['live','candidate'])await t.test(pack,async()=>{
   const outputs=[];

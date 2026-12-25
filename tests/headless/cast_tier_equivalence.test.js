@@ -3,8 +3,9 @@ import {linkFixtureInput} from '../helpers/fixture_fs.mjs';
 // Baseline is a frozen pre-P6 checkout; candidate uses current owned files plus
 // the prepared composition-root patch. Private pack copies stay in temp dirs.
 import test from 'node:test';
+import {tempDir} from '../helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtemp,cp,readdir,readFile,writeFile} from 'node:fs/promises';
+import {cp, readdir, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -71,7 +72,7 @@ test('candidate host role bodies match always-update locations across schedule e
 
 test('frozen before/after preserve full-game state and exact saves for both packs',async t=>{
  if(!process.env.YAIRPG_TIER_BASELINE){t.skip('Set YAIRPG_TIER_BASELINE to a frozen pre-P6 source root');return;}
- const temp=await mkdtemp(join(tmpdir(),'yairpg-tier-equivalence-'));
+ const temp=tempDir(join(tmpdir(),'yairpg-tier-equivalence-'));
  const candidatePack=process.env.YAIRPG_TIER_PACK||join(root,'docs/research/novels/lord-of-mysteries/private/lead-run-2026-10-27/pack-backups/cast-r1r2-candidate-2026-10-29.json');
  const receipts=[];
  for(const pack of ['live','candidate'])await t.test(pack,async()=>{

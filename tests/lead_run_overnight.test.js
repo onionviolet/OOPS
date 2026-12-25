@@ -1,12 +1,13 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, existsSync, readFileSync} from 'node:fs';
+import {writeFileSync, existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runOvernight, stopCheck} from '../scripts/lead_run/batch_overnight.mjs';
 
 function setup(grades = {s1: ['B'], s2: ['B']}) {
-    const dir = mkdtempSync(join(tmpdir(), 'night-'));
+    const dir = tempDir(join(tmpdir(), 'night-'));
     const plans = {};
     for (const [label] of Object.entries(grades)) {
         plans[label] = join(dir, `${label}.json`);

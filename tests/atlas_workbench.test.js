@@ -1,7 +1,8 @@
 // G4 workbench drafts: a row becomes a brief in the owner's shape, saving never overwrites, and the list shows whether the row moved.
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildDraft, draftFile, listDrafts, parseMeta, rowHash, saveDraft, stepFor} from '../prototypes/world-atlas/workbench.mjs';
@@ -28,7 +29,7 @@ test('a draft carries the row, its hash, the owner, the four rungs apart and the
 });
 
 test('saving never overwrites, and the list reports open, row-changed and row-gone', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'drafts-'));
+    const dir = tempDir(join(tmpdir(), 'drafts-'));
     const d = buildDraft('gu_kinds', row, {createdAt: at});
     const first = saveDraft(d, dir);
     assert.equal(first.saved, true);

@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, existsSync, readFileSync} from 'node:fs';
+import {writeFileSync, existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {shardSchema, systemText, lintExtra, enQuoteIssues, collect, sanitizePeople16, parseMessage} from '../scripts/lead_run/batch_lib.mjs';
@@ -39,7 +40,7 @@ test('description lint checks per-field budgets, labels, scope and copied langua
 });
 
 test('1.6 collect keeps rows over their word budget or sharing words with the book, recording the codes', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'people16-'));
+    const dir = tempDir(join(tmpdir(), 'people16-'));
     const text = '=== Chapter 7 | book 2\np1: one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.';
     writeFileSync(join(dir, 'a.txt'), text);
     writeFileSync(join(dir, 'b.txt'), text);

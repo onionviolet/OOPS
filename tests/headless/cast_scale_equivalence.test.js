@@ -2,7 +2,8 @@ import {linkFixtureInput} from '../helpers/fixture_fs.mjs';
 // Private whole-book fixture: sample the eager location contract without saving
 // dormant roles. Full-game exact save comparison is opt-in with a frozen root.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readFile,mkdtemp,cp,readdir,writeFile} from 'node:fs/promises';
+import {tempDir} from '../helpers/temp_dir.mjs';
+import {readFile, cp, readdir, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';import {promisify} from 'node:util';
 import {whereabouts} from '../../src/cast_schedule.js';
@@ -41,7 +42,7 @@ async function snapshot(source,dir,pack){
 }
 test('frozen small packs retain exact full-game state and save bytes',async t=>{
  const baseline=process.env.YAIRPG_SCALE_BASELINE;if(!baseline){t.skip('Set YAIRPG_SCALE_BASELINE to a frozen pre-P8 root');return;}
- const temp=await mkdtemp(join(tmpdir(),'yairpg-scale-equivalence-'));
+ const temp=tempDir(join(tmpdir(),'yairpg-scale-equivalence-'));
  const inputs={live:process.env.YAIRPG_SCALE_LIVE||join(baseline,'private_packs/lotm-cast/cast.json'),candidate:join(root,packs,'cast-r1r2-candidate-2026-10-29.json')};
  for(const [kind,pack] of Object.entries(inputs))await t.test(kind,async()=>{
   const results=[];
@@ -58,7 +59,7 @@ test('frozen small packs retain exact full-game state and save bytes',async t=>{
 test('whole-book journeys permit a be-seat enrollment and save/reload without eagerly creating cast bodies', {timeout:240000},async t=>{
  const pack=process.env.YAIRPG_SCALE_BE_PACK||join(root,packs,'cast-whole-book-journeys-candidate-2026-10-29.json');
  try{await readFile(pack);}catch(e){if(e.code==='ENOENT'){t.skip('Private whole-book journeys fixture absent');return;}throw e;}
- const temp=await mkdtemp(join(tmpdir(),'yairpg-scale-be-')),dir=join(temp,'game');
+ const temp=tempDir(join(tmpdir(),'yairpg-scale-be-')),dir=join(temp,'game');
  await snapshot(root,dir,pack);
  const out=join(temp,'result.json');
  const child=await exec(process.execPath,['--max-old-space-size=1024',join(root,'tests/headless/cast_scale_fixture.mjs'),dir,'be',out,'span','true','be-reload'],{timeout:220000,maxBuffer:1024*1024});
@@ -74,7 +75,7 @@ test('be natural minutes stay within the whole-book scale budget', {timeout:7200
  const small=join(root,packs,'cast-r1r2-candidate-2026-10-29.json');
  const large=process.env.YAIRPG_SCALE_ACTS_PACK||join(root,packs,'cast-whole-book-acts-candidate-2026-10-29.json');
  try{await Promise.all([readFile(small),readFile(large)]);}catch(e){if(e.code==='ENOENT'){t.skip('Private scale fixtures absent');return;}throw e;}
- const temp=await mkdtemp(join(tmpdir(),'yairpg-scale-natural-')),samples=[];
+ const temp=tempDir(join(tmpdir(),'yairpg-scale-natural-')),samples=[];
  // Freeze one dependency tree for both packs, including any concurrent source work.
  let source=root;
  for(const [name,pack] of [['small',small],['whole',large]]){

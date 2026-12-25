@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -40,7 +41,7 @@ test('T1 limit matches the pack validator', () => {
 });
 
 test('T1 scans a builder .py by string literal', () => {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lotm-slice-')), 'b.py');
+  const f = path.join(tempDir(path.join(os.tmpdir(), 'lotm-slice-')), 'b.py');
   fs.writeFileSync(f, `a='ok'\nb='${'q'.repeat(210)}'\n`);
   const found = scanFile(f);
   assert.equal(found.length, 1);
@@ -52,7 +53,7 @@ const lits = src => new Set([...src.matchAll(/(?:prefix\+)?['"]([a-z0-9_.-]+)['"
 
 test('T4 generates lintable runner text with the proof bundle default', () => {
   const src = generate(fixture, {sliceDir: 'x/slice', origin: 'x/origin.json'});
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lotm-slice-'));
+  const dir = tempDir(path.join(os.tmpdir(), 'lotm-slice-'));
   fs.writeFileSync(path.join(dir, 'play.mjs'), src);
   const r = spawnSync(process.execPath, ['--check', path.join(dir, 'play.mjs')]);
   assert.equal(r.status, 0, String(r.stderr));

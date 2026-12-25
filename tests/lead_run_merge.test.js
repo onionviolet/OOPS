@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, readFileSync, existsSync} from 'node:fs';
+import {writeFileSync, readFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {cleanLabel, locatorKey, loadShards, mergeAll, resolveTimeline, resolveRate, affordanceMatrix} from '../scripts/lead_run/merge_shards.mjs';
@@ -11,7 +12,7 @@ const scene = (beat, over = {}) => ({schema: 'lead-run/1.3', beat, order: 1, pov
     steps: [{verb: 'x', class: 'trade', label: 'S'}], touched: [], present: [], options: [], footprint: null, evidence: [{label: 'S', locator: 'zh 第1章 p2', kind: 'narration'}], ...over});
 
 function fixture() {
-    const dir = mkdtempSync(join(tmpdir(), 'merge-'));
+    const dir = tempDir(join(tmpdir(), 'merge-'));
     const put = (prefix, header, census, scenes, fills = [], people = null) => {
         writeFileSync(join(dir, `${prefix}_header.json`), JSON.stringify(header));
         for (const [k, rows] of [['census', census], ['scenes', scenes], ['fills', fills]]) writeFileSync(join(dir, `${prefix}_${k}.jsonl`), rows.map(r => JSON.stringify(r)).join('\n') + '\n');

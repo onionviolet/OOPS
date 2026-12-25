@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync} from 'node:fs';
+import {readFileSync, writeFileSync, unlinkSync, rmdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
@@ -23,7 +24,7 @@ texture: {services: [{what: 'Public cart fare', place: 'w.place.market', amount:
 other: Object.fromEntries(['rules', 'people', 'texture'].map(pass => [pass, [{what: 'Public ' + pass + ' observation', about: ['w.item.ticket'], label: 'T', locator: loc}]]))};
 
 function fixture(t, shard = source) {
-    const directory = mkdtempSync(join(tmpdir(), 'atlas-output-records-'));
+    const directory = tempDir(join(tmpdir(), 'atlas-output-records-'));
     const files = new Set();
     const write = (name, rows) => {files.add(name); writeFileSync(join(directory, name), rows.map(row => JSON.stringify(row)).join('\n'));};
     write('shard_x_ch001-001.txt', []);

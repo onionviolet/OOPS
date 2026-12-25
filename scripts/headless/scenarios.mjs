@@ -210,7 +210,7 @@ async function prepareVillage(game, kind) {
     await game.click('[data-campaign="rival.begin"]');
     await game.step(3);
 }
-export const CACHE_DIR = join(tmpdir(), 'yairpg-scenarios');
+export const CACHE_DIR = join(process.env.YAIRPG_CACHE_DIR || tmpdir(), 'yairpg-scenarios');
 
 let readingIdentity;
 function sourceStamp() {

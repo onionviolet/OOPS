@@ -1,5 +1,6 @@
 // Pack player-text check: authoring notes must not reach Journal > Knows or act text.
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +10,7 @@ import {scanPack, run} from '../scripts/check_pack_player_text.mjs';
 const pack = over => ({householdActs: {acts: [{id: 'a1', label: 'Ride', description: 'You ride to work.', report: 'You arrived.',
  effects: [{type: 'knowledge', key: 'k', value: 'Nothing odd.'}], ...over}]}});
 const tmp = (obj, allow) => {
- const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'packtext-'));
+ const dir = tempDir(path.join(os.tmpdir(), 'packtext-'));
  fs.writeFileSync(path.join(dir, 'cast.json'), JSON.stringify(obj));
  if (allow) fs.writeFileSync(path.join(dir, 'player_text_allow.txt'), allow);
  return path.join(dir, 'cast.json');

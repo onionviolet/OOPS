@@ -22,6 +22,7 @@ if (cmd === 'snapshot') {
   const mi = rest.indexOf('-m'); const message = rest[mi + 1]; const paths = rest.filter((a, i) => i !== mi && i !== mi + 1);
   if (mi < 0 || !message || !paths.length) { console.error('usage: commit -m "<message>" <path>...'); process.exit(2); }
   const tmp = mkdtempSync(join(tmpdir(), 'ownhunks-'));
+  process.on('exit', () => rmSync(tmp, {recursive: true, force: true})); // process.exit below skips `finally`
   try {
     for (const p of paths) {
       const snapFile = join(store, key(p));

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -53,11 +54,11 @@ test('play manifest declares ledger keys, scope and independent persistence chec
 });
 
 test('a single-row case module called by its direct importer counts; a shared module does not', async () => {
-    const {mkdtempSync, mkdirSync, writeFileSync} = await import('node:fs');
+    const {mkdirSync, writeFileSync} = await import('node:fs');
     const {tmpdir} = await import('node:os');
     const {join} = await import('node:path');
     const {consumerCallsCase} = await import('../scripts/ladder_receipts.mjs');
-    const dir = mkdtempSync(join(tmpdir(), 'ccc-'));
+    const dir = tempDir(join(tmpdir(), 'ccc-'));
     mkdirSync(join(dir, 'src'));
     writeFileSync(join(dir, 'src/case.js'), 'export function landing() { return 1; }\n');
     writeFileSync(join(dir, 'src/user.js'), "import {landing as land} from './case.js';\nexport const act = () => land();\n");

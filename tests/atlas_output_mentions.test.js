@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync,readFileSync,writeFileSync,readdirSync,unlinkSync,rmdirSync,mkdirSync} from 'node:fs';
+import {readFileSync, writeFileSync, readdirSync, unlinkSync, rmdirSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -9,7 +10,7 @@ import {readOutputRecords} from '../prototypes/world-atlas/output-records.mjs';
 import {readMentionRange} from '../prototypes/world-atlas/output-mention-range.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 function fixture(t){
-    const directory=mkdtempSync(join(tmpdir(),'atlas-mentions-')),manifestDirectory=join(directory,'manifests');mkdirSync(manifestDirectory);
+    const directory=tempDir(join(tmpdir(),'atlas-mentions-')),manifestDirectory=join(directory,'manifests');mkdirSync(manifestDirectory);
     t.after(()=>{for(const name of readdirSync(manifestDirectory))unlinkSync(join(manifestDirectory,name));rmdirSync(manifestDirectory);for(const name of readdirSync(directory))unlinkSync(join(directory,name));rmdirSync(directory);});
     const book={key:'x',world:'w',book:1,lang:'en',dir:pathToFileURL(directory).href},prefix='xc001',name='index_x_b1_ch001-002.json',indexPath=join(directory,name);
     const index=[{book:1,chapter:1,paragraphs:5},{book:1,chapter:2,paragraphs:8}],indexBytes=JSON.stringify(index);writeFileSync(indexPath,indexBytes);

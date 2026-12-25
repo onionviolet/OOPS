@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync} from 'node:fs';
+import {writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename,join} from 'node:path';
 import {planObject} from '../scripts/lead_run/make_book_plans.mjs';
@@ -30,7 +31,7 @@ test('field metrics count evidence shape without assigning truth or inferring co
 });
 
 test('inventory reuses Luna output, respects partials and reports malformed rows without claiming L2', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'reading-review-'));
+    const dir = tempDir(join(tmpdir(), 'reading-review-'));
     writeFileSync(join(dir, 'shard_test_b1_ch001-001.txt'), 'invented fixture');
     writeFileSync(join(dir, 'testc001L_rules.jsonl'), JSON.stringify({id: 'test.rule.craft', name: 'craft procedure', locator: 'en b1 c1 p1', label: 'S', steps: []}) + '\nBAD\n');
     writeFileSync(join(dir, 'testc001_rules.jsonl'), '{}\n');
@@ -64,7 +65,7 @@ test('whole-campaign reservations include prior failures, pending work and suppl
 });
 
 test('a supplement cannot submit when its campaign or assigned reservation is exceeded', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'reading-budget-'));
+    const root = tempDir(join(tmpdir(), 'reading-budget-'));
     const budget = {ceilingUsd: 33, reservations: [{id: 'prior', capUsd: 32.9}, {id: 'extra', capUsd: .2}]};
     writeFileSync(join(root, 'budget.json'), JSON.stringify(budget));
     const run = {budgetFile: 'budget.json', budgetReservation: 'extra', ceilingUsd: .2, steps: [{labels: [{cap: .2}]}]};

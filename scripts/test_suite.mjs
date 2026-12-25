@@ -6,7 +6,7 @@
 //   with its share of the cores. Same files, same limiter slot, same total concurrency; one runner process per group
 //   instead of one runner collecting events from every file. Output is printed per shard when it finishes.
 import {spawn, spawnSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -55,6 +55,26 @@ export async function runSuitePhases(phases, options = {}) {
     return done;
 }
 
+const RUN = /^yairpg-run-(\d+)-/;
+const running = pid => {try {process.kill(pid, 0); return true;} catch (error) {return error.code === 'EPERM';}};
+/** A temp folder for one run, so what is left in it at the end is exactly what its tests forgot. A run that was
+ *  killed never gets to its end, so the next one clears the folder it left. */
+export function runFolder(base = tmpdir(), pid = process.pid) {
+    for (const name of readdirSync(base)) {
+        const owner = RUN.exec(name);
+        if (owner && Number(owner[1]) !== pid && !running(Number(owner[1]))) rmSync(path.join(base, name), {recursive: true, force: true});
+    }
+    const dir = mkdtempSync(path.join(base, `yairpg-run-${pid}-`));
+    return {dir, env: {TMPDIR: dir, TMP: dir, TEMP: dir, YAIRPG_CACHE_DIR: process.env.YAIRPG_CACHE_DIR || base},
+        /** Remove the folder and name what was left in it. Node's own compile cache is not a test's. */
+        finish() {
+            const left = readdirSync(dir).filter(name => name !== 'node-compile-cache');
+            rmSync(dir, {recursive: true, force: true});
+            return left;
+        }};
+}
+const kinds = left => [...new Set(left.map(name => name.replace(/[-_]?[A-Za-z0-9]{6}$/, '')))].join(', ');
+
 export async function main(argv = process.argv.slice(2)) {
 const flag = argv.indexOf('--shards');
 const concurrency = concurrencyFor();
@@ -67,6 +87,8 @@ const requestedShards = Number(flag >= 0 ? argv[flag + 1] : process.env.YAIRPG_T
 const shards = Math.min(concurrency, Math.max(1, Math.floor(requestedShards) || 1));
 const files = suiteFiles();
 const phases = suitePhases(files, {concurrency, shards, known: knownDurations()});
+const scratch = runFolder();
+Object.assign(process.env, scratch.env);
 
 if (phases.length === 1 && phases[0].lanes.length === 1 && phases[0].lanes[0].batches.length === 1) {
     const lane = phases[0].lanes[0];
@@ -89,6 +111,11 @@ if (phases.length === 1 && phases[0].lanes.length === 1 && phases[0].lanes[0].ba
     rmSync(tmp, {recursive: true, force: true});
     console.error(`test suite: ${phases.length} phases finished in ${Math.round((Date.now() - started) / 1000)}s`);
     process.exitCode = done.every(d => d.code === 0) ? 0 : 1;
+}
+const left = scratch.finish();
+if (left.length) {
+    console.error(`test suite: ${left.length} temp folders were left behind: ${kinds(left)}. Make them with tempDir (tests/helpers/temp_dir.mjs), which removes them.`);
+    process.exitCode ||= 1;
 }
 }
 

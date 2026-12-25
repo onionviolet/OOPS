@@ -1,13 +1,14 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const script = join(process.cwd(), 'scripts/check_direction_sync.mjs');
 const repo = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'dirsync-'));
+  const dir = tempDir(join(tmpdir(), 'dirsync-'));
   const git = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {encoding: 'utf8'});
   git('init', '-q');
   mkdirSync(join(dir, 'docs/gm'), {recursive: true});

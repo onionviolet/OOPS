@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import {parseLedger, countLedger, renderReadme, canonicalSlugs} from '../scripts/coverage_report.mjs';
 import {normalizeRow, normalizeText, readMap} from '../scripts/slug_normalize.mjs';
@@ -76,7 +77,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CASES = 'tests/fixtures/coverage_cases/w_cases.mjs';
 
 test('reachability follows static, re-export and literal dynamic imports, and lists computed ones (PC14)', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reach-'));
+    const dir = tempDir(path.join(os.tmpdir(), 'reach-'));
     const put = (f, t) => { fs.mkdirSync(path.dirname(path.join(dir, f)), {recursive: true}); fs.writeFileSync(path.join(dir, f), t); };
     put('main.js', "import {a} from './a.js';\nexport * from './re.js';\nconst l = () => import('./lazy.js');\n// import('./commented.js')\nconst n = 'x';\nawait import(`./packs/${n}.js`);\nimport 'node:fs';\n");
     put('a.js', "import b from './sub';\nexport const a = 1;\n");
@@ -127,7 +128,7 @@ test('a wrong expectation, a label-only expectation, a needed key and a working 
 });
 
 function check(rows) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cov-'));
+    const dir = tempDir(path.join(os.tmpdir(), 'cov-'));
     fs.writeFileSync(path.join(dir, 'fx.jsonl'), rows.map(r => JSON.stringify(r)).join('\n'));
     return spawnSync(process.execPath, [path.join(repo, 'scripts/coverage_report.mjs'), '--check', '--dir', dir], {encoding: 'utf8'});
 }

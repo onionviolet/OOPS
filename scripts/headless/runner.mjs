@@ -68,7 +68,8 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     await hashTree(join(root, 'locales'), hash, () => true);
     hash.update(await readFile(fileURLToPath(import.meta.url)));
     hash.update(await readFile(join(root, 'scripts/headless/scenario.mjs')));
-    const dir = join(tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
+    // A full run has a temp folder of its own; the bundles stay in the shared one, so the next run can use them.
+    const dir = join(process.env.YAIRPG_CACHE_DIR || tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
     const out = join(dir, `${own}${hash.digest('hex').slice(0, 16)}.mjs`);
     if(!force) try {const now = new Date(); await utimes(out, now, now); return out;} catch {} // a copy in use counts as new
     await mkdir(dir, {recursive:true});

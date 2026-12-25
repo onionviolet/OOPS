@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, unlinkSync, rmdirSync, readFileSync} from 'node:fs';
+import {writeFileSync, unlinkSync, rmdirSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -11,7 +12,7 @@ import {legacyReaderSlices,orphanReaderSlices,ownsRegistryOutputName} from '../p
 import {readFindings} from '../prototypes/world-atlas/reader-findings.mjs';
 
 function fixture(t, content) {
-    const directory = mkdtempSync(join(tmpdir(), 'atlas-batch-index-'));
+    const directory = tempDir(join(tmpdir(), 'atlas-batch-index-'));
     for (const [name, text] of Object.entries(content)) writeFileSync(join(directory, name), text);
     t.after(() => {for (const name of Object.keys(content)) unlinkSync(join(directory, name)); rmdirSync(directory);});
     return {directory, names: Object.keys(content), shards: [{prefix: 'xc001', chapters: '1-2'}]};

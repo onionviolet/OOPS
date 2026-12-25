@@ -1,5 +1,6 @@
 // A1 save mirror: snapshots, gap, retention, guards. A7 window bounds.
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createMirror, hasSave } = require('../scripts/tauri/save_mirror.cjs');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'yairpg-mirror-'));
+const tmp = () => tempDir(path.join(os.tmpdir(), 'yairpg-mirror-'));
 const entries = (n, extra = {}) => ({ 'save data': JSON.stringify({ n }), ...extra });
 
 test('empty or unparseable storage never becomes a snapshot', () => {

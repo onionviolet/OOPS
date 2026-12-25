@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync, mkdirSync} from 'node:fs';
+import {writeFileSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildRequest, estimateCost, makeClient, parseMessage, usageUsd, collect} from '../scripts/lead_run/batch_lib.mjs';
@@ -102,7 +103,7 @@ test('the OpenAI route needs its own key and never falls back to the Anthropic o
 });
 
 test('submit uploads one JSONL file and a 24h /v1/responses batch; collect reads output, error and unanswered ids', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'oa-'));
+    const dir = tempDir(join(tmpdir(), 'oa-'));
     writeFileSync(join(dir, 's.txt'), TEXT);
     const shards = ['z1', 'z2', 'z3'].map(p => ({prefix: p, shard: join(dir, 's.txt'), base: '1', chapters: '1-1'}));
     const plan = {label: 't', pass: 'rules', world: 'test', model: 'gpt-6-luna', effort: 'high', maxTokens: 64000, privateDir: join(dir, 'p'), outDir: join(dir, 'o'), shards};
@@ -125,7 +126,7 @@ test('submit uploads one JSONL file and a 24h /v1/responses batch; collect reads
 });
 
 test('when the input file cannot be read back, collect still marks unanswered plan shards as missing', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'oa-'));
+    const dir = tempDir(join(tmpdir(), 'oa-'));
     writeFileSync(join(dir, 's.txt'), TEXT);
     const plan = {label: 't', pass: 'rules', world: 'test', model: 'gpt-6-luna', privateDir: join(dir, 'p'), outDir: join(dir, 'o'),
         shards: ['z1', 'z2'].map(p => ({prefix: p, shard: join(dir, 's.txt'), base: '1', chapters: '1-1'}))};
@@ -138,7 +139,7 @@ test('when the input file cannot be read back, collect still marks unanswered pl
 });
 
 test('a live submit refuses shards in flight, and already-read shards unless the plan names the fix', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'oa-'));
+    const dir = tempDir(join(tmpdir(), 'oa-'));
     writeFileSync(join(dir, 's.txt'), TEXT);
     const shards = ['z1', 'z2', 'z3'].map(p => ({prefix: p, shard: join(dir, 's.txt'), base: '1', chapters: '1-1'}));
     const plan = {label: 'b-census-oa', pass: 'census', world: 'test', model: 'gpt-6-luna', privateDir: join(dir, 'p'), outDir: join(dir, 'p', 'batch'), shards};

@@ -24,7 +24,7 @@ export function loadBudget(file = path.join(process.cwd(), BUDGET_FILE)) {
 }
 
 export const lastRunFile = (cwd = process.cwd()) =>
-    path.join(tmpdir(), 'yairpg-test-durations', `${createHash('sha256').update(cwd).digest('hex').slice(0, 16)}.json`);
+    path.join(process.env.YAIRPG_CACHE_DIR || tmpdir(), 'yairpg-test-durations', `${createHash('sha256').update(cwd).digest('hex').slice(0, 16)}.json`);
 
 // Budgets were profiled four files at a time. A wider run shares the cores, so each file takes longer: limits stretch by
 // contentionScale (1 at four files, 1.75 at thirteen, 2 at sixteen or more). Dial: YAIRPG_TEST_CONCURRENCY_USED, set by

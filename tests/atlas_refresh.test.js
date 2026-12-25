@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,renameSync,existsSync} from 'node:fs';
+import {mkdirSync, renameSync, existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {validateManifest,selectChanges,adopt} from '../scripts/atlas_refresh.mjs';
 
@@ -19,7 +20,7 @@ test('refresh selects changed reader bytes and rejects unowned transfers',()=>{
 
 test('failed adoption restores the live directory and leaves the candidate available',()=>{
     mkdirSync('.local/atlas-refresh',{recursive:true});
-    const home=mkdtempSync('.local/atlas-refresh/test-');
+    const home=tempDir('.local/atlas-refresh/test-');
     const live=join(home,'live'),candidate=join(home,'stage'),previous=join(home,'previous');
     mkdirSync(live);mkdirSync(candidate);
     assert.throws(()=>adopt(candidate,live,previous,(from,to)=>{

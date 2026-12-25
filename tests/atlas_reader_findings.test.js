@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
+import {rmdirSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -10,7 +11,7 @@ import {coverageFor} from '../prototypes/world-atlas/mechanics.mjs';
 import {readKey} from '../prototypes/world-atlas/library-reading.mjs';
 
 test('reading metadata opens collected pass files by file URL', t => {
-    const dir = mkdtempSync(join(tmpdir(), 'atlas-reading-'));
+    const dir = tempDir(join(tmpdir(), 'atlas-reading-'));
     const files = ['shard_test_ch001-001.txt', 'testc001_rules.jsonl'].map(name => join(dir, name));
     t.after(() => {for (const file of files) unlinkSync(file); rmdirSync(dir);});
     writeFileSync(files[0], 'fixture chapter');

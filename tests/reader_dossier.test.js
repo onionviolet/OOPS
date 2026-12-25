@@ -1,8 +1,9 @@
 // Schema 1.7 reader upgrade (READER_REDESIGN_PROPOSAL, 2026-12-11): older schemas stay byte-stable, the story pass lints, profiles pick passes,
 // the dossier joins rows across shards, the feedback inbox stays immutable, and the recall scorer counts what a reference expects.
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, existsSync, writeFileSync, readFileSync, readdirSync} from 'node:fs';
+import {existsSync, writeFileSync, readFileSync, readdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -46,7 +47,7 @@ test('story lint checks enums and the in-shard set-up locator', () => {
 });
 
 test('dossier joins abilities, fight set-up across shards, payoffs, threads and layers', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'reader-dossier-'));
+    const dir = tempDir(join(tmpdir(), 'reader-dossier-'));
     const w = (name, rows) => writeFileSync(join(dir, name), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     writeFileSync(join(dir, 'shard_tb_ch001-001.txt'), ''); writeFileSync(join(dir, 'shard_tb_ch002-002.txt'), '');
     w('tbc001m_census.jsonl', [{id: 'tb.ability.blink', kind: 'item', firstMention: 'en b1 c1 p3'}, {id: 'tb.org.guild', label: 'Guild', kind: 'organization', firstMention: 'en b1 c1 p1'}]);
@@ -94,7 +95,7 @@ test('untagged later-book locators are tagged so they sort after earlier chapter
 });
 
 test('feedback packets are immutable, deduplicated, validated, and queue re-reads as proposals', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'reader-feedback-'));
+    const dir = tempDir(join(tmpdir(), 'reader-feedback-'));
     const now = new Date('2026-12-11T12:00:00Z');
     const a = saveFeedback({kind: 'reread', key: 'lotm2', pass: 'story', prefix: 'lotm2c027', body: 'fights missing', author: {type: 'agent', name: 'scout'}}, {dir, now});
     const again = saveFeedback({kind: 'reread', key: 'lotm2', pass: 'story', prefix: 'lotm2c027', body: 'fights missing', author: {type: 'agent', name: 'scout'}}, {dir, now});
@@ -141,7 +142,7 @@ test('timeline places items by chapter in lanes and links payoffs and fight deci
 
 test('dossier history records only changes and diffs against the previous different snapshot', async () => {
     const {recordHistory, diffSnapshots} = await import('../prototypes/world-atlas/reader-dossier.mjs');
-    const dir = mkdtempSync(join(tmpdir(), 'reader-history-'));
+    const dir = tempDir(join(tmpdir(), 'reader-history-'));
     const base = {key: 'tb', coverage: {shards: 2, story: 0, rules17: 0}, lenses: {abilities: 1, note: 'x'}, abilities: [{id: 'a1'}], layers: [], threads: [], fights: []};
     assert.equal(recordHistory(base, {dir}).since, null);
     assert.equal(recordHistory(base, {dir}).snapshots, 1);

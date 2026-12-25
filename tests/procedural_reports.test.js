@@ -1,8 +1,9 @@
 // Procedural reports (PC12 compression ledger, PC35 coupling map; packets P1.3 and P1.5).
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {compare, measure} from '../scripts/compression_report.mjs';
@@ -27,7 +28,7 @@ test('compression check fails when the baseline is stricter than the tree', () =
     assert.match(compare(now, {...now, C6: now.C6 + 1}).join(), /C6 fell/);
     // End to end: a stricter baseline, read from a temp file, makes --check exit 1.
     const real = JSON.parse(readFileSync('scripts/compression_baseline.json', 'utf8'));
-    const file = join(mkdtempSync(join(tmpdir(), 'compression-')), 'baseline.json');
+    const file = join(tempDir(join(tmpdir(), 'compression-')), 'baseline.json');
     writeFileSync(file, JSON.stringify({values: {...real.values, C2: 1}}));
     assert.equal(run('compression_report.mjs', '--check', '--baseline', file).status, 1);
     assert.equal(run('compression_report.mjs', '--check').status, 0);

@@ -1,12 +1,13 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, writeFileSync} from 'node:fs';
+import {writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {shardIndex, locatorsOf, rowsFor, idsForTopic, cite} from '../scripts/lead_run/cite_paragraphs.mjs';
 
 // Invented fixture text, not source prose.
-const dir = mkdtempSync(join(tmpdir(), 'cite-'));
+const dir = tempDir(join(tmpdir(), 'cite-'));
 writeFileSync(join(dir, 'shard_a_ch001-002.txt'), '=== 第1章 甲\np1: 一。\np2: 二。\np3: 三。\n=== 第2章 乙\np1: 四。\n');
 writeFileSync(join(dir, 'shard_b_ch002-002.txt'), '=== 第2章 乙\np1: 重复。\np2: 五。\n');
 const merged = {

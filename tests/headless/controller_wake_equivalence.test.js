@@ -2,8 +2,9 @@ import {linkFixtureInput} from '../helpers/fixture_fs.mjs';
 // Deliberately outside the ordinary unit glob: this is a 349-minute full-game
 // differential harness. Run explicitly; browser performance remains separate.
 import test from 'node:test';
+import {tempDir} from '../helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,cp,readdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir, cp, readdir, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -32,7 +33,7 @@ async function snapshot(source,dir,candidate,packRoot,supportRoot) {
  await writeFile(join(dir,'src/expansion_engine.js'),kernel);
 }
 test('four full-game fixtures preserve state/save bytes in both existing clock modes',async t=>{
- const temp=await mkdtemp(join(tmpdir(),'yairpg-controller-equivalence-')),before=join(temp,'before'),after=join(temp,'after');
+ const temp=tempDir(join(tmpdir(),'yairpg-controller-equivalence-')),before=join(temp,'before'),after=join(temp,'after');
  await writeFile(join(temp,'runner.json'),JSON.stringify({pid:process.pid,baseline:process.env.YAIRPG_WAKE_BASELINE||root}));
  const frozen=join(temp,'frozen');await mkdir(frozen);
  for(const name of ['src','scripts','tests'])await cp(join(root,name),join(frozen,name),{recursive:true});

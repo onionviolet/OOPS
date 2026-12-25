@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, writeFileSync, readFileSync} from 'node:fs';
+import {mkdirSync, writeFileSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
@@ -12,7 +13,7 @@ import {ideaSwitch} from '../src/ui/idea_link.js';
 
 // Everything here is made up. Two volumes reuse chapter 3.
 function fixture() {
-    const base = mkdtempSync(join(tmpdir(), 'idea-'));
+    const base = tempDir(join(tmpdir(), 'idea-'));
     mkdirSync(join(base, 'readings'));
     const shard = (name, book, second) => writeFileSync(join(base, 'readings', name),
         `=== Chapter 3: title | book ${book}\np1: The lamp is out.\np2: ${second}\np3: She waits.\n`);

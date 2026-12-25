@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {tempDir} from './helpers/temp_dir.mjs';
 import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -94,7 +95,7 @@ test('WA23 moveSlots groups one move by variant, keeps open slots and unstated o
     const {mkdtempSync, writeFileSync} = await import('node:fs');
     const {tmpdir} = await import('node:os');
     const {join: pj} = await import('node:path');
-    const file = pj(mkdtempSync(pj(tmpdir(), 'slots-')), 'gu_move_slots.jsonl');
+    const file = pj(tempDir(pj(tmpdir(), 'slots-')), 'gu_move_slots.jsonl');
     const row = o => JSON.stringify({move: 'm1', variant: 'm1@ch1', role: 'core', gu: 'a', name: 'A Gu', locator: 'ri:ch1:p1', tier: 'chapter', orderStated: false, order: null, resolution: 'exact', ...o});
     writeFileSync(file, [row(), row({role: 'unnamed', gu: null, name: 'many mortal Gu', resolution: 'unresolved', secondRead: 'differ', secondReadNote: 'n', job: 'feed', jobAt: 'ri:ch1:p2'}), row({variant: null, locator: 'wiki:M#x', tier: 'wiki'}), row({move: 'm2'})].join('\n') + '\n');
     const s = moveSlots('m1', file);
