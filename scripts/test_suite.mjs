@@ -66,9 +66,9 @@ export function runFolder(base = tmpdir(), pid = process.pid) {
     }
     const dir = mkdtempSync(path.join(base, `yairpg-run-${pid}-`));
     return {dir, env: {TMPDIR: dir, TMP: dir, TEMP: dir, YAIRPG_CACHE_DIR: process.env.YAIRPG_CACHE_DIR || base},
-        /** Remove the folder and name what was left in it. Node's own compile cache is not a test's. */
+        /** Remove the folder and name what was left in it. Node's own compile cache and the bundles of throwaway games are not a test's. */
         finish() {
-            const left = readdirSync(dir).filter(name => name !== 'node-compile-cache');
+            const left = readdirSync(dir).filter(name => name !== 'node-compile-cache' && name !== 'yairpg-headless');
             rmSync(dir, {recursive: true, force: true});
             return left;
         }};

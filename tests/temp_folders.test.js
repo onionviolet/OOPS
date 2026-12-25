@@ -30,7 +30,7 @@ test('a full run names what its tests left, removes its own folder, and clears o
     const run = runFolder(base);
     assert.deepEqual(readdirSync(base).sort(), [`yairpg-run-${process.ppid}-BBBBBB`, 'yairpg-mirror-CCCCCC', 'yairpg-headless', run.dir.slice(base.length + 1)].sort(), 'only the dead run’s folder went');
     assert.equal(run.env.TMPDIR, run.dir);
-    mkdirSync(join(run.dir, 'yairpg-snap-ud-DDDDDD')); mkdirSync(join(run.dir, 'node-compile-cache'));
+    mkdirSync(join(run.dir, 'yairpg-snap-ud-DDDDDD')); mkdirSync(join(run.dir, 'node-compile-cache')); mkdirSync(join(run.dir, 'yairpg-headless'));
     assert.deepEqual(run.finish(), ['yairpg-snap-ud-DDDDDD']);
     assert.equal(existsSync(run.dir), false);
 });

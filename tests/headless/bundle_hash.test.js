@@ -64,3 +64,13 @@ test('a copy in use is stamped with real time, even after a game has put its own
  globalThis.Date=RealDate;
  assert.ok((await stat(first)).mtimeMs>=start-60000,'stamped now, not on the game clock');
 });
+
+// One full run left 21 of these in the shared folder, 20 MB each, for games whose folders were already gone.
+test('a game from a throwaway folder keeps its copy with the run that made it',async t=>{
+ const run=await mkdtemp(join(tmpdir(),'yairpg-run-')),shared=await mkdtemp(join(tmpdir(),'yairpg-shared-')),old={TMPDIR:process.env.TMPDIR,YAIRPG_CACHE_DIR:process.env.YAIRPG_CACHE_DIR};
+ t.after(async()=>{for(const [k,v] of Object.entries(old))if(v===undefined)delete process.env[k];else process.env[k]=v;await rm(run,{recursive:true,force:true});await rm(shared,{recursive:true,force:true});});
+ const game=async root=>{for(const dir of ['src','locales','scripts/headless'])await mkdir(join(root,dir),{recursive:true});await writeFile(join(root,'src/main.js'),'const ready = true;');await writeFile(join(root,'scripts/headless/scenario.mjs'),'');return bundleGame({root});};
+ process.env.TMPDIR=run;process.env.YAIRPG_CACHE_DIR=shared;
+ assert.ok((await game(join(run,'one'))).startsWith(join(run,'yairpg-headless')));
+ assert.ok((await game(join(shared,'project'))).startsWith(join(shared,'yairpg-headless')),'a lasting folder still shares its copy');
+});
