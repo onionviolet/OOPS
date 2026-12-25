@@ -41,3 +41,21 @@ test('an old Village life with six pelts and no item log: nothing is spent befor
     assert.equal(pelts(g), 1, 'one try spends exactly six');
     assert.deepEqual(g.errors, []);
 });
+
+test('a life that crafted through a link before the lesson was needed keeps crafting; one started since does not get round Wend', async t => {
+    const g = await boot(null, {seed: 19}); t.after(() => g.close());
+    g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 12}]);
+    const old = await g.save(); old.total_crafting_attempts = 1; delete old.global_flags.crafting_needs_lesson;
+    await g.load(old);
+    assert.equal(g.internals.global_flags.is_crafting_unlocked, true);
+    assert.equal(g.internals.global_flags.is_gathering_unlocked, false, 'Wend still has his tools and gathering to give');
+    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    assert.equal(pelts(g), 6);
+    await g.save(); await g.reload();
+    assert.equal(g.internals.global_flags.is_crafting_unlocked, true, 'and it lasts');
+
+    const fresh = await g.save(); fresh.total_crafting_attempts = 1; fresh.global_flags = {...fresh.global_flags, is_crafting_unlocked: false};
+    await g.load(fresh);
+    assert.equal(g.internals.global_flags.is_crafting_unlocked, false, 'leatherwork at the Village bench is not the lesson');
+    assert.deepEqual(g.errors, []);
+});

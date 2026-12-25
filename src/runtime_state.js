@@ -4,6 +4,7 @@ export const global_flags = {
     are_temple_blessings_unlocked: false,
     is_gathering_unlocked: false,
     is_crafting_unlocked: false,
+    crafting_needs_lesson: true, // saved by every life since only Wend's lesson opens crafting
     is_strength_proved: false, //this role could be fulfilled by a quest, but it was originally added before that mechanic; besides, flags are cool and elegant
     is_mofu_mofu_enabled: true,
     is_guard_met: false,

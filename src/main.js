@@ -7324,6 +7324,9 @@ function load(save_data) {
         game_stats.total_deaths = save_data.total_deaths || 0;
         game_stats.total_crafting_attempts = save_data.total_crafting_attempts || 0;
         game_stats.total_crafting_successes = save_data.total_crafting_successes || 0;
+        // Item links used to craft without Wend's lesson. A life that had done so keeps its crafting; one started since then needs him.
+        if(save_data.global_flags?.crafting_needs_lesson!==true && game_stats.total_crafting_attempts>0) global_flags.is_crafting_unlocked = true;
+        global_flags.crafting_needs_lesson = true;
         game_stats.total_kills = save_data.total_kills || 0;
         game_stats.total_crits_done = save_data.total_crits_done || 0;
         game_stats.total_crits_taken = save_data.total_crits_taken || 0;
