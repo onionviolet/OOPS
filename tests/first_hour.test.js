@@ -170,3 +170,26 @@ test('the field count under Next step changes with the one on top, not at the ne
     assert.match(round, /update_location_kill_count\(current_location\);\s*nextStepCard\?\.render\(\);/);
     assert.match(main, /nextStepCard=mountFirstHour\(/);
 });
+
+// A tester mended a roof, wanted no fight, and was sent straight back to the spear and the field (2026-12-25).
+test('a life that works for its neighbours and has never fought is offered the Village, not the field', () => {
+    const state = {tasks: [true, true, false, false, false], armed: true, wielding: false, unworn: 'Cheap leather pants', location: 'Village', fought: false};
+    const job = {job: {who: 'pennicks', name: 'the Pennicks', left: 4}, words: 'Lend the Pennicks a hand: the silted millrace.'};
+    const step = nextStep({...state, village: job});
+    assert.equal(step.press, 'pennicks'); assert.equal(step.line, job.words);
+    assert.match(step.how, /open Village folk and choose the Pennicks\. The field can wait/);
+    assert.doesNotMatch(step.line + step.how, /weapon|Equip|last day/);
+    assert.match(nextStep({...state, village: {...job, job: {...job.job, left: 1}}}).how, /Today is the last day/);
+    assert.equal(nextStep({...state, village: job, hp: 10, maxHp: 60, wielding: true, unworn: ''}).id, 'village-day', 'rest before a fight is no use to it');
+
+    const free = nextStep({...state, village: {tomorrow: [{who: 'wend', name: 'Wend'}], words: 'Wend will have more for you tomorrow.'}});
+    assert.match(free.how, /Until then.*Before you go there, hold the weapon the elder gave you and put on your Cheap leather pants\.$/, 'a free day may lead to the field, so it says what to wear');
+    assert.equal(free.where, undefined, 'waiting has nothing to press');
+
+    const away = nextStep({...state, village: job, location: 'Wild willow stand'});
+    assert.equal(away.destination, 'Village'); assert.equal(away.press, undefined);
+    for (const fighting of [{fought: true, village: job}, {village: null}])
+        assert.deepEqual(nextStep({...state, ...fighting}), nextStep(state), 'every other life keeps its route word for word');
+    assert.equal(nextStep({...state, village: job, tasks: [false, false, false]}).id, 'ask-elder');
+    assert.equal(nextStep({...state, village: job, location: 'Infested field', field: {cleared: 0, total: 15}}).id, 'in-field');
+});

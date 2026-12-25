@@ -129,8 +129,21 @@ function restStep({location, hp, maxHp, stamina, maxStamina, bed, safe}) {
 
 // The field is not the only way on. Once a player has lent a neighbour a hand, Wend's work and his lesson are offered beside it.
 const FIELD_STEPS = ['get-weapon', 'equip-weapon', 'wear-armor', 'fight-rats', 'rest-first'];
+const PASS_TIME = 'Until then, train or trade under Actions, or let the time pass.';
+// A life that has worked for its neighbours and never fought is a life of its own, so the Village's next job is its next step.
+// The field stays one sentence away. What to put on first comes up when the day is free: a newcomer who went unarmed lost.
+function villageDay(lead, step, {location}) {
+    const ready = ['get-weapon', 'equip-weapon', 'wear-armor'].includes(step.id) && step.line.replace(/ before the field\.$/, '.');
+    const field = 'The field can wait as long as you like.', gear = ready ? ` Before you go there, ${ready[0].toLowerCase()}${ready.slice(1)}` : '';
+    const {working, job, later} = lead, on = working || job, id = working ? 'lend-hand' : 'village-day', line = lead.words;
+    if (on && location !== 'Village') return {id, where: 'local-actions', destination: 'Village', line, how: `Under Ways out, choose Go beside Village. ${field}`};
+    if (working) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Stay idle in the Village while the work gets done. ${field}`};
+    if (job) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Under Actions, open Village folk and choose ${on.name}.${job.left <= 1 ? ' Today is the last day.' : ''} ${field}`};
+    return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'} ${PASS_TIME} ${field}${gear}`};
+}
 export function nextStep(state) {
     const step = fieldStep(state), other = state?.neighbour;
+    if (state?.village && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2]) return villageDay(state.village, step, state);
     if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;
     if (other.working) return {id: 'lend-hand', where: 'local-actions', press: other.who, place: 'Village folk', line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};
     if (other.tomorrow) return {...step, how: `Wend will have more for you tomorrow, if you would rather wait. ${step.how}`};

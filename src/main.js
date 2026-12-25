@@ -1,6 +1,6 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
 import {FIRST_MAKE,firstMake,firstMakeFacts} from './first_make.js';
-import {neighborRoute,openNeighbors} from './neighbors_ui.js';
+import {neighborRoute,openNeighbors,villageLead} from './neighbors_ui.js';
 import {feltInFights} from './combat_math.js';
 import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
@@ -1692,7 +1692,7 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
-        crafts:global_flags.is_crafting_unlocked===true,taught:global_flags.is_gathering_unlocked===true,
+        crafts:global_flags.is_crafting_unlocked===true,taught:global_flags.is_gathering_unlocked===true,fought:has_fought(),
         foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0};
 }
 // What the player could give a neighbour: every quality of the item, but no favourite and nothing borrowed or promised.
@@ -1701,6 +1701,7 @@ function giftStock(id) {
         .map(([key,row])=>({key,count:row.count,value:round_item_price(row.item.getBaseValue({quality:row.item.quality}))}));
 }
 const FIRST_PARTS=Object.values(recipes.woodworking.components).flatMap(r=>r.materials.filter(m=>m.material_id===FIRST_MAKE.board).map(m=>m.result_id));
+const has_fought=()=>Object.values(enemy_killcount).some(n=>n>0);
 /** What the first thing to make still needs (first_make.js), for Right now and for the page Crafting opens on. */
 const first_make_facts=()=>firstMakeFacts({items:character.getItems(),equipment:character.getEquipment(),taught:global_flags.is_gathering_unlocked&&global_flags.is_crafting_unlocked,
     successes:game_stats.total_crafting_successes,ever:id=>item_log.items[id]?.number||0,parts:FIRST_PARTS});
@@ -10616,7 +10617,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
                 wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
-                first:first_make_facts(),neighbour:neighborRoute(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
+                first:first_make_facts(),neighbour:neighborRoute(),village:villageLead(),fought:has_fought(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
                 get wood(){const {gathering_time_needed:minutes,gained_resources}=locations.Village.activities[FIRST_MAKE.activity].getActivityEfficiency();return {minutes,chance:Math.round(100*(gained_resources.find(r=>r.name===FIRST_MAKE.log)?.chance||0))};},
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),

@@ -6,7 +6,7 @@ import {rankOf,rankAllows} from '../faction_rank.js';
 import {PATROL_BASE_PAY,PATROL_MINUTES} from '../village_career.js';
 import {NEIGHBORS,CHAPTERS} from '../neighbors_content.js';
 import {RUNNER,normalizeRunner,rememberRunner,roadNews,runnerMemory,runnerOpening} from './road_runner.js';
-import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,neighborWorld,recordRunner} from '../neighbors.js';
+import {startNeighbors,normalizeNeighbors,neighborAdvance,neighborAction,neighborFlags,neighborWorld,recordRunner,villageStep,villageWords} from '../neighbors.js';
 
 // Original, bounded Village/household texture. All rewards are plans; the host
 // persists native diffs and this state together before publishing either.
@@ -347,6 +347,9 @@ export function localLifeAction(raw,c,id) {
         else p.messages.push(`Parcel handoff complete. Next: ${PARCEL_STOPS[s.parcelStep].text}`);
     } else if(id==='mentor') {
         if(c.location!=='Village')return fail('The elder gives route advice in Village.');
+        // A life that works for its neighbours and has never fought gets the Village's own next job, not the field again.
+        const lead=c.fought===false&&!c.millUnlocked&&!s.parcelStarted?villageStep(s.neighbors,c):null;
+        if(lead){p.messages.push(`Elder: ${villageWords(lead,c,'hesk')}${lead.job?' Look under Village folk.':''} The field and the cave can wait.${s.visitorMet&&!s.pamphletRead?' Pask left a pamphlet about parcel work, too.':''}`);return p;}
         p.messages.push(!s.pamphletRead&&!s.parcelStarted&&elderTrust(c).ok&&s.parcelStep===0?`Elder: You have kept our watch; I can trust you with a parcel. ${PARCEL_STOPS[0].text}${!c.millUnlocked?' Clear the Cave room, then report back to me to open the Eastern mill route.':''}`:!relayOpen(s,c)?'Elder: Look for the visiting courier’s pamphlet in Village. Meet me through Talk to someone for the field and cave tasks. Clear the Cave room, then report back to open the Eastern mill route.':s.parcelStep<3?`Elder: ${PARCEL_STOPS[s.parcelStep].text}${!c.millUnlocked?' Clear the Cave room, then report back to me to open the Eastern mill route.':''}`:'Elder: Your relay is finished. Morning watch, midday bread and weekly market are repeatable local routines.');
     } else if(id==='help' || id==='decline') {
         if(c.location!=='Village' || !s.encounter) return fail(`${RUNNER.name} is not waiting here.`);

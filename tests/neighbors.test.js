@@ -1,7 +1,7 @@
 // Village neighbors: the world runs on the calendar plus the player's choices.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, regardWords, whyNot, awayNews} from '../src/neighbors.js';
+import {startNeighbors, normalizeNeighbors, neighborWorld, neighborAction, neighborAdvance, neighborView, neighborFlags, recordRunner, regardWords, whyNot, awayNews, villageStep, villageWords} from '../src/neighbors.js';
 import {NEIGHBORS, CHAPTERS, RUNNER_PARCEL} from '../src/neighbors_content.js';
 import {normalizeLocalLife, advanceLocalLife, localLifeAction, LAID_UP_BONUS} from '../src/absorb_c2/local_life.js';
 
@@ -273,4 +273,28 @@ test('what a neighbor thinks of you never promises help the game does not give',
     const top = regardWords(99);
     assert.notEqual(top, regardWords(4), 'the last step still reads as more than a friend');
     assert.doesNotMatch(top, /take your side|against|protect|defend/);
+});
+
+test('the Village names its own next job: what ends today, then Wend’s lesson, then what ends soonest, then tomorrow', () => {
+    const c = (day, more = {}) => ({worldId: 'base.frontier', location: 'Village', alive: true, idle: true, day, calendarMinute: day * 1440 + 600, money: 500, have: () => 0, level: () => 0, ...more});
+    const state = (acts, work = null) => ({...startNeighbors(1), acts, work});
+    const roof = {d: 2, t: 'wend.roof', c: 'shingle'}, race = {d: 2, t: 'pennicks.race', c: 'dig'}, well = {d: 2, t: 'hesk.well', c: 'haul'};
+    assert.equal(villageStep(startNeighbors(1), c(2)), null, 'a life that has helped nobody is not told what it is');
+    assert.equal(villageStep(state([{d: 1, t: 'runner', c: 'fed'}]), c(2)), null, 'one meal for a stranger is not a trade');
+
+    // Day 2: the well ends tomorrow, the race later.
+    assert.equal(villageStep(state([roof]), c(2)).job.who, 'hesk');
+    assert.equal(villageStep(state([roof], {t: 'pennicks.race', c: 'dig', minutes: 60}), c(2)).working.words, '3 h to go');
+    const done = villageStep(state([roof, race, well]), c(2));
+    assert.deepEqual(done.tomorrow.map(p => p.who), ['wend', 'hesk', 'pennicks']);
+    assert.equal(villageWords(done, c(2)), 'Wend, Old Hesk and the Pennicks will have more for you tomorrow.');
+    assert.equal(villageWords(done, c(2), 'hesk'), 'Wend, the Pennicks and I will have more for you tomorrow.');
+
+    const lesson = villageStep(state([roof, race, well]), c(3));
+    assert.equal(lesson.job.who, 'wend'); assert.equal(villageWords(lesson, c(3)), 'Help Wend, and he’ll teach you to craft and gather.');
+    assert.doesNotMatch(villageWords(villageStep(state([roof, race, well]), c(3, {taught: true})), c(3, {taught: true})), /teach/);
+    // On its last day anything else comes before the lesson.
+    const last = villageStep(state([roof]), c(3));
+    assert.deepEqual([last.job.who, last.job.left], ['hesk', 1]);
+    assert.equal(villageWords({tomorrow: []}, c(3)), 'Nobody in the Village needs a hand today.');
 });

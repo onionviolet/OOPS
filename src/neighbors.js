@@ -12,6 +12,7 @@ export const HELP_REPUTATION = 1;
 // A save first seen this late has not been watching since day 1; its village starts today.
 const FRESH_DAYS = 3;
 const EVENING_STARTS = 18 * 60;
+const EVENING_WORDS = 'Starts in the evening, from 18:00.';
 const PEOPLE = new Map(NEIGHBORS.map(p => [p.id, p]));
 const ORDER = [...PEOPLE.keys(), 'runner'];
 const own = (table, key) => Object.hasOwn(table, key) ? table[key] : undefined;
@@ -155,7 +156,7 @@ export function whyNot(option, state, world, c) {
     if (c.location !== 'Village') return 'Go to the Village to help with this.';
     if (option.evening && natural(c.calendarMinute)) {
         const minute = c.calendarMinute % 1440;
-        if (minute < EVENING_STARTS) return 'Starts in the evening, from 18:00.';
+        if (minute < EVENING_STARTS) return EVENING_WORDS;
         // On the trouble's last day, work that runs past midnight would be lost.
         if (world.open[c.who]?.left <= 1 && minute + option.work > 1440) return 'Too late to start tonight.';
     }
@@ -339,6 +340,36 @@ export function neighborView(state, c) {
         parcel: world.parcel ? {id: 'claim:parcel', label: 'Collect what Corrie left with Hesk', disabled: c.location !== 'Village', reason: c.location !== 'Village' ? 'In the Village.' : ''} : null,
         runner: runner && c.day - runner.day <= 3 ? runner.text : '',
     };
+}
+
+// What to be told of first: work that ends today, then work that wins Wend's lesson, then whatever ends soonest.
+const urgency = (p, taught) => p.trouble.left <= 1 ? 0 : !taught && CHAPTERS[p.trouble.id].help.some(o => o.teaches && !o.retired) ? 1 : 2;
+
+/** The village's own next step for a life that has lent a hand; null before that. One of
+ *  {working}, {job} that can be started now, {later} that opens this evening, or who has more {tomorrow} (nobody, on a quiet day). */
+export function villageStep(state, c) {
+    if (!state || !state.work && !state.acts.some(a => own(CHAPTERS, a.t))) return null;
+    const view = neighborView(state, {...c, location: 'Village'});
+    const who = p => ({who: p.id, name: p.name, title: p.trouble.title, left: p.trouble.left});
+    const busy = view.people.find(p => p.trouble?.working);
+    if (busy) return {working: {...who(busy), label: busy.trouble.working.label, words: busy.trouble.working.words}};
+    const open = view.people.filter(p => p.trouble).sort((a, b) => urgency(a, c.taught) - urgency(b, c.taught) || a.trouble.left - b.trouble.left);
+    const job = open.find(p => p.trouble.options.some(o => !o.disabled));
+    if (job) return {job: {...who(job), teaches: urgency(job, c.taught) < 2 && !c.taught && CHAPTERS[job.trouble.id].help.some(o => o.teaches && !o.retired)}};
+    const later = open.find(p => p.trouble.options.some(o => EVENING_WORDS === o.reason));
+    if (later) return {later: who(later)};
+    return {tomorrow: view.people.filter(p => p.tomorrow).map(p => ({who: p.id, name: p.name}))};
+}
+
+/** The same step in one sentence, for the card, and for Hesk when he is asked (he says "me" and "I"). */
+export function villageWords(step, c, speaker = '') {
+    const {working, job, later, tomorrow} = step, start = name => name[0].toUpperCase() + name.slice(1), title = t => t[0].toLowerCase() + t.slice(1);
+    if (working) return `${working.label}: ${working.words}.`;
+    if (job) return job.teaches ? `Help Wend, and he’ll teach you to ${lessonOf(c)}.` : `Lend ${job.who === speaker ? 'me' : job.name} a hand: ${title(job.title)}.`;
+    if (later) return `${later.who === speaker ? 'I' : start(later.name)} could use a hand this evening: ${title(later.title)}.`;
+    if (!tomorrow.length) return 'Nobody in the Village needs a hand today.';
+    const names = [...tomorrow.filter(p => p.who !== speaker).map(p => p.name), ...(tomorrow.some(p => p.who === speaker) ? ['I'] : [])];
+    return `${start(names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0])} will have more for you tomorrow.`;
 }
 
 /** Has the player done something for Wend that makes him offer his lesson? Read from what is already saved, so older lives count too. */

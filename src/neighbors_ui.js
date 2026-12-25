@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords} from './neighbors.js';
 import {CHAPTERS} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
@@ -183,6 +183,12 @@ export function neighborRoute() {
     if (view.working) return {who: view.people.find(p => p.trouble?.working).id, working: view.working.label, left: view.working.words};
     if (wend.trouble) return {job: wend.trouble.title, teaches: CHAPTERS[wend.trouble.id].help.some(o => o.teaches && !o.retired)};
     return wend.tomorrow ? {tomorrow: true} : null;
+}
+
+/** What the Village has next for a life that has lent a hand (neighbors.js), with the sentence that says it; null for any other. */
+export function villageLead() {
+    const now = read(), step = now && villageStep(now.state, now.c);
+    return step ? {...step, words: villageWords(step, now.c)} : null;
 }
 
 /** Open the Village folk group on one person. */
