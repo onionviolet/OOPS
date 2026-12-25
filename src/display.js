@@ -3677,7 +3677,7 @@ function commit_selected_item_recipe(amount) {
     const inputs = {};
     for(const material of recipe.materials) {
         for(const entry of find_recipe_material({material, ignore_stop: true}).items) {
-            inputs[entry.item.getInventoryKey()] = {id:entry.item.id, name: displayItemName(entry.item), before: entry.count};
+            inputs[entry.item.getInventoryKey()] = {id:entry.item.id, name: displayItemName(entry.item), batch: entry.item.materialLineage?.history.at(-1)?.at, before: entry.count};
         }
     }
     const skill = skills[recipe.recipe_skill];
@@ -3689,7 +3689,7 @@ function commit_selected_item_recipe(amount) {
     const inView=bounds && place && place.top>=bounds.top-1 && place.bottom<=bounds.bottom+1;
     window.useRecipe(row.querySelector(".recipe_item_name"), amount);
     const items = character.getItems();
-    const used = Object.entries(inputs).map(([key, v]) => ({id:v.id, name: v.name, count: v.before - (items[key]?.count || 0)})).filter(u => u.count > 0);
+    const used = Object.entries(inputs).map(([key, v]) => ({id:v.id, name: v.name, batch: v.batch, count: v.before - (items[key]?.count || 0)})).filter(u => u.count > 0);
     const made = resultCount() - made_before;
     const attempted = readPort('gameStats')?.total_crafting_attempts - attempts_before, successful = readPort('gameStats')?.total_crafting_successes - successes_before;
     craftBatchGoal.settle(goalKey,{attempted,successful,made});

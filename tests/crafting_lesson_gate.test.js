@@ -70,3 +70,17 @@ test('a failed try says what it used up and what another takes', async t => {
     }
     assert.match(log(), /Failed to create Piece of wolf rat leather x1\. That used up 6 Rat pelt\. Another try takes 6 Rat pelt and works about \d+% of the time\./);
 });
+
+test('the result of a try dates the pelts it spent; it never shows their batch number', async t => {
+    const g = await boot(null, {seed: 19}); t.after(() => g.close());
+    g.internals.global_flags.is_crafting_unlocked = true;
+    const at = 518010000, born = at - 180, world = 'base.frontier', facts = {born, origin_world: world, quality: 60, completeness: 'whole'};
+    const specimen = {species: 'Wolf rat', key: `well-count:${born}`, born, draw: .5, size: 'ordinary', condition: 'ordinary', variant: 'ordinary', damage: {hits: 1, crits: 0, overkill: 0, type: 'physical'}};
+    const item_key = JSON.stringify({id: 'Rat pelt', quality: 60, completeness: 'whole', lineage: {schema: 'oops.processed-material', revision: 1, family: 'animal-hide', facts,
+        history: [{process_id: 'harvest.pelt', revision: 1, at, world_id: world, parameters: {skill: 0, tool: 0, part: 'pelt', yield: 12},
+            inputs: [{item_key: JSON.stringify({id: 'harvested-carcass', specimen: specimen.key}), count: 1, facts: {born, origin_world: world, evidence: {specimen, processed_at: at}}}]}]}});
+    g.internals.character.addToInventory([{item_key, count: 6}]);
+    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    assert.match(g.text('#crafting_detail'), /Spent 6 Rat pelt \(whole, 60%\)/);
+    assert.doesNotMatch(g.text('#crafting_detail'), /batch \d/);
+});
