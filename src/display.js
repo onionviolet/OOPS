@@ -68,7 +68,7 @@ import { expo, format_reading_time, stat_names, round_item_price, format_working
 import { reportTags } from "./ui/report_filters.js";
 import { channelNote } from "./channels.js";
 import { watchSkillColumn, fullNameOnHover, addSkillPin, skillCategories, shortCount } from "./ui/skill_row.js";
-import { describePackRow } from "./harvest_pack.js";
+import { datedLotName, describePackRow } from "./harvest_pack.js";
 import { inventoryNameParts, inventoryControls } from "./ui/inventory_row.js";
 import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
@@ -2145,6 +2145,7 @@ function create_inventory_item_div({key, item_count, target, is_equipped, trade_
 
     clear_HTML_content(item_name_div);
     let name_tag, name_class = "", name_text = nativeItemView(target_item).name; // the row's name line is drawn by src/ui/inventory_row.js (PS292)
+    if(is_trade) name_text = datedLotName(name_text, target_item.materialLineage?.history.at(-1)?.at);
     if(target_item.tags?.equippable) {
         name_tag = {className: "item_slot", text: `[${target_item.tags.tool ? "tool" : target_item.equip_slot}]`};
         item_name_div.classList.add(`${item_class}_name`);

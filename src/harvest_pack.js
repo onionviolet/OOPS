@@ -1,9 +1,12 @@
 import {kitElement} from './ui/kit.js';
 import {rowCategories} from './inventory_tabs.js';
+import {materialStamp} from './game_time.js';
 
 const kinds=['Worn','Food','Usable','Books','Materials','Components','Loot','Tools','Equipment','Other'];
 const byType={USABLE:'Usable',BOOK:'Books',MATERIAL:'Materials',COMPONENT:'Components',LOOT:'Loot',EQUIPPABLE:'Equipment'};
 
+// A lot is stored under its game minute. A sell list shows the day and hour instead.
+export const datedLotName = (name, at) => materialStamp(at) ? name.replace(/ · batch \d+$/, ` · ${materialStamp(at)}`) : name;
 // Only lineage varies. Keep every other key field, including condition, and
 // the native action and price distinctions. Never derive a kind from a name.
 export function describePackRow(item,original,worn,stamp){

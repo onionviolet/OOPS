@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {knownRecipeVariants, knownUseLinks, knownUsesHTML} from '../src/recipe_connections.js';
+import {datedLotName} from '../src/harvest_pack.js';
 import {emptyMaterialWords} from '../src/crafting_selection_detail.js';
 import {loadNative} from './helpers/native_loader.mjs';
 
@@ -42,6 +43,11 @@ test('a skinned pelt says when, not which program step made it', () => {
     const smoked = made('hide.smoked', 1500);
     assert.match(smoked, /smoked/);
     assert.doesNotMatch(smoked, /cohort|game minute|hide\./);
+});
+
+test('the sell list dates a lot instead of numbering it', () => {
+    assert.equal(datedLotName('Rat pelt (whole, 60% quality) · batch 1500', 1500), 'Rat pelt (whole, 60% quality) · 02/01 01:00');
+    assert.equal(datedLotName('Stale bread', undefined), 'Stale bread');
 });
 
 test('a recipe with nothing to pick says so', () => {
