@@ -11,8 +11,8 @@ global PATH/config or installing anything. Command definitions live in
 `scripts/toolsets/registry.json`. Launcher regressions:
 `python3 -m unittest discover -s scripts/toolsets/tests -v`.
 
-`npm test` selects root `tests/*.test.js`. Nested `tests/headless/`,
-`tests/simfuzz/` and replay tests require their own relevant checks. The Node
+`npm test` selects root `tests/*.test.js`, the short simulation fuzzer included.
+Nested `tests/headless/` and replay tests require their own relevant checks. The Node
 headless DOM has no layout; current UI proof uses rebuilt Chrome at 1920x1080.
 
 ## Run heavy work through the queue

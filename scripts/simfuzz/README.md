@@ -8,7 +8,7 @@ invariants after every step.
 node scripts/simfuzz/run.mjs                       # 50 seeds x 2000 steps, 4 workers, writes the report
 node scripts/simfuzz/run.mjs --seeds 6 --steps 300 --no-report
 node scripts/simfuzz/run.mjs --repro 17 --stop-at 412   # trace one seed up to a step
-node --test --test-concurrency=2 tests/simfuzz/*.test.js    # smoke: 3 seeds x 120 steps
+node --test tests/simfuzz.test.js                  # smoke: 3 seeds x 120 steps
 ```
 
 Options: `--seeds` `--steps` `--from` (first seed) `--workers` (default 4; the
@@ -19,8 +19,8 @@ carries its own CPU-seconds. Each finished seed is appended to the JSONL
 rerun with the same arguments skips seeds already there, so an interrupted run
 resumes. `--fresh` discards it. The report goes to
 [docs/gm/dispatch/engine-perf-2026-10-14/simfuzz/](../../docs/gm/dispatch/engine-perf-2026-10-14/simfuzz/).
-`tests/simfuzz/` is not part of `npm test` (`tests/*.test.js`). On the shared
-host, queue suite runs through the wave-f test queue
+The smoke test runs with `npm test`; `tests/simfuzz/` holds its known failures.
+On the shared host, queue suite runs through the wave-f test queue
 (`node <wave-f-checks worktree>/scripts/test_queue.mjs suite -- <cmd>`).
 
 Judge the 50 x 2000 budget by CPU-seconds per seed (REPORT.md "Cost"), not by

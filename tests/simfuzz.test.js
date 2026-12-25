@@ -1,13 +1,13 @@
 // Fast smoke for the engine simulation fuzzer (scripts/simfuzz/).
-//   node --test --test-concurrency=2 tests/simfuzz/*.test.js
+//   node --test tests/simfuzz.test.js
 // Three seeds, one per policy and fixture, short runs. Known open defects from
 // the full report are listed in known_failures.json; anything else fails.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as H from '../../scripts/simfuzz/harness.mjs';
+import * as H from '../scripts/simfuzz/harness.mjs';
 
-const known = JSON.parse(fs.readFileSync(new URL('./known_failures.json', import.meta.url), 'utf8'));
+const known = JSON.parse(fs.readFileSync(new URL('./simfuzz/known_failures.json', import.meta.url), 'utf8'));
 const isKnown = f => known.some(k => k.kind === f.kind && (!k.match || String(f.detail).includes(k.match)));
 const STEPS = 120;
 let E, catalog;
