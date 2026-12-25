@@ -1,11 +1,12 @@
 // Nothing sold without a limit may be worth more at a stall than it costs. One check for every counter in the game:
-// the Homes supplier, every action that takes coins and hands over goods, and every stall that buys back what it sells.
+// the Homes supplier, the potion ingredients, every action that takes coins and hands over goods, and every stall that buys back what it sells.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {boot} from '../scripts/headless/runner.mjs';
 import {HOME_SUPPLIES, DOMICILE_FURNITURE, HOME_WORLD} from '../src/home_content.js';
 import {DIALS, TIERS, CAUSES, FACTION_BY_REGION} from '../src/economy_standing.js';
+import {INGREDIENTS} from '../src/mixture_state.js';
 import {round_item_price} from '../src/misc.js';
 
 const causes = Object.values(CAUSES), best = Math.max(...TIERS.map(t => t.sell)) * (1 + DIALS.regionRep.cap);
@@ -16,9 +17,11 @@ export const PAYS = causes.reduce((n, c) => n * Math.max(1, c.sell), best);
 const talk = Number(readFileSync(new URL('../src/trade.js', import.meta.url), 'utf8').match(/maxCut:\{value:([\d.]+)/)[1]);
 export const GAP = causes.reduce((n, c) => n * Math.max(1, c.sell / c.buy), Math.max(...TIERS.map(t => t.sell / t.buy)) * (1 + DIALS.regionRep.cap) / (1 - DIALS.regionRep.cap)) / (1 - talk);
 
-/** Counters with no shelf to empty: `cost` in coins for `gives` [[id, count]], with `uses` spent beside the coins. */
-export function countersThatLose(counters, value) {
-    const worth = rows => rows.reduce((n, [id, count]) => n + round_item_price((value(id) ?? 0) * PAYS) * count, 0);
+/** Counters with no shelf to empty: `cost` in coins for `gives` [[id, count]], with `uses` spent beside the coins.
+ * `resale` is what one brings when MANY are sold in one go, since most goods fetch less with every piece. */
+const MANY = 50;
+export function countersThatLose(counters, value, resale = id => round_item_price((value(id) ?? 0) * PAYS)) {
+    const worth = rows => rows.reduce((n, [id, count]) => n + resale(id) * count, 0);
     return counters.filter(c => worth(c.gives) > c.cost + (c.uses || []).reduce((n, [id, count]) => n + (value(id) ?? 0) * count, 0)).map(c => c.name);
 }
 /** Stalls that would sell a thing back for less than they just paid for it. `margin` is the lowest markup a player can reach. */
@@ -60,12 +63,15 @@ test('no counter or stall in the game lets a player buy without limit and sell f
     const g = await boot(null, {seed: 3}); t.after(() => g.close());
     const {item_templates, expeditionRegistry, NPCRegistry, locations} = g.internals;
     const value = id => item_templates[id]?.getBaseValue();
+    const resale = id => (item_templates[id]?.getValueOfMultiple({count: MANY, region: 'Village', price_multiplier: PAYS, is_selling: true}) ?? 0) / MANY;
     const homes = Object.entries({...HOME_SUPPLIES, ...DOMICILE_FURNITURE}).filter(([, f]) => !f.registered || f.world === HOME_WORLD).map(([id, f]) => ({name: `Homes: ${id}`, cost: f.price, gives: [[id, 1]]}));
+    const potions = INGREDIENTS.map(i => ({name: `Potions: ${i.id}`, cost: i.price, gives: [[i.id, 1]]}));
+    assert.ok(potions.every(p => value(p.gives[0][0]) !== undefined), 'every ingredient is a real thing with a price');
     const stalls = Object.values(locations).filter(l => FACTION_BY_REGION[l.market_region]).flatMap(l => (l.npcs || []).map(id => [id, l]))
         .map(([id, l]) => [id, NPCRegistry.get(id)?.getTraderComponent?.(), l]).filter(([, trader]) => trader)
         // Full haggling and full standing each halve the markup, and a ledger takes off a little more.
         .map(([id, trader]) => ({name: `Stall: ${id}`, margin: 1 + (trader.profit_margin - 1) * .5 * .5 * .95}));
     assert.ok(homes.length > 10 && stalls.length > 2, 'the search still finds counters and stalls');
-    const found = [...countersThatLose([...homes, ...actionCounters(expeditionRegistry)], value), ...stallsThatLose(stalls)];
+    const found = [...countersThatLose([...homes, ...potions, ...actionCounters(expeditionRegistry)], value, resale), ...stallsThatLose(stalls)];
     assert.deepEqual([...new Set(found)].sort(), [...KNOWN].sort());
 });
