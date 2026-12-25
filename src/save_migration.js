@@ -1,3 +1,5 @@
+import {recordAcquisitions} from './acquisition.js';
+import {readItemKey} from './inventory_key.js';
 import {restoreGrainCartChoice} from './village_grain_cart.js';
 // v0.6's native loader migrates the registries. Preserve the older biography
 // explicitly and let existing characters continue without creation again.
@@ -22,6 +24,18 @@ export function prepareV06Save(original) {
         if(!Number.isSafeInteger(count)) throw new Error("Survey-kit migration overflow.");
         inventory[key] = {count};
         save.expansion.actors.player.resources.kits = 0;
+    }
+    // Before v0.5.5.9 the native loader already records held items on import.
+    // Later loaders expect a saved log. Recover only identifiable hero stock
+    // when it is missing, never trader stock or recipe permissions.
+    const expectsLog = !legacy || (parts[1] === 5 &&
+        (parts[2] > 5 || (parts[2] === 5 && parts[3] >= 9)));
+    if(expectsLog && save.item_log == null) {
+        const held = legacy ? save.character?.inventory : save.inventories?.person?.main_character;
+        const entries = Object.entries(held ?? {})
+            .filter(([key]) => typeof readItemKey(key)?.id === 'string')
+            .map(([key, item]) => ({key, count: item.count}));
+        if(entries.length) save.item_log = recordAcquisitions({}, entries, readItemKey);
     }
     restoreGrainCartChoice(save);
     return save;
