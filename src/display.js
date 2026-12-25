@@ -3522,7 +3522,7 @@ function build_item_recipe_model(selection) {
         return {source,label: req.heat ? `${label} (${req.heat.note})` : label, heat_reason: req.heat?.ok === false ? req.heat.reason : "",
             have:req.have,owned:all?.count??req.owned,usable:req.usable,blocked:req.blocked,stockKnown:req.stockKnown,
             stock:all?.count,common,variants:unknown ? [] : req.items.map(({item,count})=>({
-            name:displayItemName(item), quality:item.quality, count, batch:item.lineage?.history.at(-1)?.at,
+            name:displayItemName(item), quality:item.quality, count, batch:item.materialLineage?.history.at(-1)?.at,
         })), need:req.need, missing:req.missing, unknown, held_back:req.held_back,
             inspect:!unknown && m.material_id ? {id:m.material_id,name:label} : null, makesType:m.material_type ?? null,
             ...(!unknown && req.missing ? knownInputSources(m) : {})};
