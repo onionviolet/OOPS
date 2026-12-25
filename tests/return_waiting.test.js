@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createDom} from '../scripts/headless/dom.mjs';
 import {configureUiPorts} from '../src/ui_ports.js';
 import {createReturnDigestRow} from '../src/return_digest_ui.js';
@@ -118,3 +119,20 @@ test('what needs you in the Village is named once each: the runner, a neighbour,
     assert.deepEqual(localLifeNews(quiet, {...c, worldId:'book.lotm.tingen'}), []);
 });
 
+
+test('Talk on the runner reaches her own buttons, not whoever is first in Reports', t => {
+    const f = setup(t), row = f.card();
+    const hers = row.node.querySelector('[data-waiting-person="visitor_corrie"]');
+    assert.deepEqual([...hers.querySelectorAll('button')].map(b => b.dataset.returnAction), ['help', 'decline']);
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    assert.match(main, /querySelector\(`\[data-waiting-person="\$\{person\}"\] button:not\(:disabled\)`\)/);
+});
+
+test('she is answered in person before Hesk hands over what she left', t => {
+    const f = setup(t);
+    f.act('help');
+    f.c.day = 4;
+    assert.equal(localLifeWaiting(f.state(), f.c, f.act).who, 'Hesk');
+    const back = normalizeLocalLife({...f.state(), encounter:'runner', hubDay:4});
+    assert.match(localLifeWaiting(back, f.c, f.act).who, /^Corrie/);
+});

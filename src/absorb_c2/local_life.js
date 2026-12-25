@@ -413,13 +413,14 @@ export function localLifeWaiting(s,c,act) {
     const away=c.location!=='Village';
     const reason=away?'Return to the Village first.':!ready(c)?'Finish your current action first.':'';
     const world=s.neighbors&&c.day>0&&neighborWorld(s.neighbors,c.day);
-    if(world?.parcel) {
+    // She speaks for herself while she is at the well; what she left with Hesk comes after.
+    if(world?.parcel&&!s.encounter) {
         return {key:'runner-parcel',here:!away,who:'Hesk',where:'Village',reason:world.news.find(n=>n.who==='runner').text,
             hint:reason,actions:[{id:'neighbor:claim:parcel',label:'Collect the parcel (free)',disabled:!!reason}],act};
     }
     if(!s.encounter) return null;
     const actions=runnerOptions(s,c);
-    return {key:`runner-${s.hubDay}`,here:!away,who:`${RUNNER.name}, ${RUNNER.role}`,where:'Village well',reason:runnerOpening(s,world||roadWorld(s,c)),
+    return {key:`runner-${s.hubDay}`,here:!away,person:RUNNER.id,who:`${RUNNER.name}, ${RUNNER.role}`,where:'Village well',reason:runnerOpening(s,world||roadWorld(s,c)),
         hint:reason||(actions[0].disabled?`A meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`:''),actions,act};
 }
 

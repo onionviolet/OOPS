@@ -10637,7 +10637,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         if(id==='projects'){openWorkspaceModule('projects');openProjects();return;}
         if(id.startsWith('go:')){window.change_location({location_id:id.slice(3)});return;} const person=id.slice(5);
         if(person.startsWith('visitor_')){
-            const reply=document.querySelector('[data-return-action]:not(:disabled)');
+            const reply=document.querySelector(`[data-waiting-person="${person}"] button:not(:disabled)`);
             reply?.scrollIntoView({block:'nearest'});reply?.focus();
             return;
         }

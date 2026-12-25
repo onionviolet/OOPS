@@ -73,6 +73,7 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         if (offer) {
             parts.push(node(doc, 'strong', `${offer.who} · ${offer.where}`), node(doc, 'div', offer.reason));
             const options = node(doc, 'div', '', 'return-digest-options');
+            if (offer.person) options.dataset.waitingPerson = offer.person;
             for (const action of offer.actions) {
                 const choice = node(doc, 'button', action.label);
                 choice.type = 'button';
