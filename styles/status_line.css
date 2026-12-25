@@ -100,9 +100,10 @@
 /* Doing now (PS97): the running activity's own nodes (display.js writes them into the action list and updates them by id)
    read as one headed panel above the rest of the list: a header band on the first, side borders on all, the Stop control
    closing it. The Current work panel's "Open local controls" says nothing new while this block shows. */
-#main_content.workspace-active #location_actions_div > :is(#action_status_div,#action_xp_div,#time_for_earnings_div,#gathering_progress_bar_max,#action_end_div) {border-inline:var(--ui-space-hairline) solid var(--p23-line);margin:0;background:var(--p23-region-fill, transparent);}
+#main_content.workspace-active #location_actions_div > :is(#action_status_div,#sleep_note,#action_xp_div,#time_for_earnings_div,#gathering_progress_bar_max,#action_end_div) {border-inline:var(--ui-space-hairline) solid var(--p23-line);margin:0;background:var(--p23-region-fill, transparent);}
 #main_content.workspace-active #location_actions_div > #action_status_div {border-top:var(--ui-space-hairline) solid var(--p23-line);}
 #main_content.workspace-active #location_actions_div > #action_status_div::before {content:"Doing now";display:block;text-align:left;font-style:normal;font-weight:var(--ui-weight-strong);color:var(--p23-value, var(--ui-accent));padding:var(--ui-space-hairline) var(--ui-space-2);margin-bottom:var(--ui-space-1);border-bottom:var(--ui-space-hairline) solid var(--p23-line);background:var(--p23-region-fill, var(--ui-fill));}
+#main_content.workspace-active #location_actions_div > #sleep_note {padding:var(--ui-space-1) var(--ui-space-2);text-align:center;}
 #main_content.workspace-active #location_actions_div > #action_end_div {border-bottom:var(--ui-space-hairline) solid var(--p23-line);margin-bottom:var(--ui-space-3);}
 #main_content.workspace-active[data-center-task="activity"] #workspace_current_work > button {display:none;}
 /* The pinned band (PS98, src/ui/pinned_band.js): Ready now and This place folded into the status line's own row, then the

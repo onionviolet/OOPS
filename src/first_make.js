@@ -21,8 +21,10 @@ const held = (items, id) => Object.values(items || {}).reduce((n, row) => n + (r
 
 /** The facts above, read from what the save already holds. `ever(id)` is how many of an item this life has had. Sawing counts
  *  as a success too, so other crafts only show as more successes than boards. */
-export function firstMakeFacts({items, equipment, taught, successes = 0, ever = () => 0, parts = [FIRST_MAKE.handle]}) {
-    return {taught, made: parts.some(id => ever(id) > 0) || successes > 1 + ever(FIRST_MAKE.board), logs: held(items, FIRST_MAKE.log), boards: held(items, FIRST_MAKE.board),
+export function firstMakeFacts({items, equipment, taught, keep = null, successes = 0, ever = () => 0, parts = [FIRST_MAKE.handle]}) {
+    const kept = parts.reduce((n, id) => n + held(items, id), 0);
+    // Unsold while every handle this life ever had is still in the bag: selling one, or building with it, ends the reminder.
+    return {taught, keep: keep?.item === FIRST_MAKE.log ? keep.count : 0, unsold: kept > 0 && kept >= parts.reduce((n, id) => n + ever(id), 0), made: parts.some(id => ever(id) > 0) || successes > 1 + ever(FIRST_MAKE.board), logs: held(items, FIRST_MAKE.log), boards: held(items, FIRST_MAKE.board),
         axe: equipment?.axe ? 'worn' : Object.values(items || {}).some(row => row?.item?.equip_slot === 'axe') ? 'carried' : ''};
 }
 

@@ -343,7 +343,15 @@ export function neighborView(state, c) {
 }
 
 // What to be told of first: work that ends today, then work that wins Wend's lesson, then whatever ends soonest.
-const urgency = (p, taught) => p.trouble.left <= 1 ? 0 : !taught && CHAPTERS[p.trouble.id].help.some(o => o.teaches && !o.retired) ? 1 : 2;
+const teachesNow = id => !!id && CHAPTERS[id].help.some(o => o.teaches && !o.retired);
+/** Work that wins Wend's lesson opens the day after his first job, so a life still waiting for it is told when it comes. */
+function lessonAhead(state, c) {
+    if (c.taught) return '';
+    const world = neighborWorld(state, c.day), now = world.open.wend?.id, next = world.pending.wend;
+    if (now) return !teachesNow(now) && CHAPTERS[now].help.some(o => teachesNow(o.next)) ? `Help him again tomorrow, and he’ll teach you to ${lessonOf(c)}.` : '';
+    return next?.opens === c.day + 1 && teachesNow(next.id) ? `Help Wend tomorrow, and he’ll teach you to ${lessonOf(c)}.` : '';
+}
+const urgency = (p, taught) => p.trouble.left <= 1 ? 0 : !taught && teachesNow(p.trouble.id) ? 1 : 2;
 
 /** The village's own next step for a life that has lent a hand; null before that. One of
  *  {working}, {job} that can be started now, {later} that opens this evening, or who has more {tomorrow} (nobody, on a quiet day). */
@@ -353,12 +361,13 @@ export function villageStep(state, c) {
     const who = p => ({who: p.id, name: p.name, title: p.trouble.title, left: p.trouble.left});
     const busy = view.people.find(p => p.trouble?.working);
     if (busy) return {working: {...who(busy), label: busy.trouble.working.label, words: busy.trouble.working.words}};
+    const ahead = lessonAhead(state, c);
     const open = view.people.filter(p => p.trouble).sort((a, b) => urgency(a, c.taught) - urgency(b, c.taught) || a.trouble.left - b.trouble.left);
     const job = open.find(p => p.trouble.options.some(o => !o.disabled));
-    if (job) return {job: {...who(job), teaches: urgency(job, c.taught) < 2 && !c.taught && CHAPTERS[job.trouble.id].help.some(o => o.teaches && !o.retired)}};
+    if (job) return {job: {...who(job), teaches: !c.taught && teachesNow(job.trouble.id)}, lesson: job.id === 'wend' || !view.people.some(p => p.id === 'wend' && p.trouble) ? ahead : ''};
     const later = open.find(p => p.trouble.options.some(o => EVENING_WORDS === o.reason));
-    if (later) return {later: who(later)};
-    return {tomorrow: view.people.filter(p => p.tomorrow).map(p => ({who: p.id, name: p.name}))};
+    if (later) return {later: who(later), lesson: ahead};
+    return {lesson: ahead, tomorrow: view.people.filter(p => p.tomorrow).map(p => ({who: p.id, name: p.name}))};
 }
 
 /** The same step in one sentence, for the card, and for Hesk when he is asked (he says "me" and "I"). */

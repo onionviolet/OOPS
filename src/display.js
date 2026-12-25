@@ -3597,7 +3597,7 @@ function build_item_recipe_model(selection) {
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
         chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
         practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason,
-        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal,
+        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal,keep:readPort('homeNeeds'),
         result_details: create_item_tooltip_content({item: item_templates[result_id], options: {skip_quality: true, anchor_tooltip: true}})};
 }
 
@@ -3725,11 +3725,11 @@ function commit_selected_item_recipe(amount) {
     const made = resultCount() - made_before;
     const attempted = readPort('gameStats')?.total_crafting_attempts - attempts_before, successful = readPort('gameStats')?.total_crafting_successes - successes_before;
     craftBatchGoal.settle(goalKey,{attempted,successful,made});
-    const xp=skill.getTotalXP()-xp_before;
+    const xp=skill.getTotalXP()-xp_before, new_level=skill.getCurrentLvl()>skill_level?skill.getCurrentLvl():0;
     crafting_receipt = {key: item_recipe_key(selection), skill_id: recipe.recipe_skill, skill_level, made,
-        spentLots:used.length>3?{used,xp,attempted,successful}:null, text: craftReceiptText({
+        spentLots:used.length>3?{used,xp,new_level,attempted,successful}:null, text: craftReceiptText({
         skill_id: recipe.recipe_skill, skill_level, made, result_name: displayItemName(item_templates[recipe.getResult().result_id]),
-        used, xp, attempted, successful})};
+        used, xp, new_level, attempted, successful})};
     refresh_crafting_detail();
     list.scrollTop = scroll;
     if(inView)row.scrollIntoView?.({block:"nearest",inline:"nearest"});
@@ -5677,9 +5677,19 @@ function start_sleeping_display(){
     
     action_end_div.appendChild(action_end_text);
 
+    const sleep_note = document.createElement("div");
+    sleep_note.id = "sleep_note";
+
     action_div.appendChild(action_status_div);
+    action_status_div.after(sleep_note);
     action_div.appendChild(action_end_div);
     start_activity_animation();
+}
+
+/** How long the sleep has run, and that only Wake up ends it (sleep_watch.js). */
+function show_sleep_note(text) {
+    const note = document.getElementById("sleep_note");
+    if(note && note.textContent !== text) note.textContent = text;
 }
 
 function start_reading_display(title) {
@@ -7272,7 +7282,7 @@ export {
     update_displayed_character_xp,
     update_displayed_dialogue, update_displayed_textline_answer,
     exit_displayed_trade,
-    start_activity_display, start_sleeping_display,
+    start_activity_display, start_sleeping_display, show_sleep_note,
     create_new_skill_bar, update_displayed_skill_bar, update_displayed_skill_description, update_displayed_skill_level,
     update_displayed_skill_xp_gain,
     update_all_displayed_skills_xp_gain,

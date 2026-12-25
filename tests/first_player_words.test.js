@@ -31,5 +31,5 @@ test('the price of the kit and of Ada’s help is written the way the purse is',
 
 test('a bed says how fast the night goes and that nobody wakes you', async () => {
     const {sleepWords} = await import('../src/number_format.js');
-    assert.equal(sleepWords('Take a nap', 6), 'Take a nap · time runs 6× as fast until you wake up');
+    assert.equal(sleepWords('Take a nap', 6), 'Take a nap · time runs 6× as fast until you press Wake up');
 });

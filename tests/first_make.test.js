@@ -74,9 +74,13 @@ test('a life that sanded the chair is told what to make first, and can make it',
     await g.call('openCraftingWindow'); await g.settle();
     await press('[data-crafting_category="woodworking"][data-crafting_subcategory="components"] [data-recipe_id="Short hilt"] button', /Craft|1/);
     assert.ok(count('Simple wooden short handle') > 0, 'made it');
-    assert.doesNotMatch(await next(), /handle|logs|Wend/, 'and Right now lets go');
+    assert.match(await next(), /Sell a handle to Dunstan/, 'and is told where it is worth money');
     await g.save(); await g.reload();
-    assert.doesNotMatch(await next(), /handle|logs|Wend/, 'and stays gone after a reload');
+    assert.match(await next(), /Sell a handle to Dunstan/, 'still, after a reload');
+    await g.call('start_trade', 'villageTrader'); await g.settle();
+    const handle = [...g.document.querySelectorAll('#inventory_content_div [data-character_item]')].find(row => /short handle/i.test(row.textContent));
+    await g.call('add_to_selling_list', {item_key: handle.dataset.character_item, count: 1}); await g.call('accept_trade'); await g.settle(); await g.call('exit_trade'); await g.settle();
+    assert.doesNotMatch(await next(), /handle|logs|Wend/, 'and Right now lets go once one is sold');
     assert.deepEqual(g.errors, []);
 });
 

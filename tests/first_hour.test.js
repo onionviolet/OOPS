@@ -193,3 +193,20 @@ test('a life that works for its neighbours and has never fought is offered the V
     assert.equal(nextStep({...state, village: job, tasks: [false, false, false]}).id, 'ask-elder');
     assert.equal(nextStep({...state, village: job, location: 'Infested field', field: {cleared: 0, total: 15}}).id, 'in-field');
 });
+
+test('handles not yet sold come before the next job for a life that has never fought', () => {
+    const state = {tasks: [true, true, false, false, false], armed: true, wielding: false, location: 'Village', fought: false, first: {taught: true, made: true, unsold: true},
+        village: {job: {who: 'hesk', name: 'Old Hesk', left: 3}, words: 'Lend Old Hesk a hand.'}};
+    const sell = nextStep(state);
+    assert.equal(sell.id, 'first-sell'); assert.match(sell.line, /Dunstan/); assert.match(sell.focus, /start_trade/);
+    assert.equal(nextStep({...state, location: 'Hearthside cottage'}).destination, 'Village');
+    assert.equal(nextStep({...state, first: {...state.first, unsold: false}}).id, 'village-day');
+    assert.equal(nextStep({...state, village: {...state.village, job: {...state.village.job, left: 1}}}).id, 'village-day', 'work that ends today cannot wait');
+    assert.equal(nextStep({...state, village: {working: {who: 'hesk'}, words: 'x'}}).id, 'lend-hand');
+    assert.notEqual(nextStep({...state, fought: true}).id, 'first-sell', 'a fighter keeps the route they had');
+});
+test('sawing keeps back the logs a cottage needs', () => {
+    const state = {tasks: [true, true, false, false, false], location: 'Village', fought: false, first: {taught: true, logs: 10, axe: 'worn'}};
+    assert.match(nextStep(state).how, /press All\. Sawn/);
+    assert.match(nextStep({...state, first: {...state.first, keep: 5}}).how, /side room needs 5, so keep those and don’t press All/);
+});

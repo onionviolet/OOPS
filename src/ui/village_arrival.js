@@ -8,7 +8,7 @@ export function villageWork({workshop,actions=[],people=[]}) {
     if(!binding) {
         const lesson=repairer?.find(r=>r.id==='lesson');
         if(!lesson||!people.some(p=>p.id==='oldCraftsman'))return null;
-        return {line:'Hide preparation',label:lesson.quote.eligible?'Review lesson':'See requirements',section:'repairer'};
+        return {line:'Preparing hides',label:lesson.quote.eligible?'Review lesson':'See requirements',section:'repairer'};
     }
     const {order,previousKind,trim,methods}=binding;
     if(order&&order.status!=='finished') {

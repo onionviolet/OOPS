@@ -58,20 +58,20 @@ export function createHomePanel({read,quote,execute}) {
             const dwelling=fieldRecord(panel.ownerDocument,{kind:'Dwelling Details',name:h.name,nameRole:'place',
                 location:{name:p.location,here:local},state:comfort.label,description:homeDescription(h),facts:[
                 ['Highest-priced furnishing',featured?.name||'None installed','item'],
-                ['Tenure',h.tenure],['Owner',h.owner==='player'?'You':h.tenure==='rented'?'Your host':'The household','person'],
+                ['Held as',h.tenure],['Owner',h.owner==='player'?'You':h.tenure==='rented'?'Your host':'The household','person'],
                 ['Comfort',comfort.score],['Stored goods',Object.values(h.stock).reduce((a,b)=>a+b,0)+' / '+homeCapacity(h),'item'],
-                ['Services',usable?'Available to this body':'Unavailable for this body or lodging term','state']
+                ['Right now',usable?'Ready to use':'Can’t be used: the lodging ran out, or your body can’t use it','state']
             ]});
             detail.append(dwelling);
             if(h.id==='manor'&&local&&usable&&c.body.form==='human')renderWashhouse({host:section(detail,'Shared washhouse'),home:h,c,el,action});
             if(p.period) {const meter=createMeterBar();meter.update({id:'home-rent',kind:'pool',label:'Prepaid lodging',value:Math.max(0,h.paidUntil-c.clock),max:Math.max(p.period,h.paidUntil-c.clock),note:'Time left on your lodging. Renew it yourself; running out adds no debt and keeps your goods.'});detail.append(meter.node);action(detail,'renew:'+h.id,`Renew lodging · ${moneyText(p.price,p.world||HOME_WORLD)} a day`,{type:'renew',home:h.id});}
-            action(detail,'primary:'+h.id,'Make this your main residence',{type:'primary',home:h.id});
-            if(h.id==='shack'&&h.tenure==='shared')action(detail,'deed:shack','Buy the Shack deed · 60 coins',{type:'deed',home:'shack'});
+            if(view.state.primary===h.id)detail.append(el('p','This is your main home.'));else action(detail,'primary:'+h.id,'Make this your main home',{type:'primary',home:h.id});
+            if(h.id==='shack'&&h.tenure==='shared')action(detail,'deed:shack',`Buy the Shack deed · ${moneyText(60)}`,{type:'deed',home:'shack'});
             if(h.owner==='player'&&h.tenure==='owned') {const label=el('label','Home name '),input=el('input');input.value=nameDrafts.get(h.id)??h.name;input.oninput=()=>nameDrafts.set(h.id,input.value);input.maxLength=60;input.setAttribute('aria-label','Home name');label.append(input);const rename=el('button','Name your home');rename.type='button';rename.dataset.homeRename='';rename.disabled=!local||!usable||!view.ready;rename.onclick=()=>{try{execute(quote({type:'rename',home:h.id,name:input.value}));nameDrafts.delete(h.id);notice.textContent='Home name saved.';render();}catch(e){notice.textContent=e.message;}};detail.append(label,rename);}
             if(local&&usable&&h.fixtures.hearth&&h.fixtures.tableware)detail.append(el('p',c.craftingKnown?'Home kitchen ready: use Cooking for tier-one meals here.':'Kitchen fitted. Learn the ordinary crafting basics to use its recipes.'));
             if(local&&usable&&h.fixtures.incense)detail.append(el('p',c.meditationKnown?'Quiet practice ready: use the meditation activity here.':'Quiet practice space fitted. Learn Meditation to use it here.'));
-            const furniture=section(detail,'Furnishings and selected slots');
-            if(!Object.keys(h.fixtures).length)furniture.append(el('p','No furnishings yet. Carry one here to install it.'));
+            const furniture=section(detail,'Furnishings');
+            if(!Object.keys(h.fixtures).length)furniture.append(el('p','No furnishings yet. The home supplier in the Village sells them. Carry one here and you can install it.'));
             for(const [slot,row]of Object.entries(h.fixtures)){const f=F[JSON.parse(row.key).id];const entry=el('p',`${slot}: `);entry.append(semanticInk(el('span',f.name),'item'),document.createTextNode(` · ${row.owner==='player'?'yours':'provided by owner'}. ${f.description}`));furniture.append(entry);action(furniture,`remove:${h.id}:${slot}`,'Pack '+f.name,{type:'remove',home:h.id,slot});}
             for(const [key,n]of Object.entries(c.inventory))if(F[JSON.parse(key).id])action(furniture,`install:${h.id}:${key}`,`Install ${F[JSON.parse(key).id].name} · ${n} carried`,{type:'install',home:h.id,key});
             renderWarehouse({host:detail,view,home:h,el,action});
@@ -81,7 +81,7 @@ export function createHomePanel({read,quote,execute}) {
             if(deposit.options.length){if([...deposit.options].some(o=>o.value===depositSelections.get(h.id)))deposit.value=depositSelections.get(h.id);stock.append(deposit);const update=()=>{depositSelections.set(h.id,deposit.value);action(stock,`deposit:${h.id}`,'Store one selected item',{type:'deposit',home:h.id,key:deposit.value});};deposit.onchange=update;update();}
             for(const [key,n]of Object.entries(h.stock))action(stock,`withdraw:${h.id}:${key}`,`Take ${c.itemNames?.[key]||JSON.parse(key).id||'Assembled gear'} · ${n} stored`,{type:'withdraw',home:h.id,key});
             if(B[h.id]&&h.construction){const work=section(detail,'Shelter work and moving');work.append(el('p','Your gathered materials made this shelter. Pack your fixtures and collect goods before dismantling; half the frame and thatch can be reused. Return to the willow stand to gather new lining.'));action(work,'dismantle:'+h.id,'Dismantle and recover reusable material · 10 min',{type:'dismantle',home:h.id});}
-            if(h.id==='cottage') {const improvements=section(detail,'Homeowner repairs and rooms');for(const [id,i]of nativeRoomEntries()){if(h.improvements.includes(id))improvements.append(el('p',`${i.name} · complete`));else action(improvements,`improve:${id}`,`${i.name} · ${i.coins} coins + ${i.wood} Rough wood logs · ${i.minutes} min`,{type:'improve',home:h.id,improvement:id});}}
+            if(h.id==='cottage') {const improvements=section(detail,'Homeowner repairs and rooms');for(const [id,i]of nativeRoomEntries()){if(h.improvements.includes(id))improvements.append(el('p',`${i.name} · complete`));else action(improvements,`improve:${id}`,`${i.name} · ${moneyText(i.coins)} + ${i.wood} Rough wood logs · ${i.minutes} min`,{type:'improve',home:h.id,improvement:id});}}
             if(P[h.id].legacy)detail.append(el('p','The existing hearth and companion controls remain in Here → Options at this home.'));
             if(h.improvements.includes('guestroom')){const room=section(detail,'Worker room and rota');const assigned=Object.entries(view.state.workers||{}).find(([,a])=>a.home===h.id);
                 room.append(el('p',assigned?`${HOME_WORKERS[assigned[0]]} occupies this guest room on the ${assigned[1].shift} rota. The same room cannot also lodge Reed.`:'An owned guest room can house one hired human worker. Day rota: 06:00–18:00; night rota: 18:00–06:00. Accepted batches finish before rest; loss of room rights stops unsupported work.'));

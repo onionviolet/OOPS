@@ -106,14 +106,15 @@ export function pickStockNews(rows = [], restockIn = null) {
 const THIN_STOCK = 'Stock is thin just now, so prices are up a little.';
 
 /**
- * facts: {visits, today, lastBought, boughtDay, talked: null|{won}, soldOut: null|{item, restockIn}, stockNews: null|{cause, kind, restockIn?}, shortage: bool}
+ * facts: {visits, today, lastBought, boughtDay, kept: false once it is used up or given away, talked: null|{won}, soldOut: null|{item, restockIn}, stockNews: null|{cause, kind, restockIn?}, shortage: bool}
  * Returns {text, why: [fact ids that chose the line]} (ECC52: the why list feeds a read-only inspector).
  */
 export function shopGreeting({vendorId, facts, pick}) {
     const voice = SHOP_VOICES[vendorId] ?? SHOP_VOICES.default, why = [];
     const from = (kind, f = {}) => { const pool = voice[kind]; return fill(pool[pick(`${kind}`, pool.length)], f); };
     let opener;
-    const recent = facts.lastBought && facts.boughtDay >= 0 && facts.today - facts.boughtDay <= GREETING_DIALS.rememberDays.value;
+    // Asking how something is holding up only makes sense while you still have it.
+    const recent = facts.lastBought && facts.kept !== false && facts.boughtDay >= 0 && facts.today - facts.boughtDay <= GREETING_DIALS.rememberDays.value;
     if(facts.talked) { opener = from('talked'); why.push('talked-today'); }
     else if((facts.visits ?? 0) <= 1) { opener = from('first'); why.push('first-visit'); }
     else if(recent) { opener = from('bought', {item: facts.lastBought}); why.push('bought-recently'); }

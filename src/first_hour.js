@@ -76,7 +76,9 @@ export const FIRST_HOUR_STEPS = [
         how: 'Press Stop woodcutting. You keep the logs, and you can craft once your hands are free.'},
     {id: 'first-saw', when: s => making(s) === 'saw', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Saw your logs into boards.',
-        how: 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
+        // All would take the logs a cottage owner needs for the side room too.
+        how: s => s.first?.keep ? `In Crafting, choose Processed rough wood under Woodworking. Each try uses a log. Your cottage’s side room needs ${s.first.keep}, so keep those and don’t press All.`
+            : 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
     {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Shape a board into a short handle.',
         how: 'In Crafting, choose Short hilt under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
@@ -135,14 +137,22 @@ const PASS_TIME = 'Until then, train or trade under Actions, or let the time pas
 function villageDay(lead, step, {location}) {
     const ready = ['get-weapon', 'equip-weapon', 'wear-armor'].includes(step.id) && step.line.replace(/ before the field\.$/, '.');
     const field = 'The field can wait as long as you like.', gear = ready ? ` Before you go there, ${ready[0].toLowerCase()}${ready.slice(1)}` : '';
-    const {working, job, later} = lead, on = working || job, id = working ? 'lend-hand' : 'village-day', line = lead.words;
+    const {working, job, later} = lead, lesson = lead.lesson ? ` ${lead.lesson}` : '', on = working || job, id = working ? 'lend-hand' : 'village-day', line = lead.words;
     if (on && location !== 'Village') return {id, where: 'local-actions', destination: 'Village', line, how: `Under Ways out, choose Go beside Village. ${field}`};
     if (working) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Stay idle in the Village while the work gets done. ${field}`};
-    if (job) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Under Actions, open Village folk and choose ${on.name}.${job.left <= 1 ? ' Today is the last day.' : ''} ${field}`};
-    return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'} ${PASS_TIME} ${field}${gear}`};
+    if (job) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Under Actions, open Village folk and choose ${on.name}.${job.left <= 1 ? ' Today is the last day.' : ''}${lesson} ${field}`};
+    return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'}${lesson} ${PASS_TIME} ${field}${gear}`};
+}
+// What the first handles were made for. Only a life that has never fought is told: a fighter's own route comes first.
+function sellStep({location}) {
+    const line = 'Sell a handle to Dunstan, the village trader.';
+    if (location !== 'Village') return {id: 'first-sell', where: 'local-actions', destination: 'Village', line, how: 'Under Ways out, choose Go beside Village.'};
+    return {id: 'first-sell', where: 'local-actions', place: 'Actions', open: '.choice_trade:not(.location_choice_dropdown_expanded)', focus: '.choice_trade .start_trade', line,
+        how: 'Under Actions, open Visit a merchant and choose Trade on the village market. Pick the handle, then Accept.'};
 }
 export function nextStep(state) {
     const step = fieldStep(state), other = state?.neighbour;
+    if (state?.first?.unsold && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2] && !state.village?.working && !(state.village?.job?.left <= 1)) return sellStep(state);
     if (state?.village && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2]) return villageDay(state.village, step, state);
     if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;
     if (other.working) return {id: 'lend-hand', where: 'local-actions', press: other.who, place: 'Village folk', line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};

@@ -296,5 +296,11 @@ test('the Village names its own next job: what ends today, then Wend’s lesson,
     // On its last day anything else comes before the lesson.
     const last = villageStep(state([roof]), c(3));
     assert.deepEqual([last.job.who, last.job.left], ['hesk', 1]);
+    // His teaching work opens the day after the roof, so day one says when instead of waiting for it (2026-12-25).
+    assert.equal(villageStep(state([], {t: 'pennicks.race', c: 'dig', minutes: 9}), c(2, {taught: true})).lesson, undefined);
+    assert.equal(villageStep(state([roof]), c(2)).lesson, 'Help Wend tomorrow, and he’ll teach you to craft and gather.');
+    assert.equal(done.lesson, 'Help Wend tomorrow, and he’ll teach you to craft and gather.');
+    assert.equal(villageStep(state([race, well]), c(2)).lesson, 'Help him again tomorrow, and he’ll teach you to craft and gather.');
+    assert.equal(villageStep(state([roof]), c(2, {taught: true})).lesson, '');
     assert.equal(villageWords({tomorrow: []}, c(3)), 'Nobody in the Village needs a hand today.');
 });

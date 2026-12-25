@@ -33,7 +33,7 @@ export function furnitureProjection({state = {}, locationId, housingAccessible =
     const atShack = frontier && locationId === 'Shack';
     const rows = [];
     const add = (id, name, active, bonuses, scope, detail) => rows.push({id, name, active, bonuses, scope, detail});
-    if(nativeHome) add('native.bedding', 'Native sleeping place', true,
+    if(nativeHome) add('native.bedding', 'A place to sleep', true,
         {xp: {Sleeping: 1.05}, rest: 1.05}, locationId, 'Available housing improves ordinary rest and sleep recovery.');
 
     // Books must be both finished and physically owned. Copies do not multiply
@@ -75,7 +75,7 @@ export function furnitureProjection({state = {}, locationId, housingAccessible =
         add('proto23.home_kit', 'Prepared home survey kit', frontier, {xp: {'Crafting mastery': 1.02}},
             'the home world while carried', 'Your completed notebook-to-kit adaptation and actual held kit aid related crafting. Spare copies do not stack.');
     if(nativeHome) add('native.storage', 'Home chest', true, {storageAccess: true}, locationId,
-        'Existing shared chest access; native storage remains unlimited.');
+        'Your personal chest, the same one at every home. It never fills up.');
 
     if(residenceContext) rows.push(...homeBenefits(residences,residenceContext).rows);
     const total = {xp: {}, rest: 1, storageAccess: false};

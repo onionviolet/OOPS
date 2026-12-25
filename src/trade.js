@@ -807,7 +807,8 @@ export function greetingFacts(trader_key, context) {
     const gone=trader.stapleNames(context).map(name=>item_templates[name]?.name ?? name).find(name=>trader.laid_out?.has(name)&&!onShelf.has(name));
     const restockIn=trader.daysToRestock();
     const terms=termsFor(current_location.market_region,trader_key,character.reputation);
-    return {visits:memory.visits,today,lastBought:memory.lastBought,boughtDay:memory.boughtDay,talked:talks.get(`${trader_key}:${today}`)??null,
+    const kept=!memory.lastBought||[...Object.values(character.getItems()).map(e=>e.item),...Object.values(character.getEquipment?.()||{})].some(item=>item?.name===memory.lastBought);
+    return {visits:memory.visits,today,lastBought:memory.lastBought,boughtDay:memory.boughtDay,kept,talked:talks.get(`${trader_key}:${today}`)??null,
         soldOut:gone&&restockIn?{item:gone,restockIn}:null,
         stockNews:pickStockNews(trader.stockCauses(context),restockIn), // PS161: a cleared place or finished quest on the shelf
         shortage:terms.parts.some(p=>p.cause==='shortage')};

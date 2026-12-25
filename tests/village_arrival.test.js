@@ -14,7 +14,7 @@ test('a fresh start gets no fake resume and a visible craftsman can point to the
     const first=frame(null);
     assert.equal(villageWork(first),null);
     first.people=[{id:'oldCraftsman'}];
-    assert.deepEqual(villageWork(first),{line:'Hide preparation',label:'See requirements',section:'repairer'});
+    assert.deepEqual(villageWork(first),{line:'Preparing hides',label:'See requirements',section:'repairer'});
     first.workshop.repairer[0].quote.eligible=true;
     assert.equal(villageWork(first).label,'Review lesson');
     first.actions[0].disabled=true;

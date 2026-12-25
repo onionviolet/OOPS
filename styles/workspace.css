@@ -503,6 +503,7 @@
 #work_ledger_rules_draft {font:14px/1.4 monospace;min-height:280px;resize:vertical;}
 /* Native running/response controls precede optional reading panels. */
 #main_content.workspace-active #location_actions_div > #action_status_div,
+#main_content.workspace-active #location_actions_div > #sleep_note,
 #main_content.workspace-active #location_actions_div > #action_xp_div,
 #main_content.workspace-active #location_actions_div > #time_for_earnings_div,
 #main_content.workspace-active #location_actions_div > #gathering_progress_bar_max,

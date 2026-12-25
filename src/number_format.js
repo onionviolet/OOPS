@@ -72,4 +72,4 @@ export function formatMoneyText(amount, {denominations = true} = {}) {
 }
 
 /** A bed's button: sleep has no set length, so say how fast time goes and that waking is up to you. */
-export const sleepWords = (label, speed) => `${label} · time runs ${speed}× as fast until you wake up`;
+export const sleepWords = (label, speed) => `${label} · time runs ${speed}× as fast until you press Wake up`;

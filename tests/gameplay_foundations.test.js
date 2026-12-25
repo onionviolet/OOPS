@@ -206,3 +206,9 @@ test("invalid source graphs, unknown references, disabled XP and malformed items
     assert.deepEqual(state, original);
     assert.throws(() => registry({actions: [action({effects: [{type: "item", key: "missing", amount: 1}]})]}), /inventory key/);
 });
+test('a grant that raises a skill hands back the words for it, and one that does not stays quiet', () => {
+    const skill = {base_xp_cost: 40, visibility_treshold: 0, add_xp: ({skillXP, xp_to_add}) => { skillXP.total_xp += xp_to_add; return skillXP.total_xp >= 40 ? {message: 'Butchering has reached level 1', gains: null, unlocks: {}} : {}; }};
+    const actor = {getItems: () => ({}), getLevelableComponent: () => ({skill_progress: {}}), reputation: {}};
+    const grant = xp => prepareGameplayPublication({player: {inventory: {}, skills: {Butchering: {xp, enabled: true}}, reputation: {}}}, {actors: {player: actor}, skills: {Butchering: skill}, getItemFromKey: () => null}).levels;
+    assert.deepEqual(grant(40), [{id: 'Butchering', text: 'Butchering has reached level 1'}]); assert.deepEqual(grant(39), []);
+});

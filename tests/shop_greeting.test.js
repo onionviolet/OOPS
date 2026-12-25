@@ -23,6 +23,7 @@ test('the opener follows what the keeper remembers about you', () => {
     const bought = say({visits: 2, lastBought: 'Coil of rope', boughtDay: 8});
     assert.deepEqual(bought.why, ['bought-recently']);
     assert.match(bought.text, /coil of rope/);
+    assert.doesNotMatch(say({visits: 2, lastBought: 'Linen cloth', boughtDay: 8, kept: false}).text, /linen/i, 'it went into a neighbour\'s chair');
     assert.deepEqual(say({visits: 4, lastBought: 'Coil of rope', boughtDay: 1}).why, ['regular'], 'a purchase two weeks back has blurred');
     assert.deepEqual(say({visits: 4, talked: {won: true}}).why, ['talked-today'], 'today\'s haggle outranks everything');
 });

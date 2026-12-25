@@ -325,6 +325,8 @@ export function renderCraftingDetail(root, model, handlers) {
     };
     if(!preview.hidden)showFirst();
     actions.append(preview);
+    const keep=preview.hidden?'':keepWords(model.requirements,model.attempts??0,model.keep);
+    if(keep)actions.append(el('p','craft_batch_proposal craft_keep',keep));
     // Outcome and time on the label (UR102, UR10): "Craft 1 · instant", "Start brazier hold · 6 min".
     const commit = el('button', 'craft_commit', `${model.commitLabel || 'Craft 1'}${model.when ? ` · ${model.when}` : ''}`);
     commit.type = 'button';
@@ -424,15 +426,17 @@ export function nextTry(model) {
     return `To try again, get ${need}.`+(odds?` The odds go from ${odds[1]} at ${odds[2]} to ${odds[3]} by ${odds[4]}, and a miss still teaches you some.`:'');
 }
 
+// A bar that starts again at the next level made "+27.5 XP" look wrong beside 7.5, so a new level is said with the XP.
+const xpWords=(xp,level)=>xp>0?`+${Math.round(xp*100)/100} XP${level?`, now level ${level}`:''}`:'';
 function lotReceipt(model) {
-    const {used,xp,attempted,successful}=model.spentLots;
+    const {used,xp,new_level,attempted,successful}=model.spentLots;
     const receipt=el('details','craft_receipt');
     receipt.spentLots=model.spentLots;
     const result=model.made ? 'Made '+model.made : 'Failed';
     const quantity=used.reduce((n,row)=>n+row.count,0);
     const spent=used.every(row=>row.id===used[0].id)?quantity+' spent':used.length+' lots used';
     const label=[result,attempted>1?successful+'/'+attempted+' succeeded':'',spent,
-        xp>0?'+'+Math.round(xp*100)/100+' XP':''].filter(Boolean).join(' · ');
+        xpWords(xp,new_level)].filter(Boolean).join(' · ');
     const summary=el('summary','',label);
     summary.dataset.craftSpentSummary='';
     summary.setAttribute('aria-label',label+' · Show '+used.length+' spent lots');
@@ -458,14 +462,14 @@ export function focusFirstBlocker(root) {
 
 /**
  * Receipt from measured inventory and XP deltas, so it states what actually happened.
- * @param {Object} r {made, result_name, used: [{name, count}], xp}
+ * @param {Object} r {made, result_name, used: [{name, count}], xp, new_level: set only when this craft raised the skill}
  */
-export function craftReceiptText({made, result_name, used, xp, skill_id, skill_level, attempted, successful}) {
+export function craftReceiptText({made, result_name, used, xp, new_level, skill_id, skill_level, attempted, successful}) {
     if(!made && !used.length)return 'Nothing was crafted. Your materials are unchanged.';
     const tally=Number.isFinite(attempted)&&attempted>1&&Number.isFinite(successful)
         ? `${successful}/${attempted} succeeded` : '';
     const result=made ? `Made ${made} ${result_name}` : tally ? '' : 'Failed';
-    const xpText=xp>0 ? `+${Math.round(xp*100)/100} XP` : '';
+    const xpText=xpWords(xp,new_level);
     const outcome=[result,tally,xpText].filter(Boolean).join(' · ')+'.';
     const spent=used.length ? 'Spent '+used.map(u=>`${u.count} ${lotName(u)}`).join(', ')+'.' : '';
     return [outcome,spent,made && craftCue(skill_id, skill_level, {made})].filter(Boolean).join(' ');
@@ -495,6 +499,14 @@ function projectedSpend(req,limit) {
     if(remaining>0)return plain;
     return {quantity,lots:portions.length,text:portions.length>3
         ? `${plain.text} from ${portions.length} lots (see Input stock)` : portions.join(' + ')};
+}
+
+/** Says when All would use up what your own home needs; '' the rest of the time. keep: {item, count, home}. */
+export function keepWords(requirements,available,keep) {
+    const req=keep&&requirements?.find(r=>r.inspect?.id===keep.item);
+    if(!req)return '';
+    const have=Math.max(req.stock||0,req.have||0),left=have-req.need*available;
+    return left>=keep.count?'':`${keep.home} needs ${keep.count} of these to repair its side room. All would leave ${left||'none'}.`;
 }
 
 export function craftBatchProposal({requirements, available, requested, continuing=false}) {

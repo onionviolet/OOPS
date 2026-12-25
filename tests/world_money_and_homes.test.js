@@ -36,6 +36,7 @@ test('the tonic line is worded on screen and the effect keeps the text its save 
     const effect = Object.freeze({id: 'Crafted herbal preparation', description: stored, craftExposure: {}});
     assert.equal(effectDescription(effect), 'You drank a tonic you mixed. If you drink another, it replaces this one.');
     assert.equal(effect.description, stored);
+    assert.doesNotMatch(effectDescription({id: 'Herbal overdose', description: 'The body was still full of the last preparation.', craftExposure: {}}), /last/, 'a first drink has no last one');
     assert.equal(effectDescription({id: 'Warm meal', description: 'Warm.'}), 'Warm.');
     assert.equal(effectDescription({id: 'Bare'}), '');
 });

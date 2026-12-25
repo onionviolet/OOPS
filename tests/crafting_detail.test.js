@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {craftBatchProposal,craftReceiptText, nextTry} from '../src/crafting_detail.js';
+import {craftBatchProposal,craftReceiptText, keepWords, nextTry} from '../src/crafting_detail.js';
 import {renderCraftingDetail} from '../src/crafting_detail.js';
 import {createDom} from '../scripts/headless/dom.mjs';
 
@@ -29,6 +29,7 @@ test('receipt reports measured attempt and success totals for immediate batches'
     assert.match(text,/2\/5 succeeded/);
     assert.match(text,/Spent 3 ore/);
     assert.equal(craftReceiptText({made:0,result_name:'ingots',used:[{name:'ore',count:1}],xp:0,attempted:1,successful:0}),'Failed. Spent 1 ore.');
+    assert.match(craftReceiptText({made:4,result_name:'boards',used:[{name:'log',count:5}],xp:27.5,new_level:1,attempted:5,successful:2}),/\+27\.5 XP, now level 1\./);
 });
 
 import {craftGlance, chanceWord, glanceText, needChips} from '../src/ui/craft_glance.js';
@@ -311,4 +312,11 @@ test('a miss that takes the last of it says where more comes from and what raise
     assert.equal(nextTry({...lost,made:1}),'','it worked');
     assert.equal(nextTry({...lost,receipt:''}),'','nothing was tried');
     assert.equal(nextTry({...lost,requirements:[{...short,unknown:true}]}),'','an input you have not met stays unnamed');
+});
+
+test('All warns when it would saw the logs a cottage still needs', () => {
+    const keep = {item: 'Rough wood log', count: 5, home: 'Hearthside cottage'}, logs = n => [{inspect: {id: 'Rough wood log'}, need: 1, have: n, stock: n}];
+    assert.equal(keepWords(logs(10), 10, keep), 'Hearthside cottage needs 5 of these to repair its side room. All would leave none.');
+    assert.equal(keepWords(logs(15), 10, keep), ''); assert.match(keepWords(logs(12), 10, keep), /would leave 2\./);
+    assert.equal(keepWords([{inspect: {id: 'Iron ore'}, need: 1, have: 3}], 3, keep), ''); assert.equal(keepWords(logs(10), 10, null), '');
 });

@@ -59,14 +59,15 @@ async function advanceGameMinutes(page, minutes) {
     }
     return page.evaluate(minutes => {
         if(typeof advanceTicks !== 'function') throw new Error('Dev stepping needs a localhost ?test_hooks=1 URL.');
-        // Awake, one tick is one minute. A save-blocked page has no snapshot, so plain ticks are all we can count.
+        // Awake, one tick is one minute; asleep it is six (time_speedup_when_sleeping). A save-blocked page has no snapshot, so plain ticks are all we can count.
+        const asleep = () => simulationTestHooks.snapshot().is_sleeping === true;
         const now = () => {try {const t = simulationTestHooks.snapshot()['current time']; return t.day_count * 1440 + t.hour * 60 + t.minute;} catch {return null;}};
         const start = now();
         if(start === null) return void advanceTicks(minutes);
         const target = start + minutes;
         for(let left = minutes, i = 0; left > 0; left = target - now()) {
             if(++i > 1000) throw new Error('Game clock did not advance '+minutes+' minutes.');
-            advanceTicks(left);
+            advanceTicks(asleep() ? Math.max(1, Math.floor(left / 6)) : left);
         }
     }, minutes);
 }

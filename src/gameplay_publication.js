@@ -15,7 +15,7 @@ export function readGameplayActor(actor, skills, context) {
 // returned publication only assigns validated values; rendering is a later step.
 export function prepareGameplayPublication(snapshot, {actors, skills, getItemFromKey, unlockAdapter, preparedSkillUnlocks = []}) {
     validateGameplaySnapshot(snapshot);
-    const staged = [], unlocks = [];
+    const staged = [], unlocks = [], levels = [];
     for(const [actorId, saved] of Object.entries(snapshot)) {
         const actor = actors[actorId];
         if(!actor) throw new Error(`No live actor binding for ${actorId}.`);
@@ -40,11 +40,13 @@ export function prepareGameplayPublication(snapshot, {actors, skills, getItemFro
                 unlocks.push(...unlockAdapter(result.unlocks));
             }
             progress[id] = {next, gains: result.gains};
+            // A bar that starts again at a new level looks like lost XP, so the player is told, as they are for any other practice.
+            if(actorId === 'player' && result.message && next.total_xp >= (skill.visibility_treshold || 0)) levels.push({id, text: result.message});
         }
         staged.push({actor, levelable, items, nextItems, progress, reputation: {...saved.reputation}});
     }
     return {
-        unlocks,
+        unlocks, levels,
         changes: staged.flatMap(s => Object.keys(s.progress)),
         dependencies: staged.flatMap(s => Object.entries(s.progress).flatMap(([id, value]) =>
             Object.keys(value.gains?.xp_multipliers || {}).map(target => ({id, target})))),
