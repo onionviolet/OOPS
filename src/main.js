@@ -119,6 +119,7 @@ import {foundationInteractionProbeContext,foundationInteractionProbeGuard,FOUNDA
 import {createFoundationStartContent,FOUNDATION_START_PACK_ID} from './foundation_start_content.js';
 import {createLocalLivelihoodContent} from './local_livelihood_content.js';import {createWarmHandStartContent} from './warm_hand_start_content.js';import {createLanternLoanStartContent} from './lantern_loan_start_content.js';import {createSlakeBenchStartContent} from './slake_bench_start_content.js';
 import {mountFirstHour} from './first_hour.js';
+import {centerModes} from './center_modes.js';
 import {mountWorkspace,registerWorkspaceModule,registerLayoutSignal,workspaceOwns,openWorkspaceModule,expandWorkspaceModule,updateWorkspace} from './workspace_layout.js';
 import {createWorkspaceViews,createEquipmentComparison} from './workspace_views.js';
 import {DEFAULT_LOOK_MARK,moveToDefaultLook,defaultCustomizationState,neutralPresentationSettings,upgradeUntouchedCustomization,validateCustomizationState,getCustomizationSettings,applyCustomizationProfile} from './customization_profiles.js';
@@ -10596,7 +10597,9 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     next.onclick=()=>{openingStep=Math.min(3,openingStep+1);try{localStorage.setItem('yairpg.opening.v1',String(openingStep));}catch{/* Session only. */}renderOpening();updateWorkspace();};
     if(Object.values(character.getLevelableComponent().skill_progress).some(p=>p.total_xp>0)||Object.values(enemy_killcount).some(n=>n>0)||Object.values(book_stats).some(b=>b.accumulated_time>0))openingStep=3;
     subscribeDisplaySettings(()=>{renderOpening();updateWorkspace();});renderOpening();
-    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,press:id=>{if(id==='craft')window.openCraftingWindow();else openNeighbors(id);},setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
+    // A talk or Crafting left open covers the place's actions, and a step that points there would point at nothing.
+    const leaveForStep=(...modes)=>{for(let i=0;i<4&&modes.includes(centerModes().mode);i++)centerModes().back();};
+    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:id=>{if(id==='local-actions')leaveForStep('dialogue','crafting');openWorkspaceModule(id);},press:id=>{leaveForStep('dialogue');if(id==='craft')window.openCraftingWindow();else openNeighbors(id);},setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
         facts:()=>{
             const line=id=>dialogues['village elder'].textlines[id].getAvailabilityComponent().getStatus();
             const some=(ids,key)=>ids.some(id=>key(line(id)));

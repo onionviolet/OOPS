@@ -58,16 +58,16 @@ export const FIRST_HOUR_STEPS = [
         line: s => `Talk to Wend. He wants to teach you to ${s.crafts ? 'gather' : 'craft and gather'}.`,
         how: 'In the Village, choose Talk beside Wend under People, then say you’re in no hurry.'},
     // What the lesson is for: one thing made, from wood that nothing guards (first_make.js). It lets go once that is done.
-    {id: 'first-hold', when: s => making(s) === 'hold', where: 'belongings', place: 'Inventory', open: ALL_ITEMS, focus: '.character_item_control[data-item_slot="axe"]',
+    {id: 'first-hold', when: s => making(s) === 'hold', where: 'belongings', place: 'Inventory', open: ALL_ITEMS, pick: '.character_item_control[data-item_slot="axe"]', focus: '.character_item_control[data-item_slot="axe"]', then: '[data-shell-item-action="equip"]',
         line: 'Take up Wend’s axe. There’s wood to cut on the outskirts of the Village.',
-        how: 'In Inventory, open Old axe and press Equip. It goes beside your weapon.'},
+        how: 'In Inventory, choose Old axe and press Equip. It goes beside your weapon.'},
     {id: 'first-back', when: s => !!making(s) && s.location !== 'Village', where: 'local-actions', destination: 'Village',
         line: s => making(s) === 'cut' ? 'Go back to the Village to cut wood for a short handle.' : 'Go back to the Village and make a short handle.',
         how: 'Under Ways out, choose Go beside Village.'},
     {id: 'first-cutting', when: s => making(s) === 'cut' && !!s.cutting, where: 'local-actions', place: 'Actions', focus: '#action_end_div',
         line: s => `Cutting wood on the outskirts: ${logCount(s)}.`,
         how: s => `${woodWords(s)}Next you saw them into boards.`},
-    {id: 'first-cut', when: s => making(s) === 'cut', where: 'local-actions', place: 'Actions', open: '.choice_gather[aria-expanded="false"]', focus: '.choice_gather [data-activity="woodcutting"]',
+    {id: 'first-cut', when: s => making(s) === 'cut', where: 'local-actions', place: 'Actions', open: '.choice_gather:not(.location_choice_dropdown_expanded)', focus: '.choice_gather [data-activity="woodcutting"]',
         line: s => `Cut wood on the outskirts of the Village: ${logCount(s)}.`,
         how: s => `Under Actions, open Gather resources and choose Gather wood on the outskirts. ${woodWords(s)}Nothing attacks you there.`},
     // Crafting refuses while the hands are full, so the stop is its own step.
@@ -302,7 +302,10 @@ export function createNextStepCard({host, read, show, press = () => {}, enabled 
         }
         show(shown.where);
         if (shown.open) doc.querySelector(shown.open)?.click();
-        if (shown.focus) doc.querySelector(shown.focus)?.focus();
+        if (shown.pick) doc.querySelector(shown.pick)?.click(); // choosing the row opens its panel, so the next press is the act itself
+        const land = () => { const at = shown?.focus && doc.querySelector(shown.focus); at?.focus(); return !at || doc.activeElement === at; };
+        if (!land()) setTimeout(land, 0); // a menu opened by this press shows its rows a moment later, and a hidden row can't take focus
+        if (shown.then) doc.querySelector(shown.then)?.focus();
         // FBK3: the opened view is a panel the trace may not see, so the press says where it went.
         sayReason(button, `Opened ${shown.place || shown.where.replace(/-/g, ' ')}. ${shown.line}`);
     };

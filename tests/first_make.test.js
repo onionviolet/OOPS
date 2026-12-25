@@ -35,12 +35,14 @@ test('a life that sanded the chair is told what to make first, and can make it',
     assert.match(lesson, /axe/i, 'Wend names the tool');
     assert.match(lesson, /outskirts/i, 'and where to start');
     assert.match(lesson, /handle/i, 'and what to make');
-    await g.call('end_dialogue'); await g.settle();
 
     assert.match(await next(), /axe/i);
     const axe = Object.keys(n.character.getItems()).find(k => /Old axe/.test(k));
     presses += 2; await g.call('equip_item', axe); await g.settle();
     assert.match(await next(), /Cut wood on the outskirts/);
+    // Show me works straight from his last words: it leaves the talk, which would otherwise cover the work it points at.
+    await press('#next_step button', /Show me/); await g.step(1); await g.settle();
+    assert.equal(g.document.activeElement?.dataset.activity, 'woodcutting', 'the keys are on the work itself');
 
     // Nothing in the bag yet: the page still opens on what the lesson was about, not on a 4% try.
     await g.call('openCraftingWindow'); await g.settle();
