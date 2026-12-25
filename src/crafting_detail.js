@@ -397,6 +397,8 @@ export function renderCraftingDetail(root, model, handlers) {
     receipt.setAttribute('aria-live', 'polite');
     receipt.hidden = !model.receipt;
     actions.append(receipt);
+    const again=nextTry(model);
+    if(again)actions.append(el('p','craft_receipt craft_next_try',again));
     root.append(actions);
     body.scrollTop = scroll;
 
@@ -408,6 +410,18 @@ export function renderCraftingDetail(root, model, handlers) {
         const fallback=kind==='data-craft-cancel-goal' ? receipt.querySelector('summary')||stockSummary : commit;
         (target||fallback).focus({preventScroll:!!target});
     }
+}
+
+/** After a miss that used up the materials: where more comes from (only what you've met) and what raises the odds. */
+export function nextTry(model) {
+    const short=(model.requirements||[]).filter(r=>r.missing);
+    if(!model.receipt||model.made!==0||model.available||!short.length||short.some(r=>r.unknown))return '';
+    const need=short.map(r=>{
+        const from=[...new Set([...(r.harvests||[]).flatMap(h=>h.species),...(r.from||[])])].slice(0,3);
+        return `${r.need-r.have} more ${r.label}${from.length?' from '+from.join(' or '):''}`;
+    }).join(' and ');
+    const odds=/^This recipe: (\d+%) at (.+), rising to (\d+%) by (.+)\.$/.exec(model.chance_parts?.[0]||'');
+    return `To try again, get ${need}.`+(odds?` The odds go from ${odds[1]} at ${odds[2]} to ${odds[3]} by ${odds[4]}, and a miss still teaches you some.`:'');
 }
 
 function lotReceipt(model) {

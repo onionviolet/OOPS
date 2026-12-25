@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {craftBatchProposal,craftReceiptText} from '../src/crafting_detail.js';
+import {craftBatchProposal,craftReceiptText, nextTry} from '../src/crafting_detail.js';
 import {renderCraftingDetail} from '../src/crafting_detail.js';
 import {createDom} from '../scripts/headless/dom.mjs';
 
@@ -298,4 +298,17 @@ test('a ready recipe quotes the first choice without a hover and names detailed 
         assert.match(root.querySelector('.craft_detail_about').textContent,/Skill limits.*reserves nothing/);
         assert.equal(commits,0);
     } finally {globalThis.document=previous;}
+});
+
+test('a miss that takes the last of it says where more comes from and what raises the odds',()=>{
+    const odds=['This recipe: 40% at Butchering 1, rising to 100% by Butchering 5.','Now: 48%.'];
+    const short={label:'Rat pelt',need:6,have:0,missing:6,harvests:[{name:'Rat pelt',species:['Starving wolf rat','Wolf rat'],count:1}]};
+    const lost={receipt:'Failed · +2.37 XP. Spent 6 Rat pelt.',made:0,available:false,chance_parts:odds,requirements:[short]};
+    assert.equal(nextTry(lost),'To try again, get 6 more Rat pelt from Starving wolf rat or Wolf rat. The odds go from 40% at Butchering 1 to 100% by Butchering 5, and a miss still teaches you some.');
+    assert.equal(nextTry({...lost,requirements:[{...short,harvests:[],from:['Crab']}]}).startsWith('To try again, get 6 more Rat pelt from Crab.'),true);
+    assert.equal(nextTry({...lost,requirements:[{...short,harvests:[]}]}).startsWith('To try again, get 6 more Rat pelt.'),true,'no source is guessed');
+    assert.equal(nextTry({...lost,available:true}),'','another attempt is ready');
+    assert.equal(nextTry({...lost,made:1}),'','it worked');
+    assert.equal(nextTry({...lost,receipt:''}),'','nothing was tried');
+    assert.equal(nextTry({...lost,requirements:[{...short,unknown:true}]}),'','an input you have not met stays unnamed');
 });
