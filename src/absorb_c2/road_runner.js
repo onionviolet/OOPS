@@ -10,6 +10,7 @@ export const ROAD_NEWS = Object.freeze({
     'dunstan.cart':'Dunstan’s cart is down on the Town road with a cracked axle. Half his stock is in a ditch.',
     'pennicks.race':'The millrace is filling up with silt. The wheel stalled while I stood there.',
     'hesk.well':'Your elder’s right about this well, you know. The water tastes wrong.',
+    'hesk.ledge':'A drowned rat, in this well. I’ll be filling my bottle somewhere else.',
     'hesk.letter':'The road to Town is washed out. I had to come the long way round.',
     'pennicks.sacks':'The Pennicks have a full load of grain sitting outside, and I don’t like that sky.',
     'pennicks.wheel':'One of the paddles on the mill wheel has split. You can hear it thump from the road.',
