@@ -119,7 +119,7 @@ function simulate(since, acts, day) {
     const flags = {};
     for (const name of Object.keys(until)) if (flagOn(name, day)) flags[name] = true;
     for (const who of Object.keys(open)) open[who] = {...open[who], left: open[who].deadline - day + 1};
-    return {day, regard, flags, open, news, parcel: !!flags.runnerParcel && !parcelClaimed};
+    return {day, regard, flags, open, pending, news, parcel: !!flags.runnerParcel && !parcelClaimed};
 }
 
 let memo = null;
@@ -132,6 +132,17 @@ export function neighborWorld(state, day) {
 export const regardWords = (value, plural = false) => REGARD_BANDS.reduce((band, next) => value >= next[0] ? next : band)[plural ? 2 : 1];
 
 // ---- what the player can do ----------------------------------------------------
+
+/** Which carried stacks a gift takes: the least valuable first, so nobody hands over a fine pelt by accident. */
+export function giftLots(lots, count) {
+    const taken = [];
+    for (const lot of [...lots].sort((a, b) => a.value - b.value || (a.key < b.key ? -1 : 1))) {
+        if (count <= 0) break;
+        const n = Math.min(lot.count, count);
+        if (n > 0) { taken.push({key: lot.key, count: n, value: lot.value}); count -= n; }
+    }
+    return count > 0 ? null : taken;
+}
 
 const nothing = () => ({money: 0, items: [], skillXp: {}, reputation: {}});
 const addXp = (native, table) => { for (const [skill, n] of Object.entries(table || {})) native.skillXp[skill] = (native.skillXp[skill] || 0) + n; };
@@ -258,13 +269,19 @@ export function neighborAdvance(raw, c, delta) {
 
 const span = minutes => minutes >= 60 ? `${Math.round(minutes / 6) / 10} h` : `${Math.ceil(minutes)} min`;
 const leftWords = left => left <= 1 ? 'today' : left === 2 ? 'today or tomorrow' : `${left} days`;
+// Wend's lesson opens crafting and gathering. A life that was crafting before the lesson was needed still has the second to learn.
+const lessonOf = c => c.crafts ? 'gather' : 'craft and gather';
 function costWords(o, c) {
     const parts = [];
     if (o.work) parts.push(`${span(o.work)} of work`);
     if (o.coins) parts.push(moneyText(o.coins));
-    for (const [id, n] of o.items || []) parts.push(counted(n, id));
+    for (const [id, n] of o.items || []) {
+        parts.push(counted(n, id));
+        const lots = c.lots?.(id), gift = lots && giftLots(lots, n);
+        if (gift) parts.push(`worth ${moneyText(gift.reduce((sum, l) => sum + l.count * l.value, 0))}${lots.length > 1 ? ', the least valuable you carry' : ''}`);
+    }
     if (o.note) parts.push(o.note);
-    if (o.teaches && !c.crafts) parts.push('Wend will then teach you to craft');
+    if (o.teaches && !c.taught) parts.push(`Wend will then teach you to ${lessonOf(c)}`);
     if (o.skill) parts.push(`needs ${o.skill[0]} ${o.skill[1]}`);
     return parts.join(' · ');
 }
@@ -275,6 +292,19 @@ const sayOnce = (cost, reason) => {
     const price = reason.match(/^Costs (.*); you /)?.[1];
     return price && cost.split(' · ').includes(price) ? reason.replace(`Costs ${price}; you`, 'You') : reason;
 };
+
+/** What an item's own page says while Wend has a use for it and something to teach in return; '' the rest of the time. */
+export function lessonOffer(state, c, id) {
+    if (c.taught) return '';
+    const world = neighborWorld(state, c.day), now = world.open.wend?.id, next = world.pending.wend?.id;
+    const wanted = chapter => chapter && CHAPTERS[chapter].help.find(o => o.teaches && !o.retired && o.items?.some(([item]) => item === id));
+    const later = now && CHAPTERS[now].help.map(o => wanted(o.next)).find(Boolean);
+    const option = wanted(now) || wanted(next) || later;
+    if (!option || now && !later && state.work?.t === now) return '';
+    const n = option.items.find(([item]) => item === id)[1], these = n === 1 ? 'one of these' : `${n} of these`;
+    const start = wanted(now) ? 'Wend could use' : wanted(next) ? 'From tomorrow, Wend could use' : `First help Wend with ${CHAPTERS[now].title.replace(/^The /, 'the ')}. Then he could use`;
+    return `${start} ${these} ${option.use}. You won’t get ${n === 1 ? 'it' : 'them'} back, but he’ll teach you to ${lessonOf(c)}. In the Village, look under Village folk.`;
+}
 
 export function neighborView(state, c) {
     const world = neighborWorld(state, c.day);

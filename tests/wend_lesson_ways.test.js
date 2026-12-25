@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {boot} from '../scripts/headless/runner.mjs';
 import {CHAPTERS} from '../src/neighbors_content.js';
-import {helpWonLesson, neighborAction, neighborView, startNeighbors} from '../src/neighbors.js';
+import {giftLots, helpWonLesson, lessonOffer, neighborAction, neighborView, startNeighbors} from '../src/neighbors.js';
 import {nextStep} from '../src/first_hour.js';
 import {gradedKey} from '../src/harvest.js';
 
@@ -19,7 +19,8 @@ test('the chair says what Wend gives back before anything is spent, and only to 
     const {state, c} = chair({'Rat pelt': 3, 'Linen cloth': 1});
     for (const id of ['pelts', 'cloth', 'sand']) assert.match(option(state, c, id).cost, /Wend will then teach you to craft/);
     assert.match(option(state, c, 'pelts').cost, /3 rat pelts/i);
-    for (const id of ['pelts', 'cloth', 'sand']) assert.doesNotMatch(option(state, {...c, crafts: true}, id).cost, /teach/);
+    for (const id of ['pelts', 'cloth', 'sand']) assert.doesNotMatch(option(state, {...c, crafts: true, taught: true}, id).cost, /teach/);
+    assert.match(option(state, {...c, crafts: true}, 'pelts').cost, /teach you to gather/, 'a life that crafted before the lesson still has gathering to learn');
     const short = option(state, at(2, {'Rat pelt': 2}), 'pelts');
     assert.ok(short.disabled); assert.match(short.reason, /have 2/);
 });
@@ -43,6 +44,7 @@ test('the next step names Wend as soon as he has something to teach, but not fro
     assert.equal(nextStep(s).id, 'learn-to-craft');
     assert.match(nextStep(s).line, /Wend/);
     assert.notEqual(nextStep({...s, wendWaits: false}).id, 'learn-to-craft');
+    assert.match(nextStep({...s, crafts: true}).line, /teach you to gather/);
     assert.equal(nextStep({...s, location: 'Infested field', field: {cleared: 3, total: 15}}).id, 'in-field');
 });
 
@@ -99,5 +101,45 @@ test('after his lesson one field pelt becomes a leatherworking kit, by the way i
     await g.save(); await g.reload();
     assert.equal(kits(), 1);
     assert.match(page(), /bind one hide and one rough wood log/, 'the way stays open after a reload');
+    assert.deepEqual(g.errors, []);
+});
+
+test('the pelt and linen pages say what Wend wants, what it costs and what he teaches, only while it is true', () => {
+    const fresh = startNeighbors(1), {state, c} = chair({});
+    assert.match(lessonOffer(fresh, at(1), 'Rat pelt'), /^First help Wend with the leaking roof\. Then he could use 3 of these/);
+    assert.match(lessonOffer(state, at(1), 'Linen cloth'), /^From tomorrow, Wend could use one of these/);
+    assert.match(lessonOffer(state, c, 'Rat pelt'), /^Wend could use 3 of these.*won’t get them back.*teach you to craft and gather.*Village folk/);
+    assert.equal(lessonOffer(state, c, 'Rough wood log'), '');
+    assert.equal(lessonOffer(state, {...c, taught: true}, 'Rat pelt'), '');
+    const given = neighborAction(state, at(2, {'Rat pelt': 3}), 'help:wend.chair:pelts').state;
+    assert.equal(lessonOffer(given, c, 'Rat pelt'), '', 'nothing once the chair is done');
+});
+
+test('a gift takes the least valuable stacks first and never part of one', () => {
+    const lots = [{key: 'fine', count: 2, value: 14}, {key: 'plain', count: 2, value: 6}, {key: 'torn', count: 1, value: 4}];
+    assert.deepEqual(giftLots(lots, 4).map(l => [l.key, l.count]), [['torn', 1], ['plain', 2], ['fine', 1]]);
+    assert.equal(giftLots(lots, 6), null);
+});
+
+test('field pelts of any quality count for Wend, the poorest go first, and a favourite is never taken', async t => {
+    const g = await boot(null, {seed: 23}); t.after(() => g.close());
+    const save = await g.save(), day = save['current time'].day_count;
+    save.absorb_local_life.neighbors = {...startNeighbors(day), acts: [{d: day, t: 'wend.roof', c: 'timber'}]};
+    await g.load(save);
+    const [fine, whole, torn] = [gradedKey('Rat pelt', 120, 'whole'), gradedKey('Rat pelt', 60, 'whole'), gradedKey('Rat pelt', 40, 'damaged')];
+    g.internals.character.addToInventory([{item_key: fine, count: 1}, {item_key: whole, count: 2}, {item_key: torn, count: 1}]); await g.step(1);
+    const page = () => [...g.$$('.inventory_item_control')].map(e => e.textContent).find(x => /Rat pelt/.test(x));
+    assert.match(page(), /From tomorrow, Wend could use 3 of these/);
+    await g.step(24 * 60);
+    assert.match(page(), /\bWend could use 3 of these/); assert.doesNotMatch(page(), /From tomorrow/, 'the page keeps up with the days');
+    g.$('#neighbors_panel').open = true; g.$('[data-neighbor="wend"]').open = true; await g.step(1);
+    const pelts = () => g.$('[data-neighbor-action="help:wend.chair:pelts"]');
+    assert.match(pelts().parentElement.textContent, /3 Rat pelts · worth 1C 6W, the least valuable you carry/);
+    const favour = await g.save(); favour.favourite_items = {...favour.favourite_items, [whole]: true}; await g.load(favour); await g.step(1);
+    assert.ok(pelts().disabled || pelts().getAttribute('aria-disabled') === 'true', 'two favourites leave too few');
+    delete favour.favourite_items[whole]; await g.load(favour); await g.step(1);
+    pelts().click(); await g.settle();
+    assert.deepEqual(Object.entries(g.internals.character.getItems()).filter(([, r]) => r.item.id === 'Rat pelt').map(([k, r]) => [k, r.count]), [[fine, 1]]);
+    assert.doesNotMatch(page(), /Wend could use/);
     assert.deepEqual(g.errors, []);
 });

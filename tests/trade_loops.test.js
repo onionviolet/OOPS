@@ -8,6 +8,8 @@ import {HOME_SUPPLIES, DOMICILE_FURNITURE, HOME_WORLD} from '../src/home_content
 import {DIALS, TIERS, CAUSES, FACTION_BY_REGION} from '../src/economy_standing.js';
 import {INGREDIENTS} from '../src/mixture_state.js';
 import {round_item_price} from '../src/misc.js';
+import inventoryTemplates from '../src/data/inventory_templates.js';
+import {SALVAGE} from '../src/absorb_p23/salvage/salvage.js';
 
 const causes = Object.values(CAUSES), best = Math.max(...TIERS.map(t => t.sell)) * (1 + DIALS.regionRep.cap);
 // Every reason a stall has to pay more, all at once.
@@ -68,10 +70,17 @@ test('no counter or stall in the game lets a player buy without limit and sell f
     const potions = INGREDIENTS.map(i => ({name: `Potions: ${i.id}`, cost: i.price, gives: [[i.id, 1]]}));
     assert.ok(potions.every(p => value(p.gives[0][0]) !== undefined), 'every ingredient is a real thing with a price');
     const stalls = Object.values(locations).filter(l => FACTION_BY_REGION[l.market_region]).flatMap(l => (l.npcs || []).map(id => [id, l]))
-        .map(([id, l]) => [id, NPCRegistry.get(id)?.getTraderComponent?.(), l]).filter(([, trader]) => trader)
+        .map(([id, l]) => [id, NPCRegistry.get(id)?.getTraderComponent?.(), l]).filter(([, trader]) => trader?.inventory_template)
         // Full haggling and full standing each halve the markup, and a ledger takes off a little more.
-        .map(([id, trader]) => ({name: `Stall: ${id}`, margin: 1 + (trader.profit_margin - 1) * .5 * .5 * .95}));
+        .map(([id, trader]) => ({name: `Stall: ${id}`, trader, margin: 1 + (trader.profit_margin - 1) * .5 * .5 * .95}));
+    // The workshop turns one hide and one log into a kit worth more than a rat pelt. That stays honest work while hides come
+    // from animals: a stall that sold one cheaply, beside the Homes logs, would make it a money press.
+    const hides = trader => inventoryTemplates[trader.inventory_template].flatMap(shelf => shelf.items).map(row => row.item_name)
+        .filter(id => item_templates[id]?.material_type === 'pelt');
+    const kits = stalls.flatMap(s => hides(s.trader).map(id => ({name: `Kit from ${s.name.slice(7)}'s ${id}`, cost: Math.floor(value(id) * s.margin / GAP) + HOME_SUPPLIES['Rough wood log'].price, gives: [[SALVAGE.tool, 1]]})));
+    assert.ok(value('Rat pelt') + HOME_SUPPLIES['Rough wood log'].price < value(SALVAGE.tool), 'a kit is worth more than its rat pelt and log');
+    assert.ok(kits.length, 'the search still finds hides for sale');
     assert.ok(homes.length > 10 && stalls.length > 2, 'the search still finds counters and stalls');
-    const found = [...countersThatLose([...homes, ...potions, ...actionCounters(expeditionRegistry)], value, resale), ...stallsThatLose(stalls)];
+    const found = [...countersThatLose([...homes, ...potions, ...actionCounters(expeditionRegistry), ...kits], value, resale), ...stallsThatLose(stalls)];
     assert.deepEqual([...new Set(found)].sort(), [...KNOWN].sort());
 });

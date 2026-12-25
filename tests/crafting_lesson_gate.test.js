@@ -59,3 +59,14 @@ test('a life that crafted through a link before the lesson was needed keeps craf
     assert.equal(g.internals.global_flags.is_crafting_unlocked, false, 'leatherwork at the Village bench is not the lesson');
     assert.deepEqual(g.errors, []);
 });
+
+test('a failed try says what it used up and what another takes', async t => {
+    const g = await boot(null, {seed: 19}); t.after(() => g.close());
+    g.internals.global_flags.is_crafting_unlocked = true;
+    const log = () => g.text('#message_log_div');
+    for (let i = 0; i < 12 && !/Failed to create/.test(log()); i++) {
+        g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 6}]);
+        await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    }
+    assert.match(log(), /Failed to create Piece of wolf rat leather x1\. That used up 6 Rat pelt\. Another try takes 6 Rat pelt and works about \d+% of the time\./);
+});

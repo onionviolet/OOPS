@@ -372,7 +372,7 @@ import { end_activity_animation,
          dialogue_div_to_talkable,
         } from "./display.js";
 import { update_displayed_fighters_stats, update_displayed_health_of_fighter, } from "./ui/combat_display.js";
-import { compare_game_version, crafting_tags_to_skills, get_component_name, is_a_older_than_b, get_item_mapping, skill_consumable_tags, rtp, write_availability_status, npc_key_mapping, format_working_time, stat_names } from "./misc.js";
+import { compare_game_version, round_item_price, crafting_tags_to_skills, get_component_name, is_a_older_than_b, get_item_mapping, skill_consumable_tags, rtp, write_availability_status, npc_key_mapping, format_working_time, stat_names } from "./misc.js";
 import { stances } from "./combat_stances.js";
 import { TEMPO_SCHEMA } from "./tempo_fight_contract.js";
 import { registerMixtureGathering, recipes, get_recipe_xp_value, get_component_stats } from "./crafting_recipes.js";
@@ -622,7 +622,7 @@ import {menders, restoreGeneratedPeople, generatedPeopleSnapshot, registerGenera
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
 import {craftingLockWords} from './locked_control.js';
-import {helpWonLesson} from './neighbors.js';
+import {giftLots,helpWonLesson} from './neighbors.js';
 import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal,holdForUnread} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';import {hearLoad,doneHearing,mustHold,missingTemplate} from './unread_parts.js';
 let customization = defaultCustomizationState();
 let customizationPanel, workLedgerAuthor;
@@ -1687,12 +1687,17 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
-        crafts:global_flags.is_crafting_unlocked===true,
+        crafts:global_flags.is_crafting_unlocked===true,taught:global_flags.is_gathering_unlocked===true,
         foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0};
+}
+// What the player could give a neighbour: every quality of the item, but no favourite and nothing borrowed or promised.
+function giftStock(id) {
+    return Object.entries(character.getItems()).filter(([key,row])=>row.item.id===id&&canOfferHarvest(key))
+        .map(([key,row])=>({key,count:row.count,value:round_item_price(row.item.getBaseValue({quality:row.item.quality}))}));
 }
 // Wend offers his lesson to whoever has helped him. The help itself is what is saved, so this only opens the talk.
 function meetWendThroughHelp() {
-    if(global_flags.is_crafting_unlocked||!helpWonLesson(localLife.neighbors))return;
+    if(global_flags.is_gathering_unlocked||!helpWonLesson(localLife.neighbors))return;
     process_rewards({rewards:{dialogues:['old craftsman']}});
 }
 function stageLocalLifeResult(plan, result) {
@@ -1700,8 +1705,15 @@ function stageLocalLifeResult(plan, result) {
     plan.external ||= {money:character.money};
     plan.external.money+=result.native.money;
     const acquisitions=[];
-    for(const row of result.native.items){const key=item_templates[row.item_id].getInventoryKey();
-        applyGameplayEffect(plan.gameplay,{type:'item',key,amount:row.count},'player',row.spend);if(!row.spend)acquisitions.push({owner:'player',key,count:row.count});}
+    for(const row of result.native.items){
+        if(row.spend){
+            const gift=giftLots(giftStock(row.item_id),row.count);
+            if(!gift)throw Error(`You no longer have ${row.count} ${displayItemName(item_templates[row.item_id])} to give.`);
+            for(const lot of gift)applyGameplayEffect(plan.gameplay,{type:'item',key:lot.key,amount:lot.count},'player',true);
+            continue;
+        }
+        const key=item_templates[row.item_id].getInventoryKey();
+        applyGameplayEffect(plan.gameplay,{type:'item',key,amount:row.count},'player');acquisitions.push({owner:'player',key,count:row.count});}
     for(const [skill,amount] of Object.entries(result.native.skillXp))if(amount>0&&plan.gameplay.player.skills[skill]?.enabled)
         applyGameplayEffect(plan.gameplay,{type:'xp',skill,amount:Math.round(amount*100)/100},'player');
     for(const [region,amount] of Object.entries(result.native.reputation||{})){const before=plan.gameplay.player.reputation[region];applyGameplayEffect(plan.gameplay,{type:'reputation',region,amount},'player');const change=rankChange(region,before,plan.gameplay.player.reputation[region]);if(change)result.messages.push(promotionText(region,change));}
@@ -5920,6 +5932,9 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                     } else {
                         msg+= ` x${count*attempted_crafting_ammount}`;
                     }
+                    // What it cost and what another try takes, so a failure leaves a next step.
+                    const materials_named=times=>selected_recipe.materials.map(m=>`${m.count*times} ${m.material_id?displayItemName(item_templates[m.material_id]):m.material_type}`).join(' and ');
+                    msg+=`. That used up ${materials_named(attempted_crafting_ammount)}. Another try takes ${materials_named(1)} and works about ${Math.round(success_chance*100)}% of the time.`;
                     nativeCraftMessage(msg, "crafting");
                 }
 
@@ -10589,7 +10604,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
-                wendWaits:!global_flags.is_crafting_unlocked&&dialogues['old craftsman'].isUnlocked(),
+                wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),
                 caveCleared:some(['cleared cave'],l=>l.is_unlocked||l.is_locked||l.is_finished)
@@ -10704,7 +10719,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     continuationPanel=createContinuationUI({read:readContinuationUI,command:commandContinuation});
     setInterval(()=>{if(!authorityOperationBusy){observeContinuationLearning();continuationPanel?.render();maybeRepeatContinuation();zorianLoop.tick();}},500);
     mountWorkspace();mountDayStrip();
-    mountWorkspaceNavigation({notice:(text,panelId,options)=>log_message(text,'notification',{safeText:true,panelId,...options}),ports:{talkTo:person=>localLifePanel.answer(person),returnWaiting:()=>localLifeWaiting(localLife,localLifeContext(),id=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)),neighbors:()=>({state:localLife.neighbors,context:{...localLifeContext(),have:id=>readInventoryOwner(character.getItems())[item_templates[id].getInventoryKey()]??0,level:id=>character.getTotalSkillLevel(id)}}),neighborAct:(id,context)=>dispatchLocalLifePlan(localLifeAction(localLife,context,'neighbor:'+id)),gameTime:()=>current_game_time,sceneCue:receipt=>receipt?quietPlaceDetail.present(receipt):quietPlaceDetail.clear(),presentation:moduleId=>getCustomizationSettings(customization,moduleId||'location',{season:current_game_time.getSeason()}),character:()=>character,counters:readTitleCounters,refreshGear:()=>{update_displayed_equipment();for(const [slot,worn] of Object.entries(character.getEquipment()))if(worn?.getInventoryKey)try{update_displayed_character_inventory({equip_slot:slot});}catch{}},logAchievement:text=>log_message(text,'level_up'),gameStats:()=>game_stats,villageCareer:()=>villageCareer,expansion:()=>expansionState,continuation:()=>continuationState,lifeRecord:()=>lifeRecord,stock:()=>({carried:readInventoryOwner(character.getItems()),chest:is_storage_open()?readInventoryOwner(player_storage.getItems()):null,equipment:readNativeEquipment({player:character}),favorites:favourite_items}),transferStock:commitNativeStorage,equip:character_equip_item,unequip:character_unequip_item,records:()=>({enemy_killcount,enemy_templates,book_stats,item_templates,item_log,locations,skills,recipes})}});
+    mountWorkspaceNavigation({notice:(text,panelId,options)=>log_message(text,'notification',{safeText:true,panelId,...options}),ports:{talkTo:person=>localLifePanel.answer(person),returnWaiting:()=>localLifeWaiting(localLife,localLifeContext(),id=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)),neighbors:()=>({state:localLife.neighbors,context:{...localLifeContext(),have:id=>giftStock(id).reduce((n,lot)=>n+lot.count,0),lots:giftStock,level:id=>character.getTotalSkillLevel(id)}}),refreshBag:()=>update_displayed_character_inventory(),neighborAct:(id,context)=>dispatchLocalLifePlan(localLifeAction(localLife,context,'neighbor:'+id)),gameTime:()=>current_game_time,sceneCue:receipt=>receipt?quietPlaceDetail.present(receipt):quietPlaceDetail.clear(),presentation:moduleId=>getCustomizationSettings(customization,moduleId||'location',{season:current_game_time.getSeason()}),character:()=>character,counters:readTitleCounters,refreshGear:()=>{update_displayed_equipment();for(const [slot,worn] of Object.entries(character.getEquipment()))if(worn?.getInventoryKey)try{update_displayed_character_inventory({equip_slot:slot});}catch{}},logAchievement:text=>log_message(text,'level_up'),gameStats:()=>game_stats,villageCareer:()=>villageCareer,expansion:()=>expansionState,continuation:()=>continuationState,lifeRecord:()=>lifeRecord,stock:()=>({carried:readInventoryOwner(character.getItems()),chest:is_storage_open()?readInventoryOwner(player_storage.getItems()):null,equipment:readNativeEquipment({player:character}),favorites:favourite_items}),transferStock:commitNativeStorage,equip:character_equip_item,unequip:character_unequip_item,records:()=>({enemy_killcount,enemy_templates,book_stats,item_templates,item_log,locations,skills,recipes})}});
     refreshCustomization();
     expansionQuests = createExpansionQuests({read: readProgression,readLocalLife:()=>localLife,readLocalContext:localLifeContext});
     const bodySkills = new Set(["Running","Weightlifting","Climbing","Equilibrium","Breathing","Swimming","Fortitude","Perception","Meditation","Sleeping","Cold resistance"]);

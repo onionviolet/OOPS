@@ -53,9 +53,9 @@ export const CHAPTERS = Object.freeze({
         help: [
             {id: 'sand', label: 'Sand it smooth', work: 120, gain: 1, also: {hesk: 1}, xp: {Woodworking: 12}, next: 'wend.apprentice', teaches: true,
                 you: 'You sanded until the arms felt like river stones. Hesk has not stood up from it since.'},
-            {id: 'cloth', label: 'Bring linen for the seat', items: [['Linen cloth', 1]], gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
+            {id: 'cloth', label: 'Bring linen for the seat', items: [['Linen cloth', 1]], use: 'for the seat of a chair', gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
                 you: 'Your linen went on the seat. Hesk asked where it came from and Wend pointed at you.'},
-            {id: 'pelts', label: 'Bring pelts to pad the seat', items: [['Rat pelt', 3]], gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
+            {id: 'pelts', label: 'Bring pelts to pad the seat', items: [['Rat pelt', 3]], use: 'to pad the seat of a chair', gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
                 you: 'Wend packed the seat with your pelts. Hesk calls it the rat chair and will not sit anywhere else.'},
         ],
         alone: [{news: 'Wend finished the chair alone and carried it to Hesk’s door after dark.', next: 'wend.apprentice'}]},

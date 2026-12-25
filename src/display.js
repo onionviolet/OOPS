@@ -830,6 +830,8 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
     if(!options.skip_known_uses) item_tooltip += knownUsesHTML(item, known_recipe_variants(), {recipes, isKnown: id => item_log.is_known(id)});
     const bench = !options.skip_known_uses && item.material_type === 'pelt' && domainRegistry.command('gear_workshop', 'hideUse')?.(item);
     if(bench) item_tooltip += `<br><br>${bench}`;
+    const offer = !options.skip_known_uses && domainRegistry.command('neighbors_view', 'lessonOffer')?.(item.id);
+    if(offer) item_tooltip += `<br><br>${offer}`;
 
     if(options.pending) {
         item_tooltip += '<br><br>Pending '+options.pending+'. Select to undo one. The offer shows the total after prices and discounts.';

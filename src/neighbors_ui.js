@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors, awayNews} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer} from './neighbors.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
@@ -98,7 +98,19 @@ function draw(person) {
     }
 }
 
+/** What Wend would give for this item, for the item's own page. */
+const offerFor = id => { const now = read(); return now ? lessonOffer(now.state, now.c, id) : ''; };
+const OFFERED = ['Rat pelt', 'Linen cloth'];
+let offered = null;
+// Item pages are drawn once and kept, so draw the bag again when what Wend wants has changed.
+function refreshOffers() {
+    const words = OFFERED.map(offerFor).join('|');
+    if (offered !== null && offered !== words) readPort('refreshBag');
+    offered = words;
+}
+
 export function render() {
+    refreshOffers();
     if (!panel) return;
     // Crafting and travel rebuild the action list, which drops what was added to it.
     if (!panel.isConnected && document.getElementById('location_actions_div')) placeHerePanel(panel, 'act');
@@ -189,5 +201,5 @@ export function neighborDigestRows(seenAt, clock) {
         .filter(row => row.at > (seenAt ?? clock) && row.at <= clock);
 }
 
-registerDomain({id: 'neighbors_view', refresh: render});
+registerDomain({id: 'neighbors_view', refresh: render, commands: {lessonOffer: offerFor}});
 whenPortsReady(mount);
