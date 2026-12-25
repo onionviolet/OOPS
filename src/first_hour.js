@@ -58,14 +58,13 @@ export const FIRST_HOUR_STEPS = [
     {id: 'wear-armor', when: s => !s.tasks[2] && !s.fieldCleared && !!s.unworn, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         line: s => `Put on your ${s.unworn} before the field.`,
         how: 'In Inventory, open it and press Equip.'},
-    {id: 'eat-first', when: s => !s.tasks[2] && !s.fieldCleared && !!s.meal, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
-        line: s => `Eat ${s.meal} before the field.`,
-        how: 'In Inventory, open it and press Eat. For an hour you get stamina back while you fight.'},
     {id: 'fight-rats', when: s => !s.tasks[2] && !s.fieldCleared, where: 'local-actions', destination: 'Infested field',
         line: s => s.field ? `Clear the wolf rats in the Infested field. ${s.field.cleared}/${s.field.total} cleared.` : 'Clear the wolf rats in the Infested field.',
         how: 'Under Ways out, press the Enter button beside Infested field.',
         // One visit is not enough for a new life, so the plan is to leave in time and come back.
-        more: s => { const told = s.field?.warning || s.field?.may; return told ? `${told.line} ${leave(told)} and rest here. What you cleared stays cleared.` : ''; }},
+        // A meal wears off in an hour, so it comes back before every trip. It is part of the hint and the count stays the line.
+        more: s => { const told = s.field?.warning || s.field?.may; return [told && `${told.line} ${leave(told)} and rest here. What you cleared stays cleared.`,
+            s.meal && `Eat ${s.meal} from your Inventory first: for an hour you get stamina back while you fight.`].filter(Boolean).join(' '); }},
     {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, ...elder,
         line: 'The field is clear. Tell the elder.',
         how: 'In the Village, find Old Hesk under People and choose Talk.'},
@@ -98,7 +97,7 @@ export function nextStep(state) {
     const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
     // A row may word its line from what the state holds; readers of a step always get plain text.
     const step = row && {...row, line: typeof row.line === 'function' ? row.line(state) : row.line, how: [row.more?.(state), typeof row.how === 'function' ? row.how(state) : row.how].filter(Boolean).join(' ')};
-    if (['eat-first', 'fight-rats', 'clear-cave'].includes(step?.id) && !(step.id === 'clear-cave' && state.cave?.name === state.location)) {
+    if (['fight-rats', 'clear-cave'].includes(step?.id) && !(step.id === 'clear-cave' && state.cave?.name === state.location)) {
         const rest = restStep(state);
         if (rest) return rest;
     }
