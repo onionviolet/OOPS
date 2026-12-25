@@ -7,8 +7,8 @@
 export const GLANCE_MARKS = {ok: '✓', blocked: '✕', info: '·'};
 
 /** Chance words for a success percentage. Per-world dial candidates; these are the default bands. */
-// A recipe that makes several pays its average, so 30% of three boards is most of a board every try, not three boards now and then.
-const yieldWords = (count, chance) => chance >= 100 ? '' : Number.isFinite(chance) ? ` at best, about ${Math.round(count * chance / 10) / 10} a try on average` : ' (partial results possible)';
+// A recipe that makes several pays its average, so 30% of three boards is most of a board every try.
+const yieldWords = (count, chance) => chance >= 100 ? '' : Number.isFinite(chance) ? ` with full skill, about ${Math.round(count * chance / 10) / 10} a try for you now` : ' (partial results possible)';
 export const CHANCE_BANDS = [[90, 'reliable'], [60, 'likely'], [30, 'uncertain'], [10, 'unlikely'], [0, 'very unlikely']];
 export function chanceWord(percent) {
     if (!Number.isFinite(percent)) return 'unassessed';

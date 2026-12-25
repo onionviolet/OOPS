@@ -180,7 +180,7 @@ export function neighborRoute() {
     const now = read();
     if (!now || now.c.taught || !(now.state.work || now.state.acts.some(a => a.t !== 'favor'))) return null;
     const view = neighborView(now.state, now.c), wend = view.people.find(p => p.id === 'wend');
-    if (view.working) return {working: view.working.label, left: view.working.words};
+    if (view.working) return {who: view.people.find(p => p.trouble?.working).id, working: view.working.label, left: view.working.words};
     if (wend.trouble) return {job: wend.trouble.title, teaches: CHAPTERS[wend.trouble.id].help.some(o => o.teaches && !o.retired)};
     return wend.tomorrow ? {tomorrow: true} : null;
 }

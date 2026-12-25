@@ -64,7 +64,7 @@ export const FIRST_HOUR_STEPS = [
     {id: 'first-back', when: s => !!making(s) && s.location !== 'Village', where: 'local-actions', destination: 'Village',
         line: s => making(s) === 'cut' ? 'Go back to the Village to cut wood for a short handle.' : 'Go back to the Village and make a short handle.',
         how: 'Under Ways out, choose Go beside Village.'},
-    {id: 'first-cutting', when: s => making(s) === 'cut' && !!s.cutting, here: true,
+    {id: 'first-cutting', when: s => making(s) === 'cut' && !!s.cutting, where: 'local-actions', place: 'Actions', focus: '#action_end_div',
         line: s => `Cutting wood on the outskirts: ${logCount(s)}.`,
         how: s => `${woodWords(s)}Next you saw them into boards.`},
     {id: 'first-cut', when: s => making(s) === 'cut', where: 'local-actions', place: 'Actions', open: '.choice_gather[aria-expanded="false"]', focus: '.choice_gather [data-activity="woodcutting"]',
@@ -76,7 +76,7 @@ export const FIRST_HOUR_STEPS = [
         how: 'Press Stop woodcutting. You keep the logs, and you can craft once your hands are free.'},
     {id: 'first-saw', when: s => making(s) === 'saw', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Saw your logs into boards.',
-        how: 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs give at least one board.'},
+        how: 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
     {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Shape a board into a short handle.',
         how: 'In Crafting, choose Short hilt under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
@@ -132,7 +132,7 @@ const FIELD_STEPS = ['get-weapon', 'equip-weapon', 'wear-armor', 'fight-rats', '
 export function nextStep(state) {
     const step = fieldStep(state), other = state?.neighbour;
     if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;
-    if (other.working) return {id: 'lend-hand', here: true, line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};
+    if (other.working) return {id: 'lend-hand', where: 'local-actions', press: other.who, place: 'Village folk', line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};
     if (other.tomorrow) return {...step, how: `Wend will have more for you tomorrow, if you would rather wait. ${step.how}`};
     if (!other.teaches) return step;
     return {...step, id: 'help-wend', where: 'local-actions', press: 'wend', place: 'Village folk',

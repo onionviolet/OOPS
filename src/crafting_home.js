@@ -59,7 +59,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
  form.append(fields,methodHint,checks,optionHelp);panel.insertBefore(form,firing);
  // UIC193: a gather says what it found, read from the carried materials before and after, not "Gathered materials stored".
  const carried=()=>new Map((read().materials||[]).map(m=>[m.key,{name:m.name,count:m.count}]));
- const foundLine=before=>{const got=[...carried()].map(([k,m])=>[m.name,m.count-(before.get(k)?.count||0)]).filter(([,n])=>n>0);return got.length?`Gathered ${got.map(([name,n])=>`${n} × ${name}`).join(' and ')}. It is in your inventory.`:'You gathered nothing this time.';};
+ const foundLine=before=>{const got=[...carried()].map(([k,m])=>[m.name,m.count-(before.get(k)?.count||0)]).filter(([,n])=>n>0);return got.length?`Gathered ${got.map(([name,n])=>`${n} × ${name}`).join(' and ')}. ${got.length>1||got[0][1]>1?'They are':'It is'} in your inventory.`:'You gathered nothing this time.';};
  function run(q){const say=q.request.type==='harvest'?found:notice;(say===found?notice:found).textContent='';try{const before=q.request.type==='harvest'?carried():null,plan=execute(q);say.textContent=plan?.outcome?.text??(q.request.type==='harvest'?foundLine(before):q.request.type==='treatment'?'The listed materials are used up in the treatment.':q.request.type==='craft'?(plan.failure?plan.failure.reason:'The batch worked. If it is new to you, try one to find out what it does.'):'Used. Open the Experiment notebook to see what you have learned.');}catch(e){say.textContent=e.message;}signature='';render();}
  harvest.onclick=()=>run(quote({type:'harvest'}));
  function render(){

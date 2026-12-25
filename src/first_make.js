@@ -1,7 +1,7 @@
 // The first thing to make with Wend's lesson: axe, logs, boards, one short handle. Wend's words, Right now and the page
 // Crafting opens on all read this, so they cannot disagree. Pure, and it stores nothing.
 export const FIRST_MAKE = Object.freeze({axe: 'Old axe', log: 'Rough wood log', board: 'Processed rough wood', handle: 'Simple wooden short handle', activity: 'woodcutting', place: 'Village'});
-// A log gives 0.9 of a board on average for a beginner, and a batch pays its average, so two sawn together leave at least one.
+// A log gives 0.9 of a board on average for a beginner, and a batch pays its average, so two sawn together nearly always leave one.
 export const FIRST_LOGS = 2;
 
 /** Which part comes next: 'hold', 'cut', 'saw' or 'shape'; '' once something is made, or with no axe to start with. */
