@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dockRows, whoNeeds, LOG_TAKES_OVER, tailOf, tailFor, TAIL_LINES, isDivider, undoubled} from '../src/reports_dock.js';
+import {dockRows, dockPlace, whoNeeds, LOG_TAKES_OVER, tailOf, tailFor, TAIL_LINES, isDivider, undoubled} from '../src/reports_dock.js';
 
 const next = {line: 'Talk to the elder.', how: 'In Local actions.'};
 const today = {clock: 'Mon, Summer, Morning · 08:00', place: 'Village', open: ['Fishing'], running: {count: 0, nextIn: null}};
@@ -92,4 +92,15 @@ test('in a fight the next step stays only when it is about this fight, and the w
     assert.equal(rows('')[1].hint, next.how);
     assert.deepEqual(rows('Withdraw and rest.').map(r => r.kind), ['fight', 'progress', 'leave']);
     assert.equal(rows('Withdraw and rest.')[1].hint, undefined);
+});
+
+// On a phone the card went into a column that is not drawn there, so nothing said what to do next (2026-12-25).
+test('the next step is on the page at every width: with the return, in Reports, or in its own card on a stacked page', () => {
+    const at = facts => dockPlace({parity: 'r3', back: false, fight: null, columns: true, notice: false, ...facts});
+    assert.deepEqual(at({}), {stacked: false, away: false, nextInDock: true});
+    assert.deepEqual(at({back: true}), {stacked: false, away: true, nextInDock: true});
+    assert.deepEqual(at({parity: '', back: true}), {stacked: true, away: true, nextInDock: true});
+    assert.deepEqual(at({parity: ''}), {stacked: true, away: false, nextInDock: false}, 'its own card shows it');
+    assert.equal(at({parity: '', back: true, notice: true}).nextInDock, false);
+    assert.equal(at({columns: false, parity: ''}).nextInDock, true, 'the classic layout keeps it in Reports');
 });

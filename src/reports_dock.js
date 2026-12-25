@@ -79,6 +79,13 @@ export const whoNeeds = people => {
     return `${shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0]} could use a hand.`;
 };
 
+// Below 1001px the page is one stack and its columns are not drawn. A return then heads the page itself, and afterwards the
+// next step stays in its own card under the top strip, because Reports is several screens further down.
+export function dockPlace({parity, back, fight, columns, notice}) {
+    const stacked = columns && parity !== 'r3', away = !!back && !fight && columns && !notice;
+    return {stacked, away, nextInDock: !stacked || away};
+}
+
 export function dockRows({logLines, next, today, headerHasClock = false, fight = null, leave = '', due = [], back = false, needing = []}) {
     // A step about this very fight stays: a place cleared over several visits has to show it is getting somewhere.
     if (fight) return [{kind: 'fight', text: fight}, ...(next?.here ? [{kind: 'progress', label: 'Next step', text: next.line, ...(leave ? {} : {hint: next.how})}] : []), ...(leave ? [{kind: 'leave', text: leave}] : [])];
@@ -148,12 +155,13 @@ function mount() {
         // An unread return heads the centre column as one short list: the next step, what waits, then the time to spend.
         // The set-aside notice, a fight, or a layout without that column leaves it in Reports.
         const centre = document.querySelector('#main_content [data-region="actions"]');
-        const away = back && !fight && !!centre && !document.getElementById('return_card');
+        const {stacked, away, nextInDock} = dockPlace({parity: document.getElementById('main_content')?.dataset.parity, back, fight, columns: !!centre, notice: !!document.getElementById('return_card')});
+        const head = stacked ? centre.closest('.workspace-board') : centre;
         let panel = returnPanel.isConnected ? returnPanel : null;
         const held = document.activeElement;
-        if (away && since.parentElement !== returnPanel) {
+        if (away && (since.parentElement !== returnPanel || (stacked ? returnPanel.nextElementSibling !== head : returnPanel.parentElement !== head))) {
             panel = returnPanel;
-            panel.append(card, since); centre.prepend(panel);
+            panel.append(card, since); if (stacked) head.before(panel); else head.prepend(panel);
             if (held && panel.contains(held)) held.focus({preventScroll: true});
         } else if (!away && panel) {
             log.insertBefore(since, logHead); since.after(card); panel.remove();
@@ -172,7 +180,7 @@ function mount() {
         if (logHead.nextElementSibling !== stream) stream.before(logHead); // the digest section may be placed after the head: the head stays against the log
         logHead.hidden = !stream.querySelector(':scope > .message_common, :scope > .report-earlier:not(.report-earlier-head)');
         const needing = village && back ? neighborsNeeding() : [];
-        const rows = dockRows({logLines: fresh, fight, leave: document.getElementById('main_content')?.dataset.fightLeave || '', next, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
+        const rows = dockRows({logLines: fresh, fight, leave: document.getElementById('main_content')?.dataset.fightLeave || '', next: nextInDock ? next : null, today, due: village ? neighborsDue() : [], back, needing, headerHasClock: !!document.querySelector('#game_status .scene-calendar')?.offsetParent || village && !!document.querySelector('#village_scene .scene-calendar')?.offsetParent});
         // The banner under the top strip moves here while a next step exists, so the frame below it never shifts.
         if (nextCard) nextCard.style.display = fight || rows.some(r => r.kind === 'next') ? 'none' : '';
         const hasNavigation = !!fight && !!stream.querySelector('[data-report-session-only]');

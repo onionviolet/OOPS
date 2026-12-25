@@ -378,6 +378,12 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
     #main_content.workspace-active .workspace-module[data-module="messages"] .workspace-module-body { max-height: calc(100dvh - 200px); }
 }
 
+/* The stacked page has the same fixed menu, wrapped to several rows: leave its height free at the top, and land focus clear of both bars. */
+@media (max-width: 1000px) {
+    #main_content.workspace-active[data-workspace-mode] { padding-top: var(--workspace-nav-height, 35px); }
+    html { scroll-padding-block: calc(var(--workspace-nav-height, 35px) + var(--ui-space-2)) 56px; }
+}
+
 #main_content.workspace-active .workspace-dock[data-dock="center"] > .workspace-module[data-module="current-work"]:not(.workspace-floating) { position: sticky; top: 156px !important; z-index: 29; flex: 0 0 auto; }
 #main_content.workspace-active .workspace-module[data-module="focus"] > .workspace-module-body { height: 120px; max-height: 120px; }
 #current_focus > p:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

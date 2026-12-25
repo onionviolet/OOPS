@@ -32,3 +32,20 @@ test('controls come in the order a player meets them: use, auto, then equip or t
     assert.deepEqual(classes({equip: 'on'}), ['equip_item_button item_controls']);
     assert.deepEqual(classes({equip: 'off'}), ['unequip_item_button item_controls']);
 });
+
+// On the stacked page these words were the only way to equip, and a keyboard could not reach them (2026-12-25).
+test('each control takes focus and answers Enter and Space with its own press', () => {
+    const dom = createDom(); dom.loadHTML('<html><body><div id="list"><div data-character_item="a" tabindex="0"></div><div data-character_item="b" tabindex="0"></div></div></body></html>');
+    useKitDocument(dom.document);
+    try {
+        const [row, after] = dom.document.querySelectorAll('[data-character_item]'), [equip] = inventoryControls({equip: 'on'});
+        let presses = 0; row.append(equip);
+        assert.equal(equip.getAttribute('role'), 'button'); assert.equal(equip.tabIndex, 0);
+        equip.addEventListener('click', () => { presses++; if (presses === 2) row.remove(); });
+        const key = name => equip.dispatchEvent(new dom.classes.KeyboardEvent('keydown', {key: name, bubbles: true, cancelable: true}));
+        key('Tab'); assert.equal(presses, 0);
+        key('Enter'); assert.equal(presses, 1);
+        dom.document.body.focus?.(); key(' '); assert.equal(presses, 2);
+        assert.equal(dom.document.activeElement, after, 'the row that took its place has the keys');
+    } finally { useKitDocument(null); }
+});

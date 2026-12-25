@@ -28,5 +28,22 @@ export function inventoryControls({usable = null, readable = false, autoActive =
     if (readable) out.push(kitElement('div', 'item_use_button', '[read]'));
     if (usable && offerAuto) out.push(kitElement('div', `item_auto_use_button${autoActive ? ' item_auto_use_button_active' : ''}`, 'auto'));
     if (equip) out.push(kitElement(equip === 'on' ? 'span' : 'div', `${equip === 'on' ? 'equip' : 'unequip'}_item_button item_controls`, equip === 'on' ? '[equip]' : '[take off]'));
-    return out;
+    return out.map(answerKeys);
+}
+
+// Where the item panel is not drawn (the stacked page) these are the only way to eat, use, read or equip, so they take keys too.
+// A pressed control often goes with its row: the keys then stay on the row that took its place.
+function answerKeys(control) {
+    control.tabIndex = 0; control.setAttribute('role', 'button');
+    control.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault(); event.stopPropagation();
+        if (event.repeat) return;
+        const row = control.closest('[data-character_item]'), list = row?.parentElement, at = list ? [...list.children].indexOf(row) : -1;
+        control.click();
+        const doc = control.ownerDocument;
+        if (control.isConnected || !list || (doc.activeElement && doc.activeElement !== doc.body)) return;
+        (list.children[at] || list.lastElementChild)?.focus({preventScroll: true});
+    });
+    return control;
 }
