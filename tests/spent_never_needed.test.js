@@ -38,7 +38,7 @@ test('a neighbour\'s request says "costs" for the coins and goods it takes, and 
             if (done?.ok) state = done.state;
         }
     }
-    const missed = all.filter(({o, key}) => (o.coins || o.items || o.skill) && o.regard === undefined && !seen.has(key)).map(x => x.key);
+    const missed = all.filter(({o, key}) => !o.retired && (o.coins || o.items || o.skill) && o.regard === undefined && !seen.has(key)).map(x => x.key);
     // Wend's split boards only come if Harl is hurt while the first roof still leaks, which no walk here meets. Its price goes through the same line.
     assert.deepEqual(missed.filter(key => key !== 'help:wend.salvage:stock'), [], 'every request with a price or a skill was looked at');
 });

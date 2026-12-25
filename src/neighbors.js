@@ -87,6 +87,7 @@ function simulate(since, acts, day) {
             if (next && next.opens <= d) {
                 open[who] = {id: next.id, opened: d, deadline: d + CHAPTERS[next.id].days - 1};
                 delete pending[who];
+                if (CHAPTERS[next.id].arrives) news.push({day: d, who, text: CHAPTERS[next.id].arrives, mine: false, chapter: next.id, arrives: true});
             }
         }
         for (const act of byDay.get(d) || []) {
@@ -134,6 +135,9 @@ export const regardWords = value => REGARD_BANDS.reduce((words, [floor, say]) =>
 
 const nothing = () => ({money: 0, items: [], skillXp: {}, reputation: {}});
 const addXp = (native, table) => { for (const [skill, n] of Object.entries(table || {})) native.skillXp[skill] = (native.skillXp[skill] || 0) + n; };
+
+/** What a chapter offers in this village: nothing retired, and nothing that rests on something that never happened. */
+const offered = (chapter, world) => chapter.help.filter(o => !o.retired && (!o.if || world.flags[o.if.flag]));
 
 /** Why an option cannot be taken now, in the player's words; '' when it can. */
 export function whyNot(option, state, world, c) {
@@ -185,7 +189,7 @@ export function neighborAction(raw, c, id) {
         return done();
     }
     if (verb !== 'help') return fail('Nobody asked for that.');
-    const chapter = own(CHAPTERS, target), option = chapter?.help.find(o => o.id === choice);
+    const chapter = own(CHAPTERS, target), option = chapter && offered(chapter, world).find(o => o.id === choice);
     if (!option || world.open[chapter.who]?.id !== target) return fail('That moment has passed.');
     const why = whyNot(option, state, world, {...c, who: chapter.who});
     if (why) return fail(why);
@@ -193,7 +197,7 @@ export function neighborAction(raw, c, id) {
     native.money -= option.coins || 0;
     if (option.work) {
         state.work = {t: target, c: choice, minutes: 0};
-        messages.push('You roll up your sleeves. Stay idle in the Village while the work gets done.');
+        messages.push(option.begin || 'You roll up your sleeves. Stay idle in the Village while the work gets done.');
         return done();
     }
     state.acts.push({d: c.day, t: target, c: choice});
@@ -211,6 +215,7 @@ export const awayNews = world => world.news.filter(n => !n.mine && n.chapter !==
 
 // The log says who and what; the digest and the Village folk group tell how it went.
 function headline(news) {
+    if (news.arrives) return news.text;
     if (news.who === 'runner') return 'word has come back about Corrie, the supply runner.';
     const title = CHAPTERS[news.chapter].title;
     return `${PEOPLE.get(news.who).name} managed without you: ${title[0].toLowerCase()}${title.slice(1)}.`;
@@ -258,12 +263,17 @@ function costWords(o) {
     if (o.work) parts.push(`${span(o.work)} of work`);
     if (o.coins) parts.push(moneyText(o.coins));
     for (const [id, n] of o.items || []) parts.push(counted(n, id));
+    if (o.note) parts.push(o.note);
     if (o.skill) parts.push(`needs ${o.skill[0]} ${o.skill[1]}`);
     return parts.join(' · ');
 }
 
 // The cost already stands on the line above, so the reason only says what you hold.
-const sayOnce = (cost, reason) => reason.toLowerCase() === `${cost}.`.toLowerCase() ? '' : reason.startsWith(`Costs ${cost};`) ? reason.replace(`Costs ${cost}; you`, 'You') : reason;
+const sayOnce = (cost, reason) => {
+    if (reason.toLowerCase() === `${cost}.`.toLowerCase()) return '';
+    const price = reason.match(/^Costs (.*); you /)?.[1];
+    return price && cost.split(' · ').includes(price) ? reason.replace(`Costs ${price}; you`, 'You') : reason;
+};
 
 export function neighborView(state, c) {
     const world = neighborWorld(state, c.day);
@@ -275,7 +285,7 @@ export function neighborView(state, c) {
             trouble: chapter ? {
                 id: now.id, title: chapter.title, doing: chapter.doing, left: now.left, leftWords: leftWords(now.left),
                 working: working ? {label: working.label, minutes: state.work.minutes, need: working.work, words: `${span(working.work - state.work.minutes)} to go`} : null,
-                options: chapter.help.filter(o => o.regard === undefined || regard >= o.regard).map(o => {
+                options: offered(chapter, world).filter(o => o.regard === undefined || regard >= o.regard).map(o => {
                     const reason = whyNot(o, state, world, {...c, who: p.id});
                     return {id: `help:${now.id}:${o.id}`, label: o.label, cost: costWords(o), disabled: !!reason || !!working, reason: sayOnce(costWords(o), reason)};
                 }),
@@ -302,7 +312,7 @@ export function neighborView(state, c) {
 export function neighborFlags(state, day) {
     if (!state || !natural(day)) return {};
     const {flags} = neighborWorld(state, day);
-    return {freshFlour: !!flags.freshFlour, harlHurt: !!flags.harlHurt, feast: !!flags.feast};
+    return {freshFlour: !!flags.freshFlour, harlHurt: !!flags.harlHurt, feast: !!flags.feast, wellShut: !!flags.wellShut};
 }
 
 export const recordRunner = (state, day, fed) => state.acts.some(a => a.t === 'runner') ? state

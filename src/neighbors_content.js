@@ -4,9 +4,12 @@
 // consequence lands inside one sitting, and every chapter has a way to help that
 // needs no item (work, coin or a skill), so nobody is locked out by their pack.
 //
-// Chapter: {who, title, doing, days, rest?, help: [option], alone: [rule]}
+// Chapter: {who, title, doing, days, rest?, arrives?, help: [option], alone: [rule]}
+// `arrives` is news told the day the chapter opens.
 // option: {id, label, coins?, items?: [[id, n]], skill?: [id, level], work?: minutes,
-//          regard?: needed, gain: n, also?: {person: n}, xp?: {skill: n}, flags?: {name: days}, you, next?}
+//          regard?: needed, gain: n, also?: {person: n}, xp?: {skill: n}, flags?: {name: days}, you, next?,
+//          if?: {flag}, note?: a price no other field says, begin?: what is said as the work starts,
+//          retired?: true (kept only so an old save's answer still means what it meant)}
 // alone rule: {if?: {flag}|{not}|{regard: [person, n]}, news, gain?, also?, flags?, next?}
 // The last alone rule has no `if`. `next` names the following chapter; none ends the arc.
 
@@ -97,18 +100,38 @@ export const CHAPTERS = Object.freeze({
         help: [
             {id: 'look', label: 'Lower a lamp and look down the well', skill: ['Perception', 2], gain: 2, xp: {Perception: 6}, next: 'hesk.letter',
                 you: 'You spotted the dead rat on the ledge and fished it out. Hesk told everyone he had been right, twice.'},
-            {id: 'boil', label: 'Haul and boil water for the lane', work: 240, gain: 2, next: 'hesk.letter',
+            {id: 'haul', label: 'Haul and boil water for the whole lane', work: 240, gain: 1, also: {pennicks: 1, harl: 1, wend: 1, dunstan: 1}, next: 'hesk.letter',
+                you: 'You hauled and boiled water for every door on the lane. Near the end a drowned rat came up in the bucket. Nobody got the cramps, and they all know who carried it.'},
+            {id: 'stand', label: 'Eat with him, then back him in front of the lane', work: 90, items: [['Stale bread', 2]], gain: 2, also: {pennicks: -1},
+                note: 'no midday bread today or tomorrow · the millers will take it badly', flags: {wellShut: 2, vouched: 30}, next: 'hesk.ledge',
+                begin: 'You break the bread on the well wall and ask him to start from the beginning. Stay idle in the Village until he’s done.',
+                you: 'You ate with Hesk. Then you stood at the well and told the lane you believed him. They left it alone, and the Pennicks threw out their dough and blamed you. Harl says she’ll climb down and look tomorrow.'},
+            {id: 'boil', retired: true, label: 'Haul and boil water for the lane', work: 240, gain: 2, next: 'hesk.letter',
                 you: 'You kept the lane in boiled water until the well ran clean again. People noticed who carried it.'},
-            {id: 'listen', label: 'Sit with him over bread and take it seriously', items: [['Stale bread', 2]], gain: 1, next: 'hesk.letter',
+            {id: 'listen', retired: true, label: 'Sit with him over bread and take it seriously', items: [['Stale bread', 2]], gain: 1, next: 'hesk.letter',
                 you: 'You ate with Hesk and believed him. He had the lane boil its water on your say so.'},
         ],
         alone: [
             {if: {not: 'harlHurt'}, news: 'Harl pulled a drowned rat out of the well. Half the lane had cramps first.', next: 'hesk.letter'},
-            {news: 'The lane had cramps for days before anyone checked the well. Hesk was right and nobody enjoyed it.', next: 'hesk.letter'},
+            {news: 'The lane had cramps for days before anyone checked the well and found a rat in it. Hesk was right and nobody enjoyed it.', next: 'hesk.letter'},
         ]},
+    // Only after the player gave their word at the well. Hesk's pride or the millers: helping one costs the other.
+    'hesk.ledge': {who: 'hesk', title: 'What was in the well', days: 3,
+        arrives: 'Harl climbed down the well on your word and brought up a drowned rat. The lane had left the water alone, so nobody got the cramps.',
+        doing: 'Now Hesk wants the Pennicks to say sorry at the well, out loud, and he wants you beside him.',
+        help: [
+            {id: 'beside', label: 'Stand beside him while they say it', gain: 2, also: {pennicks: -1}, note: 'the millers won’t forget it', next: 'hesk.letter',
+                you: 'Red said sorry at the well. Gray said it to his boots. Hesk has told it at every door since, with you in it.'},
+            {id: 'spare', label: 'Talk him out of it', gain: 0, also: {pennicks: 3}, note: 'Hesk goes without his apology', next: 'hesk.letter',
+                you: 'You talked Hesk out of it. He grumbled and went home without his apology. The Pennicks heard who to thank.'},
+        ],
+        alone: [{news: 'The Pennicks said sorry to Hesk at the well. He looked round for you, and you weren’t there.', next: 'hesk.letter'}]},
     'hesk.letter': {who: 'hesk', title: 'A letter to Town', days: 5,
         doing: 'Hesk has written and crossed out the same letter to Town about the washed out road.',
         help: [
+            {id: 'sign', if: {flag: 'vouched'}, label: 'Sign it under his name', gain: 2, next: 'hesk.feast', flags: {roadHeard: 30},
+                note: 'nothing. You gave your word at the well, and it held',
+                you: 'You signed under Hesk. The carrier had heard about you two and the well, and took it for nothing. Town sent a man to look at the road inside the week.'},
             {id: 'carry', label: 'Carry it up to the road yourself', work: 240, gain: 2, xp: {Running: 20}, next: 'hesk.feast', flags: {roadHeard: 30},
                 you: 'You put the letter in the carrier’s hand. Town sent a man to look at the road inside the week.'},
             {id: 'courier', label: 'Pay a courier to take it', coins: 20, gain: 1, next: 'hesk.feast', flags: {roadHeard: 30},

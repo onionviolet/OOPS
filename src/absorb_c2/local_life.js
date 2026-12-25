@@ -28,6 +28,8 @@ export const PARCEL_STOPS = Object.freeze([
     {location:'Eastern mill',npc:'millers',text:'Take the parcel to the millers at Eastern mill.'},
     {location:'Village',npc:'old craftsman',text:'Return the millers’ receipt to the old craftsman in Village.'},
 ]);
+// The mill bakes with well water, so no bread while the lane leaves the well alone (neighbors_content.js, hesk.well).
+const WELL_SHUT = 'No midday bread. The Pennicks are waiting for the well to run clean.';
 export const MEAL_SCHEDULE = Object.freeze({period:1440,opens:720,closes:840});
 const places = Object.freeze({Village:{item:'Linen cloth',label:'a dropped scrap of linen'},Shack:{item:'Stale bread',label:'a forgotten heel of bread'}});
 const finite = n => Number.isFinite(n) && n>=0;
@@ -182,9 +184,10 @@ export function advanceLocalLife(raw,c,rng=()=>{throw new Error("Local life need
 // never claims a change it cannot see.
 function villageWaiting(s,c) {
     if(!natural(c.calendarMinute))return '';
+    const shut=neighborFlags(s.neighbors,c.day).wellShut;
     const open=(rule,claim)=>recurringWindow(rule,c.calendarMinute,claim).open;
     const notes=[...(open(MARKET_SCHEDULE,s.marketClaim)?['the weekly market is open']:[]),
-        ...(open(MEAL_SCHEDULE,s.mealClaim)?['midday bread is on the table']:[]),
+        ...(open(MEAL_SCHEDULE,s.mealClaim)&&!shut?['midday bread is on the table']:[]),
         ...(!s.watching&&open(WATCH_SCHEDULE,s.watchDay)?['the watch is taking volunteers until 10:00']:[]),
         ...(s.visitorMet&&!s.pamphletRead?['Pask’s pamphlet is still unread']:[]),
         ...(s.encounter?[`${RUNNER.name} the ${RUNNER.role} is waiting by the well`]:[]),
@@ -369,6 +372,7 @@ export function localLifeAction(raw,c,id) {
     } else if(id==='meal') {
         if(c.location!=='Village') return fail('The midday bread table is in Village.');
         const window=recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim),flags=neighborFlags(s.neighbors,c.day);
+        if(flags.wellShut) return fail(WELL_SHUT);
         if(!window.open) return fail(window.claimed?'You already took bread today.':`The bread table opens in ${window.nextIn} game minutes.`);
         s.mealClaim=window.cycle;s.meals++;p.native.items.push({item_id:'Stale bread',count:flags.feast||flags.freshFlour?2:1});
         p.messages.push(flags.feast?'The table is still heaped from the supper. You take two Stale bread.':flags.freshFlour?'The Pennicks set an extra loaf by for you since you got their wheel going. You take two Stale bread.':'The midday table gives you one Stale bread. It returns next game day; missed meals do not accumulate.');
@@ -433,6 +437,7 @@ export function localLifeView(raw,c) {
     const available=ready(c),found=!!s.searches[c.location]?.found;
     const watch=natural(c.calendarMinute)?recurringWindow(WATCH_SCHEDULE,c.calendarMinute,s.watchDay):{open:false,nextIn:0};
     const market=natural(c.calendarMinute)?recurringWindow(MARKET_SCHEDULE,c.calendarMinute,s.marketClaim):{open:false,nextIn:0};
+    const shut=!!neighborFlags(s.neighbors,c.day).wellShut;
     const window=natural(c.calendarMinute)?recurringWindow(MEAL_SCHEDULE,c.calendarMinute,s.mealClaim):{open:false,nextIn:0};
     // Round 5 (PRS9, UR151): the panel speaks as the narrator; exact odds and timings sit in `detail` (shown on hover)
     // until a feat or skill earns them a place on screen.
@@ -457,7 +462,7 @@ export function localLifeView(raw,c) {
                 ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Pask’s route pamphlet: read':'Read the route pamphlet Pask left (opens the parcel relay)',disabled:!available||s.pamphletRead}]:[]),
                 {id:s.watching?'stop_watch':'watch',label:s.watching?`Leave watch (${s.watchMinutes} minutes served; forfeits ${watchForfeit()})` : watch.open?`Accept Village watch (until 20:00; ${coin(12)}, +${VILLAGE_STANDING.watch} Village reputation; leaving early forfeits them)`:`Village watch: opens in ${formatDuration(watch.nextIn)} (07:00–10:00)`,disabled:!available||(!s.watching&&!watch.open)},
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
-                {id:'meal',label:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open},
+                {id:'meal',label:shut?WELL_SHUT:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open||shut},
                 ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use a meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; ${coin(RUNNER_MEAL_COST)} → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
                 ...(s.encounter?runnerOptions(s,c):[])]:[])],
         encounter:c.location==='Village'?s.encounter?`${RUNNER.name}, the ${RUNNER.role}, is waiting by the well. ${runnerOpening(s,roadWorld(s,c))}`:runnerMemory(s)?`${RUNNER.name} stops by the well when things are quiet.`:'Now and then a supply runner stops by the well when things are quiet.':'',
