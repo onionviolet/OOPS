@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {knownRecipeVariants, knownUseLinks, knownUsesHTML} from '../src/recipe_connections.js';
+import {craftingLockWords} from '../src/locked_control.js';
 import {datedLotName} from '../src/harvest_pack.js';
 import {emptyMaterialWords} from '../src/crafting_selection_detail.js';
 import {loadNative} from './helpers/native_loader.mjs';
@@ -48,6 +49,11 @@ test('a skinned pelt says when, not which program step made it', () => {
 test('the sell list dates a lot instead of numbering it', () => {
     assert.equal(datedLotName('Rat pelt (whole, 60% quality) · batch 1500', 1500), 'Rat pelt (whole, 60% quality) · 02/01 01:00');
     assert.equal(datedLotName('Stale bread', undefined), 'Stale bread');
+});
+
+test('locked crafting names what is missing: the craft, or the bench', () => {
+    assert.equal(craftingLockWords(false), 'You haven’t learned to craft yet. Clear the rats from the Infested field, tell Old Hesk, and Wend will teach you.');
+    assert.match(craftingLockWords(true), /^No crafting station is available here\./);
 });
 
 test('a recipe with nothing to pick says so', () => {

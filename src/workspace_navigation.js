@@ -25,7 +25,8 @@ import {pollBadges,badgeCount,markSeen,paintBadge} from './change_badges.js';
 import {controlForRoute,livesOwnLife} from './seat_profiles.js';
 import {observerView} from './observer_view.js';
 import {readPort} from './ui_ports.js';
-import {setLocked,lockReason,sayReason} from './locked_control.js';
+import {setLocked,lockReason,sayReason,craftingLockWords} from './locked_control.js';
+import {global_flags} from './runtime_state.js';
 
 // UIL1 (UIM2): the routes come from the layout spec's route table; this module owns how each opens.
 const routes=routeTable();
@@ -121,7 +122,7 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
             // then the crafting or mixing override flip-flopped them every refresh (2026-10-29 freeze).
             const module=known.find(m=>m.id===id);let disabled=!!module&&!module.eligible,why=disabled?module.reason||`${route.label} is not available here yet.`:'',title=`${route.label} · ${routeShortcut(route)}${disabled?' · '+module.reason:''}`;
             if(arrivals.has(id))b.dataset.newHome='true';
-            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?'No crafting station is available here. Reach one, or finish the conversation first.':'';title=`Crafting · ${routeShortcut(route)}${disabled?' · no available station or finish this conversation.':''}`;}
+            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?craftingLockWords(global_flags.is_crafting_unlocked||(document.documentElement.dataset.world||'native')!=='native'):'';title=`Crafting · ${routeShortcut(route)}${why?' · '+why:''}`;}
             if(route.open==='mixing'){const launch=document.getElementById('village_mixing_open');disabled=!launch||launch.hidden;
                 why=disabled?((document.documentElement.dataset.world||'native')==='native'?'Return to Village and finish your conversation.':'No mixing bench here.'):'';
                 title=`Mixing · ${routeShortcut(route)}${why?' · '+why:''}`;}

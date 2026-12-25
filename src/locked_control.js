@@ -110,3 +110,7 @@ export function mountReasonDelegate(doc = document) {
     }, {capture: true, passive: true});
     doc.addEventListener('pointerdown', event => { if (line && !line.hidden && !lockedFrom(event.target) && !event.target?.closest?.('[data-say]')) clearReason(); }, true);
 }
+
+/** Why Crafting is shut: nobody has taught you yet, or there is no bench here (or you are mid-conversation). */
+export const craftingLockWords = learned => learned ? 'No crafting station is available here. Reach one, or finish the conversation first.'
+    : 'You haven’t learned to craft yet. Clear the rats from the Infested field, tell Old Hesk, and Wend will teach you.';
