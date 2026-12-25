@@ -379,7 +379,7 @@ import { compare_game_version, round_item_price, crafting_tags_to_skills, get_co
 import { stances } from "./combat_stances.js";
 import { TEMPO_SCHEMA } from "./tempo_fight_contract.js";
 import { registerMixtureGathering, recipes, get_recipe_xp_value, get_component_stats } from "./crafting_recipes.js";
-import { game_version, get_game_version, OOPS_RELEASE } from "./game_version.js";
+import { game_version, get_game_version, versionName } from "./game_version.js";
 import { restoreActiveEffect, ActiveEffect, effect_templates } from "./active_effects.js";
 import { open_storage, close_storage, move_item_to_storage, remove_item_from_storage, player_storage, is_storage_open, bind_storage_transfer } from "./data/storage.js";
 import { Verify_Game_Objects } from "./verifier.js";
@@ -10063,7 +10063,7 @@ window.loadBackup = load_backup;
 window.importOtherReleaseSave = load_other_release_save;
 window.hardReset = hard_reset;
 window.get_game_version = get_game_version;
-window.oopsRelease = OOPS_RELEASE.number;
+window.oopsVersionName = versionName();
 
 window.process_hovered_notificationable = process_hovered_notificationable;
 

@@ -84,7 +84,7 @@ import { quests, questManager } from "./quests.js";
 import {FARM_ORDER, farmDelivery, farmTrade} from './quest_delivery.js';
 import { get_current_light_level, get_current_light_level_for_roofed_location, get_current_temperature_smoothed, is_raining } from "./weather.js";
 import { PointyStarParticle, RainParticle, SnowParticle } from "./particles.js";
-import { get_game_version, releaseName, versionLine } from "./game_version.js";
+import { get_game_version, versionName, versionLine } from "./game_version.js";
 import { playable_races } from "./races.js";
 import { config } from "./config.js";
 import { height_stats } from "./models/person.js";
@@ -7193,7 +7193,7 @@ function set_loading_screen_versions(save_version) {
     const loading_screen = document.getElementById("loading_screen_version_info");
     const current_version = get_game_version();
     const older = !!save_version && is_a_older_than_b(save_version, current_version);
-    set_HTML(loading_screen, `<a href="changelog.html" target="_blank" rel="noopener">${releaseName()}. What’s new</a><br>${versionLine(save_version, current_version, older)}`);
+    set_HTML(loading_screen, `<a href="changelog.html" target="_blank" rel="noopener">${versionName()}. What’s new</a><br>${versionLine(save_version, current_version, older)}`);
 }
 
 function set_loading_screen_progress(message) {

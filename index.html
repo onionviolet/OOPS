@@ -1354,7 +1354,7 @@
                             );
             
             function prepareGame() { //called on body loaded
-                document.getElementById("changelog_button").children[0].innerText = `What’s new · Release ${window.oopsRelease}`;
+                document.getElementById("changelog_button").children[0].innerText = ['What’s new', window.oopsVersionName?.replace('OOPS ', '').replace(/ · .*/, '')].filter(Boolean).join(' · ');
 
                 document.body.addEventListener('keyup', (event)=>{
                     if(event.key === "Escape") {

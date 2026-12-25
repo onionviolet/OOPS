@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import path from 'node:path';
 import { styleText } from 'node:util';
 import { createHash } from 'node:crypto';
-import { get_game_version } from './src/game_version.js';
+import { get_game_version, buildName } from './src/game_version.js';
 import {execFileSync} from 'node:child_process';
 import {readManifest, renderStylesheets} from './scripts/stylesheet_manifest.mjs';
 
@@ -41,6 +41,8 @@ esbuild
         platform: "browser",
         target: "es2022",
         format: 'esm',
+        // Without OOPS_RELEASE set to the release being made, the title page says "Test version" and today's date.
+        define: {__OOPS_BUILD_NAME__: JSON.stringify(buildName(process.env.OOPS_RELEASE, Date.now()))},
         logLevel: "debug",
     }).then(() => {
         console.log("Javascript build complete!");

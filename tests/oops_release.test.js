@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {OOPS_RELEASE, releaseName, versionLine} from '../src/game_version.js';
+import {OOPS_RELEASE, releaseName, buildName, versionLine} from '../src/game_version.js';
 
 test('the release number and date a player sees match the top of What\u2019s new', () => {
     assert.ok(Number.isInteger(OOPS_RELEASE.number) && OOPS_RELEASE.number > 0);
@@ -10,6 +10,13 @@ test('the release number and date a player sees match the top of What\u2019s new
     assert.equal(page.match(/<h2[^>]*>([^<]+)<\/h2>/)[1], releaseName(), 'newest release first');
     const notes = page.split('<h2')[1];
     assert.ok((notes.match(/<ul class="try">[\s\S]*?<\/ul>/)?.[0].match(/<li>/g) || []).length <= 5, 'at most five things to try');
+});
+
+test('a build calls itself a release only when it is made as that release', () => {
+    const day = new Date(2026, 11, 25, 9);
+    assert.equal(buildName(undefined, day), 'Test version · December 25, 2026');
+    assert.equal(buildName(String(OOPS_RELEASE.number + 1), day), 'Test version · December 25, 2026', 'the number in the game was not raised');
+    assert.equal(buildName(String(OOPS_RELEASE.number), day), releaseName());
 });
 
 test('the What\u2019s new link on the title page takes the page\u2019s own colour at every window size', () => {
