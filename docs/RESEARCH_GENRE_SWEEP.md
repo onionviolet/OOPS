@@ -246,6 +246,7 @@ All entries are original setting/scenario proposals. Source cases motivate the d
 | S12 Forbidden practice in a lawful city | Seek a permit, work covertly or replace a controlled unit with a legal construct | Witnessed actions change access and investigation; broad alignment does not explain every faction | Medium; legal facts, disclosure and helper provenance |
 | S13 Dream investigation or horror trial | Gather evidence, control exposure, translate a warning or use containment | An understood protocol or resolved relationship changes the next encounter | Small without rewind; Medium with isolated scenario checkpoints |
 | S14 Competing domains at a world border | Calibrate an imported tool, negotiate passage or learn a local technique | An adapter makes an older world's discovery useful again | Medium for one compatibility rule; Large for territorial domain simulation |
+| S15 The night the race broke (optional, parked; Claude, 2026-12-24) | One evening at a flooded store: hold the sluice, go down with the rope, or keep the count; neighbours do the other two | The rating is a plain list of what was left undone, and that list shapes the same store when it has become dangerous. One finite job, a way through without a fight, and refusing is fine | Medium; needs each fact to change what you do there, not only a number |
 
 ### S01 worked card: flooded nesting bank
 
