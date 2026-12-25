@@ -63,10 +63,13 @@ export function createLocalLifePanel({container,read,act}) {
             const reply=body.querySelector(`[data-visitor="${person}"] button:not(:disabled)`);if(!reply)return;
             const chip=[...document.querySelectorAll('#here_chips .here-chip')].find(b=>b.textContent.startsWith('Local life'));
             if(chip&&panel.dataset.hereChipOpen!=='true')chip.click();
-            // Mid-screen, so her question shows above the answers and a phone's bottom bar covers neither.
-            panel.open=true;reply.focus({preventScroll:true});reply.scrollIntoView?.({block:'center'});
+            panel.open=true;reply.focus({preventScroll:true});
             // The chips are rebuilt as a centre view closes, at no fixed moment.
-            if(tries>0&&document.activeElement!==reply)setTimeout(()=>arrive(tries-1),100);
+            if(document.activeElement!==reply){if(tries>0)setTimeout(()=>arrive(tries-1),100);return;}
+            // Mid-screen, so the question shows above the answers and a phone's bottom bar covers neither.
+            // The section is still opening on the first pass, so settle it once more, unless the player moved on.
+            const middle=()=>reply.scrollIntoView?.({block:'center'});middle();
+            setTimeout(()=>{if(document.activeElement===reply)middle();},250);
         };
         arrive(20);
     }
