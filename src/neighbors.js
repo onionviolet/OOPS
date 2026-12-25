@@ -258,12 +258,13 @@ export function neighborAdvance(raw, c, delta) {
 
 const span = minutes => minutes >= 60 ? `${Math.round(minutes / 6) / 10} h` : `${Math.ceil(minutes)} min`;
 const leftWords = left => left <= 1 ? 'today' : left === 2 ? 'today or tomorrow' : `${left} days`;
-function costWords(o) {
+function costWords(o, c) {
     const parts = [];
     if (o.work) parts.push(`${span(o.work)} of work`);
     if (o.coins) parts.push(moneyText(o.coins));
     for (const [id, n] of o.items || []) parts.push(counted(n, id));
     if (o.note) parts.push(o.note);
+    if (o.teaches && !c.crafts) parts.push('Wend will then teach you to craft');
     if (o.skill) parts.push(`needs ${o.skill[0]} ${o.skill[1]}`);
     return parts.join(' · ');
 }
@@ -287,7 +288,7 @@ export function neighborView(state, c) {
                 working: working ? {label: working.label, minutes: state.work.minutes, need: working.work, words: `${span(working.work - state.work.minutes)} to go`} : null,
                 options: offered(chapter, world).filter(o => o.regard === undefined || regard >= o.regard).map(o => {
                     const reason = whyNot(o, state, world, {...c, who: p.id});
-                    return {id: `help:${now.id}:${o.id}`, label: o.label, cost: costWords(o), disabled: !!reason || !!working, reason: sayOnce(costWords(o), reason)};
+                    return {id: `help:${now.id}:${o.id}`, label: o.label, cost: costWords(o, c), disabled: !!reason || !!working, reason: sayOnce(costWords(o, c), reason)};
                 }),
             } : null,
             lesson: regard >= FRIEND_REGARD ? {
@@ -307,6 +308,9 @@ export function neighborView(state, c) {
         runner: runner && c.day - runner.day <= 3 ? runner.text : '',
     };
 }
+
+/** Has the player done something for Wend that makes him offer his lesson? Read from what is already saved, so older lives count too. */
+export const helpWonLesson = state => !!state?.acts.some(a => own(CHAPTERS, a.t)?.help.find(o => o.id === a.c)?.teaches);
 
 /** What the neighbors changed about ordinary Village life today. */
 export function neighborFlags(state, day) {

@@ -40,6 +40,11 @@ export const FIRST_HOUR_STEPS = [
     {id: 'in-field', when: s => !s.tasks[2] && !s.fieldCleared && s.location === 'Infested field' && !!s.field, here: true,
         line: s => `Infested field: ${s.field.cleared} of ${s.field.total} cleared.`,
         how: KEPT, more: withdraw},
+    // Wend's lesson opens every craft and costs nothing but a talk, so it comes before the next trip out.
+    {id: 'learn-to-craft', when: s => !!s.wendWaits && !s.fieldCleared, where: 'focus', place: 'Around you', person: 'oldCraftsman',
+        open: '[data-inspect-nearby="oldCraftsman"]', focus: '[data-focus-action="talk:oldCraftsman"]',
+        line: 'Talk to Wend. He wants to teach you to craft.',
+        how: 'In the Village, choose Talk beside Wend under People, then say you’re in no hurry.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',

@@ -622,6 +622,7 @@ import {menders, restoreGeneratedPeople, generatedPeopleSnapshot, registerGenera
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
 import {craftingLockWords} from './locked_control.js';
+import {helpWonLesson} from './neighbors.js';
 import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal,holdForUnread} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';import {hearLoad,doneHearing,mustHold,missingTemplate} from './unread_parts.js';
 let customization = defaultCustomizationState();
 let customizationPanel, workLedgerAuthor;
@@ -1686,7 +1687,13 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
+        crafts:global_flags.is_crafting_unlocked===true,
         foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0};
+}
+// Wend offers his lesson to whoever has helped him. The help itself is what is saved, so this only opens the talk.
+function meetWendThroughHelp() {
+    if(global_flags.is_crafting_unlocked||!helpWonLesson(localLife.neighbors))return;
+    process_rewards({rewards:{dialogues:['old craftsman']}});
 }
 function stageLocalLifeResult(plan, result) {
     plan.gameplay ||= gameplaySnapshot();
@@ -1984,7 +1991,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     if(plan.p00Household){household=plan.p00Household.state;for(const text of plan.p00Household.notices)log_message(text,'notification');}
     p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();
     if(plan.nativePatch?.fort_supply)fortSupply=migrateFortSupply({fort_supply:plan.nativePatch.fort_supply});
-    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const message of plan.localLifeResult.messages)log_message(message,'notification');}
+    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const message of plan.localLifeResult.messages)log_message(message,'notification');meetWendThroughHelp();}
     if(Object.hasOwn(plan.nativePatch||{},'field_familiarity_p07'))p23Field=normalizeFieldFamiliarity(plan.nativePatch.field_familiarity_p07);
     if(Object.hasOwn(plan.nativePatch||{},'p23_market_life'))p23Market=normalizeMarketLife(plan.nativePatch.p23_market_life);
     if(Object.hasOwn(plan.nativePatch||{},'p23_leisure_memory'))p23Leisure=structuredClone(plan.nativePatch.p23_leisure_memory);
@@ -9030,6 +9037,7 @@ function load(save_data) {
     } finally {
         loadingReputationTotals = null;
         restoringNativeSave = false; doneHearing();
+        if(!foundationSaveBlocked)meetWendThroughHelp();
         if(p23LivingGear!==undefined){character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}
         trancheFourPanel?.render();householdPanel?.render();domainRegistry.refresh();
         awakenOptionalStart();
@@ -10578,6 +10586,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 wielding:!!character.getEquipment().weapon,armed:!!(character.getEquipment().weapon||Object.values(character.getItems()).some(r=>r.item?.equip_slot==='weapon')),
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
+                wendWaits:!global_flags.is_crafting_unlocked&&dialogues['old craftsman'].isUnlocked(),
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),
                 caveCleared:some(['cleared cave'],l=>l.is_unlocked||l.is_locked||l.is_finished)

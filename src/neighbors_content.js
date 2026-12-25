@@ -9,6 +9,7 @@
 // option: {id, label, coins?, items?: [[id, n]], skill?: [id, level], work?: minutes,
 //          regard?: needed, gain: n, also?: {person: n}, xp?: {skill: n}, flags?: {name: days}, you, next?,
 //          if?: {flag}, note?: a price no other field says, begin?: what is said as the work starts,
+//          teaches?: true (Wend teaches whoever has worked with their hands beside him, or brought him the stuff to work with),
 //          retired?: true (kept only so an old save's answer still means what it meant)}
 // alone rule: {if?: {flag}|{not}|{regard: [person, n]}, news, gain?, also?, flags?, next?}
 // The last alone rule has no `if`. `next` names the following chapter; none ends the arc.
@@ -50,16 +51,18 @@ export const CHAPTERS = Object.freeze({
     'wend.chair': {who: 'wend', title: 'A chair for someone', days: 4,
         doing: 'Wend is building a chair with a curved back. He will not say who it is for. Hesk has been rubbing his spine all week.',
         help: [
-            {id: 'sand', label: 'Sand it smooth', work: 120, gain: 1, also: {hesk: 1}, xp: {Woodworking: 12}, next: 'wend.apprentice',
+            {id: 'sand', label: 'Sand it smooth', work: 120, gain: 1, also: {hesk: 1}, xp: {Woodworking: 12}, next: 'wend.apprentice', teaches: true,
                 you: 'You sanded until the arms felt like river stones. Hesk has not stood up from it since.'},
-            {id: 'cloth', label: 'Bring linen for the seat', items: [['Linen cloth', 1]], gain: 2, also: {hesk: 1}, next: 'wend.apprentice',
+            {id: 'cloth', label: 'Bring linen for the seat', items: [['Linen cloth', 1]], gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
                 you: 'Your linen went on the seat. Hesk asked where it came from and Wend pointed at you.'},
+            {id: 'pelts', label: 'Bring pelts to pad the seat', items: [['Rat pelt', 3]], gain: 2, also: {hesk: 1}, next: 'wend.apprentice', teaches: true,
+                you: 'Wend packed the seat with your pelts. Hesk calls it the rat chair and will not sit anywhere else.'},
         ],
         alone: [{news: 'Wend finished the chair alone and carried it to Hesk’s door after dark.', next: 'wend.apprentice'}]},
     'wend.salvage': {who: 'wend', title: 'The split boards', days: 3,
         doing: 'Wend is stacking cracked boards by the stove and saying it was only wood.',
         help: [
-            {id: 'sort', label: 'Sort out what can be saved', work: 180, gain: 2, xp: {Woodworking: 20}, next: 'wend.apprentice',
+            {id: 'sort', label: 'Sort out what can be saved', teaches: true, work: 180, gain: 2, xp: {Woodworking: 20}, next: 'wend.apprentice',
                 you: 'You found a winter’s worth of short lengths under the splits. Wend made spoons out of them and gave you the first look.'},
             {id: 'stock', label: 'Buy him new stock', coins: 30, gain: 2, next: 'wend.apprentice',
                 you: 'You paid for new boards. Wend weighed them in his hands for a long time before saying thanks.'},
@@ -68,9 +71,9 @@ export const CHAPTERS = Object.freeze({
     'wend.apprentice': {who: 'wend', title: 'Someone to teach', days: 5,
         doing: 'Gray from the mill keeps turning up at the workshop door. Wend says he is too old to take anyone on.',
         help: [
-            {id: 'vouch', label: 'Tell him to try, and sit in on the first lesson', work: 90, regard: 2, gain: 2, also: {pennicks: 2},
+            {id: 'vouch', label: 'Tell him to try, and sit in on the first lesson', teaches: true, work: 90, regard: 2, gain: 2, also: {pennicks: 2},
                 you: 'Wend took Gray on because you sat there and made it awkward to refuse.', flags: {apprentice: 9999}},
-            {id: 'cover', label: 'Cover his orders so he can teach Gray', work: 240, gain: 2, also: {pennicks: 2}, flags: {apprentice: 9999}, xp: {Woodworking: 20},
+            {id: 'cover', label: 'Cover his orders so he can teach Gray', teaches: true, work: 240, gain: 2, also: {pennicks: 2}, flags: {apprentice: 9999}, xp: {Woodworking: 20},
                 you: 'You planed and pegged through the afternoon so Wend had no excuse left. Gray started that day.'},
             {id: 'joint', label: 'Show Gray a joint yourself', skill: ['Crafting', 3], gain: 1, also: {pennicks: 2}, flags: {apprentice: 9999},
                 you: 'You showed Gray the joint. Wend watched, snorted, and took over the lesson to correct you both.'},
@@ -82,14 +85,14 @@ export const CHAPTERS = Object.freeze({
     'wend.commission': {who: 'wend', title: 'A rushed order', days: 3,
         doing: 'Someone in Town wants six stools by the end of the week and Wend has cut four seats.',
         help: [
-            {id: 'legs', label: 'Turn legs for him', work: 240, gain: 1, xp: {Woodworking: 20}, you: 'The stools went out whole. Wend split the thanks and kept the coin.'},
+            {id: 'legs', label: 'Turn legs for him', teaches: true, work: 240, gain: 1, xp: {Woodworking: 20}, you: 'The stools went out whole. Wend split the thanks and kept the coin.'},
             {id: 'wood', label: 'Bring more timber', items: [['Rough wood log', 4]], gain: 1, you: 'Your timber got the order out on time.'},
         ],
         alone: [{news: 'Wend sent four stools and a long apology to Town.'}]},
     'wend.tools': {who: 'wend', title: 'Blunt edges', days: 4,
         doing: 'Every blade in the workshop wants a stone and Wend’s back will not take the long sit.',
         help: [
-            {id: 'grind', label: 'Grind them for him', work: 120, gain: 1, xp: {Crafting: 12}, you: 'You put an edge on everything, including a spoon that did not need one.'},
+            {id: 'grind', label: 'Grind them for him', teaches: true, work: 120, gain: 1, xp: {Crafting: 12}, you: 'You put an edge on everything, including a spoon that did not need one.'},
             {id: 'stone', label: 'Pay for a new wheel', coins: 20, gain: 1, you: 'The new wheel spins true. Wend pretends he would have bought it himself.'},
         ],
         alone: [{news: 'Wend ground his own blades over three evenings and has been walking bent since.'}]},

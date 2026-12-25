@@ -52,7 +52,7 @@ test('the sell list dates a lot instead of numbering it', () => {
 });
 
 test('locked crafting names what is missing: the craft, or the bench', () => {
-    assert.equal(craftingLockWords(false), 'You haven’t learned to craft yet. Clear the rats from the Infested field, tell Old Hesk, and Wend will teach you.');
+    assert.equal(craftingLockWords(false), 'You haven’t learned to craft yet. Wend will teach you once you clear the rats from the Infested field and tell Old Hesk. He also teaches people who help him: look for his jobs under Village folk.');
     assert.match(craftingLockWords(true), /^No crafting station is available here\./);
 });
 

@@ -113,4 +113,4 @@ export function mountReasonDelegate(doc = document) {
 
 /** Why Crafting is shut: nobody has taught you yet, or there is no bench here (or you are mid-conversation). */
 export const craftingLockWords = learned => learned ? 'No crafting station is available here. Reach one, or finish the conversation first.'
-    : 'You haven’t learned to craft yet. Clear the rats from the Infested field, tell Old Hesk, and Wend will teach you.';
+    : 'You haven’t learned to craft yet. Wend will teach you once you clear the rats from the Infested field and tell Old Hesk. He also teaches people who help him: look for his jobs under Village folk.';
