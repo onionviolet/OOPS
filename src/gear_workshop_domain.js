@@ -234,6 +234,8 @@ function bindingSummary(player,bindingKey) {
     return {methods,order:readOrder(player.facts),previous:player.facts['mender.lastBinding'],
         previousKind:player.facts['mender.lastBindingKind'],trim:!!player.facts['mender.bindingTrim']};
 }
+// The bench's own first button opens his lesson. The panel and a pelt's page both ask here.
+const followsLocals = () => !!ports?.root?.()?.simulation?.people.player;
 function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
     const player=ports.root?.().actors.player;
     const known=player?.facts['mender.methodsKnown'], worked=player?.facts['mender.repairShift'];
@@ -271,7 +273,7 @@ function repairerView(inventory,selectedKey,bindingKey,leatherwork,hides) {
         choices:raw.some(r=>r.key===bindingKey) ? Object.entries(folds).filter(([method])=>method!=='strip'||lotFacts(bindingKey)?.completeness==='scraps').map(([method,cut])=>({
             id:'bind:'+method,label:cut.name,quote:quoteRepairer('bind:'+method,bindingKey)
         })) : []};
-    return {binding,repairer,repairerStatus,practice,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !ports.root?.()?.simulation?.people.player};
+    return {binding,repairer,repairerStatus,practice,lots,selectedLot:selected?.key,needsHides:known && !trained && !lots.length,needsEnroll:!!player && !followsLocals()};
 }
 
 export function projectWorkshop({selectedLot,bindingKey,kitSelection,arrivalOnly=false,discoveryOnly=false}={}) {
@@ -318,7 +320,7 @@ function openReroll(key, id) { expandWorkspaceModule('gear-workshop'); panel?.fo
 function hideUse(item) {
     const player=ports?.root?.()?.actors.player;
     if(player?.worldId!=='base.frontier')return '';
-    return benchUseWords(item,{taught:ports.craftsmanTaught?.()===true,following:!!ports.root().simulation?.people.player,known:!!player.facts['mender.methodsKnown']});
+    return benchUseWords(item,{taught:ports.craftsmanTaught?.()===true,following:followsLocals(),known:!!player.facts['mender.methodsKnown']});
 }
 function openRepairer(section) {
     if(expandWorkspaceModule('gear-workshop'))panel?.focusRepairer(section);
