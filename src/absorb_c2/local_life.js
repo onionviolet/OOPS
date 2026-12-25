@@ -464,12 +464,13 @@ export function localLifeView(raw,c) {
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
                 {id:'meal',label:shut?WELL_SHUT:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open||shut},
                 ...(s.runnerMealsIssued>s.runnerMealsUsed?[{id:'runner_meal',label:`Use a meal ticket (${s.runnerMealsIssued-s.runnerMealsUsed} left; ${coin(RUNNER_MEAL_COST)} → 1 Stale bread)`,disabled:!available||!(c.money>=RUNNER_MEAL_COST)}]:[]),
-                ...(s.encounter?runnerOptions(s,c):[])]:[])],
+]:[])],
+        visitor:c.location==='Village'&&s.encounter?{id:RUNNER.id,name:RUNNER.name,answers:runnerOptions(s,c)}:null,
         encounter:c.location==='Village'?s.encounter?`${RUNNER.name}, the ${RUNNER.role}, is waiting by the well. ${runnerOpening(s,roadWorld(s,c))}`:runnerMemory(s)?`${RUNNER.name} stops by the well when things are quiet.`:'Now and then a supply runner stops by the well when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
     const left=1440-(c.calendarMinute%1440), soon=window=>window.nextIn>0&&window.nextIn<left;
     const names={look:!found&&'looking around',stop_watch:'leaving the watch',parcel:'parcel work',parcel_again:'another relay',mentor:'the elder’s advice',
-        pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&!shut&&'bread',runner_meal:'meal ticket',help:RUNNER.name,decline:RUNNER.name};
+        pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&!shut&&'bread',runner_meal:'meal ticket'};
     const today={watch:soon(watch),market:soon(market),meal:soon(window)};
     view.rows=view.rows.map(row=>row.disabled?{...row,later:names[row.id]||'',today:!!today[row.id]}:row);
     return view;

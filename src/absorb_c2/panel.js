@@ -1,4 +1,5 @@
 import {localLifeView} from './local_life.js';
+import {centerModes} from '../center_modes.js';
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 // Rows you cannot use now are one line of names. Each keeps its full wording, the reason, on hover.
 function laterLine(rows) {
@@ -35,18 +36,38 @@ export function createLocalLifePanel({container,read,act}) {
         if(reminderText.textContent!==text)reminderText.textContent=text;
         const next=JSON.stringify(v);if(next===signature)return;signature=next;
         const first=v.rows.find(row=>!row.disabled);
-        const preview=first?.label.split(' · ')[0];
+        const preview=v.visitor?`${v.visitor.name} is waiting`:first?.label.split(' · ')[0];
         title.textContent=preview?'Local life · '+preview:'Local life';
         const focused=document.activeElement?.dataset.localLifeAction;
         // Exact odds and timings are on hover (UR151 default until a feat earns them on screen); empty lines are left out.
         const line=(text,detail)=>{const p=node('p',text);if(detail)p.title=detail;return p;};
         body.replaceChildren(...[line(v.summary,v.summaryDetail),v.readiness&&line(v.readiness),line(v.exposure,v.exposureDetail)].filter(Boolean));
         for(const commitment of v.commitments)body.append(line(commitment));
+        const press=row=>{const b=node('button',row.label);b.type='button';b.dataset.localLifeAction=row.id;b.disabled=!!row.disabled;if(row.detail)b.title=row.detail;
+            b.addEventListener('click',()=>{if(b.disabled)return;try{const answer=act(row.id);status.textContent=answer?.messages?.join(' ')||'';}catch(e){status.textContent=e.message;}render();
+                // The answers go when the visitor does, so what they said back takes the keyboard's place.
+                if(v.visitor?.answers.includes(row)&&!b.isConnected){status.tabIndex=-1;status.focus?.({preventScroll:true});}});return b;};
         if(v.encounter)body.append(line(v.encounter,v.encounterDetail));
-        for(const row of v.rows.filter(row=>!row.disabled)){const b=node('button',row.label);b.type='button';b.dataset.localLifeAction=row.id;if(row.detail)b.title=row.detail;
-            b.addEventListener('click',()=>{try{const answer=act(row.id);status.textContent=answer?.messages?.join(' ')||'';}catch(e){status.textContent=e.message;}render();});body.append(b);}
+        // A question and its answers stay together.
+        if(v.visitor){const answers=node('div');answers.className='local-life-answers';answers.dataset.visitor=v.visitor.id;answers.append(...v.visitor.answers.map(press));body.append(answers);}
+        for(const row of v.rows.filter(row=>!row.disabled))body.append(press(row));
         const later=laterLine(v.rows);if(later)body.append(later);
         if(focused)body.querySelector(`[data-local-life-action="${focused}"]`)?.focus();
     }
-    render();return {panel,render,destroy:()=>{panel.remove();remind.remove();reminder.remove();}};
+    /** "Talk with" a visitor: bring this section into view, open, with the keyboard on the first answer. */
+    function answer(person) {
+        render();
+        // Crafting or another centre view may be covering the Village actions.
+        try{centerModes().showHere();}catch{/* no centre frame in this layout */}
+        const arrive=tries=>{
+            const reply=body.querySelector(`[data-visitor="${person}"] button:not(:disabled)`);if(!reply)return;
+            const chip=[...document.querySelectorAll('#here_chips .here-chip')].find(b=>b.textContent.startsWith('Local life'));
+            if(chip&&panel.dataset.hereChipOpen!=='true')chip.click();
+            panel.open=true;reply.scrollIntoView?.({block:'nearest'});reply.focus();
+            // The chips are rebuilt as a centre view closes, at no fixed moment.
+            if(tries>0&&document.activeElement!==reply)setTimeout(()=>arrive(tries-1),100);
+        };
+        arrive(20);
+    }
+    render();return {panel,render,answer,destroy:()=>{panel.remove();remind.remove();reminder.remove();}};
 }

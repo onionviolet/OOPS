@@ -387,9 +387,6 @@ html.load-failed {overflow:hidden;}
 #main_content.workspace-active [data-control-box="reports"] {flex:none;}
 #main_content.workspace-active [data-control-box="reports"][data-hiding] .control-box-label {color:var(--ui-accent);}
 
-/* The return panel already asks about the runner, so Local life names them without asking again. */
-body:has(#return_digest:not([hidden]) .return-digest-waiting:not([hidden]) [data-return-action="help"]) :is([data-local-life-action="help"], [data-local-life-action="decline"]) {display:none;}
-
 /* The unread return heads the centre column as one short list (UR177: comments-1223 return, "A tightened"). */
 #main_content.workspace-active #return_panel :is(button, summary) {font-size:inherit;}
 #return_panel {order:-9;flex:none;max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:var(--ui-space-2) var(--ui-space-3);border-bottom:1px solid var(--ui-hairline);background:var(--ui-navy);color:var(--ui-text);text-align:start;}

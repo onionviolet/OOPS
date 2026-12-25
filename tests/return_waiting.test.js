@@ -125,7 +125,9 @@ test('Talk on the runner reaches her own buttons, not whoever is first in Report
     const hers = row.node.querySelector('[data-waiting-person="visitor_corrie"]');
     assert.deepEqual([...hers.querySelectorAll('button')].map(b => b.dataset.returnAction), ['help', 'decline']);
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-    assert.match(main, /querySelector\(`\[data-waiting-person="\$\{person\}"\] button:not\(:disabled\)`\)/);
+    // The press goes to her question in the middle (tests/visitor_answers.test.js), never to a card in Reports.
+    assert.match(main, /localLifePanel\.answer\(person\)/);
+    assert.doesNotMatch(main, /data-waiting-person/);
 });
 
 test('she is answered in person before Hesk hands over what she left', t => {
