@@ -11,7 +11,7 @@
 //
 // One live game per process: each boot reinstalls the browser globals.
 import {setTimeout as realDelay} from 'node:timers/promises';
-import {readFile, mkdir, writeFile, readdir, stat, lstat, utimes, link, rename, rm} from 'node:fs/promises';
+import {readFile, mkdir, writeFile, readdir, stat, lstat, utimes, link, rename, rm, realpath} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {webcrypto} from 'node:crypto';
 import {tmpdir} from 'node:os';
@@ -70,7 +70,8 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     hash.update(await readFile(join(root, 'scripts/headless/scenario.mjs')));
     // A full run has a temp folder of its own; the bundles stay in the shared one, so the next run can use them.
     // A game made from a test's own throwaway folder can't be used again, so its bundle stays with that run and goes when the run does.
-    const throwaway = relative(tmpdir(), root), kept = throwaway.startsWith('..') || isAbsolute(throwaway);
+    // Real paths, because a Mac's temp folder is a link and the game's own path has the link followed.
+    const throwaway = relative(await realpath(tmpdir()), await realpath(root)), kept = throwaway.startsWith('..') || isAbsolute(throwaway);
     const dir = join(kept && process.env.YAIRPG_CACHE_DIR || tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
     const out = join(dir, `${own}${hash.digest('hex').slice(0, 16)}.mjs`);
     // A copy in use counts as new. Real time: once a game has booted here, Date is its own clock, and a stamp from that clock made

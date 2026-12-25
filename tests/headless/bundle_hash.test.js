@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readdir,stat,utimes,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readdir,stat,utimes,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -72,5 +72,9 @@ test('a game from a throwaway folder keeps its copy with the run that made it',a
  const game=async root=>{for(const dir of ['src','locales','scripts/headless'])await mkdir(join(root,dir),{recursive:true});await writeFile(join(root,'src/main.js'),'const ready = true;');await writeFile(join(root,'scripts/headless/scenario.mjs'),'');return bundleGame({root});};
  process.env.TMPDIR=run;process.env.YAIRPG_CACHE_DIR=shared;
  assert.ok((await game(join(run,'one'))).startsWith(join(run,'yairpg-headless')));
+ // The Mac's own temp folder is a link, so the run and the game can name the same place two ways.
+ await symlink(run,join(shared,'link'));process.env.TMPDIR=join(shared,'link');
+ assert.ok((await game(join(run,'two'))).startsWith(join(shared,'link','yairpg-headless')),'through a link too');
+ process.env.TMPDIR=run;
  assert.ok((await game(join(shared,'project'))).startsWith(join(shared,'yairpg-headless')),'a lasting folder still shares its copy');
 });
