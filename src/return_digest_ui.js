@@ -58,19 +58,26 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
     let read = false, stepFolded = 'none';
     let lastOffer = '', offerKey, receipt = '', retry = '', playing = false;
     // The supplier owns eligibility and execution. Re-read it on click, even for an old mounted button.
-    function showWaiting(offer, locked) {
+    // `brief`: you are standing where they are and the middle asks the question, so this is one line that takes you there.
+    function showWaiting(offer, locked, brief) {
         if (offerKey !== offer?.key) {
             offerKey = offer?.key;
             retry = '';
             if (offer) receipt = '';
         }
-        const next = JSON.stringify([offer, locked, receipt, retry]);
+        const next = JSON.stringify([offer, locked, receipt, retry, brief]);
         if (next === lastOffer) return;
         lastOffer = next;
         invitation.hidden = !offer && !receipt;
         const parts = [];
         if (receipt) parts.push(node(doc, 'div', receipt));
-        if (offer) {
+        if (offer && brief) {
+            const line = node(doc, 'div', `${offer.name} is at the ${offer.where}. `, 'return-digest-brief'), go = node(doc, 'button', `Talk with ${offer.name}`);
+            go.type = 'button'; go.dataset.returnAction = 'talk'; go.disabled = locked || offer.blocked;
+            go.addEventListener('click', () => readPort('talkTo', offer.person));
+            line.append(go); parts.push(line);
+            if (offer.blocked) parts.push(node(doc, 'div', offer.hint));
+        } else if (offer) {
             parts.push(node(doc, 'strong', `${offer.who} · ${offer.where}`), node(doc, 'div', offer.reason));
             const options = node(doc, 'div', '', 'return-digest-options');
             if (offer.person) options.dataset.waitingPerson = offer.person;
@@ -199,7 +206,9 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         showScenes(offers, locked);
         // Someone at the well shows while you stand there. From elsewhere they wait for a return.
         const waiting = pending ? null : readPort('returnWaiting');
-        showWaiting(banked || waiting?.here ? waiting : null, locked);
+        // Back after an hour or more: the whole card, until marked read or they act elsewhere.
+        const welcoming = !read && (bank?.lastReturn?.minutes ?? 0) >= 60;
+        showWaiting(banked || waiting?.here ? waiting : null, locked, !!waiting?.here && !!waiting.person && !welcoming);
         root.hidden = !shown && !banked && invitation.hidden && scenes.hidden;
         if (root.hidden) {signature = ''; return;}
         const r = bank?.lastReturn;
@@ -209,7 +218,6 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
         // The away line already gives the total, so the summary only speaks when there is no such line.
         const idle = canSpend && !!bank.nothingRunning;
         bankSummary.hidden = !banked || !!r || idle;
-        const welcoming = !read && (r?.minutes ?? 0) >= 60; // back after an hour or more, until marked read
         root.dataset.unread = String(welcoming);
         spend.hidden = !canSpend;
         const more = canSpend && bank.bankedMinutes > bank.spendMinutes;

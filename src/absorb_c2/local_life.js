@@ -426,7 +426,7 @@ export function localLifeWaiting(s,c,act) {
     }
     if(!s.encounter) return null;
     const actions=runnerOptions(s,c);
-    return {key:`runner-${s.hubDay}`,here:!away,person:RUNNER.id,who:`${RUNNER.name}, ${RUNNER.role}`,where:'Village well',reason:runnerOpening(s,world||roadWorld(s,c)),
+    return {key:`runner-${s.hubDay}`,here:!away,person:RUNNER.id,name:RUNNER.name,blocked:!!reason,who:`${RUNNER.name}, ${RUNNER.role}`,where:'Village well',reason:runnerOpening(s,world||roadWorld(s,c)),
         hint:reason||(actions[0].disabled?`A meal costs ${coin(LOCAL_LIFE_BALANCE.helpCost)}.`:''),actions,act};
 }
 

@@ -17,15 +17,16 @@ function setup(t) {
         c.money += plan.native.money;
         return plan;
     }
-    configureUiPorts({returnWaiting:() => localLifeWaiting(state,c,act)});
+    const talked = [];
+    configureUiPorts({returnWaiting:() => localLifeWaiting(state,c,act), talkTo:id => talked.push(id)});
     t.after(() => configureUiPorts(null));
     const card = () => {
         const row = createReturnDigestRow({doc:createDom().document, markRead() {}});
-        const update = bank => row.update(null, {bank:{bankedMinutes:0, lastReturn:null, lastSpend:'Spent 9 h of banked time.', ...bank}});
+        const update = bank => row.update(null, {bank:{bankedMinutes:0, lastReturn:{minutes:60, dropped:0}, lastSpend:'Spent 9 h of banked time.', ...bank}});
         update();
         return {update, node:row.node, choice:id => row.node.querySelector(`[data-return-action="${id}"]`)};
     };
-    return {c, act, card, state:() => state, reload() {state = normalizeLocalLife(JSON.parse(JSON.stringify(state))); return card();}};
+    return {c, act, card, talked, state:() => state, reload() {state = normalizeLocalLife(JSON.parse(JSON.stringify(state))); return card();}};
 }
 
 test('old waiting runner survives reload, one payment, later parcel through Hesk', t => {
@@ -82,7 +83,7 @@ test('someone who never left is not told they were away, but does see who is at 
     const row = createReturnDigestRow({doc:createDom().document, markRead() {}});
     row.update(null, none);
     assert.equal(row.node.hidden, false);
-    assert.match(row.node.textContent, /Someone is waiting.*Corrie/);
+    assert.match(row.node.textContent, /Someone is waiting.*Corrie is at the Village well\./);
     assert.doesNotMatch(row.node.textContent, /away/);
     f.c.location = 'Shack';
     row.update(null, none);
@@ -137,4 +138,33 @@ test('she is answered in person before Hesk hands over what she left', t => {
     assert.equal(localLifeWaiting(f.state(), f.c, f.act).who, 'Hesk');
     const back = normalizeLocalLife({...f.state(), encounter:'runner', hubDay:4});
     assert.match(localLifeWaiting(back, f.c, f.act).who, /^Corrie/);
+});
+
+test('while you stand in the Village the card is one line that leads to her, since the middle asks the question', t => {
+    const f = setup(t), here = {bankedMinutes:0, lastReturn:null, lastSpend:'Spent 9 h of banked time.'};
+    const row = f.card();
+    assert.ok(row.choice('help'), 'the full card greets you after time away');
+    row.update(here);
+    assert.equal(row.choice('help'), null);
+    assert.doesNotMatch(row.node.textContent, /stand me a meal|Buy her/);
+    const go = row.choice('talk');
+    assert.equal(go.textContent, 'Talk with Corrie');
+    go.click();
+    assert.deepEqual(f.talked, ['visitor_corrie']);
+    assert.equal(f.c.money, 10, 'going to her costs nothing');
+    const again = f.reload(); again.update(here);
+    assert.ok(again.choice('talk'), 'a reload with her question open still shows the way');
+    f.c.idle = false; row.update(here);
+    assert.ok(row.choice('talk').disabled);
+    assert.match(row.node.textContent, /Finish your current action first/);
+    f.c.idle = true; f.act('decline'); row.update(here);
+    assert.equal(row.choice('talk'), null);
+});
+
+test('coming back after an hour away keeps the full card until you act on something', t => {
+    const f = setup(t), row = f.card();
+    assert.match(row.node.textContent, /stand me a meal/);
+    row.node.dispatchEvent({type:'return-acted'});
+    assert.equal(row.choice('help'), null);
+    assert.ok(row.choice('talk'));
 });
