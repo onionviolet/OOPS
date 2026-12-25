@@ -33,6 +33,7 @@ function life(money = 0, rows) {
             localLifeResult:{state:structuredClone(local),messages:[],native:{}}};
     }
     function commit(p) {
+        p = {...p}; p.rewardMessages?.forEach((text, i, all) => {all[i] = text.replace('Butchering XP', 'Butchering XP (now level 1)');}); // The game works on a copy too.
         offers.stage(p);
         if(flags.fail) throw Error('Saving failed.');
         root=p.state; calendar=p.calendar; game=p.gameplay; hero.money=p.external.money;
@@ -157,7 +158,7 @@ test('skinning spends three hours and grants the first level, honest hides and d
     assert.equal(neighborWorld(l.local.neighbors,2).regard.harl,undefined);
     assert.equal(l.game.skills.Butchering.xp,0);
     assert.ok(!Object.keys(l.game.inventory).some(key=>key.includes('Rat pelt')));
-    act('skin'); await l.transfer();
+    assert.match(act('skin').messages.join(' '),/Gain 40 Butchering XP \(now level 1\), 12 whole/,'the level the game adds reaches the person who pressed'); await l.transfer();
     assert.equal(l.root.clock,start+180);
     assert.equal(l.hero.money,0);
     assert.deepEqual(l.game.skills.Butchering,{enabled:true,xp:40});

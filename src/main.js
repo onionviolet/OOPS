@@ -465,7 +465,7 @@ let optionalPackPanel;
 import "./data/expedition_items.js";
 import {createExpeditionPanel} from "./expedition_ui.js";
 import {persistExpansionPlan} from "./expansion_persistence.js";
-import {prepareGameplayPublication} from "./gameplay_publication.js";
+import {nameNewLevels, prepareGameplayPublication} from "./gameplay_publication.js";
 
 import {readInventoryOwner, prepareOwnershipPublication, recordAcquisitions} from "./acquisition.js";
 import {createNativeGameplayAdapter, publishNativeVitals, nativeActionReasons, assertNativeItemDisposition} from "./native_gameplay_adapter.js";
@@ -2004,6 +2004,9 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
         throw error;
     }
     if(plan.reloadRequired) {foundationSaveBlocked = true; window.location.reload(); return;}
+    // The line that names the XP also names the level it reached, so a bar that fills exactly doesn't look like nothing happened.
+    const levelsSaid = new Set(), sayLevels = text => {const {message, said} = nameNewLevels(text, publication.levels, id => id); said.forEach(id => levelsSaid.add(id)); return message;};
+    plan.rewardMessages?.forEach((text, i, all) => {all[i] = sayLevels(text);}); // In place: the sender reads this same list back.
     // Every owned domain is durable before native state is published. Rendering
     // happens afterward and never applies rewards.
     readFrame?.invalidate();
@@ -2015,7 +2018,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     if(plan.p00Household){household=plan.p00Household.state;for(const text of plan.p00Household.notices)log_message(text,'notification');}
     p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();
     if(plan.nativePatch?.fort_supply)fortSupply=migrateFortSupply({fort_supply:plan.nativePatch.fort_supply});
-    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const message of plan.localLifeResult.messages)log_message(message,'notification');meetWendThroughHelp();}
+    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const text of plan.localLifeResult.messages.map(sayLevels))log_message(text,'notification');meetWendThroughHelp();}
     if(Object.hasOwn(plan.nativePatch||{},'field_familiarity_p07'))p23Field=normalizeFieldFamiliarity(plan.nativePatch.field_familiarity_p07);
     if(Object.hasOwn(plan.nativePatch||{},'p23_market_life'))p23Market=normalizeMarketLife(plan.nativePatch.p23_market_life);
     if(Object.hasOwn(plan.nativePatch||{},'p23_leisure_memory'))p23Leisure=structuredClone(plan.nativePatch.p23_leisure_memory);
@@ -2059,7 +2062,7 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     readFrame?.invalidate();
     unlockPublication.publish();
     // A skill this grant uncovers had no name yet when the message was written.
-    for(const {id,text} of publication.levels)nativeCraftMessage(text.replaceAll('?????',skills[id].getName()),'skill_raised');
+    for(const {id,text} of publication.levels)if(!levelsSaid.has(id)||text.includes('new milestone'))nativeCraftMessage(text.replaceAll('?????',skills[id].getName()),'skill_raised');
     for(const text of revealLessonMessages(plan))log_message(text,'notification');
     readFrame?.invalidate();
     equipmentPublication.publish();

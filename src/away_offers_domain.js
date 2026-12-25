@@ -241,9 +241,10 @@ function act(key,id) {
         // The native host advances local life during commit, before registry staging.
         plan.offerFavor = option.regard;
     }
+    plan.rewardMessages = [result.message]; // The host adds any level this reaches.
     ports.commit(plan);
     if (minutes) domainRegistry.tick(minutes);
-    return {messages:[result.message]};
+    return {messages:plan.rewardMessages};
 }
 
 export const awayOffersDomain = registerDomain({

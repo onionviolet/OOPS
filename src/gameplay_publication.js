@@ -13,6 +13,16 @@ export function readGameplayActor(actor, skills, context) {
 
 // Stage native item reconstruction and XP calculation BEFORE saving. The
 // returned publication only assigns validated values; rendering is a later step.
+/** Puts a new level beside the XP that earned it, "Gain 40 Butchering XP (now level 1)", and says which skills it covered. */
+export function nameNewLevels(message, levels, nameOf) {
+    const said = [];
+    for(const {id, level} of levels) {
+        const xp = ` ${nameOf(id)} XP`;
+        if(!message.includes(xp)) continue;
+        message = message.replace(xp, `${xp} (now level ${level})`); said.push(id);
+    }
+    return {message, said};
+}
 export function prepareGameplayPublication(snapshot, {actors, skills, getItemFromKey, unlockAdapter, preparedSkillUnlocks = []}) {
     validateGameplaySnapshot(snapshot);
     const staged = [], unlocks = [], levels = [];
@@ -41,7 +51,7 @@ export function prepareGameplayPublication(snapshot, {actors, skills, getItemFro
             }
             progress[id] = {next, gains: result.gains};
             // A bar that starts again at a new level looks like lost XP, so the player is told, as they are for any other practice.
-            if(actorId === 'player' && result.message && next.total_xp >= (skill.visibility_treshold || 0)) levels.push({id, text: result.message});
+            if(actorId === 'player' && result.message && next.total_xp >= (skill.visibility_treshold || 0)) levels.push({id, level: next.current_level, text: result.message});
         }
         staged.push({actor, levelable, items, nextItems, progress, reputation: {...saved.reputation}});
     }

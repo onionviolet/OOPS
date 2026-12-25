@@ -4,7 +4,7 @@ import {createExpansionState, createContentRegistry, commitAction, advanceSimula
     inspectCapabilities, cancelAction, loadExpansionState, validateExpansionState} from "../src/expansion_engine.js";
 import {expeditionRegistry, initializeExpedition, SURVEY_KIT_KEY, SURVEY_ROPE_KEY} from "../src/expedition_content.js";
 import {applyGameplayEffect, writeGameplayToEnvelope} from "../src/gameplay_transactions.js";
-import {prepareGameplayPublication, readGameplayActor} from "../src/gameplay_publication.js";
+import {nameNewLevels, prepareGameplayPublication, readGameplayActor} from "../src/gameplay_publication.js";
 import {persistExpansionPlan} from "../src/expansion_persistence.js";
 import {prepareV06Save} from "../src/save_migration.js";
 
@@ -207,8 +207,13 @@ test("invalid source graphs, unknown references, disabled XP and malformed items
     assert.throws(() => registry({actions: [action({effects: [{type: "item", key: "missing", amount: 1}]})]}), /inventory key/);
 });
 test('a grant that raises a skill hands back the words for it, and one that does not stays quiet', () => {
-    const skill = {base_xp_cost: 40, visibility_treshold: 0, add_xp: ({skillXP, xp_to_add}) => { skillXP.total_xp += xp_to_add; return skillXP.total_xp >= 40 ? {message: 'Butchering has reached level 1', gains: null, unlocks: {}} : {}; }};
+    const skill = {base_xp_cost: 40, visibility_treshold: 0, add_xp: ({skillXP, xp_to_add}) => { skillXP.total_xp += xp_to_add; skillXP.current_level = +(skillXP.total_xp >= 40); return skillXP.total_xp >= 40 ? {message: 'Butchering has reached level 1', gains: null, unlocks: {}} : {}; }};
     const actor = {getItems: () => ({}), getLevelableComponent: () => ({skill_progress: {}}), reputation: {}};
     const grant = xp => prepareGameplayPublication({player: {inventory: {}, skills: {Butchering: {xp, enabled: true}}, reputation: {}}}, {actors: {player: actor}, skills: {Butchering: skill}, getItemFromKey: () => null}).levels;
-    assert.deepEqual(grant(40), [{id: 'Butchering', text: 'Butchering has reached level 1'}]); assert.deepEqual(grant(39), []);
+    assert.deepEqual(grant(40), [{id: 'Butchering', level: 1, text: 'Butchering has reached level 1'}]); assert.deepEqual(grant(39), []);
+});
+test('a new level sits beside the XP that earned it', () => {
+    const levels = [{id: 'Butchering', level: 1}, {id: 'Patience', level: 2}];
+    assert.deepEqual(nameNewLevels('“See?” Gain 40 Butchering XP, 12 pelts.', levels, id => id), {message: '“See?” Gain 40 Butchering XP (now level 1), 12 pelts.', said: ['Butchering']});
+    assert.deepEqual(nameNewLevels('Gain 5 Digging XP.', levels, id => id), {message: 'Gain 5 Digging XP.', said: []});
 });
