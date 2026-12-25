@@ -1,0 +1,71 @@
+// Nothing sold without a limit may be worth more at a stall than it costs. One check for every counter in the game:
+// the Homes supplier, every action that takes coins and hands over goods, and every stall that buys back what it sells.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {boot} from '../scripts/headless/runner.mjs';
+import {HOME_SUPPLIES, DOMICILE_FURNITURE, HOME_WORLD} from '../src/home_content.js';
+import {DIALS, TIERS, CAUSES, FACTION_BY_REGION} from '../src/economy_standing.js';
+import {round_item_price} from '../src/misc.js';
+
+const causes = Object.values(CAUSES), best = Math.max(...TIERS.map(t => t.sell)) * (1 + DIALS.regionRep.cap);
+// Every reason a stall has to pay more, all at once.
+export const PAYS = causes.reduce((n, c) => n * Math.max(1, c.sell), best);
+// The widest gap one stall can have between what it pays and what it then charges. A cause moves both sides, so it counts as one.
+// TALK is the most a won talk takes off (trade.js TALK_DIALS.maxCut, read from the source below).
+const talk = Number(readFileSync(new URL('../src/trade.js', import.meta.url), 'utf8').match(/maxCut:\{value:([\d.]+)/)[1]);
+export const GAP = causes.reduce((n, c) => n * Math.max(1, c.sell / c.buy), Math.max(...TIERS.map(t => t.sell / t.buy)) * (1 + DIALS.regionRep.cap) / (1 - DIALS.regionRep.cap)) / (1 - talk);
+
+/** Counters with no shelf to empty: `cost` in coins for `gives` [[id, count]], with `uses` spent beside the coins. */
+export function countersThatLose(counters, value) {
+    const worth = rows => rows.reduce((n, [id, count]) => n + round_item_price((value(id) ?? 0) * PAYS) * count, 0);
+    return counters.filter(c => worth(c.gives) > c.cost + (c.uses || []).reduce((n, [id, count]) => n + (value(id) ?? 0) * count, 0)).map(c => c.name);
+}
+/** Stalls that would sell a thing back for less than they just paid for it. `margin` is the lowest markup a player can reach. */
+export const stallsThatLose = stalls => stalls.filter(s => s.margin < GAP).map(s => s.name);
+
+// An action that uses up its own condition, like a guide who comes home tired, limits itself.
+const limitsItself = a => {
+    const needs = [], walk = v => {if (!v || typeof v !== 'object') return; if (v.fact && v.op === 'eq') needs.push(v); Object.values(v).forEach(walk);};
+    walk(a.requires);
+    return [a.effects || [], ...(a.outcomes || []).map(o => o.effects || [])].flat().some(e => e.type === 'fact' && needs.some(n => n.fact === `${e.scope}.${e.key}` && n.value !== e.value));
+};
+const idOf = key => key.startsWith('{') ? JSON.parse(key).id : key;
+function actionCounters(registry) {
+    const rows = [];
+    for (const a of registry.actions.values()) {
+        const cost = (a.costs || []).filter(c => c.key === 'money' && (!c.actor || c.actor === 'player')).reduce((n, c) => n + Math.abs(c.amount), 0);
+        if (!cost || !a.repeatable || limitsItself(a)) continue;
+        const gives = [...(a.costs || []).filter(c => c.type === 'transfer' && c.to === 'player').map(c => [idOf(c.key), c.count]),
+            ...[a.effects || [], ...(a.outcomes || []).map(o => o.effects || [])].flat().filter(e => e.type === 'item' && e.amount > 0 && (!e.actor || e.actor === 'player')).map(e => [idOf(e.key), e.amount])];
+        if (gives.length) rows.push({name: a.id, cost, gives, uses: (a.costs || []).filter(c => c.type === 'item').map(c => [idOf(c.key), Math.abs(c.amount)])});
+    }
+    return rows;
+}
+
+// Waiting on Weibao, who will compare a higher price with a daily limit. Take a row out when its fix lands: the check fails if you forget.
+const KNOWN = [
+    ...Object.keys({...HOME_SUPPLIES, ...DOMICILE_FURNITURE}).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
+    'Stall: p23.mistglass.keeper', // sells at plain value in the Village's market, where good standing pays over it
+];
+
+test('the check catches a counter and a stall that lose money, and passes fair ones', () => {
+    const value = id => ({Cloth: 50, Bed: 30})[id];
+    assert.deepEqual(countersThatLose([{name: 'cloth', cost: 4, gives: [['Cloth', 1]]}, {name: 'dear cloth', cost: 70, gives: [['Cloth', 1]]},
+        {name: 'bed', cost: 30, gives: [['Bed', 1]]}, {name: 'sewn', cost: 20, uses: [['Cloth', 1]], gives: [['Cloth', 1]]}], value), ['cloth', 'bed']);
+    assert.deepEqual(stallsThatLose([{name: 'at cost', margin: 1}, {name: 'fair', margin: 1.75}]), ['at cost']);
+});
+
+test('no counter or stall in the game lets a player buy without limit and sell for more, beyond the known ones', async t => {
+    const g = await boot(null, {seed: 3}); t.after(() => g.close());
+    const {item_templates, expeditionRegistry, NPCRegistry, locations} = g.internals;
+    const value = id => item_templates[id]?.getBaseValue();
+    const homes = Object.entries({...HOME_SUPPLIES, ...DOMICILE_FURNITURE}).filter(([, f]) => !f.registered || f.world === HOME_WORLD).map(([id, f]) => ({name: `Homes: ${id}`, cost: f.price, gives: [[id, 1]]}));
+    const stalls = Object.values(locations).filter(l => FACTION_BY_REGION[l.market_region]).flatMap(l => (l.npcs || []).map(id => [id, l]))
+        .map(([id, l]) => [id, NPCRegistry.get(id)?.getTraderComponent?.(), l]).filter(([, trader]) => trader)
+        // Full haggling and full standing each halve the markup, and a ledger takes off a little more.
+        .map(([id, trader]) => ({name: `Stall: ${id}`, margin: 1 + (trader.profit_margin - 1) * .5 * .5 * .95}));
+    assert.ok(homes.length > 10 && stalls.length > 2, 'the search still finds counters and stalls');
+    const found = [...countersThatLose([...homes, ...actionCounters(expeditionRegistry)], value), ...stallsThatLose(stalls)];
+    assert.deepEqual([...new Set(found)].sort(), [...KNOWN].sort());
+});
