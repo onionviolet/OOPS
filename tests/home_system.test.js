@@ -117,7 +117,7 @@ test('wild beginnings build body-appropriate shelter without coins or granted fu
         if(id!=='burrow')assert.throws(()=>r.run({type:'build',home:id}),/materials/);
         for(const [item,n]of Object.entries(materials))for(let i=0;i<n;i++){const q=r.run({type:'gather',item});assert.ok(q.minutes>0);r.advance(q.minutes);}
         const q=r.run({type:'build',home:id});assert.equal(q.minutes,0);assert.equal(r.state.properties[id],undefined);r.finish(id);assert.equal(r.c.money,0);assert.deepEqual(r.c.inventory,{});assert.deepEqual(r.state.properties[id].fixtures,{});assert.equal(r.state.properties[id].construction.site,'Wild willow stand');
-        assert.throws(()=>r.run({type:'build',home:id}),/already held/);r.c.location=P[id].location;assert.equal(homeUsable(r.state.properties[id],r.c),true);validateHomes(JSON.parse(JSON.stringify(r.state)),r.c);
+        assert.throws(()=>r.run({type:'build',home:id}),/already have one/);r.c.location=P[id].location;assert.equal(homeUsable(r.state.properties[id],r.c),true);validateHomes(JSON.parse(JSON.stringify(r.state)),r.c);
     }
 });
 test('natural lining, physical moving and salvage conserve custody without reissuing a beginning',()=>{

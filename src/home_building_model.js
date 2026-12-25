@@ -64,7 +64,7 @@ export function planHomeBuilding(s,r,c,out,t) {
     switch(r.type) {
     case 'build':case 'repair':case 'weatherproof': {
         const kind=r.type,id=r.home;check(P[id]&&!P[id].legacy,'choose a supported local structure');
-        if(kind==='build'){site();check(B[id]&&!s.properties[id]&&!(id==='tent'&&s.portable),'this actual structure is already held');means(B[id].form);}
+        if(kind==='build'){site();check(B[id]&&!s.properties[id]&&!(id==='tent'&&s.portable),'you already have one of these');means(B[id].form);}
         else {owned();check(kind==='repair'?conditionOf(h).integrity<100:!h.weatherproof,'this work is not currently needed');}
         s.projects ||= {};check(!s.projects[id],'resume or cancel the existing project at this structure');
         const materials=kind==='build'?Object.fromEntries(Object.entries(B[id].costs).map(([id,n])=>[k(id),n])):repairMaterials(id);

@@ -37,7 +37,7 @@ test('physical qi uses one paid packet, shared jobs, earned NPC study and real n
  const r=prepared(),funds=r.p.state.actors[STEWARD].resources['home.estateFunds'];
  assert.throws(()=>r.run({type:'cultivation_order',service:'study'}),/sealed packet/);
  r.run({type:'cultivation_order',service:'release'});assert.equal(r.p.gameplay.player.inventory[k(SEALED_CONDENSATE)]||0,0);
- assert.throws(()=>r.run({type:'remove',home:'manor',slot:'qi'}),/appointment|free body/);r.reload();r.advance(5);assert.equal(activeHouseholdField(r.context()),true);
+ assert.throws(()=>r.run({type:'remove',home:'manor',slot:'qi'}),/appointment|finish what you’re doing/);r.reload();r.advance(5);assert.equal(activeHouseholdField(r.context()),true);
  assert.equal(r.p.state.actors[STEWARD].resources['home.estateFunds'],funds-2);
  assert.throws(()=>r.run({type:'cultivation_order',service:'lesson'}),/two actual circulation/);
  for(let i=0;i<2;i++){r.run({type:'cultivation_order',service:'study'});r.reload();r.advance(30);r.advance(20);}

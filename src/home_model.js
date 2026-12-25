@@ -96,8 +96,10 @@ function createProperty(id,clock,starting=false) {
     if(starting&&id==='cottage')for(const id of ['Home plain bed','Home ragwork blanket','Home fitted hearth'])install(id,'player');
     return h;
 }
+/** Why nothing at home can be done this moment. Each cause gets its own words. */
+export const homeRefusal=c=>!c.alive?'you can’t do that right now':c.writable===false?'this tab can’t save. Go back to the one you play in':'finish what you’re doing first';
 export function planHome(raw,request,c) {
-    validateHomes(raw,c);check(c.alive&&(c.ready||['cancel_work','cancel_staff','cancel_household','office_cancel','cultivation_cancel','medicine_cancel','school_cancel','contacts_cancel','warehouse_stop','legacy_cancel'].includes(request.type)&&c.writable!==false),'use your living, free body and writable save');
+    validateHomes(raw,c);check(c.alive&&(c.ready||['cancel_work','cancel_staff','cancel_household','office_cancel','cultivation_cancel','medicine_cancel','school_cancel','contacts_cancel','warehouse_stop','legacy_cancel'].includes(request.type)&&c.writable!==false),homeRefusal(c));
     check(c.body.ownerId==='player'&&c.body.controllerId==='player','control your own body');
     check(c.world===HOME_WORLD||homeWorlds().includes(c.world)||Object.entries(c.nativeRights||{}).some(([id,right])=>right&&(P[id].world||HOME_WORLD)===c.world),'visit a world with supported residence rights');
     const simEffects=[];const s=settleHomes(raw,c,null,rows=>simEffects.push(...rows))||emptyHomes(),items=[],out={simEffects,state:s,items,money:c.money,minutes:0,message:'',body:null,householdEffects:[]};
