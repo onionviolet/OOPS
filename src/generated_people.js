@@ -4,6 +4,7 @@ import {validateStoryRequests} from './story_requests.js';
 import {onRoad,packToolRoll,patchRequest,receiveSupply,supplied,validToolRoll,nextVisit} from './traveler_supplies.js';
 import {drawUnit,scopedStream,xorshift32} from './seeded_streams.js';
 import {deriveSimulationSeed} from './simulation_resolution.js';
+import {originWords} from './world_history_consumers.js';
 import {generatePersonName} from './name_grammar.js';
 const traits=['kind','curious','patient','practical','sociable','reserved'];
 const needs=['rest','belonging','purpose'];
@@ -32,6 +33,13 @@ export function createGeneratedPeople(seed,at,authoredNames=[],streamState=null,
             arrivedAt:at+(i>=2?1440*(i-1):0),status:i>=2?'on_road':'visiting',resident:false,action:'arriving',relationship:null,...(origins?{origin:structuredClone(origins[i])}:{})});
     }
     return advanceGeneratedPeople({schema:1,...(revision===2?{generationRevision:2}:{}),seed,rng,enrolledAt:at,lastMinute:at,people},at);
+}
+// What each trait sounds like. A trait also steers what they do in the Village (advanceGeneratedPeople).
+const TRAIT_WORDS={kind:'If somebody’s short, I share. That’s all there is to it.',curious:'I can’t walk past a stall without looking at every last thing on it.',patient:'I see to one thing, then the next. Nobody ever got there faster by fretting.',practical:'I plan the day at breakfast. It saves a lot of walking.',sociable:'I’d sooner talk than walk, if I’m honest.',reserved:'I don’t say much. You’ve had most of it now.'};
+/** What a traveler says the moment you learn something about them. */
+export function travelerTalk(p) {
+    const trait=p.knownTraits.at(-1),from=p.knownTraits.length===1?originWords(p.origin):'';
+    return `${p.name}: “${from?`${from} `:''}${TRAIT_WORDS[trait]}” You note that they are ${trait}.`;
 }
 export function validateGeneratedPeople(s) {
     check(s&&s.schema===1&&natural(s.seed)&&s.seed<=0xffffffff&&natural(s.rng)&&s.rng<=0xffffffff&&natural(s.enrolledAt)&&natural(s.lastMinute)&&s.lastMinute>=s.enrolledAt,'schema/clock');

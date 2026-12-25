@@ -80,14 +80,14 @@ export const villageActions = [
     action({id: "village.morning_circle", label: "Join the morning wayfinding circle", repeatable: true,
         description: "Village, 08:00–10:00 each game day. Once per day, compare route signs with local travelers. Adds 1 route preparation for 60 played game minutes; optional, with another meeting tomorrow.",
         visibleWhen: {all: [discovered, anchors]}, requires: {all: [village, anchors]}, schedule: {period: 1440, opens: 480, closes: 600},
-        outcomes: done("Fresh route signs discussed; today's briefing is recorded", [
+        outcomes: done("Everyone agrees on the route: follow the drainage cuts, not the muddy footprints", [
             {...source("village.morning_signs"), duration: 60}])}),
     action({id: "village.chalk_copy", label: "Study the directions left after the morning circle", duration: 2,
         description: "The meeting's chalk directions remain after everyone leaves. Two minutes and one wooden coin provide the same hour of route preparation. One copy per traveler; no reward for skipped days.",
         visibleWhen: {all: [discovered, anchors, eq("village.circleOpen", false), eq("actor.village.chalkRead", false)]},
         requires: {all: [village, anchors, eq("village.circleOpen", false), eq("village.briefingActive", false, "Today's directions are still fresh in mind.")]},
         costs: [{scope: "external", key: "money", amount: 1, label: "wooden coin"}],
-        outcomes: done("The chalk copy explains the day's route signs", [fact("village.chalkRead", true), {...source("village.morning_signs"), duration: 60}])}),
+        outcomes: done("The chalk directions say to follow the drainage cuts, not the muddy footprints", [fact("village.chalkRead", true), {...source("village.morning_signs"), duration: 60}])}),
 ];
 
 export const villageCapabilities = [{id: "village.packing", label: "Learned kit packing", stacking: "max", providers: []}];

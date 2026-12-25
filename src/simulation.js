@@ -10,7 +10,7 @@ import {takenUseReason,settleTakenPowers} from './power_taking.js';
 import {hashStreamSeed as hash, xorshift32} from './hash_rng.js';
 import {createWakeQueue} from './wake_queue.js';
 import {scheduleFacts} from './npc_schedule.js';
-import {AFTERMATH_ID,aftermathPersonPresent} from './story_aftermath.js';
+import {AFTERMATH_ID,ROAD_ADVICE,aftermathPersonPresent} from './story_aftermath.js';
 import {recordStoryletOutcome} from './lore_history_state.js';
 import {initializeStoryletDecks,nextStoryletBoundary,advanceStoryletDecks,validateStoryletState} from './storylet_deck.js';
 import {admitFoundationInteraction,freezeFoundationInteractionActivation,advanceFoundationInteractions,nextFoundationInteractionBoundary} from './foundation_interaction_policy.js';
@@ -567,7 +567,7 @@ function respondEventInto(out, registry, eventId, responseId, context) {
     event.status = "resolved";
     event.response = {id:responseId,at:state.clock,cause};
     recordStoryletOutcome(out,event,{action:'storylet.response',result:responseId,cause,before});
-    if(event.discoveredBy.includes("player")) log(state.simulation, state.clock, `${event.label}: ${response.label}.`, cause);
+    if(event.discoveredBy.includes("player")) log(state.simulation, state.clock, `${event.label}: ${response.label}.${event.definitionId===AFTERMATH_ID&&responseId==='listen'?` ${ROAD_ADVICE}`:''}`, cause);
 }
 
 export function previewSimulationResponse(state, registry, choice, context) {

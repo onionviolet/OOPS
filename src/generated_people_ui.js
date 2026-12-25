@@ -6,7 +6,7 @@ import {storyRecap} from './lore_history_view.js';
 import {boardFor} from './quest_generator.js';
 import {wantNeeds} from './quest_needs.js';
 import {planStoryRequest,publishStoryRequest,salientRequestPerson,validateStoryRequests} from './story_requests.js';
-import {createGeneratedPeople,advanceGeneratedPeople,validateGeneratedPeople,generatedPeopleView,interactGeneratedPerson} from './generated_people.js';
+import {createGeneratedPeople,advanceGeneratedPeople,validateGeneratedPeople,generatedPeopleView,interactGeneratedPerson,travelerTalk} from './generated_people.js';
 import {ensureWorldHistory,villageHistoryContext,originLine,historyBrief} from './world_history_consumers.js';
 import {villageAuthoredNames} from './name_grammar.js';
 import {nextDeparture,patchRequest} from './traveler_supplies.js';
@@ -58,7 +58,7 @@ export function registerGeneratedPeople({read,save,persist,authoredNames=[],item
             envelope.generated_people=next;addSavedPurse(envelope,reward,`generated people: ${action}`);
             persist(JSON.stringify(envelope)); // No native reward or cost before durable publication.
             if(key)publishSupply(key,quantity);if(reward)publishReward(reward,`generated people: ${action}`);
-            status.textContent=action==='help'?`Supply delivered. Earned ${reward} wood coins.`:action==='enroll'?'Two travelers have arrived. Another will follow tomorrow.':action==='settle'?'They choose to settle in Village.':'Meeting remembered.';
+            status.textContent=action==='help'?`Supply delivered. Earned ${reward} wood coins.`:action==='enroll'?'Two travelers have arrived. Another will follow tomorrow.':action==='settle'?'They choose to settle in Village.':action==='talk'?travelerTalk(current.people.find(p=>p.id===id)):'Meeting remembered.';
             if(key)choices.delete(id);
         } catch(e){status.textContent=e.message;}
         render();if(id)review(id);
@@ -144,7 +144,7 @@ export function registerGeneratedPeople({read,save,persist,authoredNames=[],item
                     if(p.origin)row.append(node('p',originLine(p.origin)));
                     row.append(node('p',`Known traits: ${p.traits.join(', ')||'none yet'}. ${p.undiscovered} undiscovered. Need: ${p.need}.`));
                     if(p.goal.quantity&&!p.goal.fulfilled&&(!patch||!stock.length)){const hint=travelerSourceHint(p.goal,c.supplyIndex,{money:c.money});const line=node('p',`Supply reach: ${hint.band}. ${hint.line}`);line.dataset.travelerSource=p.id;row.append(line);}
-                    if(p.undiscovered)row.append(button('Talk about their travels',p.id,'talk',away));
+                    if(p.undiscovered)row.append(button('Talk for a while',p.id,'talk',away));
                     if(!p.goal.fulfilled&&!current?.storyRequests&&!patch){row.append(node('p',`Request: bring ${p.goal.quantity??'one'} ${p.goal.item}. ${p.goal.fiction??''} Reward: ${p.goal.reward} wood coins from their purse.`),button(`Give ${p.goal.item}`,p.id,'help',away));}
                     else if(p.goal.fulfilled) {row.append(node('p','Remembers: you helped with supplies.'));if(p.status!=='resident')row.append(button('Offer a place in Village',p.id,'settle',away));}
                 }

@@ -2,6 +2,8 @@ import {advanceGeneratedPeople} from './generated_people.js';
 import {knownStoryOutcomes} from './lore_history_view.js';
 import {queryStoryOutcomes} from './lore_history_state.js';
 export const AFTERMATH_ID='village.remembered_supply';
+// The one route rule the Village teaches (the surveyor's notes in items.js say the same).
+export const ROAD_ADVICE='“By the crossing, follow the drainage cuts, never the muddy footprints.”';
 export const storyAftermathDefinitions={events:[{id:AFTERMATH_ID,revision:1,label:'A traveler remembers a shared supply request.',group:'storylet',interval:1,public:true,actorId:'player',mode:'offer',lifetime:90,effects:[],onExpire:[],responses:[{id:'listen',label:'Hear their road advice',costs:[],effects:[{type:'xp',skill:'Perception',amount:8}]},{id:'pass',label:'Leave it for another time',costs:[],effects:[]}],storylet:{deck:'village.chances',urgency:'soft',weight:{base:80,plus:[]},cooldown:30,once:false,family:'remembered_request',fallback:'pass'}}]};
 // Context-only bridge to the existing absolute-calendar visitor schedule.
 // No facts or schedule copies are persisted into the expansion save.

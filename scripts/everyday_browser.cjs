@@ -106,7 +106,7 @@ runBrowser(async browser => {
 
     const late = structuredClone(prepared); late['current time'].hour = 10; late['current time'].minute = 0;
     ({page,context} = await open(late)); await panel(page); await village(page,'village.chalk_copy'); await reload(page);
-    await waitForPage(page, () => document.querySelector('#village_panel')?.innerText.includes("chalk copy explains"));
+    await waitForPage(page, () => document.querySelector('#village_panel')?.innerText.includes("chalk directions say"));
     const copied = await save(page); assert.equal(copied.character.money,29); assert.ok(copied.expansion.actors.player.sources['village.morning_signs']);
     assert.equal(copied.expansion.actors.player.facts['village.chalkRead'],true); await context.close();
     findings.push('A missed morning meeting has a real two-minute/one-coin finite fallback; pending reload preserves cost and gives the same temporary preparation.');

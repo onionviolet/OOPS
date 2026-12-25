@@ -49,6 +49,8 @@ export function villageHistoryContext(state,worldId='base.frontier'){
     const extra=f.wars.slice(0,2).map(w=>({faction:w.defender===f.home?w.attacker:w.defender,kind:'refugee',war:w.id}));
     return {worldId,home:f.home,region:f.region,sacred:f.sacred,origins:[...base,...extra]};
 }
+/** The same fact in the traveler's own mouth. */
+export const originWords=o=>!o?'':o.kind==='refugee'?`I left ${place(o.faction)} when the war came.`:`I’m from ${place(o.faction)}.`;
 export function originLine(o,ctx){
     if(!o)return '';
     return o.kind==='refugee'?`Fled the war that broke over ${place(o.faction)}; now walking toward ${ctx?.region??'a quieter reach'}.`:`Comes from ${place(o.faction)}.`;
