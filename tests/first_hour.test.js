@@ -208,5 +208,5 @@ test('handles not yet sold come before the next job for a life that has never fo
 test('sawing keeps back the logs a cottage needs', () => {
     const state = {tasks: [true, true, false, false, false], location: 'Village', fought: false, first: {taught: true, logs: 10, axe: 'worn'}};
     assert.match(nextStep(state).how, /press All\. Sawn/);
-    assert.match(nextStep({...state, first: {...state.first, keep: 5}}).how, /side room needs 5, so keep those and don’t press All/);
+    assert.match(nextStep({...state, first: {...state.first, keep: 5}}).how, /side room needs 5 too, so press Craft 1 if you’re saving some, not All/);
 });

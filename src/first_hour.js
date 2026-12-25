@@ -77,7 +77,7 @@ export const FIRST_HOUR_STEPS = [
     {id: 'first-saw', when: s => making(s) === 'saw', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Saw your logs into boards.',
         // All would take the logs a cottage owner needs for the side room too.
-        how: s => s.first?.keep ? `In Crafting, choose Processed rough wood under Woodworking. Each try uses a log. Your cottage’s side room needs ${s.first.keep}, so keep those and don’t press All.`
+        how: s => s.first?.keep ? `In Crafting, choose Processed rough wood under Woodworking. Each try uses one log. Your cottage’s side room needs ${s.first.keep} too, so press Craft 1 if you’re saving some, not All.`
             : 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
     {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Shape a board into a short handle.',
