@@ -101,16 +101,16 @@ export function fieldAction(raw,c,id) {
     if(!natural(c.clock)) throw new Error('Invalid played clock.');
     if(id==='stop') {s.pending=null;return {...p,ok:true};}
     if(id!=='gather' && id!=='familiar-search') return fail('Unknown field action.');
-    if(!ready(c)) return fail('Visit the known herb bed while free to gather.');
-    if(s.pending) return fail('A field search is already in progress.');
+    if(!ready(c)) return fail('Finish what you’re doing first. The herb bed is in the Village.');
+    if(s.pending) return fail('You’re already searching the herb bed.');
     if(s.lastClock!==null && c.clock<s.lastClock) return fail('The played clock is behind the saved field record.');
-    if(id==='familiar-search' && s.minutes<FIELD_SITE.familiarMinutes) return fail('Learn the area through scouting or combat first.');
+    if(id==='familiar-search' && s.minutes<FIELD_SITE.familiarMinutes) return fail('Get to know the ground first, by scouting the Village or fighting in the Infested field.');
     const window=lunarWindow(c.calendar,s.lastHarvestOccurrence);
-    if(!window.open) return fail(window.claimed?'This bed is picked. It replenishes at the next New phase.':'The bed opens at the new moon, from midnight to 04:00.');
+    if(!window.open) return fail(window.claimed?'This bed is picked. It grows back by the next new moon.':'The bed opens at the new moon, from midnight to 04:00.');
     const duration=id==='familiar-search'?FIELD_SITE.familiarSearchMinutes:FIELD_SITE.searchMinutes;
     if(window.remaining<=duration) return fail('There is not enough time to finish before 04:00.');
     s.lastClock=c.clock;s.pending={occurrence:window.occurrence,startedClock:c.clock,progress:0,requiredMinutes:duration};
-    p.messages.push(`Search the known bed for ${duration} played minutes.`);
+    p.messages.push(`You start searching the herb bed. It takes ${formatDuration(duration)}.`);
     return {...p,ok:true};
 }
 
@@ -136,13 +136,13 @@ export function advanceFieldFamiliarity(raw,c) {
         const window=lunarWindow(c.calendar,s.lastHarvestOccurrence);
         if(!joined || !applicable(c) || c.knownSite!==true || c.location!==FIELD_SITE.location ||
             c.activity!=='lunar_gathering' || !window.open || window.occurrence!==s.pending.occurrence) {
-            s.pending=null;p.messages.push('The search stops; the unpicked bed remains reachable in a future window.');
+            s.pending=null;p.messages.push('You stop searching. The bed is still unpicked, so you can try again while it’s open.');
         } else {
             s.pending.progress+=delta;
             if(s.pending.progress>=s.pending.requiredMinutes) {
                 s.lastHarvestOccurrence=s.pending.occurrence;s.pending=null;
                 p.native.items.push({item_id:FIELD_SITE.item,count:FIELD_SITE.count});
-                p.messages.push('You gather one Golmoon leaf. The bed replenishes at the next New phase.');
+                p.messages.push('You gather one Golmoon leaf. The bed grows back by the next new moon.');
             }
         }
     }
@@ -154,11 +154,12 @@ export function fieldView(raw,c) {
     if(c.worldId!=='base.frontier' || c.knownSite!==true || c.location!==FIELD_SITE.location) return {visible:false};
     const window=lunarWindow(c.calendar,s.lastHarvestOccurrence),familiar=s.minutes>=FIELD_SITE.familiarMinutes;
     const disabled=!ready(c) || !window.open || !!s.pending;
+    const late=minutes=>window.open&&!s.pending&&window.remaining<=minutes?'Too late to finish before 04:00.':'';
     return {visible:true,title:FIELD_SITE.name,minutes:s.minutes,familiar,window,
         summary:window.open?'New moon: the herb bed is open until 04:00.':window.next?
             `The herb bed opens in ${formatDuration(window.nextIn)}, at the new moon, from midnight to 04:00.`:'The bed won’t open again.',
         stock:window.claimed?0:1,pending:s.pending?{...s.pending}:null,
-        rows:[{id:'gather',label:'Search herb bed (6 minutes)',disabled:disabled||window.remaining<=6},
-            ...(familiar?[{id:'familiar-search',label:'Search familiar growth (3 minutes)',disabled:disabled||window.remaining<=3}]:[]),
+        rows:[{id:'gather',label:'Search herb bed (6 minutes)',disabled:disabled||window.remaining<=6,reason:late(6)},
+            ...(familiar?[{id:'familiar-search',label:'Search familiar growth (3 minutes)',disabled:disabled||window.remaining<=3,reason:late(3)}]:[]),
             ...(s.pending?[{id:'stop',label:'Stop searching',disabled:false}]:[])]};
 }

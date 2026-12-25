@@ -99,7 +99,8 @@ class Gathering extends Training {
 
 //trainings
 (function(){
-    for(const name of ["scouting","lunar_gathering"])activities[name]=new Training({name,action_text:name==="scouting"?"Scouting familiar ground":"Searching the moonlit herb bed",description:"Native played-time field practice; no additional XP or generic resource roll.",base_skills_names:[],is_unlocked:true});
+    for(const name of ["scouting","lunar_gathering"])activities[name]=new Training({name,action_text:name==="scouting"?"Scouting familiar ground":"Searching the moonlit herb bed",description:name==="scouting"?"Learn the ground around the Village. It gives no XP.":"One careful search of the herb bed. It gives no XP.",base_skills_names:[],is_unlocked:true});
+    activities["lunar_gathering"].doing = "searching the herb bed";
     activities["running"] = new Training({
         name: "running",
         action_text: "Just running around",
@@ -221,4 +222,6 @@ class Gathering extends Training {
 
 availability_havers.push(Activity);
 
-export {activities, Gathering};
+/** What a player reads for an activity. Its key is the word itself unless `doing` says otherwise. */
+const activityWords = name => activities[name]?.doing || name;
+export {activities, activityWords, Gathering};

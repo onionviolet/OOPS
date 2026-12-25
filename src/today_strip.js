@@ -1,3 +1,4 @@
+import {activityWords} from './activities.js';
 import {registerDomain} from './domain_registry.js';
 import {registerSection} from './panel_folds.js';
 import {current_game_time} from './game_time.js';
@@ -62,7 +63,7 @@ function readToday() {
         let unlocked = true; try { unlocked = activity.getAvailabilityComponent().getStatus().is_unlocked !== false; } catch { unlocked = true; }
         if (!unlocked) continue;
         const state = activityHours(minute, activity.availability_time, can_work(activity));
-        rows.push({key: `act:${name}`, name: String(activity.activity_name || name), detail: local ? `${state.text} · separate activity clock` : state.text, open: state.open});
+        rows.push({key: `act:${name}`, name: activityWords(activity.activity_name || name), detail: local ? `${state.text} · separate activity clock` : state.text, open: state.open});
     }
     return {
         clock: local?.clock || nativeClock,

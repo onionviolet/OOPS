@@ -1,7 +1,7 @@
 // Here's panels by kind (play surface PS107, PS108, PS110; Weibao 2026-11-15 asked whether the folded rows under Actions
 // belong there). A crossing, a setting, gear care, a project ledger, two activity groups and a home feature shared one pile.
 // Each now goes to the home of its kind:
-//   act      a thing to do here. A plain action row stays in Actions; an activity group (Local life, Village practice)
+//   act      a thing to do here. A plain action row stays in Actions; an activity group (Local life, Herb bed and pastimes)
 //            becomes a chip at the top of Actions that opens that group, one at a time, like Crafting's skill row.
 //   place    a way somewhere else. It joins This place's Ways out in Around you (the crossing to another world).
 //   setting  a switch on how the life runs (Optional pacing, combat options). It goes to Options.

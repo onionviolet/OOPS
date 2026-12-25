@@ -53,7 +53,7 @@ import {can_work, enough_time_for_earnings} from "./activity_time.js";
 import {patrolPayText,WATCHCRAFT_PRACTICE} from './village_career.js';
 import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP} from "./native_view.js";
 import {translate} from "./native_translation.js";
-import { activities } from "./activities.js";
+import { activities, activityWords } from "./activities.js";
 import { format_time, materialStamp, current_game_time, seasons, is_night } from "./game_time.js";
 import { LAYOUT_SPEC } from "./layout_spec.js";
 import { book_stats, item_templates, Weapon, Armor, Shield, rarity_multipliers, getItemRarity, getItemFromKey, item_log } from "./items.js";
@@ -5383,7 +5383,7 @@ function start_activity_display(current_activity) {
     action_end_div.id = "action_end_div"; notePractice(current_activity.activity_name, base_activity.base_skills_names, action_end_div, learning_readers.now());
 
     const action_end_text = document.createElement("div");
-    action_end_text.innerText = `Stop ${current_activity.activity_name}`;
+    action_end_text.innerText = `Stop ${activityWords(current_activity.activity_name)}`;
     action_end_text.id = "action_end_text"; const stop_outcome = stopOutcome(base_activity.type, current_activity.gathering_time_needed || current_activity.working_period); if(stop_outcome) { action_end_div.title = stop_outcome; action_end_text.append(Object.assign(document.createElement("span"), {className: "stop_outcome", textContent: stop_outcome})); }
 
     action_end_div.appendChild(action_end_text);

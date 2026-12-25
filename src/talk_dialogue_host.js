@@ -9,6 +9,7 @@ import {storyRecap} from './lore_history_view.js';
 import {readPort} from './ui_ports.js';
 import {tieValue} from './person_ties.js';
 import {neighborKnows} from './neighbors_ui.js';
+import {P23_BED_FACT} from './absorb_p23/host_joins/tranche_four.js';
 
 export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
     const lines = [], groups = new Map();
@@ -40,6 +41,8 @@ export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
 
 /** Some lines were written with asterisks around what a person does. The words are enough. */
 export const plainAnswer = text => String(text).replace(/\*([^*\s][^*]*)\*/g, '$1');
+
+const REMEMBERED = {'p23 moon bed': P23_BED_FACT};
 
 const LOOKS = [[9, 'His whole face warms when he sees it’s you.'], [4, 'He smiles when he sees it’s you.'], [2, 'He nods when he sees it’s you.'], [0, '']];
 /** The look a stranger gets gives way to what you've come to mean to him. The steps are the village folk page's own. */
@@ -78,6 +81,8 @@ export function mountTalkView({actionDiv, npcId, name, role, place, dialogue, tr
     if (folk) deeds.push(...folk.deeds.slice(0, 2));
     const regard = Math.max(folk?.regard || 0, tieValue(expansion, npcId, 'trust') + tieValue(expansion, npcId, 'affection'));
     const model = talkModel({person, place, topics: topicsFromLines(lines), hiddenMore, deeds, manner, regard});
+    // A question you can ask again stays open, so its answer is kept here by the fact it taught you.
+    for (const key of shownKeys) if (expansion?.actors.player.facts[REMEMBERED[key]] === true) model.told.push({label: labelOf(key), recall: plainAnswer(translate(dialogue.textlines[key].text))});
     // PX45, UR98: rapport reads as a sentence; a ring-and-pip track made a feeling look like a progress bar.
     const answerNode = actionDiv.querySelector('#dialogue_answer_div');
     for (const n of natives) { n.classList.add('talk-native-list'); n.setAttribute('aria-hidden', 'true'); }

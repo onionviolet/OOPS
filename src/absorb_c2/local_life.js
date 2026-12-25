@@ -85,7 +85,7 @@ const chance = (s,c) => Math.min(LOCAL_LIFE_BALANCE.chanceCap,LOCAL_LIFE_BALANCE
     LOCAL_LIFE_BALANCE.missStep*(s.searches[c.location]?.misses||0)+Math.min(LOCAL_LIFE_BALANCE.perceptionCap,
         LOCAL_LIFE_BALANCE.perceptionStep*(finite(c.perception)?c.perception:0)));
 // The herb bed is searched elsewhere, so a player who went out for it hears when it opens (`c.herbBed`, once Hesk has told them).
-const herbBedLine = c => c.location === 'Village' && c.herbBed ? ` ${c.herbBed.words}${c.herbBed.open ? ' Search it under Village practice.' : ''}` : '';
+const herbBedLine = c => c.location === 'Village' && c.herbBed ? ` ${c.herbBed.words} It’s under Herb bed and pastimes, here in the Village.` : '';
 const result = s => ({state:s,native:{money:0,items:[],skillXp:{},reputation:{}},messages:[]});
 const addXp = (p,id,n) => {p.native.skillXp[id]=(p.native.skillXp[id]||0)+n;};
 // The neighbors module plans its own native changes; fold them into this one transaction.

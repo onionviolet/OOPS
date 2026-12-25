@@ -290,7 +290,7 @@ import { character,
          cold_status_effects,
          hero_id,
          } from "./data/character.js";
-import { activities } from "./activities.js";
+import { activities, activityWords } from "./activities.js";
 import { end_activity_animation, 
          update_displayed_character_inventory, update_displayed_trader_inventory, sort_displayed_inventory, sort_displayed_skills,
          update_displayed_money, setNativeLogBufferReader, log_message,
@@ -1616,12 +1616,12 @@ function actTrancheFour(id,row={}) {
  if(!workLedgerCanWrite()||restoringNativeSave)throw Error('Use the writable native game tab.');
  if(id==='runner_offcut'){const plan=p23Plan(),result=repeatSearchAction(p23Repeat,p23HereContext());if(!result.ok)throw Error(result.messages.join(' '));stageP23LocalReward(plan,result,'absorb_repeat_search');persistExpansion(plan);return result;}
  if(id==='stopField'||id==='stopScout'){
-  if(!['scouting','lunar_gathering'].includes(current_activity?.id))throw Error('No native local activity is running.');
+  if(!['scouting','lunar_gathering'].includes(current_activity?.id))throw Error('You aren’t scouting or searching just now.');
   const plan=p23Plan();if(p23Field?.pending)stageP23LocalReward(plan,fieldAction(p23Field,p23HereContext(),'stop'),'field_familiarity_p07');p23ActivityPatch(plan,null);persistExpansion(plan);return;
  }
- const context=p23HereContext();if(!context.alive||!context.conscious||!context.controlled||!context.idle||context.worldId!=='base.frontier'||context.location!=='Village')throw Error('Return to your free, conscious native Village body.');
+ const context=p23HereContext();if(!context.alive||!context.conscious||!context.controlled||!context.idle||context.worldId!=='base.frontier'||context.location!=='Village')throw Error('Finish what you’re doing and come back to the Village first.');
  if(id==='scout'||id==='gather'||id==='familiar-search'){
-  if(!context.knownSite)throw Error('Ask the elder about the public herb bed first.');const plan=p23Plan();
+  if(!context.knownSite)throw Error('Ask Old Hesk about the herb bed first.');const plan=p23Plan();
   if(id==='scout')plan.nativePatch={field_familiarity_p07:advanceFieldFamiliarity(p23Field,{...context,fromClock:context.clock,activity:'idle'}).state};
   else {const result=fieldAction(p23Field,context,id);if(!result.ok)throw Error(result.messages.join(' '));stageP23LocalReward(plan,result,'field_familiarity_p07');}
   p23ActivityPatch(plan,id==='scout'?'scouting':'lunar_gathering');
@@ -1656,15 +1656,15 @@ function trancheFourFrame() {
  const visible=c.worldId==='base.frontier'&&c.location==='Village'&&!current_dialogue_source.id&&!current_combat&&!is_in_trade(),disabled=!workLedgerCanWrite()||!c.idle||!c.conscious||!c.controlled;
  const lines=[],actions=[];
  if(field.visible){lines.push(`${field.summary}${field.stock?'':' You already picked this one.'} ${field.familiar?'You know this ground well.':`Learning the ground: ${field.minutes} of 30 minutes.`}`);
-  if(field.pending)lines.push(`Searching: ${field.pending.progress}/${field.pending.requiredMinutes} played minutes.`);
+  if(field.pending)lines.push(`Searching: ${field.pending.progress} of ${formatDuration(field.pending.requiredMinutes)}.`);
   if(current_activity?.id==='scouting')actions.push({id:'stopScout',label:'Stop scouting',disabled:!workLedgerCanWrite()});else actions.push({id:'scout',label:'Scout Village · learn the ground without extra XP',disabled});
   for(const row of field.rows)actions.push({...row,id:row.id==='stop'?'stopField':row.id,disabled:row.id==='stop'?!workLedgerCanWrite():disabled||row.disabled});
- } else if(metVillageElder())lines.push('Ask the village elder about the public moonlit herb bed through Talk to someone.');
+ } else if(metVillageElder())lines.push('Old Hesk knows a moonlit herb bed. Talk with him to ask about it.');
  if(market.visible)lines.push(market.notice,market.favor);
  if(p23Repeat!==undefined){lines.push(repeat.summary);for(const row of repeat.rows)actions.push({...row,disabled:disabled||row.disabled});}
  if(!p23Leisure)actions.push({id:'enrollLeisure',label:'Try target-dice practice (optional)',disabled});
- else {lines.push('Target dice: choose 1–6; two played minutes; one coin and one stamina. A matching throw restores that stamina.');
-  if(leisure.pending)lines.push(`Paid round pending: target ${leisure.pending.target}; ${Math.max(0,leisure.pending.due-c.clock)} played minutes remain. The face stays hidden until settlement.`);
+ else {lines.push('Target dice: pick a number from 1 to 6. A round takes 2 minutes, 1W and 1 stamina. If your number comes up, you get the stamina back.');
+  if(leisure.pending)lines.push(`You picked ${leisure.pending.target}. The dice land in ${formatDuration(Math.max(0,leisure.pending.due-c.clock))}.`);
   else for(let face=1;face<=6;face++)actions.push({id:`dice:${face}`,label:`Choose ${face}`,revision:p23Leisure.revision,disabled});
   if(leisure?.last)lines.push(`Last round: chose ${leisure.last.target}, rolled ${leisure.last.face}${leisure.last.matched?' · matched':''}.`);
  }
@@ -1673,7 +1673,9 @@ function trancheFourFrame() {
   if(p23Leisure){actions.push({id:'edaTalk',label:'Speak with Eda again',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});
    if(['none','used'].includes(p23Leisure.offer))actions.push({id:'edaHelp',label:'Give Eda one actual coin for her worn cup',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive||c.money<1},{id:'edaRefuse',label:'Decline Eda’s cup request',revision:p23Leisure.revision,disabled:disabled||!lc.personPresent||!lc.personAlive});}
  }
- return {visible,lines,actions};
+ // One reason covers everything another activity holds up; a button with a reason of its own keeps it.
+ const held=current_activity?.id==='scouting'?'Stop scouting first.':current_activity?.id==='lunar_gathering'?'Finish or stop the search first.':!c.idle?'Finish what you’re doing first.':'';
+ return {visible,lines,actions:actions.map(a=>a.disabled&&held?{...a,reason:held}:a)};
 }
 
 function localLifeContext(calendar=current_game_time, state=expansionState, location=current_location?.id) {
@@ -3790,7 +3792,7 @@ function end_activity() {
         log_message('Tessa notes how your shift went. Bring back the loaned lantern and baton before taking another round.');
     }
     
-    log_message(`%HeroName% stopped ${current_activity.activity_name}${activities[current_activity.activity_name].type === "JOB" && !paidRoundCompleted ? ": no paid round completed" : ""}`, "activity_finished");
+    log_message(`%HeroName% stopped ${activityWords(current_activity.activity_name)}${activities[current_activity.activity_name].type === "JOB" && !paidRoundCompleted ? ": no paid round completed" : ""}`, "activity_finished");
     
     if(current_activity.earnings) {
         log_message(`%HeroName% earned ${format_money(current_activity.earnings)}`, "activity_money");
@@ -4070,7 +4072,7 @@ function unlock_activity(activity_data) {
                 &&
                 activities[activity_data.activity.activity_name].base_skills_names.filter(skill_id => skills[skill_id].isUnlocked()).length > 0
             ) {
-                log_message(message + `New activity: ${activity_data.activity.activity_name}, at ${activity_data.location}`, "activity_unlocked");
+                log_message(message + `New activity: ${activityWords(activity_data.activity.activity_name)}, at ${activity_data.location}`, "activity_unlocked");
             }
         }
         

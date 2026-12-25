@@ -84,7 +84,7 @@ function finishMemoryAnswer() {
         //ram
         name: "village elder",
         textlines: {
-            "p23 moon bed": new Textline({name:"Ask about the moonlit herb bed",text:"\"Golmoon, by the path. Anyone may pick it, if they can find it.\" He smiles. \"It keeps odd hours. Moonlit, we call it, and it only opens at the new moon, when there's none to see by. After midnight, shut by four. And it takes a whole moon to grow a leaf back. Know the ground first, or you'll be crawling about till dawn.\"",is_unlocked:false}),
+            "p23 moon bed": new Textline({name:"Ask about the moonlit herb bed",text:"\"Golmoon, by the path. Anyone may pick it, if they can find it.\" He smiles. \"It keeps odd hours. Moonlit, we call it, and it only opens at the new moon, when there's none to see by. After midnight, shut by four. And it takes a whole moon to grow a leaf back. Know the ground first, or you'll be crawling about till dawn.\" (In the Village, look under “Herb bed and pastimes”.)",is_unlocked:false}),
             "hello": new Textline({
                 name: "elder hello",
                 text: "elder hello answ",
