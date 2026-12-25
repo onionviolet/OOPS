@@ -583,7 +583,7 @@ build order is Weibao's call.
   [rules index](RULES_INDEX.md#efficient-rule-verification-ad36) on Weibao's request.
 - **DWF107 Two prose-pinning assertions removed.** `tests/local_life.test.js` no longer reads a
   2026-10-11 dispatch doc for balance strings (the balance-file check stays), and
-  `tests/headless/lamplight_journey.test.js` drops its log-prose match; the lit state and light
+  `tests/lamplight_journey.test.js` drops its log-prose match; the lit state and light
   bonus assertions that follow already prove the behavior. Both files pass focused.
 
 ### ACCOUNT FOR NOW: shared mechanisms worth building

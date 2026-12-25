@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {boot, canonicalSave, diffSaves} from '../../scripts/headless/runner.mjs';
+import {boot, canonicalSave, diffSaves} from '../scripts/headless/runner.mjs';
 
 // M4 lamplight native journey (2026-10-19): buy at the village market, light through the inventory,
 // walk into Cave depths and let the lamplight find the loose wall; Save/reload and Export/Import keep
@@ -11,6 +11,8 @@ function progressed(save) {
     const out = structuredClone(save);
     out.availabilities.trader.villageTrader = 1;
     out.character.money = 5000;
+    // A full Reports history, so the check at the end shows that a save notice pushes nothing out of it.
+    out.reports_dock = {world: 'native', lines: Array.from({length: 24}, (_, i) => `An earlier day, line ${i + 1}.`)};
     for(const place of ['Nearby cave', 'Cave depths']) out.availabilities.location[place] = 1;
     // A seasoned hero, so wolf rats do not end the visit before the lamplight has time to work.
     const xp = out.levels.person.main_character;

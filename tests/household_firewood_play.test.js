@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {boot,canonicalSave,diffSaves} from '../../scripts/headless/runner.mjs';
-import {firewoodFixture,WOOD_KEY,QUALITY_WOOD_KEY,carriedWood} from '../helpers/household_firewood_fixture.mjs';
-import {stockFirewoodAction} from '../../src/absorb_p23/household/model.js';
+import {boot,canonicalSave,diffSaves} from '../scripts/headless/runner.mjs';
+import {firewoodFixture,WOOD_KEY,QUALITY_WOOD_KEY,carriedWood} from './helpers/household_firewood_fixture.mjs';
+import {stockFirewoodAction} from '../src/absorb_p23/household/model.js';
 
 async function openHome(g) {
-    await g.step(1);await g.click('button[data-place-tab="options"]');g.$('#p23_household_panel').open=true;
+    await g.step(1);await g.click('button[data-place-tab="home"]');g.$('#p23_household_panel').open=true;
 }
 async function action(g,id) {
-    await g.click('button[data-place-tab="options"]');g.$('#p23_household_panel').open=true;
+    await g.click('button[data-place-tab="home"]');g.$('#p23_household_panel').open=true;
     const button=g.$$('[data-household-action]').find(el=>el.dataset.householdAction===id);
     assert.ok(button,`native action ${id} exists`);await g.click(button);
 }
@@ -17,7 +17,7 @@ async function persist(g) {
     assert.deepEqual(diffSaves(canonicalSave(await g.save()),canonicalSave(before)),[]);
     const literal=await g.exportFile(),exported=await g.save();await g.importFile(literal);
     assert.deepEqual(diffSaves(canonicalSave(await g.save()),canonicalSave(exported)),[]);
-    await g.click('button[data-place-tab="options"]');g.$('#p23_household_panel').open=true;
+    await g.click('button[data-place-tab="home"]');g.$('#p23_household_panel').open=true;
 }
 
 test('native finite firewood: exact stock, rejected write, expiry boundary, away policy and current persistence',async t=>{
@@ -29,7 +29,7 @@ test('native finite firewood: exact stock, rejected write, expiry boundary, away
     await action(g,stock);g.storage.setItem=oldWrite;
     assert.equal(g.internals.character.getItems()[WOOD_KEY].count,carriedWood(before));
     assert.equal(g.storage.getItem('save data'),stored);assert.equal(g.internals.foundationSaveBlocked,true);
-    await g.reload();await g.click('button[data-place-tab="options"]');g.$('#p23_household_panel').open=true;
+    await g.reload();await g.click('button[data-place-tab="home"]');g.$('#p23_household_panel').open=true;
     await action(g,stock);await action(g,stock);await action(g,stockFirewoodAction(QUALITY_WOOD_KEY));
     assert.equal(carriedWood(g.snapshot()),6);assert.equal(carriedWood(g.snapshot(),QUALITY_WOOD_KEY),1);
     await action(g,'withdraw_firewood');assert.equal(carriedWood(g.snapshot()),7,'oldest stored exact key returns');
@@ -42,7 +42,7 @@ test('native finite firewood: exact stock, rejected write, expiry boundary, away
     await g.call('change_location',{location_id:'Village'});
     const away=g.snapshot();assert.equal(away['current location'],'Village');assert.deepEqual(away.household.hearth.firewood.logs,[QUALITY_WOOD_KEY]);
     await g.step(40);assert.equal(g.snapshot().household.hearth.fuelMinutes,0);assert.deepEqual(g.snapshot().household.hearth.firewood.logs,[QUALITY_WOOD_KEY]);assert.equal(carriedWood(g.snapshot()),pack);
-    await g.call('change_location',{location_id:'Shack'});await g.click('button[data-place-tab="options"]');g.$('#p23_household_panel').open=true;
+    await g.call('change_location',{location_id:'Shack'});await g.click('button[data-place-tab="home"]');g.$('#p23_household_panel').open=true;
     await g.step(5);assert.equal(g.snapshot().household.hearth.fuelMinutes,0,'return does not ignite cold stock');
     await action(g,'light');await action(g,'extinguish');await g.step(21);assert.equal(g.snapshot().household.hearth.firewood.logs.length,1);
     await action(g,'light');await g.step(41);assert.equal(g.snapshot().household.hearth.fuelMinutes,0);assert.equal(g.snapshot().household.hearth.firewood.logs.length,0);
