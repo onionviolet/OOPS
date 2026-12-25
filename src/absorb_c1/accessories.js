@@ -92,11 +92,14 @@ export function accessoryTradeMargin(margin, equipment) {
         : margin;
 }
 
+// The one rule for who may craft where. The Crafting button, every recipe link and the craft action all ask here,
+// so before Wend's lesson no way in is open, and an attempt spends nothing.
 export function accessoryCraftingTiers(location, equipment, craftingUnlocked = false) {
+    if (!craftingUnlocked) return {};
     const tiers = location?.crafting?.isUnlocked?.()
         ? {...location.crafting.tiers} : {};
     const portable = equippedAccessoryUtility(equipment).portableCookingTier;
-    if (craftingUnlocked && location?.tags?.safe_zone && portable) {
+    if (location?.tags?.safe_zone && portable) {
         tiers.cooking = Math.max(tiers.cooking || 0, portable);
     }
     return tiers;

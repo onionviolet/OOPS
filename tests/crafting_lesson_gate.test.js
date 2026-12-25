@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {boot} from '../scripts/headless/runner.mjs';
+
+// One rule for the button, the "Known uses" link and the craft action: Wend's lesson opens the stations.
+const LEATHER = {category: 'butchering', subcategory: 'items', recipe_id: 'Piece of wolf rat leather'};
+const ROW = '[data-crafting_category="butchering"][data-crafting_subcategory="items"] [data-recipe_id="Piece of wolf rat leather"]';
+const pelts = g => Object.values(g.internals.character.getItems()).filter(r => r.item.id === 'Rat pelt').reduce((n, r) => n + r.count, 0);
+const follow = async g => {
+    await g.call('openCraftingWindow'); await g.call('switchCraftingRecipesPage', 'butchering');
+    await g.call('switchCraftingRecipesSubpage', 'items'); await g.click(ROW);
+};
+
+test('an old Village life with six pelts and no item log: nothing is spent before Wend, one try spends six after', async t => {
+    const g = await boot(null, {seed: 19}); t.after(() => g.close());
+    g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 6}]);
+    const save = await g.save(); delete save.item_log; save['game version'] = 'v0.5.5.8'; for (const slice of ['skills', 'activities', 'dialogues', 'traders', 'locations', 'stances']) save[slice] ??= {};
+    save.character.inventory = {'Rat pelt': {count: 6}}; save.global_flags = {...save.global_flags, is_crafting_unlocked: false};
+    await g.load(save);
+    assert.equal(pelts(g), 6);
+    assert.equal(g.$('.choice_craft'), null, 'no crafting button yet');
+    await follow(g);
+    assert.match(g.text('#crafting_detail'), /Wend/, 'the page says who teaches this');
+    assert.doesNotMatch(g.text('#crafting_detail'), /Ready:/);
+    // The craft action itself, not only its button.
+    await g.call('useRecipe', g.$(ROW + ' *'), 1); await g.settle();
+    assert.equal(pelts(g), 6, 'an attempt spends nothing');
+
+    g.internals.global_flags.is_crafting_unlocked = true;
+    await follow(g);
+    assert.match(g.text('#crafting_detail'), /Ready:/);
+    const n = g.internals, sold = Object.entries(n.character.getItems()).filter(([, r]) => r.item.id === 'Rat pelt').map(([item_key, r]) => ({item_key, item_count: r.count}));
+    n.character.removeFromInventory(sold);
+    await g.save(); await g.reload();
+    assert.equal(pelts(g), 0);
+    await follow(g);
+    assert.match(g.text('#crafting_detail'), /0\/6|missing 6 Rat pelt/, 'the discovery survives selling and a reload');
+    g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 7}]);
+    await follow(g);
+    await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    assert.equal(pelts(g), 1, 'one try spends exactly six');
+    assert.deepEqual(g.errors, []);
+});

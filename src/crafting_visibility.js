@@ -41,7 +41,7 @@ export function recipeMakeableNow({recipe, stationTier, inventory, itemTemplates
 // unavailable class, the "Makeable now" filter, the detail's Craft button and the
 // requirement rows all read this. It reuses the exact get_availability() result the
 // native craft uses and adds the same station and disposition checks the craft makes.
-export function itemRecipeStatus({recipe, stationTier, findMaterial, isMaterialKnown, canConsume, isTypeKnown = () => true}) {
+export function itemRecipeStatus({recipe, stationTier, findMaterial, isMaterialKnown, canConsume, isTypeKnown = () => true, taught = true}) {
     const availability = recipe.get_availability();
     const requirements = recipe.materials.map((material, i) => {
         // get_availability() stops after the first short material; later rows use the same lookup.
@@ -54,7 +54,8 @@ export function itemRecipeStatus({recipe, stationTier, findMaterial, isMaterialK
     });
     const reasons = [];
     if(!recipe.isUnlocked()) reasons.push('not learned');
-    if(!(stationTier > 0)) reasons.push('no station here');
+    if(!taught) reasons.push('not taught');
+    else if(!(stationTier > 0)) reasons.push('no station here');
     const missing = requirements.filter(r => r.missing);
     for(const r of missing) if(r.heat && !r.heat.ok) reasons.push(r.heat.reason);
     if(missing.some(r => !(r.heat && !r.heat.ok))) reasons.push(`missing ${missing.length} material${missing.length > 1 ? 's' : ''}`);
@@ -81,7 +82,7 @@ export function recipeStateWord(state) {
     if(state.available) return 'ready';
     const missing = state.requirements.filter(r => r.missing).length;
     if(!missing) return 'blocked';
-    if(state.reasons.includes('no station here') || state.reasons.includes('not learned')) return 'blocked';
+    if(['no station here', 'not learned', 'not taught'].some(r => state.reasons.includes(r))) return 'blocked';
     return missing === 1 ? 'near' : 'far';
 }
 
@@ -90,6 +91,7 @@ export function recipeRowSummary(state) {
     const noStation = state.reasons.includes('no station here'), short = state.requirements.some(r => r.missing);
     return state.available
         ? {short: `${state.amount} ready`, explanation: `${state.amount} ${state.amount === 1 ? 'attempt' : 'attempts'} ready; results may vary`}
+        : state.reasons.includes('not taught') ? {short: 'Not taught yet', explanation: 'Nobody has taught you to craft yet; select for who will'}
         : noStation ? {short: 'No station', explanation: 'No station here'}
         : short ? {short: shortOfText(state.requirements), explanation: 'Missing materials; select for requirements'}
         : {short: 'Unavailable', explanation: 'Unavailable; select for requirements'};

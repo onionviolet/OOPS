@@ -621,6 +621,7 @@ import {registerQuestBoard} from './quest_board_ui.js';
 import {menders, restoreGeneratedPeople, generatedPeopleSnapshot, registerGeneratedPeople} from './generated_people_ui.js';
 import {createVillageCareer, migrateVillageCareer, beginVillageShift, finishVillageShift, resolveVillageKit, promoteVillageCareer, CAREER_RANKS, WATCHCRAFT_BOOK, WATCHCRAFT_READING, WATCHCRAFT_PRACTICE, villageWatchcraftPay, patrolPayText, issueWatchcraft, practiceWatchcraft, watchcraftPresentation, villageShiftBonus, assignVillageRecruit, beginVillageTeaching, beginRecruitSolo, advanceVillageMentor, villageTeachingCost, villageTeachingStipend, resolveIonaTuition, villageTeachingBusy, beginTessaInstruction, advanceTessaInstruction, COVER_PAYMENT, SOLO_PAYMENT} from './village_career.js';
 import {createVillageCareerControls} from './village_career_ui.js';
+import {craftingLockWords} from './locked_control.js';
 import {askTypedConfirm} from './typed_confirm.js';import {showLoadFailureNotice,importRefusal,holdForUnread} from './load_failure_notice.js';import {openPackSave,arrive} from './return_notice.js';import {hearLoad,doneHearing,mustHold,missingTemplate} from './unread_parts.js';
 let customization = defaultCustomizationState();
 let customizationPanel, workLedgerAuthor;
@@ -5798,7 +5799,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
     const subcategory = target.parentNode.parentNode.dataset.crafting_subcategory;
     const recipe_id = target.parentNode.dataset.recipe_id;
     const station_tier = accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category];
-    if(!station_tier) {nativeCraftMessage('This place no longer supports that crafting station.','notification');return;}
+    if(!station_tier) {nativeCraftMessage(global_flags.is_crafting_unlocked ? 'This place no longer supports that crafting station.' : craftingLockWords(false),'notification');return;}
 
     if(!category || !subcategory || !recipe_id) {
         //shouldn't be possible to reach this
@@ -10597,7 +10598,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     update_displayed_money();
     practicePanel=createPracticePanel({register:registerWorkspaceModule,update:updateWorkspace,
         read:()=>{const context=localLifeContext(),found=localLife.searches[current_location?.id]?.found;
-            return {hints:context.worldId==='base.frontier'?knownPracticeHints(character.getLevelableComponent().skill_progress,character.getItems(),revealFacts()['reveal.herbLesson']):[],progress:character.getLevelableComponent().skill_progress,run:revealFacts()['reveal.run']===true,reason:practiceRunReason({toggle:true}),runFallback:character.getFullStats().stamina<2,recipe:revealFacts()['reveal.herbLesson']===true,craftReason:accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked).alchemy?'':'Crafting this needs an alchemy station you can use. Around you lists the stations here.',
+            return {hints:context.worldId==='base.frontier'?knownPracticeHints(character.getLevelableComponent().skill_progress,character.getItems(),revealFacts()['reveal.herbLesson']):[],progress:character.getLevelableComponent().skill_progress,run:revealFacts()['reveal.run']===true,reason:practiceRunReason({toggle:true}),runFallback:character.getFullStats().stamina<2,recipe:revealFacts()['reveal.herbLesson']===true,craftReason:!global_flags.is_crafting_unlocked?craftingLockWords(false):accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked).alchemy?'':'Crafting this needs an alchemy station you can use. Around you lists the stations here.',
                 search:{on:localLife.looking,text:localSearchMethod(context).text,reason:!ownsSave||foundationSaveBlocked||importProbeToken?'Saving is paused, so you can\'t investigate.':!context.idle?'Finish your current activity before investigating.':!['Village','Shack'].includes(context.location)?'You can investigate in the Village and the Shack.':found?'You\'ve found everything here.':''}};},
         toggleRun:()=>{if(practiceRunReason({toggle:true}))return;const next=structuredClone(expansionState);next.sequence++;next.actors.player.facts['reveal.run']=!revealFacts()['reveal.run'];persistExpansion({state:next,gameplay:gameplaySnapshot(),external:{money:character.money},messages:[]});},
         investigate:()=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),'look')),

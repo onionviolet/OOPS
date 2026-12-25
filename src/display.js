@@ -93,6 +93,7 @@ import { achievements } from "./data/achievements.js";
 import interactableRegistry from "./data/interactables.js";
 import { content_stack_removal_options } from "./enums.js";
 import { createLogFollow } from "./ui/log_follow.js";
+import { craftingLockWords } from "./locked_control.js";
 let activity_anim; //for the activity and gameAction animation interval
 
 let location_choice_divs = {}; //for dropdowns
@@ -3200,7 +3201,7 @@ function open_crafting_window() {
 
         const known = known_recipe_variants().some(v=>v.category===elements[i].dataset.crafting_category);
         elements[i].style.display = is_available || known ? "" : "none";
-        elements[i].title = is_available ? 'Station available here' : 'Known recipes; no station here';
+        elements[i].title = is_available ? 'Station available here' : global_flags.is_crafting_unlocked ? 'Known recipes; no station here' : craftingLockWords(false);
 
         if ((is_available || known) && !first_available_category) {
             first_available_category = elements[i];
@@ -3344,7 +3345,7 @@ function apply_crafting_filter() {
 // One status per items recipe drives the row, Makeable now, the detail and its Craft button.
 function item_recipe_state(category, recipe) {
     return itemRecipeStatus({recipe,
-        stationTier: accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category],
+        stationTier: accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category], taught: global_flags.is_crafting_unlocked,
         findMaterial: find_recipe_material,
         isMaterialKnown: id => item_log.is_known(id), isTypeKnown: type => material_type_known(type),
         canConsume: key => { try { return canConsumeNativeCraftingItem(key); } catch { return true; } }});
@@ -3539,7 +3540,8 @@ function build_item_recipe_model(selection) {
     let blocked_reason = "";
     if(!state.available) {
         const missing = requirements.filter(r => r.missing);
-        if(!(station_tier > 0)) blocked_reason = `Can't craft here: no ${station_name.toLowerCase()} station.`;
+        if(!global_flags.is_crafting_unlocked) blocked_reason = craftingLockWords(false);
+        else if(!(station_tier > 0)) blocked_reason = `Can't craft here: no ${station_name.toLowerCase()} station.`;
         else if(requirements.some(r => r.heat_reason)) blocked_reason = `Can't craft yet: ${requirements.find(r => r.heat_reason).heat_reason}`;
         else if(goal && goal.attempted<goal.target && missing.length===1 && missing[0].makesType && !missing[0].unknown)
             blocked_reason = `${missing[0].label} · missing ${missing[0].need - missing[0].have}`;
