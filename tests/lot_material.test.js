@@ -58,7 +58,7 @@ test('a kit tells its path from the harvested pelts to the bench', () => {
     const kit = quoteMender({action: 'tool', lotKey: batch, inventory: {[batch]: 3, [log]: 1}, world: 'base.frontier', location: 'Village',
         materialClock: 9, state: {actors: {player: {facts: {'mender.methodsKnown': true}}}}}).receive[0].key;
     assert.deepEqual(lineagePresentation(kit, 20).chain,
-        ['smoked from 1× whole q80, 2× damaged q80', 'fitted on a frame from 1× damaged q80 (fit 827‰, full)']);
+        ['smoked from 1 whole 80%, 2 damaged 80%', 'fitted on a frame from 1 damaged 80% (fit 827‰, full)']);
 });
 
 test('a batch spares surplus grades without lowering the best available result', () => {

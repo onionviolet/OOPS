@@ -121,7 +121,7 @@ test('native material factory and actual two-holder split/merge keep independent
  const a=source('old',10,50),b=source('fresh',45,50),native=await n();
  const keyA=a.out.outputs.find(r=>r.part==='fang').item_key,keyB=b.out.outputs.find(r=>r.part==='fang').item_key;
  assert.notEqual(keyA,keyB);const bag=new native.Inventory(),chest=new native.Inventory();bag.addToInventory([{item_key:keyA,count:2},{item_key:keyB,count:2}]);
- const item=bag.getItems()[keyA].item;assert.equal(item.getInventoryKey(),keyA);assert.equal(item.quality,95);assert.match(item.description,/age 0 to 100/);
+ const item=bag.getItems()[keyA].item;assert.equal(item.getInventoryKey(),keyA);assert.equal(item.quality,95);assert.match(item.description,/age 0 min to 1 h 40 min/);
  bag.removeFromInventory([{item_key:keyA,item_count:1}]);chest.addToInventory([{item_key:keyA,count:1}]);
  assert.equal(bag.getItems()[keyA].count,1);assert.equal(chest.getItems()[keyA].count,1);
  chest.removeFromInventory([{item_key:keyA,item_count:1}]);bag.addToInventory([{item_key:keyA,count:1}]);

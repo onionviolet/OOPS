@@ -85,12 +85,14 @@ function showItemUses(card, itemId) {
     const records = readPort('records');
     if (!records?.recipes || !records.item_log?.is_known(itemId)) return;
     const variants = knownRecipeVariants(records.recipes, id => records.item_log.is_known(id), records.item_templates);
-    const uses = knownUseLinks(records.item_templates[itemId], variants);
+    const uses = knownUseLinks(records.item_templates[itemId], variants, {recipes: records.recipes, isKnown: id => !!records.item_log.is_known(id)});
     if (!uses.length) return;
     const section = node('section', null, {'aria-label': 'Known uses'});
     section.append(node('h4', 'Known uses'));
-    for (const {label, target} of uses) {
-        section.append(node('button', label, {type: 'button', 'data-known-recipe': target}));
+    for (const {label, note, target} of uses) {
+        const use = node('button', label, {type: 'button', 'data-known-recipe': target});
+        if (note) use.append(node('small', ` ${note}`));
+        section.append(use);
     }
     card.append(section);
 }

@@ -33,5 +33,5 @@ test('processed material keeps its base text and adds a history clause once', ()
     const item = N.getItemFromKey(out.item_key);
     assert.equal(item.descriptionClauses[0].kind, 'base');
     assert.equal(item.descriptionClauses.filter(c => c.kind === 'history').length, 1);
-    assert.match(item.description, /Processed by drying at game minute 40/);
+    assert.match(item.description, /Worked on 01\/01 00:40\./);
 });

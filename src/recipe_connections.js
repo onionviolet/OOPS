@@ -52,10 +52,20 @@ export function bindSubjectGesture(node, readSubject, activate) {
     });
 }
 const escapeHTML = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function knownUseLinks(item, variants) {
+// What a material is for: the clothes cut from it, once the player owns one of them. Until then it stays unsaid.
+function goesInto(outputId, {recipes, isKnown} = {}) {
+    if (!outputId || !recipes) return '';
+    const cuts = Object.values(recipes).flatMap(pages => Object.values(pages)).flatMap(entries => Object.values(entries))
+        .filter(r => r.isUnlocked() && ['component', 'componentless'].includes(r.recipe_type))
+        .flatMap(r => (r.materials || []).filter(m => m.material_id === outputId).map(m => ({name: r.name, count: m.count, result: m.result_id})));
+    if (!cuts.some(cut => isKnown(cut.result))) return '';
+    return ` Then ${cuts.sort((a, b) => a.count - b.count).map(cut => `${cut.count} make ${cut.name}`).join(', ')}.`;
+}
+export function knownUseLinks(item, variants, known) {
     if (!item) return [];
-    return knownUsesOf(item, variants).map(({category, subcategory, recipe_id, material_id, title}) => ({
+    return knownUsesOf(item, variants).map(({category, subcategory, recipe_id, material_id, title, inputs, outputId}) => ({
         label: `${title} · ${category}`,
+        note: (count => count ? `Takes ${count}.${material_id ? '' : goesInto(outputId, known)}` : '')(inputs.find(i => i.id === item.id)?.count),
         target: encodeURIComponent(JSON.stringify({category, subcategory, recipe_id, material_id})),
     }));
 }

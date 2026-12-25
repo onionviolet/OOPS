@@ -3,6 +3,8 @@
 // Selection and commitment stay with the original exact-key picker controls.
 import {descriptionCopy} from './shell_item_description.js';
 
+/** What the detail says before a material is picked: with nothing to pick, that is the thing to say. */
+export const emptyMaterialWords = count => count ? 'Select a material to review the result and its quality.' : 'You haven’t found anything to make this from yet.';
 export const resultRange = (low,high) => low===high ? String(low) : low+' - '+high;
 
 export function renderCraftingSelection(root, {selection, row, products}) {
@@ -61,7 +63,7 @@ export function renderCraftingSelection(root, {selection, row, products}) {
         const cut=material?.dataset.cutGrade!=null;
         if(cut)body.firstElementChild.textContent=material.querySelector('.recipe_comp_name').textContent;
         else body.append(el('p', assembly ? 'Choose a part for each role. Create spends the selected parts.' :
-            material ? 'Reviewing costs nothing. Craft 1 spends the material shown below.' : 'Select a material to review the result and its quality.'));
+            material ? 'Reviewing costs nothing. Craft 1 spends the material shown below.' : emptyMaterialWords(row.querySelectorAll('.selectable_material').length)));
         const selected = assembly ? [...row.querySelectorAll('.selected_component')] : material ? [material] : [];
         const facts = el('div', '', 'craft_selection_facts');
         facts.dataset.craftSelectedInputs = '';

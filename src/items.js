@@ -15,6 +15,7 @@ import {hpTableFoodItems} from './hp_table_food_items.js';
 import {registerOptionalItems,restoreOptionalItems} from './optional_item_catalogue.js';
 import {domainRegistry} from './domain_registry.js';
 import {current_game_time,materialStamp} from './game_time.js';
+import {formatDuration} from './number_format.js';
 import {calendarMinutes} from './world_rhythm.js';
 import {parseHeirloomKey} from './heirloom_items.js';
 import {FORGE_OFFCUT, IRON_SLAG, lineagePresentation, nativeLineageFamily} from './processed_materials.js';
@@ -1328,8 +1329,8 @@ function getItemFromKey(key) {
         const name = item.getName(), view = lineagePresentation(key, lineage.history.at(-1).at);
         const batch=clothing?materialStamp(view.at):'batch '+view.at;
         item.getName = () => `${name} · ${batch}`;
-        const observations = view.observations.map(o => `Source estimate at game minute ${o.at}, Butchering ${o.skill}: age ${o.min} to ${o.max} minutes, ${o.freshness}, ${o.integrity}.`);
-        addDescriptionClauses(item, [{kind: 'history', source: 'lineage', text: `Processed by ${view.process} at game minute ${view.at}. ${view.chain?.length?'Path: '+view.chain.join(' → ')+'. ':''}${view.note} ${observations.join(' ')}`}]);
+        const observations = view.observations.map(o => `Looked over ${materialStamp(o.at)}, Butchering ${o.skill}: age ${formatDuration(o.min)} to ${formatDuration(o.max)}, ${o.freshness}, ${o.integrity}.`);
+        addDescriptionClauses(item, [{kind: 'history', source: 'lineage', text: `${view.process==='harvest.pelt'?'Skinned':'Worked on'} ${materialStamp(view.at)}. ${view.chain?.length?view.chain.join(', then ')+'. ':''}${observations.join(' ')}`}]);
         const heirloomLine = heirloomText(key, calendarMinutes(current_game_time));
         if(heirloomLine) addDescriptionClauses(item, [{kind: 'history', source: 'heirloom', text: heirloomLine}]);
     }
