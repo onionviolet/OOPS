@@ -1,5 +1,5 @@
 // The fight estimate for real places and the real character. Reads only; the arithmetic is in fight_forecast.js.
-import {LEAVE_AT, enoughText, fightForecast, foesWord, forecastText, leaveAdvice} from './fight_forecast.js';
+import {LEAVE_AT, enoughText, fightForecast, foesWord, forecastText, leaveAdvice, mayCost} from './fight_forecast.js';
 import {pressureTemplate, zonePressure} from './zone_pressure.js';
 import {recentFightCost} from './fight_costs.js';
 
@@ -39,7 +39,7 @@ function fromOwnFights(drawn, hero, cost) {
     return {groups: Math.min(drawn.tired, hurt), limit: drawn.tired <= hurt ? 'stamina' : 'health', tired: drawn.tired, hurt, mayHurt: cost === null ? drawn.hurt : hurt};
 }
 
-// {forecast, warning, enough, cleared, total, word} for a place, or null where nobody could say yet.
+// {forecast, warning, enough, may, cleared, total, word} for a place, or null where nobody could say yet.
 export function placeOutlook(character, zone, {swing = 1, trade = null, rested = false} = {}) {
     if (!zone?.tags?.combat_zone || !zone.enemy_count) return null;
     const {names, stats, groupSize} = foesAt(zone);
@@ -48,7 +48,7 @@ export function placeOutlook(character, zone, {swing = 1, trade = null, rested =
     const drawn = fightForecast(hero, stats, {groupSize}), forecast = trade || !drawn ? drawn : fromOwnFights(drawn, hero, recentFightCost(zone.id));
     const word = groupSize === 1 ? foesWord(names) : 'fight';
     const left = zone.enemy_count - cleared(zone), warning = forecastText(forecast, {left, word});
-    return {forecast, warning, enough: warning || !forecast ? '' : enoughText(forecast, {left, word}), cleared: cleared(zone), total: zone.enemy_count, word};
+    return {forecast, warning, enough: warning || !forecast ? '' : enoughText(forecast, {left, word}), may: warning || !forecast ? null : mayCost(forecast, {left, word}), cleared: cleared(zone), total: zone.enemy_count, word};
 }
 
 // Said once on the way out, so a second visit reads as going on and not as starting over.

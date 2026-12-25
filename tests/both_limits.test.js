@@ -1,7 +1,7 @@
 // Two players read "about 6 rats" as how many they could survive. Both limits now show together, always in the same order.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enoughText, forecastText} from '../src/fight_forecast.js';
+import {enoughText, forecastText, mayCost} from '../src/fight_forecast.js';
 import {bindFightOutlook, placeOutlook} from '../src/fight_outlook.js';
 import {fightBegan, fightEnded, forgetFightCosts} from '../src/fight_costs.js';
 import {placeExits} from '../src/nearby_context_view.js';
@@ -50,11 +50,18 @@ test('a road that is not safe always says why', () => {
 });
 test('choosing a weapon shows both limits, luck, when to leave, and what bread does', () => {
     const state = {tasks: [true, true, false], weapons: [{name: 'battle hammer', groups: 6.6, health: 3.5}, {name: 'dagger', groups: 1.8, health: 1.4}]};
-    assert.match(nextStep(state).how, /^Out of stamina after about: battle hammer 6 rats, dagger 1\. Half your health may go after about: battle hammer 3 rats, dagger 1\. Luck can make it sooner, so leave at half health\./);
-    assert.doesNotMatch(nextStep(state).how, /bread/);
-    assert.match(nextStep({...state, meal: 'Stale bread'}).how, /Eat Stale bread first and your stamina lasts longer\./);
+    assert.match(nextStep(state).how, /^Rats until you're out of stamina, and until half your health may go: battle hammer about 6 and 3, dagger 1 and 1\. Luck can make it sooner, so leave at half health\. Talk with/);
+    assert.match(nextStep({...state, meal: 'Stale bread'}).how, /Stale bread makes your stamina last longer\./);
     const go = nextStep({tasks: [true, true, false], armed: true, wielding: true, location: 'Village', field: {cleared: 0, total: 15, warning: say(6.6, 3.5)}});
     const spent = nextStep({tasks: [true, true, false], armed: true, wielding: true, location: 'Village', field: {cleared: 0, total: 15, warning: say(.2, 9)}});
     assert.match(spent.how, /too tired to win a fight there now\. Withdraw at half health and rest here\./);
     assert.match(go.how, /may go after about 3\. Luck can make it sooner, so withdraw at half health and rest here\. What you cleared stays cleared\./);
+});
+test('after bread the guide still says what the field may cost in health', () => {
+    forgetFightCosts();
+    const field = placeOutlook(hero(4000), zone());
+    assert.equal(field.warning, null, 'stamina lasts, so the bread step is over');
+    const how = nextStep({tasks: [true, true, false], armed: true, wielding: true, location: 'Village', field}).how;
+    assert.match(how, /^Half your health may go after about \d+ wolf rats?\. Your stamina should last\. Luck can make it sooner, so withdraw at half health/);
+    assert.equal(mayCost({groups: 20, tired: 20, hurt: 7, mayHurt: 7}, {left: 4, word: 'wolf rat'}), null, 'and nothing when health should hold as well');
 });

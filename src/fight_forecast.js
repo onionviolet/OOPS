@@ -67,6 +67,14 @@ export function forecastText(forecast, {left, word = 'fight'} = {}) {
 // The health number to say: your own fights' once there are some, until then the drawn one.
 const mayHurt = forecast => forecast.mayHurt ?? forecast.hurt ?? (forecast.limit === 'health' ? forecast.groups : null);
 
+/** When one visit should be enough on stamina, what it may still cost in health; null when neither runs short. */
+export function mayCost(forecast, {left, word = 'fight'} = {}) {
+    const hurt = mayHurt(forecast);
+    if (hurt === null || hurt >= left) return null;
+    const h = groupsWord(hurt);
+    return {line: h ? `Half your health may go after about ${h} ${word}${h === 1 ? '' : 's'}. Your stamina should last.` : 'Half your health may go in the first fight. Your stamina should last.'};
+}
+
 /** Why a road is marked not safe when one visit should finish what is left there. */
 export function enoughText(forecast, {left, word = 'fight'} = {}) {
     const hurt = mayHurt(forecast), h = hurt !== null && hurt < left ? groupsWord(hurt) : null;
