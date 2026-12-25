@@ -60,7 +60,7 @@ import { book_stats, item_templates, Weapon, Armor, Shield, rarity_multipliers, 
 import { favourite_locations, location_types, locations } from "./data/locations.js";
 import { get_location_type_penalty } from "./models/location.js";
 import { enemy_killcount, enemy_templates } from "./enemies.js";
-import { formatPercent, formatMultiplier, formatRatio, formatGlance, moneyParts } from "./number_format.js";
+import { formatPercent, formatMultiplier, formatRatio, formatGlance, moneyParts, sleepWords } from "./number_format.js";
 import { set_bar_fraction, mark_vital_meter } from "./ui/bar_semantics.js";
 import { playerAttributeDefinitions, ATTRIBUTE_DESCRIPTIONS, GEAR_DIMENSION_NOTES, PERCENT_ATTRIBUTES, DAMAGE_TAKEN_FLOOR, affixSourceRows } from "./player_attribute_definitions.js";
 import { expo, format_reading_time, stat_names, round_item_price, format_working_time, task_type_names, celsius_to_fahrenheit, is_a_older_than_b, select_outline_class } from "./misc.js"
@@ -2428,7 +2428,7 @@ function update_displayed_normal_location(location) {
     if(location.housing?.isUnlocked()) { 
         const start_sleeping_div = document.createElement("div");
         
-        insert_HTML(start_sleeping_div, '<i class="material-icons">bed</i>  ' + translate(location.housing.text_to_sleep));
+        insert_HTML(start_sleeping_div, '<i class="material-icons">bed</i>  ' + sleepWords(translate(location.housing.text_to_sleep), config.time_speedup_when_sleeping));
         start_sleeping_div.id = "start_sleeping_div";
         start_sleeping_div.setAttribute('onclick', 'start_sleeping()');
 

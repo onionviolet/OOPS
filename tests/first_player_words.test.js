@@ -28,3 +28,8 @@ test('the price of the kit and of Ada’s help is written the way the purse is',
     assert.doesNotMatch(read('home_building_panel.js'), /Ada[^']*2 coins|2 coins per contribution|Earned wages: [^.]*coins/);
     assert.doesNotMatch(read('home_staff.js'), /two coins per completed/);
 });
+
+test('a bed says how fast the night goes and that nobody wakes you', async () => {
+    const {sleepWords} = await import('../src/number_format.js');
+    assert.equal(sleepWords('Take a nap', 6), 'Take a nap · time runs 6× as fast until you wake up');
+});

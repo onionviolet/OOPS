@@ -70,3 +70,6 @@ export function formatMoneyText(amount, {denominations = true} = {}) {
     if (n === 0) return 'nothing';
     return `${n < 0 ? '-' : ''}${moneyParts(n).map(([a, u]) => `${a}${u}`).join(' ')}`;
 }
+
+/** A bed's button: sleep has no set length, so say how fast time goes and that waking is up to you. */
+export const sleepWords = (label, speed) => `${label} · time runs ${speed}× as fast until you wake up`;
