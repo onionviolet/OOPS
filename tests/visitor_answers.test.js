@@ -42,8 +42,10 @@ test('short of coin, both answers still show, with the price you cannot meet gre
 });
 
 test('talking to her takes you to the first answer, and pressing it once is enough', t => {
-    const f = setup(t);
+    const f = setup(t), asked = [];
+    f.body.querySelector('button').scrollIntoView = o => asked.push(o.block);
     f.panel.answer('visitor_corrie');
+    assert.deepEqual([...new Set(asked)], ['center'], 'clear of a phone’s bottom bar');
     assert.equal(f.panel.panel.open, true);
     assert.equal(document.activeElement?.dataset.localLifeAction, 'help');
     document.activeElement.click();
