@@ -228,7 +228,7 @@ export function cancelRepair() {
     if (!state.job) throw Error('No repair is in progress.');
     if (!ports.writable()) throw Error('This game does not own the writable save.');
     const job = state.job;
-    commit(() => { for (const m of job.spent) ports.addItem(m.id, m.count); state = {...state, job: null}; });
+    commit(() => { for (const m of job.spent) ports.returnItem(m.id, m.count); state = {...state, job: null}; });
     ports.logMessage(`You stop repairing your ${job.name}.${job.spent.length ? ' Unused materials go back in your pack.' : ''}`);
     panel?.render();
 }

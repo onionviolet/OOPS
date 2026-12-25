@@ -102,14 +102,17 @@ const item_log = {
 
     /**
      * @param {Array} items [{item_key or item_id, count},...] - same as add_to_character_inventory()
+     * @param {Object} options returned: the goods were the hero's already (altered gear, its parts). They
+     * add nothing to a known item's count, can still set its best quality, and an unknown item is logged.
      */
-    log_items(items) {
+    log_items(items, {returned = false} = {}) {
+        const known = new Set(returned ? Object.keys(this.items).filter(id => this.items[id].number > 0) : []);
         for(let i = 0; i < items.length; i++) {
             if(items[i].item_id) {
-                this.log_item(items[i].item_id, items[i].count, items[i].quality);
+                this.log_item(items[i].item_id, known.has(items[i].item_id) ? 0 : items[i].count, items[i].quality);
             } else if(items[i].item_key) {
                 let item = getItemFromKey(items[i].item_key);
-                this.log_item(item.id, items[i].count, item.quality);
+                this.log_item(item.id, known.has(item.id) ? 0 : items[i].count, item.quality);
             } else {
                 console.warn("Tried to log an item, but neither an id nor a key was included!");
             }

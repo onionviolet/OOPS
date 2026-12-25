@@ -91,10 +91,8 @@ export function executeWorkshop(quoted) {
             if(q.repair != null) durability.setCondition(resultKey, q.repair);
         } else {rekeyToolFacts(q.request.key, null); durability.forget(q.request.key);}
         for(const row of q.spend) actor().removeFromInventory([{item_key: row.key, item_count: row.count}]);
-        for(let i = 0; i < q.receive.length; i++) {
-            const row = q.receive[i], key = !q.destroyed && i === 0 ? resultKey : row.key;
-            actor().addToInventory([{item_key: key, count: row.count}]);
-        }
+        // The altered piece and its parts were the hero's already.
+        actor().addToInventory(q.receive.map((row, i) => ({item_key: !q.destroyed && i === 0 ? resultKey : row.key, count: row.count})), false, {returned: true});
         if(q.commission)ports.craftsman().addToInventory([{item_key:q.commission.key,count:q.commission.count}]);
         if(ports.favorites?.[q.request.key]) {
             delete ports.favorites[q.request.key];
@@ -123,7 +121,7 @@ export function executeHide(quoted) {
     const txn = beginNativeCraftTransaction({owners: ports.itemOwners(), bindings: []});
     try {
         for(const row of q.spend) actor().removeFromInventory([{item_key: row.key, item_count: row.count}]);
-        for(const row of q.receive) actor().addToInventory([{item_key: row.key, count: row.count}]);
+        actor().addToInventory(q.receive.map(row => ({item_key: row.key, count: row.count})), false, {returned: true});
         ports.persist(() => txn.markDurable());
     } catch(error) {if(txn.status === 'pending') txn.rollback(); throw error;}
     finally {ports.refresh(); panel?.render();}

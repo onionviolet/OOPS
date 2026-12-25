@@ -256,12 +256,14 @@ class Hero extends Person {
 
     /**
      * @param {Array} items [{item_key or item_id, count},...] 
+     * @param {Boolean} skip_item_log
+     * @param {Object} options returned: goods that were the hero's already, so no new find
      */
-    addToInventory(items, skip_item_log) {
+    addToInventory(items, skip_item_log, {returned = false} = {}) {
         const was_anything_new_added = this.getInventoryComponent().addToInventory(items);
 
         if(!skip_item_log) {
-            item_log.log_items(items);
+            item_log.log_items(items, {returned});
             observeAcquisition(this.getItems(),items);
         }
         

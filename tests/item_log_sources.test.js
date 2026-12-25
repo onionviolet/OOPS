@@ -101,3 +101,18 @@ test('no action hands the hero an item without declaring it or saying why', () =
     }, `Use giveFoundItem for a find. Handed back today: ${JSON.stringify(HANDED_BACK, null, 1)}`);
     assert.equal(skippers.length, 2, `Only the saved bag's own reload and the developer start skip the log: ${skippers.join(' | ')}`);
 });
+
+test('the straight way into the bag tells a find from goods that were already the hero\'s', async t => {
+    const g = await boot(null, {seed: 5}); t.after(() => g.close());
+    const hero = g.internals.character, row = async id => (await g.save()).item_log[id];
+    const before = (await row('Stale bread')).number;
+    hero.addToInventory([{item_id: 'Stale bread', count: 2}], false, {returned: true});
+    assert.equal((await row('Stale bread')).number, before, 'handed back');
+    hero.addToInventory([{item_id: 'Stale bread', count: 2}]);
+    assert.equal((await row('Stale bread')).number, before + 2, 'found');
+    hero.addToInventory([{item_id: 'Iron ingot', count: 1}, {item_id: 'Iron ingot', count: 2}], false, {returned: true});
+    assert.equal((await row('Iron ingot')).number, 3, 'never held before, so the whole handover is logged');
+    // Cancelling a repair by hand gives back unused materials through this same door.
+    const main = readFileSync(join(import.meta.dirname, '../src/main.js'), 'utf8');
+    assert.match(main, /returnItem:\(id,count\)=>character\.addToInventory\(\[\{item_id:id,count\}\],false,\{returned:true\}\)/);
+});

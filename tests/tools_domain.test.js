@@ -91,7 +91,7 @@ function repairFixture({level = 5, ingots = 2, station = 1} = {}) {
     const actor = {money: 0, items: {}, equipment: {pickaxe: tool}, getItems() { return this.items; }, getEquipment() { return this.equipment; }};
     let saved = 0, roll = 0.1, idle = true;
     configureToolsDomain({actor: () => actor, skillLevel: () => level, stationTier: () => station, location: () => 'Village', count: id => inventory[id] || 0,
-        itemOwners: () => [inventory], assertSpend: () => {}, addItem: (id, c) => { inventory[id] = (inventory[id] || 0) + c; }, removeItem: (id, c) => { inventory[id] -= c; },
+        itemOwners: () => [inventory], assertSpend: () => {}, returnItem: (id, c) => { inventory[id] = (inventory[id] || 0) + c; }, removeItem: (id, c) => { inventory[id] -= c; },
         persist: done => { saved++; done(); }, refresh: () => {}, blocked: () => '', writable: () => true, idle: () => idle,
         random: key => { draws.push(key); return roll; }, logMessage: text => log.push(text)});
     setToolsState(null);

@@ -7,7 +7,7 @@ import {validateMaterialLineageEnvelope} from '../src/material_lineage_domain.js
 import {quoteGearWork, workContributions, freshWork, validateWork} from '../src/gear_work.js';
 let native;
 const getNative = async () => native ||= await loadNative(`
-export {item_templates,getItemFromKey} from './src/items.js';
+export {item_templates,getItemFromKey,item_log} from './src/items.js';
 export {equipmentDurability as durability} from './src/absorb_e2/durability.js';
 export {configureGearWorkshop,quoteWorkshop,executeWorkshop,validateWorkshopEnvelope,projectWorkshop,quoteHide,executeHide} from './src/gear_workshop_domain.js';
 export {setToolsState,toolsState} from './src/tools_domain.js';
@@ -373,4 +373,29 @@ test('enroll summary tells the player to talk to the old craftsman first', async
     const line = src.match(/summary:'You now follow local people[^']*'/)[0];
     assert.match(line, /Talk with the old craftsman first/);
     assert.doesNotMatch(line, /work\. The old craftsman can teach/);
+});
+
+test('altering gear, taking it apart and treating pelts are no new finds in the item log',async()=>{
+ const f=await fixture(),{n,ports}=f,hero=n.character,log=()=>n.item_log.items;
+ ports.actor=()=>hero;ports.itemOwners=()=>[hero.getItems(),n.item_log];n.configureGearWorkshop(ports);
+ const quality=JSON.parse(basicKey).quality,sword=n.getItemFromKey(basicKey).id,grip='Simple wooden short handle',head='Cheap iron short blade';
+ for(const id of Object.keys(log()))delete log()[id];
+ hero.addToInventory([{item_key:basicKey,count:1},{item_key:partKey(grip),count:1},{item_key:key('Rat pelt'),count:3},{item_key:key('Rough wood log'),count:1}]);
+ const found=()=>Object.fromEntries(Object.entries(log()).map(([id,row])=>[id,row.number])),start=found();
+ assert.deepEqual(start,{[sword]:1,[grip]:1,'Rat pelt':3,'Rough wood log':1});
+ let k=f.run('attach',basicKey,{role:'grip',material:partKey(grip)});k=f.run('finish',k);
+ assert.deepEqual(found(),start,'an altered piece is the same piece');
+ k=f.run('detach',k,{role:'grip'});
+ assert.equal(hero.getItems()[partKey(grip)].count,1);assert.deepEqual(found(),start,'a fitting taken off was already found');
+ for(let i=0;i<5;i++)n.durability.wearItem(hero.getItems()[k].item,1);
+ k=f.run('hone',k);
+ assert.ok(JSON.parse(k).quality>quality);assert.deepEqual(found(),start);
+ assert.equal(log()[sword].quality_highest,JSON.parse(k).quality,'the best quality still follows the improved piece');
+ delete log()[sword];k=f.run('refit',k);
+ assert.equal(log()[sword].number,1,'an altered piece the log never held is still logged');
+ assert.equal(log()[head],undefined);f.run('salvage',k);
+ assert.deepEqual(found(),{...start,[head]:1},'a part never held before is logged once; the known handle is not');
+ n.executeHide(n.quoteHide('smoked'));
+ assert.equal(Object.values(hero.getItems()).filter(row=>row.item.id==='Rat pelt').reduce((sum,row)=>sum+row.count,0),3);
+ assert.equal(log()['Rat pelt'].number,3,'treated pelts are the same pelts');
 });

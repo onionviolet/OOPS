@@ -14,7 +14,7 @@ function fixture() {
     let clock=100, location='Village', idle=true, writable=true, custody=false, failure='', saved, level=5, roll=.1;
     const ports={actor:()=>actor,skillLevel:()=>level,stationTier:()=>1,location:()=>location,clock:()=>clock,count:id=>stock[id]||0,
         itemOwners:()=>[stock,rng], assertSpend:id=>{if(custody && id===key)throw Error('Return borrowed goods.');},
-        addItem:(id,n)=>{stock[id]=(stock[id]||0)+n;},removeItem:(id,n)=>{stock[id]-=n;},
+        returnItem:(id,n)=>{stock[id]=(stock[id]||0)+n;},removeItem:(id,n)=>{stock[id]-=n;},
         persist:done=>{if(failure==='write')throw Error('disk full');saved=snapshot();done();if(failure==='observer')throw Error('post-durable observer');},
         refresh:()=>{if(failure==='refresh')throw Error('display');},blocked:()=>'',writable:()=>writable,idle:()=>idle,
         random:k=>{rng.log.push(k);return roll;},logMessage:m=>{messages.push(m);if(failure==='log')throw Error('log display');}};
