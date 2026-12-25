@@ -29,6 +29,7 @@ test('a life that sanded the chair is told what to make first, and can make it',
         presses++; b.click(); await g.settle();
     };
 
+    const bench = async () => { for (let i = 0; i < 40 && g.$('#making_in_actions') && !g.$('#making_in_actions').hidden; i++) await g.step(10); await g.settle(); };
     await g.call('start_dialogue', 'oldCraftsman');
     for (const line of ['hello', 'learn']) await g.call('start_textline', line);
     const lesson = text('#action_box') + text('#location_actions_div') + text('#talk_view_host') + text('#location_description_div');
@@ -66,13 +67,16 @@ test('a life that sanded the chair is told what to make first, and can make it',
         await g.call('openCraftingWindow'); await g.settle();
         assert.match(text('#crafting_detail'), /Processed rough wood/);
         await press('#crafting_detail button', /^All/);
+        assert.match(await next(), /Making Processed rough wood/, 'the step names what is being made');
         await g.call('closeCraftingWindow'); await g.settle();
+        await bench();
         if (!count('Processed rough wood')) await press('[onclick*=start_activity]', /Gather wood on the outskirts/);
     }
     assert.ok(count('Processed rough wood') > 0);
     assert.match(await next(), /handle/);
     await g.call('openCraftingWindow'); await g.settle();
     await press('[data-crafting_category="woodworking"][data-crafting_subcategory="components"] [data-recipe_id="Short hilt"] button', /Craft|1/);
+    await bench();
     assert.ok(count('Simple wooden short handle') > 0, 'made it');
     assert.match(await next(), /Ask Old Hesk to let you trade/, 'the stall is shut to a life that never asked about gear');
     const open = () => n.traders['village trader'].getAvailabilityComponent().getStatus().is_unlocked;

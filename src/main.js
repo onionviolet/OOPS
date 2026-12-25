@@ -113,6 +113,8 @@ let p23DropObservations,loadedDisplayPreferences;
 
 import {structuredLifeEnded,reconcileStructuredLifePlan,structuredLifeView,archiveStructuredLife,publishIndependentStructuredLife,listStructuredLifeArchives} from './structured_life_runtime.js';
 import {beginNativeCraftTransaction,nativeCraftQuestOwners} from './native_craft_transaction.js';
+import {craftMinutes, makingTimeNews} from './craft_time.js';
+import {configureMaking} from './making_domain.js';
 import {worldCompletionSavedNativeItem} from './world_completion_native.js';
 import {createFoundationInteractionPanel} from './foundation_interaction_ui.js';
 import {foundationInteractionProbeContext,foundationInteractionProbeGuard,FOUNDATION_PROBE_GROUP} from './foundation_interaction_content.js';
@@ -323,6 +325,7 @@ import { end_activity_animation,
          update_displayed_material_choice,
          update_recipe_tooltip,
          update_displayed_crafting_recipes,
+         finish_timed_craft,
          update_item_recipe_visibility,
          update_item_recipe_tooltips,
          update_displayed_book,
@@ -524,6 +527,7 @@ const freshLifeStart=createFreshLifeStart({token:importProbeToken,freshProbe:fre
 let importInProgress = false;
 let loadingReputationTotals = null;
 let restoringNativeSave = false;
+let making_time_news = false; // the life being loaded made things before they took time, and hasn't been told
 const localDateLog = createCalendarLog((...args) => log_message(...args));
 function readVillageLedgerSentence() {return [villageLedgerSentence(expansionState),villageStandingSentence(localLife,character.reputation.Village)].filter(Boolean).join(' ');}
 export function readLocalCalendar() {return resolveWorldCalendar(expansionState, current_game_time);}
@@ -2397,8 +2401,9 @@ function harvestTransaction(run){
     catch(e){if(transaction.status==='pending'){transaction.rollback();update_displayed_character_inventory();}throw e;}
 }
 
-function nativeOccupationReason() {
+function nativeOccupationReason(besidesMaking=false) {
     if(!restoringNativeSave && domainRegistry.project('tools','occupation'))return domainRegistry.project('tools','occupation');
+    if(!besidesMaking && !restoringNativeSave && domainRegistry.project('making','occupation'))return domainRegistry.project('making','occupation');
     if(!restoringNativeSave&&expansionState.actors.player.facts[P23_LEISURE_RESERVATION])return 'Your paid target-dice round is still settling on the played clock.';
     if(!restoringNativeSave && harvestOwner?.job && !harvestOwner.job.automatic)return "Finish or cancel carcass processing before starting another activity.";
     if(!restoringNativeSave && Object.values(optionalPackState.packs).some(r=>r.active))return 'Return from your optional world before starting native activities.';
@@ -5042,7 +5047,9 @@ function get_textline_answer(textline) {
  */
 // Read-only eligibility shared by native crafting and its optional UI filter.
 export function canConsumeNativeCraftingItem(key) {
-    if(!workLedgerCanWrite() || !character.is_alive || workLedgerContext().busy) return false;
+    // A job at the bench spends nothing until it finishes a piece, so what is in the pack still counts as there.
+    const busy = current_activity||current_dialogue_source.id||current_game_action||current_combat||is_sleeping||is_reading||is_in_trade()||nativeOccupationReason(true);
+    if(!workLedgerCanWrite() || !character.is_alive || busy) return false;
     try {
         assertNativeItemDisposition(expansionState, key);
         return true;
@@ -5807,9 +5814,47 @@ function nativeCraftMessage(...args){
     const scope=nativeCraftScopes.at(-1);
     if(scope)scope.messages.push(args);else log_message(...args);
 }
-function use_recipe(target, amount=1){
+const nativeRecipeRow=job=>document.querySelector(`[data-crafting_category="${job.category}"][data-crafting_subcategory="${job.subcategory}"] [data-recipe_id="${job.recipe_id}"]`);
+const heldCount=key=>character.getItems()[key]?.count||0;
+/** What a press on Craft asks for: the recipe, the chosen material or parts, and how many can be made now. */
+function readCraftRequest(target,amount){
+    const row=target?.parentNode,{crafting_category:category,crafting_subcategory:subcategory}=row?.parentNode?.dataset||{},recipe_id=row?.dataset.recipe_id,recipe=recipes[category]?.[subcategory]?.[recipe_id];
+    if(!recipe)return null;
+    let keys=[],material,can,name;
+    if(subcategory==='items'){can=recipe.get_availability().available_ammount;name=displayItemName(item_templates[recipe.getResult().result_id]);}
+    else if(recipe.components){
+        keys=[...row.querySelectorAll('.selected_component')].map(n=>n.dataset.item_key);if(keys.length!==recipe.components.length)return null;
+        can=Math.min(...keys.map(heldCount));name=recipe.name.toLowerCase();
+    }else{
+        const key=row.querySelector('.selected_material')?.dataset.item_key,item=character.getItems()[key]?.item;
+        material=recipe.materials.find(m=>m.material_id===item?.id);if(!material)return null;
+        // The chosen lot goes first, then the others like it, in the order one press would use them.
+        const lots=componentInputLots(character.getItems(),key,material.result_id,expansionState.actors.player.worldId,canConsumeNativeCraftingItem);
+        keys=lots.map(l=>l.item_key);can=Math.floor(lots.reduce((n,l)=>n+l.count,0)/material.count);name=displayItemName(item_templates[material.result_id]);
+    }
+    return {category,subcategory,recipe_id,name,keys,total:Math.min(amount,can||0),each:craftMinutes({category,subcategory,material})};
+}
+/** Every Craft button lands here. Work that takes time becomes a job; food and medicine are made at once. */
+function request_craft(target,amount=1){
+    const job=readCraftRequest(target,amount);
+    if(!job?.each||!(job.total>0)||!accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[job.category]||!recipes[job.category][job.subcategory][job.recipe_id].isUnlocked())return use_recipe(target,amount);
+    if(expeditionOccupiesPlayer()||!workLedgerCanWrite()||workLedgerContext().busy||!character.is_alive)return;
+    try{for(const key of job.keys)assertNativeItemDisposition(expansionState,key);interruptP23NativeWork();}catch(error){log_message(error.message,'notification');return;}
+    domainRegistry.command('making','begin')(job);
+    return {started:true};
+}
+/** Finish one piece of a running job through the ordinary craft. */
+function finishMadePiece(job){
+    const row=nativeRecipeRow(job);if(!row)return false;
+    const attempts=game_stats.total_crafting_attempts,recipe=recipes[job.category][job.subcategory][job.recipe_id];
+    const chosen=job.subcategory==='items'?undefined:recipe.components?job.keys:job.keys.filter(heldCount).slice(0,1);
+    if(chosen&&(!chosen.length||!chosen.every(heldCount)))return false;
+    finish_timed_craft(job,()=>use_recipe(row.children[0],1,chosen));
+    return game_stats.total_crafting_attempts>attempts;
+}
+function use_recipe(target, amount=1, chosen){
     const kind=target?.parentNode?.parentNode?.dataset.crafting_subcategory;
-    if(!['items','components','equipment'].includes(kind))return execute_native_recipe(target,amount);
+    if(!['items','components','equipment'].includes(kind))return execute_native_recipe(target,amount,chosen);
     if(expeditionOccupiesPlayer()||!workLedgerCanWrite()||workLedgerContext().busy||!character.is_alive)return;
     let scope;
     try {
@@ -5819,7 +5864,7 @@ function use_recipe(target, amount=1){
             bindings:[moneyLedgerBinding,{get:()=>p23Growth,set:v=>{p23Growth=v;}},{get:()=>p23GrowthEarned,set:v=>{p23GrowthEarned=v;}},{get:()=>expansionState,set:v=>{expansionState=v;}},{get:()=>fortSupply,set:v=>{fortSupply=v;}},{get:()=>workLedger,set:v=>{workLedger=v;}},
                 {get:()=>pathfinder,set:v=>{pathfinder=v;}},{get:()=>travel_times,set:v=>{setTravelTimes(v);}},{get:()=>current_location,set:v=>{setCurrentLocation(v);}}]});
         scope={transaction,messages:[]};nativeCraftScopes.push(scope);
-        return execute_native_recipe(target,amount);
+        return execute_native_recipe(target,amount,chosen);
     }catch(error){
         if(scope?.transaction.status==='pending'){
             try {scope.transaction.rollback();}catch(restoreError){
@@ -5845,7 +5890,7 @@ function use_recipe(target, amount=1){
         }
     }
 }
-function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
+function execute_native_recipe(target, ammount_wanted_to_craft = 1, chosen) { // chosen: item keys a running job already picked
     if(expeditionOccupiesPlayer() || !workLedgerCanWrite() || workLedgerContext().busy || !character.is_alive) return;
     workLedgerCraftEffects?.gesture();
 
@@ -5870,7 +5915,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                 const {materials} = selected_recipe.get_availability();
                 for(const group of materials) for(const entry of group.items) assertNativeItemDisposition(expansionState,entry.item.getInventoryKey());
             } else {
-                for(const choice of recipe_div.querySelectorAll(".selected_component, .selected_material")) if(choice.dataset.item_key) assertNativeItemDisposition(expansionState,choice.dataset.item_key);
+                for(const key of chosen??[...recipe_div.querySelectorAll(".selected_component, .selected_material")].map(choice=>choice.dataset.item_key)) if(key) assertNativeItemDisposition(expansionState,key);
             }
         } catch(e) {nativeCraftMessage(e.message,"notification");return;}
 
@@ -6018,10 +6063,10 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
             //read the selected material, pass it as param
 
             const material_div = recipe_div.children[1].querySelector(".selected_material");
-            if(!material_div) {
+            const material_1_key = chosen?.[0] ?? material_div?.dataset.item_key;
+            if(!material_1_key) {
                 return;
             } else {
-                const material_1_key = material_div.dataset.item_key;
                 const {id} = JSON.parse(material_1_key);
                 const recipe_material = selected_recipe.materials.find(x => x.material_id === id);
                 if(!recipe_material || !character.getItems()[material_1_key]) {
@@ -6098,7 +6143,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
                     character.removeFromInventory(allocations.map(row=>({item_key:row.item_key,item_count:row.count})));
                     settleWorkLedgerCraft({sequence:workLedger.sequence+1,category,subcategory,recipeId:recipe_id,attempts:ammount_that_can_be_crafted,successes:ammount_that_can_be_crafted,outputs:ammount_that_can_be_crafted,outputLabel:displayItemName(result),...ledgerQuality},recipe_div);
 
-                    material_div.classList.remove("selected_material");
+                    material_div?.classList.remove("selected_material");
                     update_displayed_material_choice({category, subcategory, recipe_id, refreshing: true});
                     update_displayed_crafting_recipes();
                     return to_add;
@@ -6114,7 +6159,7 @@ function execute_native_recipe(target, ammount_wanted_to_craft = 1) {
 
             //read the selected components, pass them as params
             for (let i = 0; i < selected_recipe.components.length; i++) {
-                const component_1_key = recipe_div.children[1].children[i].children[1].querySelector(".selected_component")?.dataset.item_key;
+                const component_1_key = chosen?.[i] ?? recipe_div.children[1].children[i].children[1].querySelector(".selected_component")?.dataset.item_key;
                 if(!component_1_key) {
                     return;
                 }
@@ -7377,6 +7422,8 @@ function load(save_data) {
         // Item links used to craft without Wend's lesson. A life that had done so keeps its crafting; one started since then needs him.
         if(save_data.global_flags?.crafting_needs_lesson!==true && game_stats.total_crafting_attempts>0) global_flags.is_crafting_unlocked = true;
         global_flags.crafting_needs_lesson = true;
+        making_time_news = save_data.global_flags?.making_time_told!==true && game_stats.total_crafting_attempts>0;
+        global_flags.making_time_told = true;
         game_stats.total_kills = save_data.total_kills || 0;
         game_stats.total_crits_done = save_data.total_crits_done || 0;
         game_stats.total_crits_taken = save_data.total_crits_taken || 0;
@@ -9091,6 +9138,8 @@ function load(save_data) {
         loadingReputationTotals = null;
         restoringNativeSave = false; doneHearing();
         if(!foundationSaveBlocked)meetWendThroughHelp();
+        if(making_time_news && !foundationSaveBlocked && !importProbeToken)log_message(makingTimeNews(),'notification',{safeText:true});
+        making_time_news = false;
         if(p23LivingGear!==undefined){character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}
         trancheFourPanel?.render();householdPanel?.render();domainRegistry.refresh();
         awakenOptionalStart();
@@ -10029,7 +10078,7 @@ window.openCraftingWindow = open_crafting_window;
 window.closeCraftingWindow = ()=>{workLedgerCraftEffects?.cancel();close_crafting_window();};
 window.switchCraftingRecipesPage = switch_crafting_recipes_page;
 window.switchCraftingRecipesSubpage = switch_crafting_recipes_subpage;
-window.useRecipe = use_recipe;
+window.useRecipe = request_craft;
 window.updateDisplayedComponentChoice = update_displayed_component_choice;
 window.updateDisplayedMaterialChoice = update_displayed_material_choice;
 window.updateRecipeTooltip = update_recipe_tooltip;
@@ -10168,6 +10217,8 @@ configureHomes({registry:expeditionRegistry,root:()=>expansionState,locations,re
         calendar:calendarSnapshot(),calendarClock:expansionState.clock,writable:harvestWritable(),nativeRights:{shack:locations.Shack.isUnlocked()&&locations.Shack.housing.isUnlocked(),proto:expansionState.actors.player.facts['proto23.cottageRight']===true&&expansionState.simulation?.claims?.['proto23.cottage_right']?.owner==='player'&&expansionState.simulation.claims['proto23.cottage_right'].status==='settled'},fresh:!optionalPackState.structured&&!household&&!expansionState.chronicle,legacyHousehold:household,wet:!!active_effects.Wet,knownGift:(item_log.items['Rat tail']?.number||0)>0,craftingKnown:global_flags.is_crafting_unlocked,meditationKnown:skills.Meditation.isUnlocked()}),
     plan:minutes=>{const plan={state:structuredClone(expansionState),external:{money:character.money},gameplay:gameplaySnapshot()};return minutes?advanceChroniclePlan(plan,minutes,true):plan;},
     playerVitals:()=>nativeGameplay.contexts(expansionState).player.vitals,effects:p00HouseholdEffects,commit:plan=>persistExpansion(plan),setForm:form=>{character.getBioComponent().race=form;},log:text=>log_message(text,'notification')});hostPlaceClock({homes:residenceState,expansion:()=>expansionState,character:()=>character,locationId:()=>current_location?.id,inventory:()=>readInventoryOwner(character.getItems()),gameplaySnapshot,assertSpend:key=>assertNativeItemDisposition(expansionState,key),commit:plan=>persistExpansion(plan),log:text=>log_message(text,'notification')});configureRankGap({settle:({minutes,stamina})=>{const plan=advanceChroniclePlan({state:expansionState,external:{money:character.money},gameplay:gameplaySnapshot()},minutes,true),fs=character.getFullStats();if(plan.state.clock-expansionState.clock!==minutes)throw Error('Finish the current local decision first.');plan.native={...plan.native,staminaToFull:Math.min(fs.max_stamina,(plan.native?.staminaToFull??fs.max_stamina-fs.stamina)+stamina)};plan.state.sequence++;persistExpansion(plan);domainRegistry.tick(minutes);}});
+configureMaking({place:()=>`${expansionState.actors.player.worldId}:${current_location?.id}`,writable:workLedgerCanWrite,interrupted:()=>!!current_combat||is_sleeping||!character.is_alive,
+    finish:finishMadePiece,log:text=>log_message(text,'crafting'),refresh:()=>{update_displayed_crafting_recipes();}});
 configureResourceDomains({harvestContext,harvestWritable,harvestReady,harvestAutomaticReady,
     harvestTransaction,grantHarvest,logMessage:log_message,random:key=>gameKeyedRandom(STREAMS.loot,key),marketPelt:key=>current_location?.id==='Village'&&character.getItems()[key]?.count>0&&p23MarketContext('villageTrader').marketKnown,
     habitatContext,commitHabitatPlan,openMeadow:()=>{if(!openWorkspaceModule('projects'))return false;openProjects();return true;},clock:()=>calendarMinutes(current_game_time),rootClock:()=>expansionState.clock,
@@ -10642,7 +10693,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
                 wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
-                first:first_make_facts(),neighbour:neighborRoute(),village:villageLead(),tradeOpen:traders['village trader'].getAvailabilityComponent().getStatus().is_unlocked===true,fought:has_fought(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
+                first:first_make_facts(),neighbour:neighborRoute(),village:villageLead(),tradeOpen:traders['village trader'].getAvailabilityComponent().getStatus().is_unlocked===true,fought:has_fought(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,making:domainRegistry.project('making','label'),
                 get wood(){const {gathering_time_needed:minutes,gained_resources}=locations.Village.activities[FIRST_MAKE.activity].getActivityEfficiency();return {minutes,chance:Math.round(100*(gained_resources.find(r=>r.name===FIRST_MAKE.log)?.chance||0))};},
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),
@@ -10729,7 +10780,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     createWorkspaceViews({read:()=>({inVillage:current_location?.id==='Village'&&expansionState.actors.player.worldId==='base.frontier',
         work:[current_activity?nativeWorkLabel(current_activity):null,current_game_action?.name,
             harvestOwner?.job?`Butchering ${harvestOwner.job.specimen.species}${harvestOwner.job.automatic?' on repeat':''}: ${harvestOwner.job.choice}, ${formatDuration(Math.ceil(harvestOwner.job.remaining))} left`:null,
-            is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue_source.id?'Conversation in progress':null,
+            domainRegistry.project('making','label'),is_sleeping?'Sleeping':null,is_reading?'Reading':null,current_dialogue_source.id?'Conversation in progress':null,
             current_combat?'Combat in progress':null,
             ...expansionState.pending.filter(j=>j.context.actorId==='player').map(j=>`${expeditionRegistry.actions.get(j.actionId)?.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),
             ...(expansionState.simulation?.jobs||[]).filter(j=>j.actorId==='player').map(j=>`${j.label||'Current work'}: ${Math.max(0,j.due-expansionState.clock)} min remaining`),

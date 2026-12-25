@@ -74,7 +74,7 @@ export function centerModes() {
     const host = actions.parentElement;
     const content = document.createElement('div'); content.id = 'center_mode_content';
     actions.before(content);
-    for (const id of ['location_actions_div','trade_div','storage_div','crafting_window']) {
+    for (const id of ['making_in_actions','location_actions_div','trade_div','storage_div','crafting_window']) {
         const node = document.getElementById(id); if (node) content.append(node);
     }
     host.append(nav);

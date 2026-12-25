@@ -298,3 +298,8 @@
 #crafting_window .craft_req_variants {color: var(--p23-muted, var(--theme-surface-muted)); font-size: var(--ui-type-small);}
 /* The herb bench says why it is blocked beside its one button, so the summary above does not say it again. */
 #crafting_engine_home .craft_glance_status[data-state="blocked"] {display:none;}
+/* What is being made, with Stop in reach. It heads both the crafting page and Actions. */
+.making_strip:not([hidden]) {display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); padding: var(--ui-space-2); border-bottom: 1px solid currentColor;}
+.making_strip p {flex: 1 1 14rem; margin: 0;}
+.making_strip button {cursor: pointer; padding: var(--ui-space-1) var(--ui-space-4); font: inherit;}
+.making_strip small {flex: 1 0 100%;}

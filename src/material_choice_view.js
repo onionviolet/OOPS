@@ -1,3 +1,4 @@
+import {formatDuration} from './number_format.js';
 // Native material variants are exact inventory keys. Selection inspects; buttons
 // explicitly commit through the existing recipe/transaction owner.
 import {bindSubjectGesture} from './recipe_connections.js';
@@ -46,7 +47,7 @@ function showCuts(row,cuts,need,key,choose){
     row.append(details);
 }
 
-export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, allowed = true, reason = ''}) {
+export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, minutes = 0, allowed = true, reason = ''}) {
     const stock=cuts?'available':'carried';
     row.tabIndex=0;row.setAttribute('role','group');row.setAttribute('aria-label',`${name}: ${count} ${stock}, ${need} per attempt`);
     const label=row.firstElementChild;label.tabIndex=0;label.setAttribute('role','button');label.title='Select this exact material variant. Inspection uses nothing.';
@@ -72,12 +73,11 @@ export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, h
     row.append(status);
     const actions=row.ownerDocument.createElement('span');actions.className='material-craft-actions';
     for(const [amount,text]of [[1,'Craft 1'],[5,'5'],[10,'10'],[Infinity,'All']]){
-        if(cuts&&amount!==1&&(attempts<2||Number.isFinite(amount)&&amount>=attempts))continue;
-        const b=row.ownerDocument.createElement('button');b.type='button';b.textContent=text;b.dataset.materialCraft=String(amount);b.disabled=count<need||!allowed;
-        if(cuts){
-            if(amount===Infinity)b.textContent='All ×'+attempts;
-            b.setAttribute('aria-label','Craft '+Math.min(amount,attempts||1)+' · '+name);
-        }
+        // Work that takes time says how long each button would take, so two buttons for the same few pieces would only repeat it.
+        if((cuts||minutes)&&amount!==1&&(attempts<2||Number.isFinite(amount)&&amount>=attempts))continue;
+        const b=row.ownerDocument.createElement('button'),pieces=Math.min(amount,attempts||1),time=minutes?' · '+formatDuration(minutes*pieces):'';
+        b.type='button';b.textContent=((cuts||minutes)&&amount===Infinity?'All ×'+attempts:text)+time;b.dataset.materialCraft=String(amount);b.disabled=count<need||!allowed;
+        if(cuts)b.setAttribute('aria-label','Craft '+pieces+time+' · '+name);
         bindSubjectGesture(b,()=>key,event=>{event.stopPropagation();choose();commit(amount);});actions.append(b);
     }
     row.append(actions);

@@ -38,7 +38,7 @@ test('an old Village life with six pelts and no item log: nothing is spent befor
     assert.match(g.text('#crafting_detail'), /0\/6|missing 6 Rat pelt/, 'the discovery survives selling and a reload');
     g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 7}]);
     await follow(g);
-    await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    await g.click('#crafting_detail [data-craft-commit]'); await g.step(60); await g.settle();
     assert.equal(pelts(g), 1, 'one try spends exactly six');
     assert.deepEqual(g.errors, []);
 });
@@ -50,7 +50,7 @@ test('a life that crafted through a link before the lesson was needed keeps craf
     await g.load(old);
     assert.equal(g.internals.global_flags.is_crafting_unlocked, true);
     assert.equal(g.internals.global_flags.is_gathering_unlocked, false, 'Wend still has his tools and gathering to give');
-    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.step(60); await g.settle();
     assert.equal(pelts(g), 6);
     await g.save(); await g.reload();
     assert.equal(g.internals.global_flags.is_crafting_unlocked, true, 'and it lasts');
@@ -67,7 +67,7 @@ test('a failed try says what it used up and what another takes', async t => {
     const log = () => g.text('#message_log_div');
     for (let i = 0; i < 12 && !/Failed to create/.test(log()); i++) {
         g.internals.character.addToInventory([{item_id: 'Rat pelt', count: 6}]);
-        await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+        await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.step(60); await g.settle();
     }
     assert.match(log(), /Failed to create Piece of wolf rat leather x1\. That used up 6 Rat pelt\. Another try takes 6 Rat pelt and works about \d+% of the time\./);
 });
@@ -81,7 +81,7 @@ test('the result of a try dates the pelts it spent; it never shows their batch n
         history: [{process_id: 'harvest.pelt', revision: 1, at, world_id: world, parameters: {skill: 0, tool: 0, part: 'pelt', yield: 12},
             inputs: [{item_key: JSON.stringify({id: 'harvested-carcass', specimen: specimen.key}), count: 1, facts: {born, origin_world: world, evidence: {specimen, processed_at: at}}}]}]}});
     g.internals.character.addToInventory([{item_key, count: 6}]);
-    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.step(60); await g.settle();
     assert.match(g.text('#crafting_detail'), /Spent 6 Rat pelt \(whole, 60%\)/);
     assert.doesNotMatch(g.text('#crafting_detail'), /batch \d/);
 });
@@ -92,7 +92,7 @@ test('a life that never beat a rat is still told where more pelts come from, onc
     const field = g.internals.locations['Infested field'];
     assert.equal(field.isUnlocked(), false, 'a fresh life has not been sent there yet');
     g.internals.character.addToInventory([{item_key: gradedKey('Rat pelt', 60, 'whole'), count: 6}]);
-    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.settle();
+    await follow(g); await g.click('#crafting_detail [data-craft-commit]'); await g.step(60); await g.settle();
     assert.doesNotMatch(g.text('#crafting_detail'), /Infested field/, 'a closed field is not given away');
     field.setUnlocked(); await follow(g);
     assert.match(g.text('#crafting_detail'), /Rat pelt 0\/6.*Process 6 carcasses for Rat pelt ×1 each\. .*Wolf rat \(Infested field\)\./);

@@ -26,7 +26,7 @@ test('IS1–IS4 native consumers: inspect, cross-category return, exact craft, a
  material=g.$('[data-crafting_category="forging"][data-crafting_subcategory="components"] .selected_recipe .selected_material');
  assert.equal(material.dataset.item_key,key,'exact selected variant returns');
  assert.deepEqual(n.expansionState.streams,stream,'navigation and return do not roll');
- await g.click(material.querySelector('[data-material-craft="1"]'));assert.equal(n.character.getItems()[key].count,before-2);
+ await g.click(material.querySelector('[data-material-craft="1"]'));await g.step(360);await g.settle();assert.equal(n.character.getItems()[key].count,before-2);
  assert.ok(n.character.getLevelableComponent().recent_learning.some(r=>r.skillId==='Forging'&&r.amount>0),'native award recorded');
  // Equipment assembly uses the same durable craft boundary, not a render-only path.
  const handle=Object.values(n.item_templates).find(i=>i.component_type==='short handle');
@@ -37,12 +37,13 @@ test('IS1–IS4 native consumers: inspect, cross-category return, exact craft, a
  for(const list of assembly.children[1].children){list.querySelector('.crafting_selection').click();list.querySelector('.selectable_component').click();}
  const inputs=[...assembly.querySelectorAll('.selected_component')].map(e=>e.dataset.item_key);
  const commit=assembly.querySelector('.recipe_creation_button');
- const originalWrite=g.storage.setItem,stockBefore=JSON.stringify(n.character.getItems()),xpBefore=structuredClone(n.character.getLevelableComponent().skill_progress),learningBefore=structuredClone(n.character.getLevelableComponent().recent_learning),streamsBefore=structuredClone(n.expansionState.streams);
+ commit.click();await g.step(19);await g.settle();
+ const originalWrite=g.storage.setItem,stockBefore=JSON.stringify(n.character.getItems()),craftXp=()=>structuredClone(n.character.getLevelableComponent().skill_progress.Crafting),craftLearning=()=>n.character.getLevelableComponent().recent_learning.filter(r=>r.skillId==='Crafting').length,craftRoll=()=>structuredClone(n.expansionState.streams.craft),xpBefore=craftXp(),learningBefore=craftLearning(),rollBefore=craftRoll(); // the minute itself may teach other skills
  g.storage.setItem=function(k,v){if(k==='save data')throw Error('Synthetic rejected assembly write');return originalWrite.call(this,k,v);};
- commit.click();await g.settle();g.storage.setItem=originalWrite;
+ await assert.rejects(g.step(1),/Synthetic rejected assembly write/);await g.settle();g.storage.setItem=originalWrite;
  assert.equal(JSON.stringify(n.character.getItems()),stockBefore,'rejected assembly restores exact stock');
- assert.deepEqual(structuredClone(n.character.getLevelableComponent().skill_progress),xpBefore);assert.deepEqual(n.character.getLevelableComponent().recent_learning,learningBefore);assert.deepEqual(n.expansionState.streams,streamsBefore,'rejected assembly restores RNG');
- commit.click();await g.settle();
+ assert.ok(xpBefore);assert.deepEqual(craftXp(),xpBefore);assert.equal(craftLearning(),learningBefore);assert.deepEqual(craftRoll(),rollBefore,'rejected assembly restores RNG');
+ commit.click();await g.step(1);await g.settle(); // the minutes already spent are kept
  assert.ok(inputs.every(k=>!n.character.getItems()[k]),'one exact component of each role consumed');
  const made=Object.values(n.character.getItems()).filter(e=>e.item.components?.head&&e.item.weapon_type==='dagger');
  assert.equal(made.reduce((c,e)=>c+e.count,0),1);
@@ -63,9 +64,9 @@ test('IS1–IS4 native consumers: inspect, cross-category return, exact craft, a
  await g.call('switchCraftingRecipesPage','butchering');await g.call('switchCraftingRecipesSubpage','items');
  await g.click('[data-crafting_category="butchering"][data-crafting_subcategory="items"] [data-recipe_id="Sinew"]');
  const groups=n.recipes.butchering.items.Sinew.get_availability();assert.equal(groups.available_ammount,3);assert.equal(groups.materials[0].items.length,2);
- await g.click('#crafting_detail [data-craft-amount="Infinity"]');
+ await g.click('#crafting_detail [data-craft-amount="Infinity"]');await g.step(180);await g.settle();
  assert.equal(n.character.getItems()[meats[0].getInventoryKey()],undefined);assert.equal(n.character.getItems()[meats[1].getInventoryKey()],undefined);assert.equal(n.character.getItems()[meats[2].getInventoryKey()].count,4);
- await g.click('#crafting_detail [data-craft-amount="Infinity"]');
+ await g.click('#crafting_detail [data-craft-amount="Infinity"]');await g.step(180);await g.settle();
  assert.equal(n.character.getItems()[meats[2].getInventoryKey()],undefined);
  assert.match(g.text('#crafting_detail'),/Can't craft yet/);
  // The new trade→known-use route can inspect recipes while trade remains open.
@@ -98,18 +99,18 @@ test('native axe forging settles head and offcuts together and rolls back both o
  };
  const inventory = () => Object.fromEntries(Object.entries(n.character.getItems()).map(([key, row]) => [key, row.count]));
  const before = inventory(), originalWrite = g.storage.setItem;
- const refused = await choose();
+ await g.click(await choose()); await g.step(239); await g.settle();
  g.storage.setItem = function(key, value) {
   if (key === 'save data') throw Error('Synthetic forge write refusal');
   return originalWrite.call(this, key, value);
  };
  try {
-  await g.click(refused);
+  await assert.rejects(g.step(1), /Synthetic forge write refusal/); await g.settle();
   assert.deepEqual(inventory(), before);
  } finally {
   g.storage.setItem = originalWrite;
  }
- await g.click(await choose());
+ await g.click(await choose()); await g.step(1); await g.settle(); // four hours in, only the finish was refused
  const settled = inventory();
  assert.equal(settled['{"id":"Iron ingot"}'], undefined);
  for (const id of ['Iron axe head', 'Mixed forge offcuts']) {

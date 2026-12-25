@@ -4,7 +4,8 @@
 import {config} from '../config.js';
 import {formatDuration} from '../number_format.js';
 
-function realTime(minutes) {
+/** How long that many game minutes last at the ordinary speed, in the player's own time. */
+export function realTime(minutes) {
     const s = Math.round(minutes / (config.tickrate || 1));
     if (s < 60) return `${s} s`;
     const m = Math.floor(s / 60), r = s % 60;

@@ -1,3 +1,4 @@
+import {formatDuration} from './number_format.js';
 import {materialStamp} from './game_time.js';
 import {datedLotName} from './harvest_pack.js';
 import {bindSubjectGesture} from './recipe_connections.js';
@@ -333,10 +334,13 @@ export function renderCraftingDetail(root, model, handlers) {
     commit.setAttribute('data-craft-commit', '');
     buttons.append(commit);
     for(const [amount, label] of (model.singleAttempt ? [] : [[5, '5'], [10, '10'], [Infinity, 'All']])) {
-        const b = el('button', 'craft_amount', label);
+        const tries = Math.max(1, Math.min(amount, model.attempts ?? 1));
+        // Five asked for with stock for two makes two now and keeps the rest as a goal, so the time is for the two.
+        const now = model.minutes && model.available && Number.isFinite(amount) && amount > tries ? ` (${tries} now)` : '';
+        const b = el('button', 'craft_amount', model.minutes ? `${label}${now} · ${formatDuration(model.minutes * tries)}` : label);
         b.type = 'button';
         b.dataset.craftAmount = String(amount);
-        b.setAttribute('aria-label', `Craft ${label === 'All' ? 'all you can' : label}`);
+        b.setAttribute('aria-label', `Craft ${label === 'All' ? 'all you can' : label}${now}${model.minutes ? `, ${formatDuration(model.minutes * tries)}` : ''}`);
         buttons.append(b);
         quote(b,amount);
     }

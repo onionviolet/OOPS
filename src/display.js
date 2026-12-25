@@ -61,7 +61,8 @@ import { favourite_locations, location_types, locations } from "./data/locations
 import {toldFoes} from "./fight_outlook.js";
 import { get_location_type_penalty } from "./models/location.js";
 import { enemy_killcount, enemy_templates } from "./enemies.js";
-import { formatPercent, formatMultiplier, formatRatio, formatGlance, moneyParts, sleepWords } from "./number_format.js";
+import { craftMinutes } from "./craft_time.js";
+import { formatDuration, formatPercent, formatMultiplier, formatRatio, formatGlance, moneyParts, sleepWords } from "./number_format.js";
 import { set_bar_fraction, mark_vital_meter } from "./ui/bar_semantics.js";
 import { playerAttributeDefinitions, ATTRIBUTE_DESCRIPTIONS, GEAR_DIMENSION_NOTES, PERCENT_ATTRIBUTES, DAMAGE_TAKEN_FLOOR, affixSourceRows } from "./player_attribute_definitions.js";
 import { expo, format_reading_time, stat_names, round_item_price, format_working_time, task_type_names, celsius_to_fahrenheit, is_a_older_than_b, select_outline_class } from "./misc.js"
@@ -73,7 +74,7 @@ import { datedLotName, describePackRow } from "./harvest_pack.js";
 import { inventoryNameParts, inventoryControls } from "./ui/inventory_row.js";
 import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
-import {FIRST_MAKE, firstRecipe, openingRecipe} from './first_make.js'; import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
+import {FIRST_MAKE, firstRecipe, openingRecipe} from './first_make.js'; import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, realTime, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
 import {readPort,ports,whenPortsReady} from './ui_ports.js';
 import {mountTalkView, dialogueBoxText, lookOf, plainAnswer} from './talk_dialogue_host.js';
 import {craftCue} from "./craft_cues.js";
@@ -3597,7 +3598,7 @@ function build_item_recipe_model(selection) {
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
         chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
         practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason,
-        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal,keep:readPort('homeNeeds'),
+        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal:domainRegistry.project('making','occupation') ? null : goal,keep:readPort('homeNeeds'),
         result_details: create_item_tooltip_content({item: item_templates[result_id], options: {skip_quality: true, anchor_tooltip: true}})};
 }
 
@@ -3671,6 +3672,8 @@ function refresh_crafting_detail() {
     // focused button, preview and open lot list until the quote changes.
     // The handlers below read the current selection and recheck before paying.
     const model=visible?build_item_recipe_model(selected_item_recipe):null;
+    if(model&&!model.singleAttempt){model.minutes=craftMinutes(selected_item_recipe);if(model.minutes){model.when=formatDuration(model.minutes);model.time=`${model.when} (about ${realTime(model.minutes)} real)`;}
+        const making=domainRegistry.project('making','occupation');if(making&&model.available){model.available=false;model.blocked_reason=making;}}
     const signature=JSON.stringify([visible?item_recipe_key(selected_item_recipe):null,model]);
     if(root.firstElementChild && item_detail_signature===signature)return;
     renderCraftingDetail(root, model, {
@@ -3703,6 +3706,21 @@ function commit_selected_item_recipe(amount) {
     if(amount==null && (!oldGoal||oldGoal.key!==goalKey||oldGoal.attempted>=oldGoal.target))return;
     if(amount!=null)craftBatchGoal.start(goalKey,Number.isFinite(amount)?amount:item_recipe_state(category,recipe).amount);
     const goal=craftBatchGoal.read();amount=goal.target-goal.attempted;
+    const list = row.parentNode, scroll = list.scrollTop;
+    const bounds=list.getBoundingClientRect?.(), place=row.getBoundingClientRect?.();
+    const inView=bounds && place && place.top>=bounds.top-1 && place.bottom<=bounds.bottom+1;
+    // Work that takes time has made nothing yet: each piece is measured when it is finished.
+    const measure=measure_item_craft(selection);
+    if(window.useRecipe(row.querySelector(".recipe_item_name"), amount)?.started) crafting_receipt = null;
+    else measure();
+    refresh_crafting_detail();
+    list.scrollTop = scroll;
+    if(inView)row.scrollIntoView?.({block:"nearest",inline:"nearest"});
+}
+
+/** Note the stock before a craft. Calling what this returns afterwards counts the goal and writes the result line. */
+function measure_item_craft(selection) {
+    const recipe = recipes[selection.category][selection.subcategory][selection.recipe_id], goalKey=item_recipe_key(selection);
     const result_id=recipe.getResult().result_id;
     const result_key = item_templates[result_id].getInventoryKey();
     const resultCount=()=>GRADED_IDS.includes(result_id)?Object.values(character.getItems()).filter(row=>row.item.id===result_id).reduce((n,row)=>n+row.count,0):(character.getItems()[result_key]?.count||0);
@@ -3716,23 +3734,24 @@ function commit_selected_item_recipe(amount) {
     const skill_level = skill.getCurrentLvl(); // Capture before craft XP can level the skill.
     const made_before = resultCount(), xp_before = skill.getTotalXP();
     const attempts_before = readPort('gameStats')?.total_crafting_attempts, successes_before = readPort('gameStats')?.total_crafting_successes;
-    const list = row.parentNode, scroll = list.scrollTop;
-    const bounds=list.getBoundingClientRect?.(), place=row.getBoundingClientRect?.();
-    const inView=bounds && place && place.top>=bounds.top-1 && place.bottom<=bounds.bottom+1;
-    window.useRecipe(row.querySelector(".recipe_item_name"), amount);
+    return () => {
     const items = character.getItems();
     const used = Object.entries(inputs).map(([key, v]) => ({id:v.id, name: v.name, batch: v.batch, count: v.before - (items[key]?.count || 0)})).filter(u => u.count > 0);
     const made = resultCount() - made_before;
     const attempted = readPort('gameStats')?.total_crafting_attempts - attempts_before, successful = readPort('gameStats')?.total_crafting_successes - successes_before;
-    craftBatchGoal.settle(goalKey,{attempted,successful,made});
+    if(craftBatchGoal.read()?.key===goalKey)craftBatchGoal.settle(goalKey,{attempted,successful,made});
     const xp=skill.getTotalXP()-xp_before, new_level=skill.getCurrentLvl()>skill_level?skill.getCurrentLvl():0;
     crafting_receipt = {key: item_recipe_key(selection), skill_id: recipe.recipe_skill, skill_level, made,
         spentLots:used.length>3?{used,xp,new_level,attempted,successful}:null, text: craftReceiptText({
         skill_id: recipe.recipe_skill, skill_level, made, result_name: displayItemName(item_templates[recipe.getResult().result_id]),
         used, xp, new_level, attempted, successful})};
-    refresh_crafting_detail();
-    list.scrollTop = scroll;
-    if(inView)row.scrollIntoView?.({block:"nearest",inline:"nearest"});
+    };
+}
+/** One piece of a timed job: make it, then show its result line like any other craft. */
+export function finish_timed_craft(selection, make) {
+    if(selection.subcategory !== "items") return make();
+    const measure = measure_item_craft(selection);
+    make(); measure(); refresh_crafting_detail();
 }
 
 function get_recipe_page(category, subcategory) {
@@ -3896,7 +3915,7 @@ function add_crafting_recipe_to_display({ category, subcategory, recipe_id }) {
         });
 
         const accept_recipe_button = document.createElement("div");
-        insert_HTML(accept_recipe_button, "<span class='recipe_creation_span'>Create</span>");
+        insert_HTML(accept_recipe_button, `<span class='recipe_creation_span'>Create · ${formatDuration(craftMinutes({category, subcategory}))} each</span>`);
 
         accept_recipe_button.classList.add("recipe_creation_button");
         accept_recipe_button.append(create_craft_amount_buttons());
@@ -4303,12 +4322,12 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
             if(origin && entries.length>1)name_span.textContent+=' · '+origin.id+' #'+origin.copy;
             name_span.classList.add('recipe_comp_name');item_div.append(name_span);item_div.classList.add('selectable_material');
             item_div.dataset.item_key=entry.item.getInventoryKey();
-            const available=canConsumeNativeCraftingItem(item_div.dataset.item_key) && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;
+            const available=canConsumeNativeCraftingItem(item_div.dataset.item_key) && !domainRegistry.project('making','occupation') && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;
             const liveLots=()=>componentInputLots(character.getItems(),item_div.dataset.item_key,material_recipe.result_id,world,canConsumeNativeCraftingItem);
             const count=liveLots().reduce((sum,row)=>sum+row.count,0);
             if(count<material_recipe.count||!available)item_div.classList.add('recipe_unavailable');
             const tip=()=>create_recipe_tooltip({category,subcategory,recipe_id,material:{...material_recipe,item_key:item_div.dataset.item_key}});
-            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,need:material_recipe.count,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
+            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:domainRegistry.project('making','occupation')||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
                 select:key=>{
                     for(const other of material_selections_div.children)other.classList.remove('selected_material');
                     if(item_div.dataset.item_key!==key){

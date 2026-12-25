@@ -9,6 +9,8 @@ import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
 import {groupsWord} from './fight_forecast.js';
 import {firstMake, FIRST_LOGS} from './first_make.js';
+import {CRAFT_TIME} from './craft_time.js';
+import {formatDuration} from './number_format.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
 // The Village board has Talk on the row. Other layouts use the inspection
@@ -38,6 +40,7 @@ function weaponWords(weapons) {
     const lasts = `about ${n} rat${n === 1 ? '' : 's'} before you're out of stamina${best.health > 0 ? `, and about ${groupsWord(best.health)} before half your health may go` : ''}`;
     return `The ${best.name} ${slow ? 'is slow to swing but kills in the fewest swings' : 'lasts longest'}: ${lasts}.${rest.length ? ` The others: ${rest.map(each).join(', ')}.` : ''}`;
 }
+const SAW = formatDuration(CRAFT_TIME.prepare), SHAPE = formatDuration(CRAFT_TIME.shape);
 const making = s => s.fieldCleared && !s.fieldReported || s.cave && s.cave.name === s.location ? '' : firstMake(s.first);
 const logCount = s => `${s.first?.logs ?? 0} of ${FIRST_LOGS} logs`;
 const woodWords = s => s.wood ? `A try takes about ${s.wood.minutes} min, and about ${s.wood.chance}% of them give a log. ` : '';
@@ -78,10 +81,10 @@ export const FIRST_HOUR_STEPS = [
         line: 'Saw your logs into boards.',
         // All would take the logs a cottage owner needs for the side room too.
         how: s => s.first?.keep ? `In Crafting, choose Processed rough wood under Woodworking. Each try uses one log. Your cottage’s side room needs ${s.first.keep} too, so press Craft 1 if you’re saving some, not All.`
-            : 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
+            : `In Crafting, choose Processed rough wood under Woodworking and press All. Two logs nearly always give a board, and each takes ${SAW} to saw.`},
     {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Shape a board into a short handle.',
-        how: 'In Crafting, choose Short handle under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
+        how: 'In Crafting, choose Short handle under Woodworking, Components. It takes ' + SHAPE + ' and can’t fail. Dunstan buys handles.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
@@ -157,6 +160,9 @@ function sellStep(state) {
 }
 export function nextStep(state) {
     const step = fieldStep(state), other = state?.neighbour;
+    // Nothing else can start while a piece is being made, so the piece is the step.
+    if (step && state.making) return {id: 'making', where: 'local-actions', place: 'Actions', focus: '#making_in_actions button', line: `${state.making}.`,
+        how: 'It goes on while you stay here. Stop making, under Actions, frees your hands and uses up no material.'};
     if (state?.first?.unsold && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2] && !state.village?.working && !(state.village?.job?.left <= 1)) return sellStep(state);
     if (state?.village && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2]) return villageDay(state.village, step, state);
     if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;

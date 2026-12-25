@@ -32,10 +32,10 @@ test('native finite craft goal survives stock interruption and navigation; conti
  const five=g.$('#crafting_detail [data-craft-amount="5"]');
  await g.call('switchCraftingRecipesSubpage','items');
  assert.ok(five===g.$('#crafting_detail [data-craft-amount="5"]'),'unchanged quote keeps the actual control');
- await g.click('#crafting_detail [data-craft-amount="5"]');assert.match(g.text('[data-craft-goal]'),/3 of 5 attempts/);
+ await g.click('#crafting_detail [data-craft-amount="5"]');await g.step(180);await g.settle();assert.match(g.text('[data-craft-goal]'),/3 of 5 attempts/);
  assert.ok(five!==g.$('#crafting_detail [data-craft-amount="5"]'),'a real spend updates the quote');
  await g.call('switchCraftingRecipesPage','crafting');await g.call('switchCraftingRecipesPage','butchering');await g.call('switchCraftingRecipesSubpage','items');
- assert.match(g.text('[data-craft-goal]'),/3 of 5 attempts/);await g.click('[data-craft-continue]');assert.match(g.text('[data-craft-goal]'),/5 of 5 attempts/);assert.match(g.text('[data-craft-goal]'),/Goal finished/);
+ assert.match(g.text('[data-craft-goal]'),/3 of 5 attempts/);await g.click('[data-craft-continue]');await g.step(120);await g.settle();assert.match(g.text('[data-craft-goal]'),/5 of 5 attempts/);assert.match(g.text('[data-craft-goal]'),/Goal finished/);
  assert.equal(n.character.getItems()[meats[2].getInventoryKey()],undefined);await g.click('[data-craft-cancel-goal]');assert.equal(g.$('[data-craft-goal]'),null);assert.deepEqual(g.errors,[]);
 });
 
