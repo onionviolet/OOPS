@@ -26,16 +26,20 @@ export function prepareV06Save(original) {
         save.expansion.actors.player.resources.kits = 0;
     }
     // Before v0.5.5.9 the native loader already records held items on import.
-    // Later loaders expect a saved log. Recover only identifiable hero stock
-    // when it is missing, never trader stock or recipe permissions.
+    // Later loaders expect a saved log. Use carried stock to fill absent IDs.
+    // Existing rows already include acquisition history for those items.
     const expectsLog = !legacy || (parts[1] === 5 &&
         (parts[2] > 5 || (parts[2] === 5 && parts[3] >= 9)));
-    if(expectsLog && save.item_log == null) {
+    if(expectsLog) {
         const held = legacy ? save.character?.inventory : save.inventories?.person?.main_character;
+        const itemLog = save.item_log ?? {};
         const entries = Object.entries(held ?? {})
-            .filter(([key]) => typeof readItemKey(key)?.id === 'string')
+            .filter(([key]) => {
+                const id = readItemKey(key)?.id;
+                return typeof id === 'string' && !Object.hasOwn(itemLog, id);
+            })
             .map(([key, item]) => ({key, count: item.count}));
-        if(entries.length) save.item_log = recordAcquisitions({}, entries, readItemKey);
+        if(entries.length) save.item_log = recordAcquisitions(itemLog, entries, readItemKey);
     }
     restoreGrainCartChoice(save);
     return save;

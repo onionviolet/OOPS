@@ -11,7 +11,7 @@ import {prepareV06Save} from '../src/save_migration.js';
 
 const key = id => JSON.stringify({id});
 const linen = key(FORT.linen);
-const getItem = inventoryKey => ({id: JSON.parse(inventoryKey).id});
+const getItem = JSON.parse;
 const fixture = () => ({
     'game version': 'v0.6', 'current location': 'Village',
     'current time': {year: 999, month: 4, day: 1, hour: 8, minute: 0},
@@ -46,10 +46,11 @@ function uses(save, id) {
     return knownUseLinks({id}, knownRecipeVariants(recipes, isKnown, {}), {recipes, isKnown});
 }
 
-function sellLastLinen(save) {
-    const player = {[linen]: 1};
+function sellStacks(save, keys) {
+    const player = Object.fromEntries(Object.entries(save.inventories.person.main_character)
+        .map(([itemKey, item]) => [itemKey, item.count]));
     const quote = {vendorId: 'villageTrader', region: 'Village', buy: [], buyValue: 0,
-        sell: [{item_key: linen, count: 1}], sellValue: 2};
+        sell: keys.map(itemKey => ({item_key: itemKey, count: player[itemKey]})), sellValue: 2};
     const plan = stageNativeTrade({
         state: createExpansionState(), gameplay: {player: {inventory: player, skills: {}, reputation: {}}},
         owners: {player, vendor: {[key(FORT.wool)]: 1}}, money: save.character.money,
@@ -65,7 +66,7 @@ function sellLastLinen(save) {
 async function assertRememberedAfterSale(save) {
     const learnedUses = uses(save, FORT.linen);
     assert.deepEqual(learnedUses.map(use => use.label), ['Unravel fort linen · crafting']);
-    const restored = await importAndReload(sellLastLinen(save));
+    const restored = await importAndReload(sellStacks(save, [linen]));
     assert.deepEqual(restored.inventories.person.main_character, {});
     assert.equal(restored.inventories.trader.villageTrader[linen].count, 1);
     assert.deepEqual(restored.item_log, save.item_log);
@@ -91,6 +92,37 @@ test('import remembers held linen from a save without an item log, including aft
     await assertRememberedAfterSale(restored);
 });
 
+test('partial logs recover carried linen and graded pelts through repeated imports and final sale', async () => {
+    const save = fixture();
+    const lowPelt = JSON.stringify({id: 'Rat pelt', quality: 55});
+    const highPelt = JSON.stringify({id: 'Rat pelt', quality: 95});
+    const carried = save.inventories.person.main_character;
+    carried[lowPelt] = {count: 2};
+    carried[highPelt] = {count: 1};
+    carried[key(FORT.brace)] = {count: 1};
+    save.inventories.storage = {player: {[key(FORT.bone)]: {count: 1}}};
+    save.item_log = recordAcquisitions({}, [{key: key(FORT.brace), count: 7}], getItem);
+    const original = structuredClone(save);
+    const expectedLog = {...save.item_log,
+        [FORT.linen]: {id: FORT.linen, number: 1, quality_lowest: 0, quality_highest: 0},
+        'Rat pelt': {id: 'Rat pelt', number: 3, quality_lowest: 55, quality_highest: 95},
+    };
+
+    assert.deepEqual(prepareV06Save(save).item_log, expectedLog);
+    assert.deepEqual(save, original);
+    const recovered = await importAndReload(save);
+    assert.deepEqual(recovered.item_log, expectedLog);
+    assert.deepEqual((await importAndReload(recovered)).item_log, expectedLog);
+    const sold = sellStacks(recovered, [linen, lowPelt, highPelt]);
+    const restored = await importAndReload(sold);
+    assert.deepEqual(restored.inventories.person.main_character, {[key(FORT.brace)]: {count: 1}});
+    assert.deepEqual(restored.inventories.trader.villageTrader[highPelt], {count: 1});
+    assert.deepEqual(restored.item_log, expectedLog);
+    assert.deepEqual(uses(restored, FORT.linen).map(use => use.label), ['Unravel fort linen · crafting']);
+    assert.deepEqual(restored.availabilities, original.availabilities);
+    assert.deepEqual(restored.global_flags, original.global_flags);
+});
+
 test('a legacy character inventory can recover a pelt without opening a locked recipe', async () => {
     const save = fixture();
     save['game version'] = 'v0.5.5.30';
@@ -99,21 +131,25 @@ test('a legacy character inventory can recover a pelt without opening a locked r
     save.activities = {};
     save.dialogues = {};
     save.traders = {};
+    save.item_log = recordAcquisitions({}, [{key: key(FORT.brace), count: 4}], getItem);
     save.availabilities.recipe[FORT.linenRecipe] = 0;
     const restored = await importAndReload(save);
     assert.equal(restored.item_log?.['Rat pelt']?.number, 2);
     assert.equal(restored.item_log?.[FORT.linen]?.number, 1);
+    assert.equal(restored.item_log[FORT.brace].number, 4);
     assert.deepEqual(uses(restored, FORT.linen), []);
+    assert.deepEqual(restored.availabilities, save.availabilities);
     assert.equal(restored.global_flags.is_crafting_unlocked, false);
 });
 
-test('the native loader still owns pre-log versions and current repairs are idempotent', () => {
+test('the native loader still owns item-log restoration before v0.5.5.9', () => {
     const save = fixture();
     save.character.inventory = {[linen]: {count: 2}};
     save['game version'] = 'v0.5.5.8';
     assert.equal(prepareV06Save(save).item_log, undefined);
     save['game version'] = 'v0.5.5.9';
-    const repaired = prepareV06Save(save);
-    assert.equal(repaired.item_log[FORT.linen].number, 2);
-    assert.deepEqual(prepareV06Save(repaired).item_log, repaired.item_log);
+    assert.equal(prepareV06Save(save).item_log[FORT.linen].number, 2);
+    save['game version'] = 'v0.5.5.8';
+    save.item_log = {};
+    assert.deepEqual(prepareV06Save(save).item_log, {});
 });
