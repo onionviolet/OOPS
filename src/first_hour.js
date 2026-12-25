@@ -131,20 +131,25 @@ function restStep({location, hp, maxHp, stamina, maxStamina, bed, safe}) {
 
 // The field is not the only way on. Once a player has lent a neighbour a hand, Wend's work and his lesson are offered beside it.
 const FIELD_STEPS = ['get-weapon', 'equip-weapon', 'wear-armor', 'fight-rats', 'rest-first'];
-const PASS_TIME = 'Until then, train or trade under Actions, or let the time pass.';
+const passTime = s => `Until then, train${s.tradeOpen === false ? '' : ' or trade'} under Actions, or let the time pass.`;
 // A life that has worked for its neighbours and never fought is a life of its own, so the Village's next job is its next step.
 // The field stays one sentence away. What to put on first comes up when the day is free: a newcomer who went unarmed lost.
-function villageDay(lead, step, {location}) {
+function villageDay(lead, step, state) {
+    const {location} = state;
     const ready = ['get-weapon', 'equip-weapon', 'wear-armor'].includes(step.id) && step.line.replace(/ before the field\.$/, '.');
     const field = 'The field can wait as long as you like.', gear = ready ? ` Before you go there, ${ready[0].toLowerCase()}${ready.slice(1)}` : '';
     const {working, job, later} = lead, lesson = lead.lesson ? ` ${lead.lesson}` : '', on = working || job, id = working ? 'lend-hand' : 'village-day', line = lead.words;
     if (on && location !== 'Village') return {id, where: 'local-actions', destination: 'Village', line, how: `Under Ways out, choose Go beside Village. ${field}`};
     if (working) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Stay idle in the Village while the work gets done. ${field}`};
     if (job) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Under Actions, open Village folk and choose ${on.name}.${job.left <= 1 ? ' Today is the last day.' : ''}${lesson} ${field}`};
-    return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'}${lesson} ${PASS_TIME} ${field}${gear}`};
+    return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'}${lesson} ${passTime(state)} ${field}${gear}`};
 }
 // What the first handles were made for. Only a life that has never fought is told: a fighter's own route comes first.
-function sellStep({location}) {
+function sellStep(state) {
+    const {location} = state;
+    // Dunstan's stall opens on the elder's word. A life that never asked about gear has not had it yet.
+    if (state.tradeOpen === false && location === 'Village') return {...elder, id: 'first-sell', line: 'Ask Old Hesk to let you trade. Then sell a handle to Dunstan, the village trader.',
+        how: `Talk with Old Hesk, then choose ${state.weaponChosen ? '' : '“About the spare weapon...”, pick one or none, and choose '}“Is there any way I could get a better weapon and proper clothes?”`};
     const line = 'Sell a handle to Dunstan, the village trader.';
     if (location !== 'Village') return {id: 'first-sell', where: 'local-actions', destination: 'Village', line, how: 'Under Ways out, choose Go beside Village.'};
     return {id: 'first-sell', where: 'local-actions', place: 'Actions', open: '.choice_trade:not(.location_choice_dropdown_expanded)', focus: '.choice_trade .start_trade', line,

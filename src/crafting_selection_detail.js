@@ -7,7 +7,7 @@ import {descriptionCopy} from './shell_item_description.js';
 export const emptyMaterialWords = count => count ? 'Select a material to review the result and its quality.' : 'You haven’t found anything to make this from yet.';
 export const resultRange = (low,high) => low===high ? String(low) : low+' - '+high;
 
-export function renderCraftingSelection(root, {selection, row, products}) {
+export function renderCraftingSelection(root, {selection, row, products, title}) {
     const identity = selection ? `${selection.category}/${selection.subcategory}/${selection.recipe_id}` : '';
     const scroll = root.dataset.selectionIdentity === identity ? root.querySelector('.craft_detail_body')?.scrollTop || 0 : 0;
     root.dataset.selectionIdentity = identity;
@@ -20,7 +20,7 @@ export function renderCraftingSelection(root, {selection, row, products}) {
         return n;
     };
     const body = el('div', '', 'craft_detail_body');
-    body.append(el('h3', selection?.recipe_id || 'Inspect the work', 'craft_detail_title'));
+    body.append(el('h3', title || selection?.recipe_id || 'Inspect the work', 'craft_detail_title'));
     if(!row) {
         body.append(el('p', 'Open a recipe, then select exact materials or parts to review its result. Selection spends nothing.'));
     } else {

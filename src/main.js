@@ -10639,7 +10639,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
                 wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
-                first:first_make_facts(),neighbour:neighborRoute(),village:villageLead(),fought:has_fought(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
+                first:first_make_facts(),neighbour:neighborRoute(),village:villageLead(),tradeOpen:traders['village trader'].getAvailabilityComponent().getStatus().is_unlocked===true,fought:has_fought(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
                 get wood(){const {gathering_time_needed:minutes,gained_resources}=locations.Village.activities[FIRST_MAKE.activity].getActivityEfficiency();return {minutes,chance:Math.round(100*(gained_resources.find(r=>r.name===FIRST_MAKE.log)?.chance||0))};},
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),

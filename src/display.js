@@ -3639,7 +3639,7 @@ function refresh_crafting_detail() {
         const selection = selected_item_recipe?.category === selected_crafting_category && selected_item_recipe?.subcategory === selected_crafting_subcategory ? selected_item_recipe : null;
         const page = crafting_pages[selected_crafting_category]?.[selected_crafting_subcategory];
         const products=selection?.products?.filter(p=>character.getItems()[p.key]?.count>0);
-        renderCraftingSelection(root, {selection, products, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
+        renderCraftingSelection(root, {selection, products, title: selection && recipes[selection.category]?.[selection.subcategory]?.[selection.recipe_id]?.name, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
         if(selection && page) renderRecipeConnections(page, {selection, links:item_recipe_related_uses(selection), back:item_recipe_return?.title,
             follow:follow_related_item_recipe,goBack:return_from_related_item_recipe,policy:selection.material_id?'':'Select a material or part to inspect. Craft buttons commit; quality ranges describe possible outcomes.'});
         return;

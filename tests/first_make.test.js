@@ -74,7 +74,14 @@ test('a life that sanded the chair is told what to make first, and can make it',
     await g.call('openCraftingWindow'); await g.settle();
     await press('[data-crafting_category="woodworking"][data-crafting_subcategory="components"] [data-recipe_id="Short hilt"] button', /Craft|1/);
     assert.ok(count('Simple wooden short handle') > 0, 'made it');
+    assert.match(await next(), /Ask Old Hesk to let you trade/, 'the stall is shut to a life that never asked about gear');
+    const open = () => n.traders['village trader'].getAvailabilityComponent().getStatus().is_unlocked;
+    assert.ok(!open());
+    await g.call('start_dialogue', 'villageElder');
+    for (const line of ['starting gear', 'none', 'equipment']) await g.call('start_textline', line);
+    await g.call('end_dialogue'); await g.settle();
     assert.match(await next(), /Sell a handle to Dunstan/, 'and is told where it is worth money');
+    assert.ok(open(), 'at a market that is open now');
     await g.save(); await g.reload();
     assert.match(await next(), /Sell a handle to Dunstan/, 'still, after a reload');
     await g.call('start_trade', 'villageTrader'); await g.settle();

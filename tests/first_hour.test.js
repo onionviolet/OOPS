@@ -199,6 +199,10 @@ test('handles not yet sold come before the next job for a life that has never fo
         village: {job: {who: 'hesk', name: 'Old Hesk', left: 3}, words: 'Lend Old Hesk a hand.'}};
     const sell = nextStep(state);
     assert.equal(sell.id, 'first-sell'); assert.match(sell.line, /Dunstan/); assert.match(sell.focus, /start_trade/);
+    const closed = nextStep({...state, tradeOpen: false, weaponChosen: true});
+    assert.equal(closed.person, 'villageElder', 'the elder decides who trades here, so he comes first'); assert.match(closed.line, /let you trade/); assert.match(closed.how, /proper clothes/); assert.doesNotMatch(closed.how, /spare weapon/);
+    assert.match(nextStep({...state, tradeOpen: false}).how, /spare weapon/, 'he only talks of gear once that is settled');
+    assert.doesNotMatch(nextStep({...state, tradeOpen: false, first: {taught: true, made: true}, village: {tomorrow: [{who: 'wend', name: 'Wend'}], words: 'x'}}).how, /trade/, 'no trading named while the stall is shut');
     assert.equal(nextStep({...state, location: 'Hearthside cottage'}).destination, 'Village');
     assert.equal(nextStep({...state, first: {...state.first, unsold: false}}).id, 'village-day');
     assert.equal(nextStep({...state, village: {...state.village, job: {...state.village.job, left: 1}}}).id, 'village-day', 'work that ends today cannot wait');
