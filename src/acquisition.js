@@ -34,6 +34,40 @@ export function recordAcquisitions(itemLog, entries, getItem) {
     return next;
 }
 
+/**
+ * The item log a publication saves. Finds an action declares are counted. An item id the log has never
+ * held is logged even when the action forgot to declare it, so no new way into the bag can lose a
+ * discovery. Goods handed back or swapped leave a known item's count alone, and gear that only moves
+ * between hand and bag is no gain.
+ * @param {Object} bags {before, after} the player's {key: count}; wornBefore, wornAfter their equipped keys
+ */
+export function stageItemLog(itemLog, acquisitions, {before, after, wornBefore = [], wornAfter = []}, getItem) {
+    const next = recordAcquisitions(itemLog, acquisitions, getItem);
+    const missing = new Set();
+    for(const [key, count] of Object.entries(after)) {
+        if(count <= (before[key] || 0)) continue;
+        const id = getItem(key).id;
+        if(typeof id === "string" && !Object.hasOwn(next, id)) missing.add(id);
+    }
+    if(!missing.size) return next;
+    const held = (bag, worn) => {
+        const totals = {};
+        for(const [key, count] of [...Object.entries(bag), ...worn.filter(Boolean).map(key => [key, 1])]) {
+            const id = getItem(key).id;
+            if(missing.has(id)) totals[id] = (totals[id] || 0) + count;
+        }
+        return totals;
+    };
+    const had = held(before, wornBefore), has = held(after, wornAfter), gains = [];
+    for(const [key, count] of Object.entries(after)) {
+        const id = getItem(key).id;
+        const left = missing.has(id) ? has[id] - (had[id] || 0) : 0;
+        const gained = Math.min(left, count - (before[key] || 0));
+        if(gained > 0) {gains.push({key, count: gained}); has[id] -= gained;}
+    }
+    return recordAcquisitions(next, gains, getItem);
+}
+
 // Validate every debit against initial ownership before granting anything.
 // Selling an item cannot manufacture stock for a buy in the same command.
 export function stageAcquisition(owners, {transfers = [], consumes = [], grants = []}) {

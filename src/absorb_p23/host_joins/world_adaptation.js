@@ -17,7 +17,7 @@ import {freshCultivation} from '../world_adaptation/techniques.js';
 import {skillEventOverflowRow} from '../../skill_overflow_domain.js';
 import {mistglassProfile as P,mistglassEnergyPolicy,validateAdaptation,prepareEnrollment,prepareAdvance,settleInsight,prepareTrial,adaptationView,previewTrial,prepareCultivationMethod,prepareDiscipline,previewSluice,prepareSluice,prepareBraceRestoration,sluiceHistories} from '../world_adaptation/index.js';
 import {applyEnergyEffect} from '../../energy_resources.js';
-import {applyGameplayEffect} from '../../gameplay_transactions.js';
+import {applyGameplayEffect, giveFoundItem} from '../../gameplay_transactions.js';
 import {drawUnit,keyedUnit,scopedStream} from '../../seeded_streams.js';
 import {createWorldInstance,createWorldVisit,validateWorldInstance,validateWorldVisit,planWorldClock,planWorldDeparture} from '../../world_instances.js';
 export const MISTGLASS_LOCATION=P.locationId;
@@ -92,7 +92,7 @@ function applyPlan(plan,result,registry,{quoteXP=(_id,n)=>n}={}){
             check(JSON.parse(e.copyOrLotKey).id===P.doseItemId,'Choose the actual owned Cloudseed dose.');
             applyGameplayEffect(plan.gameplay,{type:'item',key:e.copyOrLotKey,amount:e.count},'player',true);
         }else if(e.kind==='native-material-spend'){assertNativeItemDisposition(plan.state,e.key);applyGameplayEffect(plan.gameplay,{type:'item',key:e.key,amount:e.count},'player',true);
-        }else if(e.kind==='native-material-product'){applyGameplayEffect(plan.gameplay,{type:'item',key:e.key,amount:e.count},'player');
+        }else if(e.kind==='native-material-product'){giveFoundItem(plan,e.key,e.count);
         }else if(e.kind==='native-skill-xp'){
             const amount=quoteXP(e.skillId,e.amount,x=>{if(e.eventId?.startsWith('p23.mistglass.trial.'))insightExcess+=x;});check(Number.isFinite(amount)&&amount>=0,'Invalid native XP quote.');
             if(amount)applyGameplayEffect(plan.gameplay,{type:'xp',skill:e.skillId,amount},'player');
@@ -133,7 +133,7 @@ export function stageMistglassAdvance(plan,oldContext,registry,options){
         const result=prepareAdvance(plan.state.worldAdaptation,{...oldContext,clock:plan.state.clock},mistglassReserve(plan.state));
         applyPlan(plan,result,registry,options);
     }
-    advanceMistglassArtifact(plan,oldContext,(key,count)=>applyGameplayEffect(plan.gameplay,{type:'item',key,amount:count},'player'));
+    advanceMistglassArtifact(plan,oldContext,(key,count)=>giveFoundItem(plan,key,count));
     if(plan.state.mistglassRealm){
         const r=plan.state.mistglassRealm,p=planWorldClock(r.instance,{playedAt:plan.state.clock,visits:r.visits},MISTGLASS_DEFINITION);
         check(p.allowed,p.reasons?.join(' ')||'Invalid retained Mistglass clock.');r.instance=p.nextInstance;
@@ -185,7 +185,7 @@ export function stageMistglassTeaching(plan,context,registry,options){
 
 export function stageMistglassMethod(plan,context,registry,methodId,options={}){
     if(methodId.startsWith('seedbed:')){prepareCultivationMethod(plan.state.worldAdaptation,context,plan.state.worldAdaptation?.techniques?.selected||'mist');return stageSeedbed(plan,context,registry,methodId.slice(8));}
-    if(methodId==='seal'){prepareCultivationMethod(plan.state.worldAdaptation,context,plan.state.worldAdaptation?.techniques?.selected||'mist');const key=Object.keys(plan.gameplay.player.inventory).find(key=>JSON.parse(key).id===P.doseItemId&&plan.gameplay.player.inventory[key]>0);check(key,'Bring one owned paid Cloudseed carrier dose.');assertNativeItemDisposition(plan.state,key);applyEnergyEffect(plan.state,'player',{energyId:P.resourceId,operation:'use',output:1000,control:1},registry.simulation);applyGameplayEffect(plan.gameplay,{type:'item',key,amount:1},'player',true);applyGameplayEffect(plan.gameplay,{type:'item',key:JSON.stringify({id:SEALED_CONDENSATE}),amount:1},'player');return plan;}
+    if(methodId==='seal'){prepareCultivationMethod(plan.state.worldAdaptation,context,plan.state.worldAdaptation?.techniques?.selected||'mist');const key=Object.keys(plan.gameplay.player.inventory).find(key=>JSON.parse(key).id===P.doseItemId&&plan.gameplay.player.inventory[key]>0);check(key,'Bring one owned paid Cloudseed carrier dose.');assertNativeItemDisposition(plan.state,key);applyEnergyEffect(plan.state,'player',{energyId:P.resourceId,operation:'use',output:1000,control:1},registry.simulation);applyGameplayEffect(plan.gameplay,{type:'item',key,amount:1},'player',true);giveFoundItem(plan,JSON.stringify({id:SEALED_CONDENSATE}),1);return plan;}
     if(methodId==='revelation'){prepareCultivationMethod(plan.state.worldAdaptation,context,plan.state.worldAdaptation?.techniques?.selected||'mist');return stageRevelation(plan,context,{advance:options.advance,settle:p=>stageMistglassAdvance(p,context,registry)});}
     if(methodId.startsWith('inquiry:')){prepareCultivationMethod(plan.state.worldAdaptation,context,plan.state.worldAdaptation?.techniques?.selected||'mist');return stageInquiry(plan,methodId.slice(8),{reserve:mistglassReserve(plan.state),debit:amount=>applyEnergyEffect(plan.state,'player',{energyId:P.resourceId,operation:'use',output:amount,control:1},registry.simulation)});}
     if(methodId.startsWith('away:'))return stageMistglassAway(plan,context,registry,methodId.slice(5),options);

@@ -5,7 +5,7 @@ import {check,natural} from './basics.js';
 import {mix32,streamSeed,drawUnit,scopedStream} from './seeded_streams.js';
 import {applySimulationEffects} from './simulation_effects.js';
 import {ensureHomeSimulation} from './home_work.js';
-import {applyGameplayEffect} from './gameplay_transactions.js';
+import {applyGameplayEffect, giveFoundItem} from './gameplay_transactions.js';
 import {assertNativeItemDisposition} from './native_gameplay_adapter.js';
 import {DRAINAGE_WORLD,DRAINAGE_PREFIX,drainageLocation,drainageRoom,drainageLayout,drainageGate} from './drainage_layout.js';
 export {DRAINAGE_WORLD,DRAINAGE_PREFIX,drainageLocation,drainageRoom,drainageLayout,drainageGate} from './drainage_layout.js';
@@ -92,7 +92,7 @@ export function stageDrainage(plan,request,c,registry){
   const failed=drawUnit(s,scopedStream('interaction:drainage'),'search.'+(get(s,'searches')+1))<q.risk/100;
   write('searches',get(s,'searches')+1);const n=failed?1:q.reward;write('remaining',get(s,'remaining')-n);write(failed?'washed':'removed',get(s,failed?'washed':'removed')+n);
   if(failed){s.actors.player.resources['cultivation.fieldFailures']=(s.actors.player.resources['cultivation.fieldFailures']||0)+1;const harm=Math.min(c.stats.health-1,1+Math.floor(get(s,'searches')/2));plan.native={...plan.native,hpToFull:Math.min(c.stats.max_health-1,(plan.native?.hpToFull??c.stats.max_health-c.stats.health)+Math.max(0,harm))};message=`Loose material washes into the drain and is gone. You strain yourself${harm>0?` and lose ${harm} health`:''}, and learn from the mistake.`;}
-  else{applyGameplayEffect(plan.gameplay,{type:'item',key:ORE,amount:n},'player');message=`You work ${n} Iron ore loose. What you have taken stays gone, even if you leave and come back or reload.`;}
+  else{giveFoundItem(plan,ORE,n);message=`You work ${n} Iron ore loose. What you have taken stays gone, even if you leave and come back or reload.`;}
   effects.push(note('lastSearch',message));
  }
  if(q.stamina)plan.native={...plan.native,staminaToFull:Math.min(c.stats.max_stamina,(plan.native?.staminaToFull??c.stats.max_stamina-c.stats.stamina)+q.stamina)};

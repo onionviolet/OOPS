@@ -6,7 +6,7 @@ import {sourceCalendarAt} from './world_calendar.js';
 import {WORLD_CALENDAR_PROFILES} from './world_calendar_content.js';
 import {PARADISE_IDS as P,PARADISE_LOCATIONS as L,PARADISE_KEYS as K} from './book_world_paradise_ids.js';
 import {readPreparationWater} from './book_world_paradise_environment_inputs.js';
-import {applyGameplayEffect} from './gameplay_transactions.js';
+import {applyGameplayEffect, giveFoundItem} from './gameplay_transactions.js';
 const check=(ok,why)=>{if(!ok)throw Error(why);},nat=n=>Number.isSafeInteger(n)&&n>=0;
 export const PARADISE_ECOLOGY=Object.freeze({nursery:'book.paradise.ecology.nursery',source:'coppice',prefix:'book.paradise.campaign.hub.ecology_',careMinutes:1440});
 const E=PARADISE_ECOLOGY,profile=WORLD_CALENDAR_PROFILES[P.hub];
@@ -72,7 +72,7 @@ export function planParadiseEcologyAction(state,command,context){
     }else if(command.operation==='harvest'){
         const result=harvest(paradiseEcologySources,{root:state.rng,world:P.hub,location:L.hub,source:E.source,at:v.calendar.at,calendar:v.calendar,node});
         check(result.result.items.length,'No mature wood remains. Use paid nursery care and local time, or your existing stored/supplied timber.');
-        node=result.node;applyGameplayEffect(plan.gameplay,{type:'item',key:K.log,amount:result.result.items[0].qty},'player');
+        node=result.node;giveFoundItem(plan,K.log,result.result.items[0].qty);
     }else throw Error('Choose nursery care or a mature cut.');
     f['ecology.node']=JSON.stringify(node);plan.state.sequence++;validateParadiseEcology(plan.state);return plan;
 }

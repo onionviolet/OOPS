@@ -10,7 +10,7 @@ const ENROLL_HERE=`Choose "${FOLLOW_LOCAL_PEOPLE.step}" here first. The old craf
 import {MENDER_ACTIONS,quoteMender,repairerLots,repairerLabel} from './material_apprentice.js';
 import {queryCapabilities} from './capabilities.js';
 import {applySimulationEffects} from './simulation_effects.js';
-import {applyGameplayEffect} from './gameplay_transactions.js';
+import {applyGameplayEffect, giveFoundItem} from './gameplay_transactions.js';
 import {createAffixes,rerollSelectedAffix} from './gear_affixes.js';
 import {domainRegistry,registerDomain} from './domain_registry.js';
 import {beginNativeCraftTransaction} from './native_craft_transaction.js';
@@ -158,7 +158,7 @@ export function executeRepairer(quoted){
 }
 function stageRepairer(plan,q){
  for(const r of q.spend)applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player',true);
- for(const r of q.receive){ports.itemFactory(r.key);applyGameplayEffect(plan.gameplay,{type:'item',key:r.key,amount:r.count},'player');}
+ for(const r of q.receive){ports.itemFactory(r.key);giveFoundItem(plan,r.key,r.count);}
  plan.acquisitions||=[];plan.unlocks||=[];
  applySimulationEffects(plan,q.effects,{actorId:'player',worldId:plan.state.actors.player.worldId,external:plan.external,gameplay:plan.gameplay,facts:{location:ports.location()}},ports.registry,`mender:${plan.state.sequence}`);
 }

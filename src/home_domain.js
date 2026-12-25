@@ -14,7 +14,7 @@ import {registerDomain,domainRegistry} from './domain_registry.js';
 import {HOME_PLACES as P, nativeHomeEntries, homeWorlds, HOME_WORLD, DOMICILE_FURNITURE as F, HOME_SITE, HOME_BUILDINGS as B} from './home_content.js';
 import {emptyHomes,validateHomes,planHome,homeAt,homeUsable,homeRestable,homeBenefits,homeDescription,settleHomes,householdHomeContext} from './home_model.js';
 import {createSimulationState} from './simulation_contracts.js';
-import {applyGameplayEffect} from './gameplay_transactions.js';
+import {applyGameplayEffect, giveFoundItem} from './gameplay_transactions.js';
 import {createHomePanel} from './home_panel.js';
 import {createHomeOverviewPanel} from './home_overview_panel.js';
 import {observerView} from './observer_view.js';
@@ -131,7 +131,7 @@ export function executeHome(quote) {
     plan.state.sequence++;
     if(plan.state.clock-c.clock!==r.minutes)throw Error('Finish the pending local decision before home work.');
     plan.external.money+=r.money-c.money;
-    for(const row of r.items){if(row.amount<0)ports.assertSpend(row.key);applyGameplayEffect(plan.gameplay,{type:'item',key:row.key,amount:Math.abs(row.amount)},'player',row.amount<0);}
+    for(const row of r.items){if(row.amount>0&&!row.returned){giveFoundItem(plan,row.key,row.amount);continue;}if(row.amount<0)ports.assertSpend(row.key);applyGameplayEffect(plan.gameplay,{type:'item',key:row.key,amount:Math.abs(row.amount)},'player',row.amount<0);}
     for(const e of r.simEffects)if(e.type==='transfer'&&e.from==='player')ports.assertSpend(e.key);
     applyHomeSimulationEffects(plan,r.simEffects,ports.registry,c);if(r.job)stageHomeJob(plan,r.job,ports.registry,c);
     if(r.followupJob)stageHomeJob(plan,r.followupJob,ports.registry,c);

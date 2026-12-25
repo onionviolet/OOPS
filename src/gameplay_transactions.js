@@ -72,6 +72,13 @@ export function applyGameplayEffect(snapshot, effect, actorId, spending = false)
     }
 }
 
+// Put something new in the player's bag and count it in the item log. Goods the
+// player already owned use applyGameplayEffect: handing them back is no find.
+export function giveFoundItem(plan, key, amount) {
+    applyGameplayEffect(plan.gameplay, {type: "item", key, amount}, "player");
+    (plan.acquisitions ||= []).push({owner: "player", key, count: amount});
+}
+
 // Patch only explicitly bound domains. Preserve equipment, other inventories,
 // quests, retired data and all other fields from the existing save envelope.
 export function writeGameplayToEnvelope(envelope, snapshot, bindings = {}) {

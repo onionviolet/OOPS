@@ -469,7 +469,7 @@ import {coldAdvice} from './cold_advice.js';
 import {HOME_PLACES} from './home_content.js';
 import {nameNewLevels, prepareGameplayPublication} from "./gameplay_publication.js";
 
-import {readInventoryOwner, prepareOwnershipPublication, recordAcquisitions} from "./acquisition.js";
+import {readInventoryOwner, prepareOwnershipPublication, stageItemLog} from "./acquisition.js";
 import {createNativeGameplayAdapter, publishNativeVitals, nativeActionReasons, assertNativeItemDisposition} from "./native_gameplay_adapter.js";
 import {stageNativeTrade} from "./native_trade_transaction.js";
 
@@ -1953,7 +1953,10 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
         plan.absorbPublish=()=>{previousPublish?.();durability.load(structuredWear.serialize());};
     }
     const ownershipPublication = plan.ownership && prepareOwnershipPublication(plan.ownership, {itemsByOwner, getItem: getItemFromKey});
-    plan.itemLog ??= recordAcquisitions(item_log.items, (plan.acquisitions || []).filter(e => e.owner === "player"), getItemFromKey);
+    const bagBefore = readInventoryOwner(character.getItems()), wornBefore = readNativeEquipment({player: character}).player;
+    plan.itemLog = stageItemLog(plan.itemLog || item_log.items, plan.itemLog ? [] : (plan.acquisitions || []).filter(e => e.owner === "player"),
+        {before: bagBefore, after: plan.gameplay?.player?.inventory || bagBefore,
+            wornBefore: Object.values(wornBefore), wornAfter: Object.values(plan.equipment?.player || wornBefore)}, getItemFromKey);
     // Check pending native rewards before accepting reserved costs, not only at
     // completion. Unsupported milestone unlocks reject this command safely.
     if(plan.commitment) {
