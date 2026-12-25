@@ -4,7 +4,7 @@ import {mkdtemp,mkdir,writeFile,readdir,stat,utimes,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {hashTree, pruneBundles} from '../../scripts/headless/runner.mjs';
+import {hashTree, pruneBundles, bundleGame} from '../../scripts/headless/runner.mjs';
 
 test('native bundle metadata hash preserves serial depth-first identity and invalidation',async t=>{
  const root=await mkdtemp(join(tmpdir(),'yairpg-hash-'));
@@ -48,4 +48,19 @@ test('copies left by other folders go after three unused hours, and nothing else
  await mkdir(join(dir,`game-ffffffff-${hash}.mjs`));await utimes(join(dir,`game-ffffffff-${hash}.mjs`),new Date(0),new Date(0));
  await pruneBundles(dir,join(dir,`game-aaaaaaaa-${hash}.mjs`),'game-aaaaaaaa-');
  assert.deepEqual((await readdir(dir)).sort(),['notes.mjs','game-save.mjs',`game-${hash}.mjs`,`game-eeeeeeee-${hash}.mjs.bak`,`game-ffffffff-${hash}.mjs`,`game-aaaaaaaa-${hash}.mjs`,`game-bbbbbbbb-${hash}.mjs`].sort());
+});
+
+// A full run lost a copy in use this way (2026-12-25): the game's own clock starts in January 2026, and a stamp read from it made every
+// other test's cleanup take the copy for one nobody had used in a year.
+test('a copy in use is stamped with real time, even after a game has put its own clock in place',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'yairpg-stamp-')),cache=process.env.YAIRPG_CACHE_DIR,RealDate=Date;
+ t.after(async()=>{globalThis.Date=RealDate;if(cache===undefined)delete process.env.YAIRPG_CACHE_DIR;else process.env.YAIRPG_CACHE_DIR=cache;await rm(root,{recursive:true,force:true});});
+ process.env.YAIRPG_CACHE_DIR=root;
+ for(const dir of ['src','locales','scripts/headless'])await mkdir(join(root,dir),{recursive:true});
+ await writeFile(join(root,'src/main.js'),'const ready = true;');await writeFile(join(root,'scripts/headless/scenario.mjs'),'');
+ const first=await bundleGame({root}),start=RealDate.now();
+ globalThis.Date=class extends RealDate {constructor(...at){super(...(at.length?at:[RealDate.UTC(2026,0,1)]));}static now(){return RealDate.UTC(2026,0,1);}};
+ assert.equal(await bundleGame({root}),first,'the second call uses the copy that is there');
+ globalThis.Date=RealDate;
+ assert.ok((await stat(first)).mtimeMs>=start-60000,'stamped now, not on the game clock');
 });

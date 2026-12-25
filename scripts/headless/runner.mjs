@@ -71,7 +71,9 @@ export async function bundleGame({root = ROOT, force = false} = {}) {
     // A full run has a temp folder of its own; the bundles stay in the shared one, so the next run can use them.
     const dir = join(process.env.YAIRPG_CACHE_DIR || tmpdir(), 'yairpg-headless'), own = `game-${createHash('sha256').update(root).digest('hex').slice(0, 8)}-`;
     const out = join(dir, `${own}${hash.digest('hex').slice(0, 16)}.mjs`);
-    if(!force) try {const now = new Date(); await utimes(out, now, now); return out;} catch {} // a copy in use counts as new
+    // A copy in use counts as new. Real time: once a game has booted here, Date is its own clock, and a stamp from that clock made
+    // every other run's cleanup take this copy for one nobody had used since January.
+    if(!force) try {const now = new realDate(); await utimes(out, now, now); return out;} catch {}
     await mkdir(dir, {recursive:true});
     const {build} = await import('esbuild');
     const tmp = out + `.${randomUUID()}.tmp.mjs`;
@@ -99,7 +101,7 @@ const KEEP_BUNDLES = 2, KEEP_MS = 30 * 60 * 1000, KEEP_OTHERS_MS = 3 * 60 * 60 *
 const BUNDLE_NAME = /^game-[0-9a-f]{8}-[0-9a-f]{16}\.mjs(\.[0-9a-f-]{36}\.tmp\.mjs)?$/;
 export async function pruneBundles(dir, keep, own) {
     const {rm} = await import('node:fs/promises');
-    const now = Date.now(), files = [];
+    const now = realDate.now(), files = [];
     for(const name of await readdir(dir).catch(() => [])) {
         const mine = name.startsWith(own);
         if(!mine && !BUNDLE_NAME.test(name)) continue;
