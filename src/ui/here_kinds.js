@@ -133,7 +133,7 @@ export function mountHereWayOuts() {
             const to = words.replace(/^Cross to another world:\s*/i, '').trim();
             const crossing = /another world/i.test(words);
             return {id: `place:${c.id || (c.dataset.lotmDoor !== undefined ? 'lotm-door' : String(i))}`, name: to || words,
-                role: crossing ? 'Another world · a new life there' : '', boardRole: crossing ? 'New life' : '',
+                role: crossing ? 'Another world · a new life there' : '', boardRole: crossing ? 'This life waits' : '',
                 act: words, run: () => c.click()};
         });
     }});

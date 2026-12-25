@@ -375,3 +375,21 @@ test('the agreed craftsman handoff and Tessa’s patrol have two non-overlapping
     const next=localLifeAction(released,at(800),'relay_appointment').state;
     assert.deepEqual(next.parcelCommitment,{day:1,patrol:null,moved:false,started:false});
 });
+
+const villager=(x={})=>({worldId:'base.frontier',alive:true,idle:true,location:'Village',clock:420,calendarMinute:420,money:20,perception:0,millUnlocked:true,...x});
+test('the pamphlet and the elder promise only what is open', () => {
+    const met = {...normalizeLocalLife(), visitorMet: true}, shut = villager({day: 2, millUnlocked: false, fought: false});
+    const read = localLifeAction(met, shut, 'pamphlet');
+    assert.match(read.messages.join(' '), /starts once the Eastern mill is open to you.*Cave room/); assert.doesNotMatch(read.messages.join(' '), /You can start/);
+    assert.match(localLifeView(read.state, shut).rows.find(row => row.id === 'parcel').later, /once the Eastern mill is open/);
+    assert.match(localLifeAction(met, villager({day: 2}), 'pamphlet').messages.join(' '), /You can start the parcel relay now/);
+
+    const neighbors = {schema: 1, since: 1, told: 2, acts: [{d: 2, t: 'wend.roof', c: 'shingle'}], work: null, lessons: {}};
+    const ask = more => localLifeAction({...met, neighbors}, {...shut, ...more}, 'mentor').messages.join(' ');
+    assert.match(ask({}), /^Elder: Lend me a hand: .*The field and the cave can wait/);
+    assert.match(ask({fought: true}), /Clear the Cave room/, 'a life that fights hears what it always did');
+});
+test('linen Corrie left is named where it can be picked up', () => {
+    const view = runnerLinen => localLifeView({...normalizeLocalLife(), searches: {...normalizeLocalLife().searches, Village: {misses: 0, found: true}}}, villager({runnerLinen})).summary;
+    assert.match(view(true), /Corrie left you some linen.*Herb bed and pastimes/); assert.match(view(false), /Nothing left to find here/);
+});

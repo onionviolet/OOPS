@@ -30,7 +30,7 @@ export function replenishRepeatSearch(raw,context,event) {
     if(!here(context) || context.alive !== true || context.clock !== event.clock ||
         (s.lastClock !== null && event.clock < s.lastClock) || event.ordinal <= s.departure) return p;
     s.departure=event.ordinal;s.remaining=1;s.looking=false;s.progress=0;s.lastClock=event.clock;
-    p.messages.push('Corrie leaves a clean linen offcut by the Village well. Look around there for five minutes to pick it up.');
+    p.messages.push('Corrie leaves you some linen by the well. To pick it up, open Herb bed and pastimes and press Look for Corrie’s linen. It takes five minutes.');
     return p;
 }
 export function repeatSearchAction(raw,c) {
@@ -64,7 +64,7 @@ export function advanceRepeatSearch(raw,c) {
 export function repeatSearchView(raw,c) {
     const s=normalizeRepeatSearch(raw);
     return {visible:here(c),title:'Runner offcuts',summary:s.remaining?
-        'One offered linen offcut remains. Five idle played minutes to collect it.':empty,
-        rows:[{id:'runner_offcut',label:s.looking?`Stop looking (${s.progress}/5 minutes)`:'Look for offered offcut',
+        'Corrie left you some linen by the well. It takes five minutes to find.':empty,
+        rows:[{id:'runner_offcut',label:s.looking?`Stop looking (${s.progress}/5 minutes)`:'Look for Corrie’s linen',
             disabled:!ready(c)||!s.remaining||(s.lastClock !== null && c.clock<s.lastClock)}]};
 }

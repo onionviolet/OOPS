@@ -327,7 +327,7 @@ export function localLifeAction(raw,c,id) {
         p.messages.push('The weekly market stall restocks one free Stale bread for you. Missed weeks do not accumulate.');
     } else if(id==='pamphlet') {
         if(c.location!=='Village'||!s.visitorMet||s.pamphletRead)return fail('No unread courier pamphlet here.');
-        s.pamphletRead=true;p.messages.push('You read the courier’s route pamphlet: elder → Eastern mill → old craftsman. Parcel relay is now available; the elder can guide your next step. Existing travel permissions still apply.');
+        s.pamphletRead=true;p.messages.push('You read the courier’s route pamphlet: elder → Eastern mill → old craftsman. '+(c.millUnlocked?'You can start the parcel relay now. Ask the elder for the first parcel.':'The relay starts once the Eastern mill is open to you. For that, clear the Cave room and tell the elder.'));
     } else if(id==='parcel_again') {
         if(c.location!=='Village'||s.parcelStep!==3)return fail('Finish the current relay before taking another in Village.');
         if(s.parcelCommitment?.patrol && !s.parcelCommitment.started)
@@ -456,7 +456,7 @@ export function localLifeView(raw,c) {
     const method=localSearchMethod(c),dark=method.id==='touch',lead=!found && knowsWellLinen(c);
     const commitment=commitmentRows(s,c,available);
     const handoff=handoffReason(s,c.calendarMinute);
-    const view={visible,commitments:[...(shut&&c.location==='Village'?[WELL_SHUT]:[]),...commitment.lines],title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?`Nothing left to find here.${herbBedLine(c)}`:
+    const view={visible,commitments:[...(shut&&c.location==='Village'?[WELL_SHUT]:[]),...commitment.lines],title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found&&c.runnerLinen&&c.location==='Village'?'Corrie left you some linen by the well. Look for it under Herb bed and pastimes.':found?`Nothing left to find here.${herbBedLine(c)}`:
         lead?'Tessa’s report marks a scrap of linen by the well.':
         dark?'Something might be tucked away around here, but it is too dark to look. I would have to feel for it.':'Something might be tucked away around here.',
         summaryDetail:places[c.location]&&!found&&!lead?`${Math.round(chance(s,c)*100)}% chance per look, rising 5 points with each miss up to 40%; Perception adds up to 10. ${method.text} Search work already done is kept.`:'',
@@ -471,7 +471,7 @@ export function localLifeView(raw,c) {
             ...(c.location==='Village'?[
                 {id:'mentor',label:'Ask the village elder what to do next',disabled:!available},
                 ...(!relayOpen(s,c)?[{id:'parcel',label:"Elder's parcel work: once the village knows your face, or with the courier's pamphlet",detail:`${elderTrust(c).reason} The visiting courier's pamphlet also opens it.`,disabled:true}]:[]),
-                ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Pask’s route pamphlet: read':'Read the route pamphlet Pask left (opens the parcel relay)',disabled:!available||s.pamphletRead}]:[]),
+                ...(s.visitorMet?[{id:'pamphlet',label:s.pamphletRead?'Pask’s route pamphlet: read':`Read the route pamphlet Pask left (${c.millUnlocked?'opens the parcel relay':'about parcel work'})`,disabled:!available||s.pamphletRead}]:[]),
                 {id:s.watching?'stop_watch':'watch',label:s.watching?`Leave watch (${s.watchMinutes} minutes served; forfeits ${watchForfeit()})` : watch.open?`Accept Village watch (until 20:00; ${coin(12)}, +${VILLAGE_STANDING.watch} Village reputation; leaving early forfeits them)`:`Village watch: opens in ${formatDuration(watch.nextIn)} (07:00–10:00)`,disabled:!available||(!s.watching&&!watch.open)},
                 {id:'market',label:market.open?'Weekly market: take restocked bread':`Weekly market: back in ${formatDuration(market.nextIn)} (day 1, 09:00–17:00)`,disabled:!available||!market.open},
                 {id:'meal',label:shut?WELL_SHUT:window.open?'Take midday bread (free, one per game day)':window.claimed?'Midday bread already claimed today':`Midday bread: in ${formatDuration(window.nextIn)} (12:00–14:00)`,disabled:!available||!window.open||shut},
@@ -481,7 +481,7 @@ export function localLifeView(raw,c) {
         encounter:c.location==='Village'?s.encounter?`${RUNNER.name}, the ${RUNNER.role}, is waiting by the well. ${runnerOpening(s,roadWorld(s,c))}`:runnerMemory(s)?`${RUNNER.name} stops by the well when things are quiet.`:'Now and then a supply runner stops by the well when things are quiet.':'',
         encounterDetail:c.location==='Village'&&!s.encounter?'After fifteen quiet minutes: 20% chance, rising with each miss up to 50%; at most one a day.':''};
     const left=1440-(c.calendarMinute%1440), soon=window=>window.nextIn>0&&window.nextIn<left;
-    const names={look:!found&&'looking around',stop_watch:'leaving the watch',parcel:'parcel work',parcel_again:'another relay',mentor:'the elder’s advice',
+    const names={look:!found&&'looking around',stop_watch:'leaving the watch',parcel:relayOpen(s,c)&&!c.millUnlocked?'parcel work (once the Eastern mill is open)':'parcel work',parcel_again:'another relay',mentor:'the elder’s advice',
         pamphlet:!s.pamphletRead&&'the pamphlet',watch:'watch',market:'market',meal:!window.claimed&&!shut&&'bread',runner_meal:'meal ticket'};
     const today={watch:soon(watch),market:soon(market),meal:soon(window)};
     view.rows=view.rows.map(row=>row.disabled?{...row,later:names[row.id]||'',today:!!today[row.id]}:row);

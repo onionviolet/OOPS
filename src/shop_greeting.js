@@ -103,6 +103,8 @@ export function pickStockNews(rows = [], restockIn = null) {
     return standing ? {cause: standing.cause, kind: 'standing'} : null;
 }
 
+const THIN_STOCK = 'Stock is thin just now, so prices are up a little.';
+
 /**
  * facts: {visits, today, lastBought, boughtDay, talked: null|{won}, soldOut: null|{item, restockIn}, stockNews: null|{cause, kind, restockIn?}, shortage: bool}
  * Returns {text, why: [fact ids that chose the line]} (ECC52: the why list feeds a read-only inspector).
@@ -120,6 +122,7 @@ export function shopGreeting({vendorId, facts, pick}) {
     const cause = causeLine(voice, facts.stockNews, pick);
     if(facts.soldOut) { news = from('soldOut', facts.soldOut); why.push('staple-sold-out'); }
     else if(cause) { news = cause; why.push(`stock-${facts.stockNews.kind}:${facts.stockNews.cause}`); }
-    else if(facts.shortage) { news = from('shortage'); why.push('shortage'); }
+    // Somebody they have never served hasn't been here to clear the stall: say the price and leave out who.
+    else if(facts.shortage) { news = why.includes('first-visit') ? THIN_STOCK : from('shortage'); why.push('shortage'); }
     return {text: news ? `${opener} ${news}` : opener, why};
 }

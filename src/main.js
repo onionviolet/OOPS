@@ -1689,7 +1689,7 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         clock:calendarMinutes(calendar),calendarMinute:calendarMinutes(calendar),day:calendar.day_count,
         perception:character.getTotalSkillLevel('Perception'),money:character.money,villageReputation:character.reputation.Village,illumination:domainRegistry.project('lamplight')?.light?.light,nightVisionRatio:character.getTotalSkillLevel('Night vision')/skills['Night vision'].max_level,
         herbBed:bed.visible?{open:bed.window.open,words:bed.summary}:null,
-        knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
+        knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,runnerLinen:p23Repeat?.remaining===1,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
         crafts:global_flags.is_crafting_unlocked===true,taught:global_flags.is_gathering_unlocked===true,fought:has_fought(),

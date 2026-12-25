@@ -125,3 +125,10 @@ test('PS161: the real Slums and Swamp templates name their causes and the keeper
     assert.ok(SHOP_VOICES.suspiciousTrader.causes['gang-cleared'].coming.length);
     assert.ok(SHOP_VOICES.swamplandTrader.causes['swamp-quest-done'].fresh.length);
 });
+
+test('a keeper who has never served you does not say you cleared the stall', () => {
+    const facts = {visits: 1, today: 2, lastBought: null, boughtDay: -1, talked: null, soldOut: null, stockNews: null, shortage: true}, pick = () => 0;
+    const first = shopGreeting({vendorId: 'villageTrader', facts, pick});
+    assert.match(first.text, /^New face\./); assert.match(first.text, /prices are up a little/); assert.doesNotMatch(first.text, /last time/);
+    assert.match(shopGreeting({vendorId: 'villageTrader', facts: {...facts, visits: 2}, pick}).text, /You cleared half the stall last time/);
+});
