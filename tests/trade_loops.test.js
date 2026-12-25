@@ -19,7 +19,7 @@ export const GAP = causes.reduce((n, c) => n * Math.max(1, c.sell / c.buy), Math
 
 /** Counters with no shelf to empty: `cost` in coins for `gives` [[id, count]], with `uses` spent beside the coins.
  * `resale` is what one brings when MANY are sold in one go, since most goods fetch less with every piece. */
-const MANY = 50;
+const MANY = 200;
 export function countersThatLose(counters, value, resale = id => round_item_price((value(id) ?? 0) * PAYS)) {
     const worth = rows => rows.reduce((n, [id, count]) => n + resale(id) * count, 0);
     return counters.filter(c => worth(c.gives) > c.cost + (c.uses || []).reduce((n, [id, count]) => n + (value(id) ?? 0) * count, 0)).map(c => c.name);
