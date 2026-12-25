@@ -30,11 +30,11 @@ export const onePerName=rows=>[...new Map(rows.map(r=>[JSON.stringify([r.name,r.
 export function createCraftingHome({read,quote,execute,forecast}) {
  const panel=node('section');panel.id='crafting_engine_home';panel.className='expedition_panel';panel.dataset.surfaceType='expanded-center';
  const title=node('h2','Village common herb verge'),description=node('details'),harvest=node('button','Gather from the Village verge'),stock=node('div'),detail=node('div'),history=node('p'),grudge=node('p'),products=node('div'),notebook=node('details'),notice=node('p');
- description.append(node('summary','About these trials'),node('p','Gather herbs and river salt on the Village common verge, choose from what you carry, then try a small steeped batch. Salty batches bind toxin when drunk. A herb does what it does even before you know about it.'));harvest.type='button';const harvestWhy=reasonLine('');harvestWhy.hidden=true;harvest.id='crafting_gather';detail.dataset.craftDetail='';notice.setAttribute('role','status');
+ description.append(node('summary','About these trials'),node('p','Gather herbs and river salt on the Village common verge, choose from what you carry, then try a small steeped batch. Salty batches bind toxin when drunk. A herb does what it does even before you know about it.'));harvest.type='button';const harvestWhy=reasonLine('');harvestWhy.hidden=true;const found=node('p');found.className='crafting-found';found.setAttribute('role','status');harvest.id='crafting_gather';detail.dataset.craftDetail='';notice.setAttribute('role','status');
  history.dataset.craftForecast='';grudge.dataset.craftGrudge='';notebook.dataset.craftNotebook='';
  const shelf=node('div'),refs=node('div'),sample=node('div'),method=node('select'),methodHint=node('p');method.id='crafting_method';method.setAttribute('aria-label','Method');
  const library=node('details'),libraryTitle=node('summary','Books and methods');library.dataset.craftLibrary='';library.append(libraryTitle,shelf,refs);
-  panel.append(title,description,harvest,harvestWhy,library,method,methodHint,stock,sample,detail,history,grudge,products,notebook,notice);
+  panel.append(title,description,harvest,harvestWhy,found,library,method,methodHint,stock,sample,detail,history,grudge,products,notebook,notice);
  let selected=new Map(),signature='',materialSignature='',methodSignature='',detailSignature='',lastQuote;
  let inView=null;
  // Like the reference panels, track visibility rather than forcing a style
@@ -60,7 +60,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
  // UIC193: a gather says what it found, read from the carried materials before and after, not "Gathered materials stored".
  const carried=()=>new Map((read().materials||[]).map(m=>[m.key,{name:m.name,count:m.count}]));
  const foundLine=before=>{const got=[...carried()].map(([k,m])=>[m.name,m.count-(before.get(k)?.count||0)]).filter(([,n])=>n>0);return got.length?`Gathered ${got.map(([name,n])=>`${n} × ${name}`).join(' and ')}. It is in your inventory.`:'You gathered nothing this time.';};
- function run(q){try{const before=q.request.type==='harvest'?carried():null,plan=execute(q);notice.textContent=plan?.outcome?.text??(q.request.type==='harvest'?foundLine(before):q.request.type==='treatment'?'The listed materials are used up in the treatment.':q.request.type==='craft'?(plan.failure?plan.failure.reason:'The batch worked. If it is new to you, try one to find out what it does.'):'Used. Open the Experiment notebook to see what you have learned.');}catch(e){notice.textContent=e.message;}signature='';render();}
+ function run(q){const say=q.request.type==='harvest'?found:notice;(say===found?notice:found).textContent='';try{const before=q.request.type==='harvest'?carried():null,plan=execute(q);say.textContent=plan?.outcome?.text??(q.request.type==='harvest'?foundLine(before):q.request.type==='treatment'?'The listed materials are used up in the treatment.':q.request.type==='craft'?(plan.failure?plan.failure.reason:'The batch worked. If it is new to you, try one to find out what it does.'):'Used. Open the Experiment notebook to see what you have learned.');}catch(e){say.textContent=e.message;}signature='';render();}
  harvest.onclick=()=>run(quote({type:'harvest'}));
  function render(){
   const view=read();
@@ -145,7 +145,7 @@ export function createCraftingHome({read,quote,execute,forecast}) {
  // the existing action stays with its quote rather than below all the stock.
  const workspace=node('div'),setup=node('section'),review=node('section');workspace.className='crafting-trial-workspace';setup.className='crafting-trial-setup';review.className='crafting-trial-review';
  setup.setAttribute('aria-label','Materials and process');review.setAttribute('aria-label','Experiment quote and result');
- setup.append(harvest,harvestWhy,library,form,firing,stock,sample,products,notebook);review.append(detail,history,grudge,notice);workspace.append(setup,review);panel.append(workspace);
+ setup.append(harvest,harvestWhy,found,library,form,firing,stock,sample,products,notebook);review.append(detail,history,grudge,notice);workspace.append(setup,review);panel.append(workspace);
  definePanel({id:'herbal-experiments',title:'Village experiments',role:'actions',node:panel,home:document.getElementById('main_content'),defaultDock:'center',
   discovered:()=>read().discovered,eligible:()=>{const v=read();return !v.blocked&&v.world==='base.frontier'&&v.location==='Village';},unavailableReason:()=>read().blocked||'Return to Village to experiment.'});
  render();return {render};

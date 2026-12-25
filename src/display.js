@@ -73,7 +73,7 @@ import { datedLotName, describePackRow } from "./harvest_pack.js";
 import { inventoryNameParts, inventoryControls } from "./ui/inventory_row.js";
 import { rankOf } from "./faction_rank.js";
 import { recipes, get_recipe_xp_value, find_recipe_material, get_component_stats } from "./crafting_recipes.js";
-import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
+import {FIRST_MAKE, firstRecipe, openingRecipe} from './first_make.js'; import {recipeMakeableNow, itemRecipeStatus, recipeRowSummary, paintRecipeTabCounts, recipeStateWord} from "./crafting_visibility.js"; import {setCraftingReader, craftingReadyReader} from "./ready_sources.js"; import {groupRecipeRows} from "./ui/craft_groups.js"; import {gatherLine, stopOutcome} from "./ui/gather_line.js"; import {craftChanceParts} from "./ui/craft_glance.js";
 import {readPort,ports,whenPortsReady} from './ui_ports.js';
 import {mountTalkView, dialogueBoxText, lookOf, plainAnswer} from './talk_dialogue_host.js';
 import {craftCue} from "./craft_cues.js";
@@ -458,6 +458,7 @@ let crafting_filter_bound = false;
 let crafting_filter_applied = false;
 // Crafting screen (2026-10-13): the selected items recipe and its last receipt.
 let selected_item_recipe = null; // {category, subcategory, recipe_id}
+let opened_on = null; // the part of the first thing to make that Crafting last opened on
 let item_recipe_return = null; // R12: {selection, title, scroll} while following a related recipe on the same station
 let crafting_receipt = null; // {key, text}
 let item_detail_signature = null;
@@ -3223,6 +3224,7 @@ function open_crafting_window() {
 
         first_available_category.click();
     }
+    open_on_something_to_make();
 
     update_displayed_crafting_recipes();
     // A replenished recipe can move back under Ready while the station is
@@ -3233,9 +3235,26 @@ function open_crafting_window() {
     }
 }
 
+// The first thing Wend's lesson is for, until it is made; otherwise, on the first look of a sitting, whatever this life can
+// make or nearly make. After that the page stays where the player left it.
+function open_on_something_to_make() {
+    const part = readPort('firstMake') || '';
+    if(part ? part === opened_on : selected_item_recipe) return;
+    opened_on = part;
+    const tiers = accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked);
+    const target = firstRecipe(part) || openingRecipe(Object.keys(recipes).filter(category => tiers[category] > 0).flatMap(category =>
+        Object.entries(recipes[category].items || {}).map(([recipe_id, recipe]) => {
+            const state = item_recipe_state(category, recipe);
+            return {category, subcategory: 'items', recipe_id, state: recipeStateWord(state), known: state.requirements.every(r => r.known), chance: recipe.get_success_chance(tiers[category])};
+        })));
+    if(!target || !(tiers[target.category] > 0)) return;
+    visit_recipe(target);
+}
+
 function close_crafting_window() {
     centerModes().close('crafting');
-    update_displayed_normal_location(current_location);
+    // A job still running keeps its own view: drawing the place over it took its Stop button away while the work went on.
+    if(!document.getElementById('action_end_div')) update_displayed_normal_location(current_location);
 }
 
 function create_crafting_station_tooltip(location_crafting) {
@@ -3352,7 +3371,8 @@ function item_recipe_state(category, recipe) {
     return itemRecipeStatus({recipe,
         stationTier: accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category], taught: global_flags.is_crafting_unlocked,
         findMaterial: find_recipe_material,
-        isMaterialKnown: id => item_log.is_known(id), isTypeKnown: type => material_type_known(type),
+        // Wend names the wood in his lesson, so a life that took it has heard of it before cutting any.
+        isMaterialKnown: id => item_log.is_known(id) || id === FIRST_MAKE.log && global_flags.is_gathering_unlocked, isTypeKnown: type => material_type_known(type),
         canConsume: key => { try { return canConsumeNativeCraftingItem(key); } catch { return true; } }});
 }
 
@@ -3555,7 +3575,7 @@ function build_item_recipe_model(selection) {
         else if(goal && goal.attempted<goal.target && missing.length===1 && missing[0].makesType && !missing[0].unknown)
             blocked_reason = `${missing[0].label} · missing ${missing[0].need - missing[0].have}`;
         else if(missing.length) blocked_reason = `Can't craft yet: missing ${missing.map(r => `${r.need - r.have} ${r.label}`).join(", ")}.`;
-        else if(requirements.some(r => r.held_back)) blocked_reason = "Can't craft now: a material is reserved, or you are busy elsewhere.";
+        else if(requirements.some(r => r.held_back)) blocked_reason = readPort('doing') ? `Stop ${activityWords(readPort('doing'))} first. You can craft once your hands are free.` : "Can't craft now: a material is reserved, or you are busy elsewhere.";
         else blocked_reason = "Can't craft this right now.";
     }
     const last = crafting_receipt?.key === item_recipe_key(selection) ? crafting_receipt : null;

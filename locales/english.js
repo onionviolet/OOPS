@@ -127,6 +127,12 @@ const dialogues = {
     "mofu#craftsman learn answ": "Ahh, that's great. Well then... \n*[Old man spends some time explaining all the important basics of crafting and providing"
             +" you with tips, his large fingers proving to be as nimble as they seemed]*\n"
             + "Ahh, and before I forget, here, take these. They will be helpful for gathering necessary materials.",
+    "craftsman learn answ cut": "{% translation(craftsman learn answ) %}\nStart with the axe. There's wood on the outskirts of the village, and nothing out there will bite you. "+
+            "Cut two logs, saw them into boards, then shape one board into a short handle. Dunstan buys those, if you've no use for it yourself.",
+    "craftsman learn answ saw": "{% translation(craftsman learn answ) %}\nYou've logs with you already, so start there. Saw them into boards, then shape one board into a short handle. "+
+            "Dunstan buys those, if you've no use for it yourself. When you want more wood, take the axe to the outskirts of the village.",
+    "craftsman learn answ shape": "{% translation(craftsman learn answ) %}\nYou've boards with you already, so start there. Shape one into a short handle. "+
+            "Dunstan buys those, if you've no use for it yourself. When you want more wood, take the axe to the outskirts of the village.",
     "craftsman leave": "I'm not interested.",
     "craftsman leave answ": "Ahh, I see. Maybe some other time then, when you change your mind, hmm?",
     "craftsman remind 1": "Could you remind me how to create equipment for myself?",
@@ -138,6 +144,7 @@ const dialogues = {
             "After all, even with the most perfect assembling you can't turn a bent blade into a legendary sword.",
     "craftsman remind 3": "Could you remind me how to get crafting materials?",
     "craftsman remind 3 answ": "Ahh, there's multiple ways to do that. You can gain them from fallen foes, you can gather them around, or you can even buy them if you have some spare coin.",
+    "craftsman remind 3 answ place": "{% translation(craftsman remind 3 answ) %} The nearest is the wood on the outskirts of the village. The axe is for that.",
     "craftsman remind 4": "How do I get better at crafting?",
     "craftsman remind 4 answ": "Ahh, there aren't any secrets, you just need to keep practicing it. Just don't spend your entire life working with the same lousy materials, try to work on stronger stuff when you feel confident. There's a limit to how much you can learn by working with rat leather, isn't there?",
     "craftsman about guard": "So what's the story of that village guard girl?",

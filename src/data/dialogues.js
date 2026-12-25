@@ -1,5 +1,6 @@
 "use strict";
 
+import {firstMakeFacts, FIRST_LOGS} from '../first_make.js';
 import DialogueAction from "../models/dialogue_action.js";
 
 import {DialogueComponent, Textline} from "../components/dialogue_component.js";
@@ -540,6 +541,12 @@ function finishMemoryAnswer() {
             "learn": new Textline({
                 name: "craftsman learn",
                 text: "craftsman learn answ",
+                // The lesson ends on the one thing this life can make from here (first_make.js).
+                possible_texts: ["craftsman learn answ cut", "craftsman learn answ saw", "craftsman learn answ shape"],
+                getText: function(context){
+                    const {logs, boards} = firstMakeFacts({items: context?.character?.getItems?.()});
+                    return this.possible_texts[boards > 0 ? 2 : logs >= FIRST_LOGS ? 1 : 0];
+                },
                 rewards: {
                     textlines: [{dialogue: "old craftsman", lines: ["remind1", "remind2", "remind3", "remind4"]}],
                     items: ["Old pickaxe" ,"Old axe", "Old sickle", "Old shovel"],
@@ -572,7 +579,7 @@ function finishMemoryAnswer() {
             }),
             "remind3": new Textline({
                 name: "craftsman remind 3",
-                text: "craftsman remind 3 answ",
+                text: "craftsman remind 3 answ place",
                 is_unlocked: false,
                 rewards: {
                     textlines: [{dialogue: "old craftsman", lines: ["remind4"]}],

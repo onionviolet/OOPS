@@ -8,6 +8,7 @@ import {openingStep} from './opening_steps.js';
 import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
 import {groupsWord} from './fight_forecast.js';
+import {firstMake, FIRST_LOGS} from './first_make.js';
 export const FIRST_HOUR_QUEST = 'Lost memory';
 
 // The Village board has Talk on the row. Other layouts use the inspection
@@ -37,6 +38,9 @@ function weaponWords(weapons) {
     const lasts = `about ${n} rat${n === 1 ? '' : 's'} before you're out of stamina${best.health > 0 ? `, and about ${groupsWord(best.health)} before half your health may go` : ''}`;
     return `The ${best.name} ${slow ? 'is slow to swing but kills in the fewest swings' : 'lasts longest'}: ${lasts}.${rest.length ? ` The others: ${rest.map(each).join(', ')}.` : ''}`;
 }
+const making = s => s.fieldCleared && !s.fieldReported || s.cave && s.cave.name === s.location ? '' : firstMake(s.first);
+const logCount = s => `${s.first?.logs ?? 0} of ${FIRST_LOGS} logs`;
+const woodWords = s => s.wood ? `A try takes about ${s.wood.minutes} min, and about ${s.wood.chance}% of them give a log. ` : '';
 export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
@@ -53,6 +57,29 @@ export const FIRST_HOUR_STEPS = [
         open: '[data-inspect-nearby="oldCraftsman"]', focus: '[data-focus-action="talk:oldCraftsman"]',
         line: s => `Talk to Wend. He wants to teach you to ${s.crafts ? 'gather' : 'craft and gather'}.`,
         how: 'In the Village, choose Talk beside Wend under People, then say you’re in no hurry.'},
+    // What the lesson is for: one thing made, from wood that nothing guards (first_make.js). It lets go once that is done.
+    {id: 'first-hold', when: s => making(s) === 'hold', where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
+        line: 'Take up Wend’s axe. There’s wood to cut on the outskirts of the Village.',
+        how: 'In Inventory, open Old axe and press Equip. It goes beside your weapon.'},
+    {id: 'first-back', when: s => !!making(s) && s.location !== 'Village', where: 'local-actions', destination: 'Village',
+        line: s => making(s) === 'cut' ? 'Go back to the Village to cut wood for a short handle.' : 'Go back to the Village and make a short handle.',
+        how: 'Under Ways out, choose Go beside Village.'},
+    {id: 'first-cutting', when: s => making(s) === 'cut' && !!s.cutting, here: true,
+        line: s => `Cutting wood on the outskirts: ${logCount(s)}.`,
+        how: s => `${woodWords(s)}Next you saw them into boards.`},
+    {id: 'first-cut', when: s => making(s) === 'cut', where: 'local-actions', place: 'Actions', open: '.choice_gather[aria-expanded="false"]', focus: '.choice_gather [data-activity="woodcutting"]',
+        line: s => `Cut wood on the outskirts of the Village: ${logCount(s)}.`,
+        how: s => `Under Actions, open Gather resources and choose Gather wood on the outskirts. ${woodWords(s)}Nothing attacks you there.`},
+    // Crafting refuses while the hands are full, so the stop is its own step.
+    {id: 'first-stop', when: s => ['saw', 'shape'].includes(making(s)) && !!s.cutting, where: 'local-actions', place: 'Actions', focus: '#action_end_div',
+        line: s => making(s) === 'saw' ? `You have ${s.first.logs} logs, enough to start. Stop woodcutting.` : 'Stop woodcutting, then make a short handle.',
+        how: 'Press Stop woodcutting. You keep the logs, and you can craft once your hands are free.'},
+    {id: 'first-saw', when: s => making(s) === 'saw', where: 'local-actions', press: 'craft', place: 'Crafting',
+        line: 'Saw your logs into boards.',
+        how: 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs give at least one board.'},
+    {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
+        line: 'Shape a board into a short handle.',
+        how: 'In Crafting, choose Short hilt under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
@@ -232,7 +259,7 @@ function pointToNearby(doc,step) {
 }
 
 // Renders into the node it is given (MDL13), and rewrites the DOM only when the step changes.
-export function createNextStepCard({host, read, show, enabled = () => true, elsewhere = openingStep}) {
+export function createNextStepCard({host, read, show, press = () => {}, enabled = () => true, elsewhere = openingStep}) {
     const card = host.ownerDocument.createElement('section');
     card.id = 'next_step'; card.setAttribute('aria-label', 'Next step');
     const label = host.ownerDocument.createElement('strong');
@@ -245,6 +272,7 @@ export function createNextStepCard({host, read, show, enabled = () => true, else
     button.onclick = () => {
         render();
         if (shown?.go) { shown.go(); sayReason(button, `Opened ${shown.place}. ${shown.line}`); return; }
+        if (shown?.press) { press(shown.press); sayReason(button, `Opened ${shown.place}. ${shown.line}`); return; }
         if (!shown?.where) return;
         const doc = host.ownerDocument;
         if(shown.reply){
@@ -279,7 +307,7 @@ export function createNextStepCard({host, read, show, enabled = () => true, else
             step?.line === shown?.line && step?.how === shown?.how) return;
         shown = step; card.hidden = !step;
         card.dataset.here = String(!!step?.here);
-        button.hidden = !step?.where && !step?.go; // waiting has nothing to press
+        button.hidden = !step?.where && !step?.go && !step?.press; // waiting has nothing to press
         line.textContent = step ? step.line : ''; how.textContent = step ? step.how : '';
     }
     host.prepend(card); render();
@@ -288,13 +316,13 @@ export function createNextStepCard({host, read, show, enabled = () => true, else
 
 // The one wiring call main.js makes. `facts()` returns {armed, fieldCleared, fieldReported, caveCleared};
 // `here()` says whether the opening's elder is in reach (the home Village world).
-export function mountFirstHour({host, quests, active, facts, here, show, setting, subscribe}) {
+export function mountFirstHour({host, quests, active, facts, here, show, press, setting, subscribe}) {
     const read = () => {
         const quest = quests[FIRST_HOUR_QUEST];
         if (!quest || !(FIRST_HOUR_QUEST in active) || quest.isFinished() || !here()) return null;
         return {tasks: quest.quest_tasks.map(task => task.isFinished()), ...facts()};
     };
-    const view = createNextStepCard({host, read, show, enabled: () => setting() !== 'off'});
+    const view = createNextStepCard({host, read, show, press, enabled: () => setting() !== 'off'});
     subscribe(view.render);
     const timer = setInterval(view.render, 1000), doc = host.ownerDocument;
     // A press may finish the step, so read again once it has been handled.

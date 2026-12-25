@@ -7,6 +7,8 @@
 export const GLANCE_MARKS = {ok: '✓', blocked: '✕', info: '·'};
 
 /** Chance words for a success percentage. Per-world dial candidates; these are the default bands. */
+// A recipe that makes several pays its average, so 30% of three boards is most of a board every try, not three boards now and then.
+const yieldWords = (count, chance) => chance >= 100 ? '' : Number.isFinite(chance) ? ` at best, about ${Math.round(count * chance / 10) / 10} a try on average` : ' (partial results possible)';
 export const CHANCE_BANDS = [[90, 'reliable'], [60, 'likely'], [30, 'uncertain'], [10, 'unlikely'], [0, 'very unlikely']];
 export function chanceWord(percent) {
     if (!Number.isFinite(percent)) return 'unassessed';
@@ -47,7 +49,7 @@ export function craftGlance(model) {
     const cost = model.spendsOnFailure ? 'Inputs spent even on failure.' : (model.cost || (spend ? `Spends ${spend} per attempt` : 'Nothing'));
     const q = model.quality?.range;
     // PS144: how many of the output you already hold, so making more is a choice made with the stock in view.
-    const result = `${out.name} ×${out.count}${out.scaled ? ' (partial results possible)' : ''}${Number.isFinite(out.owned) ? ` · you have ${out.owned}` : ''}`;
+    const result = `${out.name} ×${out.count}${out.scaled ? yieldWords(out.count, model.chance) : ''}${Number.isFinite(out.owned) ? ` · you have ${out.owned}` : ''}`;
     const quality = q
         ? `Quality ${q[0]}–${q[1]}${model.quality.note ? ` · ${model.quality.note}` : ''}`
         : 'Not graded: it works or it does not';

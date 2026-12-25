@@ -1,4 +1,5 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
+import {FIRST_MAKE,firstMake,firstMakeFacts} from './first_make.js';
 import {feltInFights} from './combat_math.js';
 import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
@@ -1697,6 +1698,10 @@ function giftStock(id) {
     return Object.entries(character.getItems()).filter(([key,row])=>row.item.id===id&&canOfferHarvest(key))
         .map(([key,row])=>({key,count:row.count,value:round_item_price(row.item.getBaseValue({quality:row.item.quality}))}));
 }
+const FIRST_PARTS=Object.values(recipes.woodworking.components).flatMap(r=>r.materials.filter(m=>m.material_id===FIRST_MAKE.board).map(m=>m.result_id));
+/** What the first thing to make still needs (first_make.js), for Right now and for the page Crafting opens on. */
+const first_make_facts=()=>firstMakeFacts({items:character.getItems(),equipment:character.getEquipment(),taught:global_flags.is_gathering_unlocked&&global_flags.is_crafting_unlocked,
+    successes:game_stats.total_crafting_successes,ever:id=>item_log.items[id]?.number||0,parts:FIRST_PARTS});
 // Wend offers his lesson to whoever has helped him. The help itself is what is saved, so this only opens the talk.
 function meetWendThroughHelp() {
     if(global_flags.is_gathering_unlocked||!helpWonLesson(localLife.neighbors))return;
@@ -10590,7 +10595,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     next.onclick=()=>{openingStep=Math.min(3,openingStep+1);try{localStorage.setItem('yairpg.opening.v1',String(openingStep));}catch{/* Session only. */}renderOpening();updateWorkspace();};
     if(Object.values(character.getLevelableComponent().skill_progress).some(p=>p.total_xp>0)||Object.values(enemy_killcount).some(n=>n>0)||Object.values(book_stats).some(b=>b.accumulated_time>0))openingStep=3;
     subscribeDisplaySettings(()=>{renderOpening();updateWorkspace();});renderOpening();
-    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
+    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,press:id=>{if(id==='craft')window.openCraftingWindow();},setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
         facts:()=>{
             const line=id=>dialogues['village elder'].textlines[id].getAvailabilityComponent().getStatus();
             const some=(ids,key)=>ids.some(id=>key(line(id)));
@@ -10607,6 +10612,8 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
                 wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
+                first:first_make_facts(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
+                get wood(){const {gathering_time_needed:minutes,gained_resources}=locations.Village.activities[FIRST_MAKE.activity].getActivityEfficiency();return {minutes,chance:Math.round(100*(gained_resources.find(r=>r.name===FIRST_MAKE.log)?.chance||0))};},
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),
                 caveCleared:some(['cleared cave'],l=>l.is_unlocked||l.is_locked||l.is_finished)
@@ -10721,7 +10728,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     continuationPanel=createContinuationUI({read:readContinuationUI,command:commandContinuation});
     setInterval(()=>{if(!authorityOperationBusy){observeContinuationLearning();continuationPanel?.render();maybeRepeatContinuation();zorianLoop.tick();}},500);
     mountWorkspace();mountDayStrip();
-    mountWorkspaceNavigation({notice:(text,panelId,options)=>log_message(text,'notification',{safeText:true,panelId,...options}),ports:{talkTo:person=>localLifePanel.answer(person),returnWaiting:()=>localLifeWaiting(localLife,localLifeContext(),id=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)),neighbors:()=>({state:localLife.neighbors,context:{...localLifeContext(),have:id=>giftStock(id).reduce((n,lot)=>n+lot.count,0),lots:giftStock,level:id=>character.getTotalSkillLevel(id)}}),refreshBag:()=>update_displayed_character_inventory(),neighborAct:(id,context)=>dispatchLocalLifePlan(localLifeAction(localLife,context,'neighbor:'+id)),gameTime:()=>current_game_time,sceneCue:receipt=>receipt?quietPlaceDetail.present(receipt):quietPlaceDetail.clear(),presentation:moduleId=>getCustomizationSettings(customization,moduleId||'location',{season:current_game_time.getSeason()}),character:()=>character,counters:readTitleCounters,refreshGear:()=>{update_displayed_equipment();for(const [slot,worn] of Object.entries(character.getEquipment()))if(worn?.getInventoryKey)try{update_displayed_character_inventory({equip_slot:slot});}catch{}},logAchievement:text=>log_message(text,'level_up'),gameStats:()=>game_stats,villageCareer:()=>villageCareer,expansion:()=>expansionState,continuation:()=>continuationState,lifeRecord:()=>lifeRecord,stock:()=>({carried:readInventoryOwner(character.getItems()),chest:is_storage_open()?readInventoryOwner(player_storage.getItems()):null,equipment:readNativeEquipment({player:character}),favorites:favourite_items}),transferStock:commitNativeStorage,equip:character_equip_item,unequip:character_unequip_item,records:()=>({enemy_killcount,enemy_templates,book_stats,item_templates,item_log,locations,skills,recipes})}});
+    mountWorkspaceNavigation({notice:(text,panelId,options)=>log_message(text,'notification',{safeText:true,panelId,...options}),ports:{doing:()=>current_activity?.activity_name||'',firstMake:()=>firstMake(first_make_facts()),talkTo:person=>localLifePanel.answer(person),returnWaiting:()=>localLifeWaiting(localLife,localLifeContext(),id=>dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)),neighbors:()=>({state:localLife.neighbors,context:{...localLifeContext(),have:id=>giftStock(id).reduce((n,lot)=>n+lot.count,0),lots:giftStock,level:id=>character.getTotalSkillLevel(id)}}),refreshBag:()=>update_displayed_character_inventory(),neighborAct:(id,context)=>dispatchLocalLifePlan(localLifeAction(localLife,context,'neighbor:'+id)),gameTime:()=>current_game_time,sceneCue:receipt=>receipt?quietPlaceDetail.present(receipt):quietPlaceDetail.clear(),presentation:moduleId=>getCustomizationSettings(customization,moduleId||'location',{season:current_game_time.getSeason()}),character:()=>character,counters:readTitleCounters,refreshGear:()=>{update_displayed_equipment();for(const [slot,worn] of Object.entries(character.getEquipment()))if(worn?.getInventoryKey)try{update_displayed_character_inventory({equip_slot:slot});}catch{}},logAchievement:text=>log_message(text,'level_up'),gameStats:()=>game_stats,villageCareer:()=>villageCareer,expansion:()=>expansionState,continuation:()=>continuationState,lifeRecord:()=>lifeRecord,stock:()=>({carried:readInventoryOwner(character.getItems()),chest:is_storage_open()?readInventoryOwner(player_storage.getItems()):null,equipment:readNativeEquipment({player:character}),favorites:favourite_items}),transferStock:commitNativeStorage,equip:character_equip_item,unequip:character_unequip_item,records:()=>({enemy_killcount,enemy_templates,book_stats,item_templates,item_log,locations,skills,recipes})}});
     refreshCustomization();
     expansionQuests = createExpansionQuests({read: readProgression,readLocalLife:()=>localLife,readLocalContext:localLifeContext});
     const bodySkills = new Set(["Running","Weightlifting","Climbing","Equilibrium","Breathing","Swimming","Fortitude","Perception","Meditation","Sleeping","Cold resistance"]);
