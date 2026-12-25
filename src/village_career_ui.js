@@ -45,7 +45,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
                 :w.known?`Watchcraft learned · ${w.practiceMinutes}/${WATCHCRAFT_PRACTICE} meditation minutes rehearsed.`:'Watchcraft still to learn.';
             outcome.textContent=watchcraftNext(s,w);
             junior.hidden=s.rank<2;
-            junior.textContent=s.rank===2?`${recruitMemory(s)}${s.recruit?.soloRemaining?` ${s.recruit.covering?'Covered shift':'Solo round'}: ${s.recruit.soloRemaining}/120 minutes left. Pays ${s.recruit.covering?50:10} coins on return; progresses only while you are in Village.`:''}`:'';
+            junior.textContent=s.rank===2?`${recruitMemory(s)}${s.recruit?.soloRemaining?` ${s.recruit.covering?'Covered shift':'Solo round'}: ${s.recruit.soloRemaining}/120 minutes left. Pays ${moneyText(s.recruit.covering?50:10)} on return; progresses only while you are in Village.`:''}`:'';
             if(s.rank===2) {
                 if(!s.recruit)controls.push(action('village_assign_recruit','Ask Tessa to assign Iona',()=>mentor('recruit'),disabled));
                 else if(!v.recruitAlive)junior.textContent+=' Iona is no longer available for patrol.';
@@ -79,7 +79,7 @@ export function createVillageCareerControls({read,resolve,promote,notes,readNote
             if(s.loan && s.loan.status!=='active') {
                 controls.push(action('village_return_kit','Return loaned kit',()=>resolve('return'),disabled));
                 const quote=s.debt?null:quoteVillageKit(s);
-                controls.push(s.debt?action('village_pay_debt',`Pay ${moneyText(KIT_DEBT)} kit debt`,()=>resolve('pay'),disabled):action('village_keep_kit',`Keep kit and record debt · ${quote?.costs[0].amount} coins owed to Tessa; patrols pause`,()=>resolve('keep',quote.fingerprint),disabled));
+                controls.push(s.debt?action('village_pay_debt',`Pay ${moneyText(KIT_DEBT)} kit debt`,()=>resolve('pay'),disabled):action('village_keep_kit',`Keep kit and record debt · ${moneyText(quote?.costs[0].amount)} owed to Tessa; patrols pause`,()=>resolve('keep',quote.fingerprint),disabled));
             }
             if(s.rank<2)controls.push(action('village_promotion',`Ask Tessa: ${CAREER_RANKS[s.rank+1]}`,promote,disabled||!!unmet.length,disabled?'':unmet.join(' ')));
             buttons.replaceChildren(...controls);

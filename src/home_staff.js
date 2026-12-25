@@ -1,3 +1,4 @@
+import {moneyText} from './reveal_chain.js';
 import {planPersonalLegacy} from './home_personal_legacy.js';
 import {planHomeWarehouse} from './home_warehouse.js';
 import {planHomeContacts} from './home_contacts.js';
@@ -38,7 +39,7 @@ export function planHomeStaff(s,r,c,out) {
         check(!c.jobs?.some(j=>(j.participants||[j.actorId]).includes(BUILDER)),'the builder is already working');
         if(!c.people?.[BUILDER])out.simEffects.push({type:'spawn',personId:BUILDER,definitionId:BUILDER});else check(c.people[BUILDER].life==='alive','the contracted builder is unavailable');
         out.simEffects.push({type:'relocate',actor:BUILDER,location:c.location});out.minutes=c.people?.[BUILDER]?.location===c.location?0:5;
-        out.message='Ada agrees to paid shared contributions at this site, two coins per completed contribution. Her travel takes five played minutes when moving; wages remain hers. She can take one accepted job at a time.';return true;
+        out.message=`Ada agrees to paid shared contributions at this site, ${moneyText(2)} per completed contribution. Her travel takes five played minutes when moving; wages remain hers. She can take one accepted job at a time.`;return true;
     }
     case 'dismiss_builder': check(available(BUILDER)&&!c.jobs?.some(j=>(j.participants||[j.actorId]).includes(BUILDER)),'meet the idle builder before ending the visit');out.simEffects.push({type:'relocate',actor:BUILDER,location:'Village'});out.minutes=c.location==='Village'?0:5;out.message='Ada returns to Village with her earned wages. Unfinished project materials and completed work remain at their site.';return true;
     case 'allowance': {check(atManor&&available(STEWARD),'meet your family steward at the manor');const n=c.staffResources?.[STEWARD]?.['home.allowanceRemaining']||0;check(n>0&&(c.staffResources?.[STEWARD]?.['home.estateFunds']||0)>=n,'the agreed allowance is exhausted or the household cannot fund it');out.simEffects.push(resource(STEWARD,'home.estateFunds',-n),resource(STEWARD,'home.allowanceRemaining',-n));out.money+=n;out.message=`Rowan transfers your agreed ${n}-coin allowance from the retained household funds. Staff pay and the remaining treasury still belong to the household.`;return true;}

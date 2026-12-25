@@ -19,3 +19,12 @@ test('a refused home action says what to do in plain words', async () => {
     assert.equal(homeRefusal({alive: true, ready: true, writable: false}), 'this tab can’t save. Go back to the one you play in');
     assert.equal(homeRefusal({alive: false}), 'you can’t do that right now');
 });
+
+test('the price of the kit and of Ada’s help is written the way the purse is', async () => {
+    const {readFileSync} = await import('node:fs');
+    const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+    assert.doesNotMatch(read('main.js'), /50-coin|-coin kit debt|50 coins on return|receive 10 coins/);
+    assert.doesNotMatch(read('village_career_ui.js'), /\} coins/);
+    assert.doesNotMatch(read('home_building_panel.js'), /Ada[^']*2 coins|2 coins per contribution|Earned wages: [^.]*coins/);
+    assert.doesNotMatch(read('home_staff.js'), /two coins per completed/);
+});

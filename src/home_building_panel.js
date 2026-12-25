@@ -1,3 +1,4 @@
+import {moneyText} from './reveal_chain.js';
 import {formatDuration} from './number_format.js';
 import {renderHouseholdLife,renderHouseholdWorkReceipt} from './home_household_panel.js';
 import {HOME_PLACES as P,HOME_SITE,HOME_CAMPS,PACKED_TENT,homeKey as k} from './home_content.js';
@@ -24,12 +25,12 @@ export function renderHomeWork({view,body,detail,h,el,section,action}) {
         const work=section(body,`${P[p.home].name} · ${p.kind} work`),progress=Math.min(p.required,projectProgress(p,c));
         work.append(el('p',`${progress}/${p.required} labor minutes completed at ${projectLocation(p)}. Reserved materials: ${Object.entries(p.materials).map(([key,n])=>`${n} ${JSON.parse(key).id.replace('Home ','')}`).join(', ')||'earthwork; no bought material'}. Five-minute contributions can be paused between batches. Current uncompleted work is stopped through the pause control.`));
         action(work,'work:'+p.home,'Contribute work · 5 min, or 10 in outdoor rain',{type:'work',home:p.home});
-        action(work,'shared:'+p.home,'Work with Ada · 2 coins, twice the labor',{type:'work',home:p.home,shared:true});
+        action(work,'shared:'+p.home,`Work with Ada · ${moneyText(2)}, twice the labor`,{type:'work',home:p.home,shared:true});
         action(work,'cancel_project:'+p.home,'Abandon unfinished work and recover unworked materials',{type:'cancel_project',home:p.home});
     }
     for(const job of c.jobs.filter(j=>j.actorId==='player'&&j.commandId.startsWith('home.work.'))){body.append(el('p',`${job.label}: ${formatDuration(job.due-c.clock)} left.`));action(body,'cancel_work:'+job.id,'Pause current contribution; keep completed work',{type:'cancel_work',job:job.id});}
-    if(c.location===HOME_SITE||here?.owner==='player')action(body,'hire_builder','Invite Ada for shared work · travel up to 5 min; 2 coins per contribution',{type:'hire_builder'});
-    if(c.people[BUILDER]?.location===c.location){body.append(el('p',`Ada is here. Earned wages: ${c.staffResources[BUILDER]?.['home.wages']||0} coins. A current shared job reserves her time.`));action(body,'dismiss_builder','End Ada’s visit and let her return to Village',{type:'dismiss_builder'});}
+    if(c.location===HOME_SITE||here?.owner==='player')action(body,'hire_builder',`Invite Ada for shared work · travel up to 5 min; ${moneyText(2)} per contribution`,{type:'hire_builder'});
+    if(c.people[BUILDER]?.location===c.location){body.append(el('p',`Ada is here. Earned wages: ${moneyText(c.staffResources[BUILDER]?.['home.wages']||0)}. A current shared job reserves her time.`));action(body,'dismiss_builder','End Ada’s visit and let her return to Village',{type:'dismiss_builder'});}
     if(h?.id==='manor'&&here?.id==='manor'){
         const staff=section(detail,'Family, staff and household accounts');
         const rank=s.start?.profile==='royal'?'Royal child':s.start?.profile==='ducal'?'Duke’s child':'Family guest';

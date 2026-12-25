@@ -96,7 +96,7 @@ import {mixtureDrinkReason, getMixtureOwner,setMixtureOwner,MIXTURE_ID} from './
 import {stageMixtureAction,commitMixturePlan} from './mixture_native.js';
 import {createMixturePanel} from './mixture_ui.js';
 import {createStoryletPanel} from './storylet_ui.js';
-import {createAcquisitionLesson,revealLessonMessages,bindAcquisitionLesson,bindDenominationKnowledge,bindLocalMoney,createPracticePanel,knownPracticeHints,openingAllows,stageRevealKnowledge,readingRate} from './reveal_chain.js';
+import {createAcquisitionLesson,revealLessonMessages,bindAcquisitionLesson,bindDenominationKnowledge,bindLocalMoney,createPracticePanel,knownPracticeHints,openingAllows,stageRevealKnowledge,readingRate,moneyText} from './reveal_chain.js';
 import {getDisplaySetting,subscribeDisplaySettings,DISPLAY_KEY,exportDisplayPreferences,adoptDisplayPreferences} from './display_settings.js';
 import {settleObservedDrops,validateDropObservations} from './absorb_p23/known_detail/observations.js';
 import {mountKnownMethodChains,mountKnownNumber,formatKnownNumber} from './absorb_p23/known_detail/presentation.js';
@@ -3646,9 +3646,9 @@ function writeVillageCareer(choice,fingerprint) {
     }
     if(choice.startsWith('tuition:'))log_message(choice==='tuition:accepted'?'You accept Iona’s offered five coins from her first solo stipend.':'You decline Iona’s tuition. She remembers your answer.');
     else if(choice.startsWith('teach:'))log_message(`You begin teaching Iona on ${choice.split(':')[1]} terms. The agreed terms are in your patrol ledger.`);
-    else if(['recruit','solo','cover'].includes(choice))log_message(choice==='recruit'?'Tessa assigns Iona to your patrol.':choice==='cover'?'Iona spends one owed favor covering a two-hour shift: 50 coins on return, no player career credit.':'Iona begins a two-hour solo patrol. Stay in Village to hear her report and receive 10 coins.');
+    else if(['recruit','solo','cover'].includes(choice))log_message(choice==='recruit'?'Tessa assigns Iona to your patrol.':choice==='cover'?'Iona spends one owed favor covering a two-hour shift: '+moneyText(50)+' on return, no player career credit.':'Iona begins a two-hour solo patrol. Stay in Village to hear her report and receive '+moneyText(10)+'.');
     else if(choice==='join-watchcraft')log_message('Growth: You took the Watchcraft role alongside Village patrol. '+villageRoleView(villageCareer).summary,'skill_raised');
-    else if(!['notes','tutor'].includes(choice)&&!choice.startsWith('patron:'))log_message(choice==='promote'?`Tessa recognizes you as ${CAREER_RANKS[villageCareer.rank]}. Your life record remembers this promotion.`:choice==='return'?'Tessa: “Lantern and baton accounted for. Thank you.”':choice==='keep'?`${save.village_career.lastShift.enforcement.enforcer} records a ${save.village_career.debt}-coin kit debt. Return the kit or pay before your next shift.`:'Tessa records your kit debt as paid.');
+    else if(!['notes','tutor'].includes(choice)&&!choice.startsWith('patron:'))log_message(choice==='promote'?`Tessa recognizes you as ${CAREER_RANKS[villageCareer.rank]}. Your life record remembers this promotion.`:choice==='return'?'Tessa: “Lantern and baton accounted for. Thank you.”':choice==='keep'?`${save.village_career.lastShift.enforcement.enforcer} records a kit debt of ${moneyText(save.village_career.debt)}. Return the kit or pay before your next shift.`:'Tessa records your kit debt as paid.');
     for(const line of patron.lines)log_message(line,'skill_raised');
     villageCareerControls?.render();
     if(choice==='promote'){
@@ -3730,7 +3730,7 @@ function start_activity(selected_activity) {
             return;
         }
     }
-    if(villagePatrol)log_message('Tessa loans you the patrol lantern and baton. Return them after the round, or a 50-coin debt must be recorded.');
+    if(villagePatrol)log_message('Tessa loans you the patrol lantern and baton. Return them after the round, or you’ll owe her '+moneyText(50)+'.');
     add_to_content_stack({content_type: "activity", data: {activity: current_activity}});
     return bookedRound;
 }
