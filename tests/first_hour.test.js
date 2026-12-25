@@ -160,3 +160,11 @@ test('leaving after the weapon does not leave the armor unmentioned', () => {
     assert.match(step.how, /open each one and press Equip/);
     assert.doesNotMatch(nextStep(state).line, /put on/);
 });
+
+test('the field count under Next step changes with the one on top, not at the next look a second later', async () => {
+    const {readFileSync} = await import('node:fs');
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const round = main.slice(main.indexOf('function finish_combat_round('), main.indexOf('function kill_target('));
+    assert.match(round, /update_location_kill_count\(current_location\);\s*nextStepCard\?\.render\(\);/);
+    assert.match(main, /nextStepCard=mountFirstHour\(/);
+});

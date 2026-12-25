@@ -1132,6 +1132,7 @@ character.setSimulationEffectReader(()=>{const context={nativeBody:currentNative
 let publishedStatusCareSignature = "";
 let expansionError = "";
 let expeditionPanel;
+let nextStepCard;
 let techniquePanel;
 let chroniclePanel;
 let villagePanel;
@@ -5252,6 +5253,7 @@ function finish_combat_round(was_special_combat) {
         }
     }
     if(current_location?.tags.combat_zone)update_location_kill_count(current_location);
+    nextStepCard?.render(); // both counts change together
     set_new_combat();
 }
 
@@ -10559,7 +10561,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     next.onclick=()=>{openingStep=Math.min(3,openingStep+1);try{localStorage.setItem('yairpg.opening.v1',String(openingStep));}catch{/* Session only. */}renderOpening();updateWorkspace();};
     if(Object.values(character.getLevelableComponent().skill_progress).some(p=>p.total_xp>0)||Object.values(enemy_killcount).some(n=>n>0)||Object.values(book_stats).some(b=>b.accumulated_time>0))openingStep=3;
     subscribeDisplaySettings(()=>{renderOpening();updateWorkspace();});renderOpening();
-    mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
+    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
         facts:()=>{
             const line=id=>dialogues['village elder'].textlines[id].getAvailabilityComponent().getStatus();
             const some=(ids,key)=>ids.some(id=>key(line(id)));
