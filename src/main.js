@@ -2422,7 +2422,7 @@ function fieldPreparation() {
     const armor = carried.find(item => item.tags?.armor && item.equip_slot && !equipment[item.equip_slot]);
     const meal = field?.warning && !(full_stats.stamina_regeneration_flat > 0) && carried.find(item => item.tags?.food && item.effects?.some(e => effect_templates[e.effect]?.effects?.stats?.stamina_regeneration_flat?.flat > 0));
     return {field, unworn: armor?.getName?.() || '', meal: meal?.getName?.() || '',
-        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => { const f = look({weapon: item_templates[id], quality: 50})?.forecast; return {name, groups: f?.tired, health: f?.hurt}; }).filter(w => w.groups > 0)};
+        weapons: equipment.weapon ? [] : Object.entries(ELDER_WEAPONS).map(([id, name]) => { const f = look({weapon: item_templates[id], quality: 50})?.forecast; return {name, groups: f?.tired, health: f?.hurt, speed: item_templates[id].getStats(50).attack_speed?.multiplier ?? 1}; }).filter(w => w.groups > 0)};
 }
 function chronicleContext() {
     const stats = character.getFullStats(), stance = current_stance.getStats();

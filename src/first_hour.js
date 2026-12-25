@@ -28,7 +28,15 @@ const withdraw = s => `Withdraw at half health${s.maxStamina > 0 ? `, or when st
 const KEPT = 'What you cleared stays cleared.';
 // The counts are averages, and a bad streak ends a visit in half as many.
 const leave = warning => `${/ about /.test(warning.line) ? 'Luck can make it sooner, so withdraw' : 'Withdraw'} at half health`;
-const each = (w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}${w.health > 0 ? ` and ${groupsWord(w.health)}` : ''}`;
+const each = w => `${w.name} ${groupsWord(w.groups)}${w.health > 0 ? ` and ${groupsWord(w.health)}` : ''}`;
+// Hesk calls the hammer slow and the numbers put it first. Both are true: every swing costs the same stamina, so the
+// weapon that lasts longest is the one that needs the fewest swings. Said only where the weapons bear it out.
+function weaponWords(weapons) {
+    const [best, ...rest] = [...weapons].sort((a, b) => b.groups - a.groups), n = groupsWord(best.groups);
+    const slow = rest.length && best.speed > 0 && rest.every(w => best.groups > w.groups && best.speed <= w.speed);
+    const lasts = `about ${n} rat${n === 1 ? '' : 's'} before you're out of stamina${best.health > 0 ? `, and about ${groupsWord(best.health)} before half your health may go` : ''}`;
+    return `The ${best.name} ${slow ? 'is slow to swing but kills in the fewest swings' : 'lasts longest'}: ${lasts}.${rest.length ? ` The others: ${rest.map(each).join(', ')}.` : ''}`;
+}
 export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
@@ -44,7 +52,7 @@ export const FIRST_HOUR_STEPS = [
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
         // What each choice is worth out there, from the same estimate the way out uses.
-        more: s => s.weapons?.length ? `Rats until you're out of stamina${s.weapons.every(w => w.health > 0) ? ', and until half your health may go' : ''}: ${s.weapons.map(each).join(', ')}. Luck can make it sooner, so leave at half health.${s.meal ? ` ${s.meal} makes your stamina last longer.` : ''}` : ''},
+        more: s => s.weapons?.length ? `${weaponWords(s.weapons)} Luck can make it sooner, so leave at half health.${s.meal ? ` ${s.meal} makes your stamina last longer.` : ''}` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         // Naming both at once: a player who left after the weapon went out without the armor.

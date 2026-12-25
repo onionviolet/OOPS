@@ -434,6 +434,13 @@ export function localLifeWaiting(s,c,act) {
 export const localLifePeople = (s,c) => s.encounter&&c.worldId==='base.frontier'&&c.location==='Village'
     ? [{id:RUNNER.id,name:RUNNER.name,role:RUNNER.role,met:true,traits:[],relationship:null}] : [];
 
+// One look takes minutes and ends in a find or a miss, then the next one starts. The count says how many looks are done,
+// so a row of misses never reads as no progress.
+function lookingLabel(s,c,method) {
+    const done=s.searches[c.location]?.misses||0,left=Math.max(1,Math.ceil((LOCAL_LIFE_BALANCE.searchMinutes-s.searchProgress)/method.rate));
+    return `Stop looking (${done?`${done} look${done===1?'':'s'} so far, nothing yet; `:''}this one ends in ${formatDuration(left)})`;
+}
+
 export function localLifeView(raw,c) {
     const s=normalizeLocalLife(raw),visible=c.worldId==='base.frontier' && (!!places[c.location]||c.location==='Eastern mill');
     const available=ready(c),found=!!s.searches[c.location]?.found;
@@ -453,7 +460,7 @@ export function localLifeView(raw,c) {
         exposure:'Raw potatoes and roasted rat meat can turn your stomach. Cooked or safe food will not.',
         exposureDetail:`Raw Potato: 20 minutes of food poisoning; Roasted rat meat: 45. Each poisoned minute trains Poison resistance (0.25 XP; ${s.poisonMinutes} minutes so far).`,
         readiness:available?'':'Finish what you are doing first.',
-        rows:[{id:'look',label:found?'Nothing left to find':s.looking?`Stop looking (${s.searchProgress} of 5 searched)`:lead?`Look around the well (${formatDuration(LOCAL_LIFE_BALANCE.searchMinutes/method.rate)})`:'Look around',disabled:!available||found||!places[c.location]},
+        rows:[{id:'look',label:found?'Nothing left to find':s.looking?lookingLabel(s,c,method):lead?`Look around the well (${formatDuration(LOCAL_LIFE_BALANCE.searchMinutes/method.rate)})`:'Look around',disabled:!available||found||!places[c.location]},
             ...commitment.rows,
             ...(s.parcelStep===3 && c.location==='Village'?[{id:'parcel_again',label:'Start another Village parcel relay',
                 disabled:!available||!!(s.parcelCommitment?.patrol&&!s.parcelCommitment.started)}]:[]),

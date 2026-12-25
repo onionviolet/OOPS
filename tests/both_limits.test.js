@@ -49,8 +49,8 @@ test('a road that is not safe always says why', () => {
     forgetFightCosts();
 });
 test('choosing a weapon shows both limits, luck, when to leave, and what bread does', () => {
-    const state = {tasks: [true, true, false], weapons: [{name: 'battle hammer', groups: 6.6, health: 3.5}, {name: 'dagger', groups: 1.8, health: 1.4}]};
-    assert.match(nextStep(state).how, /^Rats until you're out of stamina, and until half your health may go: battle hammer about 6 and 3, dagger 1 and 1\. Luck can make it sooner, so leave at half health\. Talk with/);
+    const state = {tasks: [true, true, false], weapons: [{name: 'battle hammer', groups: 6.6, health: 3.5, speed: .8}, {name: 'dagger', groups: 1.8, health: 1.4, speed: 1.3}]};
+    assert.match(nextStep(state).how, /^The battle hammer is slow to swing but kills in the fewest swings: about 6 rats before you're out of stamina, and about 3 before half your health may go\. The others: dagger 1 and 1\. Luck can make it sooner, so leave at half health\. Talk with/);
     assert.match(nextStep({...state, meal: 'Stale bread'}).how, /Stale bread makes your stamina last longer\./);
     const go = nextStep({tasks: [true, true, false], armed: true, wielding: true, location: 'Village', field: {cleared: 0, total: 15, warning: say(6.6, 3.5)}});
     const spent = nextStep({tasks: [true, true, false], armed: true, wielding: true, location: 'Village', field: {cleared: 0, total: 15, warning: say(.2, 9)}});
