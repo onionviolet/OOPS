@@ -48,7 +48,8 @@ export const HOME_IMPROVEMENTS = ({
     guestroom:{name:'Fit a guest room',coins:20,wood:4,minutes:25,capacity:8},
     catroom:{name:'Fit a cat room',coins:10,wood:2,minutes:15,capacity:0,rest:1.02},
 });
-export const HOME_SUPPLIES = Object.freeze({'Rough wood log':{name:'Rough wood log',price:2},'Linen cloth':{name:'Linen cloth',price:4}});
+// Above the most any stall can pay for the same thing (1.3 times its value), or buying here and selling there is free money.
+export const HOME_SUPPLIES = Object.freeze({'Rough wood log':{name:'Rough wood log',price:14},'Linen cloth':{name:'Linen cloth',price:70}});
 export const homeKey = id => JSON.stringify({id});
 let itemRegistrar=null; // bound once the item tables exist, so a world registered later still gets its furniture's item templates
 const furnitureTemplate=(templates,Item,id,f)=>{templates[id] ||= new Item({id,name:f.name,value:f.price,

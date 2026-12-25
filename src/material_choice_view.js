@@ -47,7 +47,11 @@ function showCuts(row,cuts,need,key,choose){
     row.append(details);
 }
 
-export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, minutes = 0, allowed = true, reason = ''}) {
+/** Said when a piece will probably sell for less than the material in it; '' when it won't. */
+export const lossWords = ({sells, inputs, count, name, money}) => sells > 0 && sells < inputs
+    ? `A piece you make now would sell for about ${money(sells)}. The ${count} ${name} in it sell${count === 1 ? 's' : ''} for ${money(inputs)}.` : '';
+
+export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, minutes = 0, note = '', allowed = true, reason = ''}) {
     const stock=cuts?'available':'carried';
     row.tabIndex=0;row.setAttribute('role','group');row.setAttribute('aria-label',`${name}: ${count} ${stock}, ${need} per attempt`);
     const label=row.firstElementChild;label.tabIndex=0;label.setAttribute('role','button');label.title='Select this exact material variant. Inspection uses nothing.';
@@ -71,6 +75,7 @@ export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, h
         }
     }
     row.append(status);
+    if(note){const p=row.ownerDocument.createElement('small');p.className='material_loss';p.textContent=note;row.append(p);}
     const actions=row.ownerDocument.createElement('span');actions.className='material-craft-actions';
     for(const [amount,text]of [[1,'Craft 1'],[5,'5'],[10,'10'],[Infinity,'All']]){
         // Work that takes time says how long each button would take, so two buttons for the same few pieces would only repeat it.

@@ -82,7 +82,7 @@ export function craftsFrom(sources, {recipes, templates, pieces, minutes}) {
 
 // Waiting on Weibao, who will compare a higher price with a daily limit. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN = [
-    ...Object.keys({...HOME_SUPPLIES, ...DOMICILE_FURNITURE}).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
+    ...Object.keys(DOMICILE_FURNITURE).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
     'Stall: p23.mistglass.keeper', // sells at plain value in the Village's market, where good standing pays over it
 ];
 
@@ -125,4 +125,32 @@ test('a loop through crafting is caught, and work that takes its time is not', (
     const pay = minutes => craftsFrom([['Cloth', 4]], {recipes, templates, pieces, minutes: () => minutes})[0].hourly;
     assert.equal(pay(0), Infinity);
     assert.equal(pay(900), 8);
+});
+
+test('goods bought without limit and then crafted pay about what the fields do', async t => {
+    const g = await boot(null, {seed: 3}); t.after(() => g.close());
+    const {item_templates, recipes, character} = g.internals;
+    const worth = (id, quality) => item_templates[id].getBaseValue(quality ? {quality} : {});
+    const pieces = best => ({category, subcategory, recipe_id, recipe, have}) => {
+        if (subcategory === 'items') {
+            const {result_id, count = 1} = recipe.getResult() || {};
+            return item_templates[result_id] ? [{id: result_id, count: count * (best ? recipe.success_chance[1] : recipe.success_chance[0]), sells: worth(result_id), materials: recipe.materials}] : [];
+        }
+        const middle = tier => best ? recipe.get_quality_cap() : recipe.get_quality_range(1 - tier).reduce((a, b) => a + b) / 2;
+        if (recipe.materials) return recipe.materials.map(m => ({id: m.result_id, count: 1, materials: [m], shaped: m, sells: worth(m.result_id, middle(item_templates[m.result_id].component_tier ?? 1))}));
+        // Two finished parts, such as a shield's base and handle.
+        const parts = recipe.components.map(type => [...have.keys()].filter(id => item_templates[id]?.component_type === type));
+        return parts[0].flatMap(a => parts[1].map(b => {
+            const made = recipe.getResult([a, b].map(id => ({item: item_templates[id]})), 1), quality = middle(1);
+            return {id: `${a} + ${b}`, count: 1, sells: made.getBaseValue({quality}), materials: [a, b].map(id => ({material_id: id, count: 1}))};
+        }));
+    };
+    const counters = [...Object.entries(HOME_SUPPLIES).map(([id, f]) => [id, f.price]), ...INGREDIENTS.map(i => [i.id, i.price])];
+    const follow = best => craftsFrom(counters, {recipes, templates: item_templates, pieces: pieces(best), minutes: craftMinutes});
+    const beginner = follow(false), master = follow(true);
+    // SHOW=1 prints what an hour at each step pays.
+    if (process.env.SHOW) for (const [who, rows] of [['beginner', beginner], ['master', master]]) for (const r of rows) writeSync(2, `${who} ${r.name} coins ${r.coins.toFixed(1)} minutes ${Math.round(r.time)} sells ${r.sells} an hour ${r.hourly.toFixed(1)}\n`);
+    assert.ok(beginner.length > 6, 'the search still finds things to make from bought goods');
+    assert.deepEqual(beginner.filter(r => r.hourly > 2 * FIELD).map(r => r.name), [], 'a beginner at the bench earns at most twice the fields');
+    assert.deepEqual(master.filter(r => r.hourly > 8 * FIELD).map(r => r.name), [], 'a master earns at most eight times the fields');
 });

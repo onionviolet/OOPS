@@ -15,7 +15,7 @@ import {craftBatchGoal} from './craft_batch_goal.js';
 import {knownRecipeVariants, relatedKnownRecipes, knownUsesHTML, installKnownRecipeLinks, renderRecipeConnections, materialPolicyText, bindSubjectGesture} from './recipe_connections.js';
 import {componentInputLots,componentChoices,allocateComponentLots} from './processed_materials.js';
 import {cutHistory,leatherOrigin} from './absorb_p23/salvage/garments.js';
-import {mountMaterialChoice} from './material_choice_view.js';
+import {mountMaterialChoice, lossWords} from './material_choice_view.js';
 import {renderCraftingSelection,resultRange} from './crafting_selection_detail.js';
 import {fastTravelMapBlock, bestiaryRateTitle, bestiaryRateNote} from './ui/discord_surfaces.js'; import {renderRecentLearning, notePractice} from './recent_learning.js'; const learning_readers = {practiceFacts: p => ({wearingArmor: character.isWearingArmor?.(), usingShield: character.hasShield?.(), fight: !!p?.node?.fight}), visible: id => nativeSkillDiscovery(skills[id], character), name: id => skills[id].getName(), now: () => current_game_time.day_count*1440 + current_game_time.hour*60 + current_game_time.minute, capped: id => skills[id].getCurrentLvl?.() >= skills[id].max_level, level: id => skills[id].getCurrentLvl?.()};
 import {equipmentComparisonHTML} from './equipment_comparison.js';
@@ -4327,7 +4327,12 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
             const count=liveLots().reduce((sum,row)=>sum+row.count,0);
             if(count<material_recipe.count||!available)item_div.classList.add('recipe_unavailable');
             const tip=()=>create_recipe_tooltip({category,subcategory,recipe_id,material:{...material_recipe,item_key:item_div.dataset.item_key}});
-            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:domainRegistry.project('making','occupation')||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
+            // A beginner's piece is often worth less than what goes into it. Say so before the hours are spent.
+            const tier=accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]||1, made_of=item_templates[material_recipe.result_id];
+            const grades=recipe.get_quality_range(tier-(made_of.component_tier??made_of.item_tier)).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
+            const note=coinPricesHere(currentWorldId())?lossWords({sells:round_item_price(made_of.getBaseValue({quality:(grades[0]+grades[1])/2})),
+                inputs:round_item_price(entry.item.getBaseValue({quality:entry.item.quality}))*material_recipe.count,count:material_recipe.count,name:displayItemName(entry.item),money:moneyText}):'';
+            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,note,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:domainRegistry.project('making','occupation')||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
                 select:key=>{
                     for(const other of material_selections_div.children)other.classList.remove('selected_material');
                     if(item_div.dataset.item_key!==key){
