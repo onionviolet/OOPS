@@ -142,7 +142,7 @@ test('an unsafe way out says what it would cost you, once you could know',async(
     const here={id:'Flat',connected_locations:[{location:field}]};
     const role=outlook=>placeExits(here,{}, {Flat:{Field:5}}, {}, outlook)[0].role;
     assert.equal(role(()=>({warning:{short:'Out of stamina after about 2 wolf rats'}})),'5 min away · Not safe: out of stamina after about 2 wolf rats');
-    assert.equal(role(()=>null),'5 min away · Not safe');
+    assert.equal(role(()=>null),'5 min away · Not safe: you don’t know yet what is in there');
     assert.equal(role(()=>({warning:null})),'5 min away · Not safe','a fight you can win in one visit keeps the plain word');
 });
 

@@ -1,5 +1,5 @@
 // The fight estimate for real places and the real character. Reads only; the arithmetic is in fight_forecast.js.
-import {LEAVE_AT, fightForecast, foesWord, forecastText, leaveAdvice} from './fight_forecast.js';
+import {LEAVE_AT, enoughText, fightForecast, foesWord, forecastText, leaveAdvice} from './fight_forecast.js';
 import {pressureTemplate, zonePressure} from './zone_pressure.js';
 import {recentFightCost} from './fight_costs.js';
 
@@ -32,13 +32,14 @@ const cleared = zone => zone.enemy_groups_killed % zone.enemy_count;
 // Only what the character could know: a place they were told about, or foes they have already put down.
 const knows = (zone, names) => TOLD_OF.has(zone.id) || names.length > 0 && names.every(name => enemy_killcount[name] > 0);
 
-// How long health lasts is read off the fights already fought here. Before the first one only stamina has a number.
+// How long health lasts is read off the fights already fought here. Before the first one only stamina decides anything;
+// `mayHurt` is for the words, and gives the drawn number until your own fights replace it.
 function fromOwnFights(drawn, hero, cost) {
     const spare = hero.health - hero.maxHealth * LEAVE_AT, hurt = spare <= 0 ? 0 : cost > 0 ? spare / cost : Infinity;
-    return {groups: Math.min(drawn.tired, hurt), limit: drawn.tired <= hurt ? 'stamina' : 'health', tired: drawn.tired, hurt};
+    return {groups: Math.min(drawn.tired, hurt), limit: drawn.tired <= hurt ? 'stamina' : 'health', tired: drawn.tired, hurt, mayHurt: cost === null ? drawn.hurt : hurt};
 }
 
-// {forecast, warning, cleared, total, word} for a place, or null where nobody could say yet.
+// {forecast, warning, enough, cleared, total, word} for a place, or null where nobody could say yet.
 export function placeOutlook(character, zone, {swing = 1, trade = null, rested = false} = {}) {
     if (!zone?.tags?.combat_zone || !zone.enemy_count) return null;
     const {names, stats, groupSize} = foesAt(zone);
@@ -46,7 +47,8 @@ export function placeOutlook(character, zone, {swing = 1, trade = null, rested =
     const now = fighterFrom(character, {swing, trade}), hero = rested ? {...now, stamina: now.maxStamina, health: now.maxHealth} : now;
     const drawn = fightForecast(hero, stats, {groupSize}), forecast = trade || !drawn ? drawn : fromOwnFights(drawn, hero, recentFightCost(zone.id));
     const word = groupSize === 1 ? foesWord(names) : 'fight';
-    return {forecast, warning: forecastText(forecast, {left: zone.enemy_count - cleared(zone), word}), cleared: cleared(zone), total: zone.enemy_count, word};
+    const left = zone.enemy_count - cleared(zone), warning = forecastText(forecast, {left, word});
+    return {forecast, warning, enough: warning || !forecast ? '' : enoughText(forecast, {left, word}), cleared: cleared(zone), total: zone.enemy_count, word};
 }
 
 // Said once on the way out, so a second visit reads as going on and not as starting over.

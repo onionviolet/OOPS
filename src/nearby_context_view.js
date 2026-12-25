@@ -27,9 +27,11 @@ export function placeExits(location, context, travelTimes = {}, pace = {}, outlo
         .map(to => {
             const base = travelTimes[location.id]?.[to.id], safe = !!to.tags?.safe_zone;
             const quote = Number.isFinite(base) && base > 0 ? quoteJourney(base, pace) : null;
-            const warning = safe ? null : outlook(to)?.warning;
+            // A place marked not safe always says why.
+            const seen = safe ? null : outlook(to), short = seen?.warning?.short;
+            const why = short ? short[0].toLowerCase() + short.slice(1) : seen?.enough || (!safe && !seen && to.tags?.combat_zone ? 'you don’t know yet what is in there' : '');
             return {id: `go:${to.id}`, name: to.name, safe, act: safe ? `Go to ${to.name}` : `Enter ${to.name}`,
-                role: [quote ? `${formatDuration(quote.minutes)} away` : '', quote?.arriveAt ? `arrive ${quote.arriveAt.text}` : '', safe ? '' : warning ? `Not safe: ${warning.short[0].toLowerCase()}${warning.short.slice(1)}` : 'Not safe'].filter(Boolean).join(' · '),
+                role: [quote ? `${formatDuration(quote.minutes)} away` : '', quote?.arriveAt ? `arrive ${quote.arriveAt.text}` : '', safe ? '' : why ? `Not safe: ${why}` : 'Not safe'].filter(Boolean).join(' · '),
                 title: journeyTitle(quote, formatDuration), pace: quote?.parts.map(part => part.source).join(' · ')};
         });
 }

@@ -38,14 +38,14 @@ test('the estimate agrees with whole first visits played in the built game', asy
 });
 test('the warning says which runs out first, and says nothing when one visit is enough', () => {
     assert.equal(forecastText({groups: 2.2, limit: 'stamina'}, {left: 15, word: 'wolf rat'}).line, 'You’ll run out of stamina after about 2 wolf rats.');
-    assert.equal(forecastText({groups: 1, limit: 'health'}, {left: 15, word: 'wolf rat'}).line, 'You’ll lose half your health after about 1 wolf rat.');
+    assert.equal(forecastText({groups: 1, limit: 'health'}, {left: 15, word: 'wolf rat'}).line, 'Half your health may go after about 1 wolf rat.');
     assert.equal(forecastText({groups: .2, limit: 'stamina'}, {left: 15}).short, 'Rest first');
     assert.equal(forecastText({groups: 20, limit: 'stamina'}, {left: 15}), null);
     assert.equal(forecastText(null, {left: 15}), null);
 });
 test('a count is rounded down, because a warning that comes late is no warning', () => {
-    assert.match(forecastText({groups: 1.8, limit: 'health', tired: 5, hurt: 1.8}, {left: 15, word: 'wolf rat'}).line, /about 1 wolf rat\./);
-    assert.match(forecastText({groups: .8, limit: 'health', tired: 5, hurt: .8}, {left: 15, word: 'wolf rat'}).line, /about 1 wolf rat\./);
+    assert.match(forecastText({groups: 1.8, limit: 'health', tired: 5, hurt: 1.8}, {left: 15, word: 'wolf rat'}).line, /may go after about 1\./);
+    assert.match(forecastText({groups: .8, limit: 'health', tired: 5, hurt: .8}, {left: 15, word: 'wolf rat'}).line, /may go after about 1\./);
 });
 test('foes are named by the ending they share, and otherwise counted as fights', () => {
     assert.equal(foesWord(['Starving wolf rat', 'Wolf rat']), 'wolf rat');

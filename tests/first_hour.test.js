@@ -108,7 +108,7 @@ test('the guide prepares a new life for the field instead of only sending it the
     const offer=nextStep({tasks:sent,weapons:[{name:'battle hammer',groups:6.2},{name:'axe',groups:4.7},{name:'dagger',groups:1.8}],field});
     assert.equal(offer.id,'get-weapon');
     assert.match(offer.how,/About the spare weapon/);
-    assert.match(offer.how,/battle hammer about 6, axe 4, dagger 1/,'the choice shows what each weapon is worth');
+    assert.match(offer.how,/battle hammer 6 rats, axe 4, dagger 1/,'the choice shows what each weapon is worth');
     assert.doesNotMatch(nextStep({tasks:sent}).how,/undefined|about NaN/);
     const armed={tasks:sent,armed:true,wielding:true,location:'Village',hp:60,maxHp:60,stamina:40,maxStamina:40,field};
     const wear=nextStep({...armed,unworn:'Cheap leather pants'});
@@ -150,7 +150,7 @@ test('the guide stays through the fight with what is cleared so far', () => {
 test('the cave says what it will cost before the hour of walking', () => {
     const state = {tasks: [true, true, false, false], fieldCleared: true, fieldReported: true, location: 'Village',
         cave: {name: 'Cave room', cleared: 0, total: 10, warning: {line: 'You’ll lose half your health after about 1 fight.'}}};
-    assert.match(nextStep(state).how, /^You’ll lose half your health after about 1 fight\. Withdraw then/);
+    assert.match(nextStep(state).how, /^You’ll lose half your health after about 1 fight\. Luck can make it sooner, so withdraw at half health: what you cleared stays cleared\./);
     assert.doesNotMatch(nextStep({...state, cave: {...state.cave, warning: null}}).how, /Withdraw/);
 });
 test('leaving after the weapon does not leave the armor unmentioned', () => {

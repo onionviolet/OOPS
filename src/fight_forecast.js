@@ -52,14 +52,25 @@ export const groupsWord = groups => groups < 0.5 ? 0 : Math.max(1, Math.floor(gr
 // The warning in the player's words. '' when one visit is likely enough, so the caller keeps its own line.
 export function forecastText(forecast, {left, word = 'fight'} = {}) {
     if (!forecast || forecast.groups >= left) return null;
-    const n = groupsWord(forecast.groups), many = `${n} ${word}${n === 1 ? '' : 's'}`;
-    if (n < 1) return {short: 'Rest first', line: forecast.limit === 'stamina' ? 'You are too tired to win a fight there now.' : 'You are too hurt to fight there now.'};
-    // Too close to call: both run low together, so name both.
-    const both = Math.max(forecast.tired, forecast.hurt) < 1.25 * Math.min(forecast.tired, forecast.hurt);
-    if (both) return {short: `Worn out after about ${many}`, line: `Your stamina and half your health will be gone after about ${many}.`};
-    return forecast.limit === 'stamina'
-        ? {short: `Out of stamina after about ${many}`, line: `You’ll run out of stamina after about ${many}.`}
-        : {short: `Half your health gone after about ${many}`, line: `You’ll lose half your health after about ${many}.`};
+    if (groupsWord(forecast.groups) < 1) return {short: 'Rest first', line: forecast.limit === 'stamina' ? 'You are too tired to win a fight there now.' : 'You are too hurt to fight there now.'};
+    const count = n => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const tired = forecast.tired ?? (forecast.limit === 'stamina' ? forecast.groups : null), hurt = mayHurt(forecast);
+    const t = tired !== null && tired < left ? groupsWord(tired) : 0, h = hurt !== null && hurt < left ? groupsWord(hurt) : null;
+    // Both limits, stamina first, so the line reads the same whichever ends the visit.
+    if (t && h === t) return {short: `Worn out after about ${count(t)}`, line: `Your stamina and half your health will be gone after about ${count(t)}.`};
+    if (!t) return {short: `Half your health may go after about ${count(h)}`, line: `Half your health may go after about ${count(h)}.${tired === null ? '' : ' Your stamina should last.'}`};
+    const out = {short: `Out of stamina after about ${count(t)}`, line: `You’ll run out of stamina after about ${count(t)}.`};
+    if (h === 0) return {short: `${out.short}, and half your health may go in the first fight`, line: `${out.line} Half your health may go in the first fight.`};
+    if (h) return {short: `${out.short}, and half your health may go after ${h}`, line: `${out.line} Half your health may go after about ${h}.`};
+    return hurt === null ? out : {...out, line: `${out.line} Your health should hold.`};
+}
+// The health number to say: your own fights' once there are some, until then the drawn one.
+const mayHurt = forecast => forecast.mayHurt ?? forecast.hurt ?? (forecast.limit === 'health' ? forecast.groups : null);
+
+/** Why a road is marked not safe when one visit should finish what is left there. */
+export function enoughText(forecast, {left, word = 'fight'} = {}) {
+    const hurt = mayHurt(forecast), h = hurt !== null && hurt < left ? groupsWord(hurt) : null;
+    return `${left} ${word}${left === 1 ? '' : 's'} left, and ${h === null ? 'you should last long enough' : h ? `half your health may go after ${h}` : 'half your health may go in the first fight'}`;
 }
 
 // What a fight costs once stamina is gone: the same half that getStaminaMultiplier applies to attack and speed.

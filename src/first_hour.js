@@ -26,6 +26,9 @@ const ALL_ITEMS = '.inventory-tabs [data-category="all"]';
 const TIRED = 0.25;
 const withdraw = s => `Withdraw at half health${s.maxStamina > 0 ? `, or when stamina falls to ${Math.ceil(s.maxStamina * TIRED)}` : ''}, and rest.`;
 const KEPT = 'What you cleared stays cleared.';
+// The counts are averages, and a bad streak ends a visit in half as many.
+const leave = warning => `${/ about /.test(warning.line) ? 'Luck can make it sooner, so withdraw' : 'Withdraw'} at half health`;
+const each = (weapons, key) => weapons.map((w, i) => { const n = groupsWord(w[key]); return `${w.name} ${n}${i ? '' : n === 1 ? ' rat' : ' rats'}`; }).join(', ');
 export const FIRST_HOUR_STEPS = [
     {id: 'ask-elder', when: s => !s.tasks[0], ...elder,
         line: 'Talk to Old Hesk, the village elder.',
@@ -41,7 +44,7 @@ export const FIRST_HOUR_STEPS = [
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',
         // What each choice is worth out there, from the same estimate the way out uses.
-        more: s => s.weapons?.length ? `Rats you can put down before you're out of stamina: ${s.weapons.map((w, i) => `${w.name}${i ? '' : ' about'} ${groupsWord(w.groups)}`).join(', ')}.` : ''},
+        more: s => s.weapons?.length ? `Out of stamina after about: ${each(s.weapons, 'groups')}.${s.weapons.every(w => w.health > 0) ? ` Half your health may go after about: ${each(s.weapons, 'health')}.` : ''} Luck can make it sooner, so leave at half health.${s.meal ? ` Eat ${s.meal} first and your stamina lasts longer.` : ''}` : ''},
     // A4 (2026-12-13): a fresh life left the elder's weapon in the pack and fought the field unarmed.
     {id: 'equip-weapon', when: s => !s.tasks[2] && !s.fieldCleared && s.armed && s.wielding === false, where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
         // Naming both at once: a player who left after the weapon went out without the armor.
@@ -57,7 +60,7 @@ export const FIRST_HOUR_STEPS = [
         line: s => s.field ? `Clear the wolf rats in the Infested field. ${s.field.cleared}/${s.field.total} cleared.` : 'Clear the wolf rats in the Infested field.',
         how: 'Under Ways out, press the Enter button beside Infested field.',
         // One visit is not enough for a new life, so the plan is to leave in time and come back.
-        more: s => s.field?.warning ? `${s.field.warning.line} Withdraw then and rest here. What you cleared stays cleared.` : ''},
+        more: s => s.field?.warning ? `${s.field.warning.line} ${leave(s.field.warning)} and rest here. What you cleared stays cleared.` : ''},
     {id: 'report-field', when: s => !s.tasks[2] && !s.fieldReported, ...elder,
         line: 'The field is clear. Tell the elder.',
         how: 'In the Village, find Old Hesk under People and choose Talk.'},
@@ -107,7 +110,7 @@ export function nextStep(state) {
         return {...step, destination:name, line:progress,
             how:'Recover here if needed. Press Enter under Ways out.'};
     }
-    const told = state.cave.warning ? {...step, how: `${state.cave.warning.line} Withdraw then: what you cleared stays cleared. ${step.how}`} : step;
+    const told = state.cave.warning ? {...step, how: `${state.cave.warning.line} ${leave(state.cave.warning)}: what you cleared stays cleared. ${step.how}`} : step;
     // Only name a room outside the cave once the player has made progress there.
     return cleared ? {...told, line:'Clear the Nearby cave. '+progress} : told;
 }
