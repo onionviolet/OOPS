@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freshMemory, readMemories, remember, tellMemory} from '../src/person_memory.js';
+import {freshMemory, readMemories, remember, tellMemory, createMemoryDomain, isMemorySnapshot} from '../src/person_memory.js';
 import {episodeFromEffect, rememberEffect, derivedBond, reactionLine, gossipStep, memoryForPlan} from '../src/person_memory_effects.js';
 const effect = {holder:'person.a',subject:'person.b',cause:'action.1',axis:'trust',amount:3,text:'Supplied the agreed materials.'};
 const make = (e=effect,day=1) => rememberEffect(freshMemory(),e,day);
@@ -45,4 +45,11 @@ test('plan preparation is detached and old absent slices yield no reactions',()=
  const out=memoryForPlan({plan,day:5}); assert.equal(readMemories(out.memory,'person.a',5)[0].day,5);
  assert.deepEqual(plan,before);
  assert.equal(reactionLine({holder:'person.a',subject:'person.b',day:5}),'');
+});
+
+test('a bond reads from a plain memory as from a snapshot, and the domain hands out a snapshot before any save is loaded',()=>{
+ const ask={holder:'person.a',subject:'person.b',axis:'trust',baseline:5,day:1};
+ const fresh=createMemoryDomain({day:()=>1}).read();
+ assert.ok(isMemorySnapshot(fresh));
+ for(const memory of [undefined,{schema:1,ids:[],holders:{}},fresh]) assert.equal(derivedBond({...ask,memory}),5);
 });

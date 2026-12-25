@@ -76,7 +76,7 @@ function weight(e, rows, day, temperament, limits) {
 }
 export function derivedBond({memory = freshMemory(), holder, subject, axis, baseline = 0, day, temperamentOf = defaultTemperamentOf, limits = MEMORY_LIMITS}) {
     const temperament = temperamentOf(holder);
-    let cache = isMemorySnapshot(memory) && bondCache.get(memory);
+    let cache = isMemorySnapshot(memory) ? bondCache.get(memory) : null;
     if(!cache && isMemorySnapshot(memory)) {cache=new Map(); bondCache.set(memory,cache);}
     const previous=cache?.get(holder);
     const sameProfile=previous && previous.day===day && (previous.temperament===temperament && previous.limits===limits || previous.signature===JSON.stringify([temperament,limits]));

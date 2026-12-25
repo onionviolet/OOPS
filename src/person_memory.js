@@ -233,7 +233,7 @@ export function readMemories(slice, holder, day, {legacy = [], baseline = canonB
 // Inject the calendar reader; the domain owns state but no clock or save writer.
 export function createMemoryDomain({day, limits = MEMORY_LIMITS}) {
     need(typeof day === 'function', 'Memory domain needs its clock port.');
-    let state = freshMemory();
+    let state = freezeMemory(freshMemory()); // Every reader gets a snapshot, even before a save is loaded.
     return {id: 'memory', initialState: freshMemory,
         validate: (slice, envelope) => migrateMemory(slice, day(envelope), limits),
         migrate: (slice, envelope) => migrateMemory(slice, day(envelope), limits),
