@@ -95,6 +95,13 @@ class Gathering extends Training {
         base_skills_names: ["Spatial awareness"],
         is_unlocked: true,
     })
+    activities["mending"] = new Job({
+        name: "mending",
+        action_text: "Mending the neighbors' clothes",
+        description: "Elbows, knees and hems. The cloth is theirs, and so are the clothes",
+        base_skills_names: ["Crafting"],
+        is_unlocked: true,
+    })
 })();
 
 //trainings

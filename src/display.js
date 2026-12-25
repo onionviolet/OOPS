@@ -2764,6 +2764,8 @@ function create_location_choices({location, category, is_combat = false}) {
     
             insert_HTML(activity_div, `<i class="material-icons location_choice_icon">check_box_outline_blank</i> ` + job.starting_text);
             if (patrol) activity_div.append(document.createTextNode(` · ${duration} · ${patrolPayText(basePay, patrol.nextBonus)}${patrol.pathBonus?` · ${patrol.pathBonus} extra from your path`:''}`));
+            // Every job says how long a round is and what it pays before you start it.
+            else activity_div.append(document.createTextNode(` · ${duration} · ${moneyText(basePay)}${learnedOut(job) ? ' · nothing left to learn here' : ''}`));
             if (patrol?.commitmentReason) {
                 activity_div.setAttribute('aria-disabled','true');
                 activity_div.append(document.createTextNode(` · ${patrol.commitmentReason}`));
@@ -5530,6 +5532,9 @@ function updateVillageWatchcraftActivity(current_activity) {
     line.replaceChildren(earned,next);
 }
 
+/** Has this work taught all it can? Only work with a `teaches_to` ever runs out. */
+const learnedOut = work => activities[work.activity_name].base_skills_names.some(id => skills[id].getCurrentLvl() >= work.teaches_to);
+
 function update_displayed_ongoing_activity(current_activity) {
     if(deferSimulationRender(update_displayed_ongoing_activity, () => {if(document.getElementById('action_xp_div')) update_displayed_ongoing_activity(...arguments);})) return;
     const base_activity = activities[current_activity.activity_name];
@@ -5573,7 +5578,9 @@ function update_displayed_ongoing_activity(current_activity) {
             action_xp_div.innerText += `Getting ${xp_rate} base xp per gathering cycle to `;
         }
 
-        if (is_maxed) {
+        if (learnedOut(current_activity)) {
+            action_xp_div.innerText = "There's nothing left in this basket to teach you. It still pays.";
+        } else if (is_maxed) {
             action_xp_div.innerText += ` ${skill.getName()} (Maxed out!)`;
         } else {
             const percent_xp = is_maxed ? "Max" : `${Math.floor(10000 * skill.getCurrentXP() / skill.getXPToNextLvl()) / 100}%`

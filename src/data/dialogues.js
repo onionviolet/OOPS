@@ -551,6 +551,7 @@ function finishMemoryAnswer() {
                     textlines: [{dialogue: "old craftsman", lines: ["remind1", "remind2", "remind3", "remind4"]}],
                     items: ["Old pickaxe" ,"Old axe", "Old sickle", "Old shovel"],
                     flags: ["is_gathering_unlocked", "is_crafting_unlocked"],
+                    activities: [{location: "Village", activity: "mending"}],
                 },
                 locks_lines: ["learn","leave"],
                 is_unlocked: false,

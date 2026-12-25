@@ -1714,6 +1714,11 @@ const has_fought=()=>Object.values(enemy_killcount).some(n=>n>0);
 const first_make_facts=()=>firstMakeFacts({items:character.getItems(),equipment:character.getEquipment(),taught:global_flags.is_gathering_unlocked&&global_flags.is_crafting_unlocked,
     keep:repairNeeds(residenceState()?.properties),successes:game_stats.total_crafting_successes,ever:id=>item_log.items[id]?.number||0,parts:FIRST_PARTS});
 // Wend offers his lesson to whoever has helped him. The help itself is what is saved, so this only opens the talk.
+/** Wend's lesson opens the mending. A life that had the lesson before there was any gets it when it loads. */
+function openMending() {
+    if(global_flags.is_gathering_unlocked&&global_flags.is_crafting_unlocked&&expansionState.actors.player.worldId==='base.frontier')
+        unlock_activity({location:'Village',activity:locations.Village.activities.mending});
+}
 function meetWendThroughHelp() {
     if(global_flags.is_gathering_unlocked||!helpWonLesson(localLife.neighbors))return;
     process_rewards({rewards:{dialogues:['old craftsman']}});
@@ -6731,7 +6736,7 @@ function add_active_effect_to_enemy(target, effect_key, duration = 1, skip_xp){
 
 function add_xp_to_activity_skills() {
     earnActivitySkillXP(current_activity,activities[current_activity.activity_name],
-        (id,xp,options)=>add_xp_to_skill({skill:skills[id],xp_to_add:xp,...options}));
+        (id,xp,options)=>skills[id].getCurrentLvl()<(current_activity.teaches_to??Infinity)&&add_xp_to_skill({skill:skills[id],xp_to_add:xp,...options}));
 }
 
 configureRoutes({
@@ -9137,7 +9142,7 @@ function load(save_data) {
     } finally {
         loadingReputationTotals = null;
         restoringNativeSave = false; doneHearing();
-        if(!foundationSaveBlocked)meetWendThroughHelp();
+        if(!foundationSaveBlocked){meetWendThroughHelp();if(!importProbeToken)openMending();}
         if(making_time_news && !foundationSaveBlocked && !importProbeToken)log_message(makingTimeNews(),'notification',{safeText:true});
         making_time_news = false;
         if(p23LivingGear!==undefined){character.addActiveEffectBonus(active_effects);character.updateStatsAndDisplay();}

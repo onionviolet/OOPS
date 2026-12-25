@@ -2182,6 +2182,18 @@ There's another gate on the wall in front of you, but you have a strange feeling
             working_period: PATROL_MINUTES,
             skill_xp_per_tick: 1
         }),
+        // Work for a quiet life, day or night and in any season. Wend's lesson opens it. The cloth is the neighbors' own, so it
+        // costs nothing and there is nothing to sell on. Half as much to learn as other work, and only up to a point.
+        "mending": new LocationActivity({
+            activity_name: "mending",
+            starting_text: "Mend clothes for Old Hesk, the Pennicks and Harl",
+            get_payment: () => 10,
+            is_unlocked: false,
+            working_period: 60*2,
+            skill_xp_per_tick: 0.5,
+            teaches_to: 10,
+            unlock_text: "Old Hesk, the Pennicks and Harl have a basket of torn clothes for you, now that you can sew",
+        }),
         "woodcutting": new LocationGatheringActivity({
             activity_name: "woodcutting",
             starting_text: "Gather wood on the outskirts",

@@ -437,9 +437,11 @@ class LocationActivity {
                  gained_resources,
                  require_tool = false,
                  applied_effects = [],
+                 teaches_to = Infinity, //skill level at which it has nothing more to teach
                 })
     {
         this.activity_name = activity_name; //name of activity from activities.js
+        this.teaches_to = teaches_to;
         this.starting_text = starting_text; //text displayed on button to start action
 
         this.get_payment = get_payment;

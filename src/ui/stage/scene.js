@@ -57,6 +57,7 @@ export function pictureFor({worldId = 'base.frontier', place = '', roofed = fals
 // `view` is where that work happens when a village or town only names it.
 const WORK = {
     'fieldwork': {view: at('field'), pose: t => POSES.swing(t, 'hoe', 3.2), prop: 'crop', chips: [142, 108, 78]}, 'patrolling': {roam: 9, gait: POSES.walk, hold: 'lantern', light: true}, 'running': {roam: 34, gait: POSES.run, dust: true}, 'weightlifting': {pose: POSES.lift}, 'balancing': {pose: POSES.balance, prop: 'post', lift: 13}, 'swimming': {view: at('water'), swim: true, pose: t => ({...POSES.run(t * .5), lean: 1.1, up: -4})}, 'meditating': {pose: POSES.meditate, aura: true}, 'climbing': {pose: POSES.climb, prop: 'crag', climb: true}, 'enduring': {pose: POSES.brace, gusts: true},
+    'mending': {pose: t => ({...POSES.sit(t), arm: [.75 + Math.sin(t * 2.6) * .18, 1.1], back: [.6, 1.05], head: .22}), prop: 'basket'},
     'mining': {pose: t => POSES.swing(t, 'pick'), prop: 'ore', chips: [255, 214, 130]}, 'digging': {pose: t => POSES.dig(t), prop: 'mound', chips: [150, 116, 82]}, 'woodcutting': {view: at('forest'), pose: t => POSES.swing(t, 'axe'), prop: 'trunk', chips: [214, 170, 110]}, 'herbalism': {pose: POSES.pick_low, prop: 'herbs'}, 'animal care': {pose: POSES.pick_low, prop: 'animal'}, 'harvesting': {pose: POSES.pick_low, prop: 'crop'}, 'fishing': {view: at('water'), pose: POSES.fish, fish: true},
 };
 export const WORKS = Object.freeze(Object.keys(WORK));
@@ -87,6 +88,7 @@ const PROPS = {
     post: s => { s.rect(-2, -13, 4, 13, [122, 88, 62]); s.rect(-3, -14, 6, 2, [160, 122, 86]); },
     crag: s => { for (let i = 0; i < 11; i++) s.disc(Math.sin(i * 1.7) * 2, -i * 5, 7.4, i % 2 ? [112, 112, 118] : [98, 98, 106], 4.6); for (const [x, y] of [[-6, -10], [-7, -22], [-5, -33], [-6, -44]]) s.rect(x, y, 3, 1, [160, 158, 156], 2); },
     bedroll: s => { s.rect(-15, -4, 30, 4, [122, 72, 68]); s.rect(-15, -5, 30, 1, [168, 104, 94]); s.rect(-15, -6, 7, 4, [226, 216, 196]); },
+    basket: s => { s.rect(-7, -6, 14, 6, [150, 112, 70]); for (let x = -6; x < 7; x += 3) s.rect(x, -6, 1, 6, [112, 80, 50]); s.disc(-2, -7, 4, [172, 88, 78], 2); s.disc(3, -7, 3, [112, 134, 168], 2); },
     bench: s => { s.rect(-9, -9, 18, 2, [150, 112, 78]); s.rect(-8, -7, 2, 7, [104, 76, 56]); s.rect(6, -7, 2, 7, [104, 76, 56]); s.rect(-3, -12, 6, 3, [138, 146, 160], 2); },
     counter: s => { s.rect(-14, -10, 28, 2, [158, 118, 82]); s.rect(-14, -8, 28, 1, [112, 80, 58]); s.rect(-13, -7, 2, 7, [104, 76, 56]); s.rect(11, -7, 2, 7, [104, 76, 56]); s.rect(-11, -3, 22, 1, [92, 66, 50]); for (const [x, c] of [[-9, [122, 196, 168]], [-5, [214, 138, 108]], [9, [148, 150, 222]]]) { s.rect(x - 1, -14, 3, 4, c, 2); s.rect(x, -16, 1, 2, [226, 232, 236], 2); } s.rect(0, -13, 6, 3, [122, 126, 138], 2); s.rect(-1, -14, 8, 1, [168, 172, 184], 2); },
 };
