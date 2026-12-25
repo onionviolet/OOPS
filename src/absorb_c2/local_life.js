@@ -84,6 +84,8 @@ const knowsWellLinen = c => c.worldId === 'base.frontier' && c.location === 'Vil
 const chance = (s,c) => Math.min(LOCAL_LIFE_BALANCE.chanceCap,LOCAL_LIFE_BALANCE.baseChance+
     LOCAL_LIFE_BALANCE.missStep*(s.searches[c.location]?.misses||0)+Math.min(LOCAL_LIFE_BALANCE.perceptionCap,
         LOCAL_LIFE_BALANCE.perceptionStep*(finite(c.perception)?c.perception:0)));
+// The herb bed is searched elsewhere, so a player who went out for it hears when it opens (`c.herbBed`, once Hesk has told them).
+const herbBedLine = c => c.location === 'Village' && c.herbBed ? ` ${c.herbBed.words}${c.herbBed.open ? ' Search it under Village practice.' : ''}` : '';
 const result = s => ({state:s,native:{money:0,items:[],skillXp:{},reputation:{}},messages:[]});
 const addXp = (p,id,n) => {p.native.skillXp[id]=(p.native.skillXp[id]||0)+n;};
 // The neighbors module plans its own native changes; fold them into this one transaction.
@@ -307,7 +309,7 @@ export function localLifeAction(raw,c,id) {
         if(s.searches[c.location].found) return fail('You have already found the useful loose item here.');
         s.looking=!s.looking;s.lookPlace=c.location;s.searchProgress=0;
         s.lastClock=c.clock;s.lastLocation=c.location;
-        p.messages.push(s.looking?`Looking around. ${localSearchMethod(c).text} Stop or leave at any time.`:'You stop looking around.');
+        p.messages.push(s.looking?`Looking around. ${localSearchMethod(c).text} Stop or leave at any time.${herbBedLine(c)}`:'You stop looking around.');
     } else if(id==='watch') {
         if(c.location!=='Village')return fail('Watch shifts start in Village.');
         const window=recurringWindow(WATCH_SCHEDULE,c.calendarMinute,s.watchDay);
@@ -444,7 +446,7 @@ export function localLifeView(raw,c) {
     const method=localSearchMethod(c),dark=method.id==='touch',lead=!found && knowsWellLinen(c);
     const commitment=commitmentRows(s,c,available);
     const handoff=handoffReason(s,c.calendarMinute);
-    const view={visible,commitments:[...(shut&&c.location==='Village'?[WELL_SHUT]:[]),...commitment.lines],title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?'Nothing left to find here.':
+    const view={visible,commitments:[...(shut&&c.location==='Village'?[WELL_SHUT]:[]),...commitment.lines],title:'Local life',summary:!places[c.location]?'Nothing loose to find at this stop.':found?`Nothing left to find here.${herbBedLine(c)}`:
         lead?'Tessa’s report marks a scrap of linen by the well.':
         dark?'Something might be tucked away around here, but it is too dark to look. I would have to feel for it.':'Something might be tucked away around here.',
         summaryDetail:places[c.location]&&!found&&!lead?`${Math.round(chance(s,c)*100)}% chance per look, rising 5 points with each miss up to 40%; Perception adds up to 10. ${method.text} Search work already done is kept.`:'',

@@ -106,7 +106,7 @@ export function fieldAction(raw,c,id) {
     if(s.lastClock!==null && c.clock<s.lastClock) return fail('The played clock is behind the saved field record.');
     if(id==='familiar-search' && s.minutes<FIELD_SITE.familiarMinutes) return fail('Learn the area through scouting or combat first.');
     const window=lunarWindow(c.calendar,s.lastHarvestOccurrence);
-    if(!window.open) return fail(window.claimed?'This bed is picked. It replenishes at the next New phase.':'The bed opens during New phase, 00:00–04:00.');
+    if(!window.open) return fail(window.claimed?'This bed is picked. It replenishes at the next New phase.':'The bed opens at the new moon, from midnight to 04:00.');
     const duration=id==='familiar-search'?FIELD_SITE.familiarSearchMinutes:FIELD_SITE.searchMinutes;
     if(window.remaining<=duration) return fail('There is not enough time to finish before 04:00.');
     s.lastClock=c.clock;s.pending={occurrence:window.occurrence,startedClock:c.clock,progress:0,requiredMinutes:duration};
@@ -156,7 +156,7 @@ export function fieldView(raw,c) {
     const disabled=!ready(c) || !window.open || !!s.pending;
     return {visible:true,title:FIELD_SITE.name,minutes:s.minutes,familiar,window,
         summary:window.open?'New moon: the herb bed is open until 04:00.':window.next?
-            `Next window: in ${formatDuration(window.nextIn)}, at the new moon.`:'The bed won’t open again.',
+            `The herb bed opens in ${formatDuration(window.nextIn)}, at the new moon, from midnight to 04:00.`:'The bed won’t open again.',
         stock:window.claimed?0:1,pending:s.pending?{...s.pending}:null,
         rows:[{id:'gather',label:'Search herb bed (6 minutes)',disabled:disabled||window.remaining<=6},
             ...(familiar?[{id:'familiar-search',label:'Search familiar growth (3 minutes)',disabled:disabled||window.remaining<=3}]:[]),

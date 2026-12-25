@@ -54,7 +54,7 @@ test('a finished book lists what it gave, and says nothing when it gave nothing'
 test('the herb bed says when it opens in days', () => {
     const calendar = {year: 999, month: 4, day: 4, hour: 9, minute: 0, day_count: 3};
     const v = fieldView(undefined, frame({knownSite: true, location: FIELD_SITE.location, calendar, conscious: true, controlled: true}));
-    assert.match(v.summary, /Next window: in \d+ days?/); assert.doesNotMatch(v.summary, /\d{3,} minutes|999/);
+    assert.match(v.summary, /The herb bed opens in \d+ days?/); assert.doesNotMatch(v.summary, /\d{3,} minutes|999/);
 });
 
 test('no builder’s terms are left in these lines', () => {

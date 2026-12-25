@@ -129,7 +129,7 @@ test('P07 known-only projection has no effects or undiscovered name leak',()=>{
     assert.deepEqual(fieldView(undefined,frame({knownSite:false})),{visible:false});
     assert.deepEqual(fieldView(undefined,frame({worldId:'other'})),{visible:false});
     assert.equal(fieldAction(undefined,frame({knownSite:false}),'gather').ok,false);
-    const v=fieldView(undefined,frame({calendar:calendar(1)}));assert.match(v.summary,/Next window/);
+    const v=fieldView(undefined,frame({calendar:calendar(1)}));assert.match(v.summary,/opens in .* at the new moon/);
     assert.equal(v.rows.length,1);assert.equal(v.rows[0].disabled,true);assert.equal(FIELD_SITE.item,'Golmoon leaf');
 });
 test('P07 whole-save preflight rejects impossible occurrence and clock bindings',()=>{

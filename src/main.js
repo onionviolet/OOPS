@@ -1674,11 +1674,13 @@ function trancheFourFrame() {
 }
 
 function localLifeContext(calendar=current_game_time, state=expansionState, location=current_location?.id) {
+    const bed=fieldView(p23Field,{worldId:state.actors.player.worldId,location,knownSite:state.actors.player.facts[P23_BED_FACT]===true,calendar});
     return {worldId:state.actors.player.worldId, location,
         alive:character.is_alive===true&&state.chronicle?.life.endedAt==null,
         idle:!current_combat&&!current_activity&&!current_game_action&&!is_sleeping&&!is_reading&&!current_dialogue_source.id&&!is_in_trade()&&nativeActionReasons(state).length===0,
         clock:calendarMinutes(calendar),calendarMinute:calendarMinutes(calendar),day:calendar.day_count,
         perception:character.getTotalSkillLevel('Perception'),money:character.money,villageReputation:character.reputation.Village,illumination:domainRegistry.project('lamplight')?.light?.light,nightVisionRatio:character.getTotalSkillLevel('Night vision')/skills['Night vision'].max_level,
+        herbBed:bed.visible?{open:bed.window.open,words:bed.summary}:null,
         knowsWellLinen:villageCareer.watchcraft.wellLinenLead===true,patrolKitDue:!!villageCareer.loan,
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
