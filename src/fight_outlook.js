@@ -34,7 +34,7 @@ const knows = (zone, names) => TOLD_OF.has(zone.id) || names.length > 0 && names
 
 // The foes a character has been told about but not yet beaten, with the open place each one is in.
 export function toldFoes(zones) {
-    return zones.filter(zone => zone && TOLD_OF.has(zone.id) && zone.is_unlocked)
+    return zones.filter(zone => zone && TOLD_OF.has(zone.id) && zone.isUnlocked() && !zone.isFinished())
         .flatMap(zone => [...new Set(foesAt(zone).names)].filter(name => !(enemy_killcount[name] > 0)).map(name => ({name, place: zone.name})));
 }
 
