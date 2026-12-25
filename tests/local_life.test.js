@@ -158,7 +158,7 @@ test('ongoing local search changes method as light/means change and retains comp
  s=advanceLocalLife(s,frame({location:'Shack',illumination:60,clock:2})).state;assert.equal(s.searchProgress,2);
  s=advanceLocalLife(s,frame({location:'Shack',illumination:0,clock:4})).state;assert.equal(s.searchProgress,3);
  const before=structuredClone(s),view=localLifeView(s,frame({location:'Shack',illumination:0,clock:4}));
- assert.match(view.summary,/too dark to look/);assert.match(view.summaryDetail,/feeling about/);assert.match(view.rows[0].label,/3 of 5 searched/);assert.deepEqual(s,before);
+ assert.match(view.summary,/too dark to look/);assert.match(view.summaryDetail,/feeling about/);assert.match(view.rows[0].label,/^Stop looking \(this one ends in 4 min\)$/);assert.deepEqual(s,before);
  s=normalizeLocalLife(JSON.parse(JSON.stringify(s)));assert.equal(s.searchProgress,3);
  const done=advanceLocalLife(s,frame({location:'Shack',illumination:0,nightVisionRatio:.5,clock:6}),()=>0);
  assert.equal(done.state.searches.Shack.found,true);assert.equal(done.native.items.length,1);
