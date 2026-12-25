@@ -24,7 +24,7 @@ const well = {
     text:'Harl’s patrol found a nest of wolf rats dead under the field wall. She had the lot carted to the well. “You live nearest. I need a name on the claim.”',
     talk:'A man at the well says town pays half again as much.',
     fee:{
-        id:'cart', amount:cart, reason:'the cart', label:'Pay the Pennicks now. Clear the cart debt.',
+        id:'cart', amount:cart, reason:'the cart', label:'Pay the Pennicks for the cart now. Clear what the claim would owe them.',
         owed:'Red and Gray Pennick lent the cart.', receipt:'Gray takes the cart money. Red makes him count it twice.'
     },
     shop:{
@@ -63,7 +63,7 @@ const well = {
         {
             id:'skin', work, xp:{skill:'Butchering',amount:xp},
             item:{item:'Rat pelt',species:'Wolf rat',quality,completeness:'whole',count:pelts}, regard:{who:'harl',amount:regard},
-            label:({fee})=>`Skin them with Harl. Costs ${formatDuration(work)}. No coin.${fee ? ' You still owe for the cart.' : ''}`,
+            label:({fee})=>`Skin them with Harl. Costs ${formatDuration(work)}. No coin.${fee ? ' Then you owe the Pennicks for the cart.' : ''}`,
             after:`Gain ${xp} Butchering XP, ${pelts} whole rat pelts at ${quality}% and +${regard} regard from Harl.`,
             receipt:'Harl holds a hide up to the light. “See? No holes.”'
         }

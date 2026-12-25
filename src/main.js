@@ -1,5 +1,6 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
 import {FIRST_MAKE,firstMake,firstMakeFacts} from './first_make.js';
+import {neighborRoute,openNeighbors} from './neighbors_ui.js';
 import {feltInFights} from './combat_math.js';
 import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
@@ -10595,7 +10596,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     next.onclick=()=>{openingStep=Math.min(3,openingStep+1);try{localStorage.setItem('yairpg.opening.v1',String(openingStep));}catch{/* Session only. */}renderOpening();updateWorkspace();};
     if(Object.values(character.getLevelableComponent().skill_progress).some(p=>p.total_xp>0)||Object.values(enemy_killcount).some(n=>n>0)||Object.values(book_stats).some(b=>b.accumulated_time>0))openingStep=3;
     subscribeDisplaySettings(()=>{renderOpening();updateWorkspace();});renderOpening();
-    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,press:id=>{if(id==='craft')window.openCraftingWindow();},setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
+    nextStepCard=mountFirstHour({host:document.getElementById('main_content'),quests,active:active_quests,here:()=>expansionState.actors.player.worldId==='base.frontier',show:openWorkspaceModule,press:id=>{if(id==='craft')window.openCraftingWindow();else if(id==='wend')openNeighbors('wend');},setting:()=>getDisplaySetting('nextStep'),subscribe:subscribeDisplaySettings,
         facts:()=>{
             const line=id=>dialogues['village elder'].textlines[id].getAvailabilityComponent().getStatus();
             const some=(ids,key)=>ids.some(id=>key(line(id)));
@@ -10612,7 +10613,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
                 // Taking any answer, going without included, closes the elder's weapon question.
                 weaponChosen:!!line('starting gear').is_locked,
                 wendWaits:!global_flags.is_gathering_unlocked&&dialogues['old craftsman'].isUnlocked(),crafts:global_flags.is_crafting_unlocked,
-                first:first_make_facts(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
+                first:first_make_facts(),neighbour:neighborRoute(),cutting:current_activity?.activity_name===FIRST_MAKE.activity,
                 get wood(){const {gathering_time_needed:minutes,gained_resources}=locations.Village.activities[FIRST_MAKE.activity].getActivityEfficiency();return {minutes,chance:Math.round(100*(gained_resources.find(r=>r.name===FIRST_MAKE.log)?.chance||0))};},
                 fieldCleared:some(field,l=>l.is_unlocked||l.is_locked||l.is_finished),
                 fieldReported:some(field,l=>l.is_locked||l.is_finished),

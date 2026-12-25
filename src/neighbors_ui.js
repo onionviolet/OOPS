@@ -1,6 +1,7 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
 import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer} from './neighbors.js';
+import {CHAPTERS} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
@@ -20,7 +21,7 @@ const say = (node, text) => { if (node.textContent !== text) node.textContent = 
 const show = (node, on) => { if (node.hidden === on) node.hidden = !on; };
 const ago = days => days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
 
-let panel = null, status, note, parcel, list, last = '', noteDay = 0;
+let panel = null, status, note, parcel, list, last = '', noteDay = 0, noteWork = false;
 const cards = new Map();
 
 function act(id) {
@@ -32,7 +33,7 @@ function act(id) {
         const result = ports().neighborAct(id, now.c);
         say(note, result?.messages?.join(' ') || '');
     } catch (error) { say(note, error.message); }
-    noteDay = now.c.day;
+    noteDay = now.c.day; noteWork = !!read()?.state.work;
     last = '';
     render();
     // A finished choice is already the newest line under its person: say it once.
@@ -78,7 +79,7 @@ function card(person) {
 function draw(person) {
     const at = card(person), trouble = person.trouble;
     say(at.name, `${person.name[0].toUpperCase()}${person.name.slice(1)}`);
-    say(at.headline, trouble ? `${trouble.title} · ${trouble.working ? 'you are on it' : trouble.leftWords}` : 'nothing pressing');
+    say(at.headline, trouble ? `${trouble.title} · ${trouble.working ? 'you are on it' : trouble.leftWords}` : person.tomorrow ? 'has more for you tomorrow' : 'nothing pressing');
     at.node.dataset.pressing = String(!!trouble && !trouble.working);
     say(at.who, `${person.role[0].toUpperCase()}${person.role.slice(1)} · ${person.words}.`);
     show(at.doing, !!trouble); say(at.doing, trouble?.doing || '');
@@ -121,11 +122,14 @@ export function render() {
     if (!here) return;
     if (now.c.day !== noteDay) say(note, '');
     const view = neighborView(now.state, now.c);
+    // "Stay idle while the work gets done" is over once the work is.
+    if (noteWork && !view.working) { say(note, ''); noteWork = false; }
+    const more = view.people.find(p => p.tomorrow);
     const signature = JSON.stringify(view);
     if (signature === last) return;
     last = signature;
     const words = view.working ? 'you are lending a hand' : view.parcel ? 'something is waiting for you'
-        : view.needing ? `${view.needing} need${view.needing === 1 ? 's' : ''} a hand` : 'all quiet';
+        : view.needing ? `${view.needing} need${view.needing === 1 ? 's' : ''} a hand` : more ? `${more.name} ${more.id === 'pennicks' ? 'have' : 'has'} more for you tomorrow` : 'all quiet';
     say(status, words);
     show(parcel, !!view.parcel);
     if (view.parcel) button(parcel, view.parcel.id, view.parcel);
@@ -169,6 +173,16 @@ export function neighborWork() {
     const now = read();
     const working = now && neighborView(now.state, now.c).working;
     return working ? `${working.label} · ${working.words}` : '';
+}
+
+/** The way to Wend's lesson through his own work, for a player who has already lent a neighbour a hand; null otherwise. */
+export function neighborRoute() {
+    const now = read();
+    if (!now || now.c.taught || !(now.state.work || now.state.acts.some(a => a.t !== 'favor'))) return null;
+    const view = neighborView(now.state, now.c), wend = view.people.find(p => p.id === 'wend');
+    if (view.working) return {working: view.working.label, left: view.working.words};
+    if (wend.trouble) return {job: wend.trouble.title, teaches: CHAPTERS[wend.trouble.id].help.some(o => o.teaches && !o.retired)};
+    return wend.tomorrow ? {tomorrow: true} : null;
 }
 
 /** Open the Village folk group on one person. */

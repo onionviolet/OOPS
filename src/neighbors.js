@@ -326,6 +326,8 @@ export function neighborView(state, c) {
                 disabled: state.lessons[p.id] === c.day || c.location !== 'Village',
                 reason: state.lessons[p.id] === c.day ? 'Taken today.' : c.location !== 'Village' ? 'In the Village.' : '',
             } : null,
+            // His next job is already fixed for the morning after you help, so it can be said tonight.
+            tomorrow: !chapter && world.pending[p.id]?.opens === c.day + 1 && state.acts.some(a => own(CHAPTERS, a.t)?.who === p.id),
             history: world.news.filter(n => n.who === p.id).slice(-3).reverse().map(n => ({day: n.day, ago: c.day - n.day, text: n.text, mine: n.mine})),
         };
     });

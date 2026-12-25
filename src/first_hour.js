@@ -127,7 +127,19 @@ function restStep({location, hp, maxHp, stamina, maxStamina, bed, safe}) {
     return {...step, how: location === 'Village' || safe ? 'Wait here until you have recovered. It returns on its own.' : 'Go back to the Village and wait there while you recover.'};
 }
 
+// The field is not the only way on. Once a player has lent a neighbour a hand, Wend's work and his lesson are offered beside it.
+const FIELD_STEPS = ['get-weapon', 'equip-weapon', 'wear-armor', 'fight-rats', 'rest-first'];
 export function nextStep(state) {
+    const step = fieldStep(state), other = state?.neighbour;
+    if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;
+    if (other.working) return {id: 'lend-hand', here: true, line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};
+    if (other.tomorrow) return {...step, how: `Wend will have more for you tomorrow, if you would rather wait. ${step.how}`};
+    if (!other.teaches) return step;
+    return {...step, id: 'help-wend', where: 'local-actions', press: 'wend', place: 'Village folk',
+        line: `Help Wend, and he’ll teach you to ${state.crafts ? 'gather' : 'craft and gather'}. Or ${step.line[0].toLowerCase()}${step.line.slice(1)}`,
+        how: `Under Actions in the Village, open Village folk and choose Wend. For the field: ${step.how[0].toLowerCase()}${step.how.slice(1)}`};
+}
+function fieldStep(state) {
     if (!state || !Array.isArray(state.tasks)) return null;
     const row = FIRST_HOUR_STEPS.find(row => row.when(state)) || null;
     // A row may word its line from what the state holds; readers of a step always get plain text.
