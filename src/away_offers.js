@@ -161,7 +161,7 @@ function quote(row, e, frame, state, rows) {
     }
     if (fee) {
         // Nobody asked the player before the cart was lent, so it is a price on the claim until they take the claim.
-        lines.push(row.fee.owed, option ? `You owe ${moneyText(fee)}.` : `They want ${moneyText(fee)} for it from whoever takes the claim. If you leave the claim, you owe nothing.`, !option || option.claim ? 'It can come out of the proceeds.' : '');
+        lines.push(row.fee.owed, option ? `You owe ${moneyText(fee)}.` : `They want ${moneyText(fee)} for it from whoever takes the claim, and it can come out of the proceeds. If you leave the claim, you owe nothing.`, option?.claim ? 'You can pay from the proceeds.' : '');
         add(row.fee.id,row.fee.label,{paid:true,money:-fee,message:row.fee.receipt},fee);
     }
     if (row.shop && !e.bought) {

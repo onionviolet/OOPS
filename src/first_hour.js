@@ -58,7 +58,7 @@ export const FIRST_HOUR_STEPS = [
         line: s => `Talk to Wend. He wants to teach you to ${s.crafts ? 'gather' : 'craft and gather'}.`,
         how: 'In the Village, choose Talk beside Wend under People, then say you’re in no hurry.'},
     // What the lesson is for: one thing made, from wood that nothing guards (first_make.js). It lets go once that is done.
-    {id: 'first-hold', when: s => making(s) === 'hold', where: 'belongings', place: 'Inventory', open: ALL_ITEMS,
+    {id: 'first-hold', when: s => making(s) === 'hold', where: 'belongings', place: 'Inventory', open: ALL_ITEMS, focus: '.character_item_control[data-item_slot="axe"]',
         line: 'Take up Wend’s axe. There’s wood to cut on the outskirts of the Village.',
         how: 'In Inventory, open Old axe and press Equip. It goes beside your weapon.'},
     {id: 'first-back', when: s => !!making(s) && s.location !== 'Village', where: 'local-actions', destination: 'Village',

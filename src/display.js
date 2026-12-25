@@ -508,13 +508,18 @@ function uncapitalize_first_letter(some_string) {
     return some_string.charAt(0).toLowerCase() + some_string.slice(1);
 }
 
+/** Had it, or been told of it: Wend names the wood in his lesson, so a life that took it knows the word before cutting any. */
+function heard_of(item_id) {
+    return !!item_log.is_known(item_id) || item_id === FIRST_MAKE.log && global_flags.is_gathering_unlocked;
+}
+
 /**
  * If item was obtained at least once, returns its name. If it wasn't, returns "???" instead.
  * @param {String} item_id 
  * @returns 
  */
 function obscure_name(item_id) {
-    return item_log.is_known(item_id) ? displayItemName(item_templates[item_id]) : "???";
+    return heard_of(item_id) ? displayItemName(item_templates[item_id]) : "???";
 }
 
 function obscure_name_to_type(item_id) {
@@ -3274,6 +3279,9 @@ function create_crafting_station_tooltip(location_crafting) {
  */
 function switch_crafting_recipes_page(category) {
     selected_crafting_category = category;
+    // Opened by a link or by Right now, no press lights the tab.
+    for(const tab of document.getElementById('crafting_mainpage_buttons').children)
+        tab.classList.toggle('active_selection_button', tab.dataset.crafting_category === category);
 
     //only show buttons for subcategories that exist
     const elements = document.getElementById('crafting_subpage_buttons').children;
@@ -3371,8 +3379,7 @@ function item_recipe_state(category, recipe) {
     return itemRecipeStatus({recipe,
         stationTier: accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category], taught: global_flags.is_crafting_unlocked,
         findMaterial: find_recipe_material,
-        // Wend names the wood in his lesson, so a life that took it has heard of it before cutting any.
-        isMaterialKnown: id => item_log.is_known(id) || id === FIRST_MAKE.log && global_flags.is_gathering_unlocked, isTypeKnown: type => material_type_known(type),
+        isMaterialKnown: heard_of, isTypeKnown: type => material_type_known(type),
         canConsume: key => { try { return canConsumeNativeCraftingItem(key); } catch { return true; } }});
 }
 
