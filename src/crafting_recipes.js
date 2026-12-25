@@ -524,7 +524,7 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     });
 
     forging_recipes.components["Short hilt"] = new ComponentRecipe({
-        name: "Short hilt",
+        name: "Short handle", // the key stays, saves use it
         materials: [
             {material_id: "Low quality iron ingot", count: 1, result_id: "Cheap iron short handle"},
             {material_id: "Iron ingot", count: 1, result_id: "Iron short handle"},
@@ -558,7 +558,7 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     });
 
     crafting_recipes.components["Short hilt"] = new ComponentRecipe({
-        name: "Short hilt",
+        name: "Short handle", // the key stays, saves use it
         materials: [
             {material_id: "Processed weak monster bone", count: 1, result_id: "Weak bone short handle"},
             {material_id: "Processed monster bone", count: 1, result_id: "Bone short handle"},
@@ -586,7 +586,7 @@ function get_recipe_xp_value({category, subcategory, recipe_id, material_count, 
     });
 
     woodworking_recipes.components["Short hilt"] = new ComponentRecipe({
-        name: "Short hilt",
+        name: "Short handle", // the key stays, saves use it
         materials: [
             {material_id: "Processed rough wood", count: 1, result_id: "Simple wooden short handle"},
             {material_id: "Processed wood", count: 1, result_id: "Wooden short handle"},

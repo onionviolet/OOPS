@@ -174,3 +174,17 @@ test('Here explains a shared restriction once while keeping different restrictio
     assert.equal(boardHint(homes),'Closed until dawn.');
     assert.equal(boardHint(people),'Finish talking.');
 });
+
+test('pressing your own home’s name goes there, and any other place still shows its details first',async t=>{
+    const {createDom}=await import('../scripts/headless/dom.mjs'),{createNearbyContextView}=await import('../src/nearby_context_view.js');
+    const dom=createDom();dom.loadHTML('<html><body></body></html>');const {document}=dom,went=[],chose=[],was=globalThis.document;globalThis.document=document;document.dispatchEvent=()=>true;t.after(()=>{if(was===undefined)delete globalThis.document;else globalThis.document=was;});
+    const view=createNearbyContextView({document,choose:id=>chose.push(id),act:id=>went.push(id)});document.body.append(view.node);
+    const exit=(id,home)=>({id:'go:'+id,name:id,safe:true,home,role:'5 min away · arrive 09:14'});
+    const frame={inVillage:true,place:'Village',exits:[exit('Cottage',true),exit('Willows',false)],actions:['Cottage','Willows'].map(id=>({id:'go:'+id,target:'go:'+id,label:'Go to '+id}))};
+    view.update({frame,here:true});
+    const row=id=>view.node.querySelector(`[data-inspect-nearby="go:${id}"]`);
+    assert.equal(row('Cottage').querySelector('small').textContent,'Go home · 5 min away');
+    assert.equal(row('Willows').querySelector('small').textContent,'5 min away');
+    row('Cottage').onclick();assert.deepEqual([went,chose],[['go:Cottage'],[]]);
+    row('Willows').onclick();assert.deepEqual([went,chose],[['go:Cottage'],['go:Willows']]);
+});

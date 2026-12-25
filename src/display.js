@@ -4706,6 +4706,9 @@ const playerAttributeSourceLabels = {
     herbal_conditioning:'Herbal conditioning',inherited_qualities:'Inherited qualities',dojo_insight:'Reed-circle insight',
 };
 
+// AP drops at nightfall, so the stat says why and what helps.
+const darkWords = factor => `In the dark: ×${Math.round(100*factor)/100}. The Night vision skill makes this better.`;
+
 export function readPlayerAttributeInspector() {
     const stats = character.getStats();
     const full = character.getFullStats();
@@ -4828,6 +4831,8 @@ export function readPlayerAttributeInspector() {
             calculation = 'Raw percentage-of-maximum health-loss component. Its sign must not be inferred from the flat-loss convention.';
         }
         if(group === 'mana') note = `${note}${note ? ' ' : ''}Mana recovery is tracked, but a usable mana-spending ability is not established here.`;
+        const dark = id === 'attack_points' ? finite(stats.multiplier?.light_level?.[id]) ?? 1 : 1;
+        if(dark !== 1) note = darkWords(dark);
         if(referenceNotes[id]) { status = id === 'armor_penetration' ? 'active' : 'reference'; note = referenceNotes[id]; }
         return {id,label,group,unit,value,formatted:id === 'block_strength' && !hasShield ? 'No shield' : format(value,unit,id),
             base:baseValue,baseFormatted:baseValue == null ? (mutable ? 'Current balance' : 'Unavailable') : format(baseValue,unit,id),
@@ -4894,7 +4899,7 @@ function create_stat_breakdown(stat) {
 
     Object.keys(stats.multiplier).forEach(stat_type => {
         if(feltInFights(stat) && stats.multiplier[stat_type][stat] && stats.multiplier[stat_type][stat] !== 1) {
-            html_string +=  `<br>${capitalize_first_letter(stat_type.replace("_"," "))}: ×${Math.round(100*stats.multiplier[stat_type][stat])/100}`;
+            html_string +=  `<br>${stat_type === 'light_level' ? darkWords(stats.multiplier[stat_type][stat]) : `${capitalize_first_letter(stat_type.replace("_"," "))}: ×${Math.round(100*stats.multiplier[stat_type][stat])/100}`}`;
         }
     });
 

@@ -81,7 +81,7 @@ export const FIRST_HOUR_STEPS = [
             : 'In Crafting, choose Processed rough wood under Woodworking and press All. Sawn together, two logs nearly always give a board.'},
     {id: 'first-shape', when: s => making(s) === 'shape', where: 'local-actions', press: 'craft', place: 'Crafting',
         line: 'Shape a board into a short handle.',
-        how: 'In Crafting, choose Short hilt under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
+        how: 'In Crafting, choose Short handle under Woodworking, Components. It can’t fail. Dunstan buys handles.'},
     {id: 'get-weapon', when: s => !s.tasks[2] && !s.armed && !s.weaponChosen && !s.fieldCleared, ...elder,
         line: 'Ask the elder about the spare weapon and pick one, or go without.',
         how: 'Talk with Old Hesk, then choose "About the spare weapon...". Your choice goes in your inventory.',

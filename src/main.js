@@ -465,6 +465,8 @@ let optionalPackPanel;
 import "./data/expedition_items.js";
 import {createExpeditionPanel} from "./expedition_ui.js";
 import {persistExpansionPlan} from "./expansion_persistence.js";
+import {coldAdvice} from './cold_advice.js';
+import {HOME_PLACES} from './home_content.js';
 import {nameNewLevels, prepareGameplayPublication} from "./gameplay_publication.js";
 
 import {readInventoryOwner, prepareOwnershipPublication, recordAcquisitions} from "./acquisition.js";
@@ -2018,7 +2020,8 @@ function persistExpansion(plan, ownershipBindings = {}, itemsByOwner = {}, readF
     if(plan.p00Household){household=plan.p00Household.state;for(const text of plan.p00Household.notices)log_message(text,'notification');}
     p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();
     if(plan.nativePatch?.fort_supply)fortSupply=migrateFortSupply({fort_supply:plan.nativePatch.fort_supply});
-    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const text of plan.localLifeResult.messages.map(sayLevels))log_message(text,'notification');meetWendThroughHelp();}
+    const wasIdle=!localLife?.neighbors?.work;
+    if(plan.localLifeResult){localLife=normalizeLocalLife(plan.localLifeResult.state);for(const message of plan.localLifeResult.messages)log_message(sayLevels(message),'notification');if(wasIdle&&localLife.neighbors?.work)warnCold();meetWendThroughHelp();}
     if(Object.hasOwn(plan.nativePatch||{},'field_familiarity_p07'))p23Field=normalizeFieldFamiliarity(plan.nativePatch.field_familiarity_p07);
     if(Object.hasOwn(plan.nativePatch||{},'p23_market_life'))p23Market=normalizeMarketLife(plan.nativePatch.p23_market_life);
     if(Object.hasOwn(plan.nativePatch||{},'p23_leisure_memory'))p23Leisure=structuredClone(plan.nativePatch.p23_leisure_memory);
@@ -3702,6 +3705,15 @@ function writeVillageCareer(choice,fingerprint) {
     if(['promote','join-watchcraft','return','keep'].includes(choice)||choice.startsWith('patron:'))refreshGrowthQueue();
 }
 
+/** Before a job outside: say once that you'll catch cold, if you own something warmer than you have on. */
+function warnCold() {
+    if(!current_location||current_location.is_under_roof)return;
+    const text=coldAdvice({temperature:current_temperature,tolerance:character.getColdTolerance(),raining:getPacingEffects(homePacingContext()).raining,wet:!!active_effects.Wet,cold:cold_status_effects.some(id=>active_effects[id]),
+        limit:cold_status_temperatures[0],wetLoss:effect_templates.Wet.effects.stats.cold_tolerance.flat,
+        items:Object.values(character.getItems()).map(row=>row.item),worn:character.getEquipment(),name:displayItemName});
+    if(text)log_message(text,'notification');
+}
+
 function start_activity(selected_activity) {
     if(!restoringNativeSave&&!p00PublishingActivity&&['scouting','lunar_gathering'].includes(selected_activity))return actTrancheFour(selected_activity==='scouting'?'scout':'gather');
     if(expeditionOccupiesPlayer()) return;
@@ -3774,6 +3786,7 @@ function start_activity(selected_activity) {
     }
     if(villagePatrol)log_message('Tessa loans you the patrol lantern and baton. Return them after the round, or you’ll owe her '+moneyText(50)+'.');
     add_to_content_stack({content_type: "activity", data: {activity: current_activity}});
+    if(!restoringNativeSave)warnCold();
     return bookedRound;
 }
 
@@ -10682,7 +10695,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         const dealing=current_trader?{id:current_trader,name:NPCRegistry.get(current_trader).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:'Merchant',met:true,traits:[],relationship:null}:null;
         const people=[...authored,...travelers,...localLifePeople(localLife,localLifeContext()),...(dealing&&!authored.some(p=>p.id===dealing.id)?[dealing]:[])],things=inVillage?[{id:'homes',name:'Homes',description:'Your homes and what you may use there, furniture and storage, and ways to get a home.'},{id:'mixing',name:'Village mixing counter',description:'Mix your own ingredients and see what happens.'},...(document.querySelector('.choice_craft')?[{id:'crafting',name:'Crafting stations',description:'Benches and tools for making things.'}]:[]),{id:'herbal-experiments',name:'Village common herb verge',description:'Gather common herbs, and look over what you carry and what you have brewed.'},...(workshop?.discovered?[{id:'gear-workshop',name:'Gear workshop',description:'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}]:[]),{id:'projects',name:'Projects',description:'Read about a project before you agree to it.'}]:(current_location?.stations||[]);
         const nativeBusy=!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),busy=nativeBusy||!!nativeOccupationReason();
-        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time},outlookAt);const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?'Finish your current work or conversation first.':''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?'Finish your current work or conversation first.':''};})];
+        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time},outlookAt).map(e=>({...e,home:!nativeBusy&&Object.entries(residenceState()?.properties||{}).some(([id,h])=>h.owner==='player'&&h.access&&`go:${HOME_PLACES[id]?.location}`===e.id)}));const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?'Finish your current work or conversation first.':''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?'Finish your current work or conversation first.':''};})];
         const weatherNode=document.getElementById('weather_div'),weatherLabel=weatherNode?.querySelector('.material-icons')?.textContent.trim()==='ac_unit'?'Snow':is_raining()?'Rain':'Dry',temperatureText=weatherNode?.querySelector('span:not(.material-icons):not(.temperature_tooltip)')?.textContent||'';
         const {enemies,heroAttackNext}=readNativeCadence(current_combat?.defenders_ui_slot,current_combat?.attackers_ui_slot),enemy=enemies[0]||null;
         return {inVillage,workshop,worldId:expansionState.actors.player.worldId,calendar:readLocalCalendar(),skyPhase:current_game_time.getTimeOfDay(),weatherWords:readLocalWeatherWords(),place:current_location?.name||current_location?.id||'',placeTypes:projectPlaceTypes(current_location?.types,{stageOf:(type,stage)=>location_types[type]?.stages?.[stage],penalty:get_location_type_penalty,statName:stat=>stat_names[stat]??stat}),clock:`${current_location?.name||current_location?.id} · ${current_game_time.toString()} · ${current_game_time.getTimeOfDaySimple()} · ${weatherLabel} · ${temperatureText}`,people,things,exits,actions,dialogue:current_dialogue_source.id||current_trader,doing:{work:current_activity?.activity_name||null,acting:current_game_action||null,asleep:is_sleeping,reading:!!is_reading,talking:current_dialogue_source.id||null,weapon:character.getEquipment().weapon?.weapon_type||null,worn:wornBy(character.getEquipment()),gear:gearBy(character.getEquipment()),roofed:!!current_location?.is_under_roof},enemy,enemies,heroAttackNext,history:expansionState,services:inVillage?[{id:'waypost-clerk',name:'Waypost supply clerk',role:'Supply clerk',met:true,traits:[],relationship:null}]:[]};
