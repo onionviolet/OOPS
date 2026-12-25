@@ -153,3 +153,15 @@ test('the native loader still owns item-log restoration before v0.5.5.9', () => 
     save.item_log = {};
     assert.deepEqual(prepareV06Save(save).item_log, {});
 });
+
+test('a carried stack with a zero or part count still loads, counted as the bag counts it', () => {
+    for(const [count, found] of [[0, 1], [1.5, 2], [undefined, 1], [3, 3]]) {
+        const save = {...fixture(), item_log: {Apple: {id: 'Apple', number: 2, quality_highest: 0, quality_lowest: 0}}};
+        save.inventories.person.main_character = {[linen]: {count}};
+        assert.equal(prepareV06Save(save).item_log[FORT.linen].number, found, `count ${count}`);
+    }
+});
+
+test('an empty log stays empty', () => {
+    assert.deepEqual(prepareV06Save({...fixture(), item_log: {}}).item_log, {});
+});

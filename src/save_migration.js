@@ -27,10 +27,12 @@ export function prepareV06Save(original) {
     }
     // Before v0.5.5.9 the native loader already records held items on import.
     // Later loaders expect a saved log. Use carried stock to fill absent IDs.
-    // Existing rows already include acquisition history for those items.
+    // Existing rows already include acquisition history for those items, and an
+    // empty log is an answer of its own. Counts follow the bag loader, which
+    // reads a missing or zero count as one and rounds a part.
     const expectsLog = !legacy || (parts[1] === 5 &&
         (parts[2] > 5 || (parts[2] === 5 && parts[3] >= 9)));
-    if(expectsLog) {
+    if(expectsLog && (save.item_log == null || Object.keys(save.item_log).length)) {
         const held = legacy ? save.character?.inventory : save.inventories?.person?.main_character;
         const itemLog = save.item_log ?? {};
         const entries = Object.entries(held ?? {})
@@ -38,7 +40,7 @@ export function prepareV06Save(original) {
                 const id = readItemKey(key)?.id;
                 return typeof id === 'string' && !Object.hasOwn(itemLog, id);
             })
-            .map(([key, item]) => ({key, count: item.count}));
+            .map(([key, item]) => ({key, count: Math.max(1, Math.round(item?.count) || 1)}));
         if(entries.length) save.item_log = recordAcquisitions(itemLog, entries, readItemKey);
     }
     restoreGrainCartChoice(save);
