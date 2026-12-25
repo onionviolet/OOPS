@@ -4,6 +4,7 @@ import {boot} from '../scripts/headless/runner.mjs';
 import {CHAPTERS} from '../src/neighbors_content.js';
 import {helpWonLesson, neighborAction, neighborView, startNeighbors} from '../src/neighbors.js';
 import {nextStep} from '../src/first_hour.js';
+import {gradedKey} from '../src/harvest.js';
 
 const at = (day, have = {}, extra = {}) => ({location: 'Village', alive: true, idle: true, day, clock: day * 1440, calendarMinute: day * 1440 + 480, money: 500, have: id => have[id] || 0, level: () => 0, ...extra});
 // Wend's roof is done on day 1, so his chair opens on day 2.
@@ -70,3 +71,33 @@ for (const [name, item, count, choice] of [['pelts', 'Rat pelt', 3, 'pelts'], ['
         assert.ok(Object.values(g.internals.character.getItems()).some(r => r.item.id === 'Old axe'), 'he hands over his old tools');
         assert.deepEqual(g.errors, []);
     });
+
+test('after his lesson one field pelt becomes a leatherworking kit, by the way its own page gives, and the way stays open', async t => {
+    const g = await boot(null, {seed: 23}); t.after(() => g.close());
+    const talk = async (who, lines) => {await g.call('start_dialogue', who); for (const line of lines) await g.call('start_textline', line); await g.call('end_dialogue');};
+    await talk('villageElder', ['hello', 'what happened', 'where am i', 'dont remember']);
+    g.internals.dialogues['old craftsman'].setUnlocked();
+    const items = () => Object.values(g.internals.character.getItems());
+    const page = () => [...g.$$('.inventory_item_control')].map(e => e.textContent).filter(t => /Rat pelt/.test(t)).join(' ');
+    const press = async selector => {const b = g.$(selector); assert.ok(b && !b.disabled, selector); b.click(); await g.settle(); await g.step(1);};
+    const pelt = gradedKey('Rat pelt', 60, 'whole');
+    g.internals.character.addToInventory([{item_key: pelt, count: 2}, {item_id: 'Rough wood log', count: 1}]); await g.step(1);
+    assert.doesNotMatch(page(), /prepare hides/, 'nothing before Wend teaches');
+
+    await talk('oldCraftsman', ['hello', 'learn']); await g.step(1);
+    assert.match(page(), /choose “Follow local people and work”, then take his lesson/);
+    await press('[data-mender-action="enroll"]');
+    await press('[data-mender-action="lesson"]');
+    assert.match(page(), /bind one hide and one rough wood log/);
+
+    const pick = [...g.$$('select')].find(s => s.getAttribute('aria-label') === 'Raw hide for binding' || [...s.options].some(o => o.value === pelt));
+    pick.value = pelt; pick.dispatchEvent(new Event('change', {bubbles: true})); await g.settle();
+    await press('[data-quoted-action="bind:fold"]');
+    const kits = () => items().filter(r => r.item.id === 'Portable leatherworking kit').reduce((n, r) => n + r.count, 0);
+    assert.equal(kits(), 1);
+    assert.equal(items().filter(r => r.item.id === 'Rat pelt').reduce((n, r) => n + r.count, 0), 1, 'one pelt spent, not two');
+    await g.save(); await g.reload();
+    assert.equal(kits(), 1);
+    assert.match(page(), /bind one hide and one rough wood log/, 'the way stays open after a reload');
+    assert.deepEqual(g.errors, []);
+});

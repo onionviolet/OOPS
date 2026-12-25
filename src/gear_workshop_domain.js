@@ -1,6 +1,6 @@
 import {orderFact,orderProgress,readOrder,startOrder,workOrder,pauseOrder,sameGradeLot} from './binding_order.js';
 import {learnedBinding,repeatBinding,writeBinding} from './binding_methods.js';
-import {bindingLots,folds} from './hide_binding.js';
+import {bindingLots,benchUseWords,folds} from './hide_binding.js';
 import {compareHide} from './bench_compare.js';
 import {lotFacts} from './lot_material.js';
 import {FOLLOW_LOCAL_PEOPLE} from './progression_gates.js';
@@ -314,6 +314,12 @@ function withCompare(view,bindingKey,inventory,hides) {
 }
 // PS249: the item sheet's "Reroll at the bench" opens this panel on that item with Reroll chosen.
 function openReroll(key, id) { expandWorkspaceModule('gear-workshop'); panel?.focusReroll(key, id); }
+/** The bench's line on a carried hide's page. Empty when there is nothing to say yet. */
+function hideUse(item) {
+    const player=ports?.root?.()?.actors.player;
+    if(player?.worldId!=='base.frontier')return '';
+    return benchUseWords(item,{taught:ports.craftsmanTaught?.()===true,following:!!ports.root().simulation?.people.player,known:!!player.facts['mender.methodsKnown']});
+}
 function openRepairer(section) {
     if(expandWorkspaceModule('gear-workshop'))panel?.focusRepairer(section);
 }
@@ -340,7 +346,7 @@ export function validateWorkshopEnvelope(envelope) {
 }
 registerDomain({id: 'gear_workshop', tick:tickOrder, initialState: () => null,
     ownsItemKey: keyHasWork, validate: (_, envelope) => validateWorkshopEnvelope(envelope),
-    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer,refreshStock:()=>panel?.render()}, projection: projectWorkshop,
+    commands: {quote: quoteWorkshop, execute: executeWorkshop, quoteHide, executeHide, openReroll, openRepairer,hideUse,refreshStock:()=>panel?.render()}, projection: projectWorkshop,
     refresh: () => panel?.render(), panels: [() => {panel = createGearWorkshopPanel({read: projectWorkshop, quote: quoteWorkshop, execute: executeWorkshop, prepareHide: executeHide,repairer:executeRepairer,rememberBinding,controlOrder,enroll:enrollHere,
         openMeadow:domainRegistry.command('meadow_pen','visit'),inspectGarment:key=>ports.leatherwork.inspect(key),
         reclaim:offer=>ports.leatherwork.make(offer.action.recipe,offer.item.key,offer.kit.key,offer.action.terms)});}],

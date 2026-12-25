@@ -32,6 +32,13 @@ export function bindingLots(inventory) {
         return material ? [{key,count:row.count,label:`${row.item.getName()}${treated?' · '+treated:''} ×${row.count}`}] : [];
     });
 }
+// What a raw pelt's own page says about the bench, so the way there starts from the thing in the player's hands.
+// `taught` is Wend's first lesson, `following` the bench's own first button, `known` the hide lesson at his bench. Before Wend teaches, the page says nothing.
+export function benchUseWords(item, {taught = false, following = false, known = false} = {}) {
+    if (!taught || item?.material_type !== 'pelt' || !hide(item.getInventoryKey())) return '';
+    return known ? 'At the Gear workshop in the Village: bind one hide and one rough wood log into a leatherworking kit. A kind of hide you haven’t tried may tear.'
+        : `Wend can show you how to prepare hides. In the Village, open Gear workshop and ${following ? '' : 'choose “Follow local people and work”, then '}take his lesson. It’s free and takes 5 minutes.`;
+}
 // A saved fold can outlive its original hide. Compare that known material
 // with today's quote using exactly the transform that prices the live fold.
 export function bindingGrade(key, method) {
