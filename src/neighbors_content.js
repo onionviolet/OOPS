@@ -130,7 +130,7 @@ export const CHAPTERS = Object.freeze({
         doing: 'Hesk has written and crossed out the same letter to Town about the washed out road.',
         help: [
             {id: 'sign', if: {flag: 'vouched'}, label: 'Sign it under his name', gain: 2, next: 'hesk.feast', flags: {roadHeard: 30},
-                note: 'nothing. You gave your word at the well, and it held',
+                note: 'free · you gave your word at the well, and it held',
                 you: 'You signed under Hesk. The carrier had heard about you two and the well, and took it for nothing. Town sent a man to look at the road inside the week.'},
             {id: 'carry', label: 'Carry it up to the road yourself', work: 240, gain: 2, xp: {Running: 20}, next: 'hesk.feast', flags: {roadHeard: 30},
                 you: 'You put the letter in the carrier’s hand. Town sent a man to look at the road inside the week.'},
