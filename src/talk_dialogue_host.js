@@ -41,6 +41,19 @@ export function nativeTalkLines({dialogue, shownKeys, labelOf, answerOf}) {
 /** Some lines were written with asterisks around what a person does. The words are enough. */
 export const plainAnswer = text => String(text).replace(/\*([^*\s][^*]*)\*/g, '$1');
 
+const LOOKS = [[9, 'His whole face warms when he sees it’s you.'], [4, 'He smiles when he sees it’s you.'], [2, 'He nods when he sees it’s you.'], [0, '']];
+/** The look a stranger gets gives way to what you've come to mean to him. The steps are the village folk page's own. */
+export const knownLook = (description, regard) => {
+    if (!Number.isFinite(regard)) return description;
+    const look = regard < 0 ? 'He gives you a short nod and no more.' : LOOKS.find(([least]) => regard >= least)[1];
+    return look ? String(description).replace('He eyes you with curiosity.', look) : description;
+};
+/** The words for the person you are looking at, with the look they give you now. */
+export const lookOf = (name, about, translate) => {
+    const regard = neighborKnows(String(name).split(', ')[0])?.regard;
+    return Number.isFinite(regard) ? knownLook(translate(about), regard) : about;
+};
+
 /** What the box under a name says: a result handed up from another view, else the reply to the line just picked, else who you are looking at. */
 export function dialogueBoxText({message = '', reply = '', description}) {
     if (message) return {text: message, is_description: true};
