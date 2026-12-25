@@ -1,7 +1,7 @@
 // A rat pelt's own page has to answer "what is this for?" before you sell it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {knownRecipeVariants, knownUseLinks} from '../src/recipe_connections.js';
+import {knownRecipeVariants, knownUseLinks, knownUsesHTML} from '../src/recipe_connections.js';
 import {emptyMaterialWords} from '../src/crafting_selection_detail.js';
 import {loadNative} from './helpers/native_loader.mjs';
 
@@ -25,6 +25,11 @@ test('a use says how many it takes', () => {
 test('and what the result goes into, once you own something made from it', () => {
     assert.equal(uses(['Pelt', 'Vest'])[0].note, 'Takes 6. Then 2 make Shoes, 5 make Shirt.');
     assert.doesNotMatch(uses(['Pelt', 'Vest'])[0].note, /nake/, 'nothing about what you have not met');
+});
+
+test('the item panel beside the inventory says it too', () => {
+    const isKnown = id => ['Pelt', 'Vest'].includes(id);
+    assert.match(knownUsesHTML(templates.Pelt, knownRecipeVariants(recipes, isKnown, templates), {recipes, isKnown}), /Leather · butchering <small>Takes 6\. Then 2 make Shoes, 5 make Shirt\.<\/small><\/button>/);
 });
 
 test('a skinned pelt says when, not which program step made it', () => {

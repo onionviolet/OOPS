@@ -826,7 +826,7 @@ function create_item_tooltip_content({item, options={}, is_trade = false}) {
     }
 
     if(!options.skip_inventory_count && !(options.quality?.length>1)) item_tooltip += `<br><br>You carry: ${character.getItems()[item.getInventoryKey()]?.count || 0}`;
-    if(!options.skip_known_uses) item_tooltip += knownUsesHTML(item, known_recipe_variants());
+    if(!options.skip_known_uses) item_tooltip += knownUsesHTML(item, known_recipe_variants(), {recipes, isKnown: id => item_log.is_known(id)});
 
     if(options.pending) {
         item_tooltip += '<br><br>Pending '+options.pending+'. Select to undo one. The offer shows the total after prices and discounts.';

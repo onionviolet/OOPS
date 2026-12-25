@@ -69,10 +69,10 @@ export function knownUseLinks(item, variants, known) {
         target: encodeURIComponent(JSON.stringify({category, subcategory, recipe_id, material_id})),
     }));
 }
-export function knownUsesHTML(item, variants) {
-    const uses = knownUseLinks(item, variants);
+export function knownUsesHTML(item, variants, known) {
+    const uses = knownUseLinks(item, variants, known);
     if(!uses.length) return '';
-    return '<br><br>Known uses (tracking does not reserve stock):<br>'+uses.map(({label, target})=>`<button type="button" data-known-recipe="${escapeHTML(target)}">${escapeHTML(label)}</button>`).join('<br>');
+    return '<br><br>Known uses (tracking does not reserve stock):<br>'+uses.map(({label, note, target})=>`<button type="button" data-known-recipe="${escapeHTML(target)}">${escapeHTML(label)}${note?` <small>${escapeHTML(note)}</small>`:''}</button>`).join('<br>');
 }
 export function installKnownRecipeLinks(document, follow) {
     document.addEventListener('click',event=>{
