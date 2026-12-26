@@ -1,3 +1,4 @@
+import {domainRegistry} from './domain_registry.js';
 import {knownPeopleView} from './people_knowledge.js';
 import {eventFeed} from './event_feed.js';
 import {livelihoodsOf, livelihoodLine} from './livelihoods.js';
@@ -113,7 +114,15 @@ export function returnDigest(state, registry, {facts = {}, lifeRecord = null, se
         missed.push(...events.missed);
     }
     // Lane E: where your livelihoods stand now (derived on read, no save key). Shown with the digest, not timed lines.
-    const base = groupDigest({clock, seenAt, people, own, around, missed, threshold});
+    let base = groupDigest({clock, seenAt, people, own, around, missed, threshold});
+    // A hired hand works while the game is closed and the calendar does not, so the passage shows whatever span has passed.
+    const hand = domainRegistry.project('hired_hands', 'return', base.seenAt);
+    if (hand) {
+        const others = (base.visible ? base.groups : []).map(g => ({...g, lines: g.lines.filter(l => l.text !== hand.text)})).filter(g => g.lines.length);
+        const groups = [{id: 'plot', kind: 'plot', label: 'The plot', lines: [{text: hand.text, at: hand.at, when: 'since you left'}]}, ...others];
+        const rest = others.map(g => `${g.label}: ${g.lines.map(l => l.text.replace(/[.\s]+$/, '')).join('; ')}.`).join(' ');
+        base = {...base, visible: true, groups, count: groups.reduce((n, g) => n + g.lines.length, 0), text: `While you were away: ${hand.text}${rest ? ` ${rest}` : ''}`};
+    }
     // OB6: money is its own view; a week of paid rent alone is enough to show the digest once the dial's span has passed.
     const m = moneyLines(money, {seenAt: base.seenAt, clock}), moneyText = [...m.lines.map(l => l.text), ...m.exceptions.map(e => `${e.text}.`)].join(' ');
     const visible = base.visible || (base.span >= base.threshold && (m.lines.length > 0 || m.exceptions.length > 0));

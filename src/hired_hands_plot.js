@@ -1,21 +1,23 @@
 // Frontier job for hired_hands.js: a villager tends the Village courtyard plot (MG06 facts on the player actor) for a weekly wage.
 // The plot's facts (mg.cropStage, mg.cropType) stay the one authority; the hire itself lives in the hired_hands slice. The player's own commands stay available
 // (a missing fact cannot gate a rule without a save migration), so the hand yields only for a crop still standing in the bed (no double harvest) and never sows over the player's crop.
-// Real inputs only (AD38, MG06 "creates no seeds or food"): every cycle takes one seed packet from the player's stock; the harvest goes into the player's stock.
-// The crop goes to storage. A standing sell order (W11-E, OB12) sells grain above a count to the Village market on the clock, at the market's own saturated
-// price; see sellSurplus. It does not use Bram's finite purse: his purse is an authored, validated resident balance (management/validation.js), the market is not.
+// Real inputs only (AD38, MG06 "creates no seeds or food"): the first sowing takes a seed packet; after that each harvest keeps back one of its own to sow,
+// and the rest goes into the player's stock. With no sell order everything is kept. A standing sell order (W11-E, OB12) sells grain above a count to the
+// Village market at the market's own saturated price; see sellSurplus. It does not use Bram's finite purse: that is an authored, validated resident balance.
 import {settleFarmSupply,farmSupplyKeep} from './management/farm_supply.js';
 import {registerHandJob} from './hired_hands.js';
 import {I, K} from './management/shared.js';
+import {itemSpecifications} from './management/foundation.js';
 import {loot_sold_count, get_loot_price_multiple, calculate_total_saturation, capped_at} from './market_saturation.js';
 export const PLOT_JOB = 'frontier.courtyard_plot';
-// Sell-order dials (OB12). The grain's base value is the management item's own (foundation.js 'Courtyard grain', 3).
+// Sell-order dials (OB12). The grain's base value is the management item's own (foundation.js 'Courtyard grain').
 export const SELL_DIALS = Object.freeze({
     suggestedAbove: {value: 10, why: 'Two full grain cycles (5 portions each) stay in the store for Mira\'s meals and gatherings, which each use a real portion; only a pile beyond that is surplus.'},
     minPriceShare: {value: .5, why: 'The market buys at its saturated price, but a village does not take a whole pile at any price: below half the base value the order holds the rest rather than dump it, and the market recovers.'},
     region: {value: 'Village', why: 'The courtyard sits in the Village market region; its sold counts are the saturation the player\'s own sales also move.'}
 });
-const GRAIN = Object.freeze({group: 'Courtyard grain', value: 3, tier: 0, word: 'grain'});
+const cropValue = key => itemSpecifications.find(item => item.id === JSON.parse(key).id).value;
+const GRAIN = Object.freeze({group: 'Courtyard grain', value: cropValue(K.grain), tier: 0, word: 'grain'});
 const DAY = 1440;
 // Dials. Days one crop takes under a hand: by hand it is 6 played minutes of growing, but a hand keeps their own day and stamina (ACR10),
 // so one bed is one crop at a time, grain slower than greens. Yield matches the player's own harvest commands.
@@ -35,22 +37,35 @@ const sync = (plan, rec) => { // the bed's facts always show where the crop real
     if (rec.cycleAt != null) { f['mg.cropStage'] = 'tended'; f['mg.cropType'] = rec.crop; }
     else if (f['mg.cropStage'] !== 'harvested') f['mg.cropStage'] = 'harvested';
 };
+const standingCrop = plan => ['planted', 'tended', 'ready'].includes(facts(plan)['mg.cropStage']);
+// Grain promised to a booked meal is not the hand's to sow or take.
+const promised = (plan, rec) => rec.crop === 'grain' ? farmSupplyKeep(plan.state) : 0;
+// Sow an empty bed: a seed packet, or (once this hand has harvested) one kept from the store, so a hire never stalls for want of a packet.
+function sow(plan, rec, at, tally) {
+    if (standingCrop(plan)) return;
+    const c = HAND_CROPS[rec.crop];
+    if (have(plan, K.seed) > 0) take(plan, K.seed, 1);
+    else if (rec.cycles + tally.cycles > 0 && have(plan, c.key) > promised(plan, rec)) { take(plan, c.key, 1); tally.sown++; }
+    else return;
+    rec.cycleAt = at;
+}
 function tendPlot(plan, rec, from, to, tally) {
     const c = HAND_CROPS[rec.crop], len = cycleMinutes(rec);
-    let guard = 0;
-    const stage = facts(plan)['mg.cropStage'], playerCrop = stage === 'planted' || stage === 'tended' || stage === 'ready';
-    let standing = rec.cycleAt == null || playerCrop; // the hand's own crop is still in the bed (the player did not take it)
-    if (rec.cycleAt == null) {
-        if (playerCrop) { sync(plan, rec); return; } // the player sowed it first: the bed is busy, the hand waits for it to come in
-        if (to > from && have(plan, K.seed) > 0) { take(plan, K.seed, 1); rec.cycleAt = to; } else { tally.noSeed = true; sync(plan, rec); return; }
+    if (rec.cycleAt == null && to > from) sow(plan, rec, from + 1, tally);
+    while (rec.cycleAt != null && rec.cycleAt + len <= to) {
+        const at = rec.cycleAt + len, standing = standingCrop(plan) && facts(plan)['mg.cropType'] === rec.crop;
+        rec.cycleAt = null;
+        if (!standing) { sow(plan, rec, at, tally); continue; } // the player took this crop: nothing to bring in
+        // One of the harvest goes back in the ground before the meal order or a sale can claim the rest.
+        give(plan, c.key, c.yield - 1);
+        rec.cycleAt = at;
+        tally.cycles++; tally.cameIn += c.yield; tally.sown++; tally.yielded += c.yield - 1;
+        sync(plan, rec);
+        settleFarmSupply(plan, null, null, {harvest: true});
+        sellSurplus(plan, rec, tally);
     }
-    while (rec.cycleAt != null && rec.cycleAt + len <= to && guard++ < 5000) {
-        const t = rec.cycleAt + len;
-        if (standing) { give(plan, c.key, c.yield); tally.cycles++; tally.yielded += c.yield; }
-        standing = true; rec.cycleAt = null;
-        if (have(plan, K.seed) > 0) { take(plan, K.seed, 1); rec.cycleAt = t; } else { tally.noSeed = true; }
-    }
-    sync(plan, rec);
+    if (rec.cycleAt != null || !standingCrop(plan)) sync(plan, rec);
+    tally.noSeed = rec.cycleAt == null && !have(plan, K.seed);
 }
 
 // Standing order: sell grain above rec.sellAbove to the Village market, unit by unit at the saturated price, until the price falls under the dial's share of base.
@@ -90,26 +105,45 @@ registerHandJob(PLOT_JOB, {
         return here && people[c.id]?.location === here ? '' : `${c.name} is not here.`;
     },
     busy(plan) {
-        const st = facts(plan)['mg.cropStage'];
-        if (st === 'planted' || st === 'tended' || st === 'ready') return 'Bring in or clear your own crop first; the hand takes over an empty bed.';
+        if (standingCrop(plan)) return 'Bring in or clear your own crop first; the hand takes over an empty bed.';
         if ((plan.state.simulation?.jobs || []).some(j => j.actorId === 'player' && String(j.commandId).startsWith('mg.farm.'))) return 'Finish your own work on the plot first.';
         return '';
     },
     hire(plan, rec) { if (have(plan, K.seed) > 0) { take(plan, K.seed, 1); rec.cycleAt = rec.since; } sync(plan, rec); },
-    release(plan, rec) { sync(plan, rec); },
-    // Work in [from, to]. Planting needs a seed; a hand with no seed leaves the bed empty and says so. Idle hands notice seed at the end of the pass.
-    work(plan, rec, from, to, tally) { const before=tally.yielded;tendPlot(plan, rec, from, to, tally);if(tally.yielded>before)settleFarmSupply(plan,null,null,{harvest:true});sellSurplus(plan, rec, tally); },
+    release() {}, // the settled crop stays where it stands, and a crop the player sowed is left alone
+    work(plan, rec, from, to, tally) { tendPlot(plan, rec, from, to, tally); sellSurplus(plan, rec, tally); },
+    wageInKind(plan, rec, coinsShort) {
+        const key = HAND_CROPS[rec.crop].key, n = Math.ceil(coinsShort / cropValue(key));
+        if (have(plan, key) - promised(plan, rec) < n) return 0;
+        take(plan, key, n);
+        return n;
+    },
     sells: GRAIN,
-    report(rec, tally, span) {
-        const c = HAND_CROPS[rec.crop], parts = [];
-        if (tally.cycles) parts.push(`${rec.name}: Over ${span} I brought in ${tally.yielded} ${c.word} and put it in your store${rec.cycleAt != null ? '; the bed is sown again' : ''}.`);
+    report(rec, tally) {
+        const c = HAND_CROPS[rec.crop], parts = [], me = () => parts.length ? 'I' : `${rec.name}: I`;
+        if (tally.cycles) parts.push(`${rec.name}: I brought in ${tally.yielded} ${c.word} and put it in your store${rec.cycleAt != null ? '; the bed is sown again' : ''}.`);
         // Said on the first pass after hiring and at each paid week, not on every settled minute (the walk saw ~1440 repeats a day).
-        if (tally.noSeed && rec.cycleAt == null && rec.status === 'active' && (tally.first || tally.paid)) parts.push(`${parts.length ? 'I' : `${rec.name}: I`} have no seed packets to sow, so the bed sits empty.`);
-        if(tally.sold) parts.push(`${parts.length ? 'I' : `${rec.name}: I`} sold ${tally.sold} ${GRAIN.word} above your ${rec.sellAbove} at the Village market for ${tally.coins} coin${tally.coins === 1 ? '' : 's'}.`);
+        if (tally.noSeed && rec.cycleAt == null && rec.status === 'active' && (tally.first || tally.paid || tally.inKind)) parts.push(`${me()} have no seed packets to sow, so the bed sits empty.`);
+        if (tally.inKind) parts.push(`${me()} took ${tally.inKind} ${c.word} toward my wage.`);
+        if (tally.sold) parts.push(`${me()} sold ${tally.sold} ${GRAIN.word} above your ${rec.sellAbove} at the Village market for ${coinText(tally.coins)}.`);
         return parts.join(' ') || null;
     },
+    // The return page's passage: who did it, what is in the store, the wage, and one true thing about the bed. No spans or dates: the calendar has not moved.
+    homecoming(plan, rec, tally) {
+        const c = HAND_CROPS[rec.crop], n = have(plan, c.key);
+        const wages = [tally.paid ? coinText(tally.paid) : '', tally.inKind ? `${tally.inKind} ${c.word}` : ''].filter(Boolean).join(' and ');
+        const parts = [tally.yielded ? `${rec.name} looked after the plot and brought in ${tally.yielded} ${c.word}.` : `${rec.name} looked after the plot.`];
+        if (tally.sold) parts.push(`${tally.sold} ${GRAIN.word} went to market for ${coinText(tally.coins)}, as you asked.`);
+        parts.push(n ? `Your store holds ${n} ${c.word}.` : `There is no ${c.word} in your store.`);
+        if (wages) parts.push(`${rec.name} took ${wages} in wages.`);
+        if (rec.status !== 'active') parts.push(`${rec.name} has stopped coming, since there was nothing left to pay with. Nothing is owed.`);
+        else if (rec.cycleAt == null) parts.push('The bed is empty for now.');
+        else parts.push(tally.cycles ? 'The bed is sown again from the last harvest.' : 'The crop is still coming up.');
+        return parts.join(' ');
+    },
     income(rec) {
-        const c = HAND_CROPS[rec.crop], n = Math.floor(7 * DAY / cycleMinutes(rec)) * c.yield;
-        return {amount: n, unit: c.word, text: `up to about ${n} ${c.word} (one seed packet a cycle), less ${rec.wage} coins in wages`};
+        const c = HAND_CROPS[rec.crop], n = Math.floor(7 * DAY / cycleMinutes(rec)) * (c.yield - 1);
+        return {amount: n, unit: c.word, text: `up to about ${n} ${c.word} after keeping some to sow, less ${rec.wage} coins in wages`};
     }
 });
+function coinText(n) { return `${n} coin${n === 1 ? '' : 's'}`; }

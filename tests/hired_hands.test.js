@@ -60,8 +60,8 @@ test('cycles run on the clock while away; harvest goes to storage; the hand repo
     advance(2 * WEEK + 100); // two boundaries crossed in one away stretch
     assert.equal(box.p.external.money, m0 - 10, 'two more weeks paid, nothing more');
     assert.equal(stock(K.grain) > 0, true);
-    assert.equal(stock(K.grain) % 5, 0);
-    assert.equal(stock(K.seed) + stock(K.grain) / 5 <= 4, true, 'grain never exceeds the seed that went in');
+    assert.equal(stock(K.grain), 16, 'four harvests of five, one of each sown back');
+    assert.equal(stock(K.seed), 3, 'only the first sowing took a packet');
     const rows = handDigestRows(0).filter(r => /brought in/.test(r.text));
     assert.equal(rows.length, 1, 'one report line for the whole pass');
     assert.match(rows[0].text, /^Sela: /);
@@ -70,19 +70,28 @@ test('cycles run on the clock while away; harvest goes to storage; the hand repo
     assert.equal(r.income.per, 'week'); assert.equal(r.obligations.kind, 'wage-terms');
 });
 
-test('without seed the bed sits empty and the hand says so; no grain is invented', () => {
+test('one seed packet starts the bed and each harvest sows the next', () => {
     setup(100, 1);
     hire();
     advance(2 * WEEK);
-    assert.equal(stock(K.grain), 5);
+    assert.equal(stock(K.grain), 16);
     assert.equal(stock(K.seed), 0);
-    assert.equal(handDigestRows(0).some(r => /no seed packets/.test(r.text)), true);
     advance(WEEK);
-    assert.equal(stock(K.grain), 5, 'nothing more without seed');
+    assert.equal(stock(K.grain), 28);
 });
 
-test('a purse that cannot pay ends the hire at that week boundary with a line, no debt, no later work', () => {
-    setup(300, 4);
+test('a short purse is made up from the crop at the wage boundary', () => {
+    setup(100, 1);
+    hire();
+    box.p.external.money = 1;
+    advance(WEEK);
+    const h = projection().hires[0];
+    assert.equal(h.status, 'active'); assert.equal(h.earned, 6); assert.equal(h.paidInCrop, 2);
+    assert.equal(stock(K.grain), 6); assert.equal(box.p.external.money, 0);
+});
+
+test('with no coins and no crop the hire ends at the wage boundary with a line, no debt, no later work', () => {
+    setup(300, 0);
     hire();
     box.p = {...box.p, external: {money: 5}}; // covers exactly one more week
     advance(5 * WEEK);

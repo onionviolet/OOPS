@@ -46,9 +46,9 @@ test('keep-at-yield holds all food; cancelling returns exact stock and does not 
  setup();order(4);grow();const money=box.p.external.money;run('mg.event.cancel_booking');assert.equal(stock(),5);assert.equal(pantry(),0);assert.equal(box.p.external.money,money+2);assert.equal(farmSupplyView(box.p.state).phase,'released');assert.equal(farmSupplyKeep(box.p.state),4);clear();assert.equal(farmSupplyKeep(box.p.state),0);assert.equal(stock(),5);
 });
 test('hired harvest funds food before old market sales; explicit clear resumes the same sale order',()=>{
- setup();order(4);domainRegistry.command('hired_hands','hire')({jobId:PLOT_JOB,hand:I.sela,crop:'grain'});domainRegistry.command('hired_hands','order')({jobId:PLOT_JOB,sellAbove:0});
- advance(4320);assert.equal(stock(),4);assert.equal(pantry(),1);const rec=domainRegistry.project('hired_hands').hires.find(h=>h.jobId===PLOT_JOB);assert.equal(rec.sellAbove,0);
- const money=box.p.external.money;job('mg.farm_supply.host',6);assert.equal(stock(),4);assert.equal(box.p.external.money,money+5);clear();advance(1);assert.equal(stock(),0);assert.ok(box.p.external.money>money+5);assert.equal(domainRegistry.project('hired_hands').hires.find(h=>h.jobId===PLOT_JOB).sellAbove,0);
+ setup();order(3);domainRegistry.command('hired_hands','hire')({jobId:PLOT_JOB,hand:I.sela,crop:'grain'});domainRegistry.command('hired_hands','order')({jobId:PLOT_JOB,sellAbove:0});
+ advance(4320);assert.equal(stock(),3);assert.equal(pantry(),1);const rec=domainRegistry.project('hired_hands').hires.find(h=>h.jobId===PLOT_JOB);assert.equal(rec.sellAbove,0);
+ const money=box.p.external.money;job('mg.farm_supply.host',6);assert.equal(stock(),3);assert.equal(box.p.external.money,money+5);clear();advance(1);assert.equal(stock(),0);assert.ok(box.p.external.money>money+5);assert.equal(domainRegistry.project('hired_hands').hires.find(h=>h.jobId===PLOT_JOB).sellAbove,0);
 });
 test('writer rejection leaves no order or duplicated transfer, and typed records reject corrupt saves',()=>{
  setup();box.fail=true;assert.throws(()=>order(4),/writer/);assert.equal(box.p.state.actors.player.facts['farmSupply.phase'],undefined);box.fail=false;order(4);assert.equal(box.p.state.actors.player.completed['mg.farm_supply.plan'],1);grow();

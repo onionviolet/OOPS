@@ -61,9 +61,12 @@ function settle(){
     if(ports?.furnaceAssigned?.()){state.lastSeen=at;state.remainderMs=0;return;}
     const r=computeAway({lastSeen,now:at,capMinutes:0,overflow:'bank',bankedMinutes:state.bankedMinutes,remainderMs:state.remainderMs});
     const banked=Math.min(capacity(),r.bankedMinutes),gained=Math.max(0,banked-state.bankedMinutes);
-    state.bankedMinutes=banked;state.remainderMs=r.stoppedBy==='clock-back'?0:r.remainderMs;state.lastSeen=at;
+    state.bankedMinutes=banked;state.remainderMs=r.stoppedBy==='clock-back'?0:r.remainderMs;state.lastSeen=at;state.gained=gained;
     if(r.overflowMinutes>=AWAY_BANK_DEFAULTS.minReport)state.lastReturn={minutes:r.overflowMinutes,banked:gained,dropped:r.overflowMinutes-gained};
 }
+// For an owner that already worked some of this time itself (the hired hand): what this load added to the bank, and whether a spend is running.
+export function awayBankGain(){settle();return state?.gained??0;}
+export const awayBankSpending=()=>spendStart!==null;
 // The balance another bank may draw from (TMR6), and the debit after its own plan saved.
 export function awayBankBalance(){settle();return state?state.bankedMinutes:0;}
 export function takeAwayBank(minutes){
