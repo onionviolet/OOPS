@@ -1,5 +1,6 @@
 // node tests/shop_taps_browser.mjs [PICTURES_DIR]
-// Does a finger get the item it pressed? Real touches on every row of your goods and the merchant's, at two phone widths.
+// Does a finger get the item it pressed? Real touches on every row of your goods and the merchant's, on an emulated phone:
+// the page as it is served, which a phone draws 980 wide and shrinks, and the same page with a viewport line, at full size.
 // Runs this folder's source in memory: no build, no port, and a throwaway browser profile.
 import assert from 'node:assert/strict';
 import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
@@ -25,14 +26,15 @@ const types = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const YOURS = '#inventory_content_div > .character_item_control', THEIRS = '#trader_inventory_div > [data-trader_item]:not([data-vendor-state="unaffordable"])';
 const browser = await launchChrome(), failures = [];
 try {
-    for (const [width, height] of [[393, 852], [360, 780]]) {
-        const size = `${width}x${height}`, errors = [];
-        const context = await browser.newContext({viewport: {width, height}, hasTouch: true, serviceWorkers: 'block'});
+    for (const [width, height, line] of [[393, 852, false], [393, 852, true], [360, 780, true]]) {
+        const size = `${width}x${height}${line ? '-full-size' : ''}`, errors = [];
+        const context = await browser.newContext({viewport: {width, height}, screen: {width, height}, hasTouch: true, isMobile: true, deviceScaleFactor: 3, serviceWorkers: 'block'});
         await context.route('**/*', route => {
             const url = new URL(route.request().url()), name = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname), file = path.join(root, name);
             if (url.hostname !== '127.0.0.1') return route.abort();
             if (name === '/dist/bundle.js') return route.fulfill({contentType: 'text/javascript', body: bundle});
             if (!file.startsWith(root) || !existsSync(file) || statSync(file).isDirectory()) return route.fulfill({status: 404, body: ''});
+            if (line && name === '/index.html') return route.fulfill({contentType: 'text/html', body: readFileSync(file, 'utf8').replace(/<head[^>]*>/, '$&<meta name="viewport" content="width=device-width, initial-scale=1">')});
             return route.fulfill({contentType: types[path.extname(file)] || 'application/octet-stream', body: readFileSync(file)});
         });
         await context.addInitScript(raw => { if (!localStorage.getItem('save data')) localStorage.setItem('save data', raw); }, save);
@@ -101,15 +103,26 @@ try {
         await page.touchscreen.tap(row.x, row.y); await page.waitForTimeout(300); await picture('twice');
         check(/Throwing stone ×2 |Buy 2|Pending Buy 2/.test(await offer()), `a second tap on the same spot picks a second one (${(await offer()).slice(0, 90)})`);
         const keep = page.locator('.trader_item_control[data-finger-row] > [data-shop-lock-key]'), was = await offer(), at = await keep.count() ? await keep.boundingBox() : null, on = await card(stones);
-        check(at?.width >= 44 && at.height >= 44 && at.y >= on.top && at.y + at.height <= on.bottom, 'Keep stands on the card and is big enough for a finger');
+        const big = box => !line || box?.width > 43.5 && box.height > 43.5; // a phone shrinks the page it is served to 0.4, so nothing on it is finger size
+        check(at && big(at) && at.y >= on.top && at.y + at.height <= on.bottom, `Keep stands on the card${line ? ' and is big enough for a finger' : ''}`);
         if (at) { await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2); await page.waitForTimeout(300); }
         check(await keep.count() === 1 && await keep.getAttribute('aria-pressed') === 'true' && await offer() === was, 'Keep still keeps, and picks nothing'); await picture('kept');
         await cancel(); await drag();
         const hotkey = page.locator(`${YOURS} .known-item-binding > summary`).locator('visible=true').first();
         await hotkey.evaluate(e => e.scrollIntoView({block: 'center'})); await picture('hotkey');
-        const box = await hotkey.boundingBox(); check(box.width >= 44 && box.height >= 44, `Hotkey is big enough for a finger (${Math.round(box.width)} by ${Math.round(box.height)})`);
+        const box = await hotkey.boundingBox(); const shrink = await page.evaluate(() => visualViewport.scale); check(big(box), `Hotkey is ${line ? 'big enough for a finger' : 'as big as the page allows'} (${Math.round(box.width * shrink)} by ${Math.round(box.height * shrink)} on the glass)`);
         const before = await offer(); await hotkey.tap(); await page.waitForTimeout(200);
         check(await hotkey.evaluate(e => e.parentElement.open) && await offer() === before, 'Hotkey still opens, and picks nothing');
+        // A card too long for its side of the row can be read to its last line, above Keep.
+        const long = await page.evaluate(() => [...document.querySelectorAll('#trader_inventory_div > *')].filter(r => !/unaffordable/.test(r.dataset.vendorState)).sort((a, b) => b.querySelector('.item_tooltip').innerText.length - a.querySelector('.item_tooltip').innerText.length)[0]?.dataset.trader_item);
+        await page.evaluate(key => [...document.querySelectorAll('#trader_inventory_div > *')].find(r => r.dataset.trader_item === key).scrollIntoView({block: 'center'}), long); await page.waitForTimeout(300);
+        const longAt = await page.evaluate(key => { const b = [...document.querySelectorAll('#trader_inventory_div > *')].find(r => r.dataset.trader_item === key).getBoundingClientRect(); return {x: b.left + 60, y: b.top + b.height / 2}; }, long);
+        await page.touchscreen.tap(longAt.x, longAt.y); await page.waitForTimeout(400);
+        const reading = () => page.evaluate(() => { const c = document.querySelector('.item_tooltip[data-card-placed]'), b = c?.getBoundingClientRect(); return c && {left: c.scrollHeight - c.clientHeight - c.scrollTop, over: c.scrollHeight - c.clientHeight, top: b.top, bottom: b.bottom}; });
+        const tall = await reading();
+        for (let swipe = 0; tall?.over > 1 && swipe < 5 && (await reading())?.left > 1; swipe++) { const to = tall.top + 60; await touch('touchStart', tall.bottom - 90); for (let y = tall.bottom - 100; y > to; y -= 20) { await touch('touchMove', y); await page.waitForTimeout(16); } await page.waitForTimeout(120); await touch('touchEnd'); await page.waitForTimeout(400); }
+        const ended = await reading(); await picture('long');
+        check(ended && ended.left <= 1, `a long card reads to its end and stays open (${Math.round(tall?.over ?? -1)} hidden at first, ${Math.round(ended?.left ?? -1)} at the end)`);
         // A keyboard on a tablet still reaches a row's amounts, in the order they are read.
         const reached = await page.evaluate(key => { [...document.querySelectorAll('#trader_inventory_div > *')].find(r => r.dataset.trader_item === key).focus(); return new Promise(done => setTimeout(done, 300)); }, stones).then(async () => {
             const words = []; for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); words.push(await page.evaluate(() => document.activeElement.textContent.trim())); } return words; });

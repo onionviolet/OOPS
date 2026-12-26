@@ -27,10 +27,11 @@ export function placeFingerCard() {
     const cards = openCards(), kept = cards.find(card => rowOf(card) === pressed) || cards[0];
     for (const card of cards) {
         if (card !== kept) { shut(card); continue; }
+        const read = card.scrollTop; // a long card you are reading stays at its line
         card.style.maxHeight = '';
         const {top, bottom} = rowOf(card).getBoundingClientRect(), tall = card.offsetHeight, at = besideRow({top, bottom, card: tall, screen: innerHeight});
         Object.assign(card.style, {left: `${GAP}px`, top: `${at.top}px`, maxHeight: `${at.height}px`, overflowY: 'auto'});
-        card.dataset.cardPlaced = ''; offer(rowOf(card));
+        card.scrollTop = read; card.dataset.cardPlaced = ''; offer(rowOf(card));
         // A merchant's Keep stands at the foot of the card: in the row it was where you press again to buy a second one.
         const keep = rowOf(card).querySelector(':scope > [data-shop-lock-key]');
         if (keep) Object.assign(keep.style, {left: `${3 * GAP}px`, top: `${at.top + Math.min(tall, at.height) - 3 * GAP - 44}px`});
