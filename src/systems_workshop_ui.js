@@ -49,7 +49,8 @@ export function createSystemsWorkshopPanel({read,act,parent,registry}) {
    b.parentElement.hidden=b.hidden;
    if(quote.textContent!==words)quote.textContent=words;
    if(b.priceWords!==(b.priceWords=priceLabel(b.dataset.label)))b.textContent=b.priceWords;
-   if(!b.getAttribute('aria-describedby')?.includes(quote.id))b.setAttribute('aria-describedby',quote.id);
+   // The shared helper drops its link to this line once a button works, so a working button carries the words itself.
+   if(p.eligible)b.setAttribute('aria-description',words);else{b.removeAttribute('aria-description');if(!b.getAttribute('aria-describedby')?.includes(quote.id))b.setAttribute('aria-describedby',quote.id);}
   }
  }
  render();return {render};
