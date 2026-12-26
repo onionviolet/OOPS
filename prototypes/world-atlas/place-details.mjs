@@ -17,7 +17,7 @@ export function mergePlaceDetails(previous = {}, row, withheld = new Set()) {
     for (const route of arr(row.routes).filter(open)) {
         const to=text(route.to,100);
         if (!to || withheld.has(to)) continue;
-        add('routes',{to,mode:text(route.mode,70),minutes:Number.isFinite(route.minutes)&&route.minutes>=0?route.minutes:null,...evidence});
+        add('routes',{to,mode:text(route.mode,Infinity),minutes:Number.isFinite(route.minutes)&&route.minutes>=0?route.minutes:null,...evidence});
     }
     return out;
 }

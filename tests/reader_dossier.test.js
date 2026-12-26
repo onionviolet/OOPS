@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto';
 import {shardSchema, systemText, lintExtra, passDone, EXTRA_PASSES} from '../scripts/lead_run/batch_lib.mjs';
 import {parseShard} from '../scripts/lead_run/lint_lead_run.mjs';
 import {readingProfile, profileEmphasis} from '../scripts/lead_run/genre_profiles.mjs';
-import {buildDossier, loadRows, shardFile, tagLocators, locBefore} from '../prototypes/world-atlas/reader-dossier.mjs';
+import {buildDossier, loadRows, shardFile, tagLocators, locBefore, nameKey} from '../prototypes/world-atlas/reader-dossier.mjs';
 import {saveFeedback, setStatus, listFeedback, preparePacket} from '../prototypes/world-atlas/reader-feedback.mjs';
 import {buildQueue} from '../scripts/lead_run/feedback_queue.mjs';
 import {scoreRows} from '../scripts/lead_run/score_recall.mjs';
@@ -84,6 +84,48 @@ test('dossier joins abilities, fight set-up across shards, payoffs, threads and 
     assert.deepEqual(d.layers.map(l => `${l.what}:${l.from}`), ['Guild:census-fallback', 'Sky court:story']);
     assert.equal(d.lenses.fightsSetUpPct, 100);
     assert.equal(d.reasoning.length, 1);
+});
+
+// F2 (W-ATLAS1, 2026-12-14): the dossier dropped differing cost values, string-limit locators and anything past 12 items,
+// folded bracket-qualified powers of different holders into one entry, depended on row order, and threw on a non-array `limits`.
+test('dossier keeps every cost value and limit locator, splits bracket-qualified holders and ignores row order', () => {
+    const src = (file, prefix) => ({file, prefix, pass: 'rules', kind: 'rules', chapters: null});
+    const rules = [
+        {row: {id: 'x.craft.harvest', name: 'Essence harvest', kind: 'craft', locator: 'en b1 c296 p60', limits: ['once per body'],
+            costs: [{what: 'Aether recovery before next use', amount: 15, unit: 'minutes', locator: 'en b1 c296 p66'},
+                {what: 'Aether recovery before next use', amount: 30, unit: 'minutes', locator: 'en b1 c297 p5'}]}, src: src('xc295_rules.jsonl', 'xc295')},
+        {row: {id: 'x.ability.fate', name: 'Compelling Fate', kind: 'ability', locator: 'en b1 c720 p10', costs: [{what: 'Spirituality', locator: 'en b1 c720 p17'}],
+            limits: ['one target'], ability: {limitRows: [{what: 'needs a fate choice'}], counters: [{what: 'a stronger will'}], locator: 'en b1 c720 p11'}}, src: src('xc717L_rules.jsonl', 'xc717')},
+        {row: {id: 'x.rule.fate', name: 'Compelling Fate', kind: 'ability', locator: 'en b1 c895 p30', costs: [{what: 'Spirituality', amount: 0.33, unit: 'spirituality', locator: 'en b1 c895 p35'}],
+            limits: ['one target', ...Array.from({length: 13}, (_, i) => `limit ${i}`)], ability: {counters: [{what: 'a stronger will', locator: 'en b1 c895 p36'}], locator: 'en b1 c895 p30'}}, src: src('xc893L_rules.jsonl', 'xc893')},
+        {row: {id: 'x.ability.jet-awakened', name: 'Awakened Ability (Jet)', kind: 'ability', locator: 'en b1 c1061 p11'}, src: src('xc1060_rules.jsonl', 'xc1060')},
+        {row: {id: 'x.ability.dire-fang-awakened', name: 'Awakened Ability (Dire Fang)', kind: 'ability', locator: 'en b1 c1197 p33'}, src: src('xc1196_rules.jsonl', 'xc1196')},
+        {row: {id: 'x.ability.spirit-vision', name: 'Spirit vision', kind: 'ability', locator: 'en b1 c1 p5'}, src: src('xc001_rules.jsonl', 'xc001')},
+        {row: {id: 'x.rule.spirit-vision-zh', name: 'Spirit vision (灵视)', kind: 'ability', locator: 'en b1 c2 p5'}, src: src('xc002_rules.jsonl', 'xc002')},
+        {row: {id: 'x.ability.odd', name: 'Odd limits', kind: 'ability', locator: 'en b1 c3 p1', limits: 1, costs: null}, src: src('xc003_rules.jsonl', 'xc003')},
+    ];
+    const empty = {census: [], fights: [], clues: [], threads: [], layers: []};
+    const book = {key: 'x', world: 'ph', type: 'html'};
+    const d = buildDossier(book, {rows: {...empty, rules}, coverage: {shards: 0}});
+    const r = buildDossier(book, {rows: {...empty, rules: [...rules].reverse()}, coverage: {shards: 0}});
+    assert.deepEqual(JSON.parse(JSON.stringify(r.abilities)), JSON.parse(JSON.stringify(d.abilities)), 'row order must not change the dossier');
+    const by = name => d.abilities.find(a => a.name === name);
+    assert.deepEqual(by('Essence harvest').costs.map(c => [c.amount, c.locator]), [[15, 'en b1 c296 p66'], [30, 'en b1 c297 p5']]);
+    assert.equal(by('Essence harvest').differs.length, 1);
+    const fate = by('Compelling Fate');
+    assert.deepEqual(fate.ids, ['x.ability.fate', 'x.rule.fate']);
+    assert.deepEqual(fate.costs.map(c => [c.amount, c.unit, c.file]), [[null, null, 'xc717L_rules.jsonl'], [0.33, 'spirituality', 'xc893L_rules.jsonl']]);
+    // A string limit keeps its row locator and file; a repeat sighting is added to `at`, and nothing is cut at 12.
+    const once = fate.limits.find(l => l.what === 'one target');
+    assert.deepEqual(once.at, [{locator: 'en b1 c720 p10', file: 'xc717L_rules.jsonl'}, {locator: 'en b1 c895 p30', file: 'xc893L_rules.jsonl'}]);
+    assert.equal(fate.limits.find(l => l.what === 'needs a fate choice').locator, 'en b1 c720 p11');
+    assert.equal(fate.limits.length, 15);
+    assert.deepEqual(fate.counters[0].at.map(x => x.locator), ['en b1 c720 p11', 'en b1 c895 p36'], 'a repeated counter keeps both sightings');
+    assert.ok(by('Awakened Ability (Jet)') && by('Awakened Ability (Dire Fang)'), 'different holders stay separate');
+    assert.deepEqual(by('Awakened Ability (Jet)').maybeSame.map(m => m.name), ['Awakened Ability (Dire Fang)']);
+    assert.deepEqual(by('Spirit vision').ids, ['x.ability.spirit-vision', 'x.rule.spirit-vision-zh'], 'an original-language gloss still merges');
+    assert.deepEqual(by('Odd limits').limits, []);
+    assert.equal(nameKey({name: 'Sacrifice ritual (献祭仪式)'}), 'sacrifice ritual');
 });
 
 test('untagged later-book locators are tagged so they sort after earlier chapters of that book', () => {

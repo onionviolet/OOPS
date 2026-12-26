@@ -13,6 +13,45 @@ const DOSSIER_COLORS = [['threads', '#8fb3d9'], ['fight', '#d99a5b'], ['fight-un
     ['abilities', '#d9c96b'], ['layers', '#79b8b0'], ['more', '#6f7773'], ['fresh', '#f2f2f2']];
 const outputHref = (key, src) => src && src.pass !== 'story' && !/v1[67](ab[lt])?$/.test(src.prefix) ? `#library/outputs/${key}/${src.prefix}/${src.pass}/${src.kind}` : null;
 const list = items => (items || []).map(x => x.what).join('; ');
+const CELL = 6;
+const amountOf = c => [c.amount, c.unit].filter(x => x != null && x !== '').join(' ');
+/** Every recorded value stays visible: amount, unit and where it was read. Values that differ under one cost are marked, not resolved. */
+/** The first few lines of a cell, with the rest one click away and counted. */
+function folded(lines) {
+    const box = el('div');
+    const add = (host, line) => host.append(line, el('br'));
+    for (const line of lines.slice(0, CELL)) add(box, line);
+    if (lines.length > CELL) {
+        const more = el('details');
+        more.append(el('summary', `${lines.length - CELL} more`));
+        for (const line of lines.slice(CELL)) add(more, line);
+        box.append(more);
+    }
+    return box;
+}
+const where = c => c.locator ? ` (${c.locator.replace(/^[a-z]{2} b\d+ /, '')})` : '';
+function costsCell(a) {
+    const costs = a.costs || [];
+    const box = folded(costs.map(c => {
+        const line = el('span', [c.what, amountOf(c)].filter(Boolean).join(': ') + where(c));
+        line.title = [c.locator, c.file, c.at?.length > 1 ? `seen ${c.at.length} times` : ''].filter(Boolean).join(' · ');
+        if (a.differs?.some(d => d.what.toLowerCase() === c.what.toLowerCase())) line.dataset.differs = 'true';
+        return line;
+    }));
+    if (a.differs?.length) box.prepend(el('strong', a.differs.length === 1 ? 'Values differ' : `Values differ (${a.differs.length})`), el('br'));
+    return box;
+}
+const whatCell = (items = []) => folded(items.map(l => el('span', l.what + where(l))));
+const limitsCell = a => whatCell(a.limits);
+/** Names merged into this entry, and separate entries whose names match once brackets are dropped (a hint, never a merge). */
+function abilityCell(a) {
+    const box = el('div');
+    box.append(a.name);
+    const others = (a.names || []).filter(n => n !== a.name);
+    if (others.length) box.append(el('br'), el('small', 'Also recorded as: ' + others.slice(0, 4).join('; ') + (others.length > 4 ? ` +${others.length - 4}` : '')));
+    if (a.maybeSame?.length) box.append(el('br'), el('small', 'Kept separate from: ' + a.maybeSame.slice(0, 4).map(m => m.name).join('; ') + (a.maybeSame.length > 4 ? ` +${a.maybeSame.length - 4} more` : '')));
+    return box;
+}
 
 function locatorCell(key, locator, src) {
     const td = el('td');
@@ -63,7 +102,7 @@ function table(key, heads, rows, cells, itemOf) {
     const thead = el('thead'); thead.append(head); t.append(thead, body);
     for (const row of rows.slice(0, SHOW)) {
         const tr = el('tr');
-        for (const c of cells(row)) tr.append(el('td', c == null ? '' : String(c)));
+        for (const c of cells(row)) { if (c instanceof Node) { const td = el('td'); td.append(c); tr.append(td); } else tr.append(el('td', c == null ? '' : String(c))); }
         tr.append(locatorCell(key, row.locator || row.firstSeen || row.opened || row.payoffAt, row.src || row.sources?.[0]), flagButton(key, itemOf(row)));
         body.append(tr);
         if (row.results?.length) {
@@ -95,7 +134,7 @@ function table(key, heads, rows, cells, itemOf) {
 
 const RENDER = {
     abilities: (key, d, rows) => table(key, ['Ability', 'Kind', 'Rank', 'Costs', 'Limits', 'Counters', 'Telegraph', 'Seen'], rows,
-        a => [a.name, a.worldKind || a.kind, list(a.rank), list(a.costs), list(a.limits), list(a.counters), list(a.telegraph), a.mentions],
+        a => [abilityCell(a), a.worldKind || a.kind, whatCell(a.rank), costsCell(a), limitsCell(a), whatCell(a.counters), whatCell(a.telegraph), a.mentions],
         a => ({pass: 'rules', item: a.id, locator: a.firstSeen, prefix: a.sources?.[0]?.prefix})),
     fights: (key, d, rows) => table(key, ['Sides', 'Decider', 'Kind', 'Set up', 'Reasoning', 'Outcome'], rows,
         f => [f.sides.join(' vs '), f.decider, f.deciderKind, f.setupAcrossBook, f.reasoning, f.outcome],
@@ -115,8 +154,9 @@ function detailRows(row) {
     const dl = el('dl');
     for (const [k, v] of Object.entries(row)) {
         if (v == null || k === 'src' || k === 'sources' || (Array.isArray(v) && !v.length)) continue;
-        const text = Array.isArray(v) ? v.map(x => typeof x === 'object' ? (x.what || x.id || JSON.stringify(x)) : x).join('; ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-        dl.append(el('dt', k), el('dd', text.slice(0, 400)));
+        const one = x => typeof x !== 'object' || !x ? String(x) : x.what ? [x.what, amountOf(x)].filter(Boolean).join(': ') + where(x) : x.name || x.id || JSON.stringify(x);
+        const text = Array.isArray(v) ? v.map(one).join('; ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+        dl.append(el('dt', k), el('dd', text));
     }
     return dl;
 }
@@ -175,7 +215,8 @@ export async function readerDossierView({main, bookKey}) {
         const style = document.createElement('style');
         style.id = 'dossier-style';
         style.textContent = '.dossier-table td,.dossier-table th{max-width:18rem;white-space:normal;overflow-wrap:anywhere;vertical-align:top}'
-            + '.dossier-table th,.dossier-table button{white-space:nowrap}.dossier-table td[colspan]{max-width:none;text-align:left}.dossier-table td[colspan] p{margin:.5rem 0;line-height:1.5}'
+            + '.dossier-table [data-differs]{text-decoration:underline dotted;text-underline-offset:3px}.dossier-table td small{opacity:.8}'
+            + '.dossier-table th{overflow-wrap:normal;word-break:normal;hyphens:none}.dossier-table th,.dossier-table button{white-space:nowrap}.dossier-table td[colspan]{max-width:none;text-align:left}.dossier-table td[colspan] p{margin:.5rem 0;line-height:1.5}'
             + DOSSIER_COLORS.map(([g, c]) => `.box-canvas[data-canvas-kind=reader-dossier] .canvas-box[data-group=${g}]{border-left:5px solid ${c}}.canvas-swatch.${g}{background:${c}}`).join('');
         document.head.append(style);
     }
@@ -242,7 +283,7 @@ export async function readerDossierView({main, bookKey}) {
             hits.setAttribute('role', 'status');
             const render = () => {
                 const q = search.value.trim().toLowerCase();
-                const found = q ? rows.filter(a => [a.name, ...(a.results || []).map(r => r.what)]
+                const found = q ? rows.filter(a => [a.name, ...(a.names || []), ...(a.results || []).map(r => r.what)]
                     .some(text => text?.toLowerCase().includes(q))) : rows;
                 hits.textContent = ' Showing ' + Math.min(SHOW, found.length) + ' of ' + found.length;
                 host.replaceChildren(RENDER[id](d.key, d, found));

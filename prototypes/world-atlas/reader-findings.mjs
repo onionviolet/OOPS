@@ -53,7 +53,19 @@ const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').repl
 const arr = x => Array.isArray(x) ? x : x ? [x] : [];
 const short = (s, n = 160) => {s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s;};
 const stated = (s, n) => typeof s === 'string' && s.trim() && !/^(?:unstated|not stated|not mentioned|none stated)$/i.test(s.trim()) ? short(s, n) : null;
-const priceAmount = a => publicLifeRow(a) && Number.isFinite(a.value) ? {value: a.value, unit: stated(a.unit, 30), per: stated(a.per, 40), ...(Number.isFinite(a.cap)?{cap:a.cap}:{})} : null;
+// Costs and limits are never shortened: a shown value is everything the reader recorded.
+const whole = s => stated(s, Infinity);
+/** A cost kept if it has an amount or says what is spent. A plain string is a cost with no amount. */
+const costRow = c => typeof c === 'string' ? {amount: null, unit: null, what: whole(c), label: null, locator: null} :
+    {amount: c.amount ?? null, unit: whole(c.unit), what: whole(c.what), label: c.label || null, locator: c.locator || null};
+/** The same input or product read again with another quantity or unit: keep the other reading beside the first. */
+const otherQuantity = (item, x) => {
+    if (x.qty == null && !x.unit) return;
+    const same = v => v.qty === x.qty && v.unit === x.unit;
+    if (!same(item) && !(item.also || []).some(same)) (item.also ||= []).push({qty: x.qty, unit: x.unit, sources: x.sources});
+};
+// Readers often write a price as text ("10", "ten", "few"); it is still what the book said.
+const priceAmount = a => publicLifeRow(a) && (Number.isFinite(a.value) || stated(a.value, Infinity)) ? {value: a.value, unit: stated(a.unit, 30), per: stated(a.per, 40), ...(Number.isFinite(a.cap)?{cap:a.cap}:{})} : null;
 const openRows = values => arr(values).filter(publicLifeRow);
 const sourceLocator = value => parseLocator(value) ? value.trim() : null;
 
@@ -87,7 +99,8 @@ function sceneSummary(scene, withheld) {
 export function itemRef(world, v) {
     const raw = typeof v === 'string' ? v : v?.item ?? v?.id ?? v?.what ?? '';
     if (/^[a-z0-9]+\.[a-z-]+\.[\w-]+$/i.test(raw)) return {id: raw, label: null};
-    return {id: `${world}.item~${slug(raw)}`, label: short(raw, 80)};
+    const key = slug(raw) || String(raw).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+    return {id: `${world}.item~${key}`, label: short(raw, 80)};
 }
 // Some census rows put the evidence letter (S shown, T told, I inferred) in `label`; that is not a name.
 const realLabel = l => l && !/^[STIP]$/.test(String(l).trim()) ? l : null;
@@ -162,7 +175,7 @@ export function digestWorld({world, shards, makingFill = []}) {
             const refs = list => openRows(list).flatMap(value => {
                 const ref = itemRef(world, value);
                 if (withheld.has(ref.id) || ref.id.endsWith('~')) return [];
-                return [{...ref, qty:value?.qty ?? null, unit:value?.unit ? short(value.unit,20) : null,
+                return [{...ref, qty:value?.qty ?? null, unit:whole(value?.unit),
                     role:value?.role || null, sources:sourceEvidence(value)}];
             });
             const creatures = arr(r.who).filter(id => creatureIds.has(id));
@@ -175,16 +188,16 @@ export function digestWorld({world, shards, makingFill = []}) {
                 minutes: Number.isFinite(s.minutes) ? s.minutes : null,
             }));
             const procedure = statements(r.steps), results = statements(r.results), conditions = arr(r.conditions).map(x => stated(x, 100)).filter(Boolean);
-            const limits = arr(r.limits).map(x => stated(x, 120)).filter(Boolean);
+            const limits = arr(r.limits).map(x => whole(typeof x === 'string' ? x : x?.what || x?.text || x?.limit)).filter(Boolean);
             const enforcement = r.enforcement && publicLifeRow(r.enforcement) && !sealedGroups.has(r.enforcement.enforcer) && !sealedRules.has(r.enforcement.enforcer) ? Object.fromEntries(
-                ['penalty', 'enforcer', 'detection', 'label', 'locator'].map(k => [k, stated(r.enforcement[k], 120)]).filter(([, value]) => value)) : null;
+                ['penalty', 'enforcer', 'detection', 'label', 'locator'].map(k => [k, whole(r.enforcement[k])]).filter(([, value]) => value)) : null;
             const enforcementRows = enforcement && Object.keys(enforcement).length ? [enforcement] : [];
             const consequences = arr(r.consequences).filter(c => publicLifeRow(c) && !sealedGroups.has(c.by) && !sealedRules.has(c.by) && (c.trigger || c.response)).map(c => ({
-                trigger: stated(c.trigger, 120), response: stated(c.response, 140), by: stated(c.by), label: c.label || null, locator: c.locator || null,
+                trigger: whole(c.trigger), response: whole(c.response), by: stated(c.by), label: c.label || null, locator: c.locator || null,
             }));
-            const costs = arr(r.costs).filter(c => publicLifeRow(c) && c.amount != null).map(c => ({
-                amount: c.amount, unit: short(c.unit, 20), what: stated(c.what, 80), label: c.label || null, locator: c.locator || null,
-            }));
+            const costs = arr(r.costs).filter(c => publicLifeRow(c)).map(costRow).filter(c => c.amount != null || c.what)
+                // A row may repeat one cost. Later rows merge on the same four fields below.
+                .filter((c, n, all) => all.findIndex(o => o.amount === c.amount && o.unit === c.unit && o.what === c.what && o.locator === c.locator) === n);
             const acquire = r.acquire?.private === true || r.acquire?.scope === 'private' ? null : acquisitionDetails(r.acquire), resets = resetDetails(r.reset);
             if (acquire && (withheld.has(acquire.teacher) || hiddenPeople.has(acquire.teacher))) delete acquire.teacher;
             const sources = sourceEvidence(r);
@@ -195,7 +208,7 @@ export function digestWorld({world, shards, makingFill = []}) {
                 if (!prev.shards.includes(s.prefix)) prev.shards.push(s.prefix);
                 for (const [k, list] of [['inputs', refs(r.inputs)], ['products', refs(r.products)]]) for (const x of list) {
                     const existing = prev[k].find(y => y.id === x.id);
-                    if (existing) appendEvidence(existing, x.sources); else prev[k].push(x);
+                    if (existing) {appendEvidence(existing, x.sources); otherQuantity(existing, x);} else prev[k].push(x);
                 }
                 for (const id of creatures) if (!prev.creatures.includes(id)) prev.creatures.push(id);
                 for (const id of persons) if (!prev.people.includes(id)) prev.people.push(id);
@@ -209,6 +222,11 @@ export function digestWorld({world, shards, makingFill = []}) {
                 if (acquire && Object.keys(acquire).length && !prev.acquisition.some(row => JSON.stringify(row) === JSON.stringify(acquire))) prev.acquisition.push(acquire);
                 for (const reset of resets) if (!prev.resets.some(row => JSON.stringify(row) === JSON.stringify(reset))) prev.resets.push(reset);
                 prev.place ||= stated(r.place);
+                prev.ritual ||= !!r.ritual?.needed;
+                if (Number.isFinite(r.minutes) && r.minutes !== prev.minutes) {
+                    if (prev.minutes == null) prev.minutes = r.minutes;
+                    else if (!(prev.otherMinutes ||= []).includes(r.minutes)) prev.otherMinutes.push(r.minutes);
+                }
                 if (!prev.costStated || prev.costStated === 'not-mentioned') prev.costStated = r.costStated || prev.costStated;
                 continue;
             }

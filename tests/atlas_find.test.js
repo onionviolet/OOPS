@@ -141,3 +141,19 @@ test('reader scenes use independent category/world pagination and preserve direc
     for(const page of [1,2,3]){const result=searchAtlas(index,{q:'lr.wus.scene',type:'scenes',world:'wus',page});assert.equal(result.total,19);assert.equal(result.groups.length,1);ids.push(...result.groups[0].rows.map(r=>r.id));}
     assert.equal(new Set(ids).size,19);assert.equal(ids.length,19);assert.equal(searchAtlas(index,{q:'lr.wus.scene',type:'subjects'}).total,0);assert.equal(searchAtlas(index,{q:'lr.wus.scene',world:'mol'}).total,0);
 });
+
+test('a short term is a whole word, so chores text and "Beginning" do not answer "paid inn"', () => {
+    const subject = (id, label, summary) => ({id, label, world: 'village', kind: 'subject', summary, href: '#creatures/kinds/' + id});
+    const index = buildFindIndex({subjects: [
+        subject('fang', 'Fang', 'Beginning chores are paid in bread.'),
+        subject('room', 'A room for the night', 'The inn is paid by the week.'),
+        subject('inns', 'Roadside lodging', 'Most inns want to be paid first.'),
+        subject('klein', 'Klein Moretti', 'A clerk.'),
+        subject('cn', '灵视能力', '灵视'),
+    ]});
+    const ids = q => searchAtlas(index, {q}).groups[0].rows.map(row => row.id).sort();
+    assert.deepEqual(ids('paid inn'), ['inns', 'room']);
+    assert.deepEqual(ids('inn'), ['inns', 'room']);
+    for (const q of ['kle', 'klei', 'lein', 'mor', 'klein mor']) assert.deepEqual(ids(q), ['klein'], q);
+    assert.deepEqual(ids('灵视'), ['cn']);
+});

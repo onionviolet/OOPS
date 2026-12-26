@@ -201,6 +201,16 @@ export function buildFindIndex({subjects = [], rules = {records: [], worlds: []}
     return {rows: admitted, worlds:findWorldChoices(worlds)};
 }
 
+// A short Latin term is a word, not a run of letters: "inn" must not hit "Beginning". In a name it may also start a word,
+// so "Kle" still finds Klein. Longer terms, and scripts written without spaces, match anywhere as before.
+const SHORT = 3;
+function matcher(word) {
+    if (word.length > SHORT || !/^[a-z0-9']+$/.test(word)) return {body: text => text.includes(word), name: text => text.includes(word)};
+    const start = '(?<![\\p{L}\\p{N}])' + word;
+    const whole = new RegExp(start + "(?:'s|s)?(?![\\p{L}\\p{N}])", 'u'), opens = new RegExp(start, 'u');
+    return {body: text => whole.test(text), name: text => opens.test(text)};
+}
+
 export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, limit = 8} = {}) {
     if (typeof q !== 'string' || q.length > 160 || (type !== 'all' && !FIND_GROUPS.some(group => group[0] === type)) ||
         !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 20) {
@@ -209,14 +219,15 @@ export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, 
     q = q.trim();
     const query = normal(q);
     const words = query.split(/\s+/).filter(Boolean);
+    const terms = words.map(matcher);
     const matches = [];
     const memberWorlds=index.worlds.find(choice=>choice.id===world)?.members||[world];
     if (words.length) {
         for (const row of index.rows) {
             if (type !== 'all' && row.type !== type) continue;
             if (world && !memberWorlds.includes(row.world)) continue;
-            if (!words.every(word => row.search.includes(word))) continue;
-            let score = words.filter(word => row.labelSearch.includes(word)).length * 20;
+            if (!terms.every(term => term.body(row.search) || term.name(row.labelSearch))) continue;
+            let score = terms.filter(term => term.name(row.labelSearch)).length * 20;
             if (normal(row.id) === query) score = 1000;
             else if (row.labelSearch === query) score = 900;
             else if (row.labelSearch.startsWith(query)) score = 800;

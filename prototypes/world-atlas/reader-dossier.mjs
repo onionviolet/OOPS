@@ -21,6 +21,53 @@ const CAP = 12;
 /** Readers give one power several ids across shards ("Spirit vision", "Spirit vision (灵视)"); the dossier merges on the name without brackets. */
 export const abilityKey = row => String(row.name || row.id).toLowerCase().replace(/[(（][^)）]*[)）]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || row.id;
 
+/** Grouping key: like `abilityKey`, but a bracket that adds words ("Awakened Ability (Jet)") stays part of the name.
+ *  Only a bracket without Latin letters or digits is dropped, since readers use it for the original-language gloss ("Spirit vision (灵视)"). */
+export const nameKey = row => String(row.name || row.id).toLowerCase().replace(/[(（]([^)）]*)[)）]/g, (m, inner) => /[a-z0-9]/i.test(inner) ? ` ${inner} ` : ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || row.id;
+const list = x => Array.isArray(x) ? x : [];
+const text = x => typeof x === 'string' ? x : x == null ? '' : String(x);
+const cmpJson = (a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); return x < y ? -1 : x > y ? 1 : 0; };
+const POWER_ORDER = ({row: a, src: x}, {row: b, src: y}) => {
+    const p = locKey(a.locator), q = locKey(b.locator);
+    for (let i = 0; i < 3; i++) if (p[i] !== q[i]) return p[i] - q[i];
+    return x.file < y.file ? -1 : x.file > y.file ? 1 : String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : String(a.name) < String(b.name) ? -1 : String(a.name) > String(b.name) ? 1 : cmpJson(a, b);
+};
+/** Power rows in a fixed order, so grouping and the first recorded value never depend on file listing order. */
+export const powerRows = rules => rules.filter(({row}) => row && row.id && POWER_KINDS.has(row.kind)).sort(POWER_ORDER);
+/** Groups of ids. Rows with the same id always share an entry, and each id belongs to exactly one name: the `nameKey` it was
+ *  recorded under most often (ties: earliest sighting, then alphabetical). Ids join only through that one name, so an id a reader
+ *  reused for differently named powers cannot bridge them; its other names show as "Also recorded as".
+ *  Order-independent: `rules` must come from `powerRows`, and the counts and tie-breaks do not depend on input order. */
+export function abilityGroups(rules) {
+    const namesOf = new Map();
+    rules.forEach(({row}, i) => {
+        if (!namesOf.has(row.id)) namesOf.set(row.id, new Map());
+        const k = nameKey(row), m = namesOf.get(row.id), n = m.get(k) || {count: 0, first: i};
+        n.count++; m.set(k, n);
+    });
+    const group = new Map();
+    for (const [id, names] of namesOf) {
+        const [primary] = [...names].sort(([a, x], [b, y]) => y.count - x.count || x.first - y.first || (a < b ? -1 : 1))[0];
+        group.set(id, 'name:' + primary);
+    }
+    return group;
+}
+/** Keep one item per distinct observation; repeat sightings add their locator and file to `at` instead of disappearing. */
+function keep(items, item) {
+    if (!item.what) return;
+    const {locator, file, ...value} = item, key = JSON.stringify(value);
+    let found = items.find(x => x.key === key);
+    if (!found) { found = {...value, locator, file, at: [], key}; Object.defineProperty(found, 'key', {enumerable: false}); items.push(found); }
+    if (!found.at.some(x => x.locator === locator && x.file === file)) found.at.push({locator, file});
+}
+/** Costs named the same with different amounts or units: a range, a compound price, a later change or two readers disagreeing. Shown, not resolved. */
+function costDisagreements(costs) {
+    const by = Map.groupBy(costs, c => c.what.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim());
+    return [...by.values()].filter(cs => new Set(cs.map(c => JSON.stringify([c.amount, c.unit]))).size > 1)
+        .map(cs => ({what: cs[0].what, values: cs.map(c => ({amount: c.amount, unit: c.unit, locator: c.locator, file: c.file, sightings: c.at.length}))}));
+}
+
 const LOC_KEYS = new Set(['locator', 'firstMention', 'setupLocator']);
 /** Readers often drop the `bN` tag that later books need (`zh 第75章` inside book 2). Tag such locators with the registry book so order holds. */
 export function tagLocators(value, bookNo) {
@@ -82,24 +129,30 @@ export function buildDossier(book, {rows, coverage, worldCensus = []}) {
     for (const {row} of [...worldCensus, ...rows.census]) see(row.id, row.firstMention, row.label);
 
     // D6 ability dossier
-    const abilities = new Map(), byId = new Map(), resultKeys = new WeakMap();
-    for (const {row, src} of rows.rules) {
-        if (!row || !POWER_KINDS.has(row.kind)) continue;
-        // Union on id or name: either alone splits one power or merges two.
-        const k = abilityKey(row), known = byId.get(row.id) || abilities.get(k);
-        const a = known || {id: row.id, ids: [], name: row.name, kind: row.kind, worldKind: row.worldKind || null, firstSeen: null, mentions: 0,
-            costs: [], limits: [], results: [], consequences: [], counters: [], telegraph: [], rank: [], growth: [], acquire: [], sources: []};
+    // Rows are visited in a fixed order (locator, file, id) so the same rows always give the same groups and the same first values.
+    const ruleRows = powerRows(rows.rules);
+    const groupOf = abilityGroups(ruleRows);
+    const abilities = new Map(), resultKeys = new WeakMap(), named = new WeakSet();
+    for (const {row, src} of ruleRows) {
+        const g = groupOf.get(row.id);
+        const a = abilities.get(g) || {id: row.id, ids: [], name: row.name, kind: row.kind, worldKind: row.worldKind || null, firstSeen: null, mentions: 0,
+            costs: [], limits: [], results: [], consequences: [], counters: [], telegraph: [], rank: [], growth: [], acquire: [], sources: [], maybeSame: [], names: []};
         a.mentions++;
-        if (!a.ids.includes(row.id) && a.ids.length < CAP) a.ids.push(row.id);
+        // The entry is named after a row recorded under the group's own name, so "Stealth Skill" never heads a group keyed on another name.
+        if (!named.has(a) && 'name:' + nameKey(row) === g) { a.name = row.name; a.kind = row.kind; a.worldKind = row.worldKind || null; named.add(a); }
+        if (row.name && !a.names.includes(row.name)) a.names.push(row.name);
+        if (!a.ids.includes(row.id)) a.ids.push(row.id);
         a.firstSeen = earliest([a.firstSeen, row.locator]);
         see(row.id, row.locator, row.name);
-        for (const c of row.costs || []) push(a.costs, {what: c.what, amount: c.amount ?? null, unit: c.unit ?? null, locator: c.locator}, x => x.what);
-        // Older rows hold limits as strings; some readers wrote objects. Keep the words either way.
-        for (const l of row.limits || []) push(a.limits, typeof l === 'string' ? {what: l, locator: null}
-            : {what: l?.what || l?.text || l?.limit || JSON.stringify(l), locator: l?.locator || null}, x => x.what);
-        for (const c of row.consequences || []) push(a.consequences, {what: `${c.trigger}: ${c.response}`, locator: c.locator}, x => x.what);
+        // Every observation keeps its amount, unit, locator and file. Identical observations fold into one item with every sighting in `at`.
+        const file = src.file;
+        for (const c of list(row.costs)) keep(a.costs, {what: typeof c === 'string' ? c : text(c?.what) || (c?.amount != null ? 'Amount only' : ''), amount: c?.amount ?? null, unit: c?.unit ?? null, locator: c?.locator || row.locator || null, file});
+        // Older rows hold limits as strings; some readers wrote objects. Keep the words either way, with the row locator when the limit has none.
+        for (const l of list(row.limits)) keep(a.limits, typeof l === 'string' ? {what: l, locator: row.locator || null, file}
+            : {what: l?.what || l?.text || l?.limit || JSON.stringify(l), locator: l?.locator || row.locator || null, file});
+        for (const c of list(row.consequences)) keep(a.consequences, {what: `${c?.trigger}: ${c?.response}`, locator: c?.locator || row.locator || null, file});
         // A conditional outcome is neither an activation cost nor a guaranteed effect.
-        for (const result of row.results || []) {
+        for (const result of list(row.results)) {
             if (!result?.what) continue;
             // Search needs every distinct observation, including those past the summary cap.
             if (!resultKeys.has(a)) resultKeys.set(a, new Set());
@@ -112,18 +165,24 @@ export function buildDossier(book, {rows, coverage, worldCensus = []}) {
         }
         const ab = row.ability;
         if (ab) {
-            for (const l of ab.limitRows || []) push(a.limits, {what: l.what, locator: l.locator}, x => x.what);
-            for (const c of ab.counters || []) push(a.counters, {what: c.what, locator: c.locator}, x => x.what);
-            if (ab.telegraph) push(a.telegraph, {what: ab.telegraph, locator: ab.locator}, x => x.what);
-            if (ab.rank) push(a.rank, {what: ab.rank, locator: ab.locator}, x => x.what);
-            if (ab.growth) push(a.growth, {what: ab.growth, locator: ab.locator}, x => x.what);
+            for (const l of list(ab.limitRows)) keep(a.limits, {what: text(l?.what), locator: l?.locator || ab.locator || row.locator || null, file});
+            for (const c of list(ab.counters)) keep(a.counters, {what: typeof c === 'string' ? c : text(c?.what), locator: c?.locator || ab.locator || row.locator || null, file});
+            if (ab.telegraph) keep(a.telegraph, {what: text(ab.telegraph), locator: ab.locator || row.locator || null, file});
+            if (ab.rank) keep(a.rank, {what: text(ab.rank), locator: ab.locator || row.locator || null, file});
+            if (ab.growth) keep(a.growth, {what: text(ab.growth), locator: ab.locator || row.locator || null, file});
         }
-        if (row.acquire) push(a.acquire, {what: [row.acquire.practice, row.acquire.ceiling].filter(Boolean).join('; ') || 'learned', locator: row.acquire.locator}, x => x.what);
-        push(a.sources, src, x => x.file);
-        if (!abilities.has(k)) abilities.set(k, a);
-        byId.set(row.id, a);
+        if (row.acquire) keep(a.acquire, {what: ['teacher', 'prerequisites', 'time', 'practice', 'progressSign', 'failure', 'ceiling']
+            .flatMap(k => row.acquire[k] ? [`${k}: ${[row.acquire[k]].flat().join(', ')}`] : []).join('; ') || 'learned', locator: row.acquire.locator || row.locator || null, file});
+        if (!a.sources.some(x => x.file === src.file)) a.sources.push(src);
+        abilities.set(g, a);
     }
-    const abilityList = [...new Set(abilities.values())].sort((x, y) => locBefore(x.firstSeen, y.firstSeen) ? -1 : 1);
+    const abilityList = [...abilities.values()].sort((x, y) => locBefore(x.firstSeen, y.firstSeen) ? -1 : locBefore(y.firstSeen, x.firstSeen) ? 1 : x.id < y.id ? -1 : 1);
+    // Entries that share a name once brackets are dropped stay separate; each lists the others so a reader can merge them by hand.
+    const loose = Map.groupBy(abilityList, a => abilityKey(a));
+    for (const a of abilityList) {
+        a.differs = a.costs.length ? costDisagreements(a.costs) : [];
+        a.maybeSame = (loose.get(abilityKey(a)) || []).filter(b => b !== a).map(b => ({id: b.id, name: b.name, firstSeen: b.firstSeen}));
+    }
 
     // Fight anatomy with the cross-shard set-up join (D2 + stage 2)
     const fights = rows.fights.map(({row, src}) => {
@@ -145,7 +204,7 @@ export function buildDossier(book, {rows, coverage, worldCensus = []}) {
 
     // D4 threads (arcs come from thread spans)
     const threads = new Map();
-    for (const {row, src} of rows.threads) {
+    for (const {row, src} of [...rows.threads].sort((a, b) => locBefore(a.row.locator, b.row.locator) ? -1 : locBefore(b.row.locator, a.row.locator) ? 1 : cmpJson(a, b))) {
         const t = threads.get(row.id) || {id: row.id, what: row.what, who: new Set(), opened: null, last: null, closed: null, steps: 0, sources: []};
         t.steps++;
         for (const w of row.who || []) t.who.add(w);

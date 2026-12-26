@@ -56,7 +56,11 @@ export function mergePersonReaderDetails(target, row, {blockedIds = new Set()} =
     }
     const add = (key, value) => {if (!target[key].some(prior => JSON.stringify(prior) === JSON.stringify(value))) target[key].push(value);};
     // Wants are strings in schema 1/1.4, so their evidence comes from their enclosing person row.
-    for (const want of list(row.wants)) if (text(want)) add('wants', {what: text(want), ...evidence(row)});
+    // Schema 1.6 writes each want as {text, label, locator}; its own evidence wins over the row's.
+    for (const want of list(row.wants)) {
+        if (typeof want === 'string') {if (text(want)) add('wants', {what: text(want), ...evidence(row)});}
+        else if (want && open(want) && text(want.text || want.what)) add('wants', {what: text(want.text || want.what), ...evidence(want.label || want.locator ? want : row)});
+    }
     for (const reaction of list(row.reacts)) {
         if (!open(reaction) || blockedIds.has(reaction.by)) continue;
         const to = text(reaction.to), response = text(reaction.response);

@@ -26,6 +26,7 @@ test('paid-inn follow-up remains on the same Fang card with independent build, c
  assert.match(entry.setup,/final d87e9e8f.*separate paid-inn.*8751c15d.*distinct/);assert.match(entry.where,/Sleep in your room at the inn without paying rent again.*grove removes the bed/);assert.match(entry.outcome,/Separately on8751c15d.*without another rent charge.*grove showed no bed.*fifteen-to-eighteen.*four untouched.*older paid-room native save slept fourteen-to-sixteen.*Save\/reload\/Export\/Import.*breakfast/);
  const proof=JSON.parse(await readFile(new URL('../docs/representations/evidence/fang-yuan-first-night-2026-11-26/paid-inn.json',import.meta.url),'utf8'));assert.equal(proof.schema,'fang-yuan-paid-room/1');assert.equal(proof.testedBundle,'8751c15de722c1deff382507b29c841ed535f6df4772d1048f7e14c70ebc423f');assert.deepEqual(proof.errors,[]);assert.equal(proof.sleepAndBreakfast[0].essence,16);assert.equal(proof.sleepAndBreakfast[0].worked,1);assert.equal(proof.sleepAndBreakfast[1].brother,1);
  const route=searchAtlas(buildFindIndex({playEvidence:actual}),{q:'paid inn',type:'routes',world:'title:ri'});const links=route.groups.flatMap(group=>group.rows.map(row=>row.href));
- assert.deepEqual(links,['#workbench/play-evidence/fang-first-night','#workbench/play-evidence/ri-gu-keeper-launch']);
+ // The Gu keeper card only has "paid chores" and "Beginning": not a paid inn.
+ assert.deepEqual(links,['#workbench/play-evidence/fang-first-night']);
  const publicRecord=await loadNativePlayRecord(root,'/native-play-record/fang');assert.doesNotMatch(JSON.stringify(publicRecord),/C:\\|\/Users\/|\/private\/|work\/|"path"|\.epub\b|earnedDepletedExportInput/);
 });
