@@ -22,6 +22,98 @@ const PROPERTY_TYPES = ['flag', 'level', 'label', 'set'];
 const OPS = {gte: (a, b) => a >= b, gt: (a, b) => a > b, lt: (a, b) => a < b, lte: (a, b) => a <= b, eq: (a, b) => a === b};
 const byId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
+// Deep copies of world data, giving what structuredClone gives for plain objects
+// and arrays at a fraction of the cost. `copy` takes a value from a caller or a
+// pack: a value held twice stays held twice, and anything unusual goes to
+// structuredClone, errors included. It notes the copies that hold a value twice,
+// so `again`, for values already in a world, only tracks that where it happens.
+const twice = new WeakSet();
+let repeated = false;
+function copy(value) {
+    if (value === null || typeof value !== 'object') {
+        return typeof value === 'function' || typeof value === 'symbol' ? structuredClone(value) : value;
+    }
+    repeated = false;
+    const out = copyObject(value, new Map());
+    if (repeated) twice.add(out);
+    return out;
+}
+function copyObject(source, seen) {
+    let out = seen.get(source);
+    if (out !== undefined) { repeated = true; return out; }
+    const proto = Object.getPrototypeOf(source);
+    if (proto === Object.prototype) out = {...source};
+    else if (proto === Array.prototype) out = source.slice();
+    else return structuredClone(source);
+    seen.set(source, out);
+    for (const key in out) {
+        const v = out[key];
+        if (v !== null && typeof v === 'object') out[key] = copyObject(v, seen);
+        else if (typeof v === 'function' || typeof v === 'symbol') structuredClone(v);
+    }
+    return out;
+}
+function again(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (twice.has(value)) return copy(value);
+    const proto = Object.getPrototypeOf(value);
+    let out;
+    if (proto === Object.prototype) out = {...value};
+    else if (proto === Array.prototype) out = value.slice();
+    else return structuredClone(value);
+    for (const key in out) {
+        const v = out[key];
+        if (v !== null && typeof v === 'object') out[key] = again(v);
+    }
+    return out;
+}
+// The whole world, for a call to work on.
+function copyWorld(world) {
+    const out = {...world};
+    for (const key in out) out[key] = again(out[key]);
+    return out;
+}
+
+// ---------- per-call lookups ----------
+// Kept only while one call works on its own new world, and dropped before that
+// world is returned: a caller may then change it freely.
+const lookups = new WeakMap();
+function lookup(world) {
+    let x = lookups.get(world);
+    if (!x) lookups.set(world, x = {ids: null, places: null, views: new Map()});
+    return x;
+}
+/** Holder ids in settlement order. The array is replaced, never edited. */
+const sortedIds = world => { const x = lookup(world); return x.ids ??= Object.keys(world.holders).sort(byId); };
+/** Ids standing in a place, sorted. Do not edit the result. */
+const NOBODY = Object.freeze([]);
+function standing(world, place) {
+    const x = lookup(world);
+    if (!x.places) {
+        x.places = new Map();
+        for (const id of sortedIds(world)) {
+            const at = world.holders[id].place;
+            const list = x.places.get(at);
+            if (list) list.push(id); else x.places.set(at, [id]);
+        }
+    }
+    return x.places.get(place) ?? NOBODY;
+}
+// Holders were added, removed or moved.
+function reshuffled(world) { const x = lookups.get(world); if (x) x.ids = x.places = null; }
+// The frozen shallow copy `appliesTo` reads, reused while every field is the same.
+// Holders gain fields and never lose them.
+const faces = new WeakMap();
+function face(h) {
+    let f = faces.get(h);
+    if (f) for (const key in h) if (f[key] !== h[key]) { f = null; break; }
+    if (!f) faces.set(h, f = Object.freeze({...h}));
+    return f;
+}
+// Counts every change made to any world, so a decision that found nothing to do
+// is not asked again while nothing has changed since.
+let changes = 0;
+
 // Dials with their defaults. Each is a world setting, not a fixed limit.
 export const SUBSTRATE_DIALS = Object.freeze({
     cascadeDepth: 4,      // reacting levels: an effect at this depth or deeper lands with no reactions and is recorded as damped
@@ -144,22 +236,28 @@ const viewDraws = (rules, world, pack) => ({
 // family carries unit and bounds; the key names the kind (WSC2).
 const family = name => typeof name === 'string' ? name.split(':')[0] : name;
 const keyOk = name => !name.includes(':') || /^[a-z][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$/i.test(name);
+const knownDefs = new WeakMap(); // rules -> name -> definition, for names that have one
 export function quantityDef(rules, name) {
-    const def = rules.quantities.get(family(name));
+    let known = knownDefs.get(rules);
+    if (!known) knownDefs.set(rules, known = new Map());
+    let def = known.get(name);
+    if (def !== undefined) return def;
+    def = rules.quantities.get(family(name));
     if (!def || !keyOk(name) || def.keyed !== name.includes(':')) return null;
+    if (typeof name === 'string' && known.size < 4096) known.set(name, def);
     return def;
 }
 // A declaration of the family covers every key; a keyed name covers only itself.
 const declares = (set, name) => set.has(name) || set.has(family(name));
 
+const propertyOk = (def, value) => def.type === 'flag' ? typeof value === 'boolean'
+    : def.type === 'level' ? whole(value) && value >= def.min && value <= def.max
+    : def.type === 'label' ? typeof value === 'string' && (!def.values || def.values.includes(value))
+    : Array.isArray(value) && value.every(v => typeof v === 'string' && (!def.values || def.values.includes(v))) && new Set(value).size === value.length;
 function checkProperty(rules, name, value, where) {
     const def = rules.properties.get(name);
-    check(def, `${where}: undeclared property ${name}.`);
-    const ok = def.type === 'flag' ? typeof value === 'boolean'
-        : def.type === 'level' ? whole(value) && value >= def.min && value <= def.max
-        : def.type === 'label' ? typeof value === 'string' && (!def.values || def.values.includes(value))
-        : Array.isArray(value) && value.every(v => typeof v === 'string' && (!def.values || def.values.includes(v))) && new Set(value).size === value.length;
-    check(ok, `${where}: ${name} has a bad value.`);
+    if (!def) fail(`${where}: undeclared property ${name}.`);
+    if (!propertyOk(def, value)) fail(`${where}: ${name} has a bad value.`);
     return def.type === 'set' ? [...value].sort() : value;
 }
 
@@ -186,7 +284,7 @@ function makeHolder(rules, h) {
     check(h.kind === 'cohort' ? whole(h.count ?? 0) && (h.count ?? 0) >= 0 : h.count == null, `holder ${h.id}: a cohort has a whole count; other kinds have none.`);
     return {id: h.id, kind: h.kind, place: h.place ?? null, tags: [...(h.tags ?? [])].sort(), as, refs,
         ...(h.detail ? {detail: h.detail} : {}), ...(h.kind === 'cohort' ? {count: h.count ?? 0} : {}) /* E12 */, quantities, properties,
-        ledger: structuredClone(h.ledger ?? {}), state: structuredClone(h.state ?? {})};
+        ledger: copy(h.ledger ?? {}), state: copy(h.state ?? {})};
 }
 
 function credit(rules, holder, name, source, amount) {
@@ -204,8 +302,8 @@ function credit(rules, holder, name, source, amount) {
 // ledger always sums to the change in amount (SPR25).
 function addAmount(rules, holder, name, amount, source) {
     const def = quantityDef(rules, name);
-    check(def && name in holder.quantities, `${holder.id} does not carry ${name}.`);
-    check(whole(amount), `amount for ${name} must be whole.`);
+    if (!(def && name in holder.quantities)) fail(`${holder.id} does not carry ${name}.`);
+    if (!whole(amount)) fail(`amount for ${name} must be whole.`);
     const before = holder.quantities[name];
     const after = Math.min(def.max, Math.max(def.min, before + amount));
     holder.quantities[name] = after;
@@ -229,15 +327,15 @@ function viewFor(rules, world, pack) {
         clock: world.clock,
         holder: id => { const h = holder(id); return h && Object.freeze({id: h.id, kind: h.kind, place: h.place, tags: h.tags, as: h.as}); },
         // Properties are what laws test instead of categories (PFP22, SB2).
-        property: (id, name) => structuredClone(holder(id)?.properties[name] ?? null),
-        properties: id => structuredClone(holder(id)?.properties ?? {}),
+        property: (id, name) => again(holder(id)?.properties[name] ?? null),
+        properties: id => again(holder(id)?.properties ?? {}),
         has: (id, name) => !!holder(id) && name in holder(id).quantities,
-        amount: (id, name) => { const h = holder(id); check(h && name in h.quantities, `${id} does not carry ${name}.`); return h.quantities[name]; },
-        state: id => structuredClone(holder(id)?.state[pack] ?? null),
+        amount: (id, name) => { const h = holder(id); if (!(h && name in h.quantities)) fail(`${id} does not carry ${name}.`); return h.quantities[name]; },
+        state: id => again(holder(id)?.state[pack] ?? null),
         placeOf: id => { const h = holder(id); return !h ? null : h.kind === 'place' ? h.id : h.place; },
-        present: place => Object.keys(world.holders).filter(id => world.holders[id].place === place).sort(byId),
+        present: place => standing(world, place).slice(),
         // >>> E10 place graph: every pack reads the same links. opts: {kinds, weights, closed, maxLinks, maxCost, also}
-        links: () => structuredClone(worldLinks(world)),
+        links: () => again(worldLinks(world)),
         exits: (place, opts) => linkExits(linksFor(world, opts), place, opts),
         neighbours: (place, opts) => linkNeighbours(linksFor(world, opts), place, opts),
         distance: (from, to, opts) => linkDistance(linksFor(world, opts), from, to, opts),
@@ -249,11 +347,20 @@ function viewFor(rules, world, pack) {
         lineageKey: id => readLineageKey(world, id),
         // Nearest scope first: the holder, then its place, then the world.
         lawFields: (id, kind) => {
+            if (!world.laws.length) return [];
             const h = holder(id), scopes = [id, h?.kind === 'place' ? null : h?.place, 'world'].filter(Boolean);
-            return scopes.flatMap(s => world.laws.filter(f => f.scope === s && f.kind === kind)).map(f => structuredClone(f));
+            return scopes.flatMap(s => world.laws.filter(f => f.scope === s && f.kind === kind)).map(f => again(f));
         },
         ...viewDraws(rules, world, pack), // E11 saved dice
     });
+}
+
+// A view reads the world live and holds only the clock, so one serves a pack for a whole minute.
+function sharedView(rules, world, pack) {
+    const {views} = lookup(world);
+    let view = views.get(pack);
+    if (!view || view.clock !== world.clock) views.set(pack, view = viewFor(rules, world, pack));
+    return view;
 }
 
 // ---------- E12 holder lifecycle (begin) ----------
@@ -570,6 +677,7 @@ function lifecycleAct(rules, world, op, ctx, queue) {
 
 function applyOps(rules, world, ops, ctx, queue) {
     check(Array.isArray(ops ?? []), 'ops must be a list.');
+    if (ops?.length) changes++;
     for (const op of ops ?? []) {
         const h = op.holder != null ? world.holders[op.holder] : null;
         switch (op.op) {
@@ -577,7 +685,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             check(h, `state op on unknown holder ${op.holder}.`);
             const pack = ctx.pack ?? op.pack;
             check(idLike(pack) && (!ctx.pack || !op.pack || op.pack === ctx.pack), 'a law writes only its own pack state.');
-            if (op.value == null) delete h.state[pack]; else h.state[pack] = structuredClone(op.value);
+            if (op.value == null) delete h.state[pack]; else h.state[pack] = copy(op.value);
             break;
         }
         case 'add': case 'set': {
@@ -607,7 +715,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             check(rules.effectKinds.has(op.kind) || primitiveKind(op.kind), `effect kind ${op.kind} is not declared (a pack's publishes, or composeSubstrate effectKinds).`);
             if (op.quantity != null) check(quantityDef(rules, op.quantity) && whole(op.amount), 'an effect on a quantity needs a whole amount.');
             queue.push({kind: op.kind, place: op.place, quantity: op.quantity ?? null, amount: op.amount ?? 0,
-                detail: structuredClone(op.detail ?? null), by: op.by ?? ctx.by ?? ctx.source,
+                detail: copy(op.detail ?? null), by: op.by ?? ctx.by ?? ctx.source,
                 depth: ctx.depth ?? 0, cause: ctx.parent ?? ctx.cause ?? null});
             break;
         }
@@ -616,6 +724,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             const from = h.place;
             if (from === op.to) break;
             h.place = op.to;
+            reshuffled(world);
             queue.push({kind: 'departed', place: from, quantity: null, amount: 0, detail: {to: op.to}, by: h.id, depth: ctx.depth ?? 0, cause: ctx.parent ?? ctx.cause ?? null});
             queue.push({kind: 'arrived', place: op.to, quantity: null, amount: 0, detail: {from}, by: h.id, depth: ctx.depth ?? 0, cause: ctx.parent ?? ctx.cause ?? null});
             break;
@@ -626,6 +735,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             check(!world.holders[made.id], `holder ${made.id} exists.`);
             check(made.kind === 'place' || world.holders[made.place]?.kind === 'place', `holder ${made.id} sits in an unknown place.`);
             world.holders[made.id] = made;
+            reshuffled(world);
             // E12: an outside caller may say what the new holder came from.
             if (op.lineage) lineageForAdd(world, made.id, op.lineage, ctx.source);
             break;
@@ -637,16 +747,17 @@ function applyOps(rules, world, ops, ctx, queue) {
             for (const [name, amount] of Object.entries(h.quantities)) rowAdd(world, 'holder.removed', name, amount);
             if (world.identity && Object.hasOwn(world.identity.entries, h.id)) retireIdentity(world, h.id, ctx.source);
             delete world.holders[h.id];
+            reshuffled(world);
             break;
         }
-        case 'lifecycle': lifecycleAct(rules, world, op, ctx, queue); break; // E12
+        case 'lifecycle': lifecycleAct(rules, world, op, ctx, queue); reshuffled(world); break; // E12
         case 'law_add': {
             const f = op.field;
             check(idLike(f?.id) && idLike(f.kind) && (f.scope === 'world' || world.holders[f.scope]), 'law field needs id, kind and a scope.');
             check(!world.laws.some(x => x.id === f.id), `law field ${f.id} exists.`);
             // `until` (a later whole minute) makes the field lapse at that boundary: sustained effects end by time.
             check(f.until == null || (whole(f.until) && f.until > world.clock), `law field ${f.id}: until is a later minute.`);
-            world.laws.push({id: f.id, scope: f.scope, kind: f.kind, params: structuredClone(f.params ?? {}), source: f.source ?? ctx.source ?? null,
+            world.laws.push({id: f.id, scope: f.scope, kind: f.kind, params: copy(f.params ?? {}), source: f.source ?? ctx.source ?? null,
                 ...(f.until != null ? {until: f.until} : {})});
             world.laws.sort((a, b) => byId(a.id, b.id));
             break;
@@ -658,7 +769,7 @@ function applyOps(rules, world, ops, ctx, queue) {
         case 'law_params': {
             const f = world.laws.find(x => x.id === op.id);
             check(f, `no law field ${op.id}.`);
-            f.params = {...f.params, ...structuredClone(op.params ?? {})};
+            f.params = {...f.params, ...copy(op.params ?? {})};
             break;
         }
         // >>> E10 place graph: links are world data; opening, closing and rerouting are ops
@@ -672,7 +783,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             const at = (world.links ?? []).findIndex(x => x.id === op.id);
             check(at >= 0, `no link ${op.id}.`);
             const {op: ignored, id, ...changes} = op;
-            world.links[at] = normalizeLink({...world.links[at], ...structuredClone(changes), id});
+            world.links[at] = normalizeLink({...world.links[at], ...copy(changes), id});
             if (changes.force === null) delete world.links[at].force;
             break;
         }
@@ -691,6 +802,7 @@ function applyOps(rules, world, ops, ctx, queue) {
 // present holders (sorted by id, the place first) react through their packs in
 // pack order. Past the depth dial an effect still lands but nothing reacts.
 function settleContact(rules, world, queue) {
+    if (queue.length) changes++;
     while (queue.length) {
         const e = queue.shift();
         const seq = ++world.seq;
@@ -700,16 +812,16 @@ function settleContact(rules, world, queue) {
             landed = addAmount(rules, place, e.quantity, e.amount, `effect:${e.kind}:${e.by}`);
         const damped = e.depth >= rules.dials.cascadeDepth;
         const row = {seq, at: world.clock, kind: e.kind, place: e.place, by: e.by, depth: e.depth, cause: e.cause,
-            ...(e.detail != null ? {detail: structuredClone(e.detail)} : {}),
+            ...(e.detail != null ? {detail: copy(e.detail)} : {}),
             quantity: e.quantity, amount: e.amount, landed, reactions: [], ...(damped ? {damped: true} : {})};
         record(rules, world, row);
         if (damped || !place) continue;
-        const effect = Object.freeze({...e, seq, detail: structuredClone(e.detail)});
-        for (const id of [e.place, ...Object.keys(world.holders).filter(x => world.holders[x].place === e.place).sort(byId)]) {
+        const effect = Object.freeze({...e, seq, detail: again(e.detail)});
+        for (const id of [e.place, ...standing(world, e.place)]) {
             for (const {pack, reactor, writes} of rules.reactors) {
                 const h = world.holders[id];
-                if (!h || !reactor.on.includes(e.kind) || !reactor.appliesTo(Object.freeze({...h}))) continue;
-                const ops = reactor.react(viewFor(rules, world, pack), id, effect);
+                if (!h || !reactor.on.includes(e.kind) || !reactor.appliesTo(face(h))) continue;
+                const ops = reactor.react(sharedView(rules, world, pack), id, effect);
                 if (!ops?.length) continue;
                 row.reactions.push(`${pack}:${reactor.id}@${id}`);
                 applyOps(rules, world, ops, {pack, writes, source: `${pack}:${reactor.id}:${id}`, by: id, depth: e.depth + 1, parent: seq}, queue);
@@ -727,6 +839,7 @@ export function createWorld(rules, {clock = 0, holders = [], lawFields = [], lin
     applyOps(rules, world, holders.map(value => ({op: 'holder_add', value})), {source: 'create'}, []);
     applyOps(rules, world, lawFields.map(field => ({op: 'law_add', field})), {source: 'create'}, []);
     applyOps(rules, world, links.map(link => ({op: 'link_add', link})), {source: 'create'}, []); // E10 place graph
+    lookups.delete(world);
     return validateWorld(rules, world);
 }
 
@@ -734,24 +847,32 @@ export function createWorld(rules, {clock = 0, holders = [], lawFields = [], lin
  * Effects they publish settle at once. The minute's decisions are not rerun. */
 export function applyWorldOps(rules, world0, ops, cause) {
     check(typeof cause === 'string' && cause, 'outside ops need a cause.');
-    const world = structuredClone(world0), queue = [];
+    const world = copyWorld(world0), queue = [];
     applyOps(rules, world, ops, {source: cause, cause, by: cause}, queue);
     settleContact(rules, world, queue);
+    lookups.delete(world);
     return validateWorld(rules, world);
 }
 
+// Returns, per law, the holders that had nothing to do and the change count they saw.
 function decideAll(rules, world) {
+    const quiet = new Map();
     for (const entry of rules.laws) {
         if (!entry.law.decide) continue;
-        for (const id of Object.keys(world.holders).sort(byId)) {
+        const idle = new Map();
+        quiet.set(entry.law, idle);
+        for (const id of sortedIds(world)) {
             const h = world.holders[id];
-            if (!h || !entry.law.appliesTo(Object.freeze({...h}))) continue;
+            if (!h || !entry.law.appliesTo(face(h))) continue;
+            const ops = entry.law.decide(sharedView(rules, world, entry.pack), id);
+            if (ops == null || (Array.isArray(ops) && !ops.length)) { idle.set(id, changes); continue; }
             const queue = [];
-            applyOps(rules, world, entry.law.decide(viewFor(rules, world, entry.pack), id),
+            applyOps(rules, world, ops,
                 {pack: entry.pack, writes: entry.writes, source: `${entry.pack}:${entry.law.id}:${id}`, by: id, depth: 0, cause: `${entry.pack}:${entry.law.id}`}, queue);
             settleContact(rules, world, queue);
         }
     }
+    return quiet;
 }
 
 function expireLaws(rules, world) {
@@ -769,8 +890,8 @@ function expireLaws(rules, world) {
 
 function applicable(rules, world) {
     const out = [];
-    for (const entry of rules.laws) for (const id of Object.keys(world.holders).sort(byId))
-        if (entry.law.appliesTo(Object.freeze({...world.holders[id]}))) out.push({...entry, id, view: viewFor(rules, world, entry.pack)});
+    for (const {pack, law, reads, writes} of rules.laws) for (const id of sortedIds(world))
+        if (law.appliesTo(face(world.holders[id]))) out.push({pack, law, reads, writes, id, view: sharedView(rules, world, pack)});
     return out;
 }
 
@@ -790,12 +911,13 @@ export function linearFlip(v, r, op, value, cap) {
  * reached, including toClock itself; a later call does not repeat them. */
 export function advanceWorld(rules, world0, toClock) {
     check(whole(toClock) && toClock >= world0.clock, 'advance needs a later whole-minute clock.');
-    const world = structuredClone(world0);
+    const world = copyWorld(world0);
     let segments = 0;
     for (;;) {
-        if (world.decidedAt !== world.clock) { expireLaws(rules, world); decideAll(rules, world); world.decidedAt = world.clock; }
+        let quiet = null;
+        if (world.decidedAt !== world.clock) { expireLaws(rules, world); quiet = decideAll(rules, world); world.decidedAt = world.clock; }
         if (world.clock >= toClock) break;
-        if (segments >= rules.dials.segmentBudget) return {world: validateWorld(rules, world), segments, pending: true};
+        if (segments >= rules.dials.segmentBudget) { lookups.delete(world); return {world: validateWorld(rules, world), segments, pending: true}; }
         const laws = applicable(rules, world);
         // Net per-minute rate on each (holder, quantity), and who contributes it.
         const flows = new Map();
@@ -812,9 +934,6 @@ export function advanceWorld(rules, world0, toClock) {
         const near = Object.values(world.holders).some(h => h.kind === 'place' && h.detail === 'near');
         let k = toClock - world.clock;
         if (near) k = Math.min(k, rules.dials.nearStep);
-        // A decision that would still act on the current state (one created or
-        // changed out of line with its own thresholds) acts at the next minute.
-        if (laws.some(l => l.law.decide?.(l.view, l.id)?.length)) k = 1;
         const effective = (holder, name) => {
             const f = flows.get(`${holder}\u0000${name}`), v = world.holders[holder].quantities[name], def = quantityDef(rules, name);
             if (!f?.net || (f.net > 0 && v >= def.max) || (f.net < 0 && v <= def.min)) return 0;
@@ -840,6 +959,11 @@ export function advanceWorld(rules, world0, toClock) {
                 k = Math.min(k, hz);
             }
         }
+        // A decision that would still act on the current state (one created or
+        // changed out of line with its own thresholds) acts at the next minute.
+        // Asked last: not when the step is one minute anyway, or of a law and holder that
+        // found nothing to do this minute with nothing changed since.
+        if (k > 1 && laws.some(l => l.law.decide && quiet?.get(l.law)?.get(l.id) !== changes && l.law.decide(l.view, l.id)?.length)) k = 1;
         // Closed-form laws settle their k minutes reading the world as the segment starts. An `add` to a
         // quantity the pack declares is the law's own total for the segment: it joins the rates on that
         // quantity, so the bound clamps the sum once and the ledger credits the law (WSC4).
@@ -866,6 +990,7 @@ export function advanceWorld(rules, world0, toClock) {
         world.clock += k;
         segments++;
     }
+    lookups.delete(world);
     return {world: validateWorld(rules, world), segments, pending: false};
 }
 
@@ -882,12 +1007,12 @@ export function readTotals(world) {
     for (const h of Object.values(world.holders)) for (const [name, amount] of Object.entries(h.quantities)) held[name] = (held[name] ?? 0) + amount;
     Object.assign(total, held);
     for (const row of Object.values(world.rows ?? {})) for (const [name, amount] of Object.entries(row)) total[name] = (total[name] ?? 0) + amount;
-    return {held, rows: structuredClone(world.rows ?? {}), total};
+    return {held, rows: copy(world.rows ?? {}), total};
 }
 // E12 readers (end)
 
 export const readQuantity = (world, id, name) => world.holders[id]?.quantities[name] ?? null;
-export const readProvenance = (world, id, name) => structuredClone(world.holders[id]?.ledger[name] ?? {});
+export const readProvenance = (world, id, name) => copy(world.holders[id]?.ledger[name] ?? {});
 
 /** The cause chain behind one effect, root first (PFP13). */
 export function explainEffect(world, seq) {
@@ -923,7 +1048,7 @@ export function substratePort(world) {
         if (!id) return null;
         const h = world.holders[id];
         return Object.freeze({kind: ref.kind, id: ref.id, holder: h.id, place: h.place, as: [...h.as],
-            quantities: {...h.quantities}, properties: structuredClone(h.properties)});
+            quantities: {...h.quantities}, properties: copy(h.properties)});
     };
 }
 
@@ -960,7 +1085,7 @@ const MIGRATIONS = Object.freeze({
 export function migrateWorldSave(saved) {
     check(saved?.schema === SUBSTRATE_SCHEMA && whole(saved.revision), 'not a world substrate save.');
     check(saved.revision <= SUBSTRATE_REVISION, `save revision ${saved.revision} is newer than this build.`);
-    let out = structuredClone(saved);
+    let out = copy(saved);
     while (out.revision < SUBSTRATE_REVISION) out = MIGRATIONS[out.revision](out);
     return out;
 }
@@ -973,33 +1098,47 @@ export function serializeWorld(world) {
 export function restoreWorld(rules, saved) {
     const raw = migrateWorldSave(saved);
     const world = {schema: SUBSTRATE_SCHEMA, revision: SUBSTRATE_REVISION, clock: raw.clock, decidedAt: raw.decidedAt,
-        seq: raw.seq, holders: {}, laws: [], chain: structuredClone(raw.chain ?? [])};
+        seq: raw.seq, holders: {}, laws: [], chain: copy(raw.chain ?? [])};
     check(whole(raw.clock) && whole(raw.decidedAt) && raw.decidedAt <= raw.clock && whole(raw.seq), 'save clock fields are invalid.');
     for (const h of Object.values(raw.holders ?? {})) world.holders[h.id] = makeHolder(rules, h);
-    world.laws = structuredClone(raw.laws ?? []);
+    world.laws = copy(raw.laws ?? []);
     if (raw.links?.length) world.links = raw.links.map(normalizeLink).sort((a, b) => byId(a.id, b.id)); // E10 place graph (absent in older saves)
     // E12: identity history and named rows exist once a lifecycle act has run.
-    if (raw.identity) world.identity = validateIdentities(structuredClone(raw.identity));
-    if (raw.rows) world.rows = structuredClone(raw.rows);
+    if (raw.identity) world.identity = validateIdentities(copy(raw.identity));
+    if (raw.rows) world.rows = copy(raw.rows);
     return validateWorld(rules, world);
 }
 
 export function validateWorld(rules, world) {
     check(world?.schema === SUBSTRATE_SCHEMA && world.revision === SUBSTRATE_REVISION, 'unknown world shape.');
-    for (const [id, h] of Object.entries(world.holders)) {
-        check(h.id === id && KINDS.includes(h.kind), `holder ${id} is malformed.`);
-        if (h.kind !== 'place') check(world.holders[h.place]?.kind === 'place', `holder ${id} sits in an unknown place.`);
-        for (const [name, amount] of Object.entries(h.quantities)) {
-            const def = quantityDef(rules, name);
-            check(def && whole(amount) && amount >= def.min && amount <= def.max, `holder ${id}: ${name} invalid.`);
-            const sum = Object.values(h.ledger[name] ?? {}).reduce((a, b) => a + b, 0);
-            check(whole(sum), `holder ${id}: ${name} ledger invalid.`);
+    const {holders} = world;
+    for (const id of Object.keys(holders)) {
+        const h = holders[id];
+        if (!(h.id === id && KINDS.includes(h.kind))) fail(`holder ${id} is malformed.`);
+        if (h.kind !== 'place' && holders[h.place]?.kind !== 'place') fail(`holder ${id} sits in an unknown place.`);
+        const {quantities, ledger} = h;
+        for (const name in quantities) {
+            const amount = quantities[name], def = quantityDef(rules, name);
+            if (!(def && whole(amount) && amount >= def.min && amount <= def.max)) fail(`holder ${id}: ${name} invalid.`);
+            const row = ledger[name];
+            let sum = 0;
+            for (const source in row) sum += row[source];
+            if (!whole(sum)) fail(`holder ${id}: ${name} ledger invalid.`);
         }
     }
-    for (const [id, h] of Object.entries(world.holders)) for (const [name, value] of Object.entries(h.properties ?? {})) checkProperty(rules, name, value, `holder ${id}`);
+    for (const id of Object.keys(holders)) {
+        const {properties} = holders[id];
+        for (const name in properties) {
+            const def = rules.properties.get(name);
+            if (!def || !propertyOk(def, properties[name])) checkProperty(rules, name, properties[name], `holder ${id}`);
+        }
+    }
     for (const f of world.laws) check(idLike(f.id) && (f.scope === 'world' || world.holders[f.scope]), `law field ${f.id} has no scope.`);
     // E12: cohort counts and named rows are whole.
-    for (const [id, h] of Object.entries(world.holders)) check(h.kind === 'cohort' ? whole(h.count) && h.count >= 0 : h.count == null, `holder ${id}: bad count.`);
+    for (const id of Object.keys(holders)) {
+        const h = holders[id];
+        if (!(h.kind === 'cohort' ? whole(h.count) && h.count >= 0 : h.count == null)) fail(`holder ${id}: bad count.`);
+    }
     for (const row of Object.values(world.rows ?? {})) check(Object.values(row).every(whole), 'a named row holds whole amounts.');
     check(world.chain.length <= rules.dials.chainCap, 'chain exceeds its cap.');
     // >>> E10 place graph
@@ -1079,8 +1218,9 @@ export function linkReach(links, from, opts = {}) {
     const {maxLinks, maxCost} = opts;
     check(maxLinks == null || natural(maxLinks), 'maxLinks is a whole number.');
     check(maxCost == null || natural(maxCost), 'maxCost is a whole number.');
-    const places = new Set([from]);
-    for (const link of links) { places.add(link.from); places.add(link.to); }
+    const places = new Set([from]), touching = new Map(); // place -> the links that touch it
+    const touch = (place, link) => { places.add(place); const list = touching.get(place); if (list) list.push(link); else touching.set(place, [link]); };
+    for (const link of links) { touch(link.from, link); touch(link.to, link); }
     const hops = Math.min(maxLinks ?? Infinity, places.size - 1);
     const best = new Map([[from, {place: from, links: 0, cost: 0, route: [], forced: []}]]);
     let layer = new Map(best);
@@ -1088,7 +1228,7 @@ export function linkReach(links, from, opts = {}) {
         const next = new Map();
         for (const place of [...layer.keys()].sort(byId)) {
             const at = layer.get(place);
-            for (const exit of linkExits(links, place, opts)) {
+            for (const exit of linkExits(touching.get(place) ?? NOBODY, place, opts)) {
                 const cost = at.cost + exit.cost;
                 if (maxCost != null && cost > maxCost) continue;
                 const cand = {place: exit.to, links: h, cost, route: [...at.route, exit.link],
