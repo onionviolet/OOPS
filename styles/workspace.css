@@ -311,6 +311,8 @@
 #main_content.workspace-active .workspace-dock > .workspace-module:not(.workspace-floating) { width: 100%; flex: 0 0 auto; }
 #main_content.workspace-active .workspace-module { border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); }
 #main_content.workspace-active .workspace-module-header { position: relative; min-height: 28px; padding: round(.2rem, 1px) round(.45rem, 1px); gap: round(.4rem, 1px); border-bottom-color: color-mix(in srgb, var(--workspace-border) 65%, transparent); background: var(--workspace-header, var(--ui-swatch-140)); cursor: grab; touch-action: none; user-select: none; }
+/* A heading only drags its panel while the layout is edited. The rest of the time a finger that starts on it scrolls the page. */
+@media (hover:none) {#main_content.workspace-active:not([data-layout-editing="true"]) .workspace-module-header { touch-action: auto; }}
 #main_content.workspace-active .workspace-module-header strong { font-size: var(--ui-type-body); font-weight: 600; letter-spacing: .02em; }
 #main_content.workspace-active .workspace-module-header > button { min-height: 24px; padding: round(.12rem, 1px) round(.35rem, 1px); border-color: transparent; background: transparent; }
 #main_content.workspace-active .workspace-drag-handle { opacity: .75; }

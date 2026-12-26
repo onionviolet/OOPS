@@ -107,4 +107,6 @@
 .reports-log-head {flex:none;padding:var(--ui-space-1) var(--ui-space-4, 12px);border-bottom:var(--ui-space-hairline, 1px) solid var(--ui-muted);color:var(--ui-muted);font-size:var(--ui-type-small, 12px);letter-spacing:.04em;}
 .reports-log-head[hidden] {display:none;}
 #main_content.workspace-active #message_log_div #message_box_div {scroll-snap-type:y proximity;}
+/* Not under a finger: a list that snaps never hands a swipe on at its end, and Reports would hold the page there. */
+@media (hover:none) {#main_content.workspace-active #message_log_div #message_box_div {scroll-snap-type:none;}}
 #main_content.workspace-active #message_log_div #message_box_div > :is(.message_common, .report-earlier) {scroll-snap-align:start;}
