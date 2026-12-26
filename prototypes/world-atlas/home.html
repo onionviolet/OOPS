@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World atlas</title>
+<script>
+// Addresses from before the map came back still open, on the page that owns them.
+function oldAddress() { if (location.hash.length > 1 && location.hash !== '#main') location.replace('/classic' + location.search + location.hash); }
+oldAddress();
+addEventListener('hashchange', oldAddress);
+</script>
+<link rel="icon" href="data:,">
+<link rel="preload" href="/resources/fonts/private/gothic-bitmap-17.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/home-life.mjs">
+<link rel="modulepreload" href="/home-map.mjs">
+<link rel="modulepreload" href="/canvas.mjs">
+<link rel="modulepreload" href="/village-layout.mjs">
+<link rel="stylesheet" href="/styles/material_icons.css">
+<link rel="stylesheet" href="/home.css">
+</head>
+<body>
+<a class="skip" href="#main" onclick="document.querySelector('main').focus();return false">Skip to the page</a>
+<header>
+  <a class="brand" href="/">World atlas</a>
+  <nav aria-label="Atlas">
+    <a href="/" data-page="map">Map</a>
+    <a href="/worlds" data-page="worlds">Worlds</a>
+    <a href="/trail" data-page="trail">Turning points</a>
+    <details class="tools">
+      <summary>Atlas tools</summary>
+      <div>
+        <a href="/classic#systems">Systems</a>
+        <a href="/classic#library">Library</a>
+        <a href="/classic#creatures">Creatures</a>
+        <a href="/classic#progress">Progress</a>
+        <a href="/classic#workbench">Workbench</a>
+        <a href="/classic#codex">Codex</a>
+        <a href="/classic#changes">Changes</a>
+        <a href="/classic#find">Search every record</a>
+        <a href="/studio">Collection desk</a>
+        <a href="/classic">The page before this one</a>
+      </div>
+    </details>
+  </nav>
+  <form class="find" role="search">
+    <input type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" maxlength="120" aria-label="Find a place, person, world or turning point" placeholder="Find by name">
+    <div id="found" role="listbox" aria-label="Found" hidden></div>
+  </form>
+</header>
+<main id="main" tabindex="-1"></main>
+<p class="drop-note" hidden>Drop your save to see where you are</p>
+<p class="sr" role="status" id="said"></p>
+<script type="application/json" id="home-data">/*DATA*/</script>
+<script type="module" src="/home-view.mjs"></script>
+</body>
+</html>

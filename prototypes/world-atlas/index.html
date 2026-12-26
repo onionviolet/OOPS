@@ -24,9 +24,7 @@ header,main{max-width:none;padding-inline:clamp(.8rem,2vw,2rem)}
 .world-entry-link{color:#bfe3c4}.world-entry-link:focus-visible{outline:2px solid #edbd7c;outline-offset:3px}
 .atlas-heading > a[href="/studio"] {color:#e9d7a9;text-underline-offset:.2em}
 .atlas-heading > a[href="/studio"]:focus-visible {outline:2px solid currentColor;outline-offset:.2em}
-.world-choice {display:inline-flex;align-items:center;gap:.6rem;max-width:100%;margin-bottom:.75rem}
-.world-choice select {max-width:100%;min-width:0;color:inherit;background:#22323a;border:1px solid #758981}
-</style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css">
+</style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css"><link rel="stylesheet" href="/calm.css">
 <header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Loading world records…</p></main>
 <script>
 function atlasLoadError() {
@@ -44,7 +42,7 @@ window.addEventListener('error', atlasLoadError);
 <script type="module" onerror="atlasLoadError()">
 import {boxCanvas, element as el} from '/canvas.mjs';
 import {placeMarks, villageDiagram} from '/village-layout.mjs';
-import {worldRoster,worldEntryRole,worldEntryAvailability,worldEntryStatus,overviewSummary,overviewRows,worldNodeLabel} from '/world-entry-inventory.mjs';
+import {worldRoster,worldEntryRole,worldEntryAvailability,worldEntryStatus,overviewRows,worldNodeLabel} from '/world-entry-inventory.mjs';
 import {bookWorlds} from '/book-worlds.mjs';
 import {otherPlaces} from '/other-places.mjs';
 import {readingPipeline, libraryShelves, mechanicReadiness, libraryWorlds, worldTitle} from '/library-views.mjs';
@@ -356,15 +354,9 @@ function appendWorldEntry(parent,w){
 }
 
 function worldsIndex(){
- const lore=el('p');
- const loreLink=el('a','The Empty Shelf · Lore map','world-entry-link');loreLink.href='/lore';
- lore.append(loreLink); main.append(lore);
  const stats=new Map(WORLDS.map(w=>[w.id,worldStats(w)]));
  const readingOnly=libraryWorlds(data).filter(r=>!worldById.has(r.id)||worldById.get(r.id).readOnly);
  const bar=controls();
- bar.append(button('Browse world rules',()=>go('library/rules')),button('Browse cheat catalogue',()=>go('library/cheats')),
-  button('Native play evidence',()=>go('workbench/play-evidence')));
- bar.append(el('small',overviewSummary(WORLDS,readingOnly)));
  finder(bar,WORLDS,w=>go('world/'+w.id));
  const order=overviewRows;
  const nodes=[];
@@ -375,17 +367,8 @@ function worldsIndex(){
   nodes.push({id,label:worldNodeLabel(w,count),x,y:y+(w.source?12:0),w:220,h:58,group:w.source?'source':st.walk?'walk':'registered',
    marks:[...(st.walk?[worldMarks[0]]:[]),...(st.reading?.readState==='partial'?[worldMarks[1]]:[]),...(st.reading?.readState==='complete'?[worldMarks[2]]:[])]});
  }));
- const label=el('label','Inspect a world','world-choice'),worldChoice=el('select');
- for(const node of nodes){
-  const option=el('option',node.label);
-  option.value=node.id;
-  worldChoice.append(option);
- }
- label.append(worldChoice);
- main.append(label);
- const map=boxCanvas({parent:main,title:'Worlds',nodes,edges:[],marks:worldMarks,kind:'worlds',initial:'village',
+ boxCanvas({parent:main,title:'Worlds',nodes,edges:[],marks:worldMarks,kind:'worlds',initial:'village',
   select(id,side){
-   worldChoice.value=id;
    if(id==='library'){side.append(el('small','Library'),el('h2','Reader findings'),el('p',readingOnly.length+' reading worlds have no native entry listed here.'),
     listOf(readingOnly.slice(0,8).map(r=>r.label+' · '+{complete:'read through',partial:'partly read',none:'prepared'}[r.readState])),button('Open reading pipeline',()=>go('library/pipeline')),button('Open reader findings',()=>go('progress/findings')));
     const readers=WORLDS.filter(w=>w.readOnly);if(readers.length)side.append(el('h3','Things the readers found · '+readers.length),routeButtons(readers.map(w=>({id:w.id,label:w.label})),id=>go('world/'+id+'/things')));return}
@@ -401,7 +384,6 @@ function worldsIndex(){
    ].filter(Boolean)));
    side.append(routeButtons(w.views.map(v=>({id:v,label:VIEW_LABELS[v]})),v=>go('world/'+id+'/'+v)));
   }});
- worldChoice.onchange=()=>map.select(worldChoice.value,true);
 }
 const libraryGroup = rec => rec.group === 'Living kinds' ? rec.world : rec.group;
 const groupNames = new Map([
@@ -560,9 +542,13 @@ function editor(){
  });
 }
 if(location.pathname !== '/studio'){
- const desk=el('a','Collection desk');
- desk.href='/studio';
- document.querySelector('.atlas-heading').append(desk);
+ // The shared header (atlas-find-view.mjs) holds the tools. These have no section of their own.
+ const menu=document.querySelector('.calm-tools > div');
+ for(const [text,href] of [['World rules','#library/rules'],['Cheat catalogue','#library/cheats'],['Played in the game','#workbench/play-evidence'],['The Empty Shelf','/lore']]){
+  const a=el('a',text);
+  a.href=href;
+  menu?.insertBefore(a,menu.querySelector('a[href="/studio"]'));
+ }
 }
 const preview = location.pathname === '/studio'
  ? await (await import('/atlas-preview.mjs')).mountPreview(nav) : null;

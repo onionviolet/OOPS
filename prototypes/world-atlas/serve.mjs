@@ -7,7 +7,7 @@ import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir, readdir} from 'node:fs/promises';
-import {existsSync, readFileSync, openSync} from 'node:fs';
+import {existsSync, readFileSync, openSync, statSync} from 'node:fs';
 import {FLAGGED_PLACES} from '../../scripts/atlas/transfer_candidate.mjs';
 import {dirname, join} from 'node:path';
 import {promisify} from 'node:util';
@@ -59,6 +59,7 @@ import {molCommands, molEncounters} from '../../src/book_world_mol_actions.js';
 import {DEFAULT_DRAFT, DRAFT_FIELDS, compileDraft, exportAuthoredFile} from '../../src/authored_site.js';
 
 import {householdAnimalView} from '../../src/absorb_p23/household/model.js';
+import {assetPath,loadPlaces,roughPlaces,homeData,elsewhere,findRows,homeFind,saveReader,trailList} from './home-data.mjs';
 import {readDossier, registryBook, recordHistory} from './reader-dossier.mjs';
 import {saveFeedback, listFeedback, setStatus} from './reader-feedback.mjs';
 
@@ -217,6 +218,17 @@ async function transferState(){
 }
 // Author-only routes for source passages. A request under another host name is refused.
 const ownHost = req => new RegExp('^(?:127\\.0\\.0\\.1|localhost):' + req.socket.localPort + '$').test(req.headers.host || '');
+// The game that opens may be a finished build with no source beside it. Then the
+// choices it holds are read from the build itself.
+let bundledIdeas;
+function builtIdeas() {
+    const game = process.env.ATLAS_GAME_ROOT || root, bundle = join(game, 'dist/bundle.js');
+    if (existsSync(join(game, 'src')) || !existsSync(bundle)) return ideasInGame(game);
+    const {mtimeMs} = statSync(bundle);
+    if (bundledIdeas?.mtimeMs !== mtimeMs) bundledIdeas = {mtimeMs,
+        found:new Set([...readFileSync(bundle, 'utf8').matchAll(/\bidea:\s*["'`](idea-\d{4})["'`]/g)].map(m => m[1]))};
+    return bundledIdeas.found;
+}
 let ideaGame;
 function ideaGamePort() {
     return ideaGame ??= new Promise((done, fail) => {
@@ -255,12 +267,12 @@ async function loreRoute(req, res, url) {
 async function ideaRoute(req, res, url) {
     if (!ownHost(req)) return res.writeHead(403).end();
     const json = (code, body) => res.writeHead(code, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(body));
-    const paths = ideaPaths(), map = loadIdeaMaps(paths), gameRoot = process.env.ATLAS_GAME_ROOT || root;
-    if (url.pathname === '/idea-list') return json(200, {ideas:ideaList(map, ideasInGame(gameRoot))});
-    if (url.pathname === '/idea-marks') return json(200, {marks:ideaMarks(map, paths.base, ideasInGame(gameRoot))});
+    const paths = ideaPaths(), map = loadIdeaMaps(paths);
+    if (url.pathname === '/idea-list') return json(200, {ideas:ideaList(map, builtIdeas())});
+    if (url.pathname === '/idea-marks') return json(200, {marks:ideaMarks(map, paths.base, builtIdeas())});
     const id = url.searchParams.get('idea') || '', found = resolveIdea(map, id, paths.base);
     if (!found) return json(404, {error:'No source is recorded for this key on this computer.'});
-    const prepared = !!startSave(paths.starts, id), built = ideasInGame(gameRoot).has(id);
+    const prepared = !!startSave(paths.starts, id), built = builtIdeas().has(id);
     if (url.pathname === '/idea-source') return json(200, {...found, prepared, built});
     if (!built) return json(404, {error:'This idea is not in the game yet.'});
     return res.writeHead(302, {Location:visitUrl(await ideaGamePort(), req.socket.localPort, id, prepared), 'Cache-Control':'no-store'}).end();
@@ -292,6 +304,11 @@ const assets = {
     '/atlas-preview.css':['./atlas-preview.css','text/css'],
     '/atlas-preview.mjs':['./atlas-preview.mjs','text/javascript'],
     '/atlas-type.css':['./atlas-type.css','text/css'],
+    '/calm.css':['./calm.css','text/css'],
+    '/home.css':['./home.css','text/css'],
+    '/home-view.mjs':['./home-view.mjs','text/javascript'],
+    '/home-map.mjs':['./home-map.mjs','text/javascript'],
+    '/home-life.mjs':['./home-life.mjs','text/javascript'],
     '/systems-view.mjs':['./systems-view.mjs','text/javascript'],
     '/world-titles.mjs':['./world-titles.mjs','text/javascript'],
     '/system-play/ev2-ev3':['../../docs/representations/evidence/skill-evolution-ev2-ev3-2026-11-26/proof.json','application/json'],
@@ -369,14 +386,53 @@ for (let size=7;size<=22;size++) {
     const path='resources/fonts/private/gothic-bitmap-'+size+'.woff2';
     assets['/'+path]=['../../'+path,'font/woff2'];
 }
+// The front door. `/` is the map, `/worlds` the shelf; both are one page with its data
+// inside, so the first screen waits for nothing. `/classic` holds the page before it.
+let trail = null;
+try { trail = (await import('./trail-routes.mjs')).trailRoute; }
+catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') console.error('Turning points are off: ' + error.message); }
+let homeFacts = null, homeRows = null;
+const homeReady = () => loadPlaces().then(facts => homeFacts = facts);
+if (import.meta.main) homeReady().catch(error => console.error('Place facts are not ready: ' + error.message));
+const editionWorld = key => registered.find(book => book.key === key)?.world || registered.find(book => book.world === key)?.world || '';
+function frontDoor(mine) {
+    const paths = ideaPaths(), trails = mine && trail ? trailList() : [];
+    let map = null;
+    try { map = mine ? loadIdeaMaps(paths) : null; } catch { /* the map still opens without book names */ }
+    return {trails, data:homeData({snapshot:snap, facts:homeFacts || roughPlaces(snap), map, worldOf:editionWorld, trails, trailOpen:!!trail,
+        built:builtIdeas()})};
+}
+async function homeRoute(req, res, url) {
+    const json = body => res.writeHead(200, {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store'}).end(JSON.stringify(body));
+    syncSnapshot();
+    if (url.pathname === '/home-save.js') return res.writeHead(200, {'Content-Type':'text/javascript', 'Cache-Control':'no-cache'}).end(await saveReader());
+    if (url.pathname === '/home-elsewhere') return json(elsewhere(snap, homeFacts || await homeReady()));
+    if (url.pathname === '/home-data') { if (!homeFacts) await homeReady(); return json(frontDoor(ownHost(req)).data); }
+    if (url.pathname === '/home-find') {
+        const mine = ownHost(req), stamp = [snap.builtAt, !!homeFacts, mine, Math.floor(Date.now() / 30000)].join();
+        if (homeRows?.stamp !== stamp) { const {data, trails} = frontDoor(mine); homeRows = {stamp, rows:findRows(data, snap, trails)}; }
+        return json({rows:homeFind(homeRows.rows, url.searchParams.get('q') || '')});
+    }
+    const page = await readFile(new URL('./home.html', import.meta.url), 'utf8');
+    const data = JSON.stringify(frontDoor(ownHost(req)).data).replaceAll('<', '\\u003c');
+    return res.writeHead(200, {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-cache'}).end(page.replace('/*DATA*/', () => data));
+}
 export const server=createServer(async(req,res)=>{
     try{
+        if (req.method === 'GET' && /^\/(?:worlds|home-(?:data|find|elsewhere|save\.js))?(?:\?|$)/.test(req.url)) {
+            return await homeRoute(req, res, new URL(req.url, 'http://localhost'));
+        }
+        if (trail) {
+            const answer = trail(req, new URL(req.url, 'http://localhost'));
+            // Passages come from private files, so only this computer's own address may ask.
+            if (answer) return ownHost(req) ? res.writeHead(answer.status, answer.headers).end(req.method === 'HEAD' ? undefined : answer.body) : res.writeHead(403).end();
+        }
         if (req.method === 'GET' && /^\/lore(?:-(?:reading|export|play))?(?:\?|$)/.test(req.url)) {
             return await loreRoute(req, res, new URL(req.url, 'http://localhost'));
         }
         if(req.method==='GET' && Object.hasOwn(assets,req.url)){
             const [file,type]=assets[req.url];
-            const body=await readFile(new URL(file,import.meta.url));
+            const own=new URL(file,import.meta.url), body=await readFile(file.startsWith('../../resources/')?assetPath(file.slice(6))||own:own);
             return res.writeHead(200,{'Content-Type':type}).end(body);
         }
         if (req.method === 'GET' && /^\/idea-(?:source|marks|play|list)(?:\?|$)/.test(req.url))
@@ -729,8 +785,8 @@ export const server=createServer(async(req,res)=>{
             if(result===undefined)result=outputByBook.set(book.key,JSON.stringify(readBatchOutputs(book,{registry:registered})));
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(result);
         }
-        if(req.method === 'GET' && (req.url === '/creatures' || req.url === '/studio' || req.url === '/')){
-            const body=await readFile(new URL(req.url !== '/creatures' ? './index.html' : '../creature-desk/index.html',import.meta.url));
+        if(req.method === 'GET' && /^\/(?:creatures|studio|classic)(?:\?|$)/.test(req.url)){
+            const body=await readFile(new URL(!req.url.startsWith('/creatures') ? './index.html' : '../creature-desk/index.html',import.meta.url));
             return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(body);
         }
         if(req.method === 'POST' && req.url === '/reading-request'){
