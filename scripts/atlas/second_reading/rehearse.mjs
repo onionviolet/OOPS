@@ -17,6 +17,7 @@ const eventAt = (text, n) => { const m = new RegExp(`^${n} \\| (c\\d+p\\d+) \\| 
 function answer(r) {
     const u = r.params.messages[0].content[0].text, {pass} = r.meta;
     if (pass === 'lines') return {lines: r.meta.chapters.map(c => ({at: pack.paras.find(q => q.n === c).at, text: 'A line that stands in for the real one.'})), people: []};
+    if (pass === 'ordinary') return {moments: []};
     if (pass === 'back') return {hints: r.meta.variant === 'swap' ? [] : r.meta.events.flatMap(n => { const e = eventAt(u, n); return hand.filter(h => h.id === e?.id && compareAt(h.at, r.meta.from) >= 0 && compareAt(h.at, r.meta.to) <= 0).map(({id, file, ...h}) => ({...h, event: n})); })};
     if (pass === 'chain') { const e = eventAt(u.replace('EVENT\n', ''), r.meta.event); const {event, ...c} = chainOf.get(e.id) || {found: false, chain: [], roles: [], otherReading: '', open: ''}; return c; }
     if (pass === 'skeptic') return {verdicts: Object.keys(r.meta.items).map(id => ({id, verdict: 'supported', reason: ''}))};

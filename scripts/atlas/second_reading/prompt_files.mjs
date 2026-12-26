@@ -1,0 +1,41 @@
+// Writes the reader files and the coordinator's how-to from prompts.mjs, so hand-run readers and the paid route use the same words.
+//   node scripts/atlas/second_reading/prompt_files.mjs        -> .local/atlas-1226/pipeline/
+import {mkdirSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {PROMPTS, PROMPT_VERSION} from './prompts.mjs';
+import {workDir} from './packs.mjs';
+
+/** Passes a blind reader does by hand. Each gets one file with its prompt and nothing else. */
+export const READER_PASSES = ['back', 'ordinary', 'chain', 'skeptic', 'match'];
+const TELLS = /made.?up|invent(?:ed|s) event|decoy|never happen|fake|not be in the book/i;
+const io={
+lines:`Only for chapters that have no scene or note rows yet. GIVE: the text, with \`c11p70: text\` lines.`,
+turns:`GIVE: book title, then the timeline, one line per scene or clue: \`c4p12 | what happens\`.
+SAVE AS: \`.local/atlas-1226/turns/<key>.json\`. Then split it: merge "events" and "neverHappened", sort by locator, number them e1, e2, ... Put the ids of the made-up ones ONLY in \`.local/atlas-1226/pipeline/keys/<key>.decoys.json\` as \`{"book":"<key>","decoys":["e4","e9"]}\`. No reader and no skeptic may see that file. (\`node scripts/atlas/second_reading/cli.mjs number --book <key>\` does this split.)`,
+back:`GIVE: \`LATER EVENTS\` as \`e4 | c17p5 | title | what happens\`, only events later than the start of the stretch, made-up ones mixed in and NOT marked. Then the stretch, with chapter headings and \`c11p70: text\` lines. About 8,000 to 12,000 words per stretch; for a hand run 2 to 4 chapters is fine.
+SAVE AS: \`.local/atlas-1226/hints/<key>/<first locator>.json\` (any .json name in that folder works; \`hints/<key>_*.json\` works too). Always save the file, even with \`{"hints":[]}\`, so an empty answer is not mistaken for a skipped stretch. Add \`"from":"c1p1","to":"c3p88"\` so the words read can be counted.`,
+match:`Run after SKEPTIC, only on hints that still stand (strong and not wrong, or fair and supported).
+GIVE: up to 20 items. Each: \`id\`, the marked paragraph with its neighbours, and up to four later events as A to D: the hint's own event and three others drawn at random, made-up ones included. Do NOT show the hint text. Keep the answer key apart in \`sealed/<key>.match.json\`: \`{"m1":{"item":"i3","event":"T19","opts":["T11","T15","T19","T14"]}}\`.
+SAVE AS: \`.local/atlas-1226/match/<key>/answer_<n>.json\`.`,
+ordinary:`Run by a different reader from the one who did BACK, over every chapter, not only the ones with signs. Never say which paragraphs are signs. GIVE: the text, with \`c11p70: text\` lines.
+SAVE AS: \`.local/atlas-1226/ordinary/<key>.json\`, a plain list: \`[{"at":"c12p4","line":"..."}]\` (take the list out of "moments"). When this file is there, it replaces all the raw scene notes on the first-read page. Every chapter that has a kept sign needs at least one line, or the sign stands alone; \`cli.mjs check\` says which chapters are short.`,
+chain:`GIVE: the event line, the text of the landing place with four paragraphs either side, the timeline up to and including the event, all candidate hints for it (locator, kind, secondRead), and the people list. For a hand run, run it on the made-up events too, unmarked: "found": false is the right answer there.
+SAVE AS: \`.local/atlas-1226/hints/<key>/chain_<event id>.json\` with \`"event":"e4"\` added. "found": false keeps the event out of the lore file for good.
+\`knew\` is the person’s own view, right or wrong. What they missed goes in \`gap\`, with \`gapAt\` (one place or a list). The page shows a gap only once its latest place has been read. A gap with no place waits for the end of the book.`,
+skeptic:`GIVE: up to 20 items. Each: \`id\`, the cited paragraph marked with \`>>\`, two paragraphs either side (five for "behaviour" and "misdirection"; HP1 was measured with two, so measure these kinds again), and the claim, made of the event's title and what, the hint's secondRead and its why. Shuffle them. Do not say which event ids are made up, or that any are. Use a different reader from the one who wrote the hints.
+The id is \`<event>@<locator>\`, for example \`e4@c11p70\` (add \`#2\` for a second hint on the same pair).
+SAVE AS: \`.local/atlas-1226/hints/<key>/skeptic_<n>.json\`.`};
+
+export function promptFiles() {
+    const out = {};
+    for (const k of READER_PASSES) { if (TELLS.test(PROMPTS[k])) throw new Error(`the ${k} prompt gives the test away`); out[`prompt-${k}.txt`] = `${PROMPTS[k]}\n`; }
+    out['PROMPTS.md'] = `# Second reading prompts\n\nThere is one file per reader. Open only the one you were told to use:\n\n${READER_PASSES.map(k => `- \`prompt-${k}.txt\``).join('\n')}\n`;
+    out['coordinator/HOW_TO_RUN.md'] = `# How to run a second reading by hand (${PROMPT_VERSION})\n\n**For the coordinator only. Never point a reader at this file.** It says how the test works.\n\nAgent text by Claude, 2026-12-26, generated by \`scripts/atlas/second_reading/prompt_files.mjs\`. The paid route uses the same prompts. Give each reader one \`prompt-<pass>.txt\`.\n\nOrder: LINES where the timeline has holes, TURNS once per book, BACK and ORDINARY once per stretch, CHAIN once per event, SKEPTIC over all hints, MATCH over the hints that still stand.\n\n**The paid pilot is \`ri1\`** (Reverend Insanity 1), not HP1. Made-up events kept hints there in the hand run, so it is the harder test, and a model that knows HP1 by heart proves little on it.\n\nChanged in ${PROMPT_VERSION}: the line editor's style rules are in every prompt that writes prose, \`knew\` is apart from \`gap\`, and ORDINARY is new. The editor's examples give away parts of the first Harry Potter book. The paid route swaps them for invented ones on every HP book. For a hand run on HP, swap them too.\n`
+        + ['lines', 'turns', ...READER_PASSES].map(k => `\n## ${k.toUpperCase()}\n\n${io[k]}\n${READER_PASSES.includes(k) ? `\nPrompt: \`../prompt-${k}.txt\`\n` : `\n\`\`\`text\n${PROMPTS[k]}\n\`\`\`\n`}`).join('');
+    return out;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    mkdirSync(join(workDir, 'pipeline', 'coordinator'), {recursive: true});
+    for (const [f, text] of Object.entries(promptFiles())) { writeFileSync(join(workDir, 'pipeline', f), text); console.log(f); }
+}

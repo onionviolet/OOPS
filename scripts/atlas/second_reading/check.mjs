@@ -48,6 +48,19 @@ export function laterNames(text, chapter, people = []) {
     const has = w => (/[㐀-鿿]/.test(w) ? String(text).includes(w) : new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, 'u').test(String(text)));
     return ahead.filter(p => nameParts(p.name).some(w => !met.has(w) && has(w))).map(p => p.id);
 }
+/** Words that judge a belief from outside. `knew` is the person's own view; what they missed belongs in `gap`. */
+const FROM_OUTSIDE = /\b(?:(?:was|is|were|are) (?:wrong|mistaken)|wrongly|mistakenly|in (?:fact|truth|reality)|(?:did|does|do) not (?:know|realise|realize|see|notice|suspect)|(?:didn't|doesn't) (?:know|realise|realize|see|notice|suspect)|unaware|had no idea|nobody (?:points|tells|told|noticed)|little did|not yet)\b/i;
+/** Why a line cannot stand as an ordinary moment, or ''. `signs` are the paragraphs of kept hints. */
+export function ordinaryProblem(o, pack, people = [], signs = new Set()) {
+    const line = typeof o?.line === 'string' ? o.line.trim() : '', at = parseAt(o?.at), words = line.split(/\s+/).length;
+    if (!at || !pack.index.has(o.at)) return 'no such place';
+    if (pack.notes?.has(o.at)) return 'an author’s note, not the story';
+    if (signs.has(o.at)) return 'sits on the paragraph of a kept sign';
+    if (!/^["“'‘]?[\p{Lu}\p{N}]/u.test(line) || !/[.!?…]["”'’]?$/.test(line) || words < 3 || words > 60 || /^[\p{L} ]{2,20}: |\bc\d+p\d+\b|[|{}<>]|\n/u.test(line)) return 'not a plain sentence';
+    if (laterNames(line, at.chapter, people).length) return 'names someone not met yet';
+    if (GIVES_AWAY.test(line)) return 'says it matters';
+    return '';
+}
 const GIVES_AWAY = /\b(foreshadow\w*|hint(?:s|ed|ing)? (?:at|that)|turns out|will (?:later|prove|matter)|later (?:proves|shows|learns|we learn)|pay(?:s)? off|in hindsight|clue)\b/i;
 
 // ---- one hint -----------------------------------------------------------------------------------------------------
@@ -66,6 +79,31 @@ export function hintProblems(h, event, pack, people = []) {
 }
 export function verdictProblems(v, ids) {
     return [...(!v || !ids.has(v.id) ? ['no such item'] : []), ...(!VERDICTS.includes(v?.verdict) ? ['verdict'] : [])];
+}
+
+// ---- how the lines sound --------------------------------------------------------------------------------------------
+const FOG = /\b(something|someone|somehow|a certain|a sense of|seems|matters|points to|reveals|underscores|serves to|sets up|foreshadow\w*)\b/i;
+const TEMPLATE = /^(?:It|This|The passage|The paragraph)\b/;
+/** The line editor's cheap checks, as warnings: a bad batch shows at once. [{where, what}] */
+export function styleWarnings(lore, pack = null) {
+    const out = [], say = (where, what) => out.push({where, what}), fog = (where, t) => { const m = FOG.exec(t || ''); if (m) say(where, `style, foggy word: ${m[1].toLowerCase()}`); };
+    const names = [...new Set(lore.people.flatMap(p => nameParts(p.name)))], has = (t, n) => new RegExp(`(?<![\\p{L}])${n}(?![\\p{L}])`, 'u').test(t);
+    for (const p of lore.people) for (const k of ['line', 'lineAfter']) fog(`person ${p.id} ${k}`, p[k]);
+    for (const e of lore.events) {
+        const w = `event ${e.id}`;
+        for (const k of ['title', 'what', 'changed', 'teaser', 'otherReading', 'open']) fog(`${w} ${k}`, e[k]);
+        (e.chain || []).forEach((s, i) => { for (const k of ['what', 'because']) fog(`${w} step ${i + 1} ${k}`, s[k]); });
+        (e.roles || []).forEach((r, i) => { for (const k of ['did', 'knew', 'gap', 'gains', 'pays']) fog(`${w} role ${i + 1} ${k}`, r[k]); });
+        (e.hints || []).forEach((h, i) => { const x = `${w} hint ${i + 1}`;
+            for (const k of ['firstRead', 'secondRead', 'why']) fog(`${x} ${k}`, h[k]);
+            if (TEMPLATE.test(h.why || '')) say(x, 'style, why opens with a template');
+            const page = pack?.lang === 'en' ? pack.paras[pack.index.get(h.at)]?.text || '' : '';
+            if (page && !names.some(n => has(h.firstRead || '', n)) && names.some(n => has(page, n))) say(x, 'style, first reading names nobody although the paragraph does'); });
+    }
+    (lore.passages || []).forEach((p, i) => fog(`passage ${i + 1}`, p.firstRead));
+    const the = lore.events.filter(e => /^The\b/.test(e.title || '')).length;
+    if (lore.events.length > 2 && the * 3 > lore.events.length) say('titles', `style, too many start with The: ${the}`);
+    return out;
 }
 
 // ---- a whole lore/1 file --------------------------------------------------------------------------------------------
@@ -119,16 +157,28 @@ export function checkLore(lore, pack = null, {decoys = []} = {}) {
         (e.roles || []).forEach((r, k) => { const x = `${w} role ${k + 1}`;
             if (!ROLES.includes(r.role) || !full(r.did)) bad(x, 'shape');
             if (!ids.has(r.who)) bad(x, `unknown person: ${r.who}`);
-            place(r.knewAt, x, true); for (const at of r.at || []) { place(at, x); } if (latestChapter(r) > (parseAt(e.at)?.chapter ?? 0)) warn(x, `rests on a later place, so it waits until chapter ${latestChapter(r)}`);
-            for (const f of ['did', 'knew', 'gains', 'pays']) say(`${x} ${f}`, r[f]); });
+            place(r.knewAt, x, true); for (const at of r.at || []) { place(at, x); } const own = latestChapter({...r, gap: '', gapAt: ''}); if (own > (parseAt(e.at)?.chapter ?? 0)) warn(x, `rests on a later place, so it waits until chapter ${own}`);
+            if (r.gap !== undefined || r.gapAt !== undefined) {
+                const places = [r.gapAt ?? []].flat(), last = Math.max(latestChapter({g: r.gap, places}), parseAt(e.at)?.chapter ?? 0);
+                if (!full(r.gap)) bad(x, 'gapAt without a gap'); for (const at of places) place(at, x);
+                if (latestChapter({g: r.gap, places}) < 0) warn(x, 'gap names no place, so it waits for the end of the book');
+                named(`${x} gap`, r.gap, `c${last}p1`, warn);
+            }
+            if (FROM_OUTSIDE.test(r.knew || '')) warn(x, 'knew speaks from outside the person; what they missed goes in gap');
+            for (const f of ['did', 'knew', 'gap', 'gains', 'pays']) say(`${x} ${f}`, r[f]); });
         (e.hints || []).forEach((h, k) => { const x = `${w} hint ${k + 1}`;
             for (const p of hintProblems(h, e, pack || {index: {has: () => true}}, people)) bad(x, p);
             const twice = (pack?.repeats || []).find(r => compareAt(r.from, h.at) <= 0 && compareAt(h.at, r.to) <= 0); if (twice) warn(x, `sits in a block the file prints twice (first at ${twice.of})`);
             for (const f of ['firstRead', 'secondRead', 'why']) say(`${x} ${f}`, h[f]); });
     });
     (lore.passages || []).forEach((p, i) => { place(p.at, `passage ${i + 1}`); named(`passage ${i + 1}`, p.firstRead, p.at); say(`passage ${i + 1}`, p.firstRead); });
+    // A sign that stands alone in its chapter is as good as marked.
+    const plainIn = new Set((lore.passages || []).map(p => parseAt(p.at)?.chapter)), signAt = new Set(lore.events.flatMap(e => (e.hints || []).map(h => h.at)));
+    for (const n of new Set([...signAt].map(at => parseAt(at)?.chapter))) if ((lore.passages || []).length && !plainIn.has(n)) warn(`chapter ${n}`, 'has a sign and no ordinary moment beside it');
+    (lore.passages || []).forEach((p, i) => { if (signAt.has(p.at)) bad(`passage ${i + 1}`, 'sits on the paragraph of a kept sign'); });
     if (lore.events.some(e => (e.hints || []).length) && !(lore.passages || []).length) warn('file', 'no ordinary passages, so hints stay out of sight until their event');
     if (pack) for (const id of copied(texts, pack, people.map(p => p.name))) bad(id, 'repeats the book’s wording');
+    for (const s of styleWarnings(lore, pack)) warn(s.where, s.what);
     for (const l of leaks(lore)) bad('chapter limit', l);
     return out;
 }
@@ -149,7 +199,8 @@ export function leaks(lore, show = view) {
             for (const k of ['title', 'what', 'changed', 'otherReading', 'open']) put(e[k], h, `event ${k}`);
             put(e.teaser, later(e.askedFrom), 'question');
             for (const s of e.chain || []) for (const k of ['what', 'because']) put(s[k], h || latestChapter(s) > L, `step ${k}`);
-            for (const r of e.roles || []) for (const k of ['did', 'knew', 'gains', 'pays']) put(r[k], h || latestChapter(r) > L, `role ${k}`);
+            for (const r of e.roles || []) for (const k of ['did', 'knew', 'gains', 'pays']) put(r[k], h || latestChapter({...r, gap: '', gapAt: ''}) > L, `role ${k}`);
+            for (const r of e.roles || []) { const last = latestChapter({g: r.gap, a: r.gapAt}); put(r.gap, h || (last < 0 ? L < chapters : last > L), 'gap'); }
             for (const x of e.hints || []) { put(x.secondRead, h || later(x.at), 'second reading'); put(x.why, h || later(x.at), 'why'); put(x.firstRead, later(x.at), 'first reading'); } }
         for (const p of lore.passages || []) put(p.firstRead, later(p.at), 'passage');
         for (const [text, what] of secret) if (!allowed.has(text) && (values.has(text) || (text.length >= 12 && page.includes(JSON.stringify(text).slice(1, -1))))) out.push(`at chapter ${L}: ${what} shows (${createHash('sha256').update(text).digest('hex').slice(0, 8)})`);

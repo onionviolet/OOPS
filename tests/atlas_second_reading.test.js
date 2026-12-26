@@ -9,9 +9,9 @@ import {buildPack, parseChapters, windows, renderText, repeatsIn, booksByUse, sh
 import {checkLore, leaks, copied, hintProblems} from '../scripts/atlas/second_reading/check.mjs';
 import {assemble, judge, landing} from '../scripts/atlas/second_reading/assemble.mjs';
 import {score} from '../scripts/atlas/second_reading/score.mjs';
-import {backRequests, chainRequest, skepticRequests, matchRequests, swapEvent, turnsRequest} from '../scripts/atlas/second_reading/requests.mjs';
+import {backRequests, chainRequest, skepticRequests, matchRequests, ordinaryRequests, swapEvent, turnsRequest} from '../scripts/atlas/second_reading/requests.mjs';
 import {Ledger, bookStep, chunks, collectBatch, mayWeSend, planCode, reconcile, run, sendChunk} from '../scripts/atlas/second_reading/campaign.mjs';
-import {PROMPTS} from '../scripts/atlas/second_reading/prompts.mjs';
+import {PROMPTS, promptFor} from '../scripts/atlas/second_reading/prompts.mjs';
 
 const filler = (c, p) => `On day ${c * 10 + p} the ferry crossed the grey water with ${p + 2} sacks of barley and the bell of quay ${c} rang ${p + 1} times for the morning tide.`;
 const special = {c1p2: 'Marl the ferryman oils the lock on the empty boathouse, though nobody has used it in years.', c2p3: 'Tessa hears oars at night, but every boat is tied up.',
@@ -21,14 +21,14 @@ const shards = [{prefix: 'a', text: shardText(1, 3)}, {prefix: 'b', text: shardT
 const pack = buildPack({key: 'toy', world: 'toy', lang: 'en', title: 'The Ferry Bell', shards});
 const people = [{id: 'marl', name: 'Marl Denn', first: 'c1p2', line: 'A ferryman who keeps to himself.', after: 'c4p4', lineAfter: 'The one who took the bell.', actors: []},
     {id: 'tessa', name: 'Tessa Rook', first: 'c2p3', line: 'A girl who sleeps badly.', after: '', lineAfter: ''}, {id: 'newcomer', name: 'The man from the last boat', first: 'c5p1', line: 'He has no luggage.', after: 'c6p3', lineAfter: 'Osk Varn, who burned the ferry.', nameAfter: 'Osk Varn'}];
-const turns = {events: [{id: 'e1', at: 'c4p4', title: 'The bell is in the boathouse', what: 'Marl opens the boathouse. Tessa finds the missing bell there.', changed: 'Tessa knows who took it.', teaser: 'Who rows at night?', askedFrom: 'c2p3', actors: ['marl', 'tessa']},
+const turns = {events: [{id: 'e1', at: 'c4p4', title: 'Marl hid the bell in the boathouse', what: 'Marl opens the boathouse. Tessa finds the missing bell there.', changed: 'Tessa knows who took it.', teaser: 'Who rows at night?', askedFrom: 'c2p3', actors: ['marl', 'tessa']},
     {id: 'e2', at: 'c6p3', title: 'The ferry burns', what: 'The newcomer burns the ferry at the quay.', changed: 'Nobody can leave the island.', teaser: '', askedFrom: '', actors: ['newcomer']}], people};
 const decoyEvents = [{id: 'e3', at: 'c5p4', title: 'Tessa sells the boathouse', what: 'Tessa sells the boathouse to a stranger.', changed: 'Marl has nowhere to go.'}];
-const hint = (event, at, more = {}) => ({event, at, kind: 'behaviour', firstRead: 'A man looks after a lock nobody needs.', secondRead: 'He was hiding something behind it.', strength: 'strong', why: 'The boathouse is said to be empty and unused.', ...more});
+const hint = (event, at, more = {}) => ({event, at, kind: 'behaviour', firstRead: 'Marl looks after a lock nobody needs.', secondRead: 'He was hiding the stolen thing behind it.', strength: 'strong', why: 'The boathouse is said to be empty and unused.', ...more});
 const chain = (event, at, more = {}) => ({event, found: true, chain: [{at: 'c1p2', kind: 'cover', what: 'Marl keeps the boathouse locked.', who: ['marl'], because: 'Nobody looks inside.'}],
     roles: [{who: 'marl', role: 'mover', did: 'Took the bell.', knew: 'All of it.', knewAt: 'c1p2', gains: 'A bell.', pays: '', at: ['c1p2', at]}], otherReading: 'He may have been keeping it safe.', open: 'Why he wanted it.', ...more});
 const input = () => ({key: 'toy', windows: whole, turns: structuredClone(turns), decoyEvents: structuredClone(decoyEvents),
-    hints: [hint('e1', 'c1p2'), hint('e1', 'c2p3', {kind: 'planted', firstRead: 'A girl hears things at night.', strength: 'fair', secondRead: 'Someone really was rowing.'}), hint('e2', 'c5p1', {firstRead: 'A traveller arrives with empty hands.'}), hint('e3', 'c2p3', {firstRead: 'She is tired of the noise.', secondRead: 'She wants to be rid of the place.'})],
+    hints: [hint('e1', 'c1p2'), hint('e1', 'c2p3', {kind: 'planted', firstRead: 'Tessa hears things at night.', strength: 'fair', secondRead: 'Marl really was rowing.'}), hint('e2', 'c5p1', {firstRead: 'A traveller arrives with empty hands.'}), hint('e3', 'c2p3', {firstRead: 'She is tired of the noise.', secondRead: 'She wants to be rid of the place.'})],
     chains: [chain('e1', 'c4p4'), chain('e2', 'c6p3', {roles: [{who: 'newcomer', role: 'mover', did: 'Set the fire.', knew: '', knewAt: '', gains: '', pays: '', at: ['c6p3']}]}), {event: 'e3', found: false, chain: [], roles: []}],
     verdicts: ['e1@c1p2', 'e1@c2p3', 'e2@c5p1', 'e3@c2p3'].map(id => ({id, verdict: 'supported', reason: 'x'})),
     answers: ['m1', 'm2', 'm3', 'm4'].map(id => ({id, pick: 'A', sure: 'high'})),
@@ -83,7 +83,7 @@ test('a made-up event never reaches the lore file; its surviving passages go to 
 });
 test('an event nobody could confirm is kept out, whatever its hints say', () => {
     const c = input().chains;
-    assert.deepEqual(build({chains: [c[0], {...c[1], found: false}, c[2]]}).lore.events.map(e => e.title), ['The bell is in the boathouse']);
+    assert.deepEqual(build({chains: [c[0], {...c[1], found: false}, c[2]]}).lore.events.map(e => e.title), ['Marl hid the bell in the boathouse']);
     assert.deepEqual(build({chains: [c[0]]}).lore.events.length, 1, 'no answer is not a yes');
     const lost = structuredClone(turns); lost.events[1].at = 'c3p1';
     assert.equal(landing(lost.events[1], pack), false); assert.equal(build({turns: lost}).lore.events.length, 1);
@@ -127,6 +127,27 @@ test('a row waits for the latest place it draws on, also one written inside its 
     assert.deepEqual(view(lore, 5), (() => { const x = full(); return view(x, 5); })(), 'hidden rows leave no trace at all');
     assert.equal(JSON.stringify(view(lore, 6)).match(/SECRET-/g).length, 6);
 });
+test('what a person missed waits for its own place, apart from the row, and files without it still work', () => {
+    const c = input().chains, role = {who: 'tessa', role: 'target', did: 'Went on sleeping badly.', knew: 'Marl was the kindest man on the quay.', knewAt: '', gains: '', pays: '', at: ['c2p3']};
+    const make = extra => { const x = structuredClone(c); x[0].roles.push({...role, ...extra}); return build({chains: x}); }, last = v => v.events[0].roles.at(-1);
+    const r = make({gap: 'GAP: Marl was the one rowing.', gapAt: 'c5p2'}); assert.deepEqual(checkLore(r.lore, pack), []); assert.deepEqual(r.lore.events[0].roles.at(-1).gapAt, ['c5p2']);
+    assert.equal(last(view(r.lore, 4)).did, role.did, 'the row itself shows'); assert.ok(!JSON.stringify(view(r.lore, 4)).includes('gap')); assert.equal(last(view(r.lore, 5)).gap, 'GAP: Marl was the one rowing.');
+    assert.deepEqual(view(r.lore, 4), view(make({}).lore, 4), 'a waiting gap leaves no trace');
+    const list = make({gap: 'GAP', gapAt: ['c2p1', 'c6p1']}).lore; assert.ok(!('gap' in last(view(list, 5)))); assert.equal(last(view(list, 6)).gap, 'GAP');
+    const said = make({gap: 'GAP. This comes out at c6p3.'}).lore; assert.ok(!('gap' in last(view(said, 5)))); assert.ok(last(view(said, 6)).gap);
+    const none = make({gap: 'GAP'}).lore; assert.ok(!('gap' in last(view(none, 5)))); assert.ok(last(view(none, 6)).gap); assert.ok(checkLore(none, pack).some(p => /names no place/.test(p.what)));
+    const lost = make({gap: 'GAP', gapAt: 'c9p9'}); assert.ok(!JSON.stringify(lost.lore).includes('GAP')); assert.ok(lost.setAside.items.some(x => x.kind === 'gap'));
+    assert.ok(checkLore(make({knew: 'She thought him kind. She was wrong.'}).lore, pack).some(p => /from outside/.test(p.what)));
+    assert.ok(leaks(r.lore, (l, L) => ({...view(l, L), x: L < 5 ? l.events[0].roles.at(-1).gap : ''})).length, 'the checker would see it');
+});
+test('written ordinary moments replace the raw notes, and a line that would not pass is set aside', () => {
+    const good = [{at: 'c1p4', line: 'The bell on quay one rings for the tide.'}, {at: 'c2p5', line: 'Barley goes over by boat, as it does most days.'}, {at: 'c5p2', line: 'Five sacks are late.'}];
+    const bad = [['c1p2', 'Marl oils a lock.'], ['c9p1', 'It rains.'], ['c3p1', 'barley; rope; tide'], ['c3p2', 'Duration: a week of rain.'], ['c3p3', 'On day 33 the ferry crossed the grey water with 5 sacks of barley.'], ['c1p4', 'A second line for the same place.']].map(([at, line]) => ({at, line}));
+    const r = build({ordinary: [...good, ...bad]}); assert.deepEqual(r.lore.passages.map(p => p.at), ['c1p4', 'c2p5', 'c5p2']); assert.equal(r.lore.passages[0].firstRead, good[0].line); assert.equal(r.counts.passagesFrom, 'ordinary moments');
+    assert.deepEqual(r.setAside.items.filter(x => x.kind === 'ordinary').map(x => x.why).sort(), ['a second line for one paragraph', 'no such place', 'not a plain sentence', 'not a plain sentence', 'repeats the book’s wording', 'sits on the paragraph of a kept sign']);
+    assert.deepEqual(leaks(r.lore), []); assert.equal(build().counts.passagesFrom, 'raw scene notes');
+    assert.ok(checkLore(build({ordinary: good.slice(0, 2)}).lore, pack).some(p => p.where === 'chapter 5' && /no ordinary moment/.test(p.what)));
+});
 test('nothing about the later book can be told from what is shown: change all of it and the page is the same', () => {
     for (let L = 0; L <= 6; L++) {
         const a = full(), b = full(), later = at => parseAt(at).chapter > L;
@@ -164,9 +185,30 @@ test('no request says which events are made up, and readers are never told that 
     const hints = input().hints, back = backRequests(pack, blindEvents), ch = chainRequest(pack, blindEvents[1], {lines, hints: [], people}), sk = skepticRequests(pack, hints, eventOf), ma = matchRequests(pack, hints, eventOf, () => ['e1', 'e2', 'e3']);
     for (const r of [...back, ch, ...sk, ...ma]) assert.ok(!/decoy|made.?up|never happen|fake|"e3"|\be3\b/i.test(textOf(r)), r.meta.pass);
     for (const p of ['back', 'chain', 'skeptic', 'match']) assert.ok(!/decoy|made.?up|never happen|fake|not be in the book/i.test(PROMPTS[p]));
-    assert.ok(!textOf(ch).includes('LATER-LINE')); assert.ok(!textOf(ma[0]).includes('hiding something'), 'the match test does not show the hint');
+    assert.ok(!textOf(ch).includes('LATER-LINE')); assert.ok(!textOf(ma[0]).includes('hiding the stolen'), 'the match test does not show the hint');
     for (const r of back) for (const n of r.meta.events) assert.ok(pack.index.get(blindEvents.find(e => e.n === n).at) > pack.index.get(r.meta.to));
     assert.equal(JSON.stringify(back), JSON.stringify(backRequests(pack, blindEvents)));
+});
+test('the ordinary pass covers every chapter and is told nothing about signs or events', () => {
+    const r = ordinaryRequests(pack), sent = r.map(textOf).join('\n');
+    for (let c = 1; c <= 6; c++) assert.ok(sent.includes(`=== Chapter ${c}:`));
+    assert.ok(!/LATER EVENTS|\bhints?\b|\bsigns?\b|foreshadowing|decoy|Marl hid the bell in the boathouse/i.test(sent));
+});
+test('the style lines are in every prompt that writes prose, and Harry Potter readers get examples that give nothing away', () => {
+    for (const p of ['turns', 'back', 'chain', 'ordinary']) { assert.ok(PROMPTS[p].includes('Tell it like a friend who has just finished the book'), p); assert.ok(PROMPTS[p].indexOf('Before you answer, reread each sentence') < PROMPTS[p].indexOf('Return one JSON object'), p); }
+    for (const p of Object.keys(PROMPTS)) { assert.ok(!/Harry|Hagrid|Snape|Vernon|Lily|Voldemort|Hermione|McGonagall|Ollivander|\bhat\b/.test(promptFor(p, 'hp')), p); assert.equal(promptFor(p, 'ri'), PROMPTS[p]); assert.ok(!/undefined|\$\{/.test(PROMPTS[p])); }
+    assert.ok(/"gap":"","gapAt"/.test(PROMPTS.chain) && !/Say so plainly if they knew nothing/.test(PROMPTS.chain));
+});
+test('reader files hold the prompt and nothing about the test; only the coordinator file explains it', async () => {
+    const {promptFiles, READER_PASSES} = await import('../scripts/atlas/second_reading/prompt_files.mjs'), files = promptFiles();
+    for (const p of READER_PASSES) assert.equal(files[`prompt-${p}.txt`], `${PROMPTS[p]}\n`);
+    for (const [f, text] of Object.entries(files)) { assert.ok(!text.includes('\r')); if (!f.startsWith('coordinator/')) assert.ok(!/decoy|made.?up|never happen|HOW_TO_RUN/i.test(text), f); }
+    assert.match(files['coordinator/HOW_TO_RUN.md'], /paid pilot is `ri1`/);
+});
+test('clumsy lines are warned about', () => {
+    const lore = build().lore; assert.deepEqual(checkLore(lore, pack), []);
+    const l = structuredClone(lore); l.events[0].hints[0].why = 'This shows somehow that he hides it.'; l.events.push({...l.events[1], id: 'e3', title: 'The end'}); l.events[0].title = 'The bell'; 
+    const w = checkLore(l, pack).filter(p => p.level === 'warning').map(p => p.what); for (const x of [/template/, /foggy word: somehow/, /start with The/]) assert.ok(w.some(s => x.test(s)), String(x));
 });
 test('the name swap changes who did it and nothing else', () => {
     const s = swapEvent(turns.events[0], people); assert.equal(s.id, 'e1~swap'); assert.equal(s.at, 'c4p4'); assert.ok(!/Marl opens/.test(s.what)); assert.ok(/opens the boathouse/.test(s.what));
@@ -202,9 +244,10 @@ function fakeProvider(answer, {crashAt = null} = {}) {
 const answers = l => { const s = l.body.instructions, u = l.body.input[0].content[0].text;
     if (s === PROMPTS.turns) return {events: turns.events, people: people.map(({id, name, first, line, after, lineAfter}) => ({id, name, first, line, after, lineAfter})), neverHappened: decoyEvents.map(({at, title, what, changed}) => ({at, title, what, changed}))};
     if (s === PROMPTS.back) { const t = /^(T\d+) \| c4p4/m.exec(u); return {hints: t && u.includes('\nc1p2: ') ? [hint(t[1], 'c1p2')] : []}; }
-    if (s === PROMPTS.chain) return /sells the boathouse/.test(u.split('\n')[1]) ? {found: false, chain: [], roles: [], otherReading: '', open: ''} : (({event, ...c}) => c)(chain('', /c4p4/.test(u.split('\n')[1]) ? 'c4p4' : 'c6p3'));
+    if (s === PROMPTS.chain) return /sells the boathouse/.test(u.split('\n')[1]) ? {found: false, chain: [], roles: [], otherReading: '', open: ''} : (({event, ...c}) => ({...c, roles: c.roles.map(r => ({...r, gap: 'GAP: the girl was awake.', gapAt: ['c2p3']}))}))(chain('', /c4p4/.test(u.split('\n')[1]) ? 'c4p4' : 'c6p3'));
     if (s === PROMPTS.skeptic) return {verdicts: [...u.matchAll(/^ITEM (\w+)/gm)].map(m => ({id: m[1], verdict: 'supported', reason: 'x'}))};
-    return {answers: u.split('\n\n').map(x => ({id: /^ITEM (\w+)/.exec(x)[1], pick: /([A-D])\. The bell is in the boathouse/.exec(x)[1], sure: 'high'}))}; };
+    if (s === PROMPTS.ordinary) return {moments: [...u.matchAll(/^(c\d+p5): /gm)].map(m => ({at: m[1], line: `The bell rings and the barley goes over, place ${m[1].slice(1, 2)}.`}))};
+    return {answers: u.split('\n\n').map(x => ({id: /^ITEM (\w+)/.exec(x)[1], pick: /([A-D])\. Marl hid the bell in the boathouse/.exec(x)[1], sure: 'high'}))}; };
 const timeline = {lines: [1, 2, 3, 4, 5, 6].map(c => ({at: `c${c}p1`, upto: `c${c}p1`, text: `The ferry crosses on day ${c}.`, from: 'scene', great: false})), gaps: []};
 const stepFor = (key, ledger, o) => bookStep(key, ledger, {...o, pack, timeline, handTurns: false});
 const quiet = {env, log: () => {}, wait: async () => {}, now: () => new Date('2026-12-27T00:00:00Z')};
@@ -213,8 +256,9 @@ test('a whole paid run, answers out of order, then a rerun that sends nothing', 
     const dir = temp(t), p = fakeProvider(answers); let result;
     const finish = s => { result = s; return {step: s.step}; }, r = await run(plan(), {...quiet, dir, fetchFn: p.fetchFn, step: stepFor, finish});
     assert.equal(r.finished, true); assert.equal(new Set(p.sent).size, p.sent.length); assert.ok(r.spent > 0);
-    const made = assemble(result.input, pack, timeline, {facts}); assert.deepEqual(made.lore.events.map(e => e.title), ['The bell is in the boathouse', 'The ferry burns']); assert.equal(made.lore.events[0].hints[0].sure, 'clear');
+    const made = assemble(result.input, pack, timeline, {facts}); assert.deepEqual(made.lore.events.map(e => e.title), ['Marl hid the bell in the boathouse', 'The ferry burns']); assert.equal(made.lore.events[0].hints[0].sure, 'clear');
     assert.ok(result.scores().main.real.hints >= 1);
+    assert.equal(made.counts.passagesFrom, 'ordinary moments'); assert.deepEqual(made.lore.passages.map(x => x.at), ['c1p5', 'c2p5', 'c3p5', 'c4p5', 'c5p5', 'c6p5']); assert.equal(made.lore.events[0].roles[0].gapAt[0], 'c2p3');
     const n = p.sent.length, again = await run(plan(), {...quiet, dir, fetchFn: p.fetchFn, step: stepFor, finish}); assert.equal(p.sent.length, n); assert.equal(again.spent, r.spent);
     assert.ok(!existsSync(join(dir, 'running.pid'))); assert.ok(!readFileSync(join(dir, 'ledger.json'), 'utf8').includes('test-value'));
     assert.equal([...p.files.keys()].length, 0, 'files are deleted from the provider after collection');

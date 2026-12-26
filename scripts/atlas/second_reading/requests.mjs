@@ -1,5 +1,5 @@
 // Requests for the second reading, in the shape scripts/lead_run/openai_batch.mjs already sends. Pure: the same input gives the same bytes.
-import {PROMPTS, PROMPT_VERSION} from './prompts.mjs';
+import {promptFor, PROMPT_VERSION} from './prompts.mjs';
 import {renderText, windows, sha} from './packs.mjs';
 import {compareAt, parseAt} from './view.mjs';
 import {HINT_KINDS, STRENGTHS, STEP_KINDS, ROLES, VERDICTS} from './check.mjs';
@@ -12,9 +12,10 @@ export const SCHEMAS = {
     lines: O({lines: A(O({at: S, text: S})), people: A(O({name: S, at: S}))}),
     turns: O({events: A(O({at: S, title: S, what: S, changed: S, teaser: S, askedFrom: S, actors: A(S)})),
         people: A(O({id: S, name: S, first: S, line: S, after: S, lineAfter: S})), neverHappened: A(O({at: S, title: S, what: S, changed: S}))}),
+    ordinary: O({moments: A(O({at: S, line: S}))}),
     back: O({hints: A(O({event: S, at: S, kind: E(HINT_KINDS), firstRead: S, secondRead: S, strength: E(STRENGTHS), why: S}))}),
     chain: O({found: {type: 'boolean'}, chain: A(O({at: S, kind: E(STEP_KINDS), what: S, who: A(S), because: S})),
-        roles: A(O({who: S, role: E(ROLES), did: S, knew: S, knewAt: S, gains: S, pays: S, at: A(S)})), otherReading: S, open: S}),
+        roles: A(O({who: S, role: E(ROLES), did: S, knew: S, knewAt: S, gap: S, gapAt: A(S), gains: S, pays: S, at: A(S)})), otherReading: S, open: S}),
     match: O({answers: A(O({id: S, pick: E(['A', 'B', 'C', 'D', 'none']), sure: E(['high', 'medium', 'low'])}))}),
     skeptic: O({verdicts: A(O({id: S, verdict: E(VERDICTS), reason: S}))}),
 };
@@ -23,7 +24,8 @@ export const PASSES = Object.freeze({
     lines: {model: 'gpt-6-luna', effort: 'low', out: 4000, max: 16000, tokens: 20000},
     turns: {model: 'gpt-6.1-terra', effort: 'medium', out: 9000, max: 32000, budget: 120000},
     back: {model: 'gpt-6-luna', effort: 'medium', out: 4500, max: 16000, tokens: 10000},
-    chain: {model: 'gpt-6.1-terra', effort: 'medium', out: 3500, max: 16000, budget: 12000},
+    ordinary: {model: 'gpt-6-luna', effort: 'low', out: 1800, max: 8000, tokens: 15000},
+    chain: {model: 'gpt-6.1-terra', effort: 'medium', out: 3900, max: 16000, budget: 12000},
     skeptic: {model: 'gpt-6.1-terra', effort: 'medium', out: 3000, max: 16000, items: 15},
     match: {model: 'gpt-6.1-terra', effort: 'medium', out: 2500, max: 16000, items: 15, options: 4},
 });
@@ -34,8 +36,8 @@ export const PASSES = Object.freeze({
 export const CONTEXT = Object.freeze({default: 2, behaviour: 5, misdirection: 5});
 
 /** One request. `meta` stays here and is never sent. */
-export function request({book, pass, user, meta = {}, model = PASSES[pass].model, effort = PASSES[pass].effort, max = PASSES[pass].max}) {
-    const r = {params: {model, max_tokens: max, system: [{type: 'text', text: PROMPTS[pass]}], messages: [{role: 'user', content: [{type: 'text', text: user}]}],
+export function request({book, world, pass, user, meta = {}, model = PASSES[pass].model, effort = PASSES[pass].effort, max = PASSES[pass].max}) {
+    const r = {params: {model, max_tokens: max, system: [{type: 'text', text: promptFor(pass, world)}], messages: [{role: 'user', content: [{type: 'text', text: user}]}],
         output_config: {effort, format: {type: 'json_schema', schema: SCHEMAS[pass]}}}};
     const hash = sha(JSON.stringify(toBatchLine({custom_id: '', ...r}).body));
     return {custom_id: `sr-${book}-${pass}-${hash.slice(0, 20)}`, ...r, hash, meta: {book, pass, model, version: PROMPT_VERSION, ...meta}};
@@ -58,18 +60,22 @@ export function linesRequests(pack, gaps, opts = {}) {
     const want = new Set(gaps), paras = pack.paras.filter(q => want.has(q.n));
     if (!paras.length) return [];
     const part = {...pack, paras, index: new Map(paras.map((q, i) => [q.at, i]))};
-    return windows(part, {tokens: PASSES.lines.tokens, overlap: 0}).map(w => request({book: pack.key, pass: 'lines', user: renderText(part, w.a, w.b), meta: {from: w.fresh, to: w.to, chapters: [...new Set(paras.slice(w.a, w.b + 1).map(q => q.n))]}, ...opts}));
+    return windows(part, {tokens: PASSES.lines.tokens, overlap: 0}).map(w => request({book: pack.key, world: pack.world, pass: 'lines', user: renderText(part, w.a, w.b), meta: {from: w.fresh, to: w.to, chapters: [...new Set(paras.slice(w.a, w.b + 1).map(q => q.n))]}, ...opts}));
 }
 export function turnsRequest(pack, lines, people = [], opts = {}) {
     const names = people.length ? `\n\nPEOPLE SEEN\n${people.map(p => `${p.name}, first at ${p.at}`).join('\n')}` : '';
-    return request({book: pack.key, pass: 'turns', user: `BOOK: ${pack.title}\nCHAPTERS: ${pack.chapters.length}${names}\n\nTIMELINE\n${thin(lines, PASSES.turns.budget).map(line).join('\n')}`, meta: {lines: lines.length}, ...opts});
+    return request({book: pack.key, world: pack.world, pass: 'turns', user: `BOOK: ${pack.title}\nCHAPTERS: ${pack.chapters.length}${names}\n\nTIMELINE\n${thin(lines, PASSES.turns.budget).map(line).join('\n')}`, meta: {lines: lines.length}, ...opts});
+}
+/** One cheap request per stretch, over the whole book, so that having an ordinary moment says nothing about a chapter. It is told nothing about signs or events. */
+export function ordinaryRequests(pack, opts = {}) {
+    return windows(pack, {tokens: PASSES.ordinary.tokens, overlap: 0}).map(w => request({book: pack.key, world: pack.world, pass: 'ordinary', user: renderText(pack, w.a, w.b), meta: {from: w.fresh, to: w.to}, ...opts}));
 }
 const eventLine = e => `${e.n} | ${e.at} | ${e.title} | ${e.what}`;
 /** `events` are blind ({n, at, title, what}). `variant` marks a run that is only for measuring. */
 export function backRequests(pack, events, {variant = '', ...opts} = {}) {
     return windows(pack, {tokens: PASSES.back.tokens, cuts: events.map(e => e.at)}).flatMap(w => {
         const later = events.filter(e => compareAt(e.at, w.to) > 0);
-        return later.length ? [request({book: pack.key, pass: 'back', user: `LATER EVENTS\n${later.map(eventLine).join('\n')}\n\nTHE STRETCH\n${renderText(pack, w.a, w.b)}`,
+        return later.length ? [request({book: pack.key, world: pack.world, pass: 'back', user: `LATER EVENTS\n${later.map(eventLine).join('\n')}\n\nTHE STRETCH\n${renderText(pack, w.a, w.b)}`,
             meta: {variant, from: w.fresh, to: w.to, read: w.from, events: later.map(e => e.n), words: w.words}, ...opts})] : [];
     });
 }
@@ -81,7 +87,7 @@ export function chainRequest(pack, event, {lines, hints, people}, opts = {}) {
     const scored = before.map((r, i) => { let s = before.length - i <= 40 ? 6 : 0; for (const w of terms(r.text)) if (want.has(w)) s++; if (near.has(parseAt(r.at).chapter)) s += 2; if (r.great) s++; return {r, s, i}; }).sort((a, b) => b.s - a.s || b.i - a.i);
     const keep = new Set(); let used = 0; for (const x of scored) if (used + cost(x.r) <= PASSES.chain.budget) { keep.add(x.r); used += cost(x.r); }
     const met = people.filter(p => compareAt(p.first, event.at) <= 0);
-    return request({book: pack.key, pass: 'chain', user: `EVENT\n${eventLine(event)}\nAfterwards: ${event.changed || ''}\n\nPEOPLE\n${met.map(p => `${p.id} | ${p.name} | first at ${p.first}`).join('\n')}\n\nPASSAGES READERS MARKED\n${hints.map(h => `${h.at} | ${h.kind} | ${h.secondRead}`).join('\n') || 'none'}\n\nTHE LANDING PASSAGE\n${around(pack, event.at, 4)}\n\nTIMELINE UP TO THE EVENT\n${before.filter(r => keep.has(r)).map(line).join('\n')}`,
+    return request({book: pack.key, world: pack.world, pass: 'chain', user: `EVENT\n${eventLine(event)}\nAfterwards: ${event.changed || ''}\n\nPEOPLE\n${met.map(p => `${p.id} | ${p.name} | first at ${p.first}`).join('\n')}\n\nPASSAGES READERS MARKED\n${hints.map(h => `${h.at} | ${h.kind} | ${h.secondRead}`).join('\n') || 'none'}\n\nTHE LANDING PASSAGE\n${around(pack, event.at, 4)}\n\nTIMELINE UP TO THE EVENT\n${before.filter(r => keep.has(r)).map(line).join('\n')}`,
         meta: {event: event.n}, ...opts});
 }
 const around = (pack, at, side) => { const c = pack.index.get(at); return pack.paras.slice(Math.max(0, c - side), c + side + 1).filter(q => !pack.notes?.has(q.at)).map(q => `${q.at === at ? '>> ' : '   '}${q.at}: ${q.text}`).join('\n'); };
@@ -99,7 +105,7 @@ export function matchRequests(pack, hints, eventOf, rivals, opts = {}) {
             items[id] = {event: h.event, at: h.at, kind: h.kind, variant: h.variant || '', options};
             return `ITEM ${id}\n${passageOf(pack, h)}\n${options.map((e, q) => `${'ABCD'[q]}. ${eventOf(e).title}. ${eventOf(e).what}`).join('\n')}`;
         }).join('\n\n');
-        out.push(request({book: pack.key, pass: 'match', user: text, meta: {items}, ...opts}));
+        out.push(request({book: pack.key, world: pack.world, pass: 'match', user: text, meta: {items}, ...opts}));
     }
     return out;
 }
@@ -113,7 +119,7 @@ export function skepticRequests(pack, hints, eventOf, opts = {}) {
             items[id] = {event: h.event, at: h.at, kind: h.kind, strength: h.strength, variant: h.variant || ''};
             return `ITEM ${id}\n${passageOf(pack, h)}\nCLAIM: The marked paragraph points to this later event: ${e.title}. ${e.what} What it is said to show: ${h.secondRead} Why: ${h.why}`;
         }).join('\n\n');
-        out.push(request({book: pack.key, pass: 'skeptic', user: text, meta: {items}, ...opts}));
+        out.push(request({book: pack.key, world: pack.world, pass: 'skeptic', user: text, meta: {items}, ...opts}));
     }
     return out;
 }

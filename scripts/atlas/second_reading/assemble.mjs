@@ -2,7 +2,7 @@
 import {existsSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {compareAt, parseAt} from './view.mjs';
-import {copied, hintProblems, laterNames, STEP_KINDS, ROLES} from './check.mjs';
+import {copied, hintProblems, laterNames, ordinaryProblem, STEP_KINDS, ROLES} from './check.mjs';
 import {readJson, sha, workDir} from './packs.mjs';
 
 /** How sure we are of a hint: what the reader said against what the skeptic said. A pair that is not listed is set aside. (Coordinator's rule, measured on HP1, 2026-12-26.) */
@@ -36,7 +36,7 @@ export function gather(key, dir = workDir) {
     for (const f of names(at('skeptic', key)).filter(x => /^verdict_/.test(x))) verdicts.push(...arr(readJson(at('skeptic', key, f)).verdicts));
     for (const f of names(at('match', key)).filter(x => /^answer_/.test(x))) answers.push(...arr(readJson(at('match', key, f)).answers));
     const matchKey = maybe(at('sealed', `${key}.match.json`));
-    return {key, answers, matchKey, turns, decoyEvents: arr(extra?.events), decoyIds: arr(keyFile?.decoys), sealed: maybe(at('sealed', `${key}.json`)), items: maybe(at('sealed', `${key}.items.json`)), swaps: maybe(at('sealed', `${key}.swaps.json`)),
+    return {key, answers, matchKey, ordinary: maybe(at('ordinary', `${key}.json`)), turns, decoyEvents: arr(extra?.events), decoyIds: arr(keyFile?.decoys), sealed: maybe(at('sealed', `${key}.json`)), items: maybe(at('sealed', `${key}.items.json`)), swaps: maybe(at('sealed', `${key}.swaps.json`)),
         hints, chains, windows, verdicts, unread};
 }
 
@@ -152,11 +152,22 @@ export function assemble(input, pack, timeline = {lines: []}, {rule = SURE_RULE,
         const chain = arr(c.chain).filter(s => (STEP_KINDS.includes(s.kind) && pack.index.has(s.at) && compareAt(s.at, e.at) <= 0) || (put('step', 'no such place, or after its event', {event: e.id, step: s}), false))
             .map(s => ({at: s.at, kind: s.kind, what: s.what, who: arr(s.who).filter(w => known.has(w) || (put('step', 'person is not on the list', {event: e.id, person: w}), false)), because: s.because || ''})).sort((a, b) => compareAt(a.at, b.at));
         const roles = arr(c.roles).filter(r => (known.has(r.who) && ROLES.includes(r.role)) || (put('role', 'person is not on the list', {event: e.id, role: r}), false))
-            .map(r => ({who: r.who, role: r.role, did: r.did, knew: r.knew || '', knewAt: pack.index.has(r.knewAt) ? r.knewAt : '', gains: r.gains || '', pays: r.pays || '', at: arr(r.at).filter(at => pack.index.has(at)).sort(compareAt)}));
+            .map(r => {
+                const at = [r.gapAt ?? []].flat(), lost = at.filter(x => !pack.index.has(x));
+                if (r.gap && lost.length) put('gap', `no such place: ${lost.join(', ')}`, {event: e.id, role: r});
+                return {r, gap: r.gap && !lost.length ? {gap: r.gap, ...(at.length ? {gapAt: [...at].sort(compareAt)} : {})} : {}};
+            }).map(({r, gap}) => ({who: r.who, role: r.role, did: r.did, knew: r.knew || '', knewAt: pack.index.has(r.knewAt) ? r.knewAt : '', gains: r.gains || '', pays: r.pays || '', at: arr(r.at).filter(at => pack.index.has(at)).sort(compareAt), ...gap}));
         return {id, at: e.at, title: e.title, what: e.what, changed: e.changed, teaser: e.askedFrom ? e.teaser || '' : '', askedFrom: e.teaser ? e.askedFrom || '' : '',
             chain, roles, hints: (kept.get(e.id) || []).sort((a, b) => compareAt(a.at, b.at)), otherReading: c.otherReading || '', open: c.open || ''};
     });
 
+    // Ordinary moments written for reading come first. The raw scene notes only stand in while a book has none.
+    const signs = new Set(events.flatMap(e => e.hints.map(h => h.at))), written = Array.isArray(input.ordinary) ? new Map() : null;
+    if (written) {
+        const good = input.ordinary.filter(o => { const why = ordinaryProblem(o, pack, people, signs); if (why) put('ordinary', why, {ordinary: o}); return !why; });
+        const same = copied(good.map((o, i) => ({id: i, text: o.line})), pack, people.map(p => p.name));
+        good.forEach((o, i) => { if (same.has(i)) put('ordinary', 'repeats the book’s wording', {ordinary: o}); else if (written.has(o.at)) put('ordinary', 'a second line for one paragraph', {ordinary: o}); else written.set(o.at, {at: o.at, firstRead: o.line.trim()}); });
+    }
     // Ordinary passages, so that a first reading on its own never says "this one matters".
     const perChapter = new Map(); for (const e of events) for (const h of e.hints) { const n = parseAt(h.at).chapter; perChapter.set(n, (perChapter.get(n) || 0) + 1); }
     const sentence = t => String(t || '').split(/(?<=[.;])\s/)[0].replace(/;$/, '.').trim(), used = new Set(events.flatMap(e => e.hints.map(h => h.at)));
@@ -168,9 +179,10 @@ export function assemble(input, pack, timeline = {lines: []}, {rule = SURE_RULE,
         if (chosen.has(p.at) || (count.get(n) || 0) >= most) return;
         chosen.set(p.at, {at: p.at, firstRead: p.firstRead}); count.set(n, (count.get(n) || 0) + 1);
     });
+    const plain = written?.size ? written : chosen;
     const again = reread(input.windows, pack);
     const lore = {schema: 'lore/1', book: input.key, world: pack.world, title: turns.title || pack.title, chapters: pack.chapters.length, edition: pack.edition,
-        ...(pack.parts?.length ? {parts: pack.parts} : {}), reread: {chapters: again.chapters, of: again.of}, people, events, passages: [...chosen.values()].sort((a, b) => compareAt(a.at, b.at))};
+        ...(pack.parts?.length ? {parts: pack.parts} : {}), reread: {chapters: again.chapters, of: again.of}, people, events, passages: [...plain.values()].sort((a, b) => compareAt(a.at, b.at))};
     // Roads the book opened and never took: made-up events whose passages still held up. Kept in a file of their own.
     const doubt = all.filter(e => e.decoy && chainOf.get(e.id)?.found === true).map(e => e.id);
     const roads = {schema: 'lore-roads/1', book: input.key, edition: pack.edition, invented: true, note: 'These events were invented for a test. None of them happens in the book. The passages are real and leave room for them.',
@@ -179,7 +191,7 @@ export function assemble(input, pack, timeline = {lines: []}, {rule = SURE_RULE,
     for (const id of doubt) put('event', 'made up for the test, but the chain reader says it happens: look at it by hand', {event: find(id)});
     const tally = {}; for (const e of events) for (const h of e.hints) tally[h.sure] = (tally[h.sure] || 0) + 1;
     return {lore, roads, setAside: {schema: 'lore-set-aside/1', book: input.key, edition: pack.edition, items: aside},
-        counts: {events: events.length, people: people.length, withChain: events.filter(e => e.chain.length).length, hints: tally, roads: roads.roads.length, reread: `${again.chapters.length} of ${again.of} chapters`, ...(again.noRange.length ? {hintFilesWithoutRange: again.noRange} : {}), passages: lore.passages.length, setAside: aside.length}};
+        counts: {events: events.length, people: people.length, withChain: events.filter(e => e.chain.length).length, hints: tally, roads: roads.roads.length, reread: `${again.chapters.length} of ${again.of} chapters`, ...(again.noRange.length ? {hintFilesWithoutRange: again.noRange} : {}), passages: lore.passages.length, passagesFrom: plain === written ? 'ordinary moments' : 'raw scene notes', setAside: aside.length}};
 }
 
 export function writeLore(result, dir = join(workDir, 'lore')) {

@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 import {priceFor, estimateTokens, requestText} from '../../lead_run/batch_lib.mjs';
 import {makeOpenAIClient, toBatchLine, OPENAI_BASE} from '../../lead_run/openai_batch.mjs';
 import {booksByUse, loadPack, loadTimeline, smallFacts, readJson, workDir, windows, paraTokens, sha, bookEntry, ORIGINALS, TRANSLATED_ONLY} from './packs.mjs';
-import {PASSES, linesRequests, turnsRequest, backRequests, chainRequest, skepticRequests, matchRequests, swapEvent} from './requests.mjs';
+import {PASSES, linesRequests, turnsRequest, backRequests, ordinaryRequests, chainRequest, skepticRequests, matchRequests, swapEvent} from './requests.mjs';
 import {assemble, gather, writeLore, eventIndex, sureOf} from './assemble.mjs';
 import {checkLore, hintProblems} from './check.mjs';
 import {score} from './score.mjs';
@@ -106,8 +106,10 @@ export function bookStep(key, ledger, {swap = false, compare = [], cheapCheck = 
     const main = PASSES.back.model, runs = [{variant: '', reqs: backRequests(pack, b.events, opt('back'))},
         ...compare.filter(m => m !== (models.back || main)).map(m => ({variant: m, reqs: backRequests(pack, b.events, {variant: m, model: m})})),
         ...(swapBlind.length ? [{variant: 'swap', reqs: backRequests(pack, swapBlind, {variant: 'swap', ...opt('back')})}] : [])];
-    const B = settle(runs.flatMap(r => r.reqs));
-    if (!B.ready) return wait('back', B);
+    const B = settle(runs.flatMap(r => r.reqs)), D = settle(hand?.ordinary ? [] : ordinaryRequests(pack, opt('ordinary')));
+    if (!B.ready || !D.ready) return wait('back and ordinary', {ask: [...B.ask, ...D.ask], out: B.out + D.out});
+    missed.push(...D.failed.map(r => `ordinary moments ${r.meta.from} to ${r.meta.to}`));
+    const moments = hand?.ordinary || (D.got.length ? D.got.flatMap(g => g.rows.moments || []) : null);
     missed.push(...B.failed.map(r => `stretch ${r.meta.from} to ${r.meta.to}${r.meta.variant ? ` (${r.meta.variant})` : ''}`));
     const eventId = (variant, n) => (variant === 'swap' ? swapBlind.find(e => e.n === n)?.id : sealed[n]?.id);
     const eventOf = id => swapped.find(e => e.id === id) || byId.get(id);
@@ -133,7 +135,7 @@ export function bookStep(key, ledger, {swap = false, compare = [], cheapCheck = 
 
     const chains = C.got.map(g => ({...g.rows, event: sealed[g.r.meta.event].id}));
     const pick = (variant, c = first) => { const mine = Object.fromEntries(Object.entries(c.items).filter(([, x]) => x.variant === variant)), got = B.got.filter(g => g.r.meta.variant === variant);
-        return {key, turns, decoyEvents, sealed: null, items: mine, answers: c.answers.filter(a => c.matchKey[a.id]?.variant === variant), matchKey: c.matchKey, hints: hints.filter(h => h.variant === variant), chains, verdicts: c.verdicts.filter(v => mine[v.id]),
+        return {key, turns, decoyEvents, ordinary: moments, sealed: null, items: mine, answers: c.answers.filter(a => c.matchKey[a.id]?.variant === variant), matchKey: c.matchKey, hints: hints.filter(h => h.variant === variant), chains, verdicts: c.verdicts.filter(v => mine[v.id]),
             windows: got.map(g => ({from: g.r.meta.from, to: g.r.meta.to, events: g.r.meta.events.map(n => eventId(variant, n))}))}; };
     return {key, step: 'done', ask: [], out: 0, pack, missed, timeline: {lines}, input: pick(''), swapped,
         scores: () => ({main: score(pick(''), pack), ...(cheap ? {cheapCheck: score(pick('', cheap), pack)} : {}), ...(swapped.length ? {swap: score(pick('swap'), pack, {swapped}).swapped} : {}), ...Object.fromEntries(compare.filter(m => runs.some(r => r.variant === m)).map(m => [m, score(pick(m), pack)]))})};
@@ -147,16 +149,17 @@ const costGuess = (pass, model, n, input) => { const p = priceFor(model), out = 
 export function estimateBook(pack, timeline, {swap = false, compare = [], cheapCheck = '', models = {}} = {}) {
     const m = pass => models[pass] || PASSES[pass].model, share = 1 / Math.max(1, pack.chapters.length), tokens = paraTokens(pack).reduce((s, n) => s + n, 0);
     const events = GUESS.events + GUESS.decoys, cuts = Array.from({length: events}, (_, i) => pack.paras[Math.floor(pack.paras.length * (i + 1) / (events + 1))].at);
-    const w = windows(pack, {tokens: PASSES.back.tokens, cuts}).length, perWindow = tokens / w + 1500;
-    const gapTokens = tokens * timeline.gaps.length * share, lines = Math.ceil(gapTokens / PASSES.lines.tokens), hints = pack.words / 1e4 * GUESS.hintsPer10k;
+    const w = windows(pack, {tokens: PASSES.back.tokens, cuts}).length, perWindow = tokens / w + 2200;
+    const plainWindows = Math.ceil(tokens / PASSES.ordinary.tokens), gapTokens = tokens * timeline.gaps.length * share, lines = Math.ceil(gapTokens / PASSES.lines.tokens), hints = pack.words / 1e4 * GUESS.hintsPer10k;
     const runs = 1 + (swap ? 1 : 0), items = hints * (runs + compare.length), tests = Math.ceil(pack.words / 1e4 * GUESS.keptPer10k * (runs + compare.length) / PASSES.match.items);
     const row = {lines: costGuess('lines', m('lines'), lines, lines ? gapTokens / lines + 600 : 0),
         turns: costGuess('turns', m('turns'), 1, Math.min(PASSES.turns.budget, (timeline.lines.length + timeline.gaps.length * 6) * GUESS.turnsInputPerLine) + 1500),
         back: costGuess('back', m('back'), w * runs, perWindow) + compare.reduce((s, x) => s + costGuess('back', x, w, perWindow), 0),
+        ordinary: costGuess('ordinary', m('ordinary'), plainWindows, tokens / plainWindows + 1300),
         chain: costGuess('chain', m('chain'), events, GUESS.chainInput), skeptic: costGuess('skeptic', m('skeptic'), Math.ceil(items / PASSES.skeptic.items), PASSES.skeptic.items * GUESS.itemTokens + 700),
         match: costGuess('match', m('match'), tests, PASSES.match.items * (GUESS.itemTokens + GUESS.optionTokens) + 500),
         ...(cheapCheck ? {cheapCheck: costGuess('skeptic', cheapCheck, Math.ceil(hints / PASSES.skeptic.items), PASSES.skeptic.items * GUESS.itemTokens + 700) + costGuess('match', cheapCheck, Math.ceil(tests / runs), PASSES.match.items * (GUESS.itemTokens + GUESS.optionTokens) + 500)} : {})};
-    return {book: pack.key, words: pack.words, requests: lines + 1 + w * (runs + compare.length) + events + Math.ceil(items / PASSES.skeptic.items) + tests, ...Object.fromEntries(Object.entries(row).map(([k, v]) => [k, usd(v)])), total: usd(Object.values(row).reduce((a, b) => a + b, 0))};
+    return {book: pack.key, words: pack.words, requests: lines + 1 + plainWindows + w * (runs + compare.length) + events + Math.ceil(items / PASSES.skeptic.items) + tests, ...Object.fromEntries(Object.entries(row).map(([k, v]) => [k, usd(v)])), total: usd(Object.values(row).reduce((a, b) => a + b, 0))};
 }
 
 export const planCode = plan => sha(JSON.stringify({...plan, estimate: undefined, made: undefined})).slice(0, 12);
@@ -283,7 +286,7 @@ export async function run(plan, {dir = home, env = process.env, fetchFn = global
 export function finishBook(s, dir = home, plan = {}) {
     if (s.step !== 'done') return {step: s.step, why: s.why, missed: s.missed};
     const r = assemble(s.input, s.pack, s.timeline, {facts: smallFacts(s.key, s.pack)}), problems = checkLore(r.lore, s.pack, {decoys: s.input.decoyEvents.map(e => e.title)}), scores = s.scores();
-    const file = writeLore(r, join(dir, 'lore')), out = {step: 'done', file, counts: r.counts, missed: s.missed, errors: problems.filter(p => p.level === 'error').length, problems, scores};
+    const file = writeLore(r, join(dir, 'lore')), out = {step: 'done', file, counts: r.counts, missed: s.missed, style: {warnings: problems.filter(p => p.what.startsWith('style, ')).length, hints: r.lore.events.reduce((n, e) => n + e.hints.length, 0)}, errors: problems.filter(p => p.level === 'error').length, problems, scores};
     mkdirSync(join(dir, 'reports'), {recursive: true}); save(join(dir, 'reports', `${plan.name || 'book'}-${s.key}.json`), out);
     return out;
 }
@@ -331,7 +334,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         else if (cmd === 'code') console.log(planCode(load()));
         else if (cmd === 'pilot-state') { const f = join(home, 'pilot-result.json'); console.log(existsSync(join(home, 'PILOT_OK')) ? 'agreed' : existsSync(f) && readJson(f).finished ? 'finished' : 'open'); }
         else if (cmd === 'pilot-report') { const r = readJson(join(home, 'pilot-result.json')); for (const [b, x] of Object.entries(r.books)) { if (x.step !== 'done') { console.log(`${b}: did not finish (${x.why})`); continue; } const s = x.scores;
-            console.log(`${b}: kept ${x.counts.hints.clear || 0} clear and ${x.counts.hints.maybe || 0} possible signs. ${x.errors} faults found by the checker. Parts missed: ${x.missed.length}.`);
+            console.log(`${b}: kept ${x.counts.hints.clear || 0} clear and ${x.counts.hints.maybe || 0} possible signs. ${x.errors} faults found by the checker. Parts missed: ${x.missed.length}. Clumsy lines: ${x.style.warnings}.`);
             const say = (n, v) => v && console.log(`  ${n}: ${v.hints} signs, ${v.per10kWords} per 10,000 words; after checking ${v.kept}, ${v.keptPer10k} per 10,000 words`);
             say('real events', s.main.real); say('made-up events', s.main.decoy); say('events with the wrong name', s.swap); if (s.cheapCheck) { say('real, checked by the cheaper model', s.cheapCheck.real); say('made-up, checked by the cheaper model', s.cheapCheck.decoy); } if (s['gpt-6.1-terra']) { say('dearer reader, real', s['gpt-6.1-terra'].real); say('dearer reader, made-up', s['gpt-6.1-terra'].decoy); } } console.log(`Spent: ${money(r.spent)}`); }
         else if (cmd === 'status') { const l = new Ledger(home); console.log({spent: usd(l.spent()), atMost: usd(l.exposure()), batches: l.list().length, out: l.open().length, stopped: l.stopped}); }

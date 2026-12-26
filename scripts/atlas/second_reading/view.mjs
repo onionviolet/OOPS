@@ -8,6 +8,8 @@
 //   because a passage tied to nothing would itself say "this matters later".
 // - A role or a step waits for the LATEST place it draws on, places written inside its sentences included ("comes out at c17p5").
 //   Nothing says that rows are waiting.
+// - `gap` is what a person did not see. It waits for its own latest place, apart from the row it belongs to. A gap that names no place
+//   waits for the end of the book, because nothing says when a reader could know it.
 // - People keep the name they came in with. `nameAfter` shows only from `after` on.
 // - The book's length is not returned. Take it from the book list. `parts` end at the limit for the same reason.
 // - Event ids are given out again in reading order, so a missing number never says that something is still to come.
@@ -66,6 +68,8 @@ export function view(lore, limit) {
     out.people = people.map(p => ({id: p.id, name: text(p.name), first: p.first, line: say(p.line),
         ...(seen(p.after) && say(p.lineAfter) ? {after: p.after, lineAfter: p.lineAfter, ...(text(p.nameAfter) ? {nameAfter: p.nameAfter} : {})} : {})}));
 
+    const end = Math.max(Number.isInteger(src.chapters) ? src.chapters : Infinity, latestChapter(src.events));
+    const gapOf = r => { const about = {gap: r.gap, gapAt: r.gapAt}, last = latestChapter(about); return text(r.gap) && (last < 0 ? end : last) <= L ? {gap: r.gap, gapAt: [r.gapAt].flat().filter(at => parseAt(at))} : {}; };
     const events = list(src.events), shown = events.filter(e => seen(e.at)), hidden = events.filter(e => !seen(e.at));
     shown.sort((a, b) => compareAt(a.at, b.at) || byText(text(a.title), text(b.title)));
     const hintsOf = e => list(e.hints).filter(h => seen(h.at) && ripe(h.firstRead)).sort((a, b) => compareAt(a.at, b.at) || byText(text(a.firstRead), text(b.firstRead)));
@@ -75,9 +79,9 @@ export function view(lore, limit) {
         chain: list(e.chain).filter(s => seen(s.at) && ripe(s)).map(s => ({at: s.at, kind: text(s.kind), what: text(s.what),
             who: (Array.isArray(s.who) ? s.who : []).filter(w => known.has(w)), because: text(s.because)})),
         // A role is one statement about one person, so all of it waits together.
-        roles: list(e.roles).filter(r => known.has(r.who) && (Array.isArray(r.at) ? r.at : []).every(seen) && (!r.knewAt || seen(r.knewAt)) && ripe(r))
+        roles: list(e.roles).filter(r => known.has(r.who) && (Array.isArray(r.at) ? r.at : []).every(seen) && (!r.knewAt || seen(r.knewAt)) && ripe({...r, gap: '', gapAt: ''}))
             .map(r => ({who: r.who, role: text(r.role), did: text(r.did), knew: text(r.knew), knewAt: text(r.knewAt), gains: text(r.gains), pays: text(r.pays),
-                at: (Array.isArray(r.at) ? r.at : []).slice()})),
+                at: (Array.isArray(r.at) ? r.at : []).slice(), ...gapOf(r)})),
         hints: hintsOf(e).filter(ripe).map(h => ({at: h.at, kind: text(h.kind), firstRead: text(h.firstRead), secondRead: text(h.secondRead),
             strength: text(h.strength), sure: text(h.sure), why: text(h.why)})),
         otherReading: say(e.otherReading), open: say(e.open),
