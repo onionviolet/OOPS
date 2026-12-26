@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How did it come to this? · World atlas</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/trail.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the reading</a>
+<header>
+  <a class="brand" href="/">World atlas</a>
+  <nav aria-label="Atlas">
+    <a href="/" data-page="map">Map</a>
+    <a href="/worlds" data-page="worlds">Worlds</a>
+    <a href="/trail" data-page="trail" id="books-link" aria-current="page">Turning points</a>
+    <details class="tools">
+      <summary>Atlas tools</summary>
+      <div>
+        <a href="/classic#systems">Systems</a>
+        <a href="/classic#library">Library</a>
+        <a href="/classic#creatures">Creatures</a>
+        <a href="/classic#progress">Progress</a>
+        <a href="/classic#workbench">Workbench</a>
+        <a href="/classic#codex">Codex</a>
+        <a href="/classic#changes">Changes</a>
+        <a href="/classic#find">Search every record</a>
+        <a href="/studio">Collection desk</a>
+        <a href="/classic">The page before this one</a>
+      </div>
+    </details>
+  </nav>
+  <form id="limit" class="limit" hidden></form>
+</header>
+<div class="layout">
+  <aside id="side" class="side" hidden></aside>
+  <main id="main" tabindex="-1"><p class="quiet">Opening…</p></main>
+</div>
+<dialog id="passage" aria-labelledby="passage-title">
+  <div class="passage-head"><h2 id="passage-title"></h2><button type="button" id="passage-close">Close</button></div>
+  <div id="passage-text"></div>
+</dialog>
+<noscript>This page needs JavaScript to switch between the two readings.</noscript>
+<script type="module" src="/trail.mjs"></script>
+</body>
+</html>

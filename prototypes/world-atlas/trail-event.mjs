@@ -1,0 +1,280 @@
+import {chapterName, chapterOf, el, lower, paragraphOf, placeOf, plainPlaces, plural, sourceLink} from './trail-dom.mjs';
+import {balance, balanceSwitch, personLink} from './trail-people.mjs';
+import {guessKey, verdict} from './trail-guess.mjs';
+import {nameWords, plainMoment} from './trail-plain.mjs';
+
+/** Pages about the same turning point. To add one, give its label and address here and it takes its place
+ *  in the row above the title: {label: 'Arcs', href: (state, event) => `/arcs?book=${state.book}&through=${state.through}`}. */
+const NEIGHBOURS = [];
+
+/** Older rows carry only a strength. */
+export const maybe = row => row.sure ? row.sure === 'maybe' : row.strength === 'weak';
+/** How far to trust a second reading, in the words a person would use. */
+function sureWords(row) {
+    if (row.kind === 'misdirection') return maybe(row) ? 'Perhaps meant to mislead' : 'Meant to mislead';
+    if (maybe(row)) return 'Could be coincidence';
+    return row.strength === 'strong' ? 'Clear once you know' : 'Pieced together';
+}
+/** From here on a long line opens with its clear signs, and the rest on request. */
+const MANY = 15;
+const KIND = {
+    planted: 'placed early on purpose',
+    echo: 'it comes back later',
+    absence: 'a thing left out',
+    behaviour: 'in how a person acts',
+    object: 'an object to watch',
+};
+const STEP = {cause: 'It happened', condition: 'Already so', choice: 'A choice', chance: 'By chance', cover: 'It hid the truth'};
+const earlier = (a, b) => chapterOf(a.at) - chapterOf(b.at) || paragraphOf(a.at) - paragraphOf(b.at);
+
+/** The signs of this event, set among as many moments that were not signs of it.
+ *  Those stay dark in the second reading, so lighting up means something. */
+export function readingRows(event, {events, passages, people}, marks = []) {
+    const names = nameWords(people);
+    const signs = event.hints.map((hint, index) => {
+        const twin = event.hints.slice(0, index).filter(other => other.at === hint.at).length;
+        return {...hint, id: hint.at + (twin ? '-' + (twin + 1) : ''), sign: true};
+    });
+    const taken = new Set(signs.map(sign => sign.at));
+    const others = passages.filter(item => !taken.has(item.at) && earlier(item, event) < 0).map(item => {
+        const belongs = events.find(other => other.id !== event.id && other.hints.some(hint => hint.at === item.at));
+        return {at: item.at, id: item.at, firstRead: belongs ? item.text : plainMoment(item.text, names), belongs};
+    }).filter(item => item.firstRead);
+    const room = Math.min(others.length, 20, Math.max(3, signs.length));
+    const picked = new Set(Array.from({length: room}, (_, index) => others[Math.floor((index + .5) * others.length / room)]));
+    // A moment the reader marked while the answer was still ahead keeps its place.
+    for (const other of others) if (marks.includes(other.at)) picked.add(other);
+    return [...signs, ...picked].sort(earlier);
+}
+
+function gutter(app, at, previous, extra = '') {
+    const place = placeOf(app.data.parts, chapterOf(at));
+    const before = previous && placeOf(app.data.parts, chapterOf(previous));
+    const same = before && before.chapter === place.chapter && before.part === place.part;
+    if (same) return el('span', {class: 'where' + extra});
+    return el('span', {class: 'where' + extra},
+        place.part && place.part !== before?.part ? el('b', {text: 'Book ' + place.part}) : '',
+        el('span', {text: 'Ch. ' + place.chapter.toLocaleString('en-US')}));
+}
+
+/** Many silent chapters between two moments leave a little more air. */
+const airBefore = (at, previous) => {
+    const gap = previous ? chapterOf(at) - chapterOf(previous) : 0;
+    return Math.min(40, Math.round(7 * Math.log2(Math.max(1, gap)))) + 'px';
+};
+
+const joined = nodes => nodes.flatMap((node, index) => index ? [', ', node] : [node]);
+
+function momentRow(app, row, previous, previousSign) {
+    const misled = row.kind === 'misdirection';
+    const note = row.sign && el('div', {class: 'note', id: 'note-' + row.id},
+        el('p', {class: 'meaning'}, plainPlaces(app.data.parts, row.secondRead) + ' ',
+            el('span', {class: 'sure'}, sureWords(row), KIND[row.kind] ? el('span', {class: 'kind', text: ', ' + KIND[row.kind]}) : '')),
+        row.why ? el('p', {class: 'why', text: plainPlaces(app.data.parts, row.why)}) : '');
+    const other = row.belongs && el('p', {class: 'elsewhere'}, 'Belongs to ', app.link({event: row.belongs.id, sign: ''}, row.belongs.title));
+    return el('li', {
+        class: ['moment', row.sign ? ['sign', misled && 'misled', maybe(row) ? 'maybe' : 'clear'].filter(Boolean).join(' ') : 'plain'].join(' '),
+        'data-id': row.id, 'data-at': row.at, '--air': airBefore(row.at, previous),
+    },
+    gutter(app, row.at, previous),
+    // With the ordinary moments folded away, the label counts from the last sign instead.
+    row.sign ? gutter(app, row.at, previousSign, ' folded-where') : '',
+    el('span', {class: 'knot', 'aria-hidden': 'true'}),
+    el('div', {class: 'was'},
+        el('button', {type: 'button', class: 'passage', onclick: () => app.pressMoment(row), text: row.firstRead}),
+        el('p', {class: 'yours'}),
+        el('p', {class: 'cite'}, el('span', {text: chapterName(app.data.parts, chapterOf(row.at)) + ', paragraph ' + paragraphOf(row.at)}), sourceLink(app, row.at))),
+    note || other || '');
+}
+
+const summary = (rows, second, held) => {
+    if (!second) return `${plural(rows.length, 'moment')} on the way there.` + (held ? ` ${held} more below.` : '');
+    const misled = rows.filter(row => row.kind === 'misdirection').length;
+    const pointed = rows.filter(row => row.sign).length - misled;
+    const rest = rows.length - pointed - misled;
+    return [`${pointed} pointed here`, misled && `${misled} the wrong way`,
+        rest && `${rest} ${misled ? 'neither' : 'did not'}`].filter(Boolean).join(', ') + '.';
+};
+
+export function readSwitch(app, onChange) {
+    const option = (value, label) => el('label', {},
+        el('input', {type: 'radio', name: 'read', value, checked: app.state.read === value, onchange: () => onChange(value)}),
+        el('span', {text: label}));
+    return el('fieldset', {class: 'switch'}, el('legend', {text: 'Which reading'}), option('first', 'First read'), option('second', 'Second read'));
+}
+
+function steps(app, event) {
+    if (!event.chain.length) return null;
+    return el('section', {class: 'part', id: 'steps'}, el('h2', {text: 'Step by step'}),
+        el('ol', {class: 'line steps'}, event.chain.map((step, index) => el('li', {class: 'step', '--air': airBefore(step.at, event.chain[index - 1]?.at)},
+            gutter(app, step.at, event.chain[index - 1]?.at),
+            el('span', {class: 'knot', 'aria-hidden': 'true'}),
+            el('div', {class: 'was'}, el('p', {text: plainPlaces(app.data.parts, step.what)}),
+                el('p', {class: 'cite open'}, STEP[step.kind] ? el('span', {text: STEP[step.kind]}) : '', step.who.length ? el('span', {}, joined(step.who.map(id => personLink(app, id)))) : '', sourceLink(app, step.at))),
+            step.because ? el('p', {class: 'because', text: plainPlaces(app.data.parts, step.because)}) : ''))));
+}
+
+/** One thin line standing in for each run of moments that were not signs. */
+function foldRuns(app, rows) {
+    const runs = new Map();
+    rows.forEach((row, index) => {
+        if (row.sign || (index && !rows[index - 1].sign)) return;
+        let size = 1;
+        while (rows[index + size] && !rows[index + size].sign) size++;
+        const ids = rows.slice(index, index + size).map(item => item.id);
+        runs.set(row, el('li', {class: 'fold'}, el('button', {type: 'button', text: plural(size, 'ordinary moment'), onclick: event => {
+            const line = event.currentTarget.parentElement, first = line.nextElementSibling;
+            line.classList.add('shown');
+            for (const id of ids) app.row(id).classList.add('shown');
+            first.querySelector('.passage').focus({preventScroll: true});
+        }})));
+    });
+    return runs;
+}
+
+function people(app, event) {
+    if (!event.roles.length) return null;
+    return el('section', {class: 'part', id: 'people'}, el('div', {class: 'part-head'}, el('h2', {text: 'Who gained, who paid'}), balanceSwitch(app)),
+        balance(app, event.roles.map(role => ({role, event, head: personLink(app, role.who)})), {ordered: true}));
+}
+
+/** The strip under the switch. First reading: a place to guess. Second: the guess against the book.
+ *  Both are laid in the same space, so switching never moves the line below. */
+function guessStrip(app, {key, candidates, answer}) {
+    const guess = app.guess.get(key);
+    const count = el('span', {class: 'marked-count', role: 'status'});
+    const clear = el('button', {type: 'button', class: 'textlink', text: 'Clear', onclick: () => app.clearGuess()});
+    const pick = candidates.length > 1 ? el('label', {class: 'suspect'}, 'Who do you suspect? ',
+        el('select', {onchange: event => app.setSuspect(event.target.value)}, el('option', {value: '', text: 'No one yet'}),
+            candidates.map(person => el('option', {value: person.id, text: person.name, selected: person.id === guess.suspect})))) : '';
+    const told = el('p', {class: 'guess-second'});
+    const strip = el('div', {class: 'guess'},
+        el('div', {class: 'guess-first'}, el('span', {text: 'Mark the ones you think give it away.'}), pick, count, clear), answer ? told : '');
+    strip.update = () => {
+        const guess = app.guess.get(key), some = guess.marks.length || guess.suspect;
+        count.textContent = guess.marks.length ? `${guess.marks.length} marked.` : '';
+        clear.hidden = !some;
+        if (pick) pick.querySelector('select').value = candidates.some(person => person.id === guess.suspect) ? guess.suspect : '';
+        if (!answer) return;
+        const {said, missed} = answer(guess);
+        told.replaceChildren(said.length ? said.join(' ') : 'Mark moments in First read, and this line tells you how you did.');
+        if (missed) told.append(' Got past you: ', el('button', {type: 'button', class: 'textlink', text: missed.firstRead, onclick: () => app.goSign(missed.id)}));
+        told.classList.toggle('quiet', !said.length);
+    };
+    return strip;
+}
+
+/** What the reader's own mark on one moment came to. */
+function yours(row, marked, some) {
+    if (!row.sign) return marked ? 'You marked this. It was ordinary.' : '';
+    if (row.kind === 'misdirection') return marked ? 'This one fooled you.' : '';
+    return marked ? 'You caught this.' : some && !maybe(row) ? 'Got past you.' : '';
+}
+
+/** An empty reading has three different reasons, and they should not sound alike. */
+function noSigns(reread) {
+    const [head, line] = !reread ? ['No second reading yet', 'Nobody has gone back through the earlier chapters with this ending in mind.']
+        : reread.chapters.length >= reread.of ? ['Nothing gave it away', 'The earlier chapters were read again with this ending in mind, and no sign of it held up.']
+            : ['No signs found so far', 'Only some of the earlier chapters have been read again with this ending in mind.'];
+    return el('section', {class: 'none'}, el('h2', {text: head}), el('p', {text: line}));
+}
+
+export function eventPage(app, event) {
+    const key = guessKey(event), kept = app.guess.get(key).marks;
+    const all = event.hints.length ? readingRows(event, app.data, kept) : [];
+    const signs = all.filter(row => row.sign);
+    const held = signs.length >= MANY && signs.some(row => !maybe(row)) && !app.showAll
+        && !signs.some(row => (row.id === app.state.sign || kept.includes(row.at)) && maybe(row)) ? signs.filter(maybe).length : 0;
+    const rows = held ? all.filter(row => !row.sign || !maybe(row)) : all;
+    const stepsPart = steps(app, event), peoplePart = people(app, event);
+    const runs = foldRuns(app, rows);
+    const status = el('p', {class: 'summary', role: 'status', text: summary(rows, app.state.read === 'second', held)});
+    const strip = rows.length ? guessStrip(app, {key,
+        candidates: event.teaser ? app.data.people.filter(person => earlier({at: person.first}, event) < 0) : [],
+        answer: guess => verdict({rows, guess, event, people: app.data.people, isMaybe: maybe})}) : null;
+    const jump = [peoplePart && ['people', 'Who gained, who paid'], stepsPart && ['steps', 'Step by step']].filter(Boolean)
+        .map(([id, label]) => el('a', {href: '#' + id, onclick: click => { click.preventDefault(); app.jump(id); }, text: label}));
+    if (rows.length || stepsPart) jump.unshift(el('a', {href: app.urlFor({tell: '1'}), class: 'tell', onclick: click => { click.preventDefault(); app.tell(1); }, text: 'Tell it to me'}));
+    jump.push(...NEIGHBOURS.map(({label, href}) => el('a', {href: href(app.state, event), text: label})));
+    const ordinary = rows.length - rows.filter(row => row.sign).length;
+    const fold = ordinary ? el('button', {type: 'button', class: 'textlink', 'aria-pressed': 'false', text: 'Fold the rest', onclick: () => setFold(!page.classList.contains('folded'))}) : '';
+    const tools = el('div', {class: 'second-tools'}, el('button', {type: 'button', class: 'textlink', title: 'Or press N, and P to go back', text: 'Next sign', onclick: () => app.nextSign(1)}), fold);
+    function setFold(on) {
+        app.keepPlace(() => {
+            page.classList.toggle('folded', on);
+            for (const item of page.querySelectorAll('.shown')) item.classList.remove('shown');
+        });
+        fold.setAttribute('aria-pressed', String(on));
+        fold.textContent = on ? 'Show the rest' : 'Fold the rest';
+    }
+    const page = el('article', {class: 'event', 'data-read': app.state.read},
+        el('header', {class: 'title'}, el('div', {class: 'above'}, el('p', {class: 'quiet', text: chapterName(app.data.parts, chapterOf(event.at))}),
+            jump.length ? el('nav', {'aria-label': 'On this page'}, jump) : ''),
+            el('h1', {text: event.title}), el('p', {class: 'what', text: event.what}),
+            !rows.length && event.changed ? el('p', {class: 'what after', text: event.changed}) : ''),
+        rows.length ? el('section', {class: 'signs', 'aria-label': 'The two readings'},
+            el('div', {class: 'bar'}, readSwitch(app, value => app.setRead(value)), status, tools), strip,
+            el('ol', {class: 'line moments'}, rows.flatMap((row, index) => [runs.get(row) ?? '', momentRow(app, row, rows[index - 1]?.at, rows.slice(0, index).findLast(item => item.sign)?.at)])),
+            held ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'textlink', onclick: () => app.revealAll(), text: `Show ${plural(held, 'more moment')}`})) : '',
+            el('div', {class: 'arrival'}, gutter(app, event.at), el('span', {class: 'knot', 'aria-hidden': 'true'}),
+                el('div', {class: 'was'}, el('h2', {text: event.title}), event.changed ? el('p', {text: event.changed}) : '', el('p', {class: 'cite open'}, sourceLink(app, event.at)))))
+            : noSigns(app.data.reread),
+        peoplePart ?? '', stepsPart ?? '',
+        event.otherReading || event.open ? el('section', {class: 'part doubts'},
+            event.otherReading ? el('div', {}, el('h2', {text: 'It could also be'}), el('p', {class: 'sure', text: 'A guess, and the best case against this reading'}), el('p', {text: plainPlaces(app.data.parts, event.otherReading)})) : '',
+            event.open ? el('div', {}, el('h2', {text: 'The book never says'}), el('p', {text: plainPlaces(app.data.parts, event.open)})) : '') : '');
+    // A long line opens folded, so its signs stay in sight of each other.
+    if (ordinary && signs.length >= MANY) { page.classList.add('folded'); fold.textContent = 'Show the rest'; fold.setAttribute('aria-pressed', 'true'); }
+    page.guessKey = key;
+    page.updateSummary = () => { status.textContent = summary(rows, app.state.read === 'second', held); };
+    page.updateGuess = () => {
+        const {marks} = app.guess.get(key), some = rows.some(row => marks.includes(row.at));
+        for (const row of rows) {
+            const item = page.querySelector(`[data-id="${row.id}"]`), marked = marks.includes(row.at);
+            item.classList.toggle('marked', marked);
+            item.querySelector('.yours').textContent = yours(row, marked, some);
+        }
+        strip?.update();
+    };
+    return page;
+}
+
+/** Not reached yet: the question, and every noted moment so far with no word on which ones count. */
+export function questionPage(app, question) {
+    const {passages, parts, limit} = app.data;
+    const names = nameWords(app.data.people);
+    const written = new Set(app.data.events.flatMap(event => event.hints.map(hint => hint.at)));
+    const readable = passages.map(item => ({at: item.at, firstRead: written.has(item.at) ? item.text : plainMoment(item.text, names)})).filter(item => item.firstRead);
+    const shown = readable.slice(-24);
+    const strip = guessStrip(app, {key: question.at, candidates: app.data.people});
+    const page = el('article', {class: 'event ahead'},
+        el('header', {class: 'title'}, el('p', {class: 'quiet', text: 'Still ahead of you'}), el('h1', {text: question.text}),
+            el('p', {class: 'what', text: `You have read to ${lower(chapterName(parts, limit))}. The answer is further on.`})),
+        shown.length ? el('section', {class: 'signs', 'aria-label': 'What you have read'},
+            el('p', {class: 'lead', text: shown.length < readable.length ? 'The last things you read' : 'What you have read so far'}), strip,
+            el('ol', {class: 'line moments'}, shown.map((row, index) => momentRow(app, {...row, id: row.at}, shown[index - 1]?.at)))) : '');
+    page.guessKey = question.at;
+    page.updateSummary = () => {};
+    page.updateGuess = () => {
+        const {marks} = app.guess.get(question.at);
+        for (const item of page.querySelectorAll('.moment')) item.classList.toggle('marked', marks.includes(item.dataset.at));
+        strip.update();
+    };
+    return page;
+}
+
+export function personPage(app, person) {
+    const touched = app.data.events
+        .flatMap(event => event.roles.filter(role => role.who === person.id).map(role => ({role, event,
+            head: app.link({event: event.id, ask: '', person: '', sign: ''}, event.title, 'event-name')})));
+    const page = el('article', {class: 'event person', 'data-read': app.state.read},
+        el('header', {class: 'title'}, el('p', {class: 'quiet', text: 'First seen in ' + lower(chapterName(app.data.parts, chapterOf(person.first)))}), el('h1', {text: person.name})),
+        person.lineAfter ? el('div', {class: 'bar'}, readSwitch(app, value => app.setRead(value))) : '',
+        el('div', {class: 'faces'}, el('p', {class: 'seems', text: person.line}),
+            person.lineAfter ? el('div', {class: 'note'}, el('p', {class: 'meaning', text: person.lineAfter}),
+                el('p', {class: 'cite open'}, sourceLink(app, person.after, lower(chapterName(app.data.parts, chapterOf(person.after))).replace(/^./, c => c.toUpperCase())))) : ''),
+        el('section', {class: 'part'}, el('div', {class: 'part-head'}, el('h2', {text: 'What it cost them, what it gave them'}), touched.length ? balanceSwitch(app) : ''),
+            touched.length ? balance(app, touched) : el('p', {class: 'quiet', text: 'Their part in the turning points has not been written down yet.'})));
+    page.updateSummary = () => {};
+    return page;
+}
