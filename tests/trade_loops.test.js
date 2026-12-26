@@ -84,6 +84,7 @@ export function craftsFrom(sources, {recipes, templates, pieces, minutes}) {
 // Waiting on Weibao, who will compare a higher price with a daily limit. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN = [
     ...Object.keys(DOMICILE_FURNITURE).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
+    // stalls
     'Stall: p23.mistglass.keeper', // sells at plain value in the Village's market, where good standing pays over it
 ];
 
@@ -253,13 +254,17 @@ test('the walk catches a new shop, shelf, counter and command that pay for nothi
 const KNOWN_LOOPS = [...KNOWN,
     // A shelf's price drops as it fills, so a keeper can pay more for a loaf than he asks for it a moment later.
     ...Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => `Shelf: ${vendor}, ${good}`)),
-    'Command: systems_workshop.cache_buy']; // a two coin box holds a ten coin phial half the time; it pays about 400 before the market fills
+    // commands
+    'Command: systems_workshop.cache_buy', // a two coin box holds a ten coin phial half the time; it pays about 400 before the market fills
+];
 // Bought without limit, but each sale lowers the price until the market has had enough.
 const KNOWN_FILLS = ['Emberseed', 'Mellow salt', 'River bellleaf', 'Spring water'].map(id => `Potions: ${id}`);
 // These stop when somebody's own stock runs out.
 const KNOWN_BARGAINS = [
     ...['Coal', 'Fresh bread', 'Stale bread'].map(good => `Carry: ${good}, villageTrader to p23.mistglass.keeper`), // until the next cart
-    ...['mg.orin.share', 'mg.supply.cloth', 'mg.supply.log', 'proto23.buy_knife', 'proto23.buy_log', 'proto23.buy_sap', 'systems_workshop.buy_food',
+    ...['mg.orin.share',
+        'mg.supply.cloth', 'mg.supply.log',
+        'proto23.buy_knife', 'proto23.buy_log', 'proto23.buy_sap', 'systems_workshop.buy_food',
         'systems_workshop.buy_glass', 'systems_workshop.buy_log', 'systems_workshop.seal', 'tidemark.buy_log'].map(id => `Command: ${id}`)];
 
 test('every counter in every world: buying and selling back earns nothing, beyond the known ones', async t => {
