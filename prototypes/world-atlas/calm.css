@@ -369,3 +369,48 @@ main#main .reader-creature-worlds small { flex: none; color: var(--calm-pale); }
 .canvas-inspector .record .record-switch { float: none; margin: 0 0 6px; }
 .canvas-inspector > p:first-child:has(+ div > .record) { font-size: 14px; color: var(--calm-pale); }
 .cast-scenes li > small { margin-left: 8px; color: var(--calm-pale); }
+
+/* The tools menu has two halves: looking things up, and making the game. */
+.calm-tools > div > h2 { margin: 0; padding: 10px 18px 4px; font: 400 13.5px/1.4 var(--calm-text, inherit); color: var(--calm-pale); letter-spacing: 0; }
+.calm-tools > div > h2:not(:first-child) { margin-top: 6px; border-top: 1px solid var(--calm-line); }
+body:has(> main#main) > header .calm-tools nav > a { display: block; padding: 7px 18px; color: var(--calm-paper); font-size: 15px; line-height: 1.5; text-decoration: none; }
+body:has(> main#main) > header .calm-tools nav > a:is(:hover, :focus-visible) { background: #374331; }
+.calm-tools > div { max-height: calc(100vh - 90px); overflow: auto; }
+
+/* Six doors into a world, and the rest in one fold. */
+.trail-more { position: relative; }
+.trail-more > summary { list-style: none; cursor: pointer; padding: 4px 0; font-size: 15px; color: var(--calm-ink); }
+.trail-more > summary::-webkit-details-marker { display: none; }
+.trail-more > summary::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg) translateY(-3px); }
+.trail-more[data-on] > summary { color: #deefbc; text-decoration: underline; text-underline-offset: 7px; }
+.trail-more > div { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; min-width: 210px; padding: 6px 0; background: #222721; border: 1px solid #66705f; box-shadow: 0 8px 15px #0006; }
+.atlas-trail .trail-views .trail-more > div button { display: block; width: 100%; padding: 8px 16px; text-align: left; white-space: nowrap; }
+.atlas-trail .trail-views .trail-more > div button:hover { background: #374331; }
+body:has(> main#main) .trail-more > div > a { display: block; padding: 8px 16px; margin-top: 4px; border-top: 1px solid var(--calm-line); font-size: 14.5px; color: var(--calm-ink); }
+.atlas-trail .trail-crumbs > span:not(.trail-sep) { color: var(--calm-pale); font-size: 15px; }
+.trail-views:has(.trail-more) { align-items: baseline; }
+
+/* How far you have read. */
+.read-to { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; font-size: 14px; color: var(--calm-pale); }
+.read-to label { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; }
+.read-to [hidden] { display: none; }
+.desk-bar .read-to select { width: auto; min-width: 7rem; padding: 4px 8px; font-size: 14px; }
+.desk-bar .read-to input { width: 5rem; padding: 4px 8px; font-size: 14px; }
+.record-trail { margin: 10px 0; }
+.record-trail small { margin-left: 9px; color: var(--calm-pale); }
+.record-trail[hidden] { display: none; }
+
+/* Workbench, first page. */
+.bench-list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 0; max-width: 46rem; }
+.bench-list li { margin: 0; padding: 15px 0; border-top: 1px solid var(--calm-line); }
+.bench-list a { font: normal 19px/1.3 var(--calm-pixel); }
+.bench-list p { margin: 4px 0 0; color: var(--calm-paper); }
+
+@media (max-width: 860px) {
+    .atlas-trail .trail-views:has(.trail-more) { flex-wrap: wrap; overflow: visible; gap: 0 17px; }
+    .trail-more > summary { min-height: 40px; display: flex; align-items: center; }
+    .trail-more > div { right: auto; left: 0; max-width: calc(100vw - 6rem); }
+    .trail-more > div > a, .atlas-trail .trail-views .trail-more > div button { white-space: normal; }
+    .read-to select, .read-to input { min-height: 40px; }
+    .find-column .find-world select { flex: 1 1 0; min-width: 0; }
+}

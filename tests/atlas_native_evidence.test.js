@@ -382,15 +382,15 @@ test('a changed Fang tradeoff withholds just its own link; matching bytes still 
 
 test('direct world and world-items URLs render one named play link above replaceable content; overview has none',async()=>{
  const [{NATIVE_WORLD_ENTRIES},{createDom},index]=await Promise.all([import('../prototypes/world-atlas/world-entry-inventory.mjs'),import('../scripts/headless/dom.mjs'),readFile(new URL('../prototypes/world-atlas/index.html',import.meta.url),'utf8')]);
- const routeSource='function route(){'+index.match(/function route\(\)\{([\s\S]*?)\r?\n}\r?\nconst trail/)[1]+'\n}',showSource=index.slice(index.indexOf('function showPage(){'),index.indexOf('\nfunction worldView')),linkSource=index.match(/function worldEvidenceLink\(entry\)\{[^\n]+/)[0];
+ const routeSource='function route(){'+index.match(/function route\(\)\{([\s\S]*?)\r?\n}\r?\nconst trail/)[1]+'\n}',doorSource=index.match(/const DOORS=[\s\S]*?const firstView=[^\n]+/)[0],{firstView,doorsOf}=Function(doorSource+';return {firstView,doorsOf};')(),showSource=index.slice(index.indexOf('function showPage(){'),index.indexOf('\nfunction worldView')),linkSource=index.match(/function worldEvidenceLink\(entry\)\{[^\n]+/)[0];
  for(const hash of ['#world/worm','#world/worm/things','#world/sup','#world/sup/things','#world/pr','#world/pr/things','#world/ri','#world/ri/things','#worlds']){
   const {document}=createDom(),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;},nav=el('nav'),trail=el('section'),main=el('main');
   const worldById=new Map(NATIVE_WORLD_ENTRIES.map(e=>[e.id,{id:e.id,label:e.label,views:['things','making','reading'],nativeEntry:e}])),SECTIONS=[{id:'worlds',label:'Worlds'}],location={hash};
-  const route=Function('location','worldById','LEGACY','SECTIONS','history',routeSource+';return route();')(location,worldById,{},SECTIONS,{replaceState(){}});
-  const scope={location,preview:null,route:()=>route,savedHandoffs:()=>false,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
+  const route=Function('location','worldById','LEGACY','SECTIONS','history','firstView',routeSource+';return route();')(location,worldById,{},SECTIONS,{replaceState(){}},firstView);
+  const scope={location,preview:null,firstView,doorsOf,maker:el('nav'),setReading(){},route:()=>route,savedHandoffs:()=>false,nav,trail,main,el,SECTIONS,VIEW_LABELS:{things:'Items and materials',making:'Making',reading:'Reading'},crumb:(label)=>el('button',label),button:(label)=>el('button',label),go(){},data:{},controls(){},finder(){},listOf(){},routeButtons(){},closeCanvas(){},atlasFindView(){},nativePlayEvidenceView(){},worldView(){main.replaceChildren(el('article','Items and materials'));},worldsIndex(){}};
   scope.worldEvidenceLink=Function('el',linkSource+';return worldEvidenceLink;')(el);
   Function(...Object.keys(scope),showSource+';showPage();')(...Object.values(scope));
-  const links=trail.querySelectorAll('a');assert.equal(links.length,hash==='#worlds'?0:1,hash);
+  const links=trail.querySelectorAll('.world-entry-link');assert.equal(links.length,hash==='#worlds'?0:1,hash);
   if(route.world){assert.equal(links[0].href,route.world.nativeEntry.evidenceHref);assert.equal(links[0].textContent,route.world.nativeEntry.evidenceLabel);assert.match(links[0].textContent,/playable choices and evidence/);assert.equal(main.textContent,'Items and materials');}
  }
 });

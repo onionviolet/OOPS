@@ -174,16 +174,14 @@ async function atlasFindView({ main }) {
       const section = el("section", null, "atlas-find-group"), kindName = FIND_KINDS.find(([id]) => id === group.id)?.[1] || group.label;
       section.dataset.findGroup = group.id;
       if (state.type === "all") section.append(el("h2", kindName));
-      // An exact name comes before a longer one that contains it.
-      const wanted = state.q.toLocaleLowerCase(), near = (r) => r.label.toLocaleLowerCase() === wanted ? 0 : r.label.toLocaleLowerCase().startsWith(wanted) ? 1 : 2;
-      for (const r of [...group.rows].sort((a, b) => near(a) - near(b))) {
+      for (const r of group.rows) {
         const article = el("article", null, "atlas-find-result"), stem = r.label.replace(/(?:\u2026|\.\.\.)$/, "").trim().toLocaleLowerCase();
         const same = r.summary && r.summary.toLocaleLowerCase().startsWith(stem), h = el("h3"), a = findLink(same ? r.summary : r.label, r.href);
         a.dataset.findResult = r.id;
         h.append(a);
         if (same || r.type === "ideas" || r.type === "rules" || r.label.length > 60) h.className = "is-sentence";
         const where = ["oops-ideas"].includes(r.world) ? null : displayWorld(data.worlds, r.world), kind = r.type === "subjects" ? SUBJECT[r.kind] || r.kind : r.type === "rules" && /interpret/i.test(r.kind + r.status) ? "Our reading" : null;
-        article.append(h, el("p", [where, kind, inGame(r)].filter(Boolean).join(" \xB7 "), "atlas-find-meta"));
+        article.append(h, el("p", [where, kind, r.alias ? "also called " + r.alias : null, inGame(r)].filter(Boolean).join(" \xB7 "), "atlas-find-meta"));
         if (!same && r.summary && !/^(?:person|place|item|creature|organization|deity|document|price|event)$/i.test(r.summary)) article.append(el("p", r.summary, "find-summary"));
         section.append(article);
       }

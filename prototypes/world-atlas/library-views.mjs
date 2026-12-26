@@ -183,7 +183,7 @@ export function readingPipeline({main, data, controls, finder, list, button, clo
                 const s = lane.find(x => x.key === id);
                 if (prog[id]) {
                     side.append(el('small', {yes: 'Reached', partial: 'Partly reached', no: 'Not reached', unknown: 'Unknown', na: 'Not applicable'}[prog[id].state]), el('h2', s.label), el('p', prog[id].text));
-                    if (data.progress) side.append(el('p', `From the ${data.progress.snapshot} progress atlas (${data.progress.report}). Rerun /progress-atlas to refresh.`));
+                    if (data.progress) side.append(el('p', `From the ${data.progress.snapshot} progress atlas (${data.progress.report}). `));
                     if (prog.row?.findings?.length) side.append(el('p', 'Findings: ' + prog.row.findings.join(', ')));
                     return;
                 }
@@ -207,7 +207,7 @@ export function readingPipeline({main, data, controls, finder, list, button, clo
                 if (id === 'walkable') {
                     side.append(el('p','Registered definitions may be conditional, gated by the story, or use travel methods beyond walking. They do not establish current access or a played travel proof.'));
                     if(w.castPlaces)side.append(el('p',`${w.castPlaces} cast-place projections are listed separately; a district or host label is not an edge.`));
-                    if(data.registeredTravel?.measuredAt)side.append(el('small','Definition projection: '+data.registeredTravel.measuredAt+' · '+data.registeredTravel.status));
+                    if(data.registeredTravel?.measuredAt)side.append(el('small','Counted '+data.registeredTravel.measuredAt+' · '+data.registeredTravel.status));
                     if(w.located)side.append(button('Open registered locations',()=>{location.hash=`world/${w.id}/locations`;}));
                 }
             }});

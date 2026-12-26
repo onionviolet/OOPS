@@ -4,6 +4,8 @@ import {boxCanvas, element as el} from '/canvas.mjs';
 import {libraryWorlds, progressRow, PROGRESS_GROUP, batchLine, worldTitle} from '/library-views.mjs';
 import {SOURCE_GAMES} from '/world-entry-inventory.mjs';
 import {sourceMapPlaceStatus} from '/play-status.mjs';
+import {chapterLabel as readLocator} from '/reading-order.mjs';
+export {readLocator};
 
 const MAX = 72; // the canvas reads well up to about this many boxes
 const people = {key: 'people', icon: 'person', label: 'People here'};
@@ -144,7 +146,7 @@ export function sceneList(p, list, who) {
     }
     return wrap;
 }
-export function scenesView({main, data, worldId, focus}) {
+export function scenesView({main, data, worldId, focus, limit, limitNote}) {
     main.replaceChildren();
     const cast = data.books?.[worldId];
     if (!cast) {const page = el('section', null, 'page'); page.append(el('h1', 'Scenes'), el('p', 'The game has no cast notes for this world yet.', 'page-lead')); main.append(page); return;}
@@ -152,11 +154,11 @@ export function scenesView({main, data, worldId, focus}) {
     const rows = cast.places.filter(p => p.scenes?.length).sort((a, b) => b.scenes.length - a.scenes.length).map(p => ({id: p.id, name: p.name, place: p, search: () => p.scenes.map(s => who.get(s.actor)),
         line: () => p.scenes.length === 1 ? 'One scene' : p.scenes.length + ' scenes'}));
     const base = `#world/${worldId}/scenes`;
-    desk({main, key: worldId + '/cast-scenes', title: 'Scenes in the game', noun: 'places with scenes', placeholder: 'Find a place or person', rows, focus,
+    desk({main, limit, key: worldId + '/cast-scenes', title: 'Scenes in the game', noun: 'places with scenes', placeholder: 'Find a place or person', rows, focus,
         groups: [{title: 'Places', items: [{id: 'most', label: 'Most scenes first'}, {id: 'az', label: 'A to Z', rows: () => rows.slice().sort((a, b) => a.name.localeCompare(b.name))}]},
             {title: 'With', items: Object.entries(SCENE_KIND).map(([kind, label]) => {const found = rows.filter(r => r.place.scenes.some(s => s.kind === kind)); return {id: kind, label, count: found.length, rows: () => found};}).filter(g => g.count)}],
         extra: [{title: 'More here', items: [{label: 'Every scene in the books', href: `#world/${worldId}/reader-scenes`}, {label: 'Places', href: `#world/${worldId}/places`}, {label: 'People', href: `#world/${worldId}/people`}]}],
-        note: 'These are the scenes the game has notes for, place by place.',
+        note: ['These are the scenes the game has notes for, place by place.', limitNote].filter(Boolean).join(' '), empty: limitNote ? 'The game’s notes place no scene by then. Scenes with no volume are hidden too.' : undefined,
         href: row => row.id ? base + '/' + encodeURIComponent(row.id) : base,
         open(row, record) {
             const p = row.place, node = el('section'); node.append(el('h2', p.name));
@@ -170,7 +172,7 @@ export function scenesView({main, data, worldId, focus}) {
 export function mechanicsView({main, data, controls, finder, list, button, closeCanvas, mechanic}) {
     main.replaceChildren();
     const m = data.mechanics, bar = controls();
-    if (!m) {bar.append(el('p', 'No mechanics projection in the snapshot.')); return;}
+    if (!m) {bar.append(el('p', 'The list of game rules is missing from this copy of the Atlas.')); return;}
     const rows = m.mechanics, byId = new Map(rows.map(r => [r.id, r]));
     const law = rows.filter(r => r.kind === 'law'), missing = rows.filter(r => r.kind !== 'law');
     const open = id => mechanicsView({main, data, controls, finder, list, button, closeCanvas, mechanic: id});
@@ -343,7 +345,7 @@ const DESK_PAGE = 40;
 const plain = text => String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 
 /** rows: {id, name, line, search, sentence, head}. line and search may be functions, so long worlds only pay for what they show. */
-export function desk({main, key, title, noun = 'records', groups = [], extra = [], rows, focus, href, open, note, placeholder, empty, query}) {
+export function desk({main, key, title, noun = 'records', groups = [], extra = [], rows, focus, href, open, note, placeholder, empty, query, limit, away}) {
     const memory = deskMemory.get(key) || {group: groups[0]?.items[0]?.id, query: '', shown: DESK_PAGE};
     deskMemory.set(key, memory);
     if (query) memory.query = query;
@@ -354,7 +356,7 @@ export function desk({main, key, title, noun = 'records', groups = [], extra = [
     const heading = el('h1', title), status = el('p'), search = el('input');
     status.setAttribute('role', 'status');
     search.type = 'search'; search.placeholder = placeholder || 'Search ' + noun; search.setAttribute('aria-label', search.placeholder); search.value = memory.query;
-    const bar = el('div', null, 'desk-bar'); bar.append(heading, search, status);
+    const bar = el('div', null, 'desk-bar'); bar.append(heading, search, ...(limit ? [limit] : []), status);
     const box = el('div', null, 'desk-rows-box'); list.append(bar, box);
     let current = byId.has(focus) ? focus : null;
 
@@ -471,17 +473,12 @@ export function desk({main, key, title, noun = 'records', groups = [], extra = [
     if (!rows.length) {draw(); record.append(el('p', empty || 'Nothing is recorded here yet.', 'record-names')); return {show: choose};}
     draw();
     if (current) {node.dataset.open = ''; show(current);}
-    else if (focus) {record.append(el('h2', 'That page is not here'), el('p', 'The link points to something this copy of the Atlas does not have. Search the list, or pick from it.')); node.dataset.open = ''; settleRecord(record);}
+    else if (focus) {record.append(...(away || [el('h2', 'That page is not here'), el('p', 'This copy of the Atlas has no record under that link. Search the list, or pick from it.')])); node.dataset.open = ''; settleRecord(record);}
     else show(chosen()[0]?.id);
     return {show: choose};
 }
 
 const LOCATOR = /\b(?:zh|en) (?:b(\d+) )?(?:第(\d+)章|c(\d+)) p\d+(?:\s*-\s*p?\d+)?/;
-/** "zh b2 第12章 p5" as a person would say it: "Book 2, ch 12". */
-export function readLocator(value) {
-    const m = LOCATOR.exec(value || '');
-    return m ? (m[1] ? `Book ${m[1]}, ch ` : 'ch ') + (m[2] || m[3]) : null;
-}
 const SHOWN = /^(?:[STIU] · )?(?:shown|stated|shown in (?:the )?source|told in (?:the )?source|told)$/i;
 const GUESS = /^(?:inferred|inference|reader inference|authored proposal)$/i, UNSURE = /^(?:unresolved|unsettled|uncertain reading|evidence label unstated)$/i;
 /** Turns a source caption into a chapter, and keeps the exact reference one switch away. A guess always says so. */
@@ -502,7 +499,7 @@ export function softenSources(root) {
         }
         small.replaceChildren();
         if (guess) small.append(el('span', guess, 'guess'));
-        small.append(said.join(' · '), el('span', (said.length ? ' · ' : '') + full.join(' · '), 'full-source'));
+        small.append(sentence(said.join(' · ')), el('span', (said.length ? ' · ' : '') + full.join(' · '), 'full-source'));
         if (bare && !guess) small.classList.add('at');
     }
     // Some notes carry the reference inside the sentence.
@@ -546,8 +543,8 @@ export function settleRecord(record) {
         input.onchange = () => {showSources = input.checked; apply();};
         label.append(input, 'Exact sources'); target.prepend(label);
     } else record.classList.remove('show-sources');
-    // Folds build their rows when opened, so soften those too.
-    if (!record.dataset.softens) {record.dataset.softens = ''; record.addEventListener('toggle', () => queueMicrotask(() => softenSources(record)), true);}
+    // Folds build their rows when opened, after this listener has run, so wait a turn before softening those too.
+    if (!record.dataset.softens) {record.dataset.softens = ''; record.addEventListener('toggle', () => setTimeout(() => softenSources(record)), true);}
 }
 
 const TOKEN = /^[\w-]+(?:\.[\w-]+)+$/;

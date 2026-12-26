@@ -5,7 +5,7 @@ export function appendPlaceDetails(parent, place, {el,section,entityLink}) {
     const rows = (place.crowd || []).map(row=>[row.text,...evidence(row)]);
     if(rows.length) parent.append(section('Crowds',rows));
     const access = (place.accessRecords || []).map(row=>[row.text,...evidence(row)]);
-    if(access.length) parent.append(section('Access evidence',access));
+    if(access.length) parent.append(section('Who can get in',access));
     const routes = (place.routes || []).map(row=>[entityLink(row.to),
         el('small',[row.mode,row.minutes===null?'Travel time unstated':`${row.minutes} min`].filter(Boolean).join(' · ')),...evidence(row)]);
     if(routes.length) parent.append(section('Routes in the books',routes));

@@ -62,3 +62,23 @@ export async function draftsView({main, go, data, button}) {
     }
     root.append(t);
 }
+
+const BENCH = [
+    ['Put a place on a walk', 'transfer', 'Choose which part of Tingen a place from the book belongs to. Then build a test copy of the game’s map and see what changed.'],
+    ['Jobs for the game', 'handoffs', 'Finds from a book, passed on to be built, and what came back.'],
+    ['Played in the game', 'play-evidence', 'Which actions have really been played, and in which build.'],
+    ['Ideas and backlogs', 'ideas', 'Every idea for OOPS and the file that owns it.'],
+    ['Drafts', 'drafts', 'Next steps you saved from the Codex, and your saved scenes and rewrites.'],
+    ['Make a village site', 'site', 'Name a small place, choose what you gather there and what you make from it, and save it for the game.'],
+    ['Card-world trial', 'card-trial', 'A test of playing a book world as cards.'],
+];
+/** Workbench, first page: what each bench is for. */
+export function workbenchStart({main}) {
+    main.replaceChildren();
+    const page = el('section', null, 'page bench-start'), list = el('ul', null, 'bench-list');
+    page.append(el('h1', 'Workbench'), el('p', 'Seven jobs for getting a place, a scene or an idea from a book into OOPS. Your saved game changes only when you import a file yourself.', 'page-lead'), list);
+    for (const [title, view, text] of BENCH) {
+        const li = el('li'), a = el('a', title); a.href = '#workbench/' + view; li.append(a, el('p', text)); list.append(li);
+    }
+    main.append(page);
+}

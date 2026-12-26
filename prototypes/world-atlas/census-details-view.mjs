@@ -9,8 +9,8 @@ export function appendCensusDetails(parent,subject,{el,section,entityLink}) {
         el('small',[a.claimant?`Claimant: ${a.claimant}`:null,a.locator].filter(Boolean).join(' · '))]);
     if(rows.length||locationRows.length) {
         const details=el('details');details.dataset.censusDetails='';details.append(el('summary','Names and whereabouts'));
-        if(rows.length)details.append(section('Name and quantity records',rows));
-        if(locationRows.length)details.append(section('Whereabouts in source records',locationRows));
+        if(rows.length)details.append(section('Names and amounts',rows));
+        if(locationRows.length)details.append(section('Where the notes put it',locationRows));
         parent.append(details);
     }
 }

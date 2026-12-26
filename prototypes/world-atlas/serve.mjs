@@ -308,6 +308,8 @@ const assets = {
     '/atlas-preview.mjs':['./atlas-preview.mjs','text/javascript'],
     '/atlas-type.css':['./atlas-type.css','text/css'],
     '/calm.css':['./calm.css','text/css'],
+    '/reading-order.mjs':['./reading-order.mjs','text/javascript'],
+    '/person-identity.mjs':['./person-identity.mjs','text/javascript'],
     '/home.css':['./home.css','text/css'],
     '/home-view.mjs':['./home-view.mjs','text/javascript'],
     '/home-map.mjs':['./home-map.mjs','text/javascript'],

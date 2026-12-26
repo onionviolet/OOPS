@@ -84,7 +84,7 @@ test('described person DOM shows peak prominence, S and I labels, locators, link
     assert.doesNotMatch(node.textContent, /Look 10/, 'rows past the first eight are built when opened');
     const ties = personTieSection(entity, {el, matched: ref => ref === friend, link: () => el('a', 'The clerk')});
     assert.match(ties.textContent, /Ties · 1.*The clerk.*Colleague · 1 sourced statement/);
-    assert.match(personTieSection(entity, {el, matched: () => false}).textContent, /Clerk \(no linked record\)/);
+    assert.match(personTieSection(entity, {el, matched: () => false}).textContent, /Clerk \(no page yet\)/);
     assert.equal(peakProminence({}), null);
     assert.deepEqual(personDescriptionSections({}, {el}), []);
 });

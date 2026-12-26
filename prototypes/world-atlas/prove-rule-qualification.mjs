@@ -53,7 +53,7 @@ try {
             assert(text.includes('synthetic aged-charm workshop'));
             assert(text.includes('earned Klein route and other charm variants remain unverified'));
             assert(await record.getByRole('link',{name:'Open upkeep source check and gameplay qualification'}).count());
-            assert.doesNotMatch(text,/In OOPS · Bound game command\./);
+            assert.doesNotMatch(text,/In OOPS · You can do this in the game\./);
         }
         assert.doesNotMatch(text,/[A-Z]:[\\/]|\.epub|PRIVATE_|SEALED_/);
         await page.screenshot({path:join(evidence,rule===craft?'charm-making-1920.png':'charm-upkeep-1920.png')});

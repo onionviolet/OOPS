@@ -279,7 +279,7 @@ try {
         }
         if (kind === 'place') {
             assert.match(text,/Crowds[\s\S]*A queue gathers at noon[\s\S]*Told in source/);
-            assert.match(text,/Access evidence[\s\S]*A ticket is needed at the gate[\s\S]*Told in source/);
+            assert.match(text,/Who can get in[\s\S]*A ticket is needed at the gate[\s\S]*Told in source/);
             assert.match(text,/Routes in the books[\s\S]*Fixture quay[\s\S]*Walk along the river · 12 min[\s\S]*Told in source/);
             await record.getByRole('link',{name:'Fixture quay',exact:true}).waitFor();
             assert.doesNotMatch(text,/SEALED_ROUTE|fixture-hidden/);

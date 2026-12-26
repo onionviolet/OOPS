@@ -4,8 +4,10 @@
 import {sceneChoices, recordedOptions} from './scene-choices.mjs';
 import {collectionRoute, generationOf, parseSceneReference, pinScene, readCollection, writePin} from './scene-collection.mjs';
 import {boxCanvas, element as el} from '/canvas.mjs';
-import {personReaderDetailSections, personDescriptionSections, personTieSection, peopleEvidenceLabel, whoLines, tieLine} from '/people-detail-views.mjs';
+import {personReaderDetailSections, personDescriptionSections, personTieSection, peopleEvidenceLabel} from '/people-detail-views.mjs';
 import {desk, readLocator, sceneTitle, sceneTime, settleRecord, softenSources} from '/atlas-views.mjs';
+import {identities} from './person-identity.mjs';
+import {inStoryOrder, limitCast, limitControl, limitName, limitReading, placed, prepareReading, readTo, setReading, storyOrder, trailBooks, trailChapter} from './reading-order.mjs';
 import {worldRoster} from '/world-entry-inventory.mjs';
 import {worldTitle} from '/library-views.mjs';
 import {appendPlaceDetails} from './place-details-view.mjs';
@@ -30,7 +32,7 @@ function sourceLink(world, view, id, label) {
 function activityHandoffs(world, activity) {
     const panel=el('details'), content=el('div');
     content.setAttribute('aria-live','polite');
-    panel.append(el('summary','Find Workbench reports citing this gameplay receipt'),content);
+    panel.append(el('summary','Jobs that used this play test'),content);
     let loading=false;
     panel.ontoggle=async()=>{
         if(!panel.open||loading)return;
@@ -46,7 +48,7 @@ function activityHandoffs(world, activity) {
                 link.href='#workbench/handoffs/'+entry.id;
                 const row=el('p');row.append(link,' · ',el('small',entry.consumers.join(' · ')));content.append(row);
             }
-            if(!entries.length)content.append(el('p','No readable Workbench report cites this receipt yet.'));
+            if(!entries.length)content.append(el('p','No job has used this play test yet.'));
             if(unreadable)content.append(el('p','Some local Workbench files could not be read.'));
         } catch {content.textContent='Workbench unavailable. Close and reopen to retry.';}
         finally {loading=false;}
@@ -81,7 +83,7 @@ const NOT_DRAWN = 'Things opens people, routines, ties and place affordances. Re
 export function findingsView({main, data, controls}) {
     main.replaceChildren();
     const f = data.findings, bar = controls();
-    if (!f) {bar.append(el('p', 'No reader findings in the snapshot. Run node prototypes/world-atlas/build.mjs.')); return;}
+    if (!f) {bar.append(el('p', 'The reading results are missing from this copy of the Atlas.')); return;}
     const read = f.worlds.filter(w => w.read), waiting = f.worlds.filter(w => !w.read);
     bar.remove();
     const article = el('article', null, 'sheet findings-sheet');
@@ -207,7 +209,7 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
                 group.append(el('h4', label));
                 for (const o of options) {
                     const line = el('p', o.text);
-                    line.append(el('small', [SOURCE_LABEL[o.label] || 'Evidence unspecified', o.locator].filter(Boolean).join(' · ')));
+                    line.append(el('small', [SOURCE_LABEL[o.label] || 'Not marked how sure', o.locator].filter(Boolean).join(' · ')));
                     group.append(line);
                 }
                 columns.append(group);
@@ -225,13 +227,46 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
     render();
 }
 
-const storyPlace = locator => {const m = /(?:\bb(\d+) )?(?:第(\d+)章|\bc(\d+)) p(\d+)/.exec(locator || ''); return m ? [Number(m[1] || 1), Number(m[2] || m[3]), Number(m[4])] : [1e6, 0, 0];};
-const inStoryOrder = (a, b) => {const x = storyPlace(a.locator), y = storyPlace(b.locator); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];};
+/** One world as far as this reader has read: the notes, the game's cast notes, and nothing from later. */
+async function openWorld(worldId, data) {
+    const raw = await readerDigest(worldId, data.snapshot?.readerGeneration), whole = prepareReading(raw), limit = whole?.reading ? readTo(worldId) : null;
+    setReading(whole?.reading);
+    if (!limit) return {raw, digest: whole, data, limit: null, reading: whole?.reading};
+    const digest = limitReading(whole, limit), pack = data.books?.[worldId];
+    return {raw, digest, limit, reading: whole.reading, data: {...data, ...(pack ? {books: {...data.books, [worldId]: limitCast(pack, digest)}} : {}), bookIndex: {}, personActions: {}, placeActions: {}, placeActivities: {}}};
+}
+const redraw = () => dispatchEvent(new HashChangeEvent('hashchange'));
+/** What the shared page needs to show and explain the limit. */
+function limitParts(worldId, {reading, limit}) {
+    if (!reading?.chapters) return {note: 'Covers everything read so far, endings included.'};
+    const name = limit && limitName(limit, reading), away = [];
+    if (limit) {
+        const more = el('button', 'Show everything'); more.type = 'button';
+        more.onclick = () => {localStorage.removeItem('oops-atlas:read-to:' + worldId); redraw();};
+        away.push(el('h2', 'Not by ' + name), el('p', `The notes first mention this later than ${name}, or do not say where. Read on, or lift the limit.`), more);
+    }
+    return {limit: limitControl({world: worldId, reading, el, change: redraw}), away: limit ? away : null,
+        note: limit ? `Shows what the notes place by ${name}. Rows with no chapter are left out. Search at the top of the page still covers every chapter.` : 'Covers everything read so far, endings included.'};
+}
+/** The game's own scenes, place by place, under the same limit. */
+export async function castScenesView(shared, draw) {
+    const {main, worldId} = shared; main.replaceChildren();
+    const status = el('p', 'Opening the scenes…'); status.setAttribute('role', 'status'); main.append(status);
+    const world = await openWorld(worldId, shared.data); if (!status.isConnected) return;
+    const {limit, note} = limitParts(worldId, world); draw({...shared, data: world.data, limit, limitNote: world.limit ? note : null});
+}
+/** The drawn map of the game's places, under the same limit as the list. */
+export async function boxMapView(shared, draw) {
+    const {main, worldId} = shared; main.replaceChildren();
+    const status = el('p', 'Opening the map…'); status.setAttribute('role', 'status'); main.append(status);
+    const world = await openWorld(worldId, shared.data); if (!status.isConnected) return;
+    draw({...shared, data: world.data, focus: undefined, fixed: true});
+}
 export async function readerScenesView({main, data, controls, worldId, button, focus}) {
     main.replaceChildren();
     const exact = focus?.startsWith('evidence:'), ref = exact ? parseSceneReference(focus) : null;
     const page = el('section', null, 'page'), loading = el('p', 'Opening the scenes…'); loading.setAttribute('role', 'status'); page.append(loading); main.append(page);
-    const digest = !exact || ref ? await readerDigest(worldId, ref?.generation || data.snapshot?.readerGeneration) : null;
+    const world = exact ? {digest: ref ? await readerDigest(worldId, ref.generation || data.snapshot?.readerGeneration) : null} : await openWorld(worldId, data), digest = world.digest;
     if (!page.isConnected) return;
     if (exact) {
         const scene = digest?.scenes.find(row => row.id === ref?.id), back = el('a', 'Back to the Workbench collection');
@@ -246,13 +281,14 @@ export async function readerScenesView({main, data, controls, worldId, button, f
     if (focus === 'choices' || (worldId === 'lotm' && focus === 'volume1-choices')) {
         page.remove();
         const bar = controls(), sheet = el('section', null, 'sheet reader-scenes'); bar.classList.add('reader-scenes-controls');
-        choiceBrowser({sheet, bar, digest, data, worldId, button, archive: focus === 'volume1-choices'}); main.append(sheet); return;
+        const kept = new Set(digest.scenes.map(s => s.id));
+        choiceBrowser({sheet, bar, digest: world.limit ? {...world.raw, scenes: world.raw.scenes.filter(s => kept.has(s.id))} : world.raw, data, worldId, button, archive: focus === 'volume1-choices'}); main.append(sheet); return;
     }
     const names = new Map(digest.entities.map(e => [e.id, e.label]));
     for (const r of digest.rules || []) if ((isPower(r) || r.kind === 'institution') && !names.has(r.id)) names.set(r.id, r.name);
     const labels = new Map([...names].map(([id, label]) => [id, {label}])), place = s => s.place ? refName(s.place, labels) : null;
     const ordered = digest.scenes.slice().sort(inStoryOrder), byId = new Map(ordered.map((s, i) => [s.id, i]));
-    const row = (s, chapters) => ({id: s.id, name: sceneTitle(s), sentence: true, scene: s, head: chapters ? readLocator(s.locator) : null,
+    const row = (s, chapters) => ({id: s.id, name: sceneTitle(s), sentence: true, scene: s, head: chapters ? capital(readLocator(s.locator) || 'No chapter noted') : null,
         line: () => [place(s), sceneTime(s), chapters ? null : readLocator(s.locator)].filter(Boolean).join(' · '),
         search: () => [s.id, place(s), ...(s.locators || [s.locator]), ...[...(s.people || []), ...(s.refs || []), ...(s.powers || []), ...(s.groups || [])].map(id => names.get(id) || id), ...(s.detail?.actions || []).map(a => a.text)]});
     const rows = ordered.map(s => row(s, true)), chosen = keep => rows.filter(r => keep(r.scene)).map(r => ({...r, head: r.head}));
@@ -267,12 +303,13 @@ export async function readerScenesView({main, data, controls, worldId, button, f
     const groups = [{title: 'Scenes', items: [...special, {id: 'story', label: 'In story order'}, ...(choice.length ? [{id: 'choice', label: 'With a choice to make', count: choice.length, rows: () => choice}] : [])]},
         ...(places.length ? [{title: 'Where', items: places.map(([id, found]) => ({id: 'at:' + id, label: names.get(id), count: found.length, rows: () => chosen(s => s.place === id)}))}] : [])];
     const base = `#world/${worldId}/reader-scenes`;
+    const parts = limitParts(worldId, world); data = world.data;
     page.remove();
-    desk({main, key: worldId + '/scenes' + (special.length ? '/' + focus : ''), title: special[0]?.label || 'Scenes', noun: 'scenes', rows, groups, focus: isScene ? focus : null, query: focus && !isScene && !special.length ? focus : null,
+    desk({main, limit: parts.limit, away: parts.away, key: worldId + '/scenes' + (special.length ? '/' + focus : ''), title: special[0]?.label || 'Scenes', noun: 'scenes', rows, groups, focus: isScene ? focus : null, query: focus && !isScene && !special.length ? focus : null,
         href: r => r.id ? `${base}/${encodeURIComponent(r.id)}` : special.length ? `${base}/${encodeURIComponent(focus)}` : base, placeholder: 'Find by person, place or event',
-        empty: 'No scenes have been collected for this world yet.',
-        note: ['Covers everything read so far, endings included.', digest.sealedScenes ? `${digest.sealedScenes} more scenes are kept closed because they hold secrets of the game.` : null].filter(Boolean).join(' '),
-        extra: [{title: 'Compare', items: [...(choice.length ? [{label: 'Choices side by side', href: base + '/choices'}] : []), ...(choice.length && worldId === 'lotm' ? [{label: 'Volume 1 choices', href: base + '/volume1-choices'}] : [])]}].filter(g => g.items.length),
+        empty: world.limit ? 'No scenes are placed this early. Read a little further.' : 'No scenes have been collected for this world yet.',
+        note: [parts.note, digest.sealedScenes ? `${digest.sealedScenes} more scenes are kept closed because they hold secrets of the game.` : null].filter(Boolean).join(' '),
+        extra: [{title: 'In the game', items: data.books?.[worldId]?.places.some(p => p.scenes?.length) ? [{label: 'Scenes in the game, place by place', href: `#world/${worldId}/scenes`}] : []}, {title: 'Compare', items: [...(choice.length ? [{label: 'Choices side by side', href: base + '/choices'}] : []), ...(choice.length && worldId === 'lotm' ? [{label: 'Volume 1 choices', href: base + '/volume1-choices'}] : [])]}].filter(g => g.items.length),
         open(r, record) {
             sceneRecord(record, r.scene, digest, data, worldId);
             const i = byId.get(r.id), nav = el('nav', null, 'scene-steps'); nav.setAttribute('aria-label', 'Story order');
@@ -415,10 +452,10 @@ function itemRecord(side, item, {digest, rules, worldId, game, data}) {
     const links = data.gameMaking?.worlds?.[worldId]?.byRule || {};
     const direct = workings.flatMap(r => (links[r.id] || []).filter(link => link.how === 'cited'));
     const proposed = workings.some(r => links[r.id]?.some(link => link.how === 'atlas link'));
-    const gameStatus = game ? (workings.some(r => r.state === 'absorbed' || r.state === 'added') ? 'OOPS recipe records linked. Availability in a life is unverified here.' : 'Upstream recipe records only.')
-        : direct.some(r => r.playable) ? 'A linked working has a bound game command. Item availability is unverified here.'
-            : direct.length ? 'A linked working has game data. No bound command confirmed.'
-                : proposed ? 'Possible atlas-authored game link. Item availability is unverified here.' : 'No confirmed game link in this snapshot.';
+    const gameStatus = game ? (workings.some(r => r.state === 'absorbed' || r.state === 'added') ? 'The game has this recipe. Getting hold of one has not been checked.' : 'Only in the original game.')
+        : direct.some(r => r.playable) ? 'You can use a recipe with this in the game. Getting hold of one has not been checked.'
+            : direct.length ? 'The game has the recipe written down. No way to use it is confirmed.'
+                : proposed ? 'It may match a recipe in the game. That match is a guess.' : 'Not in the game, as far as this Atlas knows.';
     const workingRows = (rows, field, label) => rows.map(r => {
         const result = r.results?.find(row => row.when === 'success' && (row.label === 'S' || row.label === 'T'));
         return [workingLink(r, worldId), ...recordCaption([
@@ -465,10 +502,10 @@ function openWorking(main, r, worldId, list, entities = []) {
     if (r.gameState) {
         const verifiedUpkeep=r.game?.find(link=>link.row==='lotm.craft.slumber-charm-upkeep'&&link.playable&&link.verification?.proof);
         const state = verifiedUpkeep ? 'Agent-verified upkeep for Slumber charms only, on a synthetic aged-charm workshop. The earned Klein route and other charm variants remain unverified.'
-            : r.game?.length && r.game.every(link => link.how === 'atlas link') ? 'Possible atlas-authored game link.'
-            : {playable: 'Bound game command.',bound:'Native upkeep binding for Slumber charms only. A playable receipt is pending.', recorded: 'Game source row only.', review: 'Earlier citations need review.', absent: 'No confirmed game link in this snapshot.'}[r.gameState];
+            : r.game?.length && r.game.every(link => link.how === 'atlas link') ? 'It may match a recipe in the game. That match is a guess.'
+            : {playable: 'You can do this in the game.',bound:'Native upkeep binding for Slumber charms only. A playable receipt is pending.', recorded: 'Written into the game’s data. Nothing you can do with it yet.', review: 'The link to the game needs another look.', absent: 'Not in the game, as far as this Atlas knows.'}[r.gameState];
         record.append(el('p', 'In OOPS · ' + state, 'making-item-status'));
-        if(verifiedUpkeep){const reference=el('p');reference.append(sourceLink(worldId,'reading','tracked:RA21','Open upkeep source check and gameplay qualification'));record.append(reference);}
+        if(verifiedUpkeep){const reference=el('p');reference.append(sourceLink(worldId,'reading','tracked:RA21','How the upkeep was checked'));record.append(reference);}
     }
     else if (r.state) record.append(list([{absorbed: 'Recipe in upstream and OOPS', added: 'Recipe in OOPS', source: 'Upstream recipe'}[r.state]]));
     article.append(record); main.append(article);
@@ -482,7 +519,7 @@ function candidateView({main, candidates, reader, treeHash, list}) {
         : 'The craft rows use older citations. Confirm the proposed reader match against the source before changing any citations.';
     sheet.append(el('p', linkStatus), el('p', reader
         ? `${reader.name} · ${reader.id}${reader.locator ? ' · ' + reader.locator : ''}`
-        : `Reader working unavailable in this snapshot · ${candidates.readerId}. Game-side locators are below.`));
+        : `The notes for ${candidates.readerId} are missing from this copy. What the game has is below.`));
     if (treeHash) {
         const tree = el('a', 'Open the silver-sheet making tree');
         tree.href = treeHash;
@@ -500,7 +537,7 @@ function candidateView({main, candidates, reader, treeHash, list}) {
         article.append(el('h4', 'First use to check'), el('p', card.next));
         if (card.consumer) article.append(el('p', `${card.consumer.label} · ${card.consumer.commands ? 'compiled' : 'recorded, no compiled steps'}`));
         const evidence = el('details');
-        evidence.append(el('summary', 'Game row and source locators'), list([
+        evidence.append(el('summary', 'Where this comes from'), list([
             `${card.id} · src/lotm_craft_rows.js`, ...card.cites, ...card.locators, card.consumer?.id,
             card.effects.length ? `Effects requested by the source row · ${card.effects.join(', ')}` : null,
         ].filter(Boolean)));
@@ -545,7 +582,7 @@ function slumberRecord({parent, slumber, digest, worldId, books, list}) {
         placeRecords.push([known ? route('Tingen silver workshop', 'places', slumber.workshop) : 'Tingen silver workshop', ' · OOPS making route']);
     }
     const placeGroup = group('Places', placeRecords, row => row);
-    if (!placeRecords.length) placeGroup.append(el('p', 'No linked scene place in this snapshot.'));
+    if (!placeRecords.length) placeGroup.append(el('p', 'No scene here yet.'));
     connections.append(placeGroup);
     const sceneGroup = group('Scenes', scenes, s => [route(citedLocator(s) || s.locator || s.id, 'reader-scenes', s.id),
         s.place ? ` · ${entities.get(s.place)?.label || s.place}` : '']);
@@ -559,7 +596,7 @@ function slumberRecord({parent, slumber, digest, worldId, books, list}) {
         : game.make ? 'Inscription is wired. Throwing and its sleep effect are missing.' : 'The make-and-use route is missing.';
     const evidence = el('details', null, 'making-item-evidence');
     evidence.append(el('summary', 'Source references and upkeep'), el('p', slumber.upkeep), list(slumber.locators));
-    if(game.upkeepVerification){const reference=el('p');reference.append(sourceLink(worldId,'reading','tracked:RA21','Open upkeep source check and gameplay qualification'));evidence.append(reference);}
+    if(game.upkeepVerification){const reference=el('p');reference.append(sourceLink(worldId,'reading','tracked:RA21','How the upkeep was checked'));evidence.append(reference);}
     const effect = el('section'); effect.append(el('h3', 'What it does'), el('p', slumber.effect));
     record.append(el('h2', slumber.label), effect, methods, connections, el('p', 'In OOPS · ' + status, 'making-item-status'), evidence);
     parent.append(record);
@@ -627,13 +664,13 @@ function potionRecords(main, world, rows, digest) {
         }
         record.append(el('p', row.outcome), links);
         const details = el('details', null, 'making-item-evidence');
-        details.append(el('summary', row.receipt ? 'Historical native browser receipt' : 'Native binding and evidence'),
-            el('p', row.scope ?? 'This Atlas join points to the cast binding. Browser proof is not attached here.'),
+        details.append(el('summary', row.receipt ? 'Played in an earlier build' : 'How the game does it'),
+            el('p', row.scope ?? 'The game has this written in. No play test is attached.'),
             el('p', 'Game owner · ' + row.basis));
         if (row.receipt) details.append(el('p', row.receipt.life + ' · ' + row.receipt.action),
-            el('p', 'Tested native bundle SHA-256 · ' + row.receipt.build), el('p', row.receipt.id));
+            el('p', 'Build · ' + row.receipt.build), el('p', row.receipt.id));
         else if (row.history) details.append(el('p', row.history));
-        record.append(el('p', row.binding + (row.receipt ? ' · Historical browser replay' : ' · No pinned browser receipt'), 'making-item-status'), details);
+        record.append(el('p', row.binding + (row.receipt ? ' · Played in an earlier build' : ' · No play test kept'), 'making-item-status'), details);
         sheet.append(record);
     }
     main.append(sheet);
@@ -649,7 +686,7 @@ export async function makingView(shared) {
     const candidateTab = candidates ? [['candidates', 'Candidates · ' + candidates.cards.length]] : [];
     let rules, entities = [], title, kinds, digest;
     if (game) {
-        if (!data.recipes) {bar.append(el('p', 'No recipe extract in the snapshot.')); return;}
+        if (!data.recipes) {bar.append(el('p', 'The recipe list is missing from this copy of the Atlas.')); return;}
         rules = data.recipes.recipes; title = game === 'yair' ? 'Upstream YAIR recipe book' : 'YAIR-format recipe book in OOPS (crafting_recipes.js)';
         if (game === 'yair') rules = rules.filter(r => r.state !== 'added');
         kinds = [...new Set(rules.map(r => r.kind))];
@@ -663,7 +700,7 @@ export async function makingView(shared) {
             benchForms(main, worldId, focus.slice('benches:'.length));
             return;
         }
-        const d = digest = await readerDigest(worldId,data.snapshot?.readerGeneration);
+        const {digest: d} = await openWorld(worldId, data); digest = d;
         if (!bar.isConnected) return;
         if (potions?.length && focus === 'potions') {
             bar.append(sourceLink(worldId, 'making', '', 'Back to Making'));
@@ -678,7 +715,7 @@ export async function makingView(shared) {
             main.append(sheet); return;
         }
         if (!d?.rules.length) {
-            bar.append(el('p', 'No reader workings in this snapshot. Rebuild after collecting the world’s reader files.'));
+            bar.append(el('p', 'No recipes from this book yet.'));
             if (candidates) candidateView({main, candidates, list});
             return;
         }
@@ -695,7 +732,7 @@ export async function makingView(shared) {
         bar.append(el('small', `In the game: ${n('playable')} playable, ${n('bound')} native bindings awaiting proof, ${n('recorded')} recorded in source tables only, ${n('absent')} not in the game` +
             (n('review') ? ` · ${n('review')} citation to review` : '') +
             (stale.length ? ` · ${stale.length} game citations are missing from this reader digest (${stale.slice(0, 4).join(', ')}${stale.length > 4 ? '…' : ''})` : '') +
-            (data.gameMaking ? '' : ' · no game-making extract in the snapshot')));
+            (data.gameMaking ? '' : ' · the game’s own recipes are missing from this copy')));
         const refs = rules.flatMap(r => [...r.inputs, ...r.products]);
         bar.append(el('small', `${rules.length} workings the readers recorded (crafts, potions, rites, spells) · ${rules.filter(r => r.inputs.length && r.products.length).length} name both inputs and products · ${Math.round(100 * refs.filter(x => x.matched).length / Math.max(1, refs.length))}% of their items match a census entry; the rest are hatched`));
     }
@@ -874,12 +911,12 @@ function appendGameEvidence(record, subject, worldId, data) {
     const status = direct.some(row => row.playable) ? 'You can do this in the game. Not checked in play.'
         : engine && blocked ? 'Partly in the game. Some of it is still missing.'
             : engine ? 'The game can do this. Whether you can reach it is not confirmed.'
-                : blocked ? 'Not in the game yet. Something it needs is missing.'
+                : blocked ? 'Not in the game yet. A rule it needs has not been built.'
                     : direct.length ? 'Written into the game’s data. Nothing you can do with it yet.'
                         : coverage.length ? 'Listed for the game, not built.' : 'Not in the game, as far as this Atlas knows.';
     record.append(el('p', 'In OOPS · ' + status, 'making-item-status'));
     const evidence = el('details');
-    evidence.append(el('summary', 'Source and coverage references'), el('p', [subject.id, subject.locator || subject.first].filter(Boolean).join(' · ')));
+    evidence.append(el('summary', 'Sources'), el('p', [subject.id, subject.locator || subject.first].filter(Boolean).join(' · ')));
     if ((subject.col === 'order' || isPower(subject)) && ruleEvidenceRows(subject).length) evidence.append(sourceRecordSection('Source evidence', ruleEvidenceRows(subject)));
     if (coverage.length) evidence.append(sourceRecordSection('Coverage ledger', coverage.map(row => [row.state, ...recordCaption([row.ledger, row.test])])));
     record.append(evidence);
@@ -1029,7 +1066,49 @@ function placesWithCast(source, pack) {
     return [...byId.values()];
 }
 
-function inspectReaderPerson(side, person, digest, worldId, data, names) {
+/** Who each person is, worked out once per world and only for the rows on screen. */
+const headlines = new WeakMap();
+function whoIs(person, digest, names) {
+    let known = headlines.get(digest.scenes);
+    if (!known) {
+        const seen = new Map(); for (const s of digest.scenes || []) for (const id of new Set(s.people || [])) seen.set(id, (seen.get(id) || 0) + 1);
+        known = {seen, rows: new Map(), proper: new Set([...names.values()].filter(e => e.col === 'places' || e.col === 'groups').map(e => String(e.label).split(' ')[0].toLocaleLowerCase()))};
+        headlines.set(digest.scenes, known);
+    }
+    if (!known.rows.has(person.id)) {
+        const own = person.roles?.length ? person.roles.slice(0, 3).map(r => ({text: r.text, label: r.label, locator: r.locators?.[0] || r.locator})) : [];
+        known.rows.set(person.id, own.length ? own : identities({...person, seen: known.seen.get(person.id) || 0}, {proper: known.proper, when: l => placed(l) ? storyOrder(l) : null,
+            nameOf: id => {const e = names.get(id); return e && {label: e.label, type: e.col, kind: e.kind, seen: known.seen.get(id) || 0};}}));
+    }
+    return known.rows.get(person.id);
+}
+/** Nobody wrote down a role: name the two people they turn up beside most. The notes do not always say who is whose what. */
+function linkedTo(person, names) {
+    const near = [...Map.groupBy((person.relations || []).filter(r => names.get(r.with)?.col === 'people'), r => r.with)].sort((a, b) => b[1].length - a[1].length).slice(0, 2).map(([id]) => names.get(id).label);
+    return near.length ? 'Linked to ' + near.join(' and ') : null;
+}
+let trailList;
+/** Their page among the turning points, when that book has one for them. */
+async function turningPoints(holder, person, worldId, {limit, reading}) {
+    const answer = async path => {const r = await fetch(path); if (!r.ok) throw Error('closed'); return r.json();};
+    try {
+        const {books} = await (trailList ||= answer('/data/lore').catch(error => {trailList = null; throw error;}));
+        const key = n => String(n || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/\s*\(.*?\)/g, '').trim(), called = [person.label, ...(person.aliases || [])].map(key);
+        const other = called.slice(1).filter(n => !called[0].includes(' ') || n.includes(' '));
+        const found = (await Promise.all(trailBooks(books, worldId).map(async book => {
+            const through = trailChapter(book, limit, reading); if (!through) return null;
+            const lore = await answer(`/data/lore/${book.book}?through=${through}`).catch(() => null), all = new Map((lore?.people || []).map(p => [key(p.name), p]));
+            const hit = all.get(called[0]) || other.map(n => all.get(n)).find(Boolean); if (!hit) return null;
+            return {title: book.title, href: '/trail?' + new URLSearchParams({book: book.book, through, person: hit.id})};
+        }))).filter(Boolean);
+        if (!found.length || !holder.isConnected) return;
+        const link = (text, href) => {const a = el('a', text); a.href = href; return a;};
+        if (found.length === 1) holder.append(link('Their turning points', found[0].href), el('small', found[0].title));
+        else holder.append('Their turning points ', ...found.flatMap((f, i) => [i ? ' · ' : '', link(f.title, f.href)]));
+        holder.hidden = false;
+    } catch {/* No turning points for this book. */}
+}
+function inspectReaderPerson(side, person, digest, worldId, data, names, scope = {}) {
     const cast = person.cast, ids = new Set([person.id, cast?.id, cast?.indexId].filter(Boolean));
     const packPlaces = data.books?.[worldId]?.places || [], byPlace = new Map(packPlaces.map(p => [p.id, p]));
     const link = id => names.has(id) ? sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label) : refName(id, names);
@@ -1045,21 +1124,22 @@ function inspectReaderPerson(side, person, digest, worldId, data, names) {
 
     const record = el('section', null, 'reader-person-record making-item-record');
     record.append(el('h2', person.label));
-    const who = whoLines(person, 4), used = new Set(who.map(w => w.text)), ties = tieLine(person, id => names.get(id)?.label);
-    const line = el('p', who[0]?.text || (ties ? 'Linked to ' + ties : 'Named in the books. Nobody has written down who they are yet.'), 'record-line');
+    const who = whoIs(person, digest, names), used = new Set(who.map(w => w.text));
+    const line = el('p', who[0]?.text || linkedTo(person, names) || 'The notes give a name and nothing about who it is.', 'record-line');
     record.append(line);
     if (who[0]) record.append(...note(peopleEvidenceLabel(who[0].label), who[0].locator));
     record.append(...otherNames(person));
+    const trail = el('p', null, 'record-trail'); trail.hidden = true; record.append(trail); turningPoints(trail, person, worldId, scope);
     const inGame = cast || registered || actions.size;
     record.append(el('p', 'In OOPS · ' + (inGame ? [cast ? 'One of the cast.' : registered ? 'A registered person.' : null,
         actions.size ? `You can ${[...actions.values()].slice(0, 3).map(a => (a.label || String(a)).replace(/^./, c => c.toLowerCase())).join(', ')}${actions.size > 3 ? ` and ${actions.size - 3} more` : ''}.` : null,
-        cast?.meetings?.some(r => r.kind === 'schedule') ? 'Has a daily schedule.' : 'When you can meet them is not confirmed.'].filter(Boolean).join(' ')
+        cast?.meetings?.some(r => r.kind === 'schedule') ? 'Has a daily schedule.' : 'No one has checked when you can meet them.'].filter(Boolean).join(' ')
         : 'Not in the game, as far as this Atlas knows.'), 'making-item-status'));
 
     const sections = [];
     const [madeOf, ...described] = personDescriptionSections(person, {el});
     if (described.length) sections.push(...described);
-    else if (who.length > 1) sections.push(sourceRecordSection('Who they are', who.slice(1).map(w => [w.text, ...note(peopleEvidenceLabel(w.label), w.locator)])));
+    else if (who.length > 1) sections.push(sourceRecordSection('Also', who.slice(1).filter(w => !who[0].text.toLocaleLowerCase().includes(w.text.toLocaleLowerCase())).slice(0, 4).map(w => [w.text, ...note(peopleEvidenceLabel(w.label), w.locator)])));
     // What they do: habits before one-offs, then what they can do.
     const steady = r => /\b(?:daily|every|each|weekly|usual\w*|always|regular\w*|nightly|habit\w*|most (?:days|nights)|(?:mon|tues|wednes|thurs|fri|satur|sun)days|term|workdays?)\b/i.test([r.days, r.recurrence, r.what].join(' ')) ? 1 : 0;
     const did = [...new Map((person.routine || []).filter(r => r.what).map(r => [r.what.toLocaleLowerCase(), r])).values()].sort((a, b) => steady(b) - steady(a));
@@ -1109,7 +1189,7 @@ function inspectReaderPerson(side, person, digest, worldId, data, names) {
     const listed = (title, rows, empty) => sourceRecordSection(title, rows, empty, 5);
     sections.push(...personReaderDetailSections(person, {el, section: listed, link, matched}));
     const facts = (person.facts || []).filter(f => !used.has(f.what));
-    sections.push(sourceRecordSection('More from the books', facts.map(f => [f.what, ...note(peopleEvidenceLabel(f.label), f.locator)]), cast ? null : 'No other facts linked yet.', 4));
+    if (facts.length || !cast) sections.push(sourceRecordSection('More from the books', facts.map(f => [f.what, ...note(peopleEvidenceLabel(f.label), f.locator)]), cast ? null : 'No other facts linked yet.', 4));
     if (other.length) sections.push(lineSection('Rules that name them', other.map(r => r.col === 'making' ? workingLink(r, worldId) : sourceLink(worldId, 'things', r.id, r.name))));
     record.append(...sections);
     if (cast?.replay) {const p = el('p'), replay = el('a', 'Open the Tingen replay'); replay.href = cast.replay; p.append(replay); record.append(p);}
@@ -1151,6 +1231,9 @@ function placeAround(place, digest, names, link) {
 }
 
 export function inspectReaderPlace(parent, place, digest, worldId, data, selectedCast, known) {
+    const limit = readTo(worldId);
+    if (digest?.scenes && !digest.reading) digest = prepareReading(digest);
+    if (limit && digest?.reading && !digest.limited) {digest = limitReading(digest, limit); const seen = digest.entities.find(e => e.id === place.id); place = {...(seen || {}), id: place.id, label: place.label}; known = null;}
     const pack = data.books?.[worldId], cast = selectedCast ?? pack?.places.find(p => p.id === place.id || p.indexId === place.id);
     const ids = new Set([place.id, cast?.id, cast?.indexId, place.indexId].filter(Boolean));
     const names = known || new Map((digest?.entities || []).map(e => [e.id, e]));
@@ -1234,7 +1317,7 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
         const line=el('p');line.append(receipt);checked.append(line);
         if(summary.verification.handoffId){const handoff=el('a',summary.verification.handoffLabel||'Open reading handoff and reports');handoff.href='#workbench/handoffs/'+summary.verification.handoffId;checked.append(handoff);}
         checked.append(activityHandoffs(worldId,summary));
-        if(!digest?.rules.length)checked.append(el('p','No admitted source-reading records accompany these native actions. The gameplay receipt is implementation evidence, not novel-reading coverage.'));
+        if(!digest?.rules.length)checked.append(el('p','These actions come from the game itself. No notes from the book go with them.'));
     }
     if (place.affordances?.length) {
         const bookActions = section('In the books', place.affordances.map(a => [a.what,
@@ -1293,7 +1376,7 @@ function readerEvidenceRecord(row, tab, digest, worldId, names, focused, variant
     } else {
         record.append(el('p', 'A reader’s guess, made to fill a gap. It is not in the book.', 'rule-kind is-guess'));
         if (!variant && row.variants?.length > 1) {
-            record.append(el('p', `${row.variants.length} distinct recorded variants share this fill ID. Each retains its own provenance and reader slices.`));
+            record.append(el('p', `${row.variants.length} versions of this guess were written. Each keeps its own sources.`));
             for (const value of row.variants) record.append(readerEvidenceRecord(value, tab, digest, worldId, names, false, true));
             return record;
         }
@@ -1308,12 +1391,13 @@ function readerEvidenceRecord(row, tab, digest, worldId, names, focused, variant
 }
 
 export async function thingsView(shared) {
-    const {main, data, list, button, worldId, focus} = shared;
+    const {main, list, button, worldId, focus} = shared;
     main.replaceChildren();
     const page = el('section', null, 'page'), loading = el('p', focus ? 'Opening the page…' : 'Opening the list…');
     loading.setAttribute('role', 'status'); if (focus) loading.dataset.subjectLoading = '';
     page.append(loading); main.append(page);
-    const d = nativePlaceDigest(peopleWithCast(await readerDigest(worldId, data.snapshot?.readerGeneration), data.books?.[worldId]), worldId, data);
+    const world = await openWorld(worldId, shared.data), data = world.data, parts = limitParts(worldId, world);
+    const d = nativePlaceDigest(peopleWithCast(world.digest, data.books?.[worldId]), worldId, data);
     // A different route owns main after navigation; the pending request stays detached.
     if (!page.isConnected) return;
     if (!d) {
@@ -1333,7 +1417,7 @@ export async function thingsView(shared) {
     const counts = {abilities: powers.length, groups: institutions.length, order: order.length};
     const count = key => counts[key] ?? d.counts[key]?.distinct ?? 0;
     const available = THING_GROUPS.flatMap(([, keys]) => keys).filter(key => count(key) || (key === 'places' && (data.placeActivities?.[worldId] || []).length));
-    if (!available.length) {page.replaceChildren(el('h1', worldTitle(worldId)), el('p', 'Nothing has been collected for this world yet.', 'page-lead')); return;}
+    if (!available.length) {page.replaceChildren(el('h1', worldTitle(worldId)), ...(parts.limit ? [parts.limit] : []), el('p', world.limit ? 'The notes place nothing this early. Read a little further.' : 'Nothing has been collected for this world yet.', 'page-lead')); return;}
     const life = (d.life || []).filter(publicLifeRow), notes = d.notes || [], fills = d.fills || [];
     // Old links used a position in the list. New ones use a key that survives a new reading.
     const indexRef = /^(life|note):(\d+)$/.exec(focus || ''), indexed = indexRef && (indexRef[1] === 'note' ? notes : d.life || [])[Number(indexRef[2])];
@@ -1341,7 +1425,7 @@ export async function thingsView(shared) {
     const focusedRule = d.rules.find(r => r.id === focus && (isPower(r) || r.col === 'order'));
     const tab = shared.tab ?? names.get(focus)?.col ?? (focusedRule && isPower(focusedRule) ? 'abilities' : focusedRule?.col) ??
         (/^note:/.test(focus || '') ? 'notes' : /^life:/.test(focus || '') ? 'life' : fills.some(r => r.id === focus) ? 'fills' : available.includes(focus) ? focus : available.includes('items') ? 'items' : available[0]);
-    const views = worldRoster(data, worldTitle).find(w => w.id === worldId)?.views || [];
+    const home = worldRoster(data, worldTitle).find(w => w.id === worldId), views = home?.views || [];
     const HOME = {people: 'people', groups: 'groups', abilities: 'powers', places: data.books?.[worldId] && shared.tab !== 'places' ? null : 'places'};
     const base = key => HOME[key] && views.includes(HOME[key]) ? `#world/${worldId}/${HOME[key]}` : `#world/${worldId}/things/${key}`;
     // The page keeps the address it was opened with, so the open tab above does not jump.
@@ -1368,7 +1452,7 @@ export async function thingsView(shared) {
         const seen = new Map(); for (const s of d.scenes || []) for (const id of s.people || []) seen.set(id, (seen.get(id) || 0) + 1);
         const scenesOf = e => (seen.get(e.id) || 0) + (e.cast && e.cast.id !== e.id ? seen.get(e.cast.id) || 0 : 0);
         rows = d.entities.filter(e => e.col === 'people').map(e => ({...entity(e), scenes: scenesOf(e),
-            line: () => whoLines(e, 1)[0]?.text || tieLine(e, label) || (e.cast && !e.seen ? 'Known from the game’s cast list' : e.first ? 'First named in ' + (readLocator(e.first) || e.first) : '')}));
+            line: () => whoIs(e, d, names)[0]?.text || linkedTo(e, names) || (e.cast && !e.seen ? 'Known from the game’s cast list' : e.first ? 'First named in ' + (readLocator(e.first) || e.first) : '')}));
         const big = rows.filter(r => r.scenes).sort((a, b) => b.scenes - a.scenes), rest = rows.filter(r => !r.scenes);
         rows = [...big, ...rest];
         const member = /\b(?:member|captain|leader|head|student|pupil|teacher|professor|officer|priest|bishop|believer|elder|chief|commander|founder|follower|employee|worker|staff|recruit|crew|disciple|graduate|minister|general|agent|clerk)/i;
@@ -1377,19 +1461,23 @@ export async function thingsView(shared) {
         const top = [...joined].filter(([, set]) => set.size > 2).sort((a, b) => b[1].size - a[1].size).slice(0, 12);
         groups = [{title: 'People', items: [{id: 'most', label: 'Most seen first'}, {id: 'az', label: 'A to Z', rows: () => byName(rows)}, ...(rest.length && big.length ? [{id: 'named', label: 'Only mentioned', count: rest.length, rows: () => rest}] : [])]},
             ...(top.length ? [{title: 'Members of', items: top.map(([id, set]) => ({id: 'group:' + id, label: label(id), count: set.size, rows: () => [...set]}))}] : [])];
-        open = (row, record) => {inspectReaderPerson(record, row.entity, d, worldId, data, names); drawRest(record, row.entity);};
+        open = (row, record) => {inspectReaderPerson(record, row.entity, d, worldId, data, names, world); drawRest(record, row.entity);};
     } else if (tab === 'places') {
-        const source = placesWithCast(d.entities.filter(e => e.col === 'places'), data.books?.[worldId]), all = [...source, ...nativeActivityPlaces(worldId, data, source)];
+        const source = placesWithCast(d.entities.filter(e => e.col === 'places'), data.books?.[worldId]), native = nativeActivityPlaces(worldId, data, source), known = new Set([...source.flatMap(e => [e.id, e.cast?.id, e.cast?.indexId]), ...native.map(e => e.id)]);
+        // Places the game has that no note names. They have no chapter, so a reading limit leaves them out.
+        const built = world.limit || !home?.group ? [] : (data.others || []).filter(p => p.group === home.group);
+        const all = [...source, ...native, ...built.filter(p => !known.has(p.id)).map(p => ({id: p.id, label: p.label, col: 'places', kind: 'place', aliases: [], nativeBindingOnly: false, onlyGame: true}))];
         for (const e of all) if (!names.has(e.id)) names.set(e.id, e);
         castFocus = source.find(e => e.cast?.id === focus)?.id;
         const inside = Map.groupBy(all.filter(p => said(p.within) && p.within !== p.id), p => p.within);
         rows = all.map(e => ({...entity(e), search: () => [...(e.aliases || []), placeSearchText(e, worldId, data)],
-            line: () => [said(e.within) && e.within !== e.id ? 'In ' + refName(e.within, names) : null, inside.has(e.id) ? (inside.get(e.id).length === 1 ? 'one place inside' : inside.get(e.id).length + ' places inside') : null].filter(Boolean).join(' · ') || e.affordances?.[0]?.what || first(e) || (e.nativeBindingOnly ? 'A place in the game, not from the books' : '')}));
+            line: () => [said(e.within) && e.within !== e.id ? 'In ' + refName(e.within, names) : null, inside.has(e.id) ? (inside.get(e.id).length === 1 ? 'one place inside' : inside.get(e.id).length + ' places inside') : null].filter(Boolean).join(' · ') || e.affordances?.[0]?.what || first(e) || (e.nativeBindingOnly || e.onlyGame ? 'A place in the game, not from the books' : '')}));
         const byId = new Map(rows.map(r => [r.id, r]));
         const areas = [...inside].filter(([id, found]) => found.length > 2 && label(id)).sort((a, b) => b[1].length - a[1].length).slice(0, 14);
         groups = [...usual(rows), ...(areas.length ? [{title: 'Inside', items: areas.map(([id, found]) => ({id: 'in:' + id, label: label(id), count: found.length, rows: () => [byId.get(id), ...found.map(p => byId.get(p.id))].filter(Boolean)}))}] : [])];
         const walk = rows.filter(r => r.entity.cast?.district), sure = walk.filter(r => r.entity.cast.provenance === 'canon-derived');
-        if (walk.length) groups.splice(1, 0, {title: 'In the game', items: [{id: 'walk', label: 'You can walk there', count: walk.length, rows: () => walk}, ...(sure.length && sure.length < walk.length ? [{id: 'sure', label: 'Where the book puts it', count: sure.length, rows: () => sure}] : [])]});
+        const inGame = built.length ? rows.filter(r => built.some(p => p.id === r.id || p.id === r.entity.cast?.id || p.id === r.entity.cast?.indexId)) : [];
+        if (walk.length || inGame.length) groups.splice(1, 0, {title: 'In the game', items: [...(inGame.length ? [{id: 'built', label: 'Built as a location', count: inGame.length, rows: () => inGame}] : []), ...(walk.length ? [{id: 'walk', label: 'You can walk there', count: walk.length, rows: () => walk}] : []), ...(sure.length && sure.length < walk.length ? [{id: 'sure', label: 'Where the book puts it', count: sure.length, rows: () => sure}] : [])]});
         open = (row, record) => {inspectReaderPlace(record, row.entity, d, worldId, data, row.entity.cast, names); drawRest(record, row.entity);};
     } else if (tab === 'abilities' || tab === 'order') {
         const plainKind = k => k && /^[\x20-\x7e]+$/.test(k) ? k.toLocaleLowerCase() : null;
@@ -1439,10 +1527,10 @@ export async function thingsView(shared) {
     }
     const also = keys => keys.filter(key => available.includes(key) && key !== tab).map(key => ({id: 'to:' + key, label: TAB_LABEL[key], href: base(key)}));
     page.remove();
-    desk({main, key: worldId + '/' + tab, title: TAB_LABEL[tab], noun: TAB_NOUN[tab] || 'entries', rows, groups, focus: castFocus || (indexed ? keyed(indexed, indexRef[1], Number(indexRef[2])) : available.includes(focus) ? null : focus), href, open,
-        placeholder: tab === 'places' ? 'Find a place or something to do' : 'Find ' + (TAB_FIND[tab] || 'something by name'),
-        note: [note, d.nativeOnly ? 'These come from the game itself. No book has been read for this world here.' : note ? null : 'Covers everything read so far, endings included.'].filter(Boolean).join(' '),
-        extra: [...(tab === 'places' && shared.tab === 'places' && data.books?.[worldId] ? [{title: 'Drawn', items: [{label: 'The whole map as boxes', href: `#world/${worldId}/places/map`}]}] : []), {title: 'More here', items: also(['people', 'places', 'creatures', 'groups', 'items', 'abilities', 'order', 'life', 'money', 'time', 'documents'])},
+    desk({main, limit: parts.limit, away: parts.away, key: worldId + '/' + tab, title: TAB_LABEL[tab], noun: TAB_NOUN[tab] || 'entries', rows, groups, focus: castFocus || (indexed ? keyed(indexed, indexRef[1], Number(indexRef[2])) : available.includes(focus) ? null : focus), href, open,
+        placeholder: tab === 'places' ? 'Find a place or an activity' : 'Find ' + (TAB_FIND[tab] || 'by name'),
+        note: [note, d.nativeOnly ? 'These come from the game itself. No book has been read for this world here.' : note && !world.limit ? null : parts.note].filter(Boolean).join(' '),
+        extra: [...(tab === 'places' ? [{title: 'Drawn as boxes', items: [...(shared.tab === 'places' && data.books?.[worldId] ? [{label: 'Every place', href: `#world/${worldId}/places/map`}] : []), ...(views.includes('locations') ? [{label: 'Places in the game', href: `#world/${worldId}/locations`}] : []), ...(views.includes('districts') ? [{label: 'Tingen on foot', href: `#world/${worldId}/districts`}] : [])]}] : []), {title: 'More here', items: also(['people', 'places', 'creatures', 'groups', 'items', 'abilities', 'order', 'life', 'money', 'time', 'documents'])},
             {title: 'Readers’ notebook', folded: true, items: also(['notes', 'fills'])}].filter(g => g.items.length)});
 }
 

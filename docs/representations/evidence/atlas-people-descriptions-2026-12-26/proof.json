@@ -1,0 +1,133 @@
+{
+  "scope": "agent-verified, not human-reviewed. Normal Atlas entry on a fresh local origin; real private v16 rows; screenshots kept in gitignored work/",
+  "commit": "9a3674eb8",
+  "twiDigest": {
+    "bytes": 31419633,
+    "sha256": "187c2fc3e3299ad685f7158fbcdd5bf72a5b2041f01ec49556366509c9137be3"
+  },
+  "worlds": {
+    "twi": {
+      "people": 2380,
+      "described": 2379,
+      "peopleV16": {
+        "slices": 611,
+        "partialSkipped": 7
+      }
+    },
+    "ph": {
+      "people": 764,
+      "described": 764,
+      "peopleV16": {
+        "slices": 603,
+        "partialSkipped": 14
+      }
+    },
+    "thr": {
+      "people": 398,
+      "described": 398,
+      "peopleV16": {
+        "slices": 112,
+        "partialSkipped": 5
+      }
+    },
+    "hwfwm": {
+      "people": 1281,
+      "described": 1279,
+      "peopleV16": {
+        "slices": 519,
+        "partialSkipped": 5
+      }
+    },
+    "rg": {
+      "people": 565,
+      "described": 565,
+      "peopleV16": {
+        "slices": 367,
+        "partialSkipped": 3
+      }
+    }
+  },
+  "lead": {
+    "id": "twi.person.erin-solstice",
+    "prominence": {
+      "lead": 271,
+      "recurring": 64,
+      "mention": 47,
+      "minor": 4
+    },
+    "roles": 246,
+    "looks": 179,
+    "traits": 921,
+    "ties": 227
+  },
+  "minor": {
+    "id": "twi.person.beycalt",
+    "prominence": {
+      "minor": 6,
+      "mention": 2
+    },
+    "roles": 8,
+    "looks": 2,
+    "traits": 4,
+    "ties": 6
+  },
+  "views": [
+    {
+      "viewport": "1440x900",
+      "doors": [
+        "People",
+        "Places",
+        "Things",
+        "Powers",
+        "Rules"
+      ],
+      "leadMs": 138,
+      "minorMs": 84,
+      "tieHref": "#world/twi/people/twi.person.laken-godart",
+      "searched": "2 matches in all people",
+      "readToChapter2": "3 people",
+      "horizontalOverflow": false,
+      "recordWidth": 760,
+      "copyPx": "16px",
+      "pageErrors": 0
+    },
+    {
+      "viewport": "1366x768",
+      "doors": [
+        "People",
+        "Places",
+        "Things",
+        "Powers",
+        "Rules"
+      ],
+      "leadMs": 107,
+      "minorMs": 70,
+      "tieHref": "#world/twi/people/twi.person.laken-godart",
+      "searched": "2 matches in all people",
+      "readToChapter2": "3 people",
+      "horizontalOverflow": false,
+      "recordWidth": 721,
+      "copyPx": "16px",
+      "pageErrors": 0
+    },
+    {
+      "viewport": "390x844",
+      "doors": [
+        "People",
+        "Places",
+        "Things",
+        "Powers",
+        "Rules"
+      ],
+      "leadMs": 136,
+      "minorMs": 125,
+      "tieHref": "#world/twi/people/twi.person.laken-godart",
+      "searched": "2 matches in all people",
+      "readToChapter2": "3 people",
+      "horizontalOverflow": false,
+      "recordWidth": 0,
+      "copyPx": "16px",
+      "pageErrors": 0
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import {worldTitle} from '/library-views.mjs';
 
 const link = (text, href) => {const a = el('a', text); a.href = href; return a;};
 // How sure each case is. Read in the book needs no label; everything weaker says what it is.
-const BASIS = {implied: 'Guess from the reading', secondary: 'From someone else’s summary, not the book', bg: 'General knowledge, not checked in the book', chapter: 'Chapter known, exact spot not'};
+const BASIS = {implied: 'Guess from the reading', secondary: 'From a summary, not the book', bg: 'General knowledge, not checked in the book', chapter: 'Chapter known, exact spot not'};
 const plays = article => /reading.only/i.test(article.playStatus) ? null : article.playStatus;
 const bookName = name => {const title = worldTitle(name); return title[0].toUpperCase() + title.slice(1);};
 

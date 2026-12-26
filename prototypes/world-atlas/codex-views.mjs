@@ -7,10 +7,10 @@ import {draftBlock} from '/workbench-views.mjs';
 
 const PAGE = 50; // mounted rows per page; the server caps at 100
 const n = v => Number(v).toLocaleString('en-US');
-const FAMILY_LABEL = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed only', blocked: 'waiting on something', notAThing: 'not a real entry'};
+const FAMILY_LABEL = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed only', blocked: 'needs a rule the game lacks', notAThing: 'not a real entry'};
 const spoken = text => String(text).replace(/[_-]+/g, ' ');
 /** A row's own state word, said plainly. The exact word stays in the opened entry. */
-const stateWord = state => !state ? '' : state.startsWith('blocked') ? 'waiting on ' + spoken(state.split(':')[1] || 'something') : state.startsWith('runs') ? 'working' : state.startsWith('expressed') ? 'written, not seen working' : state.startsWith('not-a-thing') ? 'not a real entry' : state === 'catalogued' ? '' : spoken(state);
+const stateWord = state => !state ? '' : state.startsWith('blocked') ? 'waiting on ' + spoken(state.split(':')[1] || 'a missing rule') : state.startsWith('runs') ? 'working' : state.startsWith('expressed') ? 'written, not seen working' : state.startsWith('not-a-thing') ? 'not a real entry' : state === 'catalogued' ? '' : spoken(state);
 const FAMILIES = Object.keys(FAMILY_LABEL);
 const get = async url => {const r = await fetch(url); if (!r.ok) throw Error(await r.text() || r.statusText); return r.json();};
 
@@ -192,7 +192,7 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
         rich('3', '3 Player-action proof', r.ladder.playerAction, x => [el('div', x.value), ...(x.command ? [el('code', x.command)] : [])]);
         rich('4', '4 Persistence proof', r.ladder.persistence, x => [el('div', Object.entries(x.checks).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(' · '))]);
         detailHost.append(lad, el('h3', 'Draft work'), draftBlock(r.ledger, r.id, go));
-        detailHost.append(el('h3', 'Source locator'));
+        detailHost.append(el('h3', 'Where it is in the book'));
         if (r.locators.length) {const ul = el('ul'); for (const l of r.locators) ul.append(el('li', l)); detailHost.append(ul);} else detailHost.append(missing());
         if (r.derived) detailHost.append(el('h3', 'Derived'), el('pre', JSON.stringify(r.derived, null, 1)));
         if (r.note) detailHost.append(el('h3', 'Note'), el('p', r.note));
@@ -203,7 +203,7 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
             detailHost.append(el('h3', 'Recipe slots'), slotHost);
             fetch(`/codex/gu_moves/slots?id=${encodeURIComponent(id)}`).then(res => res.json()).then(s => {
                 if (detailHost.dataset.key !== r.key) return;
-                if (!s.variants?.length) {slotHost.append(el('p', 'No slot evidence for this move yet.', 'codex-missing')); return;}
+                if (!s.variants?.length) {slotHost.append(el('p', 'No play test for this move yet.', 'codex-missing')); return;}
                 for (const v of s.variants) {
                     const d = el('details'); d.open = s.variants.length === 1;
                     d.append(el('summary', `${v.variant || 'main'} · ${v.slots.length} slots`));

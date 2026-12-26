@@ -47,12 +47,15 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
     }
     for (const digest of digests) {
         if (hidden(digest)) continue;
+        const scenes = new Map();
+        for (const scene of digest.scenes || []) for (const id of new Set([scene.place, ...(scene.people || [])])) scenes.set(id, (scenes.get(id) || 0) + 1);
         for (const entity of digest.entities || []) {
             if (hidden(entity)) continue;
             add({
                 id: entity.id, label: entity.label, world: digest.world,
                 kind: entity.col || entity.kind || 'subject', summary: text(entity.kind),
                 status: 'Admitted reader record', origin: 'reader',
+                seen: Math.max(Number(entity.seen) || 0, scenes.get(entity.id) || 0), names: (entity.aliases || []).map(safe).filter(Boolean),
                 href: subjectHref(digest.world, entity.id),
             });
         }
@@ -185,12 +188,12 @@ export function buildFindIndex({subjects = [], rules = {records: [], worlds: []}
     const admitted = [];
     for (const row of rows) {
         if (hidden(row) || !safe(row.label) || !safe(row.id) || !safe(row.world)) continue;
+        const {terms, names, ...publicRow} = row;
         const search = normal((row.type === 'scenes' ? [row.id,row.label,row.terms] :
-            [row.id, row.label, row.summary, row.world, row.kind, row.terms,riDatasets.includes(row.world)?'Reverend Insanity':'']).join(' '));
-        const {terms, ...publicRow} = row;
+            [row.id, row.label, row.summary, row.world, row.kind, row.terms, ...(names || []),riDatasets.includes(row.world)?'Reverend Insanity':'']).join(' '));
         const summary = plain(row.summary);
         admitted.push({
-            ...publicRow, playStatus:row.playStatus||READING, search, labelSearch: normal(row.label),
+            ...publicRow, playStatus:row.playStatus||READING, search, labelSearch: normal(row.label), ...(names?.length ? {names, nameSearch: names.map(normal)} : {}),
             summary: row.type === 'rules' ? summary : row.type==='routes'&&summary.length>220 ? summary.slice(0,220).replace(/\s+\S*$/,'')+'…' : summary.slice(0, 220), status: plain(row.status),
         });
     }
@@ -220,18 +223,28 @@ export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, 
     const query = normal(q);
     const words = query.split(/\s+/).filter(Boolean);
     const terms = words.map(matcher);
-    const matches = [];
+    const matches = [], whole = new RegExp('(?<![\\p{L}\\p{N}])' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}\'])', 'u');
     const memberWorlds=index.worlds.find(choice=>choice.id===world)?.members||[world];
     if (words.length) {
         for (const row of index.rows) {
             if (type !== 'all' && row.type !== type) continue;
             if (world && !memberWorlds.includes(row.world)) continue;
             if (!terms.every(term => term.body(row.search) || term.name(row.labelSearch))) continue;
-            let score = terms.filter(term => term.name(row.labelSearch)).length * 20;
+            let score = terms.filter(term => term.name(row.labelSearch)).length * 20, alias;
+            const known = (row.nameSearch || []).findIndex(name => name === query);
             if (normal(row.id) === query) score = 1000;
+            else if (row.seen !== undefined) {
+                // "Klein" means the Klein who is everywhere, not a bystander who happens to have no surname.
+                const often = 10 * Math.log(1 + row.seen) + (row.kind === 'people' ? 5 : 0);
+                if (whole.test(row.labelSearch)) score = 800 + often + (row.labelSearch === query ? 25 : 0);
+                else if (known >= 0) score = 780 + often;
+                else if (row.labelSearch.startsWith(query)) score = 600 + often;
+                else score += often / 10;
+                if (known >= 0 && !row.labelSearch.includes(query)) alias = row.names[known];
+            }
             else if (row.labelSearch === query) score = 900;
             else if (row.labelSearch.startsWith(query)) score = 800;
-            matches.push({row, score});
+            matches.push({row, score, alias});
         }
     }
     matches.sort((a, b) => b.score - a.score || a.row.label.localeCompare(b.row.label) ||
@@ -240,9 +253,9 @@ export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, 
     for (const [id, label] of FIND_GROUPS) {
         if (type !== 'all' && type !== id) continue;
         const all = matches.filter(match => match.row.type === id);
-        const rows = all.slice((page - 1) * limit, page * limit).map(({row}) => {
-            const {search, labelSearch, ...publicRow} = row;
-            return publicRow;
+        const rows = all.slice((page - 1) * limit, page * limit).map(({row, alias}) => {
+            const {search, labelSearch, nameSearch, names, seen, ...publicRow} = row;
+            return alias ? {...publicRow, alias} : publicRow;
         });
         groups.push({id, label, total: all.length, rows});
     }

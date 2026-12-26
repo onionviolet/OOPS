@@ -81,7 +81,7 @@ function showCatalogue(host, r) {
         }
         host.append(ul);
     }
-    host.append(el('h3', 'Catalogue locator'), el('p', `${r.locator.file}:${r.locator.line}`));
+    host.append(el('h3', 'Where it is written down'), el('p', `${r.locator.file}:${r.locator.line}`));
 }
 function showCandidate(host, r) {
     host.replaceChildren(); host.dataset.key = r.key;
@@ -162,7 +162,7 @@ export async function cheatsView({main, tab = 'index', focus = null}) {
 }
 
 // ---- Changes ----
-const COUNT_STATE = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed', blocked: 'waiting on something', notAThing: 'not real entries'};
+const COUNT_STATE = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed', blocked: 'needs a rule the game lacks', notAThing: 'not real entries'};
 const countName = key => {const [, book, state] = /^codex\.(.+)\.(\w+)$/.exec(key) || []; const name = (book || key).replace(/[._]/g, ' '); return name[0].toUpperCase() + name.slice(1) + (state ? ': ' + (COUNT_STATE[state] || state) : '');};
 const dayName = date => new Date(date + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
 export async function changesView({main}) {

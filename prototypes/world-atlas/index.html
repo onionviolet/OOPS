@@ -25,7 +25,7 @@ header,main{max-width:none;padding-inline:clamp(.8rem,2vw,2rem)}
 .atlas-heading > a[href="/studio"] {color:#e9d7a9;text-underline-offset:.2em}
 .atlas-heading > a[href="/studio"]:focus-visible {outline:2px solid currentColor;outline-offset:.2em}
 </style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css"><link rel="stylesheet" href="/calm.css">
-<header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Loading world records…</p></main>
+<header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Opening the Atlas…</p></main>
 <script>
 function atlasLoadError() {
     const status = document.getElementById('atlas-loading');
@@ -63,12 +63,13 @@ import {ideaView,ideaListView} from '/idea-view.mjs';
 import {sourceGamePage, scenesView, mechanicsView, progressView} from '/atlas-views.mjs';
 import {implementationView, snapshotStatus} from '/implementation-view.mjs';
 import {transferView} from '/transfer-view.mjs';
-import {findingsView, thingsView, makingView, readerScenesView, readerCreatureShelf} from '/things-views.mjs';
+import {findingsView, thingsView, makingView, readerScenesView, readerCreatureShelf, boxMapView, castScenesView} from '/things-views.mjs';
+import {setReading} from '/reading-order.mjs';
 import {unlockChainView} from '/unlock-chain-view.mjs';
 import {codexView} from '/codex-views.mjs';
 import {cheatsView, changesView} from '/cheats-views.mjs';
 import {ideasView} from '/ideas-views.mjs';
-import {draftsView} from '/workbench-views.mjs';
+import {draftsView, workbenchStart} from '/workbench-views.mjs';
 import {codexMapView} from '/codex-map.mjs';
 import {creatureMarks, creatureOverview, creatureShelf, creatureNeighborhood, libraryEdges} from '/creature-layout.mjs';
 
@@ -116,22 +117,26 @@ function loadCreatureRecord(){
  return creatureRecordModule;
 }
 // A world owns its places, walks and reading. Old tab links still land.
-const VIEW_LABELS={things:'Things',people:'People',groups:'Groups',making:'Making',powers:'Powers',findings:'Reader findings',source:'Source map',scenes:'Scenes','reader-scenes':'Reader scenes',overview:'Where things stand',mechanics2:'Mechanics',transfer:'Send to the game',places:'Places',locations:'Registered locations',districts:'Walk districts',encounter:'Cyoria encounter',reading:'Reading',
- pipeline:'Reading pipeline',shelves:'Library shelves',mechanics:'Mechanic readiness',kinds:'Creatures and kinds','reader-creatures':'From the readers',observations:'Identified target',site:'Village site workshop',implementation:'Implementation',list:'Catalogue',candidates:'Candidates',drafts:'Drafts'};
-VIEW_LABELS.outputs='Reading outputs';
-VIEW_LABELS.dossier='Reader dossier';
+const VIEW_LABELS={things:'Things',people:'People',groups:'Groups',making:'Making',powers:'Powers',findings:'Reader findings',source:'The original game’s map',scenes:'Scenes in the game','reader-scenes':'Scenes',overview:'Where things stand',mechanics2:'What the game can do',transfer:'Put a place on a walk',start:'Start here',places:'Places',locations:'Places in the game',districts:'Tingen on foot',encounter:'Fight in Cyoria',reading:'What has been read',
+ pipeline:'Library',shelves:'Shelves',mechanics:'Ready to build',kinds:'Creatures and kinds','reader-creatures':'From the readers',observations:'Identified target',site:'Make a village site',implementation:'Implementation',list:'Catalogue',candidates:'Candidates',drafts:'Drafts'};
+VIEW_LABELS.outputs='Reading files';
+VIEW_LABELS.dossier='One book, side by side';
 VIEW_LABELS.coverage='Coverage by world';
-VIEW_LABELS.campaigns='Campaign evidence';
-VIEW_LABELS.vision='Vision coverage';
+VIEW_LABELS.campaigns='Reading in order';
+VIEW_LABELS.vision='Goals';
 VIEW_LABELS.rules='World rules';VIEW_LABELS.cheats='Cheat catalogue';
 const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','outputs','dossier','coverage','campaigns','rules','cheats','shelves','mechanics']},
- {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',views:['transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex'},{id:'changes',label:'Changes'}];
-VIEW_LABELS.handoffs='Implementation handoffs';
-VIEW_LABELS.unlocks='Unlock chain';
-VIEW_LABELS.entry='Game entry';
+ {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',maker:true,views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',maker:true,views:['start','transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex',maker:true},{id:'changes',label:'Changes',maker:true}];
+VIEW_LABELS.handoffs='Jobs for the game';
+VIEW_LABELS.unlocks='What opens what';
+VIEW_LABELS.entry='How to get there in OOPS';
 VIEW_LABELS.ideas='Ideas and backlogs';
 VIEW_LABELS['card-trial']='Card-world trial';
-VIEW_LABELS['play-evidence']='Native play evidence';
+VIEW_LABELS['play-evidence']='Played in the game';
+// Six doors into a world. A door with two rooms opens the first one the world has; the page inside links the rest.
+const DOORS=[['People',['people']],['Places',['places','locations','districts','source']],['Scenes',['reader-scenes','scenes']],['Things',['things']],['Powers',['powers']],['Rules',['rules']]];
+const doorsOf=w=>DOORS.map(([label,views])=>[label,views.filter(v=>w.views.includes(v))]).filter(([,views])=>views.length);
+const firstView=w=>doorsOf(w)[0]?.[1][0]||w.views[0];
 const LEGACY={'village-region':'world/village/places','other-game-places':'worlds','book-worlds':'world/lotm/places','reading-pipeline':'library/pipeline',
  'library-shelves':'library/shelves','mechanic-readiness':'library/mechanics','tingen-districts':'world/lotm/districts','world-library':'worlds',
  'entity-library':'creatures/kinds','village-site-workshop':'workbench/site','cyoria-encounter':'world/mol/encounter','identified-target':'creatures/observations'};
@@ -148,7 +153,7 @@ function route(){
  if(replacement){history.replaceState(null,'','#'+replacement+raw.slice(routePath.length));return route()}
  if(section==='codex-map')return {section:'codex',map:true};
  if(section==='codex')return {section:'codex',ledger:/^[a-z0-9_]+$/.test(a||'')?a:'gu_kinds',focus:b?decodeURIComponent(b):null};
- if(section==='world'&&worldById.has(a)){const w=worldById.get(a);return {section:'worlds',world:w,view:w.views.includes(b)?b:w.views[0],focus:c?decodeURIComponent(c):null}}
+ if(section==='world'&&worldById.has(a)){const w=worldById.get(a);return {section:'worlds',world:w,view:w.views.includes(b)?b:firstView(w),focus:c?decodeURIComponent(c):null}}
  const s=SECTIONS.find(x=>x.id===section)||SECTIONS[0];
  return {section:s.id,view:s.views?.includes(a)?a:s.views?.[0],bookKey:s.id==='library'&&a==='outputs'?b:null,dossierKey:s.id==='library'&&a==='dossier'?b:null,
      systemId:s.id==='systems'?a:null,
@@ -165,7 +170,7 @@ function route(){
 }
 const trail=document.querySelector('.atlas-trail');
 function crumb(label,hash){const b=button(label,()=>go(hash));b.className='trail-link';return b}
-function worldEvidenceLink(entry){const link=el('a',entry.evidenceLabel||'Played choices and evidence','world-entry-link');link.href=entry.evidenceHref;return link;}
+function worldEvidenceLink(entry){const link=el('a',entry.evidenceLabel||'What has been played here','world-entry-link');link.href=entry.evidenceHref;return link;}
 function showPage(){
  const idea=/^#idea\/(idea-\d{4})$/.exec(location.hash)?.[1];
  if(idea){
@@ -176,29 +181,43 @@ function showPage(){
  }
  const r=route();
  preview?.navigate(r);
- for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.section===r.section));
+ setReading(null);
+ for(const b of [...nav.querySelectorAll('button'),...maker.querySelectorAll('button')])b.setAttribute('aria-pressed',String(b.dataset.section===r.section));
  trail.replaceChildren();
  const crumbs=el('nav',null,'trail-crumbs');crumbs.setAttribute('aria-label','Breadcrumb');
  const views=el('nav',null,'trail-views');views.setAttribute('aria-label','Views');
  const section=SECTIONS.find(s=>s.id===r.section);
- crumbs.append(crumb(section.label,r.section==='worlds'?'worlds':r.section));
- let list=[];
- if(r.world){crumbs.append(el('span','›','trail-sep'),crumb(r.world.label,'world/'+r.world.id));list=r.world.views.map(v=>[v,'world/'+r.world.id+'/'+v])}
- else if(section.views)list=section.views.map(v=>[v,r.section+'/'+v]);
- for(const [v,hash] of list){const b=button(VIEW_LABELS[v],()=>go(hash));b.setAttribute('aria-pressed',String(v===r.view));views.append(b)}
- trail.append(crumbs);if(list.length>1)trail.append(views);
+ if(r.section==='worlds'){const all=el('a','Worlds','trail-link');all.href='/worlds';crumbs.append(all)}else crumbs.append(crumb(section.label,r.section));
+ const tab=(parent,label,hash,on)=>{const b=button(label,()=>go(hash));b.setAttribute('aria-pressed',String(on));parent.append(b)};
+ if(r.world){
+  const home='world/'+r.world.id,doors=doorsOf(r.world),rest=r.world.views.filter(v=>!doors.some(([,list])=>list.includes(v)));
+  crumbs.append(el('span','›','trail-sep'),crumb(r.world.label,home));
+  const door=doors.find(([,list])=>list.includes(r.view));
+  if(door&&door[1][0]!==r.view)crumbs.append(el('span','›','trail-sep'),crumb('All '+door[0].toLowerCase(),home+'/'+door[1][0]),el('span','›','trail-sep'),el('span',VIEW_LABELS[r.view]));
+  if(doors.length+rest.length>1){
+   for(const [label,list] of doors)tab(views,label,home+'/'+list[0],list.includes(r.view));
+   if(rest.length){
+    const more=el('details',null,'trail-more'),box=el('div');more.append(el('summary',rest.includes(r.view)?'More: '+VIEW_LABELS[r.view]:'More'),box);
+    if(rest.includes(r.view))more.dataset.on='';
+    for(const v of rest)tab(box,VIEW_LABELS[v],home+'/'+v,v===r.view);
+    more.onkeydown=event=>{if(event.key==='Escape'&&more.open){more.open=false;more.firstChild.focus()}};
+    views.append(more);
+   }
+  }
+ }else for(const v of section.views||[])tab(views,VIEW_LABELS[v],r.section+'/'+v,v===r.view);
+ trail.append(crumbs);if(views.childElementCount>1)trail.append(views);
  const conceptViews={
-   cheats:[['Catalogue','library/cheats'+(r.cheatId&&!r.cheatTab?'/'+r.cheatId:''),!r.cheatTab],
-     ['Runtime and variations','library/cheats/index'+(r.cheatId&&r.cheatTab!=='candidates'?'/'+r.cheatId:''),r.cheatTab==='index'],['Candidates','library/cheats/candidates',r.cheatTab==='candidates']],
-   ideas:[['Owner directory','workbench/ideas',!r.ideaTab],['Choices from the readings','workbench/ideas/readings',r.ideaTab==='readings'],['Boards and code index','workbench/ideas/registry',r.ideaTab==='registry']],
-   handoffs:[['Saved handoffs','workbench/handoffs',!r.handoffTab],['Earned replays','workbench/handoffs/replays',Boolean(r.handoffTab)]],
+   cheats:[['All cheats','library/cheats'+(r.cheatId&&!r.cheatTab?'/'+r.cheatId:''),!r.cheatTab],
+     ['What the code does','library/cheats/index'+(r.cheatId&&r.cheatTab!=='candidates'?'/'+r.cheatId:''),r.cheatTab==='index'],['Candidates','library/cheats/candidates',r.cheatTab==='candidates']],
+   ideas:[['By owner','workbench/ideas',!r.ideaTab],['Choices from the readings','workbench/ideas/readings',r.ideaTab==='readings'],['By board','workbench/ideas/registry',r.ideaTab==='registry']],
+   handoffs:[['Jobs','workbench/handoffs',!r.handoffTab],['Played and kept','workbench/handoffs/replays',Boolean(r.handoffTab)]],
  }[r.view];
  if(conceptViews){
    const tabs=el('nav',null,'trail-views');tabs.setAttribute('aria-label',VIEW_LABELS[r.view]+' views');
    for(const [name,hash,active] of conceptViews){const tab=button(name,()=>go(hash));tab.setAttribute('aria-pressed',String(active));tabs.append(tab);}
    trail.append(tabs);
  }
- if(r.view!=='entry'&&r.world?.nativeEntry?.evidenceHref)trail.append(worldEvidenceLink(r.world.nativeEntry));
+ if(r.view!=='entry'&&r.world?.nativeEntry?.evidenceHref)(views.querySelector('.trail-more > div')||trail).append(worldEvidenceLink(r.world.nativeEntry));
  main.replaceChildren();
  if(r.view==='play-evidence')return nativePlayEvidenceView({main});
  if(r.view==='dossier')return readerDossierView({main,bookKey:r.dossierKey});
@@ -207,7 +226,7 @@ function showPage(){
  if(!data && deskIndex && preview?.isCollection())return draftsView({main,go,data:deskIndex,button});
  if(!data){
   if(!dataFailed)loadWorldRecords();
-  const status=el('p',dataFailed?'World records could not be loaded.':'Loading world records…');
+  const status=el('p',dataFailed?'The Atlas could not be opened.':'Opening the Atlas…');
   status.setAttribute('role','status');
   main.append(status);
   if(!preview){
@@ -217,7 +236,7 @@ function showPage(){
    main.append(desk);
    if(!dataFailed)setTimeout(()=>{
     if(status.isConnected && !data && !dataFailed)
-     status.textContent='Still loading the world map and play records. You can read scenes at the desk while you wait.';
+     status.textContent='Still opening. The first start takes a while. You can read scenes at the desk while you wait.';
    },4000);
   }
   if(!dataFailed)preview?.loading(main,status);
@@ -235,7 +254,7 @@ function showPage(){
  if(r.section==='codex')return codexView({...shared,ledger:r.ledger,focus:r.focus,go});
  if(r.section==='changes')return changesView(shared);
  ({pipeline:()=>readingPipeline(shared),coverage:()=>readingSurvey(shared),campaigns:()=>campaignSequencingView(shared),rules:()=>worldRulesView({...shared,worldId:r.ruleWorld,focus:r.ruleFocus}),cheats:()=>r.cheatTab?cheatsView({...shared,tab:r.cheatTab,focus:r.cheatId}):renderCheatCatalogue(main,r.cheatId),outputs:()=>r.output?readingOutputRecords(shared,r.output):readingOutputs({...shared,bookKey:r.bookKey}),shelves:()=>libraryShelves(shared),mechanics:()=>mechanicReadiness(shared),
-   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab==='readings'?ideaListView({main,element:el}):r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
+   kinds:()=>library(r.entityId),'reader-creatures':()=>readerCreatureShelf(shared),observations:target,site:editor,overview:()=>progressView(shared),findings:()=>findingsView(shared),mechanics2:()=>mechanicsView(shared),start:()=>workbenchStart({main}),transfer:()=>transferView(shared),handoffs:()=>implementationView(shared),drafts:()=>draftsView({...shared,go}),ideas:()=>r.ideaTab==='readings'?ideaListView({main,element:el}):r.ideaTab?ideasView({...shared,focus:r.ideaFocus,go}):ideaOwners(shared),'card-trial':()=>cardWorldTrial(shared)})[r.view]();
 }
 function worldView(w,view,shared){
  if(view==='entry'){
@@ -252,17 +271,18 @@ function worldView(w,view,shared){
  if(view==='powers')return thingsView({...shared,worldId:w.id,tab:'abilities'});
  if(view==='making')return makingView({...shared,worldId:w.id,game:w.game});
  if(view==='unlocks')return unlockChainView(shared);
- if(view==='scenes')return scenesView({...shared,worldId:w.cast});
+ if(view==='scenes')return castScenesView({...shared,worldId:w.cast},scenesView);
  if(view==='reader-scenes')return readerScenesView({...shared,worldId:w.id});
  if(view==='places'&&w.id==='village')return regionalMap();
- if(view==='places')return data.books?.[w.cast] ? bookWorlds({...shared,worldId:w.cast,fixed:true})
+ if(view==='places')return data.books?.[w.cast]&&shared.focus==='map' ? boxMapView({...shared,worldId:w.cast},bookWorlds)
    : thingsView({...shared,worldId:w.id,tab:'places'});
- if(view==='locations')return otherPlaces({...shared,group:w.group,title:w.label+' · registered locations'});
+ if(view==='locations')return otherPlaces({...shared,group:w.group,title:w.label+' · places in the game'});
  if(view==='districts')return map();
  if(view==='encounter')return encounter();
  if(view==='reading')return readingPipeline({...shared,worldId:w.id,fixed:true});
 }
-for(const s of SECTIONS){const b=button(s.label,()=>go(s.id));b.dataset.section=s.id;nav.append(b)}
+const maker=location.pathname==='/studio'?nav:el('nav',null,'calm-maker');
+for(const s of SECTIONS){if(s.id==='worlds'&&maker!==nav)continue;const b=button(s.label,()=>go(s.id));b.dataset.section=s.id;(s.maker?maker:nav).append(b)}
 function tree(parent,label,value,opened=false){
  if(value==null||value===''||(typeof value==='object'&&!Object.keys(value).length))return;
  if(typeof value!=='object'||Array.isArray(value)){
@@ -289,7 +309,7 @@ function routeButtons(links, go) {
  return rows;
 }
 // Closing a canvas goes up one level: a world view to its world's first view, anything else to Worlds.
-const closeCanvas = () => {const r=route();go(r.world&&r.view!==r.world.views[0]?'world/'+r.world.id:'worlds')};
+const closeCanvas = () => {const r=route();go(r.world&&r.view!==firstView(r.world)?'world/'+r.world.id:'worlds')};
 async function regionalMap(id, local = false) {
  const pageHash=location.hash;
  const {activityMarks,dangerLabel} = await mapDecorations || {};
@@ -527,11 +547,11 @@ function editor(){
   {kind:'Work',key:'activityName',fields:['activityName','activityDescription','requiredInput','inputCost','minutes'],x:49,y:76},
   {kind:'Product',key:'outputName',fields:['outputName','outputGain','coinPay'],x:81,y:49}
  ];
- const exportButton=button('Export playable site',async()=>{try{
+ const exportButton=button('Save the site as a file',async()=>{try{
   const r=await fetch('/export',{method:'POST',body:JSON.stringify(draft)});if(!r.ok)throw Error(await r.text());
-  const url=URL.createObjectURL(await r.blob()),a=el('a');a.href=url;a.download='authored-site.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Exported. In Your own places, import the file and choose Apply site.';
+  const url=URL.createObjectURL(await r.blob()),a=el('a');a.href=url;a.download='authored-site.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Saved. In the game, open Your own places, import the file and choose Apply site.';
  }catch(e){status.textContent=e.message}});
- const bar=el('div'),status=el('output');bar.append(exportButton,status);main.append(el('h2','Village site workshop'),el('p','Select a node to edit it. Drag to arrange the diagram. Import the exported site through Your own places.'),bar);
+ const bar=el('div'),status=el('output');bar.append(exportButton,status);main.append(el('h2','Make a village site'),el('p','Pick a box to change it, or drag it. Save the site as a file, then import it in the game under Your own places.'),bar);
  const board=graph(groups.map(g=>({...g,label:draft[g.key]})),[[0,1],[0,2],[1,2],[2,3]],(i,side)=>{
   const g=groups[i];side.append(el('small',g.kind),el('h2',draft[g.key]));
   for(const key of g.fields){const [,type,title,min,max]=data.fields.find(f=>f[0]===key);
@@ -543,11 +563,15 @@ function editor(){
 }
 if(location.pathname !== '/studio'){
  // The shared header (atlas-find-view.mjs) holds the tools. These have no section of their own.
- const menu=document.querySelector('.calm-tools > div');
- for(const [text,href] of [['World rules','#library/rules'],['Cheat catalogue','#library/cheats'],['Played in the game','#workbench/play-evidence'],['The Empty Shelf','/lore']]){
-  const a=el('a',text);
-  a.href=href;
-  menu?.insertBefore(a,menu.querySelector('a[href="/studio"]'));
+ const menu=document.querySelector('.calm-tools > div'),desk=menu?.querySelector('a[href="/studio"]');
+ const link=(parent,text,href)=>{const a=el('a',text);a.href=href;parent.append(a);return a};
+ if(menu){
+  for(const [text,href] of [['World rules','#library/rules'],['Cheats','#library/cheats'],['The Empty Shelf','/lore']])link(nav,text,href);
+  maker.setAttribute('aria-label','For making OOPS');
+  link(maker,'Played in the game','#workbench/play-evidence');
+  nav.before(el('h2','Look up'));nav.after(el('h2','For making OOPS'),maker);
+  if(desk)maker.append(desk);
+  maker.addEventListener('click',()=>{menu.parentElement.open=false});
  }
 }
 const preview = location.pathname === '/studio'
