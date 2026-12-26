@@ -5,6 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {existsSync, readFileSync} from 'node:fs';
 import {join, resolve, extname, sep} from 'node:path';
+import {playPage} from './play-bar.mjs';
 
 const types = {'.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css',
     '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.webp':'image/webp', '.woff2':'font/woff2', '.ico':'image/x-icon'};
@@ -28,10 +29,6 @@ export function startSave(starts, idea) {
     return text;
 }
 const scriptJSON = value => JSON.stringify(value).replaceAll('<', '\\u003c');
-function startPage(save, to) {
-    return '<!doctype html><meta charset="utf-8"><title>Opening a disposable copy</title><p>Opening a disposable copy.</p><script>' +
-        'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + scriptJSON(save) + ');location.replace(' + scriptJSON(to) + ');</script>';
-}
 function loreTrialPage(save, atlasOrigin, scope) {
     scope.set('returned', '1');
     // The caller constructs this origin and scope from the active Atlas and
@@ -44,7 +41,7 @@ function loreTrialPage(save, atlasOrigin, scope) {
         'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + scriptJSON(save) + ');</script>' +
         '<iframe title="Play Edda’s loan" src="/?ideas=0"></iframe></body></html>';
 }
-export function createGameServer({root, starts, loreTrial}) {
+export function createGameServer({root, starts, loreTrial, about = () => ({})}) {
     return createServer(async (req, res) => {
         try {
             const port = req.socket.localPort;
@@ -59,11 +56,11 @@ export function createGameServer({root, starts, loreTrial}) {
                     .end(loreTrialPage(trial.save, trial.atlasOrigin, trial.scope));
             }
             if (url.pathname === '/__idea_start') {
-                const save = startSave(starts, url.searchParams.get('idea') || '');
+                const idea = url.searchParams.get('idea') || '', save = startSave(starts, idea);
                 const atlas = Number(url.searchParams.get('atlas_port')) || 4178;
                 if (!save) return res.writeHead(404).end();
                 return res.writeHead(200, {'Content-Type':types['.html'], 'Cache-Control':'no-store'})
-                    .end(startPage(save, '/?ideas=1&atlas_port=' + atlas));
+                    .end(playPage({save, src:'/?ideas=1&atlas_port=' + atlas, atlasOrigin:'http://127.0.0.1:' + atlas, ...about(idea, url.searchParams.get('at') || '')}));
             }
             const file = gameFile(root, url.pathname);
             if (!file || !existsSync(file)) return res.writeHead(404).end();
@@ -72,9 +69,9 @@ export function createGameServer({root, starts, loreTrial}) {
         } catch { res.writeHead(404).end(); }
     });
 }
-export function visitUrl(gamePort, atlasPort, idea, prepared, token = randomBytes(6).toString('hex')) {
+export function visitUrl(gamePort, atlasPort, idea, prepared, at = '', token = randomBytes(6).toString('hex')) {
     const origin = 'http://atlas-' + token + '.localhost:' + gamePort;
-    return prepared ? origin + '/__idea_start?idea=' + idea + '&atlas_port=' + atlasPort
+    return prepared ? origin + '/__idea_start?idea=' + idea + '&atlas_port=' + atlasPort + (at ? '&at=' + encodeURIComponent(at) : '')
         : origin + '/?ideas=1&atlas_port=' + atlasPort;
 }
 export function loreVisitUrl(gamePort, scope) {

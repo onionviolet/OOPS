@@ -2,6 +2,7 @@
 import {entityLibrary} from './entity-library.mjs';
 import {ideaPaths,loadIdeaMaps,resolveIdea,ideaMarks,ideaList,ideasInGame} from './idea-map.mjs';
 import {createGameServer,startSave,visitUrl,loreVisitUrl} from './idea-game.mjs';
+import {playChoice} from './play-bar.mjs';
 import {loanIdea,loreTrip,readLore} from './lore-reading.mjs';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -233,7 +234,7 @@ let ideaGame;
 function ideaGamePort() {
     return ideaGame ??= new Promise((done, fail) => {
         const starts = ideaPaths().starts;
-        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts, loreTrial:params=>{
+        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts, about:(id, at)=>({choice:playChoice(homeFacts?.choices || [], id, at), idea:resolveIdea(loadIdeaMaps(ideaPaths()), id, ideaPaths().base)}), loreTrial:params=>{
             const scope = loreTrip(params);
             if (!scope) return null;
             const save = startSave(starts, loanIdea);
@@ -275,7 +276,9 @@ async function ideaRoute(req, res, url) {
     const prepared = !!startSave(paths.starts, id), built = builtIdeas().has(id);
     if (url.pathname === '/idea-source') return json(200, {...found, prepared, built});
     if (!built) return json(404, {error:'This idea is not in the game yet.'});
-    return res.writeHead(302, {Location:visitUrl(await ideaGamePort(), req.socket.localPort, id, prepared), 'Cache-Control':'no-store'}).end();
+    // The strip above the game needs to know whose choice this is. Without it the game still opens.
+    if (!homeFacts) await homeReady().catch(() => null);
+    return res.writeHead(302, {Location:visitUrl(await ideaGamePort(), req.socket.localPort, id, prepared, url.searchParams.get('at') || ''), 'Cache-Control':'no-store'}).end();
 }
 const hasAsset = file => existsSync(new URL(file, import.meta.url));
 const mapMarksAvailable = hasAsset('../../src/ui/map_marks.js');

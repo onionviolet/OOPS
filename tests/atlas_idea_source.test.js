@@ -8,6 +8,7 @@ import {request} from 'node:http';
 import {once} from 'node:events';
 import {pinIdeas, resolveIdea, ideaMarks, loadIdeaMap, loadIdeaMaps, ideasInGame, ideaList, paragraphList} from '../prototypes/world-atlas/idea-map.mjs';
 import {createGameServer, gameFile, startSave, visitUrl} from '../prototypes/world-atlas/idea-game.mjs';
+import {playChoice, playPage} from '../prototypes/world-atlas/play-bar.mjs';
 import {ideasFor} from '../prototypes/world-atlas/canvas-play.mjs';
 import {ideaSwitch} from '../src/ui/idea_link.js';
 
@@ -141,4 +142,21 @@ test('the disposable copy has its own origin and serves no private path', async 
     const start = await get('/__idea_start?idea=idea-9999&atlas_port=50001', own);
     assert.match(start.body, /if\(!localStorage\.getItem\("save data"\)\)/);
     assert.doesNotMatch(start.body, /<x>/);
+    assert.match(start.body, /<iframe[^>]* src="\/\?ideas=1&#38;atlas_port=50001"/);
+    assert.match(start.body, /href="http:\/\/127\.0\.0\.1:50001\/"/);
+});
+
+test('the strip above a throwaway game says which choice it opens', () => {
+    const rows = [{idea:'idea-0001', place:'Village', title:'The well rope', who:'Hesk'}, {idea:'idea-0001', place:'the stairs&', title:'The lamp', who:'Melissa'},
+        {idea:'idea-0002', place:'', title:'', who:'Edda Marsh'}];
+    assert.equal(playChoice(rows, 'idea-0009'), null);
+    assert.deepEqual([playChoice(rows, 'idea-0001').back, playChoice(rows, 'idea-0001').instead], ['/?place=Village', '']);
+    const other = playChoice(rows, 'idea-0001', 'the stairs&');
+    assert.equal(other.title, 'The well rope');
+    assert.equal(other.back, '/?place=the%20stairs%26');
+    assert.match(other.instead, /The lamp.*no start of its own/);
+    assert.equal(playChoice(rows, 'idea-0002').press, 'See Edda Marsh');
+    const page = playPage({save:'{"a":"</script>"}', src:'/', atlasOrigin:'http://127.0.0.1:1', choice:{...other, title:'<b>'}});
+    assert.doesNotMatch(page, /<b>/);
+    assert.equal(page.match(/<\/script>/g).length, 2);
 });
