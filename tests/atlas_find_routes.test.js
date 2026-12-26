@@ -34,7 +34,7 @@ test('failed or changed evidence withholds outcome claims without inventing abse
 test('ordinary Find remains lazy, route validation is once per index, and UI exposes its own filter',async()=>{
  const serve=await readFile(new URL('../prototypes/world-atlas/serve.mjs',import.meta.url),'utf8'),view=await readFile(new URL('../prototypes/world-atlas/atlas-find-view.mjs',import.meta.url),'utf8');
  assert.match(serve,/if\(atlasFindIndex\)return atlasFindIndex/);assert.match(serve,/if\(request.q.trim\(\)\)index=await findIndex\(\)/);assert.match(serve,/playEvidence=await loadNativePlayEvidence\(root\)/);
- assert.match(view,/\["routes", "Game route evidence"\]/);assert.match(view,/playableRoutesUnavailable/);
+ assert.match(view,/\["routes", "Ways to play it"\]/);assert.match(view,/playableRoutesUnavailable/);
 });
 
 test('every route search hit resolves through the actual Atlas router to native evidence, with readable clipped directions',async()=>{

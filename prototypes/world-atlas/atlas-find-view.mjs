@@ -19,7 +19,48 @@ function findState() {
   const p = new URLSearchParams(location.hash.startsWith("#find?") ? location.hash.split("?")[1] : "");
   return { q: p.get("q") || "", type: p.get("type") || "all", world: p.get("world") || "", page: Number(p.get("page") || 1) };
 }
+/** The tool pages wear the front door's header: the way home, three places to start, and the tools in one menu. */
+function calmHeader(header) {
+  const nav = header.querySelector("nav"), title = header.querySelector("h1"), snapshot = header.querySelector("#atlas-snapshot");
+  const home = el("a", title.textContent);
+  home.href = "/";
+  title.replaceChildren(home);
+  const main = el("nav", null, "calm-nav"), tools = el("details", null, "calm-tools"), menu = el("div");
+  main.setAttribute("aria-label", "Atlas");
+  for (const [label, href] of [["Map", "/"], ["Worlds", "/worlds"], ["Turning points", "/trail"]]) {
+    const a = el("a", label);
+    a.href = href;
+    main.append(a);
+  }
+  const desk = el("a", "Collection desk");
+  desk.href = "/studio";
+  menu.append(nav, desk);
+  if (snapshot) menu.append(snapshot);
+  tools.append(el("summary", "Atlas tools"), menu);
+  main.append(tools);
+  title.parentElement.after(main);
+  // One press past the header, the world's views and the list of groups.
+  const skip = el("a", "Skip to the page", "calm-skip");
+  skip.href = "#main";
+  skip.onclick = (e) => {
+    e.preventDefault();
+    const seen = [".desk[data-open] .desk-back", ".desk-bar input", "main h1", "main h2", "main"].map((q) => document.querySelector(q)).filter((node) => node?.checkVisibility());
+    const to = seen[0];
+    if (to.tabIndex < 0) to.tabIndex = -1;
+    to.focus();
+  };
+  header.prepend(skip);
+  const shut = (focus) => {
+    tools.open = false;
+    if (focus) tools.querySelector("summary").focus();
+  };
+  nav.addEventListener("click", () => shut());
+  document.addEventListener("click", (e) => { if (!tools.contains(e.target)) shut(); });
+  tools.addEventListener("keydown", (e) => { if (e.key === "Escape" && tools.open) shut(true); });
+}
 function mountFind(header) {
+  const studio = location.pathname === "/studio";
+  if (!studio) calmHeader(header);
   const form = el("form");
   form.className = "atlas-find-global";
   form.setAttribute("role", "search");
@@ -31,7 +72,7 @@ function mountFind(header) {
   input.type = "search";
   input.name = "q";
   input.maxLength = 160;
-  input.placeholder = "People, places, rules, systems, game routes, cheats, ideas\u2026";
+  input.placeholder = studio ? "People, places, rules, systems, game routes, cheats, ideas\u2026" : "Search every record";
   const submit = el("button", "Find");
   submit.type = "submit";
   form.append(label, input, submit);
@@ -56,140 +97,119 @@ function mountFind(header) {
   };
   return form;
 }
+const FIND_KINDS = [
+  ["all", "Everything"], ["subjects", "People, places and things"], ["scenes", "Scenes"], ["rules", "World rules"],
+  ["systems", "How systems compare"], ["routes", "Ways to play it"], ["cheats", "Cheats"], ["vision", "Goals for OOPS"], ["ideas", "Ideas"]
+];
+const SUBJECT = { people: "Person", places: "Place", creatures: "Creature", groups: "Group", items: "Object", documents: "Letter or book", money: "Price or measure", time: "Date or clock", abilities: "Power", order: "Law or custom", making: "Recipe", life: "Daily life" };
+const inGame = (r) => r.playStatus && !/reading.only/i.test(r.playStatus) ? r.playStatus : null;
+function findLink(text, route, className) {
+  const a = el("a", text, className);
+  a.href = route;
+  return a;
+}
 async function atlasFindView({ main }) {
-  const state = findState(), shell = el("section");
-  shell.className = "atlas-find-page";
-  shell.append(el("h1", "Find in Atlas"));
-  const controls = el("div");
-  controls.className = "atlas-find-filters";
-  const type = el("select"), world = el("select");
-  type.id = "atlas-find-type";
-  world.id = "atlas-find-world";
-  type.setAttribute("aria-label", "Result type");
-  world.setAttribute("aria-label", "Result world");
-  for (const [id, label] of [
-    ["all", "All result types"],
-    ["subjects", "Subjects and places"],
-    ["rules", "World rules"],
-    ["cheats", "Cheat catalogue"],
-    ["scenes", "Reader scenes"],
-    ["routes", "Game route evidence"],
-    ["vision", "Vision themes"],
-    ["ideas", "Ideas and backlogs"],
-    ["systems", "Systems and comparisons"]
-  ]) {
-    const o = el("option", label);
-    o.value = id;
-    type.append(o);
-  }
-  type.value = state.type;
-  type.disabled = true;
-  world.disabled = true;
-  world.append(el("option", "Loading worlds…"));
-  const typeLabel = el("label", "Result type");
-  typeLabel.append(type);
-  const worldLabel = el("label", "Result world");
-  worldLabel.append(world);
-  const clear = el("button", "Clear search");
-  clear.type = "button";
-  clear.onclick = () => {
-    location.hash = findRoute();
-    document.getElementById("atlas-find-input").value = "";
-    document.getElementById("atlas-find-input").focus();
-  };
-  controls.append(typeLabel, worldLabel, clear);
-  const status = el("p");
-  status.className = "atlas-find-status";
+  const state = findState(), shell = el("section", null, "find-page"), rail = el("nav", null, "find-kinds"), column = el("div", null, "find-column");
+  rail.setAttribute("aria-label", "Kind of result");
+  const heading = el("h1", state.q ? `\u201C${state.q}\u201D` : "Search every record"), status = el("p", null, "atlas-find-status");
   status.setAttribute("role", "status");
-  status.textContent = state.q ? "Searching public Atlas records\u2026" : "Start with a name, a rule, or an ID such as CTC64.";
-  const content = el("div"), pager = el("nav");
-  pager.className = "atlas-find-pager";
-  pager.setAttribute("aria-label", "Find result pages");
-  shell.append(controls, status, content, pager);
+  status.textContent = state.q ? "Looking\u2026" : "People, places, scenes, rules, ideas and ways to play. Type a name in the box at the top.";
+  const world = el("select"), worldLabel = el("label", "In "), content = el("div"), pager = el("nav", null, "atlas-find-pager");
+  world.id = "atlas-find-world";
+  world.setAttribute("aria-label", "Which world");
+  world.disabled = true;
+  worldLabel.className = "find-world";
+  worldLabel.append(world);
+  pager.setAttribute("aria-label", "More results");
+  column.append(heading, status, worldLabel, content, pager);
+  shell.append(rail, column);
   main.replaceChildren(shell);
+  const kinds = (counts) => {
+    rail.replaceChildren();
+    for (const [id, label] of FIND_KINDS) {
+      const n = id === "all" ? null : counts?.get(id);
+      if (counts && state.type === "all" && id !== "all" && !n) continue;
+      const a = findLink("", findRoute({ ...state, type: id, page: 1 }));
+      a.append(el("span", label));
+      if (n) a.append(el("small", n.toLocaleString()));
+      if (id === state.type) a.setAttribute("aria-current", "true");
+      rail.append(a);
+    }
+  };
+  kinds();
   try {
     const response = await fetch("/atlas-find?" + new URLSearchParams({ ...state, page: String(state.page) }));
-    if (!response.ok) throw Error("Find could not load. Refine the search and try again.");
+    if (!response.ok) throw Error("The search did not answer. Try again, or use fewer words.");
     const data = await response.json();
     if (!shell.isConnected) return;
-    const all = el("option", "All worlds");
+    const all = el("option", "every world");
     all.value = "";
-    world.replaceChildren();
-    world.append(all);
-    for (const w of data.worlds) {
-      const o = el("option", displayWorld(data.worlds, w.id));
+    world.replaceChildren(all);
+    for (const w of data.worlds.map((w) => ({ id: w.id, label: displayWorld(data.worlds, w.id) })).sort((a, b) => a.label.localeCompare(b.label))) {
+      const o = el("option", w.label);
       o.value = w.id;
       world.append(o);
     }
     world.value = state.world;
-    type.disabled = false;
     world.disabled = false;
-    type.onchange = world.onchange = () => {
-      location.hash = findRoute({ ...state, type: type.value, world: world.value, page: 1 });
-    };
+    world.onchange = () => { location.hash = findRoute({ ...state, world: world.value, page: 1 }); };
     if (!state.q) {
-      content.append(el(
-        "div",
-        "Try \u201CKlein\u201D, \u201CD20 test succeeds\u201D, or \u201CCTC64\u201D. You can search here from any section.",
-        "atlas-find-empty"
-      ));
+      const tries = el("p", "For example ", "find-try");
+      for (const [i, q] of ["Klein", "Hogwarts", "potion", "time loop"].entries()) tries.append(i ? ", " : "", findLink(q, findRoute({ ...state, q })));
+      content.append(tries);
       return;
     }
-    const count = state.type === "all" ? data.total.toLocaleString() + " indexed results" : "Indexed results";
-    const scope = state.world ? " in " + displayWorld(data.worlds, state.world) : "";
-    status.textContent = `${count} for “${data.query}”${scope}.`;
-    if (data.sourceScope?.unreadableReaderFiles) {
-      content.append(el("p", "Some admitted reader projections could not be indexed. These results cover the available public index.", "atlas-find-scope"));
+    const counts = new Map(data.groups.map((g) => [g.id, g.total]));
+    if (state.type === "all") kinds(counts);
+    const total = state.type === "all" ? data.total : counts.get(state.type) || 0;
+    status.textContent = total === 1 ? "One match" : total.toLocaleString() + " matches";
+    if (!data.total) {
+      const none = el("div", null, "atlas-find-empty");
+      none.append(el("p", "Nothing by that name. Try part of it, or another spelling."));
+      if (state.type !== "all" || state.world) none.append(findLink("Look in everything, in every world", findRoute({ q: state.q })));
+      content.append(none);
     }
-    if (data.sourceScope?.playableRoutesUnavailable) content.append(el("p", "Game route evidence could not be loaded. Other public results remain available.", "atlas-find-scope"));
-    if (!data.total) content.append(el("div", "No matching public indexed records. Unindexed and withheld reading rows are not searched. Try fewer words, another name, or All worlds / All result types.", "atlas-find-empty"));
-    const layout = el("div");
-    layout.className = "atlas-find-groups";
     for (const group of data.groups) {
-      if (!group.total) continue;
-      const section = el("section");
-      section.className = "atlas-find-group";
+      if (!group.total || !group.rows.length) continue;
+      const section = el("section", null, "atlas-find-group"), kindName = FIND_KINDS.find(([id]) => id === group.id)?.[1] || group.label;
       section.dataset.findGroup = group.id;
-      const head = el("h2", group.label + " \xB7 " + group.total.toLocaleString());
-      section.append(head);
-      for (const r of group.rows) {
-        const article = el("article");
-        article.className = "atlas-find-result";
-        const titleStem = r.label.replace(/(?:…|\.\.\.)$/, "").trim().toLocaleLowerCase();
-        const repeatedRule = r.type === "rules" && r.summary.toLocaleLowerCase().startsWith(titleStem);
-        if (repeatedRule) article.classList.add("atlas-find-rule-statement");
-        const a = el("a", repeatedRule ? r.summary : r.label);
-        a.href = r.href;
+      if (state.type === "all") section.append(el("h2", kindName));
+      // An exact name comes before a longer one that contains it.
+      const wanted = state.q.toLocaleLowerCase(), near = (r) => r.label.toLocaleLowerCase() === wanted ? 0 : r.label.toLocaleLowerCase().startsWith(wanted) ? 1 : 2;
+      for (const r of [...group.rows].sort((a, b) => near(a) - near(b))) {
+        const article = el("article", null, "atlas-find-result"), stem = r.label.replace(/(?:\u2026|\.\.\.)$/, "").trim().toLocaleLowerCase();
+        const same = r.summary && r.summary.toLocaleLowerCase().startsWith(stem), h = el("h3"), a = findLink(same ? r.summary : r.label, r.href);
         a.dataset.findResult = r.id;
-        const h = el("h3");
         h.append(a);
-        article.append(h, el("p", `${displayWorld(data.worlds, r.world)} · ${r.kind}`, "atlas-find-meta"));
-        if (!repeatedRule && r.summary) article.append(el("p", r.summary));
-        const statusNote = r.playGap || r.status;
-        article.append(el("p", r.playStatus === statusNote || (r.type === "vision" && r.playGap) ? r.playStatus :
-          r.playStatus+" · "+statusNote, "atlas-find-status-note"));
+        if (same || r.type === "ideas" || r.type === "rules" || r.label.length > 60) h.className = "is-sentence";
+        const where = ["oops-ideas"].includes(r.world) ? null : displayWorld(data.worlds, r.world), kind = r.type === "subjects" ? SUBJECT[r.kind] || r.kind : r.type === "rules" && /interpret/i.test(r.kind + r.status) ? "Our reading" : null;
+        article.append(h, el("p", [where, kind, inGame(r)].filter(Boolean).join(" \xB7 "), "atlas-find-meta"));
+        if (!same && r.summary && !/^(?:person|place|item|creature|organization|deity|document|price|event)$/i.test(r.summary)) article.append(el("p", r.summary, "find-summary"));
         section.append(article);
       }
-      if (!group.rows.length) section.append(el("p", "No further results in this group on this page."));
-      layout.append(section);
+      if (state.type === "all" && group.total > group.rows.length) section.append(findLink(`All ${group.total.toLocaleString()} in ${kindName.toLocaleLowerCase()}`, findRoute({ ...state, type: group.id, page: 1 }), "find-all"));
+      content.append(section);
     }
-    content.append(layout, el("p", data.scope, "atlas-find-scope"));
-    if (data.pages > 1) {
-      for (const [label, page, disabled] of [["Previous", state.page - 1, state.page <= 1], ["Next", state.page + 1, state.page >= data.pages]]) {
+    const about = el("details", null, "find-about");
+    about.append(el("summary", "What this search covers"), el("p", data.scope + " Notes that were kept back, or never indexed, are not here."));
+    if (data.sourceScope?.unreadableReaderFiles) about.append(el("p", "Some reading files could not be opened, so a few results may be missing."));
+    if (data.sourceScope?.playableRoutesUnavailable) about.append(el("p", "Ways to play could not be loaded just now."));
+    content.append(about);
+    if (data.pages > 1 && state.type !== "all") {
+      for (const [label, page, disabled] of [["Earlier", state.page - 1, state.page <= 1], ["More results", state.page + 1, state.page >= data.pages]]) {
         const b = el("button", label);
+        b.type = "button";
         b.disabled = disabled;
-        b.onclick = () => {
-          location.hash = findRoute({ ...state, page });
-          main.scrollIntoView();
-        };
+        b.onclick = () => { location.hash = findRoute({ ...state, page }); scrollTo(0, 0); };
         pager.append(b);
       }
-      pager.append(el("span", `Page ${state.page} of ${data.pages} \xB7 up to ${data.limit} results per group`));
+      pager.append(el("span", `Page ${state.page} of ${data.pages}`));
     }
   } catch (error) {
     if (shell.isConnected) {
       status.textContent = error.message;
-      const retry = el("button", "Retry search");
+      const retry = el("button", "Search again");
+      retry.type = "button";
       retry.onclick = () => atlasFindView({ main });
       content.append(retry);
     }

@@ -1,8 +1,8 @@
 export const creatureMarks = [
-    {key: 'kind', label: 'Individual → Kind'},
-    {key: 'prey', label: 'Predator → Prey'},
-    {key: 'start', label: 'Individual → Starting place'},
-    {key: 'related', label: 'Other relationship'},
+    {key: 'kind', label: 'What kind it is'},
+    {key: 'prey', label: 'What it hunts'},
+    {key: 'start', label: 'Where it starts'},
+    {key: 'related', label: 'Another tie'},
     {key: 'selected', label: 'Selected'},
 ];
 

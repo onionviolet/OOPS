@@ -25,12 +25,12 @@ const worldLink = (w, button) => w.consumer ? button('Open ' + w.label + ' in Wo
 export const ASPECT_LABELS = {procedures: 'Procedures and crafts', generation: 'Generation and chance', progression: 'Learning and progression',
     institutions: 'Institutions and law', economy: 'Money and trade', knowledge: 'Knowledge and secrets', life: 'Daily life and travel', conflict: 'Harm, combat and healing'};
 export const STAGES = [
-    {key: 'held', label: 'Held'}, {key: 'prepared', label: 'Prepared'}, {key: 'read', label: 'Read, all five passes'},
-    {key: 'consumer', label: 'Game consumer listed'}, {key: 'inGame', label: 'Registered locations'}, {key: 'walkable', label: 'Registered travel'},
+    {key: 'held', label: 'On the shelf'}, {key: 'prepared', label: 'Ready to read'}, {key: 'read', label: 'Read all five ways'},
+    {key: 'consumer', label: 'Used by the game'}, {key: 'inGame', label: 'Places in the game'}, {key: 'walkable', label: 'Ways between them'},
 ];
 // O1: the progress atlas's proof and delivery columns continue the lane. They come from the latest dated
 // docs/reports/progress-atlas-*.json, so they are only as fresh as that run; a world it never covered is unknown, not failed.
-export const PROGRESS_STAGES = [{key: 'proven', label: 'Proven'}, {key: 'delivered', label: 'Delivered'}];
+export const PROGRESS_STAGES = [{key: 'proven', label: 'Tested by playing'}, {key: 'delivered', label: 'In the game you open'}];
 export const PROGRESS_GROUP = {yes: 'reached', partial: 'partial', no: 'missing', unknown: 'unknown', na: 'unknown'};
 export function progressRow(data, id, list = 'worlds') {
     const row = data.progress?.[list]?.find(w => w.id === id);
@@ -76,7 +76,7 @@ export function libraryWorlds(data) {
 
 const pct = x => Math.round(x * 100) + '%';
 const readMark = {key: 'partial', icon: 'hourglass_bottom', label: 'Partly read'};
-const gameMark = {key: 'game', icon: 'sports_esports', label: 'Game consumer listed'};
+const gameMark = {key: 'game', icon: 'sports_esports', label: 'Used by the game'};
 const askedMark = {key: 'asked', icon: 'bookmark_added', label: 'Reading requested'};
 
 function worldFacts(w, side, list, data) {
@@ -167,28 +167,18 @@ export function readingPipeline({main, data, controls, finder, list, button, clo
     main.replaceChildren();
     const worlds = libraryWorlds(data), byId = new Map(worlds.map(w => [w.id, w]));
     const bar = controls();
-    const funnel = STAGES.map(s => `${worlds.filter(w => w.reached[s.key]).length} ${s.label.toLowerCase()}`).join(' · ');
-    const findings = data.findings?.worlds;
-    if (Array.isArray(findings)) {
-        const indexed = findings.filter(row => row.read > 0);
-        const total = indexed.reduce((n,row) => n + row.read,0);
-        const selected = worldId && findings.find(row => row.world === worldId);
-        const local = selected ? ` · ${worldTitle(worldId)}: ${selected.read.toLocaleString('en-US')}` : '';
-        bar.append(el('p', `Indexed reading slices: ${total.toLocaleString('en-US')} across ${indexed.length} of ${worlds.length} worlds${local}`));
-    }
-    bar.append(el('small', `World counts by stage · ${funnel}`));
     if (worldId) appendTrackedReadings({parent: main, world: worldId, focus, element: el});
     const open = id => readingPipeline({main, data, controls, finder, list, button, closeCanvas, worldId: id, fixed});
-    if (!fixed) finder(bar, worlds, w => open(w.id));
     if (worldId && byId.has(worldId)) {
-        if (!fixed) bar.append(button('All reading worlds', () => open()));
+        if (!fixed) bar.append(button('Back to the library', () => open()));
+        bar.append(el('small', `How far ${byId.get(worldId).label} has got, from the shelf to the game. Pick a box.`));
         const w = byId.get(worldId);
         const prog = progressRow(data, w.id), lane = [...STAGES, ...PROGRESS_STAGES];
         const nodes = lane.map((s, i) => ({id: s.key, label: s.label, x: (i % 4) * 190, y: Math.floor(i / 4) * 110, w: 160, h: 50,
-            group: prog[s.key] ? PROGRESS_GROUP[prog[s.key].state] : s.key === 'read' && w.readState === 'partial' ? 'partial' : w.reached[s.key] ? 'reached' : 'missing', marks: s.key === w.stop ? [{key: 'stop', icon: 'block', label: 'Lane stops here'}] : []}));
+            group: prog[s.key] ? PROGRESS_GROUP[prog[s.key].state] : s.key === 'read' && w.readState === 'partial' ? 'partial' : w.reached[s.key] ? 'reached' : 'missing', marks: s.key === w.stop ? [{key: 'stop', icon: 'block', label: 'It stops here'}] : []}));
         const edges = lane.slice(1).map((s, i) => ({from: lane[i].key, to: s.key, kind: 'feeds'}));
         boxCanvas({parent: main, title: w.label, nodes, edges, kind: 'library', close: closeCanvas, initial: STAGES.some(s => s.key === w.stop) ? w.stop : 'walkable',
-            marks: [{key: 'stop', icon: 'block', label: 'Lane stops here'}, {key: 'feeds', label: 'Feeds'}, {key: 'selected', label: 'Selected'}],
+            marks: [{key: 'stop', icon: 'block', label: 'It stops here'}, {key: 'feeds', label: 'Leads to'}, {key: 'selected', label: 'Selected'}],
             select(id, side) {
                 const s = lane.find(x => x.key === id);
                 if (prog[id]) {
@@ -223,26 +213,41 @@ export function readingPipeline({main, data, controls, finder, list, button, clo
             }});
         return;
     }
-    // Columns hold the worlds whose lane stops at each stage; long columns wrap at ten boxes.
-    const columns = [...STAGES.map(s => s.key), 'done'].map(key => [key, worlds.filter(w => w.stop === key)]).filter(([, here]) => here.length);
-    const nodes = [], captions = [];
-    let x0 = 0;
-    for (const [key, here] of columns) {
-        const sub = Math.ceil(here.length / 10), label = key === 'done' ? 'Reaches every stage' : 'Stops at: ' + STAGES.find(s => s.key === key).label;
-        captions.push({label: `${label} · ${here.length}`, x: x0 + (sub - 1) * 85, y: -40});
-        here.forEach((w, i) => nodes.push({id: w.id, label: w.label, x: x0 + Math.floor(i / 10) * 170, y: (i % 10) * 54, w: 156, h: 42, group: w.readState,
-            marks: [...(w.readState === 'partial' ? [readMark] : []), ...(w.consumer ? [gameMark] : [])]}));
-        x0 += sub * 170 + 90;
-    }
-    boxCanvas({parent: main, title: 'Reading pipeline', nodes, edges: [], captions, kind: 'library', close: closeCanvas,
-        marks: [readMark, gameMark, {key: 'selected', label: 'Selected'}],
-        select(id, side) {
-            const w = byId.get(id);
-            side.append(el('small', w.stop === 'done' ? 'Reaches every stage' : 'Lane stops at: ' + STAGES.find(s => s.key === w.stop).label), el('h2', w.label));
-            worldFacts(w, side, list, data);
-            side.append(button('Open lane', () => open(id)));
-            const link = worldLink(w, button);
-            if (link) side.append(link);
+    bar.remove();
+    return libraryDesk({main, data, worlds, open, list, button});
+}
+
+/** The library: every book and game that has been read, what came out of it, and how far it reaches into OOPS. */
+async function libraryDesk({main, data, worlds, open, list, button}) {
+    // Loaded here because atlas-views already imports this module.
+    const page = el('section', null, 'page'); page.append(el('p', 'Opening the library…')); main.append(page);
+    const {desk} = await import('/atlas-views.mjs');
+    if (!page.isConnected) return;
+    page.remove();
+    const found = new Map((data.findings?.worlds || []).map(w => [w.world, w])), count = (w, key) => found.get(w.id)?.counts?.[key]?.distinct || 0;
+    const KINDS = [['people', 'people', 'people'], ['places', 'places', 'things/places'], ['scenes', 'scenes', 'reader-scenes'], ['creatures', 'creatures', 'things/creatures'], ['groups', 'groups', 'things/groups'], ['items', 'objects', 'things/items'], ['abilities', 'powers', 'things/abilities']];
+    const total = w => KINDS.reduce((n, [key]) => n + count(w, key), 0);
+    const title = label => label[0].toUpperCase() + label.slice(1);
+    const rows = worlds.slice().sort((a, b) => total(b) - total(a)).map(w => ({id: w.id, name: title(w.label), world: w, search: () => [w.id, ...w.keys],
+        line: () => {const some = KINDS.filter(([key]) => count(w, key)).slice(0, 3).map(([key, word]) => count(w, key).toLocaleString() + ' ' + word); return some.length ? some.join(', ') : 'Nothing collected yet';}}));
+    const byId = new Map(rows.map(r => [r.id, r])), game = rows.filter(r => r.world.consumer), empty = rows.filter(r => !total(r.world));
+    const shelved = new Set(SHELVES.flatMap(s => s.worlds)), loose = rows.filter(r => !shelved.has(r.id));
+    const shelves = [...SHELVES.map(s => ({id: 'shelf:' + s.id, label: s.label, found: s.worlds.map(id => byId.get(id)).filter(Boolean)})), {id: 'shelf:none', label: 'Not on a shelf', found: loose}].filter(s => s.found.length);
+    desk({main, key: 'library', title: 'Library', noun: 'worlds', placeholder: 'Find a book or game', rows, focus: null, href: () => '#library/pipeline',
+        groups: [{title: 'Read so far', items: [{id: 'most', label: 'Most to explore first'}, {id: 'az', label: 'A to Z', rows: () => rows.slice().sort((a, b) => a.name.localeCompare(b.name))}, {id: 'game', label: 'Also in the game', count: game.length, rows: () => game}, ...(empty.length ? [{id: 'empty', label: 'Nothing collected yet', count: empty.length, rows: () => empty}] : [])]},
+            {title: 'Shelves', items: shelves.map(s => ({id: s.id, label: s.label, count: s.found.length, rows: () => s.found}))}],
+        open(row, parent) {
+            const w = row.world, record = el('section'), read = found.get(w.id), some = KINDS.filter(([key]) => count(w, key));
+            record.append(el('h2', row.name), el('p', read?.read ? `${read.read.toLocaleString()} parts read${read.planned && read.registryRead < read.planned ? ` of ${read.planned.toLocaleString()} planned` : ''}.` : 'On the shelf, not read into the Atlas yet.', 'record-line'));
+            record.append(el('p', 'In OOPS · ' + (w.consumer ? [w.castPlaces ? w.castPlaces.toLocaleString() + ' places from the books' : null, w.located ? w.located + ' built locations' : null].filter(Boolean).join(', ') + '.' : 'Not in the game, as far as this Atlas knows.'), 'making-item-status'));
+            if (some.length) {
+                const section = el('section'), ul = el('ul'); section.append(el('h3', 'Explore'));
+                for (const [key, word, view] of some) {const li = el('li'), a = el('a', title(word)); a.href = `#world/${w.id}/${view}`; li.append(a, ' ' + count(w, key).toLocaleString()); ul.append(li);}
+                section.append(ul); record.append(section);
+            }
+            const on = SHELVES.filter(s => s.worlds.includes(w.id)); if (on.length) {const section = el('section'); section.append(el('h3', 'On the shelf'), el('p', on.map(s => s.label).join(', '))); record.append(section);}
+            const more = el('p'); more.append(button('How far the reading has got', () => open(w.id))); record.append(more);
+            const behind = el('details'); behind.append(el('summary', 'Reading record')); worldFacts(w, behind, list, data); record.append(behind); parent.append(record);
         }});
 }
 
@@ -254,7 +259,7 @@ export function libraryShelves({main, data, controls, finder, list, button, clos
     const shelves = [...SHELVES, {id: 'unshelved', label: 'Not on a shelf yet', worlds: worlds.map(w => w.id).filter(id => !shelved.has(id))}]
         .filter(s => s.id !== 'unshelved' || s.worlds.length);
     const bar = controls();
-    bar.append(el('small', `${shelves.length} shelves · ${worlds.length} reading worlds · reading depth shown is extraction only (L1); L2 to L4 need a dossier`));
+    bar.append(el('small', 'The same worlds as the Library, drawn shelf by shelf. Pick a box to open a shelf.'));
     const open = id => libraryShelves({main, data, controls, finder, list, button, closeCanvas, shelfId: id});
     finder(bar, worlds, w => open(shelves.find(s => s.worlds.includes(w.id))?.id));
     const marks = [readMark, gameMark, {key: 'contains', label: 'On this shelf'}, {key: 'selected', label: 'Selected'}];
@@ -312,7 +317,7 @@ export function mechanicReadiness({main, data, controls, finder, list, button, c
     const asked = (w, a) => requests.some(r => r.world === w && r.aspect === a);
     const bar = controls();
     const open = a => mechanicReadiness({main, data, controls, finder, list, button, closeCanvas, aspect: a});
-    bar.append(el('small', `Counts show source keyword pointers and world-level game consumers. Each mechanic needs its own play receipt. ${requests.length} reading requests saved.`));
+    bar.append(el('small', `Pick a subject to see which books cover it, and ask for more reading.${requests.length ? ' ' + requests.length + ' requests saved.' : ''}`));
     finder(bar, aspects.map(a => ({id: a, label: ASPECT_LABELS[a] || a})), r => open(r.id));
     const state = (w, a) => w.consumer ? (w.aspects[a] ? 'backed' : 'gap') : (w.aspects[a] ? 'unused' : 'none');
     const marks = [gameMark, askedMark, {key: 'contains', label: 'Has pointers'}, {key: 'selected', label: 'Selected'}];

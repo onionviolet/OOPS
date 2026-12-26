@@ -7,7 +7,10 @@ import {draftBlock} from '/workbench-views.mjs';
 
 const PAGE = 50; // mounted rows per page; the server caps at 100
 const n = v => Number(v).toLocaleString('en-US');
-const FAMILY_LABEL = {runs: 'run', expressed: 'expressed', catalogued: 'catalogued', blocked: 'blocked', notAThing: 'not a thing'};
+const FAMILY_LABEL = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed only', blocked: 'waiting on something', notAThing: 'not a real entry'};
+const spoken = text => String(text).replace(/[_-]+/g, ' ');
+/** A row's own state word, said plainly. The exact word stays in the opened entry. */
+const stateWord = state => !state ? '' : state.startsWith('blocked') ? 'waiting on ' + spoken(state.split(':')[1] || 'something') : state.startsWith('runs') ? 'working' : state.startsWith('expressed') ? 'written, not seen working' : state.startsWith('not-a-thing') ? 'not a real entry' : state === 'catalogued' ? '' : spoken(state);
 const FAMILIES = Object.keys(FAMILY_LABEL);
 const get = async url => {const r = await fetch(url); if (!r.ok) throw Error(await r.text() || r.statusText); return r.json();};
 
@@ -47,7 +50,7 @@ function style() {
 
 export function coverageLine(a) {
     // "16 of 1,466 run": over every row, with not-a-thing named so the denominator is honest.
-    return `${n(a.counts.runs)} of ${n(a.rows)} run · ${n(a.counts.expressed)} expressed · ${n(a.counts.blocked)} blocked · ${n(a.counts.notAThing)} not a thing`;
+    return `${n(a.counts.runs)} of ${n(a.rows)} work in the game · ${n(a.counts.expressed)} written · ${n(a.counts.blocked)} waiting · ${n(a.counts.notAThing)} not real entries`;
 }
 
 export function ladderFoldState(rung, receipt, hasCase = true) {
@@ -62,7 +65,7 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
     const root = el('section', null, 'codex'), body = el('div', null, 'codex-body');
     root.setAttribute('aria-label', 'Coverage codex');
     main.append(root);
-    const loading = el('p', 'Loading the codex…', 'codex-missing'); root.append(loading);
+    const loading = el('p', 'Opening the codex…', 'codex-missing'); root.append(loading);
     let list, sum;
     try {list = (await get('/codex')).ledgers;} catch (e) {loading.replaceWith(el('p', 'The codex is not available: ' + e.message)); return;}
     if (!list.some(l => l.ledger === ledger)) ledger = list[0]?.ledger;
@@ -70,13 +73,14 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
     loading.remove();
 
     // Ledger picker, coverage bar, legend.
-    const head = el('div', null, 'codex-head'), pick = el('select'), label = el('label', 'Ledger ');
-    pick.setAttribute('aria-label', 'Ledger');
-    for (const l of list) {const o = el('option', `${l.ledger} (${n(l.rows)})`); o.value = l.ledger; o.selected = l.ledger === ledger; pick.append(o);}
+    const head = el('div', null, 'codex-head'), pick = el('select'), label = el('label', 'List ');
+    pick.setAttribute('aria-label', 'Which list');
+    for (const l of list) {const o = el('option', `${spoken(l.ledger)[0].toUpperCase() + spoken(l.ledger).slice(1)}, ${n(l.rows)}`); o.value = l.ledger; o.selected = l.ledger === ledger; pick.append(o);}
     pick.onchange = () => go('codex/' + pick.value);
     label.append(pick);
-    const mapButton = el('button', 'Blocker map'); mapButton.type = 'button'; mapButton.onclick = () => go('codex-map');
-    head.append(label, el('strong', coverageLine(sum)), mapButton);
+    const mapButton = el('button', 'What blocks what'); mapButton.type = 'button'; mapButton.onclick = () => go('codex-map');
+    head.append(label, mapButton);
+    const title = el('div'); title.append(el('h1', 'Codex'), el('p', `Everything the game wants to have, entry by entry. ${n(sum.counts.runs)} of ${n(sum.things)} in this list work today.`, 'page-lead'));
     const bar = el('div', null, 'codex-bar');
     bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', coverageLine(sum));
     const legend = el('ul', null, 'codex-legend');
@@ -89,48 +93,48 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
 
     // Blockers: sorted by rows unblocked. Choosing one filters the row list to that slug.
     const blockCol = el('div', null, 'codex-col'), rowCol = el('div', null, 'codex-col'), detailCol = el('div', null, 'codex-col codex-detail');
-    blockCol.append(el('h3', `Blockers · ${n(sum.blockers.length)}`));
+    blockCol.append(el('h3', 'Waiting on'));
     const blockList = el('ul', null, 'codex-blockers');
     blockCol.append(blockList);
-    const detailHost = el('div'); detailCol.append(el('h3', 'Row detail'), detailHost);
-    detailHost.append(el('p', 'Choose a row to see its state, its evidence ladder (case, reachability, player action, persistence) and where it comes from.', 'codex-missing'));
+    const detailHost = el('div'); detailCol.append(el('h3', 'Entry'), detailHost);
+    detailHost.append(el('p', 'Pick an entry to see whether it works in the game and where it comes from.', 'codex-missing'));
 
     const view = {state: '', q: focus || '', offset: 0, selected: null};
     const search = el('input'), clear = el('button', 'All states'), count = el('small'), rowList = el('ul', null, 'codex-rows'), pager = el('div', null, 'codex-pager');
-    search.type = 'search'; search.placeholder = 'Search id, label, mechanism, source'; search.setAttribute('aria-label', 'Search rows'); search.value = view.q;
+    search.type = 'search'; search.placeholder = 'Find an entry'; search.setAttribute('aria-label', 'Find an entry'); search.value = view.q;
     clear.type = 'button';
     const tools = el('div', null, 'codex-tools'); tools.append(search, clear);
-    rowCol.append(el('h3', 'Rows'), tools, count, rowList, pager);
+    rowCol.append(el('h3', 'Entries'), tools, count, rowList, pager);
 
     const blockButtons = new Map();
     for (const b of sum.blockers) {
         const btn = el('button'); btn.type = 'button'; btn.setAttribute('aria-pressed', 'false');
         const also = b.alsoInCount ? ` · also in ${n(b.alsoInCount)} ledger${b.alsoInCount > 1 ? 's' : ''} (${n(b.alsoRows)} rows)` : '';
         btn.title = (b.alsoIn.length ? 'Also in: ' + b.alsoIn.map(o => `${o.ledger} ${n(o.rows)}`).join(', ') : 'Only in this ledger') + '\nNext: ' + b.nextAction.text + ' Owner: ' + b.nextAction.owner + (b.nextAction.gated ? ' (spend gated by Weibao)' : '');
-        btn.append(el('span', b.slug), el('b', n(b.rows)));
+        btn.append(el('span', spoken(b.slug)), el('b', n(b.rows)));
         btn.setAttribute('aria-label', `${b.slug}, ${n(b.rows)} rows${also}`);
         btn.onclick = () => {view.state = view.state === b.slug ? '' : b.slug; view.offset = 0; load();};
         const li = el('li'); li.append(btn, el('small', (also.replace(/^ · /, '') || 'only in this ledger') + ' · next: ' + b.nextAction.kind.replace('-', ' ') + (b.nextAction.gated ? ' (gated)' : '')));
         blockList.append(li); blockButtons.set(b.slug, btn);
     }
-    if (!sum.blockers.length) blockList.append(el('li', 'No blocked rows in this ledger.'));
+    if (!sum.blockers.length) blockList.append(el('li', 'Nothing here is waiting.'));
 
     let token = 0;
     async function load() {
         const mine = ++token;
         for (const [slug, b] of blockButtons) b.setAttribute('aria-pressed', String(slug === view.state));
         clear.hidden = !view.state;
-        clear.textContent = view.state ? 'Clear filter: ' + view.state : 'All states';
+        clear.textContent = view.state ? 'Show all, not only ' + spoken(view.state) : 'All states';
         const params = new URLSearchParams({offset: view.offset, limit: PAGE, state: view.state, q: view.q});
         let page;
         try {page = await get(`/codex/${ledger}/rows?${params}`);} catch (e) {if (mine === token) count.textContent = 'Rows could not be read: ' + e.message; return;}
         if (mine !== token) return;
         rowList.replaceChildren();
         const end = page.offset + page.rows.length;
-        count.textContent = page.total ? `${n(page.offset + 1)}-${n(end)} of ${n(page.total)} matching rows` : 'No rows match.';
+        count.textContent = page.total ? `${n(page.offset + 1)}-${n(end)} of ${n(page.total)}` : 'Nothing matches.';
         for (const r of page.rows) {
             const li = el('li'), b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(r.key === view.selected));
-            b.append(el('span', r.label ? `${r.label} (${r.id})` : r.id), el('small', r.state));
+            b.append(el('span', r.label || spoken(r.id)), el('small', stateWord(r.state)));
             b.onclick = () => {view.selected = r.key; for (const x of rowList.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); show(r);};
             li.append(b); rowList.append(li);
             if (focus && r.id === focus && !view.selected) b.click(); // a link to codex/<ledger>/<id> opens that row
@@ -263,6 +267,7 @@ export async function codexView({main, data, controls, ledger = 'gu_kinds', focu
 
     body.append(blockCol, rowCol, detailCol);
     for (const a of sum.actions) stamp.append(document.createTextNode(` · ${n(a.rows)} expressed: ${a.text}`));
-    root.append(head, bar, legend, stamp, body);
+    const about = el('details', null, 'codex-about'); about.append(el('summary', 'Behind this list'), stamp);
+    root.append(title, head, bar, legend, body, about);
     await load();
 }

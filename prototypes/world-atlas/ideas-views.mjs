@@ -53,27 +53,28 @@ export async function ideasView({main, focus = null, go}) {
     style();
     main.replaceChildren();
     const root = el('section', null, 'ideas'); root.setAttribute('aria-label', 'Idea registry');
-    root.append(el('h2','Boards and code index'));
+    root.append(el('h1', 'Ideas, by board'));
     main.append(root);
     let sum;
-    const loading = el('p', 'Reading every ideaboard… the first load after a doc change takes about 15 seconds.', 'ideas-missing'); root.append(loading);
+    const loading = el('p', 'Opening every idea board… This can take 15 seconds the first time.', 'ideas-missing'); root.append(loading);
     try {sum = await get('/ideas');} catch (e) {loading.replaceWith(el('p', 'The idea registry is not available: ' + e.message)); return;}
     loading.remove();
     const view = {tab: 'ideas', q: '', board: '', family: '', status: '', kind: 'idea', links: '', showLocal: false, offset: 0, selected: null, familyQ: ''};
 
-    root.append(el('strong', statusLine(sum)));
-    root.append(el('small', `Sweep: ${n(sum.sweep.docsScanned)} docs read, ${n(sum.sweep.docsCoded)} with coded ideas, ${n(sum.sweep.unboarded)} with fewer than three (not boards) · input ${sum.builtFrom?.hash ?? 'unknown'}. Status is the board's own word; "proposal (AD32)" means it stated none.`));
+    root.append(el('p', 'Every idea written on a board, with where it stands.', 'page-lead'));
+    const about = el('details', null, 'codex-about'); about.append(el('summary', 'Behind this list'), el('p', statusLine(sum)));
+    about.append(el('small', `Sweep: ${n(sum.sweep.docsScanned)} docs read, ${n(sum.sweep.docsCoded)} with coded ideas, ${n(sum.sweep.unboarded)} with fewer than three (not boards) · input ${sum.builtFrom?.hash ?? 'unknown'}. Status is the board's own word; "proposal (AD32)" means it stated none.`));
 
     const listCol = el('div', null, 'ideas-col'), detailCol = el('div', null, 'ideas-col ideas-detail');
     const tabs = el('div', null, 'ideas-tools'), tools = el('div', null, 'ideas-tools'), statusBar = el('div', null, 'ideas-tools'), count = el('small'), list = el('ul', null, 'ideas-rows'), pager = el('div', null, 'ideas-pager');
     const search = el('input'), local = el('input'), reg = el('input'), localLabel = el('label'), regLabel = el('label');
     search.type = 'search'; search.setAttribute('aria-label', 'Search ideas'); search.value = view.q;
     local.type = reg.type = 'checkbox'; reg.checked = false;
-    localLabel.append(local, document.createTextNode(' Include single-letter codes (F1, T3: local to one doc)'));
+    localLabel.append(local, document.createTextNode(' Include one-letter codes'));
     regLabel.append(reg, document.createTextNode(' Show all boards'));
     const filters = el('div', null, 'ideas-chips');
-    const detailHost = el('div'); detailCol.append(el('h3', 'Detail'), detailHost);
-    detailHost.append(el('p', 'Choose an idea, board or family to see where it lives and what it links to.', 'ideas-missing'));
+    const detailHost = el('div'); detailCol.append(el('h3', 'Idea'), detailHost);
+    detailHost.append(el('p', 'Pick one to see where it came from and what it links to.', 'ideas-missing'));
     listCol.append(tabs, tools, filters, statusBar, count, list, pager);
     for (const [value, label] of STATUSES) {const b = chip(label, () => {view.status = value; view.offset = 0; load();}); b.dataset.status = value; statusBar.append(b);}
     tools.append(search, localLabel, regLabel);
@@ -199,6 +200,7 @@ export async function ideasView({main, focus = null, go}) {
     reg.onchange = () => {view.offset = 0; load();};
     root.append(el('div', null, 'ideas-body'));
     root.lastChild.append(listCol, detailCol);
+    root.append(about);
     if (focus) {
         try {const d = await get('/ideas/row?id=' + encodeURIComponent(focus)); view.board = d.row.board === 'src:definePanel' ? '' : d.row.board; view.kind = 'idea'; view.showLocal = true; local.checked = true; if (!d.row.reference) reg.checked = true;} catch { /* unknown id: show the plain list */ }
     }

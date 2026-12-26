@@ -5,7 +5,7 @@ import {collectionRoute} from './scene-collection.mjs';
 import {sceneVariantsView} from './scene-variants-view.mjs';
 
 const get = async url => {const r = await fetch(url); if (!r.ok) throw Error((await r.json().catch(() => ({}))).error || r.statusText); return r.json();};
-const STATUS = {open: 'open: row unchanged since the draft', 'row-changed': 'row changed since the draft: check its proof', 'row-gone': 'row no longer in the ledger'};
+const STATUS = {open: 'Nothing changed', 'row-changed': 'The entry changed, check it again', 'row-gone': 'The entry is gone'};
 
 /** The block inside a codex row detail. */
 export function draftBlock(ledger, id, go) {
@@ -43,15 +43,15 @@ export async function draftsView({main, go, data, button}) {
     main.replaceChildren();
     const root = el('section', null, 'codex'); root.setAttribute('aria-label', 'Drafts');
     main.append(root);
-    root.append(el('h2', 'Drafts'), el('p', 'Briefs saved from codex rows. "Row changed" means the ledger row moved after the draft: open the row and read its ladder before calling anything done.', 'codex-missing'));
-    const collection = el('a', 'Scene collection and private variants');
+    root.append(el('h1', 'Drafts'), el('p', 'Next steps you saved from the Codex. If an entry changed after you saved, look at it again first.', 'page-lead'));
+    const collection = el('a', 'Your saved scenes and rewrites');
     collection.href = collectionRoute;
     root.append(collection);
     let list;
     try {list = (await get('/drafts')).drafts;} catch (e) {root.append(el('p', 'Drafts could not be read: ' + e.message)); return;}
-    if (!list.length) {root.append(el('p', 'No drafts yet. Open a row in Codex and use Save draft.', 'codex-missing')); return;}
+    if (!list.length) {root.append(el('p', 'No drafts yet. Open an entry in the Codex and choose Save draft.', 'codex-missing')); return;}
     const t = el('table'), head = el('tr');
-    for (const h of ['Row', 'Next step', 'Status', 'State then', 'State now', 'File']) head.append(el('th', h));
+    for (const h of ['Entry', 'Next step', 'Since then', 'Was', 'Is now', 'File']) head.append(el('th', h));
     t.append(head);
     for (const d of list) {
         const tr = el('tr'), rowCell = el('td'), b = el('button', d.meta.key); b.type = 'button';

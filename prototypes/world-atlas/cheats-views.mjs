@@ -107,9 +107,9 @@ export async function cheatsView({main, tab = 'index', focus = null}) {
     const candidates = tab === 'candidates';
     const view = {status: candidates ? 'candidate' : '', world: '', q: focus || '', offset: 0, selected: null};
     const head = el('div', null, 'cheats-head');
-    head.append(el('strong', candidates ? `${n(sum.counts.candidates)} candidates: cheat ideas found in docs that the catalogue does not list yet` : statusLine(sum)));
+    head.append(el('strong', candidates ? `${n(sum.counts.candidates)} cheat ideas from old notes, not in the catalogue yet` : `${n(sum.counts.cheats)} cheats, with every variation`));
     const sweep = sum.sweep;
-    const stamp = el('small', `Absorption sweep: ${n(sweep.docsScanned)} docs mention cheats, ${n(sweep.tables)} tables read, ${n(sweep.namedRows)} named rows, ${n(sweep.codedRows)} coded rows · input ${sum.builtFrom?.hash ?? 'unknown'}${sum.unlinkedDefinitions.length ? ' · definitions no row names: ' + sum.unlinkedDefinitions.join(', ') : ''}`);
+    const stamp = el('small', `${statusLine(sum)} · Absorption sweep: ${n(sweep.docsScanned)} docs mention cheats, ${n(sweep.tables)} tables read, ${n(sweep.namedRows)} named rows, ${n(sweep.codedRows)} coded rows · input ${sum.builtFrom?.hash ?? 'unknown'}${sum.unlinkedDefinitions.length ? ' · definitions no row names: ' + sum.unlinkedDefinitions.join(', ') : ''}`);
 
     const listCol = el('div', null, 'cheats-col'), detailCol = el('div', null, 'cheats-col cheats-detail');
     const tools = el('div', null, 'cheats-tools'), search = el('input'), world = el('input'), count = el('small'), list = el('ul', null, 'cheats-rows'), pager = el('div', null, 'cheats-pager');
@@ -154,50 +154,62 @@ export async function cheatsView({main, tab = 'index', focus = null}) {
     }
     let timer; const later = () => {clearTimeout(timer); timer = setTimeout(() => {view.q = search.value; view.world = world.value; view.offset = 0; load();}, 200);};
     search.oninput = later; world.oninput = later;
-    root.append(head, stamp, el('div', null, 'cheats-body'));
+    const about = el('details', null, 'codex-about'); about.append(el('summary', 'Behind this list'), stamp);
+    root.append(head, el('div', null, 'cheats-body'));
     root.lastChild.append(listCol, detailCol);
+    root.append(about);
     await load();
 }
 
 // ---- Changes ----
+const COUNT_STATE = {runs: 'working', expressed: 'written, not seen working', catalogued: 'listed', blocked: 'waiting on something', notAThing: 'not real entries'};
+const countName = key => {const [, book, state] = /^codex\.(.+)\.(\w+)$/.exec(key) || []; const name = (book || key).replace(/[._]/g, ' '); return name[0].toUpperCase() + name.slice(1) + (state ? ': ' + (COUNT_STATE[state] || state) : '');};
+const dayName = date => new Date(date + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
 export async function changesView({main}) {
     style();
     main.replaceChildren();
-    const root = el('section', null, 'cheats'); root.setAttribute('aria-label', 'Atlas changes');
+    const root = el('section', null, 'page changes-page'); root.setAttribute('aria-label', 'Changes');
     main.append(root);
-    const bar = el('div', null, 'cheats-tools cheats-since'), input = el('input'), go = el('button', 'Show changes'), out = el('div');
-    input.type = 'text'; input.placeholder = 'Since: ISO date or commit (empty = previous snapshot)'; input.setAttribute('aria-label', 'Since');
-    go.type = 'button'; bar.append(input, go);
-    root.append(bar, out);
+    const bar = el('form', null, 'changes-since'), label = el('label', 'Since '), input = el('input'), go = el('button', 'Show'), lead = el('p', null, 'page-note'), out = el('div');
+    input.type = 'text'; input.placeholder = 'A date, like 2026-12-20'; label.append(input); go.type = 'submit'; bar.append(label, go);
+    lead.setAttribute('role', 'status');
+    root.append(el('h1', 'What changed'), lead, bar, out);
     async function load() {
-        out.replaceChildren(el('p', 'Loading changes…'));
+        lead.textContent = 'Looking…'; out.replaceChildren();
         let d;
-        try {d = await get('/changes' + (input.value.trim() ? '?since=' + encodeURIComponent(input.value.trim()) : ''));} catch (e) {out.replaceChildren(el('p', 'Changes could not be read: ' + e.message)); return;}
-        out.replaceChildren();
-        out.append(el('p', `Since ${d.since.label}. Head ${d.head}${d.builtAt ? ' · snapshot built ' + d.builtAt : ''}.`));
-        if (d.note) out.append(el('p', d.note, 'cheats-missing'));
-        if (d.deltas == null && !d.note) out.append(missing('Count changes appear after the next snapshot build; this one has no earlier snapshot to compare with.'));
-        else out.append(el('h3', 'Count changes'));
-        if (d.deltas == null) {/* nothing to compare yet */}
-        else if (!d.deltas.length) out.append(missing('No count moved between the previous snapshot and this one.'));
+        try {d = await get('/changes' + (input.value.trim() ? '?since=' + encodeURIComponent(input.value.trim()) : ''));} catch (e) {lead.textContent = 'The changes could not be read. ' + e.message; return;}
+        const from = /\d{4}-\d{2}-\d{2}/.exec(d.since.label)?.[0], groups = Object.fromEntries(d.groups.map(g => [g.id, g.label]));
+        lead.textContent = `${d.commits.length === 1 ? 'One change' : n(d.commits.length) + ' changes'} to the Atlas, its ideas and its cheats since ${from ? dayName(from) : d.since.label}.`;
+        if (d.note) out.append(el('p', d.note, 'page-note'));
+        if (!d.commits.length) out.append(el('p', 'Nothing here has changed since then.'));
+        const all = [...Map.groupBy(d.commits, c => c.date.slice(0, 10))], host = el('div'); out.append(host);
+        let shown = 0;
+        const add = count => {
+            for (const [day, commits] of all.slice(shown, shown + count)) {
+                const section = el('section', null, 'changes-day'), ul = el('ul'); section.append(el('h2', dayName(day)), ul);
+                for (const c of commits) {
+                    const li = el('li'), det = el('details'), files = el('ul'); det.append(el('summary', c.subject), el('p', `${c.hash.slice(0, 9)} · ${c.groups.map(g => groups[g]).join(', ')}`), files);
+                    for (const f of c.files) files.append(el('li', f)); li.append(det); ul.append(li);
+                }
+                host.append(section);
+            }
+            shown += count;
+        };
+        add(4);
+        if (all.length > shown) {const more = el('button', 'Show earlier days'); more.type = 'button'; more.onclick = () => {add(7); if (shown >= all.length) more.remove();}; out.append(more);}
+        const counts = el('details', null, 'changes-counts'); counts.append(el('summary', `Counts that moved${d.deltas?.length ? ' (' + d.deltas.length + ')' : ''}`));
+        if (d.deltas == null) counts.append(el('p', 'There is no earlier copy to compare with yet.'));
+        else if (!d.deltas.length) counts.append(el('p', 'No count moved.'));
         else {
-            const t = el('table'), h = el('tr'); for (const c of ['Count', 'From', 'To', 'Change']) h.append(el('th', c)); t.append(h);
-            for (const x of d.deltas.slice(0, 60)) {const tr = el('tr'); tr.append(el('td', x.key), el('td', x.from == null ? 'new' : n(x.from), 'num'), el('td', x.to == null ? 'gone' : n(x.to), 'num'), el('td', (x.change > 0 ? '+' : '') + n(x.change), 'num')); t.append(tr);}
-            out.append(t);
+            const t = el('table'), h = el('tr'); for (const c of ['What', 'Before', 'Now', 'Change']) h.append(el('th', c)); const head = el('thead'), body = el('tbody'); head.append(h); t.append(head, body);
+            for (const x of d.deltas.slice(0, 60)) {const tr = el('tr'); tr.append(el('td', countName(x.key)), el('td', x.from == null ? 'new' : n(x.from), 'num'), el('td', x.to == null ? 'gone' : n(x.to), 'num'), el('td', (x.change > 0 ? '+' : '') + n(x.change), 'num')); body.append(tr);}
+            counts.append(t); if (d.deltas.length > 60) counts.append(el('p', `The largest 60 of ${d.deltas.length}.`));
         }
-        const label = Object.fromEntries(d.groups.map(g => [g.id, g.label]));
-        out.append(el('h3', `Commits · ${n(d.commits.length)}`));
-        if (!d.commits.length) out.append(missing('No commit touched these inputs.'));
-        const ul = el('ul', null, 'cheats-commits');
-        for (const c of d.commits) {
-            const li = el('li', `${c.hash.slice(0, 9)} ${c.date.slice(0, 10)} ${c.subject} `);
-            li.append(el('small', `· ${c.groups.map(g => label[g]).join(', ')}`));
-            const det = el('details'); det.append(el('summary', `Files (${n(c.files.length)})`)); const fl = el('ul'); for (const f of c.files) fl.append(el('li', f)); det.append(fl); li.append(det); ul.append(li);
-        }
-        out.append(ul, el('h3', `Uncommitted in these inputs · ${n(d.working.length)}`));
-        if (!d.working.length) out.append(missing('Clean.'));
-        const wl = el('ul'); for (const w of d.working) wl.append(el('li', `${w.status} ${w.path} · ${w.groups.map(g => label[g]).join(', ')}`)); out.append(wl);
+        const work = el('details'); work.append(el('summary', d.working.length ? `Not saved to the project yet (${n(d.working.length)})` : 'Everything here is saved to the project'));
+        const wl = el('ul'); for (const w of d.working) wl.append(el('li', `${w.path} · ${w.groups.map(g => groups[g]).join(', ')}`)); work.append(wl);
+        const source = el('details'); source.append(el('summary', 'Behind this page'), el('p', `Compared with ${d.since.label}. Project at ${d.head}${d.builtAt ? ', Atlas copy built ' + d.builtAt : ''}.`));
+        out.append(counts, work, source);
     }
-    go.onclick = load; input.onkeydown = e => {if (e.key === 'Enter') load();};
+    bar.onsubmit = event => {event.preventDefault(); load();};
     await load();
 }

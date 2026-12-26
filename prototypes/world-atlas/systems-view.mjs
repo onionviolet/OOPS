@@ -1,102 +1,60 @@
+// One idea at a time (spending points, time loops, sharing credit for a kill) and how each book handles it.
 import {element as el} from '/canvas.mjs';
+import {desk} from '/atlas-views.mjs';
+import {worldTitle} from '/library-views.mjs';
 
-function link(text,href){
-    const node=el('a',text);
-    node.href=href;
-    return node;
-}
+const link = (text, href) => {const a = el('a', text); a.href = href; return a;};
+// How sure each case is. Read in the book needs no label; everything weaker says what it is.
+const BASIS = {implied: 'Guess from the reading', secondary: 'From someone else’s summary, not the book', bg: 'General knowledge, not checked in the book', chapter: 'Chapter known, exact spot not'};
+const plays = article => /reading.only/i.test(article.playStatus) ? null : article.playStatus;
+const bookName = name => {const title = worldTitle(name); return title[0].toUpperCase() + title.slice(1);};
 
-const readerKinds=new Set(['stated','implied','reader locator']);
-const confidence={stated:'Reader record',implied:'Reader inference',secondary:'Secondary source',bg:'Background only',
-    chapter:'Chapter reference','reader locator':'Reader locator'};
-
-function coverage(cases){
-    const names=Map.groupBy(cases,row=>row.book);
-    const groups={Readings:[],'Chapter references':[],'Secondary only':[],'Background only':[]};
-    for(const [book,rows] of names){
-        const kinds=new Set(rows.map(row=>row.confidence));
-        const group=[...kinds].some(kind=>readerKinds.has(kind))?'Readings':
-            kinds.has('chapter')?'Chapter references':kinds.has('secondary')?'Secondary only':'Background only';
-        groups[group].push(book);
+export async function systemsView({main, systemId}) {
+    main.replaceChildren();
+    const page = el('section', null, 'page'), loading = el('p', 'Opening the systems…');
+    loading.setAttribute('role', 'status'); page.append(loading); main.append(page);
+    let articles;
+    try {
+        const response = await fetch('/systems-data');
+        if (!response.ok) throw Error('The systems could not be loaded.');
+        ({articles} = await response.json());
+    } catch (error) {
+        if (!page.isConnected) return;
+        const again = el('button', 'Try again'); again.type = 'button'; again.onclick = () => systemsView({main, systemId});
+        page.replaceChildren(el('h1', 'Systems'), el('p', error.message, 'page-lead'), again); return;
     }
-    const list=el('dl');
-    for(const [kind,books] of Object.entries(groups))list.append(el('dt',kind),el('dd',books.join(', ')||'None indexed'));
-    return list;
-}
-
-export async function systemsView({main,systemId}){
-    const shell=el('section',null,'atlas-systems canvas-inspector');
-    main.append(shell);
-    const loading=el('p','Loading Systems');
-    loading.setAttribute('role','status');
-    shell.append(loading);
-    try{
-        const response=await fetch('/systems-data');
-        if(!response.ok)throw Error('Systems could not load.');
-        const {articles}=await response.json();
-        if(!shell.isConnected)return;
-        const params=new URLSearchParams(location.hash.split('?')[1]);
-        const world=params.get('world');
-        const article=articles.find(item=>item.id===systemId);
-        const path=el('nav');
-        path.setAttribute('aria-label','Systems navigation');
-        path.append(link('All systems','#systems'), link('Find system records','#find?type=systems'));
-        shell.replaceChildren(path);
-        if(!article){
-            shell.append(el('h2','Systems'));
-            if(!articles.length){shell.append(el('p','Build and adopt an Atlas snapshot to read Systems.'));return;}
-            const shown=world?articles.filter(item=>item.cases.some(row=>row.world===world)):articles;
-            if(!shown.length){shell.append(el('p','This world has no indexed Systems comparisons yet.'));return;}
-            const list=el('ul',null,'system-index');
-            for(const item of shown){
-                const row=el('li');
-                row.append(link(item.id+' · '+item.label,'#systems/'+item.id),el('small',item.playStatus));
-                list.append(row);
+    if (!page.isConnected) return;
+    page.remove();
+    const query = location.hash.split('?')[1] || '', params = new URLSearchParams(query), world = params.get('world'), byId = new Map(articles.map(a => [a.id, a]));
+    const rows = articles.map(a => ({id: a.id, name: a.label, article: a, search: () => [a.id, a.definition, ...a.cases.flatMap(c => [c.book, c.statement])],
+        line: () => {const books = new Set(a.cases.map(c => c.book)).size; return [books ? books === 1 ? 'One book' : books + ' books' : 'No books compared yet', plays(a) ? plays(a) + ' in OOPS' : null].filter(Boolean).join(' · ');}}));
+    const inGame = rows.filter(r => plays(r.article)), only = rows.filter(r => !plays(r.article)), here = world ? rows.filter(r => r.article.cases.some(c => c.world === world)) : [];
+    const books = [...Map.groupBy(rows.flatMap(r => [...new Set(r.article.cases.map(c => c.book))].map(book => [book, r])), ([book]) => book)].sort((a, b) => b[1].length - a[1].length).slice(0, 12);
+    const suffix = world ? '?world=' + encodeURIComponent(world) : '';
+    desk({main, key: 'systems' + suffix, title: world ? 'Systems in ' + worldTitle(world) : 'Systems', noun: 'systems', placeholder: 'Find a system or a book', rows, focus: systemId || null,
+        groups: [{title: 'Systems', items: [...(world ? [{id: 'world', label: worldTitle(world), count: here.length, rows: () => here}] : []), {id: 'all', label: 'All of them'}, {id: 'game', label: 'You can play it', count: inGame.length, rows: () => inGame}, {id: 'books', label: 'Only in books so far', count: only.length, rows: () => only}]},
+            {title: 'By book', items: books.map(([book, found]) => ({id: 'book:' + book, label: bookName(book), count: found.length, rows: () => found.map(([, row]) => row)}))}],
+        empty: 'No systems have been compared yet.', href: row => (row.id ? '#systems/' + row.id : '#systems') + suffix,
+        open(row, parent) {
+            const a = row.article, record = el('section', null, 'system-record');
+            record.append(el('h2', a.label), el('p', a.definition, 'record-line'));
+            const state = el('p', 'In OOPS · ', 'making-item-status');
+            state.append(plays(a) ? plays(a) + '. ' : 'Not in the game yet. ', link(a.playReceipt ? 'See it played' : 'See what is recorded', a.evidence)); record.append(state);
+            const compared = el('section'), list = el('ul', null, 'system-cases'); compared.append(el('h3', 'In each book'));
+            for (const c of a.cases) {
+                const li = el('li'); li.dataset.systemCell = c.id;
+                if (params.get('cell') === c.id) {li.tabIndex = -1; li.dataset.selected = 'true';}
+                const note = el('small'), basis = c.qualification ?? BASIS[c.confidence];
+                if (c.confidence === 'implied') note.append(el('span', 'Guess', 'guess')); else if (basis) note.append(el('span', basis, 'guess'));
+                note.append(link('Open the source', c.cite), el('span', ' · ' + c.source, 'full-source'));
+                li.append(el('strong', bookName(c.book)), ' ', c.statement, note); list.append(li);
             }
-            shell.append(list);
-            return;
-        }
-        shell.append(el('h2',article.id+' · '+article.label),el('p',article.definition));
-        const state=el('p');
-        state.append(el('strong','OOPS: '+article.playStatus),document.createTextNode(' · '),
-            link(article.playReceipt?'Open played evidence':'Open the recorded scope',article.evidence));
-        shell.append(state);
-        if(article.playReceipt)shell.append(el('p',article.playReceipt.life+' · '+article.playReceipt.action));
-        if(article.playGap)shell.append(el('p',article.playGap));
-        shell.append(el('h3','Coverage'),coverage(article.cases),el('h3','Compare readings'));
-        if(!article.cases.length)shell.append(el('p','No comparative records have been indexed for this mechanism.'));
-        else {
-            const table=el('table'),head=el('thead'),headRow=el('tr'),body=el('tbody');
-            for(const label of ['Book','Variation','Citation']){const th=el('th',label);th.scope='col';headRow.append(th);}
-            head.append(headRow);table.append(head,body);
-            for(const record of article.cases){
-                const row=el('tr'),book=el('th',record.book),citation=el('td');
-                book.scope='row';
-                row.dataset.systemCell=record.id;
-                if(params.get('cell')===record.id){row.tabIndex=-1;row.dataset.selected='true';}
-                citation.append(link(record.source,record.cite),el('small',record.qualification??confidence[record.confidence]??record.confidence));
-                row.append(book,el('td',record.statement),citation);
-                body.append(row);
-            }
-            shell.append(table);
-        }
-        shell.append(el('h3','Variations and edge cases'));
-        const list=el('ul');
-        for(const row of article.variations)list.append(el('li',row));
-        shell.append(list);
-        const related=el('nav');
-        related.setAttribute('aria-label','Related mechanisms');
-        for(const id of article.related){
-            const item=articles.find(candidate=>candidate.id===id);
-            if(item)related.append(link(item.id+' · '+item.label,'#systems/'+item.id));
-        }
-        shell.append(el('h3','Related mechanisms'),related);
-        shell.querySelector('[data-selected]')?.focus();
-    }catch(error){
-        if(shell.isConnected){
-            loading.textContent=error.message;
-            loading.append(document.createTextNode(' '),link('Back to Worlds','#worlds'));
-            shell.replaceChildren(loading);
-        }
-    }
+            compared.append(a.cases.length ? list : el('p', 'No books compared yet.')); record.append(compared);
+            if (a.variations.length) {const section = el('section'), ul = el('ul'); section.append(el('h3', 'Edge cases')); for (const v of a.variations) ul.append(el('li', v)); section.append(ul); record.append(section);}
+            const related = a.related.map(id => byId.get(id)).filter(Boolean);
+            if (related.length) {const section = el('section'), p = el('p'); related.forEach((r, i) => p.append(i ? ', ' : '', link(r.label, '#systems/' + r.id + suffix))); section.append(el('h3', 'Close to'), p); record.append(section);}
+            const behind = el('details'); behind.append(el('summary', 'Record'), el('p', [a.id, a.playReceipt ? 'Played: ' + a.playReceipt.life + ', ' + a.playReceipt.action : null, a.playGap].filter(Boolean).join(' · ')));
+            record.append(behind); parent.append(record);
+            parent.querySelector('[data-selected]')?.scrollIntoView({block: 'center'});
+        }});
 }

@@ -122,40 +122,47 @@ export function sourceGamePage({main, controls, finder, list, button, closeCanva
     }
 }
 
-// O2: book scenes anchored to places (beats, dated anchors, schedule slots, household acts) from the cast pack.
-const SCENE_KIND = {beat: 'Story beat', anchor: 'Dated presence', schedule: 'Schedule slot', household: 'Household act'};
-const sceneMarks = Object.entries(SCENE_KIND).map(([key, label], i) => ({key, label, icon: ['auto_stories', 'event', 'schedule', 'home'][i]}));
-export function sceneList(p, list) {
-    const d = el('details'); d.open = true;
-    const by = Map.groupBy(p.scenes, s => s.kind);
-    d.append(el('summary', 'Book scenes here · ' + p.scenes.length));
-    for (const [kind, rows] of by) d.append(el('h4', SCENE_KIND[kind] + ' · ' + rows.length),
-        list(rows.slice(0, 12).map(s => [s.day != null ? 'day ' + s.day : null, s.locator,
-            s.id?.split('.').at(-1).replace(/^cast-[0-9a-f]+/, '').replace(/^\W+/, '') || s.id].filter(Boolean).join(' · ') || SCENE_KIND[kind])));
-    return d;
+// O2: the scenes the game's own cast notes place in the world: story moments, dated visits, schedules, things at home.
+const SCENE_KIND = {beat: 'Story moments', anchor: 'Dated visits', schedule: 'Daily schedule', household: 'Things to do at home'};
+const castRow = (s, who) => {
+    const own = s.kind === 'household' ? sentence((s.id || '').split('.').filter(w => !/^(?:household|cast-[0-9a-f]+|lotm|mol|cast)$/.test(w)).join(' ').replace(/[-_]/g, ' ')) : null;
+    const li = el('li'), at = readLocator(s.locator);
+    li.append(own || [who?.get(s.actor), s.day != null ? 'day ' + s.day : null].filter(Boolean).join(', ').replace(/^d/, 'D') || SCENE_KIND[s.kind], el('small', [own && s.day != null ? 'Day ' + s.day : null, s.locator].filter(Boolean).join(' · ') || at || ''));
+    return li;
+};
+export function sceneList(p, list, who) {
+    const wrap = el('div', null, 'cast-scenes');
+    for (const [kind, rows] of Map.groupBy(p.scenes, s => s.kind)) {
+        const section = el('section'), ul = el('ul'); section.append(el('h3', SCENE_KIND[kind] || kind), ul);
+        let shown = 0; const add = n => {for (const s of rows.slice(shown, shown + n)) ul.append(castRow(s, who)); shown = Math.min(rows.length, shown + n); softenSources(ul);};
+        add(6);
+        if (shown < rows.length) {
+            const more = el('button', null, 'inline-more'), label = () => {more.textContent = `${Math.min(20, rows.length - shown)} more of ${rows.length}`;}; more.type = 'button'; label();
+            more.onclick = () => {add(20); if (shown >= rows.length) more.remove(); else label();}; section.append(more);
+        }
+        wrap.append(section);
+    }
+    return wrap;
 }
-export function scenesView({main, data, controls, finder, list, button, closeCanvas, worldId}) {
+export function scenesView({main, data, worldId, focus}) {
     main.replaceChildren();
-    const cast = data.books?.[worldId], bar = controls();
-    if (!cast) {bar.append(el('p', 'No cast pack for this world in this checkout.')); return;}
-    const withScenes = cast.places.filter(p => p.scenes?.length).sort((a, b) => b.scenes.length - a.scenes.length);
-    const total = withScenes.reduce((a, p) => a + p.scenes.length, 0);
-    bar.append(el('small', `${total} book scenes at ${withScenes.length} of ${cast.places.length} places · generated near-detail scenes (scene layer) are not drawn: that layer has no runtime caller yet`));
-    finder(bar, withScenes.map(p => ({...p, label: p.name})), p => board.select(p.id, true));
-    const shown = withScenes.slice(0, MAX), names = new Map(cast.places.map(p => [p.id, p]));
-    const nodes = grid(shown.map(p => ({id: p.id, label: `${p.name} · ${p.scenes.length}`, w: 190, h: 54, group: 'scenes',
-        marks: sceneMarks.filter(m => p.scenes.some(s => s.kind === m.key))})), 6);
-    const ids = new Set(shown.map(p => p.id));
-    const edges = []; // a grid sorted by scene count; containment lives in the Places view
-    void ids;
-    const board = boxCanvas({parent: main, title: worldTitle(worldId) + ' · scenes by place', nodes, edges, kind: 'book', close: closeCanvas,
-        captions: withScenes.length > MAX ? [{label: `${withScenes.length - MAX} more places with scenes · search to reach them`, x: 0, y: -40}] : [],
-        marks: [...sceneMarks, {key: 'selected', label: 'Selected'}],
-        select(id, side) {
-            const p = names.get(id);
-            side.append(el('small', 'Place' + (p.parent ? ' · inside ' + (names.get(p.parent)?.name || p.parent) : '')), el('h2', p.name));
-            side.append(sceneList(p, list));
-            side.append(button('Open in places', () => {location.hash = `world/${worldId}/places`;}));
+    const cast = data.books?.[worldId];
+    if (!cast) {const page = el('section', null, 'page'); page.append(el('h1', 'Scenes'), el('p', 'The game has no cast notes for this world yet.', 'page-lead')); main.append(page); return;}
+    const names = new Map(cast.places.map(p => [p.id, p])), who = new Map(cast.people.map(p => [p.id, p.name]));
+    const rows = cast.places.filter(p => p.scenes?.length).sort((a, b) => b.scenes.length - a.scenes.length).map(p => ({id: p.id, name: p.name, place: p, search: () => p.scenes.map(s => who.get(s.actor)),
+        line: () => p.scenes.length === 1 ? 'One scene' : p.scenes.length + ' scenes'}));
+    const base = `#world/${worldId}/scenes`;
+    desk({main, key: worldId + '/cast-scenes', title: 'Scenes in the game', noun: 'places with scenes', placeholder: 'Find a place or person', rows, focus,
+        groups: [{title: 'Places', items: [{id: 'most', label: 'Most scenes first'}, {id: 'az', label: 'A to Z', rows: () => rows.slice().sort((a, b) => a.name.localeCompare(b.name))}]},
+            {title: 'With', items: Object.entries(SCENE_KIND).map(([kind, label]) => {const found = rows.filter(r => r.place.scenes.some(s => s.kind === kind)); return {id: kind, label, count: found.length, rows: () => found};}).filter(g => g.count)}],
+        extra: [{title: 'More here', items: [{label: 'Every scene in the books', href: `#world/${worldId}/reader-scenes`}, {label: 'Places', href: `#world/${worldId}/places`}, {label: 'People', href: `#world/${worldId}/people`}]}],
+        note: 'These are the scenes the game has notes for, place by place.',
+        href: row => row.id ? base + '/' + encodeURIComponent(row.id) : base,
+        open(row, record) {
+            const p = row.place, node = el('section'); node.append(el('h2', p.name));
+            if (p.parent && names.has(p.parent)) node.append(el('p', 'Inside ' + names.get(p.parent).name, 'record-names'));
+            node.append(...sceneList(p, null, who).children);
+            const link = el('p'), a = el('a', 'Open this place'); a.href = `#world/${worldId}/places/${encodeURIComponent(p.id)}`; link.append(a); node.append(link); record.append(node);
         }});
 }
 
@@ -166,9 +173,7 @@ export function mechanicsView({main, data, controls, finder, list, button, close
     if (!m) {bar.append(el('p', 'No mechanics projection in the snapshot.')); return;}
     const rows = m.mechanics, byId = new Map(rows.map(r => [r.id, r]));
     const law = rows.filter(r => r.kind === 'law'), missing = rows.filter(r => r.kind !== 'law');
-    bar.append(el('small', `${missing.length} missing mechanisms (blocked slugs) · ${law.length} running law owners · from the coverage ledgers`));
     const open = id => mechanicsView({main, data, controls, finder, list, button, closeCanvas, mechanic: id});
-    finder(bar, rows.map(r => ({...r, label: r.id})), r => open(r.id));
     const names = m.worldNames || {};
     const progressFor = id => (data.progress?.mechanics || []).find(p => p.laws?.includes(id));
     if (mechanic && byId.has(mechanic)) {
@@ -196,19 +201,26 @@ export function mechanicsView({main, data, controls, finder, list, button, close
             }});
         return;
     }
-    const pick = [...law.slice(0, 18), ...missing.slice(0, MAX - Math.min(18, law.length))];
-    const nodes = [...grid(law.slice(0, 18).map(r => ({id: r.id, label: `${r.id} · ${r.total}`, w: 200, h: 46, group: 'law', marks: progressFor(r.id) ? [{key: 'prog', icon: 'flag', label: 'In the progress atlas'}] : []})), 6),
-        ...grid(missing.slice(0, MAX - 18).map(r => ({id: r.id, label: `${r.id} · ${r.total}`, w: 200, h: 46, group: 'missing-mech', marks: []})), 6).map(n => ({...n, y: n.y + 380}))];
-    boxCanvas({parent: main, title: 'Mechanics', nodes, edges: [], kind: 'library', close: closeCanvas,
-        captions: [{label: 'Running law owners', x: 0, y: -40}, {label: 'Missing mechanisms, by rows they block', x: 0, y: 340}],
-        marks: [{key: 'prog', icon: 'flag', label: 'In the progress atlas'}, {key: 'selected', label: 'Selected'}],
-        select(id, side) {
-            const r = byId.get(id);
-            side.append(el('small', r.kind === 'law' ? 'Running law owner' : 'Missing mechanism'), el('h2', r.id),
-                list([`${r.total} rows · ${r.worlds.length} worlds`, 'Top: ' + r.worlds.slice(0, 4).map(w => names[w.id] || w.id).join(', ')]));
-            side.append(button('Open mechanic', () => open(id)));
+    bar.remove();
+    const say = id => sentence(id.replace(/[_-]/g, ' ').replace(/^lotm\.|^hp\./, ''));
+    const rowOf = r => ({id: r.id, name: say(r.id), mech: r, search: () => [r.id, ...r.worlds.map(w => names[w.id] || w.id)],
+        line: () => r.kind === 'law' ? `Works, for ${r.total.toLocaleString()} entries` : `${r.total.toLocaleString()} entries wait for it, in ${r.worlds.length} ${r.worlds.length === 1 ? 'world' : 'worlds'}`});
+    const waiting = missing.map(rowOf), working = law.map(rowOf);
+    desk({main, key: 'mechanics', title: 'What the game can do', noun: 'abilities of the game', placeholder: 'Find one', rows: [...waiting, ...working], focus: null,
+        groups: [{title: 'Rules of the game', items: [{id: 'missing', label: 'Missing, most wanted first', count: waiting.length, rows: () => waiting}, {id: 'law', label: 'Working', count: working.length, rows: () => working}]}],
+        extra: [{title: 'More', items: [{label: 'Entry by entry', href: '#codex'}, {label: 'What blocks what', href: '#codex-map'}]}],
+        href: () => '#progress/mechanics2',
+        open(row, parent) {
+            const r = row.mech, record = el('section'), prog = progressFor(r.id); record.append(el('h2', row.name));
+            record.append(el('p', r.kind === 'law' ? 'The game can do this.' : 'The game cannot do this yet. Building it would free every entry below.', 'record-line'));
+            const worlds = el('section'), ul = el('ul'); worlds.append(el('h3', r.kind === 'law' ? 'Used by' : 'Wanted by'));
+            for (const w of r.worlds.slice(0, 12)) {const li = el('li', names[w.id] || w.id); li.append(el('small', [w.runs ? w.runs + ' working' : null, w.expressed ? w.expressed + ' written, not seen working' : null, w.blocked ? w.blocked + ' waiting' : null].filter(Boolean).join(' · '))); ul.append(li);}
+            worlds.append(ul); if (r.worlds.length > 12) worlds.append(el('p', `and ${r.worlds.length - 12} more worlds`, 'record-names')); record.append(worlds);
+            const draw = el('p'), link = button('Draw it with every world', () => open(r.id)); draw.append(link); record.append(draw);
+            const behind = el('details'); behind.append(el('summary', 'Record'), el('p', r.id), list([...r.ledgers.slice(0, 12).map(([l, n]) => `${l} · ${n}`), ...r.tests.map(t => 'Checked by ' + t),
+                ...(prog ? COLS.map(k => `${k}: ${prog[k][0]}${prog[k][1] ? ' · ' + prog[k][1] : ''}`) : [])])); record.append(behind);
+            parent.append(record);
         }});
-    void pick;
 }
 
 // O1 progress, two levels. Top: one box per lead world and mechanic, with built, proven, integrated and delivered
@@ -232,16 +244,16 @@ function worldParts(data, id) {
     const walk = cast ? cast.places.filter(p => p.district).length : 0;
     const parts = [];
     if (w) parts.push(
-        {id: 'held', group: 'Reading', label: `Held · ${w.held}/${w.keys.length}`, state: stateOf(w.held === w.keys.length, w.held), text: `${w.held} of ${w.keys.length} source files present`},
-        {id: 'shards', group: 'Reading', label: `Prepared · ${w.shards} shards`, state: stateOf(w.shards > 0, false), text: `${w.shards} prepared shards`},
-        {id: 'passes', group: 'Reading', label: `Read · ${Math.round(w.coverage * 100)}%`, state: stateOf(w.reached.read, w.coverage > 0), text: `${w.complete} of ${w.keys.length} keys through all five passes`},
-        {id: 'batch', group: 'Reading', label: `Batch · ${sum('collected')}/${sum('plans')}`, state: batches.length ? stateOf(sum('collected') === sum('plans'), sum('collected')) : 'unknown', text: batchLine(data, w.keys)});
+        {id: 'held', group: 'Reading', label: `Books on the shelf · ${w.held} of ${w.keys.length}`, state: stateOf(w.held === w.keys.length, w.held), text: 'Source files on this computer'},
+        {id: 'shards', group: 'Reading', label: `Ready to read · ${w.shards} parts`, state: stateOf(w.shards > 0, false), text: 'Parts cut up for the readers on this computer'},
+        {id: 'passes', group: 'Reading', label: `Read all five ways · ${Math.round(w.coverage * 100)}%`, state: stateOf(w.reached.read, w.coverage > 0), text: `${w.complete} of ${w.keys.length} books finished`},
+        {id: 'batch', group: 'Reading', label: `Large readings · ${sum('collected')} of ${sum('plans')} collected`, state: batches.length ? stateOf(sum('collected') === sum('plans'), sum('collected')) : 'unknown', text: batchLine(data, w.keys)});
     if (cast) parts.push(
-        {id: 'places', group: 'In the game', label: `Places · ${cast.places.length}`, state: 'reached', text: `${cast.places.length} cast-pack places`},
+        {id: 'places', group: 'In the game', label: `Places · ${cast.places.length}`, state: 'reached', text: 'From the game’s cast notes'},
         {id: 'walk', group: 'In the game', label: walk ? `Walkable · ${walk}` : 'Walked by its host', state: walk ? stateOf(walk === cast.places.length, walk) : 'reached', text: walk ? `${walk} of ${cast.places.length} places on a walk` : 'This world walks through its own host'},
-        {id: 'scenes', group: 'In the game', label: `Book scenes · ${scenes}`, state: stateOf(scenes > 0, false), text: `${scenes} beats, anchors, schedule slots and household acts tied to places`},
-        {id: 'people', group: 'In the game', label: `People · ${cast.people.length}`, state: 'reached', text: `${cast.people.length} people in the cast pack`});
-    else if (w?.located) parts.push({id: 'located', group: 'In the game', label: `Registered · ${w.located}`, state: 'reached', text: `${w.located} registered locations`});
+        {id: 'scenes', group: 'In the game', label: `Book scenes · ${scenes}`, state: stateOf(scenes > 0, false), text: 'Story moments, visits, schedules and things at home'},
+        {id: 'people', group: 'In the game', label: `People · ${cast.people.length}`, state: 'reached', text: 'From the game’s cast notes'});
+    else if (w?.located) parts.push({id: 'located', group: 'In the game', label: `Registered · ${w.located}`, state: 'reached', text: 'Built locations'});
     return parts;
 }
 function mechanicParts(data, row) {
@@ -265,18 +277,25 @@ export function progressView({main, data, controls, finder, list, button, closeC
     const open = id => progressView({main, data, controls, finder, list, button, closeCanvas, focus: id});
     const legend = `● yes  ◐ partial  ○ no  ? unknown (hatched, not failed) · B built, P proven, I integrated, D delivered`;
     if (!focus) {
-        bar.append(el('small', `Recorded columns from the ${p.snapshot} progress atlas (${p.commit}) · ${legend}`));
-        const col = (list, x) => list.map((r, i) => ({id: r.id, label: `${r.label}   ${readout(r)}`, x, y: i * 76, w: 330, h: 54, group: weakest(r), marks: r.findings?.length ? [{key: 'finding', icon: 'flag', label: 'Has open findings'}] : []}));
-        const nodes = [...col(rows.filter(r => r.kind === 'world'), 0), ...col(rows.filter(r => r.kind === 'mechanic'), 420)];
-        boxCanvas({parent: main, title: 'Progress', nodes, edges: [], kind: 'library', close: closeCanvas,
-            captions: [{label: 'Lead worlds', x: 0, y: -46}, {label: 'Mechanics', x: 420, y: -46}],
-            marks: [{key: 'finding', icon: 'flag', label: 'Has open findings'}, {key: 'selected', label: 'Selected'}],
-            select(id, side) {
-                const r = rows.find(x => x.id === id);
-                side.append(el('small', r.kind === 'world' ? 'Lead world' : 'Mechanic'), el('h2', r.label),
-                    list(COLS.map(c => `${c}: ${r[c][0]}${r[c][1] ? ' · ' + r[c][1] : ''}`)));
-                if (r.findings?.length) side.append(el('p', 'Findings: ' + r.findings.join(', ')));
-                side.append(button('Open sub-progress', () => open(id)));
+        bar.remove();
+        const WORD = {built: 'Built', proven: 'Tested by playing', integrated: 'Joined to the rest', delivered: 'In the game you open'}, STATE = {yes: 'Yes', partial: 'Partly', no: 'Not yet', unknown: 'Nobody checked', na: 'Does not apply'};
+        const line = r => {const done = COLS.filter(c => r[c][0] === 'yes'), next = COLS.find(c => !['yes', 'na'].includes(r[c][0]));
+            return done.length === COLS.length ? 'Finished' : 'Next: ' + {built: 'finish building it', proven: 'play it and check', integrated: 'join it to the rest', delivered: 'put it in the game you open'}[next];};
+        const all = rows.map(r => ({id: r.id, name: r.label, row: r, line: () => line(r)})), when = new Date(p.snapshot + 'T12:00').toLocaleDateString(undefined, {month: 'long', day: 'numeric'});
+        const of = kind => all.filter(r => r.row.kind === kind), waits = c => all.filter(r => COLS.find(k => !['yes', 'na'].includes(r.row[k][0])) === c);
+        desk({main, key: 'progress', title: 'Where things stand', noun: 'parts of the game', placeholder: 'Find a part', rows: all, focus: null, href: () => '#progress/overview',
+            groups: [{title: 'Parts', items: [{id: 'all', label: 'Everything'}, {id: 'world', label: 'Worlds', count: of('world').length, rows: () => of('world')}, {id: 'mechanic', label: 'Systems', count: of('mechanic').length, rows: () => of('mechanic')}]},
+                {title: 'What is next', items: COLS.map(c => ({id: 'next:' + c, label: {built: 'Finish building', proven: 'Play and check', integrated: 'Join to the rest', delivered: 'Put in the game'}[c], count: waits(c).length, rows: () => waits(c)})).filter(g => g.count)}],
+            note: `As written down on ${when}. Work since then is not counted.`,
+            open(row, parent) {
+                const r = row.row, record = el('section'); record.append(el('h2', r.label), el('p', line(r) + '.', 'record-line'));
+                for (const c of COLS) {const section = el('section'), [state, text] = r[c]; section.append(el('h3', WORD[c]), el('p', STATE[state] || state)); section.lastChild.dataset.state = state;
+                    if (text) section.append(el('p', sentence(text), 'record-names')); record.append(section);}
+                const parts = r.kind === 'world' ? worldParts(data, r.id) : mechanicParts(data, r);
+                if (parts.length) {const section = el('section'), ul = el('ul'); section.append(el('h3', 'Piece by piece')); for (const it of parts) {const li = el('li', it.label.replace(' · ', ': ')); li.append(el('small', String(it.text).split('\n')[0])); ul.append(li);} section.append(ul); record.append(section);}
+                const more = el('p'); more.append(button('Draw it as boxes', () => open(r.id))); if (r.kind === 'world') {const a = el('a', 'Open this world'); a.href = '#world/' + r.id; more.append(' ', a);} record.append(more);
+                const behind = el('details'); behind.append(el('summary', 'Record'), el('p', [`From the ${p.snapshot} report (${p.commit})`, r.owner ? 'Kept in ' + r.owner : null, r.findings?.length ? 'Open findings: ' + r.findings.join(', ') : null].filter(Boolean).join(' · '))); record.append(behind);
+                parent.append(record);
             }});
         return;
     }
@@ -314,3 +333,230 @@ export function progressView({main, data, controls, finder, list, button, closeC
             if (id === 'scenes') side.append(button('Open scenes', () => {location.hash = `world/${r.id}/scenes`;}));
         }});
 }
+
+// ---------------------------------------------------------------------------------------------
+// The desk: one browsing page shared by people, places, creatures, scenes and the rest. A rail of
+// groups, a branch list, one open record. It keeps your place in the list when you come back.
+const deskMemory = new Map();
+let showSources = false;
+const DESK_PAGE = 40;
+const plain = text => String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+
+/** rows: {id, name, line, search, sentence, head}. line and search may be functions, so long worlds only pay for what they show. */
+export function desk({main, key, title, noun = 'records', groups = [], extra = [], rows, focus, href, open, note, placeholder, empty, query}) {
+    const memory = deskMemory.get(key) || {group: groups[0]?.items[0]?.id, query: '', shown: DESK_PAGE};
+    deskMemory.set(key, memory);
+    if (query) memory.query = query;
+    const all = groups.flatMap(g => g.items), byId = new Map(rows.map(r => [r.id, r]));
+    if (!all.some(g => g.id === memory.group)) memory.group = all[0]?.id;
+    const node = el('div', null, 'desk'), rail = el('aside', null, 'desk-rail'), list = el('section', null, 'desk-list'), record = el('article', null, 'desk-record');
+    rail.setAttribute('aria-label', 'Browse by'); list.setAttribute('aria-label', title); record.setAttribute('aria-label', 'Open record');
+    const heading = el('h1', title), status = el('p'), search = el('input');
+    status.setAttribute('role', 'status');
+    search.type = 'search'; search.placeholder = placeholder || 'Search ' + noun; search.setAttribute('aria-label', search.placeholder); search.value = memory.query;
+    const bar = el('div', null, 'desk-bar'); bar.append(heading, search, status);
+    const box = el('div', null, 'desk-rows-box'); list.append(bar, box);
+    let current = byId.has(focus) ? focus : null;
+
+    const fold = el('details'), foldTitle = el('summary'); fold.append(foldTitle); rail.append(fold);
+    const wide = matchMedia('(min-width: 1000px)');
+    const fitRail = () => {fold.open = wide.matches;}; fitRail();
+    wide.addEventListener('change', () => {if (node.isConnected) fitRail();});
+    const groupLinks = [];
+    for (const group of [...groups, ...extra]) {
+        const nav = el('nav'); nav.setAttribute('aria-label', group.title);
+        for (const item of group.items) {
+            const a = el('a'); a.append(el('span', item.label));
+            if (item.count != null) a.append(el('small', item.count.toLocaleString()));
+            a.href = item.href || href({id: ''});
+            if (item.current) a.setAttribute('aria-current', 'page');
+            if (!item.href) {
+                groupLinks.push([a, item]);
+                a.onclick = event => {event.preventDefault(); memory.group = item.id; memory.shown = DESK_PAGE; memory.query = search.value = ''; if (!wide.matches) fold.open = false; draw(); box.scrollTop = 0;};
+            }
+            nav.append(a);
+        }
+        if (group.folded) {
+            const more = el('details'); more.className = 'desk-fold'; more.open = group.items.some(i => i.current);
+            more.append(el('summary', group.title), nav); fold.append(more);
+        } else fold.append(el('h2', group.title), nav);
+    }
+    if (note) fold.append(el('p', note));
+
+    function chosen() {
+        const query = plain(memory.query.trim());
+        if (query) return rows.filter(r => plain([r.name, typeof r.search === 'function' ? r.search() : r.search].flat().filter(Boolean).join(' ')).includes(query));
+        const group = all.find(g => g.id === memory.group);
+        return group?.rows ? group.rows() : rows;
+    }
+    function draw() {
+        const found = chosen(), group = all.find(g => g.id === memory.group), searching = !!memory.query.trim();
+        // A record opened from a link is shown in the list even when it sits past the first page.
+        const at = current ? found.findIndex(r => r.id === current) : -1;
+        const lifted = at >= memory.shown ? [found[at]] : [];
+        const visible = [...lifted, ...found.slice(0, memory.shown)];
+        for (const [a, item] of groupLinks) {if (!searching && item.id === memory.group) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');}
+        foldTitle.textContent = 'Browse: ' + (searching ? 'search results' : group?.label || title);
+        heading.textContent = searching || !group || group === all[0] ? title : group.label;
+        status.textContent = searching ? `${found.length.toLocaleString()} ${found.length === 1 ? 'match' : 'matches'} in all ${noun}` : `${found.length.toLocaleString()} ${noun}`;
+        box.replaceChildren();
+        if (!found.length) {
+            box.append(el('p', searching ? `Nothing here is called “${memory.query.trim()}”. Try part of the name, or search the whole Atlas at the top.` : empty || 'Nothing is recorded here yet.', 'desk-none'));
+            return;
+        }
+        let ul = null, head;
+        for (const row of visible) {
+            if (!ul || (row.head && row.head !== head && !lifted.includes(row))) {
+                if (row.head) {const h = el('h2', row.head, 'desk-head'); h.style.paddingLeft = 'var(--calm-inset)'; box.append(h);}
+                head = row.head; ul = el('ul', null, 'desk-rows'); box.append(ul);
+            }
+            const li = el('li'), a = el('a'), name = el('strong', row.sentence ? sentence(row.name) : row.name), line = typeof row.line === 'function' ? row.line() : row.line;
+            if (row.sentence) name.className = 'is-sentence';
+            a.href = href(row); a.dataset.id = row.id; a.append(name); if (line) a.append(el('small', sentence(line)));
+            if (row.id === current) a.setAttribute('aria-current', 'true');
+            a.onclick = event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+                event.preventDefault(); choose(row.id, event.detail === 0);
+            };
+            li.append(a); ul.append(li);
+        }
+        if (found.length > memory.shown) {
+            const left = found.length - memory.shown, more = el('button', `Show ${Math.min(left, DESK_PAGE)} more of ${found.length.toLocaleString()}`, 'desk-more');
+            more.type = 'button';
+            more.onclick = () => {const last = memory.shown; memory.shown += DESK_PAGE; draw(); box.querySelectorAll('.desk-rows a')[last + lifted.length]?.focus();};
+            const holder = el('div', null, 'desk-more-box'); holder.append(more); box.append(holder); holder.style.padding = '6px var(--calm-inset) 24px';
+        }
+    }
+    // One Tab stop per row is a long walk, so Up and Down move through the list as well.
+    box.addEventListener('keydown', event => {
+        const links = [...box.querySelectorAll('.desk-rows a')], i = links.indexOf(document.activeElement);
+        if (i < 0 || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        (event.key === 'Home' ? links[0] : event.key === 'End' ? links.at(-1) : links[i + (event.key === 'ArrowDown' ? 1 : -1)])?.focus();
+    });
+    search.addEventListener('keydown', event => {if (event.key === 'ArrowDown') {event.preventDefault(); box.querySelector('.desk-rows a')?.focus();}});
+    search.addEventListener('input', () => {memory.query = search.value; memory.shown = DESK_PAGE; draw(); box.scrollTop = 0;});
+
+    function show(id, move) {
+        const row = byId.get(id); if (!row) return;
+        current = id;
+        for (const a of box.querySelectorAll('.desk-rows a')) {if (a.dataset.id === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');}
+        record.replaceChildren();
+        const back = el('button', '‹ All ' + noun, 'desk-back'); back.type = 'button';
+        back.onclick = () => {delete node.dataset.open; history.replaceState(null, '', href({id: ''})); box.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus();};
+        record.append(back);
+        open(row, record);
+        settleRecord(record);
+        record.scrollTop = 0;
+        if (move) {const h = record.querySelector('h2'); if (h) {h.tabIndex = -1; h.focus({preventScroll: true});}}
+    }
+    function choose(id, keyboard) {
+        history.pushState(null, '', href(byId.get(id)));
+        node.dataset.open = '';
+        show(id, keyboard || !wide.matches);
+        if (!wide.matches) node.scrollIntoView();
+    }
+    record.addEventListener('keydown', event => {if (event.key === 'Escape') {event.preventDefault(); delete node.dataset.open; box.querySelector('.desk-rows a[aria-current]')?.focus();}});
+    // A link to another row of this same list keeps the list where it is.
+    record.addEventListener('click', event => {
+        const a = event.target.closest('a[href^="#"]');
+        if (!a || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+        const link = a.getAttribute('href'), id = decodeURIComponent(link.split('/').at(-1));
+        if (!byId.has(id) || href({id}) !== link) return;
+        event.preventDefault(); choose(id, true);
+        box.querySelector('.desk-rows a[aria-current]')?.scrollIntoView({block: 'nearest'});
+    });
+    node.append(rail, list, record);
+    main.append(node);
+    if (!rows.length) {draw(); record.append(el('p', empty || 'Nothing is recorded here yet.', 'record-names')); return {show: choose};}
+    draw();
+    if (current) {node.dataset.open = ''; show(current);}
+    else if (focus) {record.append(el('h2', 'That page is not here'), el('p', 'The link points to something this copy of the Atlas does not have. Search the list, or pick from it.')); node.dataset.open = ''; settleRecord(record);}
+    else show(chosen()[0]?.id);
+    return {show: choose};
+}
+
+const LOCATOR = /\b(?:zh|en) (?:b(\d+) )?(?:第(\d+)章|c(\d+)) p\d+(?:\s*-\s*p?\d+)?/;
+/** "zh b2 第12章 p5" as a person would say it: "Book 2, ch 12". */
+export function readLocator(value) {
+    const m = LOCATOR.exec(value || '');
+    return m ? (m[1] ? `Book ${m[1]}, ch ` : 'ch ') + (m[2] || m[3]) : null;
+}
+const SHOWN = /^(?:[STIU] · )?(?:shown|stated|shown in (?:the )?source|told in (?:the )?source|told)$/i;
+const GUESS = /^(?:inferred|inference|reader inference|authored proposal)$/i, UNSURE = /^(?:unresolved|unsettled|uncertain reading|evidence label unstated)$/i;
+/** Turns a source caption into a chapter, and keeps the exact reference one switch away. A guess always says so. */
+export function softenSources(root) {
+    for (const small of root.querySelectorAll('small:not([data-soft])')) {
+        if (small.children.length) continue;
+        small.dataset.soft = '';
+        if (/ \(I\)$/.test(small.textContent)) small.textContent = small.textContent.replace(/ \(I\)$/, ' (a guess)');
+        const parts = small.textContent.replace(/ \(I\)(?= ·|$)/g, ' (a guess)').split(' · ');
+        if (!parts.some(p => LOCATOR.test(p) || SHOWN.test(p) || GUESS.test(p) || UNSURE.test(p))) continue;
+        const said = [], full = []; let guess = null, bare = true;
+        for (const part of parts) {
+            if (GUESS.test(part)) {guess = 'Guess'; full.push(part);}
+            else if (UNSURE.test(part)) {if (!/unstated/i.test(part)) guess = 'Unsure'; full.push(part);}
+            else if (SHOWN.test(part) || /^[STIU]$/.test(part)) full.push(part);
+            else if (LOCATOR.test(part)) {full.push(part); const rest = part.replace(new RegExp(LOCATOR, 'g'), '').replace(/^also[\s,]*|[\s,()[\]]+$/g, '').trim(); if (/[a-z]{3}/i.test(rest)) {said.push(rest); bare = false;} const at = readLocator(part); if (!said.includes(at)) said.push(at);}
+            else {said.push(part); bare = false;}
+        }
+        small.replaceChildren();
+        if (guess) small.append(el('span', guess, 'guess'));
+        small.append(said.join(' · '), el('span', (said.length ? ' · ' : '') + full.join(' · '), 'full-source'));
+        if (bare && !guess) small.classList.add('at');
+    }
+    // Some notes carry the reference inside the sentence.
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), inline = [];
+    while (walk.nextNode()) if (LOCATOR.test(walk.currentNode.data) && !walk.currentNode.parentElement.closest('.full-source, .record-behind')) inline.push(walk.currentNode);
+    for (const node of inline) {
+        const exact = node.data.match(new RegExp(LOCATOR, 'g'));
+        node.after(el('span', ' [' + exact.join(', ') + ']', 'full-source'));
+        node.data = node.data.replace(new RegExp(LOCATOR, 'g'), m => readLocator(m));
+    }
+}
+/** After a record is drawn: soften sources, gather the empty headings into one line, add the source switch. */
+export function settleRecord(record) {
+    const body = record.querySelector('section, .record') || record;
+    const target = record.querySelector(':scope > .record') || (body !== record && body.querySelector('h2') ? body : record);
+    target.classList.add('record');
+    // What it means for the game comes near the top, wherever the record put it.
+    const oops = target.querySelector(':scope > .making-item-status'), firstSection = target.querySelector(':scope > section');
+    if (oops && firstSection && (firstSection.compareDocumentPosition(oops) & Node.DOCUMENT_POSITION_FOLLOWING)) (target.querySelector(':scope > .around') || firstSection).before(oops);
+    const missing = [];
+    for (const section of target.querySelectorAll(':scope > section')) {
+        const kids = [...section.children];
+        if (kids.length === 2 && kids[0].tagName === 'H3' && kids[1].tagName === 'P' && !kids[1].children.length && /^No |not (?:recorded|stated)|unstated here/i.test(kids[1].textContent)) {
+            missing.push(kids[0].textContent.toLocaleLowerCase()); section.remove();
+        }
+    }
+    if (missing.length) {
+        const line = el('p', 'Nothing recorded yet about: ' + missing.join(', ') + '.', 'record-missing');
+        const last = [...target.querySelectorAll(':scope > section')].at(-1);
+        if (last) last.after(line); else target.append(line);
+    }
+    // Everything about how the record was made goes in one fold at the end.
+    const behind = [...record.querySelectorAll(':scope > details, .record > details')].filter(d => !d.closest('.record-behind') && !d.classList.contains('reader-more') && !d.dataset.keep);
+    if (behind.length) {
+        const fold = el('details', null, 'record-behind'); fold.append(el('summary', 'Behind this page')); fold.append(...behind); target.append(fold);
+    }
+    softenSources(record);
+    if (record.querySelector('.full-source')) {
+        const label = el('label', null, 'record-switch'), input = el('input'); input.type = 'checkbox'; input.checked = showSources;
+        const apply = () => record.classList.toggle('show-sources', showSources); apply();
+        input.onchange = () => {showSources = input.checked; apply();};
+        label.append(input, 'Exact sources'); target.prepend(label);
+    } else record.classList.remove('show-sources');
+    // Folds build their rows when opened, so soften those too.
+    if (!record.dataset.softens) {record.dataset.softens = ''; record.addEventListener('toggle', () => queueMicrotask(() => softenSources(record)), true);}
+}
+
+const TOKEN = /^[\w-]+(?:\.[\w-]+)+$/;
+const sentence = text => {const t = String(text || '').trim(); return t ? t[0].toUpperCase() + t.slice(1) : '';};
+/** A scene's own words for its title: what changed, or else the first thing that happened. */
+export function sceneTitle(scene) {
+    const d = scene.detail || {};
+    const pick = [...(d.outcomes || []).flatMap(o => [o.fact, o.value]), ...(d.actions || []).map(a => a.text), ...(d.choices || []).map(c => c.text)]
+        .find(t => t && !TOKEN.test(t) && /\s/.test(t));
+    return sentence(pick) || 'Scene in ' + (readLocator(scene.locator) || scene.id);
+}
+export const sceneTime = scene => scene.time && !/^(?:unknown|unstated|not stated|[stiu])$/i.test(scene.time) ? scene.time : null;

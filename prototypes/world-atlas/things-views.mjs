@@ -4,10 +4,12 @@
 import {sceneChoices, recordedOptions} from './scene-choices.mjs';
 import {collectionRoute, generationOf, parseSceneReference, pinScene, readCollection, writePin} from './scene-collection.mjs';
 import {boxCanvas, element as el} from '/canvas.mjs';
-import {personReaderDetailSections, personDescriptionSections, personTieSection, peakProminence, limitedList, peopleEvidenceLabel, PROMINENCE_LABEL} from '/people-detail-views.mjs';
+import {personReaderDetailSections, personDescriptionSections, personTieSection, peopleEvidenceLabel, whoLines, tieLine} from '/people-detail-views.mjs';
+import {desk, readLocator, sceneTitle, sceneTime, settleRecord, softenSources} from '/atlas-views.mjs';
+import {worldRoster} from '/world-entry-inventory.mjs';
 import {worldTitle} from '/library-views.mjs';
 import {appendPlaceDetails} from './place-details-view.mjs';
-import {lifePage, lifePrice, publicLifeRow} from './texture-life.mjs';
+import {lifePrice, publicLifeRow} from './texture-life.mjs';
 import {appendCensusDetails} from './census-details-view.mjs';
 import {boundedCache} from './bounded-cache.mjs';
 import {appendRecordHandoffs} from './record-handoffs-view.mjs';
@@ -81,11 +83,11 @@ export function findingsView({main, data, controls}) {
     const f = data.findings, bar = controls();
     if (!f) {bar.append(el('p', 'No reader findings in the snapshot. Run node prototypes/world-atlas/build.mjs.')); return;}
     const read = f.worlds.filter(w => w.read), waiting = f.worlds.filter(w => !w.read);
-    bar.append(el('small', `${read.length} read worlds with reader rows · ${waiting.length} planned with no rows yet (hatched) · counts are distinct after deduplication: one canonical file per shard and pass, then by id`));
+    bar.remove();
     const article = el('article', null, 'sheet findings-sheet');
-    article.append(el('h2', 'Reader findings'), el('p', 'Counts show distinct collected records. Green cells have an atlas view. Amber cells need a newer projection. Hatched rows have no collected records here.'));
+    article.append(el('h2', 'What the reading found'), el('p', `${read.length} worlds read${waiting.length ? `, ${waiting.length} waiting` : ''}. Pick a number to open what was found.`, 'page-lead'));
     const table = el('table', null, 'findings-matrix'), head = el('tr');
-    head.append(el('th', 'World'), el('th', 'Shards read'));
+    head.append(el('th', 'World'), el('th', 'Parts read'));
     for (const c of f.columns) head.append(el('th', c.label));
     const thead = el('thead'); thead.append(head); table.append(thead);
     const body = el('tbody');
@@ -93,7 +95,7 @@ export function findingsView({main, data, controls}) {
         const tr = el('tr'); tr.dataset.state = w.read ? 'read' : 'none';
         const name = el('th'); name.scope = 'row';
         if (w.read) {const a = el('a', worldTitle(w.world)); a.href = '#world/' + w.world + '/things'; name.append(a);} else name.textContent = worldTitle(w.world);
-        tr.append(name, el('td', w.read ? `${w.registryRead}${w.planned && w.registryRead < w.planned ? ' of ' + w.planned : ''}${w.extraSlices ? ' + ' + w.extraSlices + ' lead-run slices' : ''}` : `0 of ${w.planned}`));
+        tr.append(name, el('td', w.read ? `${w.registryRead}${w.planned && w.registryRead < w.planned ? ' of ' + w.planned : ''}${w.extraSlices ? ' + ' + w.extraSlices : ''}` : `0 of ${w.planned}`));
         for (const c of f.columns) {
             const n = w.counts[c.id]?.distinct || 0, td = el('td', w.read ? String(n) : '');
             td.dataset.state = !w.read ? 'none' : !n ? 'empty' : c.id !== 'scenes' || w.sceneIndex ? 'drawn' : 'rows';
@@ -114,7 +116,7 @@ export function findingsView({main, data, controls}) {
     }
     table.append(body);
     const scroller = el('div', null, 'findings-scroll'); scroller.append(table);
-    article.append(scroller, el('p', NOT_DRAWN));
+    const about = el('details'); about.append(el('summary', 'What is counted'), el('p', 'Each thing is counted once, however often it was read. Underlined numbers open a page. ' + NOT_DRAWN)); article.append(scroller, about);
     main.append(article);
 }
 
@@ -223,163 +225,114 @@ function choiceBrowser({sheet, bar, digest, data, worldId, button, archive}) {
     render();
 }
 
+const storyPlace = locator => {const m = /(?:\bb(\d+) )?(?:第(\d+)章|\bc(\d+)) p(\d+)/.exec(locator || ''); return m ? [Number(m[1] || 1), Number(m[2] || m[3]), Number(m[4])] : [1e6, 0, 0];};
+const inStoryOrder = (a, b) => {const x = storyPlace(a.locator), y = storyPlace(b.locator); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];};
 export async function readerScenesView({main, data, controls, worldId, button, focus}) {
     main.replaceChildren();
-    const bar = controls(), exact = focus?.startsWith('evidence:');
-    const ref = exact ? parseSceneReference(focus) : null;
+    const exact = focus?.startsWith('evidence:'), ref = exact ? parseSceneReference(focus) : null;
+    const page = el('section', null, 'page'), loading = el('p', 'Opening the scenes…'); loading.setAttribute('role', 'status'); page.append(loading); main.append(page);
     const digest = !exact || ref ? await readerDigest(worldId, ref?.generation || data.snapshot?.readerGeneration) : null;
-    if (!bar.isConnected) return;
+    if (!page.isConnected) return;
     if (exact) {
-        const sheet = el('section', null, 'sheet reader-scenes');
-        const back = el('a', 'Open Workbench collection');
-        back.href = collectionRoute;
-        const scene = digest?.scenes.find(row => row.id === ref?.id);
-        sheet.append(back);
+        const scene = digest?.scenes.find(row => row.id === ref?.id), back = el('a', 'Back to the Workbench collection');
+        back.href = collectionRoute; page.replaceChildren(back);
         if (scene) {
-            sheet.append(el('p', 'Reader snapshot ' + ref.generation), sceneRecord(scene, digest, data, worldId));
-        } else {
-            sheet.append(el('h2', 'Saved source unavailable'),
-                el('p', 'This exact reader record could not be loaded. The Workbench still has the evidence saved with your pin or variant.'));
-        }
-        main.append(sheet);
+            const holder = el('article', null, 'reader-scenes'); page.append(holder);
+            sceneRecord(holder, scene, digest, data, worldId); holder.append(el('p', 'Saved from reading copy ' + ref.generation, 'record-names')); settleRecord(holder);
+        } else page.append(el('h1', 'The saved scene is not in this copy'), el('p', 'The Workbench still has what was saved with your pin or variant.', 'page-lead'));
         return;
     }
-    if (!digest?.scenes) {
-        bar.append(el('p', 'Rebuild the atlas where this world’s reader files are collected.'));
-        return;
-    }
-    const places = new Map(digest.entities.filter(e => e.col === 'places').map(e => [e.id, e.label]));
-    const names = new Map(digest.entities.map(e => [e.id, e.label]));
-    for (const r of digest.rules || []) if (isPower(r) || r.kind === 'institution') names.set(r.id, r.name);
-    const placeLabel = id => id ? places.get(id) ?? `Unmatched · ${id}` : 'Place unstated';
-    const scenePlaces = [...new Set(digest.scenes.map(s => s.place))].sort((a, b) => placeLabel(a).localeCompare(placeLabel(b)));
-    const sheet = el('section', null, 'sheet reader-scenes');
+    if (!digest?.scenes) {page.replaceChildren(el('h1', 'Scenes'), el('p', 'Nobody has collected scenes for this world yet.', 'page-lead')); return;}
     if (focus === 'choices' || (worldId === 'lotm' && focus === 'volume1-choices')) {
-        bar.classList.add('reader-scenes-controls');
-        choiceBrowser({sheet, bar, digest, data, worldId, button, archive: focus === 'volume1-choices'});
-        main.append(sheet);
-        return;
+        page.remove();
+        const bar = controls(), sheet = el('section', null, 'sheet reader-scenes'); bar.classList.add('reader-scenes-controls');
+        choiceBrowser({sheet, bar, digest, data, worldId, button, archive: focus === 'volume1-choices'}); main.append(sheet); return;
     }
-    const heading = el('div', null, 'reader-scenes-heading');
-    heading.append(el('h2', worldTitle(worldId) + ' · Reader scenes'), el('span', 'Source records', 'reader-scene-source'));
-    const matched = scenePlaces.filter(id => places.has(id)).length;
-    const summary = [`${digest.scenes.length} ${digest.scenes.length === 1 ? 'scene' : 'scenes'}`, `${matched} matched ${matched === 1 ? 'place' : 'places'}`];
-    if (digest.sealedScenes) summary.push(`${digest.sealedScenes} sealed`);
-    sheet.append(heading, el('p', summary.join(' · ')), el('p', 'Open a locator to see the scene’s reader record.'));
-    if (digest.scenes.some(scene => recordedOptions(scene.detail).length)) {
-        sheet.append(sourceLink(worldId, 'reader-scenes', 'choices', 'Compare choices'));
-        if (worldId === 'lotm') sheet.append(' · ', sourceLink(worldId, 'reader-scenes', 'volume1-choices', 'Volume 1 archive'));
-    }
-    if (!digest.scenes.length) {main.append(sheet); return;}
-
-    bar.classList.add('reader-scenes-controls');
-    const search = el('input'), place = el('select');
-    search.type = 'search'; search.placeholder = 'Search scenes or linked records'; search.setAttribute('aria-label', 'Search reader scenes');
-    const shard = focus?.startsWith('shard:') ? focus.slice(6) : null;
-    search.value = shard ? '' : focus || '';
-    place.setAttribute('aria-label', 'Filter by place');
-    place.append(el('option', 'All places'));
-    for (const id of scenePlaces) place.append(el('option', placeLabel(id)));
-    bar.append(search, place);
-    const table = el('table'), head = el('thead'), header = el('tr'), body = el('tbody');
-    for (const label of ['Scene / source locator', 'Place', 'Steps', 'Options', 'Outcomes']) {
-        const th = el('th', label); th.scope = 'col'; header.append(th);
-    }
-    head.append(header); table.append(head, body);
-    const scroll = el('div', null, 'reader-scenes-scroll'); scroll.append(table);
-    const pager = el('nav', null, 'reader-scenes-pager'), status = el('output');
-    const index = el('div'), sceneBody = el('div', null, 'reader-scenes-body');
-    const selected = digest.scenes.find(row => row.id === focus);
-    if (shard) bar.append(el('span', 'Reading range · ' + shard));
-    if (selected || shard) bar.append(sourceLink(worldId, 'reader-scenes', '', 'All scenes'));
-    index.append(scroll, pager);
-    sceneBody.append(index);
-    if (selected) sceneBody.append(sceneRecord(selected, digest, data, worldId));
-    const size = 30;
-    let offset = 0;
-    const previous = button('Previous', () => {offset -= size; render();});
-    const next = button('Next', () => {offset += size; render();});
-    pager.setAttribute('aria-label', 'Scene pages'); pager.append(previous, status, next);
-    function render() {
-        const q = search.value.trim().toLowerCase();
-        const rows = digest.scenes.filter(s => (!shard || s.shards?.includes(shard)) && (!place.selectedIndex || s.place === scenePlaces[place.selectedIndex - 1]) &&
-            [s.id, ...(s.locators || [s.locator]), s.place, placeLabel(s.place), ...(s.people || []), ...(s.refs || []), ...(s.powers || []), ...(s.groups || [])]
-                .some(value => value?.toLowerCase().includes(q) || names.get(value)?.toLowerCase().includes(q)));
-        body.replaceChildren();
-        for (const s of rows.slice(offset, offset + size)) {
-            const row = el('tr'), label = el('th'); label.scope = 'row';
-            const link = sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id);
-            if (s.id === selected?.id) link.setAttribute('aria-current', 'true');
-            label.append(link, el('small', s.id));
-            const location = el('td', placeLabel(s.place));
-            if (!places.has(s.place)) location.className = 'reader-scene-unmatched';
-            row.append(label, location, ...[s.steps, s.options, s.outcomes].map(n => el('td', String(n))));
-            body.append(row);
-        }
-        status.textContent = rows.length ? `${offset + 1}–${Math.min(offset + size, rows.length)} of ${rows.length}` : 'No matching scenes';
-        previous.disabled = offset === 0; next.disabled = offset + size >= rows.length;
-    }
-    search.oninput = place.onchange = () => {offset = 0; render();};
-    render(); sheet.append(sceneBody); main.append(sheet);
+    const names = new Map(digest.entities.map(e => [e.id, e.label]));
+    for (const r of digest.rules || []) if ((isPower(r) || r.kind === 'institution') && !names.has(r.id)) names.set(r.id, r.name);
+    const labels = new Map([...names].map(([id, label]) => [id, {label}])), place = s => s.place ? refName(s.place, labels) : null;
+    const ordered = digest.scenes.slice().sort(inStoryOrder), byId = new Map(ordered.map((s, i) => [s.id, i]));
+    const row = (s, chapters) => ({id: s.id, name: sceneTitle(s), sentence: true, scene: s, head: chapters ? readLocator(s.locator) : null,
+        line: () => [place(s), sceneTime(s), chapters ? null : readLocator(s.locator)].filter(Boolean).join(' · '),
+        search: () => [s.id, place(s), ...(s.locators || [s.locator]), ...[...(s.people || []), ...(s.refs || []), ...(s.powers || []), ...(s.groups || [])].map(id => names.get(id) || id), ...(s.detail?.actions || []).map(a => a.text)]});
+    const rows = ordered.map(s => row(s, true)), chosen = keep => rows.filter(r => keep(r.scene)).map(r => ({...r, head: r.head}));
+    const shard = focus?.startsWith('shard:') ? focus.slice(6) : null, isScene = byId.has(focus);
+    const linked = s => [s.place, ...(s.people || []), ...(s.refs || []), ...(s.powers || []), ...(s.groups || [])];
+    // A link from a person or a place opens their scenes. Any other text is a search.
+    const about = focus && !isScene && !shard ? chosen(s => linked(s).includes(focus)) : [];
+    const special = shard ? [{id: 'shard:' + shard, label: 'One part of the reading', rows: () => chosen(s => s.shards?.includes(shard))}]
+        : about.length ? [{id: 'about:' + focus, label: 'With ' + (names.get(focus) || refName(focus, labels)), count: about.length, rows: () => about}] : [];
+    const choice = chosen(s => recordedOptions(s.detail).length);
+    const places = [...Map.groupBy(ordered.filter(s => names.has(s.place)), s => s.place)].sort((a, b) => b[1].length - a[1].length).slice(0, 14);
+    const groups = [{title: 'Scenes', items: [...special, {id: 'story', label: 'In story order'}, ...(choice.length ? [{id: 'choice', label: 'With a choice to make', count: choice.length, rows: () => choice}] : [])]},
+        ...(places.length ? [{title: 'Where', items: places.map(([id, found]) => ({id: 'at:' + id, label: names.get(id), count: found.length, rows: () => chosen(s => s.place === id)}))}] : [])];
+    const base = `#world/${worldId}/reader-scenes`;
+    page.remove();
+    desk({main, key: worldId + '/scenes' + (special.length ? '/' + focus : ''), title: special[0]?.label || 'Scenes', noun: 'scenes', rows, groups, focus: isScene ? focus : null, query: focus && !isScene && !special.length ? focus : null,
+        href: r => r.id ? `${base}/${encodeURIComponent(r.id)}` : special.length ? `${base}/${encodeURIComponent(focus)}` : base, placeholder: 'Find by person, place or event',
+        empty: 'No scenes have been collected for this world yet.',
+        note: ['Covers everything read so far, endings included.', digest.sealedScenes ? `${digest.sealedScenes} more scenes are kept closed because they hold secrets of the game.` : null].filter(Boolean).join(' '),
+        extra: [{title: 'Compare', items: [...(choice.length ? [{label: 'Choices side by side', href: base + '/choices'}] : []), ...(choice.length && worldId === 'lotm' ? [{label: 'Volume 1 choices', href: base + '/volume1-choices'}] : [])]}].filter(g => g.items.length),
+        open(r, record) {
+            sceneRecord(record, r.scene, digest, data, worldId);
+            const i = byId.get(r.id), nav = el('nav', null, 'scene-steps'); nav.setAttribute('aria-label', 'Story order');
+            for (const [j, word] of [[i - 1, 'Before this'], [i + 1, 'After this']]) if (ordered[j]) {
+                const a = sourceLink(worldId, 'reader-scenes', ordered[j].id, sceneTitle(ordered[j])), box = el('p'); box.append(el('small', word), a); nav.append(box);
+            }
+            record.append(nav);
+        }});
 }
 
-function sceneRecord(scene, digest, data, worldId) {
-    const record = el('article', null, 'reader-scene-record making-item-record');
-    const names = new Map(digest.entities.map(e => [e.id, e.label]));
-    for (const rule of digest.rules) if (isPower(rule) || rule.kind === 'institution') names.set(rule.id, rule.name);
-    const linked = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id)) : id;
-    const detail = scene.detail || {};
-    const caption = row => recordCaption([SOURCE_LABEL[row.label], row.locator]);
-    const stepFields = {requires:'Requires', inputs:'Inputs', using:'Uses', target:'Targets',
-        outputs:'Produces', gains:'Gains', results:'Results', witnesses:'Witnesses'};
+const TOKEN_TEXT = /^[\w-]+(?:\.[\w-]+)+$/;
+const readable = text => TOKEN_TEXT.test(text || '') ? text.split('.').at(-1).replaceAll('-', ' ') : text;
+const capital = text => text ? text[0].toUpperCase() + text.slice(1) : text;
+function sceneRecord(side, scene, digest, data, worldId) {
+    const record = el('section', null, 'reader-scene-record making-item-record');
+    const names = new Map(digest.entities.map(e => [e.id, {label: e.label, col: e.col}]));
+    for (const rule of digest.rules) if ((isPower(rule) || rule.kind === 'institution') && !names.has(rule.id)) names.set(rule.id, {label: rule.name});
+    const linked = id => names.has(id) ? sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label) : id === 'lead' ? 'the main character' : refName(id, names);
+    const detail = scene.detail || {}, caption = (row, ...more) => {const text = [...more, SOURCE_LABEL[row.label], row.locator].filter(Boolean).join(' · '); return text ? [el('small', text)] : [];};
+    const stepFields = {requires: 'Needs', inputs: 'Uses up', using: 'Uses', target: 'Aimed at', outputs: 'Makes', gains: 'Gains', results: 'Leads to', witnesses: 'Seen by'};
     function action(row) {
-        const parts = [row.text, ...(row.actor ? [' · ', linked(row.actor)] : []),
-            ...recordCaption([row.minutes != null ? `${row.minutes} min` : null, SOURCE_LABEL[row.label], row.locator])];
+        const parts = [capital(row.text), ...(row.actor ? [' · ', linked(row.actor)] : []), ...caption(row, row.minutes != null ? `${row.minutes} min` : null)];
         const fields = Object.entries(row.means || {}).filter(([key]) => Object.hasOwn(stepFields, key));
-        if (fields.length || row.kind || row.habit || row.class) {
-            const details = el('details', null, 'reader-step-details');
-            details.append(el('summary', 'How this step works'));
-            const meta = [row.kind, row.class, row.habit].filter(Boolean);
+        const meta = [row.kind, row.class !== 'other' ? row.class : null, row.habit].filter(Boolean);
+        if (fields.length || meta.length) {
+            const details = el('details', null, 'reader-step-details'); details.append(el('summary', 'How'));
             if (meta.length) details.append(el('p', meta.join(' · ')));
             for (const [field, values] of fields) {
-                const line = el('p');
-                line.append(el('strong', stepFields[field] + ' '));
-                values.forEach((v, i) => line.append(...(i ? [', '] : []), linked(v)));
-                details.append(line);
+                const line = el('p'); line.append(stepFields[field] + ': ');
+                values.forEach((v, i) => line.append(...(i ? [', '] : []), linked(v))); details.append(line);
             }
             parts.push(details);
         }
         return parts;
     }
-    const timePrecision = {day:'Day-level timing',band:'Broad part of day',hour:'Hour-level timing',minute:'Minute-level timing'}[scene.timePrecision];
-    const when = [detail.date?.text, SOURCE_LABEL[detail.date?.label], scene.time, scene.time ? timePrecision : null].filter(Boolean).join(' · ');
     const scenesById = new Map(digest.scenes.map(s => [s.id, s]));
-    record.append(el('h2', 'Scene at ' + (scene.locator || scene.id)));
-    const context = el('p'); context.append(scene.place ? linked(scene.place) : 'Place unstated', when ? ` · ${when}` : ''); record.append(context);
-    record.append(sourceRecordSection('What happened', (detail.actions || []).map(action),
-    'No action summaries in this snapshot.'));
-    if (detail.anchors?.length) record.append(sourceRecordSection('Quantities in the reading', detail.anchors.map(a => [
-        a.fact + ' · ' + (a.approx ? 'about ' : '') + [a.value, a.unit].filter(v => v != null).join(' '),
-        ...recordCaption([a.scope, a.locator])])));
-    if (detail.choices?.length) record.append(sourceRecordSection('Choices taken', detail.choices.map(row => [row.text,
-        ...recordCaption([row.alternatives.length ? 'Alternatives: ' + row.alternatives.join(', ') : null]), ...caption(row)])));
-    if (detail.options?.length) record.append(sourceRecordSection('Options recorded', detail.options.map(row => [row.text,
-        ...recordCaption([row.taken === true ? 'Taken' : row.taken === false ? 'Untaken' : null, row.needs.length ? 'Needs ' + row.needs.join(', ') : null]), ...caption(row)])));
-    if (detail.outcomes?.length) record.append(sourceRecordSection('Outcomes', detail.outcomes.map(row => [row.value || row.fact,
-        ...recordCaption([row.kind, row.value ? row.fact : null])])));
-    if (scene.people?.length) record.append(sourceRecordSection('People', scene.people.map(id => [linked(id)])));
+    record.append(el('h2', sceneTitle(scene)));
+    const context = el('p', null, 'record-line'), date = said(detail.date?.text), when = [date && !/^unstated/i.test(date) ? capital(date) : null, sceneTime(scene)].filter(Boolean).join(', ');
+    context.append(...(scene.place ? [linked(scene.place)] : ['Place not given']), when ? ' · ' + when : ''); record.append(context);
+    record.append(el('small', [SOURCE_LABEL[detail.date?.label] === 'Inferred' ? 'The date is a guess' : null, scene.locator].filter(Boolean).join(' · ')));
+    const cast = data.books?.[worldId]?.places.find(p => p.scenes?.some(s => s.kind === 'beat' && s.id === scene.id)), oops = el('p', 'In OOPS · ', 'making-item-status');
+    if (cast) oops.append('Part of the game at ', sourceLink(worldId, 'places', cast.id, cast.name), '. Not checked in play.'); else oops.append('Not in the game, as far as this Atlas knows.');
+    record.append(oops);
+    const titled = sceneTitle(scene).toLocaleLowerCase();
+    record.append(sourceRecordSection('What happens', (detail.actions || []).map(action), 'No steps recorded.', 12));
+    const ends = (detail.outcomes || []).filter(o => (o.fact || o.value) && (o.fact || '').toLocaleLowerCase() !== titled);
+    if (ends.length) record.append(sourceRecordSection('How it ends', ends.map(o => {const fact = capital(readable(o.fact)), value = said(readable(o.value)); return [fact || value, ...(fact && value && value !== fact ? [el('small', capital(value))] : [])];})));
+    const options = (detail.options || []).map(row => [capital(row.text), ...caption(row, row.taken === true ? 'Taken' : row.taken === false ? 'Not taken' : null, row.needs?.length ? 'Needs ' + row.needs.map(id => refName(id, names)).join(', ') : null)]);
+    if (detail.choices?.length) record.append(sourceRecordSection('The choice', detail.choices.map(row => {const others = row.alternatives.filter(a => a !== row.text); return [capital(row.text), ...caption(row, others.length ? 'Could have: ' + others.join('; ') : null)];})));
+    if (options.length) record.append(sourceRecordSection('What was possible', options));
+    const people = (scene.people || []).filter(id => id !== 'lead');
+    if (people.length) record.append(lineSection('Who is there', people.map(linked)));
     const records = [...new Set([...(scene.refs || []), ...(scene.powers || []), ...(scene.groups || [])])];
-    if (records.length) record.append(sourceRecordSection('Connected records', records.map(id => [linked(id)])));
+    if (records.length) record.append(lineSection('Also in it', records.map(linked)));
+    if (detail.anchors?.length) record.append(sourceRecordSection('Numbers', detail.anchors.map(a => [capital(a.fact) + ': ' + (a.approx ? 'about ' : '') + [a.value, a.unit].filter(v => v != null).join(' '), ...caption({locator: a.locator})])));
     const related = (detail.related || []).filter(dep => scenesById.has(dep.id));
-    if (related.length) record.append(sourceRecordSection('Related scenes', related.map(dep => [dep.kind === 'needs' ? 'Needs ' : 'After ',
-        sourceLink(worldId, 'reader-scenes', dep.id, scenesById.get(dep.id).locator || dep.id)])));
-    const cast = data.books?.[worldId]?.places.find(p => p.scenes?.some(s => s.kind === 'beat' && s.id === scene.id));
-    record.append(el('p', 'In OOPS · ' + (cast ? 'Exact cast beat linked. Play is unverified here.' : 'No confirmed game scene link in this snapshot.'), 'making-item-status'));
-    if (cast) record.append(sourceLink(worldId, 'places', cast.id, cast.name));
-    const evidence = el('details'); evidence.append(el('summary', 'Source references'), el('p', scene.id),
-        sourceRecordSection('Locators', (scene.locators || []).map(locator => [locator])));
+    if (related.length) record.append(sourceRecordSection('Follows from', related.map(dep => [sourceLink(worldId, 'reader-scenes', dep.id, sceneTitle(scenesById.get(dep.id))), ...(dep.kind === 'needs' ? [el('small', 'This scene needs it')] : [])])));
+    const evidence = el('details'); evidence.append(el('summary', 'Source references'), el('p', [scene.id, ...(scene.locators || [])].join(' · ')));
     record.append(evidence);
-    return record;
+    side.append(record);
 }
 
 function rulesFor(d, kinds) {return d.rules.filter(r => kinds ? kinds.includes(r.kind) : true);}
@@ -395,15 +348,19 @@ const ROLE_GROUP = {raw: 'source', intermediate: 'partial', product: 'reached'};
 const GAME_LINE = {playable: 'Playable in the game',bound:'Native binding exists; playable receipt pending', recorded: 'Recorded in a game source table, not playable yet', review: 'Possible game rows under older citations', absent: 'Not in the game'};
 const GAME_TABS = [['@playable', 'Playable'],['@bound','Bound · proof pending'], ['@recorded', 'Recorded only'], ['@review', 'Citation review'], ['@absent', 'Not in the game']];
 const ruleLine = r => [r.worldKind || r.kind, r.seen > 1 ? `seen in ${r.seen} slices` : null, r.locator].filter(Boolean).join(' · ');
+/** Amount, unit and what is spent. A cost with no recorded amount says so. */
+export const costText = c => (c.amount == null ? [c.what, c.unit, '(amount not given)'] : [c.amount, c.unit, c.what]).filter(x => x != null && x !== '').join(' ');
+const minutesText = r => [r.minutes, ...(r.otherMinutes || [])].join(' or ') + ' minutes';
+const quantityText = x => [x, ...(x.also || [])].map(v => [v.qty, v.unit].filter(y => y != null && y !== '').join(' ')).filter(Boolean).join(' or ');
 function ruleFacts(r, list) {
-    const amt = x => (x.qty != null ? x.qty + (x.unit ? ' ' + x.unit : '') + ' × ' : '') + x.label + (x.role && x.role !== 'main' ? ` (${x.role})` : '') + (x.matched === false ? ' · not in the census' : '') + (x.fill ? ` · filled from the readers' steps (${x.fill})` : '');
+    const amt = x => (x.qty != null ? quantityText(x) + ' × ' : '') + x.label + (x.role && x.role !== 'main' ? ` (${x.role})` : '') + (x.matched === false ? ' · not in the census' : '') + (x.fill ? ` · filled from the readers' steps (${x.fill})` : '');
     return list([
         `Kind: ${r.kind}${r.worldKind ? ' · ' + r.worldKind : ''}${r.category ? ' · ' + r.category : ''}`,
         r.inputs.length ? 'Takes: ' + r.inputs.map(amt).join(', ') : 'Takes: nothing recorded',
         r.products.length ? 'Makes: ' + r.products.map(amt).join(', ') : 'Makes: nothing recorded',
         r.outcome ? 'Makes no item; outcome: ' + r.outcome : null,
-        r.costs?.length ? 'Costs: ' + r.costs.map(c => c.amount + ' ' + c.unit).join(', ') : null,
-        r.minutes ? `Takes ${r.minutes} minutes` : null, r.ritual ? 'Needs a ritual' : null,
+        r.costs?.length ? 'Costs: ' + r.costs.map(costText).join('; ') : null,
+        r.minutes ? `Takes ${minutesText(r)}` : null, r.ritual ? 'Needs a ritual' : null,
         r.steps ? `${r.steps} recorded steps` : null, r.who ? `${r.who} people seen doing it` : null,
         r.state ? {absorbed: 'In upstream YAIR and OOPS', added: 'Added by OOPS', source: 'Upstream only'}[r.state] : null,
         r.gameState ? GAME_LINE[r.gameState] + (r.game?.length ? ': ' + r.game.map(g => `${g.label} (${g.table}${g.how === 'atlas link' ? ', atlas-authored link' : ''})`).join('; ') : '') : null,
@@ -442,7 +399,7 @@ function appendResetRecord(record, resets) {
     const section = sourceRecordSection('Reset and return', rows); section.dataset.readerReset = '';
     record.append(section);
 }
-const materialText = x => [x.qty, x.unit, x.label, x.role && x.role !== 'main' ? `(${x.role})` : null,
+const materialText = x => [quantityText(x), x.label, x.role && x.role !== 'main' ? `(${x.role})` : null,
     x.fill ? `(${x.fill} fill)` : null].filter(value => value != null && value !== '').join(' ');
 
 function itemRecord(side, item, {digest, rules, worldId, game, data}) {
@@ -503,7 +460,7 @@ function openWorking(main, r, worldId, list, entities = []) {
     if (learning.length) record.append(sourceRecordSection('How it’s learned', learning));
     if (ruleEvidenceRows(r).length) record.append(sourceRecordSection('Source evidence', ruleEvidenceRows(r)));
     if (r.costs?.length || r.minutes || r.outcome) record.append(sourceRecordSection('Costs and outcome', [
-        ...(r.costs || []).map(c => [`${c.amount} ${c.unit}`]), ...(r.minutes ? [[`${r.minutes} minutes`]] : []), ...(r.outcome ? [[r.outcome]] : []),
+        ...(r.costs || []).map(c => [costText(c), ...(c.locator ? [el('small', c.locator)] : [])]), ...(r.minutes ? [[minutesText(r)]] : []), ...(r.outcome ? [[r.outcome]] : []),
     ]));
     if (r.gameState) {
         const verifiedUpkeep=r.game?.find(link=>link.row==='lotm.craft.slumber-charm-upkeep'&&link.playable&&link.verification?.proof);
@@ -831,77 +788,82 @@ export async function makingView(shared) {
 }
 
 // A world's Things: census entities by kind, rule families as lists, and services, customs and news.
-const TAB_LABEL = {items: 'Items and materials', creatures: 'Creatures', groups: 'Groups and institutions', people: 'People', places: 'Places', documents: 'Documents',
-    money: 'Prices and measures', time: 'Clocks and calendars', abilities: 'Powers', order: 'Laws and customs', life: 'Services, customs, news',
-    notes: '"Other" rows', fills: 'Fills (proposals)'};
+const TAB_LABEL = {items: 'Objects', creatures: 'Creatures', groups: 'Groups', people: 'People', places: 'Places', documents: 'Letters and books',
+    money: 'Prices and measures', time: 'Dates and clocks', abilities: 'Powers', order: 'Laws and customs', life: 'Daily life',
+    notes: 'Loose notes', fills: 'Gaps filled by a guess'};
+const TAB_NOUN = {items: 'objects', creatures: 'creatures', groups: 'groups', people: 'people', places: 'places', documents: 'letters and books', money: 'prices and measures',
+    abilities: 'powers', order: 'laws and customs', notes: 'notes', fills: 'guesses'};
+const TAB_FIND = {people: 'a person', items: 'an object', creatures: 'a creature', groups: 'a group', abilities: 'a power', order: 'a law or custom', life: 'a service, custom or news', documents: 'a letter or book'};
 const THING_GROUPS = [
-    ['Inhabitants', ['people', 'creatures', 'groups']],
-    ['Places and daily life', ['places', 'life', 'money', 'time']],
+    ['Who', ['people', 'creatures', 'groups']],
+    ['Where and daily life', ['places', 'life', 'money', 'time']],
     ['Things and knowledge', ['items', 'abilities', 'order', 'documents']],
-    ['Reader evidence', ['notes', 'fills']],
+    ['Notebook', ['notes', 'fills']],
 ];
 
 export function readerCreatureShelf({main, data}) {
     const article = el('article', null, 'sheet');
-    article.append(el('h2', 'Creatures from the readers'));
+    article.append(el('h2', 'Creatures by world'), el('p', 'Every beast, spirit and monster the books name. Pick a world.', 'page-lead'));
     const worlds = (data.findings?.worlds || []).filter(w => w.counts.creatures?.distinct)
         .sort((a, b) => worldTitle(a.world).localeCompare(worldTitle(b.world)));
     const ul = el('ul', null, 'reader-creature-worlds');
     for (const {world, counts} of worlds) {
         const li = el('li');
         const link = sourceLink(world, 'things', 'creatures', worldTitle(world));
-        link.append(el('small', String(counts.creatures.distinct)));
+        link.append(el('small', counts.creatures.distinct.toLocaleString()));
         li.append(link); ul.append(li);
     }
-    article.append(worlds.length ? ul : el('p', 'No collected creature rows in this snapshot. Rebuild where the reader files are available.'));
+    article.append(worlds.length ? ul : el('p', 'No creatures have been collected yet.'));
     main.append(article);
 }
 
+/** Creatures open in the folding window from the game: a name bar, then branches you open one at a time. */
 function inspectReaderCreature(side, creature, digest, worldId, library, names) {
-    const record = el('section', null, 'reader-creature-record making-item-record');
-    const entityLink = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : id;
+    const holder = el('section', null, 'reader-creature-record'), record = el('details', null, 'creature-record');
+    const entityLink = id => names.has(id) ? sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label) : refName(id, names);
     const scenes = (digest.scenes || []).filter(s => s.refs?.includes(creature.id));
     const people = [...new Set(scenes.flatMap(s => s.people || []))].filter(id => names.get(id)?.col === 'people');
-    const places = [...new Set([...scenes.map(s => s.place), ...(creature.sightings || []).map(s => s.place), ...(creature.places || [])])]
-        .filter(id => id && !/^unstated$/i.test(id));
-    const section = (title, rows) => {
+    const places = [...new Set([...scenes.map(s => s.place), ...(creature.sightings || []).map(s => s.place), ...(creature.places || [])])].filter(said);
+    const branch = (title, rows, open) => {
         if (!rows.length) return;
-        const ul = el('ul');
-        for (const content of rows) {const li = el('li'); li.append(...content); ul.append(li);}
-        record.append(el('h3', title), ul);
+        const node = el('details', null, 'creature-branch'), body = el('div', null, 'creature-branch-body');
+        node.open = open; node.append(el('summary', title), body); body.append(...rowsList(rows, 6)); record.append(node);
     };
-    record.append(el('h2', creature.label));
-    if (creature.aliases?.length) record.append(el('p', 'Also called ' + creature.aliases.join(', ')));
-    const facts = creature.facts || [];
-    if (facts.length) section('What the books say', facts.map(f => [f.what, el('small', `${f.label === 'S' ? 'Shown' : 'Stated'} · ${f.locator}`)]));
-    else record.append(el('p', 'The readers named this creature. No description is linked here yet.'));
-    section('Where it appears', places.map(id => {
-        const sightings = (creature.sightings || []).filter(s => s.place === id);
-        const evidence = sightings.map(s => [s.status, s.locator].filter(Boolean).join(' · ')).filter(Boolean);
-        return [entityLink(id), ...(evidence.length ? [el('small', evidence.join(' / '))] : [])];
-    }));
-    section('People in linked scenes', people.map(id => [entityLink(id)]));
-    section('Scenes', scenes.map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id)]));
-    section('Rules mentioning it', digest.rules.filter(r => r.creatures?.includes(creature.id)).map(r => [
-        r.col === 'making' ? r.name : sourceLink(worldId, 'things', r.id, r.name),
-        ...(r.locator ? [el('small', r.locator)] : []),
-    ]));
-    const runtime = library?.find(r => r.id === creature.id || r.id === 'kind:' + creature.id);
-    record.append(el('p', 'In OOPS · ' + (runtime ? 'A matching game record exists. In-play use is unverified here.'
-        : 'No confirmed game link in this snapshot.'), 'making-item-status'));
+    const facts = creature.facts || [], runtime = library?.find(r => r.id === creature.id || r.id === 'kind:' + creature.id);
+    record.open = true; record.dataset.keep = 'yes'; const bar = el('summary'); bar.append(el('h2', creature.label)); record.append(bar);
+    holder.append(record);
+    branch('What the books say', facts.map(f => [capital(f.what), el('small', [peopleEvidenceLabel(f.label), f.locator].filter(Boolean).join(' · '))]), true);
+    if (!facts.length) record.append(el('p', 'Only its name was written down.', 'creature-note'));
+    branch('Where it turns up', places.map(id => {
+        const sightings = (creature.sightings || []).filter(s => s.place === id).map(s => [s.status, s.locator].filter(Boolean).join(' · ')).filter(Boolean);
+        return [entityLink(id), ...sightings.slice(0, 2).map(t => el('small', t))];
+    }), places.length < 8);
+    branch('Who meets it', people.map(id => [entityLink(id)]), people.length < 8);
+    branch('Scenes', scenes.slice().sort(inStoryOrder).map(s => sceneRow(s, worldId, names)), false);
+    branch('Rules that mention it', digest.rules.filter(r => r.creatures?.includes(creature.id)).map(r => [r.col === 'making' ? workingLink(r, worldId) : sourceLink(worldId, 'things', r.id, r.name), ...(r.locator ? [el('small', r.locator)] : [])]), false);
+    holder.append(...otherNames(creature));
+    holder.append(el('p', 'In OOPS · ' + (runtime ? 'This creature is in the game. Not checked in play.' : 'Not in the game, as far as this Atlas knows.'), 'making-item-status'));
     const evidence = el('details');
-    evidence.append(el('summary', 'Reader reference'), el('p', [creature.id, creature.first, `${creature.seen} reader slices`].filter(Boolean).join(' · ')));
-    record.append(evidence); side.append(record);
+    evidence.append(el('summary', 'Source references'), el('p', [creature.id, creature.first, `seen in ${creature.seen} parts of the reading`].filter(Boolean).join(' · ')));
+    holder.append(evidence); side.append(holder);
 }
 
-function sourceRecordSection(title, rows, empty, limit) {
+/** The first rows, then a button that adds more in place. A lead can carry thousands. */
+function rowsList(rows, first = 6, step = 20) {
+    const ul = el('ul'), nodes = [ul]; let shown = 0;
+    const add = n => {for (const content of rows.slice(shown, shown + n)) {const li = el('li'); li.append(...content); ul.append(li);} shown = Math.min(rows.length, shown + n);};
+    add(rows.length <= first + 2 ? rows.length : first);
+    if (shown < rows.length) {
+        const more = el('button', null, 'inline-more'); more.type = 'button';
+        const label = () => {more.textContent = `${Math.min(step, rows.length - shown)} more of ${rows.length.toLocaleString()}`;}; label();
+        more.onclick = () => {const at = shown; add(step); if (shown >= rows.length) more.remove(); else label(); softenSources(ul); const next = ul.children[at]?.querySelector('a, summary'); if (next) next.focus(); else {ul.children[at].tabIndex = -1; ul.children[at].focus();}};
+        nodes.push(more);
+    }
+    return nodes;
+}
+function sourceRecordSection(title, rows, empty, limit = 6) {
     const group = el('section'); group.append(el('h3', title));
-    if (rows.length > limit) group.append(...limitedList(rows, {el, limit}));
-    else if (rows.length) {
-        const ul = el('ul');
-        for (const content of rows) {const li = el('li'); li.append(...content); ul.append(li);}
-        group.append(ul);
-    } else if (empty) group.append(el('p', empty));
+    if (rows.length) group.append(...rowsList(rows, limit)); else if (empty) group.append(el('p', empty));
     return group;
 }
 
@@ -909,13 +871,13 @@ function appendGameEvidence(record, subject, worldId, data) {
     const coverage = subject.coverage || [];
     const direct = (data.gameMaking?.worlds?.[worldId]?.byRule?.[subject.id] || []).filter(link => link.how === 'cited');
     const engine = coverage.some(row => /^(?:runs|expressed)/.test(row.state)), blocked = coverage.some(row => row.state.startsWith('blocked'));
-    const status = direct.some(row => row.playable) ? 'A bound game command is linked. Play availability is unverified here.'
-        : engine && blocked ? 'Coverage is mixed. See the linked ledger evidence.'
-            : engine ? 'Engine support is recorded. Play availability is unverified here.'
-                : blocked ? 'Coverage records a blocker. No bound command confirmed.'
-                    : direct.length ? 'Game source row linked. No bound command confirmed.'
-                        : coverage.length ? 'Coverage entry only. No bound command confirmed.' : 'No confirmed game link in this snapshot.';
-    record.append(el('p', 'In OOPS · Snapshot bindings: ' + status, 'making-item-status'));
+    const status = direct.some(row => row.playable) ? 'You can do this in the game. Not checked in play.'
+        : engine && blocked ? 'Partly in the game. Some of it is still missing.'
+            : engine ? 'The game can do this. Whether you can reach it is not confirmed.'
+                : blocked ? 'Not in the game yet. Something it needs is missing.'
+                    : direct.length ? 'Written into the game’s data. Nothing you can do with it yet.'
+                        : coverage.length ? 'Listed for the game, not built.' : 'Not in the game, as far as this Atlas knows.';
+    record.append(el('p', 'In OOPS · ' + status, 'making-item-status'));
     const evidence = el('details');
     evidence.append(el('summary', 'Source and coverage references'), el('p', [subject.id, subject.locator || subject.first].filter(Boolean).join(' · ')));
     if ((subject.col === 'order' || isPower(subject)) && ruleEvidenceRows(subject).length) evidence.append(sourceRecordSection('Source evidence', ruleEvidenceRows(subject)));
@@ -942,17 +904,16 @@ function groupRecord(side, group, digest, worldId, data, names) {
     for (const r of [own, ...rules]) for (const id of r?.people || []) add(id, 'Named in ' + r.name);
     for (const scene of scenes) for (const id of scene.people || []) add(id, 'Present in a linked scene');
     record.append(el('h2', group.label), el('p', {org: 'Organization', organization: 'Organization', deity: 'Deity', institution: 'Institution'}[group.kind] || 'Group'));
-    if (group.aliases?.length) record.append(el('p', 'Also called ' + group.aliases.join(', ')));
+    record.append(...otherNames(group));
     const facts = [...new Map([...(group.facts || []), ...(own?.facts || [])].map(f => [JSON.stringify(f), f])).values()];
     record.append(sourceRecordSection('What it is', facts.map(f => [f.what, ...recordCaption([SOURCE_LABEL[f.label], f.locator])]), 'No sourced description linked here.'));
     record.append(sourceRecordSection('What it does', [...(own?.procedure || []), ...(own?.results || [])].map(r => [r.what,
         ...recordCaption([r.when, SOURCE_LABEL[r.label], r.locator])]), 'No institutional procedure linked here.'));
     if (own?.conditions?.length) record.append(sourceRecordSection('Conditions', own.conditions.map(text => [text])));
     if (people.size) record.append(sourceRecordSection('People and ties', [...people].map(([id, basis]) => [entity(id), ...recordCaption([...basis])])));
-    if (places.length) record.append(sourceRecordSection('Places', places.map(id => [entity(id)])));
+    if (places.length) record.append(lineSection('Where', places.map(entity)));
     if (rules.length) record.append(sourceRecordSection('Related rules and workings', rules.map(r => [workingLink(r, worldId), ...recordCaption([r.locator])])));
-    if (scenes.length) record.append(sourceRecordSection('Linked scenes', scenes.map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id),
-        ...recordCaption([names.get(s.place)?.label, s.time])])));
+    if (scenes.length) record.append(sceneSection('Scenes', scenes.sort(inStoryOrder), worldId, names, {id: group.id}));
     appendGameEvidence(record, group, worldId, data); side.append(record);
 }
 
@@ -984,25 +945,24 @@ function powerRecord(side, power, digest, worldId, data, names) {
     const events = (digest.scenes || []).filter(s => s.powers?.includes(power.id));
     const actors = [...new Set([...(power.people || []), ...(power.creatures || [])])];
     const places = [...new Set([power.place, ...events.map(s => s.place)].filter(Boolean))];
-    const noteRows = rows => (rows || []).map(r => [r.what, ...recordCaption([r.when, SOURCE_LABEL[r.label], r.locator])]);
+    const noteRows = rows => (rows || []).map(r => [capital(r.what), ...recordCaption([{success: null, failure: 'When it fails'}[r.when] === undefined ? r.when : {failure: 'When it fails'}[r.when], SOURCE_LABEL[r.label], r.locator])]);
     record.append(el('h2', power.name), el('p', power.worldKind || (power.kind === 'spell' ? 'Spell' : 'Ability')));
     record.append(sourceRecordSection('What it does', noteRows(power.results), 'No outcome linked here yet.'));
     record.append(sourceRecordSection('How it’s used', [
-        ...(power.conditions || []).map(condition => [condition, el('small', 'Condition')]),
         ...noteRows(power.procedure), ...power.inputs.map(x => [names.has(x.id) ? sourceLink(worldId, 'things', x.id, materialText(x)) : materialText(x), el('small', 'Input'), ...materialEvidence(x)]),
         ...(power.ritual ? [['Requires a ritual']] : []),
     ], 'No procedure linked here yet.'));
+    if (power.conditions?.length) record.append(sourceRecordSection('Only if', power.conditions.map(text => [capital(text)])));
     const learning = learningRows(power.acquisition, entity);
     record.append(sourceRecordSection('How it’s learned', learning, 'No learning route linked here yet.'));
-    const costs = (power.costs || []).map(c => [[c.amount, c.unit, c.what].filter(x => x != null && x !== '').join(' '),
+    const costs = (power.costs || []).map(c => [costText(c),
         ...recordCaption([SOURCE_LABEL[c.label], c.locator])]);
     if (!costs.length && power.costStated === 'stated-free') costs.push(['The source states there is no cost.']);
-    if (power.minutes != null) costs.push([`${power.minutes} min`]);
+    if (power.minutes != null) costs.push([minutesText(power)]);
     record.append(sourceRecordSection('Costs and limits', [...costs, ...(power.limits || []).map(text => [text])], 'No costs or limits linked here yet.'));
-    if (actors.length) record.append(sourceRecordSection('People and creatures', actors.map(id => [entity(id)])));
-    if (places.length) record.append(sourceRecordSection('Places', places.map(id => [entity(id)])));
-    if (events.length) record.append(sourceRecordSection('Linked scenes', events.map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id),
-        ...recordCaption([names.get(s.place)?.label, s.time])])));
+    if (actors.length) record.append(lineSection('Who uses it', actors.map(entity)));
+    if (places.length) record.append(lineSection('Where', places.map(entity)));
+    if (events.length) record.append(sceneSection('Scenes', events.sort(inStoryOrder), worldId, names, {id: power.id}));
     if (power.kind === 'spell') record.append(sourceLink(worldId, 'making', workingFocus(power.id), 'Open in Making'));
     appendGameEvidence(record, power, worldId, data); side.append(record);
 }
@@ -1020,82 +980,182 @@ function peopleWithCast(digest, pack) {
     return {...d, entities: [...entities.values()], counts: {...d.counts, people: {...d.counts.people, distinct}}};
 }
 
+const isRef = value => typeof value === 'string' && /^[a-z0-9]+\.[a-z]+\./.test(value);
+const said = value => typeof value === 'string' && value.trim() && !/^(?:unstated|unknown|none|not (?:stated|applicable|shown|mentioned)|no attitude stated|not given|n\/a|[stiu])$/i.test(value.trim()) ? value.trim() : null;
+const refName = (id, names) => names.get(id)?.label || (isRef(id) ? id.split('.').at(-1).replace(/^cast-[0-9a-f]+$/, 'a place in the game').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()) : String(id).replace(/ \(I\)$/, ' (a guess)').replace(/ \([STU]\)$/, '').replace(/\b[a-z0-9]+\.[a-z]+\.[a-z0-9-]+/g, ref => names.get(ref)?.label || ref.split('.').at(-1).replaceAll('-', ' ')));
+/** Other names, the readable ones first. Nobody needs forty at once. */
+function otherNames(entity) {
+    const key = n => n.toLocaleLowerCase().replace(/^(?:the|a|an) /, '').replace(/['’]s$/, ''), label = entity.label || entity.name;
+    const seen = new Set([key(label)]), names = [...(entity.aliases || []), ...(entity.names || []).flatMap(n => [n.name, n.zh])].filter(n => n && !seen.has(key(n)) && seen.add(key(n)));
+    if (!names.length) return [];
+    const latin = names.filter(n => /^[\p{Script=Latin}\d\s'’.,()&-]+$/u.test(n)), rest = names.filter(n => !latin.includes(n)), order = [...latin, ...rest];
+    if (order.length <= 4) return [el('p', 'Also called ' + order.join(', '), 'record-names')];
+    const more = el('details', null, 'record-names'); more.dataset.keep = 'yes';
+    more.append(el('summary', `Also called ${order.slice(0, 3).join(', ')} and ${order.length - 3} other names`), el('p', order.slice(3).join(', ')));
+    return [more];
+}
+const sceneRow = (scene, worldId, names, here) => [sourceLink(worldId, 'reader-scenes', scene.id, sceneTitle(scene)),
+    el('small', [here ? null : refName(scene.place, names), sceneTime(scene), scene.locator].filter(Boolean).join(' · '))];
+/** A few scenes in story order and the way to all of them. */
+function sceneSection(title, scenes, worldId, names, {id, here, extra = [], count = 5} = {}) {
+    const section = sourceRecordSection(title, [...scenes.slice(0, count).map(s => sceneRow(s, worldId, names, here)), ...extra], 'No scenes linked yet.');
+    if (scenes.length > count && id) {const p = el('p'); p.append(sourceLink(worldId, 'reader-scenes', id, `All ${scenes.length.toLocaleString()} scenes`)); section.append(p);}
+    return section;
+}
+/** Names in a sentence, a handful first. */
+function linkLine(links, first = 8) {
+    const line = el('p');
+    const add = (from, to) => links.slice(from, to).forEach((node, i) => line.append(from + i ? ', ' : '', node));
+    add(0, first);
+    if (links.length > first) {
+        const more = el('button', `and ${links.length - first} more`); more.type = 'button'; more.className = 'inline-more';
+        more.onclick = () => {more.remove(); add(first); line.querySelectorAll('a')[first]?.focus();};
+        line.append(' ', more);
+    }
+    return line;
+}
+const lineSection = (title, links) => {const section = el('section'); section.append(el('h3', title), linkLine(links)); return section;};
+
+/** The game's own list of places, joined to what the books say about the same place. */
+function placesWithCast(source, pack) {
+    if (!pack?.places?.length) return source;
+    const byId = new Map(source.map(e => [e.id, e])), castIds = new Map(pack.places.map(p => [p.id, p.indexId && byId.has(p.indexId) ? p.indexId : p.id]));
+    for (const p of pack.places) {
+        const id = castIds.get(p.id), known = byId.get(id);
+        if (known?.cast) continue;
+        byId.set(id, {...known, id, label: known?.label || p.name, col: 'places', kind: known?.kind || p.kind || 'place', aliases: [...new Set([...(known?.aliases || []), p.name])].filter(n => n !== (known?.label || p.name)),
+            within: known?.within ?? (p.parent ? castIds.get(p.parent) : null), first: known?.first || p.locator, cast: p});
+    }
+    return [...byId.values()];
+}
+
 function inspectReaderPerson(side, person, digest, worldId, data, names) {
     const cast = person.cast, ids = new Set([person.id, cast?.id, cast?.indexId].filter(Boolean));
-    const packPlaces = data.books?.[worldId]?.places || [];
-    const byPlace = new Map(packPlaces.map(p => [p.id, p]));
-    const link = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : id;
+    const packPlaces = data.books?.[worldId]?.places || [], byPlace = new Map(packPlaces.map(p => [p.id, p]));
+    const link = id => names.has(id) ? sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label) : refName(id, names);
+    const placeName = id => byPlace.get(id)?.name || refName(id, names);
     const placeLink = id => byPlace.has(id) ? sourceLink(worldId, 'places', id, byPlace.get(id).name) : link(id);
-    const scenes = (digest.scenes || []).filter(s => s.people?.some(id => ids.has(id)));
-    const annotate = details => details.filter(Boolean).length ? [el('small', details.filter(Boolean).join(' · '))] : [];
-    const time = value => Number.isFinite(value) ? `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}` : value;
-    const window = slot => [time(slot.from), time(slot.to)].filter(Boolean).join('–');
-    const activities = [...new Set((person.routine || []).map(r => r.what).filter(Boolean))];
-    const routines = (person.routine || []).filter(r => r.place || r.from || r.to || r.days || r.recurrence || r.until).map(r => [
-        r.place ? placeLink(r.place) : 'Place unstated', ...annotate(['Reader routine', r.what, r.days || r.recurrence, window(r), r.until ? 'Until ' + r.until : null, peopleEvidenceLabel(r.label), r.locator]),
-    ]);
-    const castSlots = (cast?.meetings || []).map(r => [placeLink(r.place), ...annotate([
-        r.kind === 'schedule' ? 'Game schedule' : `Cast ${r.kind}`, r.day != null ? `Day ${r.day}` : r.days, r.recurrence, window(r), r.locator,
-    ])]);
-    const seenPlaces = [...new Set([...(person.places || []), ...scenes.map(s => s.place)].filter(id => id && !/^unstated$/i.test(id)))];
-    const sightings = seenPlaces.map(id => {
-        const times = [...new Set(scenes.filter(s => s.place === id).map(s => s.time).filter(Boolean))];
-        return [placeLink(id), ...annotate([times.length ? 'Seen at ' + times.join(', ') : 'Recorded here'])];
-    });
-    const ties = (person.relations || []).map(r => [link(r.with), ...annotate([r.kind, r.attitude, r.since, r.basis ? 'Basis: ' + r.basis : null, peopleEvidenceLabel(r.label), r.locator])]);
+    const scenes = (digest.scenes || []).filter(s => s.people?.some(id => ids.has(id))).sort(inStoryOrder);
+    const time = value => Number.isFinite(value) ? `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}` : said(value);
+    const window = slot => [time(slot.from), time(slot.to)].filter(Boolean).join(' to ');
+    const note = (...parts) => {const text = parts.filter(Boolean).join(' · '); return text ? [el('small', text)] : [];};
     const actionIndex = data.personActions?.[worldId] || {};
     const actions = new Map([...ids].flatMap(id => Object.hasOwn(actionIndex, id) ? actionIndex[id] : []).map(a => [a.id, a]));
     const registered = data.library?.some(p => p.group === 'Individuals' && ids.has(p.id));
-    const status = [cast ? 'In the cast pack.' : registered ? 'Registered person.' : null,
-        actions.size ? `${actions.size} bound ${actions.size === 1 ? 'interaction' : 'interactions'}.` : null,
-        cast?.meetings?.some(r => r.kind === 'schedule') ? 'Game schedule recorded.' : 'In-play whereabouts unverified here.'];
-    const described = !!peakProminence(person);
-    // A described person can carry thousands of rows, so every list opens short.
-    const limit = described ? 6 : undefined;
-    const listed = (title, rows, empty) => sourceRecordSection(title, rows, empty, limit);
+
     const record = el('section', null, 'reader-person-record making-item-record');
     record.append(el('h2', person.label));
-    if (person.aliases?.length) record.append(el('p', 'Also called ' + person.aliases.join(', ')));
-    record.append(...personDescriptionSections(person, {el}));
-    if (described) record.append(personTieSection(person, {el, matched: id => names.has(id),
-        link: id => sourceLink(worldId, names.get(id).col === 'people' ? 'people' : 'things', id, names.get(id).label)}));
-    record.append(listed('Who they are', (person.facts || []).map(f => [f.what, ...annotate([f.label === 'S' ? 'Shown' : 'Stated', f.locator])]),
-        cast ? 'Named in the cast pack.' : described ? 'No other sourced facts linked yet.' : 'No sourced description linked yet.'));
-    record.append(listed('What they do', [
-        ...activities.map(text => [text]),
-        ...digest.rules.filter(r => r.people?.some(id => ids.has(id))).map(r => [r.col === 'making' ? r.name : sourceLink(worldId, 'things', r.id, r.name),
-            ...annotate(['Rule mentions them', r.locator])]),
-        ...[...actions.values()].map(label => [label, el('small', 'Bound interaction in OOPS')]),
-    ], 'No activities linked yet.'));
-    record.append(listed('Where and when', [...routines, ...castSlots, ...sightings], 'No place or time linked yet.'));
-    if (!described) record.append(sourceRecordSection('Ties', ties, 'No relationships linked yet.'));
-    record.append(...personReaderDetailSections(person, {el, section: listed, link, matched: id => names.has(id)}));
-    const castScenes = cast ? packPlaces.flatMap(p => (p.scenes || []).filter(s => s.actor === cast.id && ['beat', 'anchor'].includes(s.kind))
-        .map(s => [placeLink(p.id), ...annotate(['Cast scene', s.locator, s.day != null ? `Day ${s.day}` : null])])) : [];
-    const linked = sourceRecordSection('Linked scenes', [...scenes.slice(0, 8).map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id),
-        ...annotate([names.get(s.place)?.label, s.time])]), ...castScenes.slice(0, 8)], 'No scenes linked yet.');
-    if (scenes.length) {
-        const line = el('p'); line.append(sourceLink(worldId, 'reader-scenes', person.id, `Browse ${scenes.length} linked scene${scenes.length === 1 ? '' : 's'}`));
-        linked.append(line);
+    const who = whoLines(person, 4), used = new Set(who.map(w => w.text)), ties = tieLine(person, id => names.get(id)?.label);
+    const line = el('p', who[0]?.text || (ties ? 'Linked to ' + ties : 'Named in the books. Nobody has written down who they are yet.'), 'record-line');
+    record.append(line);
+    if (who[0]) record.append(...note(peopleEvidenceLabel(who[0].label), who[0].locator));
+    record.append(...otherNames(person));
+    const inGame = cast || registered || actions.size;
+    record.append(el('p', 'In OOPS · ' + (inGame ? [cast ? 'One of the cast.' : registered ? 'A registered person.' : null,
+        actions.size ? `You can ${[...actions.values()].slice(0, 3).map(a => (a.label || String(a)).replace(/^./, c => c.toLowerCase())).join(', ')}${actions.size > 3 ? ` and ${actions.size - 3} more` : ''}.` : null,
+        cast?.meetings?.some(r => r.kind === 'schedule') ? 'Has a daily schedule.' : 'When you can meet them is not confirmed.'].filter(Boolean).join(' ')
+        : 'Not in the game, as far as this Atlas knows.'), 'making-item-status'));
+
+    const sections = [];
+    const [madeOf, ...described] = personDescriptionSections(person, {el});
+    if (described.length) sections.push(...described);
+    else if (who.length > 1) sections.push(sourceRecordSection('Who they are', who.slice(1).map(w => [w.text, ...note(peopleEvidenceLabel(w.label), w.locator)])));
+    // What they do: habits before one-offs, then what they can do.
+    const steady = r => /\b(?:daily|every|each|weekly|usual\w*|always|regular\w*|nightly|habit\w*|most (?:days|nights)|(?:mon|tues|wednes|thurs|fri|satur|sun)days|term|workdays?)\b/i.test([r.days, r.recurrence, r.what].join(' ')) ? 1 : 0;
+    const did = [...new Map((person.routine || []).filter(r => r.what).map(r => [r.what.toLocaleLowerCase(), r])).values()].sort((a, b) => steady(b) - steady(a));
+    const does = sourceRecordSection('What they do', did.map(r => [r.what[0].toUpperCase() + r.what.slice(1),
+        ...note(said(r.recurrence) || said(r.days), window(r), r.until ? 'until ' + r.until : null, peopleEvidenceLabel(r.label), r.locator)]), 'No activities linked yet.', 5);
+    sections.push(does);
+    const rules = digest.rules.filter(r => r.people?.some(id => ids.has(id)));
+    const powers = rules.filter(isPower), other = rules.filter(r => !isPower(r));
+    if (powers.length) sections.push(lineSection('Powers and spells', powers.map(r => sourceLink(worldId, r.col === 'making' ? 'making' : 'things', r.col === 'making' ? workingFocus(r.id) : r.id, r.name))));
+    // Where and when: one row per place, the places they turn up in most first.
+    const found = new Map();
+    const at = (id, weight, text) => {
+        if (!id || /^unstated$/i.test(id)) return;
+        const name = placeName(id), key = name.toLocaleLowerCase(), row = found.get(key) || {id, name, weight: 0, scenes: 0, notes: []};
+        row.weight += weight; if (!text) row.scenes++; else row.notes.push(text);
+        if (names.has(id) || byPlace.has(id)) row.id = id;
+        found.set(key, row);
+    };
+    for (const s of scenes) at(s.place, 1);
+    for (const r of person.routine || []) at(r.place, steady(r) ? 4 : 1, [[said(r.recurrence) || said(r.days), window(r)].filter(Boolean).join(', '), r.what, peopleEvidenceLabel(r.label), r.locator].filter(Boolean).join(' · '));
+    for (const r of cast?.meetings || []) at(r.place, r.kind === 'schedule' ? 6 : 1, [r.kind === 'schedule' ? 'Game schedule' : null, r.day != null ? `Day ${r.day}` : said(r.days), said(r.recurrence), window(r), r.locator].filter(Boolean).join(' · '));
+    for (const id of person.places || []) if (!found.has(placeName(id).toLocaleLowerCase())) at(id, .5, 'Named here');
+    const where = [...found.values()].sort((a, b) => b.weight - a.weight).map(row => {
+        const times = [...Map.groupBy(scenes.filter(s => placeName(s.place).toLocaleLowerCase() === row.name.toLocaleLowerCase()).map(sceneTime).filter(Boolean), t => t)].sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([t]) => t);
+        const seen = row.scenes ? `${row.scenes === 1 ? 'One scene' : row.scenes + ' scenes'}${times.length ? ', ' + times.join(', ') : ''}` : null;
+        const notes = [...new Set(row.notes)].filter(t => t !== 'Named here' || row.notes.length === 1);
+        const cells = [placeLink(row.id), ...(seen ? [el('small', seen)] : []), ...notes.slice(0, seen ? 1 : 2).map(t => el('small', t))];
+        if (notes.length > (seen ? 1 : 2)) {
+            const more = el('details', null, 'reader-more'), rest = notes.slice(seen ? 1 : 2);
+            more.append(el('summary', `${rest.length} more ${rest.length === 1 ? 'time' : 'times'} here`));
+            more.addEventListener('toggle', () => {if (more.open && more.children.length === 1) more.append(...rowsList(rest.map(t => [el('small', t)]), 20));});
+            cells.push(more);
+        }
+        return cells;
+    });
+    sections.push(sourceRecordSection('Where and when', where, 'No place or time linked yet.', 5));
+    // Who they know, then the groups they are tied to.
+    const matched = id => names.has(id), tied = person.relations || [], isPerson = r => names.get(r.with)?.col === 'people' || /\.person\./.test(r.with);
+    for (const [title, rows] of [['Who they know', tied.filter(isPerson)], ['Groups and others', tied.filter(r => !isPerson(r))]]) {
+        if (!rows.length && title !== 'Who they know') continue;
+        const section = personTieSection({relations: rows}, {el, matched, link, limit: 8});
+        section.querySelector('h3').textContent = title; sections.push(section);
     }
-    record.append(linked, el('p', 'In OOPS · ' + (cast || registered || actions.size ? status.filter(Boolean).join(' ') : 'No confirmed game link in this snapshot.'), 'making-item-status'));
+    const castScenes = cast ? packPlaces.flatMap(p => (p.scenes || []).filter(s => s.actor === cast.id && ['beat', 'anchor'].includes(s.kind))
+        .map(s => [placeLink(p.id), ...note('Scene in the game’s cast notes', s.day != null ? `Day ${s.day}` : null, s.locator)])) : [];
+    sections.push(sceneSection('Their scenes', scenes, worldId, names, {id: person.id, extra: scenes.length ? [] : castScenes.slice(0, 5)}));
+    const listed = (title, rows, empty) => sourceRecordSection(title, rows, empty, 5);
+    sections.push(...personReaderDetailSections(person, {el, section: listed, link, matched}));
+    const facts = (person.facts || []).filter(f => !used.has(f.what));
+    sections.push(sourceRecordSection('More from the books', facts.map(f => [f.what, ...note(peopleEvidenceLabel(f.label), f.locator)]), cast ? null : 'No other facts linked yet.', 4));
+    if (other.length) sections.push(lineSection('Rules that name them', other.map(r => r.col === 'making' ? workingLink(r, worldId) : sourceLink(worldId, 'things', r.id, r.name))));
+    record.append(...sections);
+    if (cast?.replay) {const p = el('p'), replay = el('a', 'Open the Tingen replay'); replay.href = cast.replay; p.append(replay); record.append(p);}
     const evidence = el('details');
     evidence.append(el('summary', 'Source references'), el('p', [person.id, person.first || cast?.locator].filter(Boolean).join(' · ')));
+    if (madeOf) evidence.append(madeOf);
+    if (scenes.length && castScenes.length) evidence.append(sourceRecordSection('Scenes in the game’s cast notes', castScenes, null, 8));
     record.append(evidence);
-    if (cast?.replay) {
-        const replay = el('a', 'Open the Tingen replay');
-        replay.href = cast.replay;
-        record.append(replay);
-    }
     side.append(record);
 }
 
-export function inspectReaderPlace(parent, place, digest, worldId, data, selectedCast) {
+/** The place drawn as boxes: what holds it, what is inside it, and the ways out. Nothing is drawn that the notes do not say. */
+function placeAround(place, digest, names, link) {
+    const rows = [...names.values()].filter(e => e.col === 'places'), holder = said(place.within) && place.within !== place.id ? place.within : null;
+    const inside = rows.filter(e => e.within === place.id && e.id !== place.id), beside = holder && isRef(holder) ? rows.filter(e => e.within === holder && e.id !== place.id) : [];
+    const out = new Map();
+    for (const r of place.routes || []) if (r.to !== place.id) out.set(r.to, r);
+    for (const e of rows) for (const r of e.routes || []) if (r.to === place.id && e.id !== place.id && !out.has(e.id)) out.set(e.id, r);
+    if (!holder && !inside.length && !out.size) return [];
+    const map = el('div', null, 'around'); map.setAttribute('role', 'group'); map.setAttribute('aria-label', 'Around ' + place.label);
+    const boxes = (items, title, limit) => {
+        const wrap = el('div', null, 'around-boxes'); wrap.setAttribute('aria-label', title); wrap.setAttribute('role', 'group');
+        const add = (from, to) => items.slice(from, to).forEach(item => wrap.append(item));
+        add(0, limit);
+        if (items.length > limit) {const more = el('button', `${items.length - limit} more`, 'around-more'); more.type = 'button'; more.onclick = () => {const next = items[limit]; more.remove(); add(limit); next.focus();}; wrap.append(more);}
+        return wrap;
+    };
+    const box = (id, note) => {const a = link(id), node = a.nodeType ? a : el('span', a); node.classList.add('around-box'); if (note) node.append(el('small', note)); return node;};
+    const here = el('div', null, 'around-here'); here.append(el('strong', place.label));
+    if (inside.length) here.append(boxes(inside.map(e => box(e.id)), 'Inside ' + place.label, 6));
+    const minutes = r => !r.minutes ? null : r.minutes < 90 ? r.minutes + ' min' : r.minutes < 2880 ? Math.round(r.minutes / 6) / 10 + ' hours' : Math.round(r.minutes / 1440) + ' days';
+    if (holder) {
+        const outer = el('div', null, 'around-outer'), name = el('p'); name.append(link(holder)); outer.append(name, here);
+        if (beside.length) outer.append(boxes(beside.map(e => box(e.id)), 'Also in ' + refName(holder, names), 4));
+        map.append(outer);
+    } else map.append(here);
+    if (out.size) {const ways = el('div', null, 'around-ways'); ways.append(el('p', 'Ways out'), boxes([...out].map(([id, r]) => box(id, minutes(r) || r.mode)), 'Ways out', 6)); map.append(ways);}
+    return [map];
+}
+
+export function inspectReaderPlace(parent, place, digest, worldId, data, selectedCast, known) {
     const pack = data.books?.[worldId], cast = selectedCast ?? pack?.places.find(p => p.id === place.id || p.indexId === place.id);
     const ids = new Set([place.id, cast?.id, cast?.indexId, place.indexId].filter(Boolean));
-    const names = new Map((digest?.entities || []).map(e => [e.id, e]));
-    const entityLink = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : id;
-    const scenes = (digest?.scenes || []).filter(s => ids.has(s.place));
+    const names = known || new Map((digest?.entities || []).map(e => [e.id, e]));
+    const entityLink = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : refName(id, names);
+    const scenes = (digest?.scenes || []).filter(s => ids.has(s.place)).sort(inStoryOrder);
     const services = (digest?.life || []).filter(r => r.kind === 'services' && ids.has(r.at));
     const people = new Map();
     const addPerson = (id, detail, label = id) => {
@@ -1105,16 +1165,18 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
     for (const e of names.values()) if (e.col === 'people') {
         for (const slot of e.routine || []) if (ids.has(slot.place)) {
             const time = [slot.days ?? slot.recurrence, [slot.from, slot.to].filter(Boolean).join('–')].filter(Boolean).join(' · ');
-            addPerson(e.id, ['Routine', slot.what, time].filter(Boolean).join(' · '));
+            addPerson(e.id, [slot.what && capital(slot.what), time].filter(Boolean).join(' · '));
         }
-        if (e.places?.some(id => ids.has(id))) addPerson(e.id, 'Recorded here');
+        if (e.places?.some(id => ids.has(id))) addPerson(e.id, 'Named here');
     }
-    for (const scene of scenes) for (const id of scene.people || []) if (names.get(id)?.col === 'people') addPerson(id, 'Seen in a linked scene');
+    const present = new Map();
+    for (const scene of scenes) for (const id of new Set(scene.people || [])) if (names.get(id)?.col === 'people') present.set(id, (present.get(id) || 0) + 1);
+    for (const [id, n] of present) addPerson(id, n === 1 ? 'In one scene here' : `In ${n} scenes here`);
     const castPeople = new Map((pack?.people || []).map(p => [p.id, p]));
     const castIds = new Set([...castPeople.values()].flatMap(p => [p.id, p.indexId]).filter(Boolean));
     for (const entry of cast?.people || []) {
         const person = castPeople.get(entry.id);
-        addPerson(person?.indexId || entry.id, `Cast record · ${entry.how}`, person?.name || entry.id);
+        addPerson(person?.indexId || entry.id, `From the game’s cast: ${entry.how}`, person?.name || entry.id);
     }
     const actionIndex = data.placeActions?.[worldId] || {};
     const actions = new Map([...ids].flatMap(id => Object.hasOwn(actionIndex, id) ? actionIndex[id] : []).map(a => [a.id, a.label]));
@@ -1124,36 +1186,34 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
     const registered = [...(native?.activities || []).map(label => [label, 'Registered activity']),
         ...(native?.stations || []).map(label => [label, 'Registered work station'])];
     const hasGame = !!(cast || native || actions.size);
-    const where = cast?.district ? 'On the world walk.' : cast && pack?.places.some(p => p.district) ? 'A walk route is missing.'
-        : cast ? 'In the cast pack.' : native ? 'Registered location.' : '';
-    const game = hasGame ? [where, actions.size ? `${actions.size} bound local ${actions.size === 1 ? 'action' : 'actions'}.`
-        : registered.length ? 'Local features are registered. Access is unverified.' : 'Local actions are unverified here.',
-        actions.size && place.affordances?.length ? 'Book actions have no verified game match here.' : null].filter(Boolean).join(' ')
-        : 'No matching game place or actions in this snapshot.';
+    const where = cast?.district ? 'You can walk there' + (cast.provenance === 'canon-derived' ? '.' : ', at a spot that is a guess.') : cast && pack?.places.some(p => p.district) ? 'Known to the game, with no way to walk there yet.'
+        : cast ? 'Known to the game.' : native ? 'A location in the game.' : '';
+    const game = hasGame ? [where, actions.size ? `${actions.size} ${actions.size === 1 ? 'thing' : 'things'} to do there.`
+        : registered.length ? 'It has things to do, not checked in play.' : 'What you can do there is not confirmed.'].filter(Boolean).join(' ')
+        : 'Not in the game, as far as this Atlas knows.';
     const formatPrice = amount => amount?.value != null ? [amount.value, amount.unit, amount.per].filter(x => x != null && x !== '').join(' ') : null;
+    const priceOf = entity => [...new Set([entity?.amount, ...(entity?.amountRecords || [])].map(formatPrice).filter(Boolean))].join(' or ') || null;
     const prices = new Map(), shownPriceIds = new Set();
     for (const s of services) {
         if (s.priceStated === 'not-mentioned') continue;
-        const value = s.priceStated === 'stated-free' ? 'Free' : formatPrice(s.amount) || s.price || formatPrice(names.get(s.priceId)?.amount);
+        const value = s.priceStated === 'stated-free' ? 'Free' : formatPrice(s.amount) || s.price || priceOf(names.get(s.priceId));
         if (value) {
             prices.set(`${s.what} · ${value}`, s.locator || names.get(s.priceId)?.first);
             if (s.priceId) shownPriceIds.add(s.priceId);
         }
     }
-    for (const e of names.values()) if (e.kind === 'price' && e.places?.some(id => ids.has(id)) && formatPrice(e.amount)) {
-        if (!shownPriceIds.has(e.id)) prices.set(`${e.label} · ${formatPrice(e.amount)}`, e.first);
+    for (const e of names.values()) if (e.kind === 'price' && e.places?.some(id => ids.has(id)) && priceOf(e)) {
+        if (!shownPriceIds.has(e.id)) prices.set(`${e.label} · ${priceOf(e)}`, e.first);
     }
     const record = el('section', null, 'reader-place-record making-item-record');
     const section = sourceRecordSection;
     const citation = locator => locator ? [el('small', locator)] : [];
     record.append(el('h2', place.label ?? cast?.name ?? place.id));
     if(place.nativeBindingOnly)record.append(el('p',place.locationNote+' '+(native?'This exact location ID is registered in the adopted map.':'This exact location ID is absent from the adopted registered map.')));
-    if (place.within) {
-        const within = el('p'); within.append('Inside ', entityLink(place.within)); record.append(within);
-    }
+    record.append(...placeAround(place, digest, names, entityLink));
     const localRows=[...actions].map(([id,row])=>{
-        const {label}=row,action=detailed.get(id);
-        if(!action)return [label,el('small',row.playStatus+' · '+row.playGap)];
+        const label=typeof row==='string'?row:row.label,action=detailed.get(id);
+        if(!action)return [label,...recordCaption([row.playStatus,row.playGap])];
         const context=action.sources.map(id=>digest?.rules.find(rule=>rule.id===id)).filter(Boolean);
         return [label,el('small',action.playStatus+' · '+(action.minutes? action.minutes+' min':'Instant attempt')),action.description,
             el('small',action.costText),el('small',action.boundary),
@@ -1163,18 +1223,18 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
     });
     const what = section('What you can do here',[...localRows,...registered.map(([label,state])=>[label,el('small',state)])],null);
     if(detailed.size){
-        const summary=detailed.values().next().value;
-        what.append(el('p',summary.playGap||summary.verificationText),el('p',summary.geographyNote));
+        const summary=detailed.values().next().value,checked=el('details');checked.append(el('summary','How this was checked'));what.append(checked);
+        checked.append(el('p',summary.playGap||summary.verificationText),el('p',summary.geographyNote));
         if(summary.playReceipt){
             const {life,action,build}=summary.playReceipt;
-            what.append(el('p',life+' · '+action+' · Build '+build));
+            checked.append(el('p',life+' · '+action+' · Build '+build));
         }
-        for(const link of summary.related||[]){const a=el('a',link.label);a.href=link.href;const line=el('p');line.append(a);what.append(line);}
+        for(const link of summary.related||[]){const a=el('a',link.label);a.href=link.href;const line=el('p');line.append(a);checked.append(line);}
         const receipt=el('a',summary.verification.receiptLabel||'Read the native gameplay receipt');receipt.href=summary.verification.receiptHref;
-        const line=el('p');line.append(receipt);what.append(line);
-        if(summary.verification.handoffId){const handoff=el('a',summary.verification.handoffLabel||'Open reading handoff and reports');handoff.href='#workbench/handoffs/'+summary.verification.handoffId;what.append(handoff);}
-        what.append(activityHandoffs(worldId,summary));
-        if(!digest?.rules.length)what.append(el('p','No admitted source-reading records accompany these native actions. The gameplay receipt is implementation evidence, not novel-reading coverage.'));
+        const line=el('p');line.append(receipt);checked.append(line);
+        if(summary.verification.handoffId){const handoff=el('a',summary.verification.handoffLabel||'Open reading handoff and reports');handoff.href='#workbench/handoffs/'+summary.verification.handoffId;checked.append(handoff);}
+        checked.append(activityHandoffs(worldId,summary));
+        if(!digest?.rules.length)checked.append(el('p','No admitted source-reading records accompany these native actions. The gameplay receipt is implementation evidence, not novel-reading coverage.'));
     }
     if (place.affordances?.length) {
         const bookActions = section('In the books', place.affordances.map(a => [a.what,
@@ -1182,9 +1242,12 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
         bookActions.className = 'reader-place-source-actions'; what.append(bookActions);
     } else if (!actions.size && !registered.length) what.append(el('p', 'No actions linked here yet.'));
     record.append(what);
-    record.append(section('Who’s around', [...people.values()].map(p => [names.has(p.id) ? entityLink(p.id)
-        : castIds.has(p.id) ? sourceLink(worldId, 'people', p.id, p.label) : p.label,
-        el('small', [...p.details].join(' / '))]), 'No people linked here yet.'));
+    record.append(section('Who’s around', [...people.values()].sort((a, b) => (present.get(b.id) || 0) + b.details.size - (present.get(a.id) || 0) - a.details.size).map(p => {
+        const [first, ...rest] = [...p.details].sort((a, b) => /^In \S+ scene/.test(b) - /^In \S+ scene/.test(a)).filter((d, i, all) => d !== 'Named here' || all.length === 1);
+        const row = [names.has(p.id) ? sourceLink(worldId, 'people', p.id, names.get(p.id).label) : castIds.has(p.id) ? sourceLink(worldId, 'people', p.id, p.label) : p.label, el('small', first)];
+        if (rest.length) {const more = el('details', null, 'reader-more'); more.append(el('summary', rest.length === 1 ? 'What they do here' : `What they do here, ${rest.length} notes`), ...rowsList(rest.map(t => [el('small', t)]), 10)); row.push(more);}
+        return row;
+    }), 'No people linked here yet.'));
     const hours = place.hourRecords?.length ? place.hourRecords.map(h => [h.hours, ...citation(h.locator)]) : place.hours ? [[place.hours]] : [];
     record.append(section(place.accessRecords?.length ? 'Hours' : 'Hours and access',
         [...hours, ...(place.accessRecords?.length ? [] : place.access || []).map(access => [access])],
@@ -1192,15 +1255,15 @@ export function inspectReaderPlace(parent, place, digest, worldId, data, selecte
     appendPlaceDetails(record, place, {el, section, entityLink});
     record.append(section('Services', services.map(s => [s.what, ...(s.hours ? [el('small', s.hours)] : []), ...citation(s.locator)]), 'No services linked here yet.'));
     record.append(section('Prices', [...prices].map(([price, locator]) => [price, ...citation(locator)]), 'No prices recorded for this place.'));
-    record.append(section('Linked scenes', scenes.slice(0, 8).map(s => [sourceLink(worldId, 'reader-scenes', s.id, s.locator || s.id)]),
-        cast?.scenes?.length ? `${cast.scenes.length} cast scene records below.` : 'No reader scenes linked here yet.'));
-    const scenePlaces = Map.groupBy(scenes, s => s.place);
-    for (const [id, rows] of scenePlaces) {
-        const label = `Browse ${rows.length} linked scene${rows.length === 1 ? '' : 's'}` + (scenePlaces.size > 1 ? ` · ${names.get(id)?.label || id}` : '');
-        const line = el('p'); line.append(sourceLink(worldId, 'reader-scenes', id, label)); record.append(line);
+    const sceneBox = sceneSection('Scenes', scenes, worldId, names, {here: true}), scenePlaces = Map.groupBy(scenes, s => s.place);
+    if (scenes.length > 5) for (const [id, rows] of scenePlaces) {
+        const line = el('p'); line.append(sourceLink(worldId, 'reader-scenes', id, `All ${rows.length} scenes` + (scenePlaces.size > 1 ? ` · ${refName(id, names)}` : ''))); sceneBox.append(line);
     }
+    record.append(sceneBox);
     record.append(el('p', 'In OOPS · ' + game, 'making-item-status'));
     parent.append(record);
+    // The box map shows the same record in its side panel, outside the list page that tidies records.
+    if (!parent.classList.contains('desk-record')) settleRecord(parent);
 }
 
 // Fill provenance stays a proposal even when its basis links to a sourced record.
@@ -1228,44 +1291,36 @@ function readerEvidenceRecord(row, tab, digest, worldId, names, focused, variant
             [safe(source.pass) ? source.pass + ' pass' : null, SOURCE_LABEL[source.label], safe(source.locator), safe(source.shard)].filter(Boolean).join(' · ') || 'No source locator in this older digest.',
         ])));
     } else {
-        record.append(el('p', 'Authored proposal. This fill is not a fact from the source.'));
+        record.append(el('p', 'A reader’s guess, made to fill a gap. It is not in the book.', 'rule-kind is-guess'));
         if (!variant && row.variants?.length > 1) {
             record.append(el('p', `${row.variants.length} distinct recorded variants share this fill ID. Each retains its own provenance and reader slices.`));
             for (const value of row.variants) record.append(readerEvidenceRecord(value, tab, digest, worldId, names, false, true));
             return record;
         }
         record.append(el('p', [safe(row.kind), safe(row.layer), safe(row.confidence) ? row.confidence + ' confidence' : null].filter(Boolean).join(' · ')));
-        record.append(el('p', 'Recorded status: ' + (safe(row.status) || 'not retained in this older digest')));
-        record.append(sourceRecordSection('Gap it fills', row.for && safe(row.for) ? [[ref(row.for)]] : [], 'The target was not retained in this older digest.'));
-        record.append(sourceRecordSection('Basis for the proposal', (row.basis || []).filter(safe).map(value => [ref(value)]), 'No basis retained in this digest.'));
-        record.append(sourceRecordSection('What it must respect', (row.respects || []).filter(safe).map(value => [ref(value)]), 'No constraints retained in this digest.'));
-        record.append(sourceRecordSection('What could replace it', row.replaceableBy && safe(row.replaceableBy) ? [[ref(row.replaceableBy)]] : [], 'No replacement condition retained in this digest.'));
-        if (row.shards?.length) record.append(el('small', 'Reader slices: ' + row.shards.filter(safe).join(', ')));
+        const about = el('details'); about.append(el('summary', 'Record'), el('p', [row.id, safe(row.status) || 'no status kept', row.shards?.length ? 'read in ' + row.shards.filter(safe).join(', ') : null].filter(Boolean).join(' · '))); record.append(about);
+        record.append(sourceRecordSection('The gap', row.for && safe(row.for) ? [[ref(row.for)]] : [], 'No target recorded.'));
+        record.append(sourceRecordSection('Why this guess', (row.basis || []).filter(safe).map(value => [ref(value)]), 'No reason recorded.'));
+        record.append(sourceRecordSection('What it must respect', (row.respects || []).filter(safe).map(value => [ref(value)]), 'No limits recorded.'));
+        record.append(sourceRecordSection('Settled by', row.replaceableBy && safe(row.replaceableBy) ? [[ref(row.replaceableBy)]] : [], 'No ending recorded.'));
     }
     return record;
 }
 
 export async function thingsView(shared) {
-    const {main, data, controls, finder, list, button, closeCanvas, worldId, focus} = shared;
+    const {main, data, list, button, worldId, focus} = shared;
     main.replaceChildren();
-    const bar = controls();
-    const loading = focus ? el('p', 'Loading the selected subject record…') : null;
-    if (loading) {
-        loading.setAttribute('role', 'status');
-        loading.dataset.subjectLoading = '';
-        bar.append(loading);
-    }
-    const d = nativePlaceDigest(peopleWithCast(await readerDigest(worldId,data.snapshot?.readerGeneration), data.books?.[worldId]),worldId,data);
+    const page = el('section', null, 'page'), loading = el('p', focus ? 'Opening the page…' : 'Opening the list…');
+    loading.setAttribute('role', 'status'); if (focus) loading.dataset.subjectLoading = '';
+    page.append(loading); main.append(page);
+    const d = nativePlaceDigest(peopleWithCast(await readerDigest(worldId, data.snapshot?.readerGeneration), data.books?.[worldId]), worldId, data);
     // A different route owns main after navigation; the pending request stays detached.
-    if (!bar.isConnected) return;
-    loading?.remove();
+    if (!page.isConnected) return;
     if (!d) {
-        if (focus) bar.append(el('p', 'The selected subject record could not be loaded.'),
-            button('Retry subject record', () => thingsView(shared)));
-        else bar.append(el('p', 'No reader rows for this world yet. Its readers have not run, or the snapshot is older than the build.'));
+        page.replaceChildren(el('h1', worldTitle(worldId)), el('p', focus ? 'This page could not be loaded.' : 'Nobody has read this world into the Atlas yet, so there is nothing to browse here.', 'page-lead'),
+            button('Try again', () => thingsView(shared)));
         return;
     }
-    if(d.nativeOnly)bar.append(el('p','No reader rows for this world are admitted in this snapshot. Native activity locations below come from the game definitions and do not add source-reading coverage.'));
     const names = new Map(d.entities.map(e => [e.id, e]));
     for (const r of d.rules) if (r.kind === 'institution') {
         const census = names.get(r.id);
@@ -1274,184 +1329,156 @@ export async function thingsView(shared) {
             locator: r.locator, coverage: r.coverage || census?.coverage});
     }
     const institutions = [...names.values()].filter(e => e.col === 'groups');
-    const powers = d.rules.filter(isPower);
-    const order = d.rules.filter(r => r.col === 'order' && r.kind !== 'institution');
+    const powers = d.rules.filter(isPower), order = d.rules.filter(r => r.col === 'order' && r.kind !== 'institution');
     const counts = {abilities: powers.length, groups: institutions.length, order: order.length};
     const count = key => counts[key] ?? d.counts[key]?.distinct ?? 0;
-    const available = THING_GROUPS.flatMap(([, keys]) => keys).filter(key=>count(key)||(key==='places'&&(data.placeActivities?.[worldId]||[]).length));
-    if (!available.length) {bar.append(el('p', 'No Things records in this snapshot.')); return;}
+    const available = THING_GROUPS.flatMap(([, keys]) => keys).filter(key => count(key) || (key === 'places' && (data.placeActivities?.[worldId] || []).length));
+    if (!available.length) {page.replaceChildren(el('h1', worldTitle(worldId)), el('p', 'Nothing has been collected for this world yet.', 'page-lead')); return;}
+    const life = (d.life || []).filter(publicLifeRow), notes = d.notes || [], fills = d.fills || [];
+    // Old links used a position in the list. New ones use a key that survives a new reading.
+    const indexRef = /^(life|note):(\d+)$/.exec(focus || ''), indexed = indexRef && (indexRef[1] === 'note' ? notes : d.life || [])[Number(indexRef[2])];
+    const keyed = (row, kind, i) => row.focusKey || `${kind}:${i}`;
     const focusedRule = d.rules.find(r => r.id === focus && (isPower(r) || r.col === 'order'));
-    const focusedFill = (d.fills || []).some(r => r.id === focus);
-    const indexRef = /^(life|note):(ref-[a-f0-9]{64}|\d+)$/.exec(focus || '');
-    const records = indexRef?.[1] === 'note' ? d.notes : d.life;
-    const selectedRecord = indexRef && (indexRef[2].startsWith('ref-') ?
-        records?.find(row => row.focusKey === focus) : records?.[Number(indexRef[2])]);
-    const focusedNote = indexRef?.[1] === 'note' && selectedRecord;
-    const dailyRecord = indexRef?.[1] === 'life' && selectedRecord;
-    const focusedLife = dailyRecord && publicLifeRow(dailyRecord) ? dailyRecord : null;
-    if (indexRef && !focusedNote && !focusedLife) {
-        bar.append(el('p', 'This reading record is unavailable in the current snapshot.'),
-            sourceLink(worldId, 'things', indexRef[1] === 'note' ? 'notes' : 'life', 'Browse related records'));
-        return;
-    }
     const tab = shared.tab ?? names.get(focus)?.col ?? (focusedRule && isPower(focusedRule) ? 'abilities' : focusedRule?.col) ??
-        (focusedNote ? 'notes' : focusedLife ? 'life' : focusedFill ? 'fills' : available.includes(focus) ? focus : available.includes('items') ? 'items' : available[0]);
-    const again = extra => thingsView({...shared, ...extra});
-    const groups = el('div', null, 'atlas-thing-groups');
-    for (const [label, kinds] of THING_GROUPS) {
-        const options = kinds.filter(key => available.includes(key)).map(key => [key, `${TAB_LABEL[key]} · ${count(key)}`]);
-        if (!options.length) continue;
-        const section = el('section'); section.append(el('h2', label));
-        tabs(section, options, tab, t => again({tab: t, focus: null}), label);
-        groups.append(section);
-    }
-    main.append(groups);
-    bar.append(el('small', `${d.shards} reader ${d.shards === 1 ? 'shard' : 'shards'}`));
-    const making = rulesFor(d, MAKING), uses = itemIndex(making, d.entities);
-    if (tab === 'life') {
-        const article = el('section', null, 'sheet reader-life'), tools = el('nav'), search = el('input'), kind = el('select');
-        if (focusedLife) bar.append(sourceLink(worldId, 'things', 'life', 'All daily life records'));
-        search.type = 'search'; search.setAttribute('aria-label', 'Search daily life'); search.placeholder = 'Search services, customs, news or sources';
-        kind.setAttribute('aria-label', 'Daily life kind');
-        for (const [value, title] of [['', 'All daily life'], ['services', 'Services'], ['customs', 'Customs'], ['news', 'News']]) {
-            const option = el('option', title); option.value = value; kind.append(option);
-        }
-        const rowsHost = el('div', null, 'reader-life-rows'), pager = el('nav'), status = el('output');
-        pager.setAttribute('aria-label', 'Daily life pages');
-        let offset = 0;
-        const previous = button('Previous', () => {offset -= 30; render();}), next = button('Next', () => {offset += 30; render();});
-        pager.append(previous, status, next); tools.append(search, kind); article.append(el('h2', 'Services, customs and news'), tools, rowsHost, pager); main.append(article);
-        const named = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : id;
-        function render() {
-            const page = lifePage(focusedLife ? [focusedLife] : d.life || [], {query: search.value, kind: kind.value, offset, names: new Map([...names].map(([id, row]) => [id, row.label]))});
-            offset = page.offset; rowsHost.replaceChildren();
-            for (const row of page.rows) {
-                const record = el('article', null, 'reader-life-record'); record.dataset.lifeKind = row.kind;
-                record.append(el('h3', row.what), el('small', {services: 'Service', customs: 'Custom', news: 'News'}[row.kind] || row.kind));
-                if (row.at && !['private', 'public'].includes(row.at)) {const at = el('p'); at.append('At ', named(row.at)); record.append(at);}
-                if (row.kind === 'services') {
-                    record.append(el('p', [row.serviceKind ? 'Kind: ' + row.serviceKind : null, lifePrice(row), row.hours].filter(Boolean).join(' · ')));
-                    if (row.priceId) {const price = el('p'); price.append('Price record: ', named(row.priceId)); record.append(price);}
-                }
-                if (row.kind === 'news') {
-                    if (row.date) record.append(el('p', 'Date: ' + row.date));
-                    if (row.carriedBy) {const carrier = el('p'); carrier.append('Carried by ', named(row.carriedBy)); record.append(carrier);}
-                    record.append(el('small', row.scope === 'public' || row.at === 'public' ? 'Public news' : 'Scope not retained in this older digest'));
-                }
-                const sources = row.sources?.length ? row.sources : [{label: row.label, locator: row.locator}];
-                const evidence = el('div', null, 'reader-life-sources');
-                for (const source of sources) {
-                    const line = el('p');
-                    if (SOURCE_LABEL[source.label]) line.append(SOURCE_LABEL[source.label] + ' · ');
-                    if (source.locator) line.append(sourceLink(worldId, 'reader-scenes', source.locator, source.locator));
-                    else line.append('No locator retained in this older digest');
-                    if (source.shard) line.append(' · ' + source.shard);
-                    evidence.append(line);
-                }
-                record.append(evidence); rowsHost.append(record);
-            }
-            if (!page.total) rowsHost.append(el('p', 'No matching daily life records.'));
-            status.textContent = page.total ? `${offset + 1}–${Math.min(offset + 30, page.total)} of ${page.total}` : '0 records';
-            previous.disabled = offset === 0; next.disabled = offset + 30 >= page.total;
-        }
-        search.addEventListener('input', () => {offset = 0; render();}); kind.addEventListener('change', () => {offset = 0; render();}); render();
-        return;
-    }
-    if (tab === 'notes' || tab === 'fills') {
-        // Loose facts ("other" rows, grouped by the pass that wrote them) and fills (proposals, grouped by layer). Lists, not boxes: they have no shape to draw.
-        const article = el('article', null, 'sheet');
-        const rows = (tab === 'notes' ? d.notes : d.fills) || [], total = tab === 'notes' ? d.notesTotal : d.fillsTotal;
-        article.append(el('p', tab === 'notes' ? 'Facts the readers kept that fit no row shape, tied to the things they are about. Deduplicated by wording.'
-            : 'Fills are authored proposals the readers made to bridge a gap (invented or implied), not facts from the text. Each names what it must respect and what could replace it.'));
-        const search = el('input'); search.type = 'search'; search.placeholder = 'Search ' + tab;
-        search.setAttribute('aria-label', 'Search ' + tab); bar.append(search);
-        const results = el('div'), navigation = el('nav'); navigation.setAttribute('aria-label', tab + ' pages');
-        let page = Math.max(0, Math.floor(rows.findIndex(row => row === focusedNote || row.id === focus) / 100));
-        const render = () => {
-            const query = search.value.trim().toLocaleLowerCase();
-            const filtered = query ? rows.filter(row => JSON.stringify(row).toLocaleLowerCase().includes(query)) : rows;
-            const pages = Math.max(1, Math.ceil(filtered.length / 100)); page = Math.min(page, pages - 1);
-            results.replaceChildren(); navigation.replaceChildren();
-            for (const [k, group] of Map.groupBy(filtered.slice(page * 100, (page + 1) * 100), row => tab === 'notes' ? row.pass : row.layer || 'unstated')) {
-                const det = el('details'); det.open = true;
-                det.append(el('summary', `${tab === 'notes' ? k + ' pass' : k} · ${group.length} on this page`));
-                for (const row of group) det.append(readerEvidenceRecord(row, tab, d, worldId, names, row === focusedNote || row.id === focus));
-                results.append(det);
-            }
-            const previous = button('Previous page', () => {page--; render();}); previous.disabled = page === 0;
-            const next = button('Next page', () => {page++; render();}); next.disabled = page === pages - 1;
-            navigation.append(previous, el('span', `Page ${page + 1} of ${pages} · ${filtered.length} matching records`), next);
-            if (!filtered.length) results.append(el('p', 'No matching records.'));
+        (/^note:/.test(focus || '') ? 'notes' : /^life:/.test(focus || '') ? 'life' : fills.some(r => r.id === focus) ? 'fills' : available.includes(focus) ? focus : available.includes('items') ? 'items' : available[0]);
+    const views = worldRoster(data, worldTitle).find(w => w.id === worldId)?.views || [];
+    const HOME = {people: 'people', groups: 'groups', abilities: 'powers', places: data.books?.[worldId] && shared.tab !== 'places' ? null : 'places'};
+    const base = key => HOME[key] && views.includes(HOME[key]) ? `#world/${worldId}/${HOME[key]}` : `#world/${worldId}/things/${key}`;
+    // The page keeps the address it was opened with, so the open tab above does not jump.
+    const mine = shared.tab ? base(tab) : `#world/${worldId}/things/${tab}`, perRow = mine.replace(/\/things\/\w+$/, '/things');
+    const href = row => row.id ? `${perRow}/${encodeURIComponent(row.id)}` : mine;
+    const making = rulesFor(d, MAKING), uses = itemIndex(making, d.entities), label = id => names.get(id)?.label;
+    const byName = rows => rows.slice().sort((a, b) => a.name.localeCompare(b.name)).map(r => ({...r, head: (/^[a-z]/i.exec(r.name.normalize('NFKD'))?.[0] || '#').toUpperCase()}));
+    const entity = e => ({id: e.id, name: e.label, entity: e, search: () => [...(e.aliases || []), ...(e.names || []).map(n => n.zh)]});
+    const first = e => e.facts?.[0]?.what;
+    const amount = e => [...new Set([e.amount, ...(e.amountRecords || [])].filter(a => a?.value != null).map(a => [a.value, a.unit, a.per ? 'per ' + a.per : null].filter(v => v != null && v !== '').join(' ')))].slice(0, 3).join(' or ');
+    const drawRest = (record, e) => {
+        appendCensusDetails(record, e, {el, section: sourceRecordSection, entityLink: id => names.has(id) ? sourceLink(worldId, 'things', id, label(id)) : refName(id, names)});
+        if (d.entities.some(row => row.id === e.id)) appendRecordHandoffs(record, {world: worldId, focus: e.id, type: 'entity'});
+        if (e.institution) appendRecordHandoffs(record, {world: worldId, focus: e.id, type: 'rule'});
+    };
+    let rows = [], groups = [], open, note = null, castFocus;
+    const kinds = (source, of, title, words = {}) => {
+        const by = [...Map.groupBy(source, of)].filter(([k]) => k).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
+        return by.length > 1 ? [{title, items: by.map(([k, found]) => ({id: 'kind:' + k, label: words[k] || k[0].toUpperCase() + k.slice(1), count: found.length, rows: () => found}))}] : [];
+    };
+    const usual = all => [{title: TAB_LABEL[tab], items: [{id: 'most', label: 'Most mentioned first'}, {id: 'az', label: 'A to Z', rows: () => byName(all)}]}];
+
+    if (tab === 'people') {
+        const seen = new Map(); for (const s of d.scenes || []) for (const id of s.people || []) seen.set(id, (seen.get(id) || 0) + 1);
+        const scenesOf = e => (seen.get(e.id) || 0) + (e.cast && e.cast.id !== e.id ? seen.get(e.cast.id) || 0 : 0);
+        rows = d.entities.filter(e => e.col === 'people').map(e => ({...entity(e), scenes: scenesOf(e),
+            line: () => whoLines(e, 1)[0]?.text || tieLine(e, label) || (e.cast && !e.seen ? 'Known from the game’s cast list' : e.first ? 'First named in ' + (readLocator(e.first) || e.first) : '')}));
+        const big = rows.filter(r => r.scenes).sort((a, b) => b.scenes - a.scenes), rest = rows.filter(r => !r.scenes);
+        rows = [...big, ...rest];
+        const member = /\b(?:member|captain|leader|head|student|pupil|teacher|professor|officer|priest|bishop|believer|elder|chief|commander|founder|follower|employee|worker|staff|recruit|crew|disciple|graduate|minister|general|agent|clerk)/i;
+        const joined = new Map();
+        for (const r of rows) for (const t of r.entity.relations || []) if (names.get(t.with)?.col === 'groups' && member.test(t.kind || '')) (joined.get(t.with) || joined.set(t.with, new Set()).get(t.with)).add(r);
+        const top = [...joined].filter(([, set]) => set.size > 2).sort((a, b) => b[1].size - a[1].size).slice(0, 12);
+        groups = [{title: 'People', items: [{id: 'most', label: 'Most seen first'}, {id: 'az', label: 'A to Z', rows: () => byName(rows)}, ...(rest.length && big.length ? [{id: 'named', label: 'Only mentioned', count: rest.length, rows: () => rest}] : [])]},
+            ...(top.length ? [{title: 'Members of', items: top.map(([id, set]) => ({id: 'group:' + id, label: label(id), count: set.size, rows: () => [...set]}))}] : [])];
+        open = (row, record) => {inspectReaderPerson(record, row.entity, d, worldId, data, names); drawRest(record, row.entity);};
+    } else if (tab === 'places') {
+        const source = placesWithCast(d.entities.filter(e => e.col === 'places'), data.books?.[worldId]), all = [...source, ...nativeActivityPlaces(worldId, data, source)];
+        for (const e of all) if (!names.has(e.id)) names.set(e.id, e);
+        castFocus = source.find(e => e.cast?.id === focus)?.id;
+        const inside = Map.groupBy(all.filter(p => said(p.within) && p.within !== p.id), p => p.within);
+        rows = all.map(e => ({...entity(e), search: () => [...(e.aliases || []), placeSearchText(e, worldId, data)],
+            line: () => [said(e.within) && e.within !== e.id ? 'In ' + refName(e.within, names) : null, inside.has(e.id) ? (inside.get(e.id).length === 1 ? 'one place inside' : inside.get(e.id).length + ' places inside') : null].filter(Boolean).join(' · ') || e.affordances?.[0]?.what || first(e) || (e.nativeBindingOnly ? 'A place in the game, not from the books' : '')}));
+        const byId = new Map(rows.map(r => [r.id, r]));
+        const areas = [...inside].filter(([id, found]) => found.length > 2 && label(id)).sort((a, b) => b[1].length - a[1].length).slice(0, 14);
+        groups = [...usual(rows), ...(areas.length ? [{title: 'Inside', items: areas.map(([id, found]) => ({id: 'in:' + id, label: label(id), count: found.length, rows: () => [byId.get(id), ...found.map(p => byId.get(p.id))].filter(Boolean)}))}] : [])];
+        const walk = rows.filter(r => r.entity.cast?.district), sure = walk.filter(r => r.entity.cast.provenance === 'canon-derived');
+        if (walk.length) groups.splice(1, 0, {title: 'In the game', items: [{id: 'walk', label: 'You can walk there', count: walk.length, rows: () => walk}, ...(sure.length && sure.length < walk.length ? [{id: 'sure', label: 'Where the book puts it', count: sure.length, rows: () => sure}] : [])]});
+        open = (row, record) => {inspectReaderPlace(record, row.entity, d, worldId, data, row.entity.cast, names); drawRest(record, row.entity);};
+    } else if (tab === 'abilities' || tab === 'order') {
+        const plainKind = k => k && /^[\x20-\x7e]+$/.test(k) ? k.toLocaleLowerCase() : null;
+        rows = (tab === 'abilities' ? powers : order).map(r => ({id: r.id, name: r.name, rule: r, search: () => [r.worldKind, r.kind], line: () => r.results?.[0]?.what || r.procedure?.[0]?.what || r.conditions?.[0]}));
+        groups = [{title: TAB_LABEL[tab], items: [{id: 'most', label: 'In reading order'}, {id: 'az', label: 'A to Z', rows: () => byName(rows)}]},
+            ...kinds(rows, r => tab === 'order' ? r.rule.kind : plainKind(r.rule.worldKind), 'By kind', {other: 'Other rules'})];
+        open = (row, record) => {
+            if (tab === 'abilities') powerRecord(record, row.rule, d, worldId, data, names); else lawRecord(record, row.rule, worldId, data, names);
+            appendRecordHandoffs(record, {world: worldId, focus: row.id, type: 'rule'});
         };
-        search.addEventListener('input', () => {page = 0; render();}); render();
-        article.append(navigation, results);
-        if (total > rows.length) article.append(el('small', `${total - rows.length} more kept out of the digest`));
-        main.append(article);
-        return;
-    }
-    if (tab === 'abilities' || tab === 'order') {
-        const rows = tab === 'abilities' ? powers : order, byId = new Map(rows.map(r => [r.id, r]));
-        finder(bar, rows.map(r => ({...r, label: r.name})), r => again({focus: r.id}));
-        const shown = byId.has(focus) ? [byId.get(focus), ...rows.filter(r => r.id !== focus)] : rows;
-        const nodes = grid(shown.slice(0, MAX).map(r => ({id: r.id, label: r.name, w: 200, h: 50, group: 'law', marks: []})), 6);
-        boxCanvas({parent: main, title: worldTitle(worldId) + ' · ' + TAB_LABEL[tab], nodes, edges: [], kind: 'library', close: closeCanvas,
-            captions: rows.length > MAX ? [{label: `${rows.length - MAX} more · search to reach them`, x: 0, y: -40}] : [],
-            initial: byId.has(focus) ? focus : undefined,
-            marks: [{key: 'selected', label: 'Selected'}],
-            select(id, side) {
-                const r = byId.get(id);
-                if (tab === 'abilities') powerRecord(side, r, d, worldId, data, names);
-                else lawRecord(side, r, worldId, data, names);
-                appendRecordHandoffs(side,{world:worldId,focus:r.id,type:'rule'});
-            }});
-        return;
-    }
-    const sourceRows=tab === 'groups' ? institutions : d.entities.filter(e => e.col === tab);
-    const rows=tab==='places'?[...sourceRows,...nativeActivityPlaces(worldId,data,sourceRows)]:sourceRows,byId = new Map(rows.map(e => [e.id, e]));
-    if(tab==='places'&&rows.length>sourceRows.length)bar.append(el('small',`${sourceRows.length} source place records · ${rows.length-sourceRows.length} native activity location shown separately, without a sourced map placement.`));
-    const pick = focus && byId.has(focus) ? [byId.get(focus), ...rows.filter(e => e.id !== focus)] : rows;
-    if(tab==='places'){
-        const search=el('input');search.type='search';search.placeholder='Find a place or local action';search.setAttribute('aria-label',search.placeholder);
-        const found=el('div');bar.append(search,found,el('small','Book actions retain their evidence. Bound local actions are current definitions, not a check of your character’s access or a new map-placement claim.'));
-        search.oninput=()=>{
-            found.replaceChildren();const query=search.value.trim().toLocaleLowerCase();if(!query)return;
-            const matches=rows.filter(place=>placeSearchText(place,worldId,data).includes(query));
-            for(const place of matches.slice(0,16))found.append(button(place.label,()=>{location.hash=`world/${worldId}/places/${encodeURIComponent(place.id)}`;}));
-            if(!matches.length)found.textContent='No matching places or linked actions.';
-            else if(matches.length>16)found.append(el('small','Refine your search for more matches.'));
+    } else if (tab === 'life') {
+        const KIND = {services: 'Services', customs: 'Customs', news: 'News'};
+        rows = life.map((row, i) => ({id: keyed(row, 'life', i), name: row.what[0].toUpperCase() + row.what.slice(1), sentence: true, life: row, search: () => [label(row.at), row.at, row.locator, row.price],
+            line: () => [row.at && !['private', 'public'].includes(row.at) ? refName(row.at, names) : null, row.kind === 'services' && lifePrice(row) !== 'Price not recorded' ? lifePrice(row) : null].filter(Boolean).join(' · ')}));
+        groups = [{title: TAB_LABEL.life, items: [{id: 'all', label: 'Everything'}, ...Object.entries(KIND).map(([k, l]) => {const found = rows.filter(r => r.life.kind === k); return {id: k, label: l, count: found.length, rows: () => found};}).filter(g => g.count)]}];
+        open = (row, record) => lifeRecord(record, row.life, worldId, names);
+    } else if (tab === 'notes' || tab === 'fills') {
+        const source = tab === 'notes' ? notes : fills, total = tab === 'notes' ? d.notesTotal : d.fillsTotal;
+        rows = source.map((row, i) => ({id: tab === 'notes' ? keyed(row, 'note', i) : row.id, name: row.what, sentence: true, row, search: () => [...(row.about || []).map(label), row.locator, row.kind],
+            line: () => (row.about || []).map(label).filter(Boolean).slice(0, 3).join(', ') || (tab === 'fills' ? 'A guess that fills a gap' : '')}));
+        groups = [{title: TAB_LABEL[tab], items: [{id: 'all', label: 'Everything'}]}, ...(tab === 'fills' ? kinds(rows, r => r.row.layer || r.row.kind, 'By kind') : [])];
+        note = tab === 'notes' ? 'Small facts the readers kept that fit nowhere else.' + (total > source.length ? ` ${(total - source.length).toLocaleString()} more are not loaded here.` : '')
+            : 'Guesses the readers wrote to bridge a gap. None of these are in the book.';
+        open = (row, record) => {
+            const source = readerEvidenceRecord(row.row, tab, d, worldId, names, true), node = el('section', null, 'reader-note');
+            node.append(el('h2', capital(source.firstChild.textContent)), ...[...source.children].slice(1)); record.append(node);
         };
-    }else finder(bar, rows.map(e => peakProminence(e) ? {...e, label: `${e.label} · ${PROMINENCE_LABEL[peakProminence(e)]}`} : e), e => again({focus: e.id}));
-    const craftMark = {key: 'craft', icon: 'construction', label: 'Used or made in a working'}, leadMark = {key: 'lead', icon: 'person', label: 'The lead meets it'};
-    const nodes = grid(pick.slice(0, MAX).map(e => ({id: e.id, label: e.nativeBindingOnly?e.label:peakProminence(e)?`${e.label} · ${PROMINENCE_LABEL[peakProminence(e)]}`:`${e.label} · ${e.seen}`, w: 200, h: 50, group: e.nativeBindingOnly?'unplaced':e.lead ? 'reached' : 'registered',
-        marks: [uses.has(e.id) && craftMark, e.lead && leadMark].filter(Boolean)})), 6);
-    boxCanvas({parent: main, title: worldTitle(worldId) + ' · ' + TAB_LABEL[tab], nodes, edges: [], kind: 'library', initial: byId.has(focus) ? focus : undefined, close: closeCanvas,
-        captions: rows.length > MAX ? [{label: `${rows.length - MAX} more · search to reach them`, x: 0, y: -40}] : [],
-        marks: [craftMark, leadMark, {key: 'selected', label: 'Selected'}],
-        select(id, side) {
-            const e = byId.get(id), u = uses.get(id);
-            const renderRecord = () => {
+    } else {
+        const source = tab === 'groups' ? institutions : d.entities.filter(e => e.col === tab);
+        const more = {groups: e => e.institution?.results?.[0]?.what, money: amount, time: amount, items: e => uses.has(e.id) ? 'Used in making things' : null};
+        rows = source.map(e => ({...entity(e), line: () => (['money', 'time'].includes(tab) ? amount(e) : null) || first(e) || more[tab]?.(e) || (e.first ? 'First named in ' + (readLocator(e.first) || e.first) : '')}));
+        const kindWords = {org: 'Organizations', organization: 'Organizations', deity: 'Gods', institution: 'Institutions', price: 'Prices', measure: 'Measures', item: 'Things', creature: 'Creatures', document: 'Writing', clock: 'Clock times', calendar: 'Dates', event: 'Events', material: 'Materials', currency: 'Money'};
+        const crafted = tab === 'items' ? rows.filter(r => uses.has(r.id)) : [];
+        groups = [...usual(rows), ...kinds(rows, r => kindWords[r.entity.kind] || r.entity.kind, 'By kind'), ...(crafted.length ? [{title: 'For making', items: [{id: 'crafted', label: 'Used or made in a recipe', count: crafted.length, rows: () => crafted}]}] : [])];
+        open = (row, record) => {
+            const e = row.entity, u = uses.get(e.id);
             if (tab === 'items') {
                 const slumber = data.gameMaking?.worlds?.[worldId]?.slumber;
-                if (slumberItem(e, slumber)) slumberRecord({parent: side, slumber, digest: d, worldId, books: data.books, list});
-                else itemRecord(side, e, {digest: d, rules: d.rules, worldId, data});
-                if (u) side.append(button('Open its making tree', () => {location.hash = `world/${worldId}/making/${encodeURIComponent(id)}`;}));
-                return;
-            }
-            if (tab === 'creatures') {inspectReaderCreature(side, e, d, worldId, data.library, names); return;}
-            if (tab === 'places') {inspectReaderPlace(side, e, d, worldId, data); return;}
-            if (tab === 'people') {inspectReaderPerson(side, e, d, worldId, data, names); return;}
-            if (tab === 'groups') {groupRecord(side, e, d, worldId, data, names); return;}
-            side.append(el('small', `${e.kind}${e.lead ? ' · the lead meets it' : ''}`), el('h2', e.label),
-                list([`Mentioned in ${e.seen} slices`, e.first ? 'First mention: ' + e.first : null, e.aliases?.length ? 'Also called: ' + e.aliases.join(', ') : null,
-                    e.places?.length ? 'Seen at: ' + e.places.join(', ') : null, e.notes ? `${e.notes} "other" rows about it` : null, 'Id: ' + e.id].filter(Boolean)));
-            if (u) {
-                side.append(el('h3', 'In workings'), list([...u.madeBy.map(r => 'Made by ' + making.find(x => x.id === r)?.name), ...u.usedIn.map(r => 'Used in ' + making.find(x => x.id === r)?.name)].slice(0, 12)));
-                side.append(button('Open its making tree', () => {location.hash = `world/${worldId}/making/${encodeURIComponent(id)}`;}));
-            }
-            };
-            renderRecord();
-            appendCensusDetails(side,e,{el,section:sourceRecordSection,entityLink:id=>sourceLink(worldId,'things',id,names.get(id)?.label||id)});
-            if(d.entities.some(row=>row.id===e.id))appendRecordHandoffs(side,{world:worldId,focus:e.id,type:'entity'});
-            if(e.institution)appendRecordHandoffs(side,{world:worldId,focus:e.id,type:'rule'});
-        }});
+                if (slumberItem(e, slumber)) slumberRecord({parent: record, slumber, digest: d, worldId, books: data.books, list});
+                else itemRecord(record, e, {digest: d, rules: d.rules, worldId, data});
+            } else if (tab === 'creatures') inspectReaderCreature(record, e, d, worldId, data.library, names);
+            else if (tab === 'groups') groupRecord(record, e, d, worldId, data, names);
+            else plainRecord(record, e, d, worldId, names, amount(e));
+            if (u) {const p = el('p'); p.append(sourceLink(worldId, 'making', e.id, 'See how it is made and used')); (record.querySelector('section') || record).append(p);}
+            drawRest(record, e);
+        };
+    }
+    const also = keys => keys.filter(key => available.includes(key) && key !== tab).map(key => ({id: 'to:' + key, label: TAB_LABEL[key], href: base(key)}));
+    page.remove();
+    desk({main, key: worldId + '/' + tab, title: TAB_LABEL[tab], noun: TAB_NOUN[tab] || 'entries', rows, groups, focus: castFocus || (indexed ? keyed(indexed, indexRef[1], Number(indexRef[2])) : available.includes(focus) ? null : focus), href, open,
+        placeholder: tab === 'places' ? 'Find a place or something to do' : 'Find ' + (TAB_FIND[tab] || 'something by name'),
+        note: [note, d.nativeOnly ? 'These come from the game itself. No book has been read for this world here.' : note ? null : 'Covers everything read so far, endings included.'].filter(Boolean).join(' '),
+        extra: [...(tab === 'places' && shared.tab === 'places' && data.books?.[worldId] ? [{title: 'Drawn', items: [{label: 'The whole map as boxes', href: `#world/${worldId}/places/map`}]}] : []), {title: 'More here', items: also(['people', 'places', 'creatures', 'groups', 'items', 'abilities', 'order', 'life', 'money', 'time', 'documents'])},
+            {title: 'Readers’ notebook', folded: true, items: also(['notes', 'fills'])}].filter(g => g.items.length)});
+}
+
+function lifeRecord(side, row, worldId, names) {
+    const record = el('section', null, 'reader-life-record'), named = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : refName(id, names);
+    record.dataset.lifeKind = row.kind;
+    record.append(el('h2', row.what[0].toUpperCase() + row.what.slice(1)), el('p', {services: 'Service', customs: 'Custom', news: 'News'}[row.kind] || row.kind, 'record-names'));
+    const add = (title, ...content) => record.append(sourceRecordSection(title, [content]));
+    if (row.at && !['private', 'public'].includes(row.at)) add('Where', named(row.at));
+    if (row.kind === 'services') {
+        if (lifePrice(row) !== 'Price not recorded' || row.priceId) add('Price', lifePrice(row), ...(row.priceId ? [' · ', named(row.priceId)] : []));
+        if (row.hours) add('When', row.hours);
+        if (row.serviceKind) add('Kind', row.serviceKind);
+    }
+    if (row.date) add('When', row.date);
+    if (row.carriedBy) add('Told by', named(row.carriedBy));
+    if (row.kind === 'news' && row.scope !== 'public' && row.at !== 'public') add('Who knows', 'The notes do not say who this news reached.');
+    const sources = row.sources?.length ? row.sources : [{label: row.label, locator: row.locator}];
+    record.append(sourceRecordSection('In the book', sources.map(s => [...(s.locator ? [sourceLink(worldId, 'reader-scenes', s.locator, 'Scenes around ' + (readLocator(s.locator) || s.locator))] : ['No chapter recorded']),
+        el('small', [SOURCE_LABEL[s.label], s.locator, s.shard].filter(Boolean).join(' · '))])));
+    side.append(record);
+}
+
+function plainRecord(side, e, digest, worldId, names, amount) {
+    const record = el('section', null, 'reader-plain-record'), link = id => names.has(id) ? sourceLink(worldId, 'things', id, names.get(id).label) : refName(id, names);
+    record.append(el('h2', e.label));
+    if (amount) record.append(el('p', amount, 'record-line'));
+    record.append(...otherNames(e));
+    if (e.facts?.length) record.append(sourceRecordSection('What the books say', e.facts.map(f => [f.what, el('small', [SOURCE_LABEL[f.label], f.locator].filter(Boolean).join(' · '))])));
+    const places = (e.places || []).filter(said);
+    if (places.length) record.append(lineSection('Where', places.map(link)));
+    const scenes = (digest.scenes || []).filter(s => s.refs?.includes(e.id));
+    if (scenes.length) record.append(sceneSection('Scenes', scenes, worldId, names, {id: e.id}));
+    const rules = digest.rules.filter(r => [...(r.inputs || []), ...(r.products || [])].some(x => x.id === e.id));
+    if (rules.length) record.append(lineSection('Used in', rules.map(r => workingLink(r, worldId))));
+    if (!e.facts?.length && !scenes.length && !places.length) record.append(el('p', 'Only the name was written down.', 'record-names'));
+    const evidence = el('details'); evidence.append(el('summary', 'Source references'), el('p', [e.id, e.first, e.notes ? `${e.notes} loose notes name it` : null].filter(Boolean).join(' · ')));
+    record.append(evidence); side.append(record);
 }
