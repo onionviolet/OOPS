@@ -61,6 +61,22 @@ export function herbTable(seed) {
     return table;
 }
 
+const sound = row => !!row && Array.isArray(row.gives) && row.gives.every(g => EFFECTS[g?.effect] && [g.strength, g.lo, g.hi].every(Number.isSafeInteger))
+    && ['water', 'oil', 'both'].includes(row.solvent) && Number.isSafeInteger(row.days);
+const drawn = new Map();
+/** A saved record read safely: sound rows keep their own numbers; a herb the save never had is drawn from its seed. */
+export function readTable(record) {
+    const saved = record?.table ?? {}, seed = record?.seed;
+    const out = {};
+    for (const id of Object.keys(SPECIES)) {
+        if (sound(saved[id])) { out[id] = saved[id]; continue; }
+        if (!Number.isSafeInteger(seed)) continue;
+        if (!drawn.has(seed)) { if (drawn.size > 50) drawn.clear(); drawn.set(seed, herbTable(seed)); }
+        out[id] = drawn.get(seed)[id];
+    }
+    return out;
+}
+
 /** What anyone notices handling a herb raw: its family shows, its virtue mostly does not. */
 export function rawSigns(table, id) {
     const h = table?.[id];

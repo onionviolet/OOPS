@@ -11,8 +11,8 @@ import {applyWorldOps} from '../world_substrate.js';
 import {applyEffect} from '../world_effects.js';
 import {describe, lot, weigh, whyHeld, HELD} from './matter.js';
 import {KINDS} from './vocabulary.js';
-import {EFFECTS, SPECIES, herbTable, rawSigns, speciesName, substitutes} from './brews_herbs.js';
-import {FIRES, SLICE, age, charge, dose, emptyPot, laws, potSigns, steep, total} from './brews_core.js';
+import {EFFECTS, herbTable, rawSigns, readTable, speciesName} from './brews_herbs.js';
+import {FIRES, SLICE, age, charge, dose, emptyPot, laws, normalizeLabel, normalizePot, potSigns, scrapSigns, steep, total} from './brews_core.js';
 
 export const BREWS = 'v.brews';
 /** Extra traces matter must know: astringent keeping slows rot and, in quantity, harms what lives. */
@@ -23,7 +23,7 @@ const CRUST = 8; // percent of what is in the liquid that stays on a pot nobody 
 /** The one record of this world's herbs. Its numbers are saved, so later tuning changes new worlds only. */
 export const brewRecord = (seed, place) => ({id: RECORD, kind: 'thing', place, tags: ['v.record'], quantities: {}, properties: {},
     state: {[BREWS]: {seed, table: herbTable(seed)}}});
-export const tableOf = world => world?.holders?.[RECORD]?.state?.[BREWS]?.table ?? {};
+export const tableOf = world => readTable(world?.holders?.[RECORD]?.state?.[BREWS]);
 /** A basket of one herb, as a world holder. */
 export const herbLot = (id, species, units, place, more = {}) => {
     const held = lot(id, 'herb', {herb: units}, place, {called: speciesName(species), ...more});
@@ -31,6 +31,9 @@ export const herbLot = (id, species, units, place, more = {}) => {
 };
 
 const stateOf = (world, id) => world.holders[id]?.state?.[BREWS] ?? null;
+const potOf = (world, id) => normalizePot(stateOf(world, id), world.clock, () => Object.values(world.holders)
+    .filter(h => h.properties.contained_by === id && h.refs?.herb).map(h => ({lot: h.id, species: h.refs.herb, units: h.quantities['stock:herb'] ?? 0})), tableOf(world));
+export const labelOf = (world, id) => world.holders[id] ? normalizeLabel(stateOf(world, id), world.clock, liquid(world, id)) : null;
 const qty = (world, id, name) => world.holders[id]?.quantities?.[name] ?? 0;
 const nameOf = (world, id) => world.holders[id]?.refs?.called ?? world.holders[id]?.properties?.material ?? id;
 const save = (rules, world, id, value) => applyWorldOps(rules, world, [{op: 'state', holder: id, pack: BREWS, value}], 'brew');
@@ -53,14 +56,16 @@ export function createBrewPack() {
         id: BREWS, revision: 0, reads: ['temperature', 'stock'], writes: ['stock'], publishes: [KINDS.heat_released],
         laws: [{
             id: 'tend', appliesTo: tending,
-            horizon: (view, id) => Math.max(1, (view.state(id)?.due ?? view.clock) - view.clock),
+            horizon: (view, id) => Math.max(1, normalizePot(view.state(id), view.clock).due - view.clock),
             decide(view, id) {
-                const s = view.state(id);
+                const table = readTable(view.state(RECORD));
+                // A law cannot see a basket's label, so it keeps the saved kind and checks the herb is still there.
+                const s = normalizePot(view.state(id), view.clock, stored => stored.filter(c => view.holder(c.lot) && view.property(c.lot, 'contained_by') === id && view.has(c.lot, 'stock:herb'))
+                    .map(c => ({lot: c.lot, species: c.species, units: view.amount(c.lot, 'stock:herb')})), table);
                 if (!s?.on || view.clock < s.due) return [];
                 const ops = [], minutes = view.clock - s.at, heat = view.amount(id, 'temperature');
                 const water = view.has(id, 'stock:water') ? view.amount(id, 'stock:water') : 0;
                 const oil = view.has(id, 'stock:oil') ? view.amount(id, 'stock:oil') : 0;
-                const table = view.state(RECORD)?.table ?? {};
                 steep(s.pot, table, {heat, water, oil, minutes});
                 if (heat >= 90 && water > 0) {
                     s.steam = (s.steam ?? 0) + minutes;
@@ -96,7 +101,7 @@ export function start(rules, world, {pot, by = null} = {}) {
     if (!h) return no(world, 'There is no pot by that name.');
     if (!h.properties.holds) return no(world, `The ${nameOf(world, pot)} will not hold liquid.`);
     if (!world.holders[RECORD]) return no(world, 'Nobody has said what grows in this world yet.');
-    const prior = stateOf(world, pot), pot0 = prior?.pot ?? emptyPot(), old = prior?.log ?? [];
+    const prior = potOf(world, pot), pot0 = prior?.pot ?? emptyPot(), old = prior?.log ?? [];
     const again = prior && !prior.finished;
     const crusted = prior?.finished && total(pot0.holds) > 0;
     const value = {on: true, at: world.clock, due: world.clock + SLICE, fire: 'cold', fuel: prior?.fuel ?? null, by,
@@ -107,8 +112,8 @@ export function start(rules, world, {pot, by = null} = {}) {
 
 /** One thing done at the pot. {do: 'pour'|'add'|'chop'|'stir'|'heat'|'wait'|'strain'|'wash', ...} */
 export function step(rules, world, pot, action = {}, {advance} = {}) {
-    const s = stateOf(world, pot);
-    if (!s?.pot) return no(world, 'Nothing is started in that pot.');
+    const s = potOf(world, pot);
+    if (!s) return no(world, 'Nothing is started in that pot.');
     let w = world;
     const log = entry => { s.log.push(entry); };
     const done = (seen = [], notes = []) => yes(save(rules, w, pot, s), seen, notes);
@@ -170,8 +175,21 @@ export function step(rules, world, pot, action = {}, {advance} = {}) {
             if (n) w = applyEffect(rules, carry(rules, w, c.lot, 'stock:compost'), {verb: 'transform', object: 'stock:herb', into: 'stock:compost', amount: n, target: {shape: 'holder', id: c.lot}, by: 'brew'}, 'brew').world;
             w = applyEffect(rules, w, {verb: 'transform', object: 'property:contained_by', value: null, target: {shape: 'holder', id: c.lot}, by: 'brew'}, 'brew').world;
         }
+        const told = scrapSigns(s.pot, tableOf(world), liquid(world, pot));
         s.pot.charges = []; s.strained = true; log({do: 'strain'});
-        return done(['You lift the spent herb out. It will do for the garden bed.']);
+        return done(['You lift the herb out. It will do for the garden bed.', ...told]);
+    }
+    case 'rinse': {
+        const {from} = action, {water, oil} = liquid(world, pot);
+        if (water + oil) return no(world, 'Empty the pot before you rinse it.');
+        if (qty(world, from, 'stock:water') < 2) return no(world, 'There is not enough water to rinse it.');
+        if (!advance) return no(world, 'Time does not pass here.');
+        w = move(rules, w, from, pot, 'stock:water', 2);
+        const air = qty(w, w.holders[pot].place, 'temperature'), over = qty(w, pot, 'temperature') - air;
+        if (over > 0) w = applyEffect(rules, w, {verb: 'remove', object: 'heat:through', amount: Math.ceil(over * ((w.holders[pot].properties.bulk ?? 0) + 6) / 10), target: {shape: 'holder', id: pot}, by: 'brew'}, 'brew').world;
+        w = spend(rules, w, pot, 'stock:water', 2, 'rinse');
+        w = pass(rules, w, 5, advance);
+        return done(['You slosh cold water round it and throw it out.']);
     }
     case 'wash': {
         const {water, oil} = liquid(world, pot);
@@ -187,8 +205,8 @@ export function step(rules, world, pot, action = {}, {advance} = {}) {
 
 /** Stop part way. The liquid and herb stay where they are and can be taken up again. */
 export function cancel(rules, world, pot) {
-    const s = stateOf(world, pot);
-    if (!s?.pot) return no(world, 'Nothing is started in that pot.');
+    const s = potOf(world, pot);
+    if (!s) return no(world, 'Nothing is started in that pot.');
     s.on = false; s.fire = 'cold';
     const {water, oil} = liquid(world, pot);
     return yes(save(rules, world, pot, s), potSigns(s.pot, {water, oil, heat: qty(world, pot, 'temperature')}),
@@ -197,8 +215,8 @@ export function cancel(rules, world, pot) {
 
 /** Pour off into a bottle. `bottle` is a new id; at most `holds` measures go in. */
 export function finish(rules, world, pot, {bottle, holds = 20} = {}) {
-    const s = stateOf(world, pot);
-    if (!s?.pot || s.finished) return no(world, 'There is no brew in that pot to bottle.');
+    const s = potOf(world, pot);
+    if (!s || s.finished) return no(world, 'There is no brew in that pot to bottle.');
     if (typeof bottle !== 'string' || world.holders[bottle]) return no(world, 'Name a fresh bottle for it.');
     const {water, oil} = liquid(world, pot), volume = water + oil;
     if (!volume) return no(world, 'The pot holds no liquid. Nothing to bottle, though the dregs remain.');
@@ -225,17 +243,18 @@ export function finish(rules, world, pot, {bottle, holds = 20} = {}) {
 // ---------- looking ----------
 
 export function look(world, id) {
-    const h = world.holders[id], s = stateOf(world, id);
+    const h = world.holders[id];
     if (!h) return no(world, 'You see nothing by that name.');
-    if (s?.log && s.pot) {
+    const s = potOf(world, id), label = s ? null : labelOf(world, id);
+    if (s) {
         const signs = potSigns(s.pot, {...liquid(world, id), heat: qty(world, id, 'temperature')});
         return yes(world, s.finished && total(s.pot.holds) ? [...signs, 'A crust of the last brew clings inside.'] : signs);
     }
-    if (s?.volume) {
-        const left = qty(world, id, 'stock:water') + qty(world, id, 'stock:oil'), a = age(s, world.clock);
-        const top = Object.entries(s.holds).filter(([, n]) => n >= 40 * s.volume).sort((x, y) => y[1] - x[1]);
-        const out = [`${left} ${left === 1 ? 'measure' : 'measures'} of ${top.length ? top.slice(0, 2).map(([e]) => EFFECTS[e].brew).join(' and ') : s.oil > s.water ? 'plain oil' : 'thin, plain water'}${s.murky ? ', cloudy with scraps' : ', clear of scraps'}.`];
-        if (s.char >= 100) out.push('There is a burnt edge to the smell.');
+    if (label) {
+        const left = qty(world, id, 'stock:water') + qty(world, id, 'stock:oil'), a = age(label, world.clock);
+        const top = Object.entries(label.holds).filter(([, n]) => n >= 40 * label.volume).sort((x, y) => y[1] - x[1]);
+        const out = [`${left} ${left === 1 ? 'measure' : 'measures'} of ${top.length ? top.slice(0, 2).map(([e]) => EFFECTS[e].brew).join(' and ') : label.oil > label.water ? 'plain oil' : 'thin, plain water'}${label.murky ? ', cloudy with scraps' : ', clear of scraps'}.`];
+        if (label.char >= 100) out.push('There is a burnt edge to the smell.');
         if (a.sour) out.push('It has turned. The smell is sharp and wrong.');
         else if (a.strength < 100) out.push('The smell has gone flat.');
         else if (a.days > 0) out.push(`It has stood ${a.days} ${a.days === 1 ? 'day' : 'days'}.`);
@@ -260,16 +279,18 @@ const ACTS = Object.freeze({
     mend: [{verb: 'add', object: 'vitality', per: () => 20, needs: 'vitality', none: 'There is nothing living there to mend.'}],
     bite: [{verb: 'remove', object: 'vitality', per: () => 60}, {verb: 'remove', object: 'residue:mould', per: W => Math.ceil(W / 2), needs: 'residue:mould'}],
     bind: [{verb: 'add', object: 'condition', per: W => W * 2, needs: 'condition'}],
-    warm: [{verb: 'add', object: 'heat:through', per: () => 4, needs: 'heat:through'}],
-    cool: [{verb: 'remove', object: 'heat:through', per: () => 4, needs: 'heat:through'}],
-    quicken: [{verb: 'add', object: 'growth', per: W => W * 2, needs: 'growth', none: 'Nothing rooted there to hurry along.'}],
+    // Warmth and cold are degrees of the thing, so a dose means the same on a cup and a cauldron. Painted
+    // warmth stays in the skin, where a strong coat blisters.
+    warm: [{verb: 'add', object: 'heat:through', needs: 'heat:through', degrees: points => Math.min(10, Math.floor(points / 100))}],
+    cool: [{verb: 'remove', object: 'heat:through', needs: 'heat:through', degrees: points => Math.min(10, Math.floor(points / 100))}],
+    quicken: [{verb: 'add', object: 'growth', per: W => 30 + W * 6, cap: 60, needs: 'growth', none: 'Nothing rooted there to hurry along.'}],
     oil: [{verb: 'add', object: 'residue:oil', per: W => W, cap: 30, carry: true, needs: 'temperature'}],
 });
 
 /** Use `measures` of a bottle on a holder. What comes of it is matter's business. */
 export function use(rules, world, bottle, target, way = 'pour', measures = 1) {
-    const label = stateOf(world, bottle), how = WAYS[way], h = world.holders[target];
-    if (!label?.volume) return no(world, 'That is not a brew.');
+    const label = labelOf(world, bottle), how = WAYS[way], h = world.holders[target];
+    if (!label) return no(world, 'That is not a brew.');
     if (!h) return no(world, 'There is nothing there to use it on.');
     if (!how) return no(world, `You can ${Object.keys(WAYS).join(', ')} it.`);
     if (!count(measures)) return no(world, 'How many measures? Give a whole number.');
@@ -286,11 +307,24 @@ export function use(rules, world, bottle, target, way = 'pour', measures = 1) {
     let strong = false;
     for (const [effect, points] of Object.entries(effects)) for (const row of ACTS[effect]) {
         if (row.needs && !(row.needs in h.quantities)) { if (row.none) notes.push(row.none); continue; }
-        const amount = Math.min(row.cap ?? 1000, Math.floor(points / row.per(W)));
+        let object = row.object, amount;
+        if (row.degrees) {
+            const heavy = Math.ceil(W * (100 + 2 * (h.quantities.humidity ?? 0)) / 100) + 2 * (h.quantities['stock:water'] ?? 0);
+            const skin = effect === 'warm' && way === 'paint', degrees = skin ? Math.min(90, Math.floor(points / 40)) : row.degrees(points);
+            if (skin) object = 'heat:surface';
+            amount = Math.ceil(degrees * heavy / (skin ? 100 : 10));
+            // Cold put into someone already chilled does them harm.
+            if (effect === 'cool' && degrees && h.properties.alive === true && !h.properties.rooted && h.quantities.temperature < 34) {
+                acts.push({verb: 'remove', object: 'vitality', amount: degrees});
+                notes.push('They were cold already. This goes right through them.');
+            }
+        } else amount = Math.min(row.cap ?? 1000, Math.floor(points / row.per(W)));
+        // Mending restores what was lost and goes no further than whole.
+        if (object === 'vitality' && row.verb === 'add') amount = Math.min(amount, Math.max(0, (h.properties.hale ?? 100) - h.quantities.vitality));
         if (!amount) continue;
         strong = true;
         if (row.object.startsWith('residue:') && row.verb === 'add') w = carry(rules, w, target, row.object);
-        acts.push({verb: row.verb, object: row.object, amount});
+        acts.push({verb: row.verb, object, amount});
     }
     if (!strong && total(effects)) notes.push('Spread that thin, it does little. Use more, or boil it down stronger.');
     if (!total(effects)) notes.push('There is nothing in it but the liquid.');
@@ -309,6 +343,9 @@ export function use(rules, world, bottle, target, way = 'pour', measures = 1) {
     if (gained('residue:oil') > 0) seen.push(`The ${nameOf(w, target)} takes on a dull shine.`);
     if (gained('vitality') > 0) seen.push('The colour comes back a little.');
     if (gained('vitality') < 0) seen.push('It stings. Too much of this would hurt.');
+    if (gained('temperature') >= 3) seen.push(`The ${nameOf(w, target)} is warmer for it.`);
+    if (gained('temperature') <= -3) seen.push(`The ${nameOf(w, target)} is cooler for it.`);
+    if (gained('growth') > 0) seen.push(`The ${nameOf(w, target)} stretches while you watch.`);
     if (gained('residue:mould') < 0) seen.push('The grey spots shrink back.');
     if (already) seen.push(`It goes on wet, and the ${nameOf(w, target)} has too much wet already.`);
     if (!seen.length) seen.push('Nothing you can see yet.');

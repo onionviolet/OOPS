@@ -2,8 +2,8 @@
 // someone else, and a recipe in it can be run again without doing each step by hand.
 import {applyWorldOps} from '../world_substrate.js';
 import {EFFECTS, SPECIES, speciesName, substitutes} from './brews_herbs.js';
-import {FIRES} from './brews_core.js';
-import {BREWS, finish, start, step, tableOf} from './brews.js';
+import {SLICE, validStep} from './brews_core.js';
+import {BREWS, finish, labelOf, start, step, tableOf} from './brews.js';
 
 const no = (world, ...notes) => ({world, ok: false, seen: [], notes});
 const yes = (world, seen = [], notes = [], more = {}) => ({world, ok: true, seen, notes, ...more});
@@ -21,9 +21,6 @@ export function normalizeBook(book) {
         out.recipes[name] = {log: r.log.filter(validStep).map(x => ({...x})), for: typeof r.for === 'string' ? r.for : '', from: typeof r.from === 'string' ? r.from : 'your own pot'};
     return out;
 }
-const validStep = x => !!x && (x.do === 'add' ? !!SPECIES[x.species] && Number.isSafeInteger(x.n) && x.n > 0
-    : x.do === 'pour' ? (x.liquid === 'water' || x.liquid === 'oil') && Number.isSafeInteger(x.n) && x.n > 0
-    : x.do === 'heat' ? x.fire in FIRES : x.do === 'wait' ? Number.isSafeInteger(x.minutes) && x.minutes > 0 : ['chop', 'stir', 'strain', 'wash'].includes(x.do));
 
 export const bookOf = (world, who) => normalizeBook(state(world, who).book);
 const keep = (rules, world, who, book) => applyWorldOps(rules, world, [{op: 'state', holder: who, pack: BREWS, value: {...state(world, who), book}}], 'brew');
@@ -51,8 +48,8 @@ export function sample(rules, world, who, from) {
         for (const e of found) seen.push(`It ${EFFECTS[e].sign}.`);
         if (!found.length) seen.push('It tastes of very little. Whatever is in it wants heat, or something other than spit, to come out.');
     } else {
-        const label = state(world, from);
-        if (!label.volume || !(h.quantities['stock:water'] + (h.quantities['stock:oil'] ?? 0) >= 1)) return no(world, 'There is nothing left to try.');
+        const label = labelOf(world, from);
+        if (!label || !(h.quantities['stock:water'] + (h.quantities['stock:oil'] ?? 0) >= 1)) return no(world, 'There is nothing left to try.');
         const name = h.quantities['stock:water'] >= 1 ? 'stock:water' : 'stock:oil';
         w = applyWorldOps(rules, w, [{op: 'add', holder: from, quantity: name, amount: -1, source: `${BREWS}:tried`}], 'brew');
         const ranked = Object.entries(label.holds).filter(([, n]) => n >= 10 * label.volume).sort((a, b) => b[1] - a[1]);
@@ -69,7 +66,7 @@ export function sample(rules, world, who, from) {
 
 /** Write down what was done in `pot` (or what a bottle came from) under a name. */
 export function recipe(rules, world, who, name, from, purpose = '') {
-    const log = state(world, from).log;
+    const raw = state(world, from).log, log = Array.isArray(raw) ? raw.filter(validStep) : null;
     if (!world.holders[who] || typeof name !== 'string' || !name) return no(world, 'Give the recipe a name.');
     if (!log?.some(x => x.do === 'add')) return no(world, 'No herb went into that. There is nothing to write down.');
     const book = bookOf(world, who);
@@ -91,20 +88,26 @@ export function teach(rules, world, from, to, name) {
     return yes(keep(rules, world, to, theirs), [`You walk them through ${name}.`]);
 }
 
-/** What making a recipe takes, for someone deciding whether to brew it, buy it or do without. */
-export function needs(world, who, name, batches = 1) {
-    const r = bookOf(world, who).recipes[name];
-    if (!r) return null;
-    const out = {herbs: {}, water: 0, oil: 0, wood: 0, minutes: 0, batches};
-    let fire = 'cold', burn = 0;
-    for (const x of r.log) {
+/** What a run of logged steps takes: the amounts, hours and fuel a price is worked out from.
+ *  `rinse` is the water and `minutes` includes the time to rinse a hot pot between batches. */
+export function recipeNeeds(log, batches = 1) {
+    const out = {herbs: {}, water: 0, oil: 0, wood: 0, minutes: 0, rinse: 2 * (batches - 1), holds: 0, batches};
+    let fire = 'cold', burn = 0, liquid = 0;
+    for (const x of log) {
         if (x.do === 'add') out.herbs[x.species] = (out.herbs[x.species] ?? 0) + x.n * batches;
-        if (x.do === 'pour') out[x.liquid] += x.n * batches;
+        if (x.do === 'pour') { out[x.liquid] += x.n * batches; liquid += x.n; }
         if (x.do === 'heat') fire = x.fire;
         if (x.do === 'wait') { out.minutes += x.minutes * batches; if (fire !== 'cold') burn += x.minutes; }
     }
-    out.wood = Math.ceil(burn / 20) * batches;
+    out.wood = Math.floor(burn / 20) * batches;
+    out.minutes += 5 * (batches - 1);
+    out.holds = liquid;
     return out;
+}
+/** For someone deciding whether to brew it, buy it or do without. No price: that is for whoever trades. */
+export function needs(world, who, name, batches = 1) {
+    const r = bookOf(world, who).recipes[name];
+    return r ? recipeNeeds(r.log, batches) : null;
 }
 
 /** Another herb this brewer believes can stand in, with what it costs. */
@@ -123,7 +126,7 @@ export function repeat(rules, world, who, name, {pot, bottle, sources = {}, wate
     const amount = x => swap[x.species] ? Math.ceil(x.n * swap[x.species].ratio / 100) : x.n;
     const sp = x => swap[x.species]?.species ?? x.species;
     const log = r.log.map(x => x.do === 'add' ? {...x, species: sp(x), n: amount(x)} : x);
-    const want = needs({...world, holders: {...world.holders, [who]: {...world.holders[who], state: {[BREWS]: {book: {recipes: {[name]: {log}}}}}}}}, who, name, batches);
+    const want = recipeNeeds(log, batches);
     const has = (id, n) => world.holders[id]?.quantities?.[n] ?? 0, short = [];
     for (const [species, n] of Object.entries(want.herbs)) if (has(sources[species], 'stock:herb') < n)
         short.push(`You need ${n} handfuls of ${speciesName(species)} and have ${has(sources[species], 'stock:herb')}.`);
@@ -136,11 +139,20 @@ export function repeat(rules, world, who, name, {pot, bottle, sources = {}, wate
     const run = result => { if (!result.ok) return result; w = result.world; return null; };
     for (let i = 1; i <= batches; i++) {
         const id = batches === 1 ? bottle : `${bottle}.${i}`;
-        if ((w.holders[pot].quantities.temperature ?? 0) >= 40) notes.push('The pot was still hot from before, so this one drew harder and boiled off more.');
         let failed = run(start(rules, w, {pot, by: who}));
         if (failed) return {...failed, world: w, bottles: made};
         failed = run(step(rules, w, pot, {do: 'wash'}));
         if (failed) return {...failed, world: w, bottles: made};
+        // A warm pot would draw harder and boil off more, so it is rinsed, or left to cool if water is short.
+        const warm = () => (w.holders[pot].quantities.temperature ?? 0) > 30;
+        if (warm()) {
+            const spare = has(water, 'stock:water') - want.water / batches * (batches - i + 1);
+            if (spare >= 2 && advance) failed = run(step(rules, w, pot, {do: 'rinse', from: water}, {advance}));
+            else for (let t = 0; advance && !failed && warm() && t < 144; t++) failed = run(step(rules, w, pot, {do: 'wait', minutes: 10}, {advance}));
+            if (failed) return {...failed, world: w, bottles: made};
+        }
+        // The rinsing and cooling are not part of the recipe: the written steps start from here.
+        w = applyWorldOps(rules, w, [{op: 'state', holder: pot, pack: BREWS, value: {...w.holders[pot].state[BREWS], log: [], at: w.clock, due: w.clock + SLICE}}], 'brew');
         for (const x of log) {
             if (x.do === 'wash') continue;
             const action = x.do === 'add' ? {...x, from: sources[x.species]} : x.do === 'pour' ? {...x, from: x.liquid === 'oil' ? oil : water}

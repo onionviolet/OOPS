@@ -166,7 +166,7 @@ test('a recipe is belief: it can be wrong, be taught, be repeated in batches, an
     w = teach(rules, w, 'cook', 'friend', 'sack wash').world;
     assert.equal(bookOf(w, 'friend').recipes['sack wash'].from, 'cook');
     const want = needs(w, 'friend', 'sack wash', 3);
-    assert.deepEqual(want, {herbs: {willow_bark: 9}, water: 30, oil: 0, wood: 9, minutes: 180, batches: 3});
+    assert.deepEqual(want, {herbs: {willow_bark: 9}, water: 30, oil: 0, wood: 9, minutes: 190, rinse: 4, holds: 10, batches: 3});
     const short = repeat(rules, w, 'friend', 'sack wash', {pot: 'pot', bottle: 'r', sources: {willow_bark: 'wood'}, water: 'barrel', fuel: 'wood'}, go);
     assert.equal(short.ok, false);
     assert.equal(short.world, w, 'nothing spent');
@@ -177,6 +177,11 @@ test('a recipe is belief: it can be wrong, be taught, be repeated in batches, an
     assert.ok(label(done.world, 'r.3').holds.keep > 500);
     assert.equal(has(done.world, 'willow_bark', 'stock:herb'), has(w, 'willow_bark', 'stock:herb') - 9);
     assert.equal(sum(done.world, 'stock:herb') + sum(done.world, 'stock:compost'), herbs);
+    // The standing recipe rinses its own hot pot, so every batch comes out the same, and the water and time are paid.
+    for (const id of ['r.2', 'r.3']) assert.deepEqual(label(done.world, id).holds, label(done.world, 'r.1').holds);
+    assert.deepEqual(label(done.world, 'r.3').log, label(done.world, 'r.1').log);
+    assert.equal(has(w, 'barrel', 'stock:water') - has(done.world, 'barrel', 'stock:water'), 30 + 6, 'three rinses: the pot was already hot');
+    assert.ok(done.world.clock - w.clock >= 195);
 });
 
 test('a bottle ages: it keeps a while, then turns', () => {
@@ -201,4 +206,88 @@ test('bad input is explained, never thrown', () => {
     for (const t of tries) { const r = t(); assert.equal(r.ok, false); assert.ok(r.notes[0]?.length > 8); }
     assert.deepEqual(normalizeBook(null), {herbs: {}, recipes: {}});
     assert.deepEqual(normalizeBook({herbs: {gold: {}}, recipes: {x: {log: [{do: 'add', species: 'gold', n: 1}, {do: 'stir'}]}}}).recipes.x.log, [{do: 'stir'}]);
+});
+
+test('the words tell a wrong herb, a weak fire, too much liquid and a quarrel apart', () => {
+    const seed = seedWhere(t => gives(t, 'willow_bark', 'keep')?.strength >= 7 && !t.willow_bark.fights && t.willow_bark.solvent === 'water'
+        && t.pine_gum.solvent === 'oil' && Object.keys(t).some(h => t[h].fights === 'keep' && t[h].solvent !== 'oil'));
+    const foe = Object.entries(herbTable(seed)).find(([, h]) => h.fights === 'keep' && h.solvent !== 'oil')[0];
+    const w = world(seed, ['willow_bark', 'pine_gum', foe]);
+    const told = (...actions) => {
+        let x = start(rules, w, {pot: 'pot'}).world;
+        const seen = [];
+        for (const a of actions) { const r = step(rules, x, 'pot', a, go); assert.ok(r.ok, r.notes.join()); x = r.world; seen.push(...r.seen); }
+        return seen.join(' ');
+    };
+    const wrong = told(...plain('pine_gum'));
+    const cold = told(...plain('willow_bark', {fire: 'cold'}));
+    const tepid = told(...plain('willow_bark', {fire: 'warm'}));
+    const drowned = told(...plain('willow_bark', {n: 1, water: 20, minutes: 150}));
+    const fight = told({do: 'pour', from: 'barrel', n: 10}, {do: 'add', from: 'willow_bark', n: 5, chop: true}, {do: 'add', from: foe, n: 5, chop: true},
+        {do: 'heat', fire: 'simmer', fuel: 'wood'}, {do: 'wait', minutes: 60}, {do: 'strain'});
+    const right = told(...plain('willow_bark'));
+    assert.match(wrong, /cannot get into it/);
+    assert.match(cold, /wants much more heat/);
+    assert.match(tepid, /A hotter fire would draw more/);
+    assert.match(drowned, /drowned in all that liquid/);
+    assert.match(fight, /scum/);
+    assert.doesNotMatch(right, /cannot get|heat\.|hotter fire|drowned|scum/);
+});
+
+test('warmth, cold and quickening work on living things and vessels, and each can harm', () => {
+    const find = (h, e) => seedWhere(t => gives(t, h, e)?.strength >= 7 && !t[h].fights && t[h].solvent !== 'oil');
+    const bottled = (h, e, ...targets) => brew(world(find(h, e), [h], ...targets), h, {n: 8, fire: e === 'cool' ? 'low' : 'simmer', minutes: e === 'cool' ? 40 : 60});
+    const temp = (x, id) => has(x, id, 'temperature');
+
+    let w = bottled('burdock', 'warm', lot('chilled', 'body', {bulk: 60, temperature: 30}, 'k'), lot('bare', 'body', {bulk: 60}, 'k'));
+    const drunk = use(rules, w, 'b', 'chilled', 'drink', 3);
+    assert.ok(temp(drunk.world, 'chilled') >= temp(w, 'chilled') + 3, drunk.seen.join());
+    const plaster = use(rules, w, 'b', 'bare', 'paint', 8);
+    assert.ok(has(plaster.world, 'bare', 'vitality') < 100, `a strong warm coat blisters: ${plaster.seen.join()}`);
+    assert.equal(has(use(rules, w, 'b', 'bare', 'paint', 1).world, 'bare', 'vitality'), 100, 'a thin one does not');
+
+    w = bottled('mint', 'cool', lot('fevered', 'body', {bulk: 60, temperature: 40}, 'k'), lot('chilled', 'body', {bulk: 60, temperature: 31}, 'k'),
+        lot('kettle', 'clay', {bulk: 8, temperature: 90}, 'k'));
+    const eased = use(rules, w, 'b', 'fevered', 'drink', 4), worse = use(rules, w, 'b', 'chilled', 'drink', 4), pan = use(rules, w, 'b', 'kettle', 'pour', 4);
+    assert.ok(temp(eased.world, 'fevered') <= temp(w, 'fevered') - 3 && has(eased.world, 'fevered', 'vitality') === 100, eased.seen.join());
+    assert.ok(has(worse.world, 'chilled', 'vitality') < 100 && worse.notes.some(n => /cold already/.test(n)));
+    assert.ok(temp(pan.world, 'kettle') <= temp(w, 'kettle') - 3, pan.seen.join());
+
+    w = bottled('burdock', 'quicken', lot('seedling', 'plant', {bulk: 1}, 'k'), lot('parched', 'plant', {bulk: 1, humidity: 8}, 'k'));
+    const fed = use(rules, w, 'b', 'seedling', 'water', 3), dry = use(rules, w, 'b', 'parched', 'paint', 3);
+    assert.ok(has(fed.world, 'seedling', 'growth') >= has(w, 'seedling', 'growth') + 10 && has(fed.world, 'seedling', 'vitality') === 100, fed.seen.join());
+    assert.ok(has(dry.world, 'parched', 'vitality') < has(w, 'parched', 'vitality'), `hurried with no water: ${dry.seen.join()}`);
+});
+
+test('a damaged or older save loads with its own numbers and no herb made or lost', () => {
+    let w = world(3, ['willow_bark', 'mint']);
+    w = pot(w, 'pot', ...plain('willow_bark', {minutes: 20}).slice(0, 4));
+    const herbs = sum(w, 'stock:herb'), own = label(w, 'pot').pot.holds;
+    const damaged = (id, change) => { const s = serializeWorld(w); const h = JSON.parse(JSON.stringify(s)); change(h.holders[id].state['v.brews']); return restoreWorld(rules, h); };
+    const old = damaged('pot', s => { delete s.at; delete s.due; s.fire = 'white'; s.log = [null, {do: 'dance'}, ...s.log]; delete s.pot.lost; delete s.pot.still; delete s.pot.charges[0].had;
+        s.pot.charges.push({lot: 'gone', species: 'willow_bark', units: 999, left: {keep: 999999}}); s.pot.holds.nonsense = 'x'; });
+    let x = advanceWorld(rules, old, old.clock + 30).world;
+    assert.equal(label(x, 'pot').fire, 'cold', 'an unknown fire is no fire');
+    assert.deepEqual(Object.keys(label(x, 'pot').pot.holds), ['keep']);
+    assert.ok(label(x, 'pot').pot.holds.keep >= own.keep, 'the saved amount stays, and the warm pot goes on drawing');
+    const stored = 5 * 100 * gives(tableOf(x), 'willow_bark', 'keep').strength;
+    assert.ok(label(x, 'pot').pot.holds.keep <= stored, 'never more than the herb held');
+    x = bottle(pot(x, 'pot', {do: 'strain'}), 'pot', 'b');
+    assert.equal(sum(x, 'stock:herb') + sum(x, 'stock:compost'), herbs);
+    const blank = damaged('pot', s => { delete s.pot; });
+    const taken = bottle(pot(blank, 'pot', {do: 'strain'}), 'pot', 'b');
+    assert.equal(sum(taken, 'stock:herb') + sum(taken, 'stock:compost'), herbs, 'herb still in the pot is found again');
+    assert.deepEqual(label(taken, 'b').holds, {}, 'but nothing is invented for the liquid');
+    // A bottle with half its label gone, and a table with a broken row.
+    const full = bottle(w, 'pot', 'b');
+    const s = JSON.parse(JSON.stringify(serializeWorld(full)));
+    delete s.holders.b.state['v.brews'].volume; delete s.holders.b.state['v.brews'].log; delete s.holders.b.state['v.brews'].made;
+    s.holders['v.herbs'].state['v.brews'].table.willow_bark.gives[0].strength = 9; delete s.holders['v.herbs'].state['v.brews'].table.mint;
+    s.holders.cook.state['v.brews'] = {book: {herbs: 'x', recipes: {a: null, b: {log: 'no'}}}};
+    const y = restoreWorld(rules, s);
+    assert.ok(look(y, 'b').ok && use(rules, y, 'b', 'cook', 'drink', 1).ok);
+    assert.equal(tableOf(y).willow_bark.gives[0].strength, 9, 'its own number, not a fresh draw');
+    assert.ok(tableOf(y).mint.gives.length);
+    assert.deepEqual(bookOf(y, 'cook'), {herbs: {}, recipes: {}});
+    assert.equal(recipe(rules, y, 'cook', 'r', 'b').ok, false);
 });

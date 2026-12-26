@@ -1,15 +1,17 @@
 // The arithmetic of a pot: what leaves a herb, what the liquid holds and what heat ruins. No
 // world here and no chance, only whole numbers, so the same pot gives the same bottle. Heat,
 // water and rot belong to matter; this reads them.
-import {EFFECTS} from './brews_herbs.js';
+import {EFFECTS, SPECIES, speciesName} from './brews_herbs.js';
 
 export const SLICE = 5;            // minutes between looks at a pot
 export const FIRES = Object.freeze({cold: 0, warm: 55, low: 75, simmer: 95, boil: 110});
 const FULL = 400;                  // points a measure of liquid will take before it is saturated
 
 /** A new charge of herb in a pot. `left` is what it still has to give, per effect, in points. */
-export const charge = (species, units, table) => ({species, units, chopped: false, scorched: false,
-    left: Object.fromEntries((table[species]?.gives ?? []).map(g => [g.effect, g.strength * units * 100]))});
+export const charge = (species, units, table) => {
+    const left = Object.fromEntries((table[species]?.gives ?? []).map(g => [g.effect, g.strength * units * 100]));
+    return {species, units, chopped: false, scorched: false, warmest: 0, had: total(left), left};
+};
 
 export const emptyPot = () => ({charges: [], holds: {}, lost: {}, still: 0, char: 0, seen: {}});
 const add = (map, key, n) => { if (n) map[key] = (map[key] ?? 0) + n; };
@@ -28,6 +30,7 @@ export function steep(pot, table, {heat, water, oil, minutes}) {
     for (const c of pot.charges) {
         const h = table[c.species];
         if (!h || c.scorched) continue;
+        c.warmest = Math.max(c.warmest ?? 0, heat);
         const fits = h.solvent === 'both' || (h.solvent === 'water' ? water > 0 : oil > 0);
         const share = h.solvent === 'both' || h.solvent === 'water' && water >= oil || h.solvent === 'oil' && oil >= water ? 100 : 60;
         for (const g of h.gives) {
@@ -56,6 +59,72 @@ export function steep(pot, table, {heat, water, oil, minutes}) {
         const gone = Math.min(pot.holds[foe], c.units * minutes * 4);
         pot.holds[foe] -= gone; add(pot.lost, foe, gone); pot.seen.fight = {species: c.species, effect: foe};
     }
+}
+
+/** What the herb itself tells you when you lift it out: this is how a wrong herb, a weak fire, too much
+ *  liquid and a quarrel are told apart. */
+export function scrapSigns(pot, table, {water, oil}) {
+    const out = [], volume = water + oil, liquidName = oil > water ? 'oil' : 'water';
+    let spent = pot.charges.length > 0, units = 0;
+    for (const c of pot.charges) {
+        const h = table[c.species];
+        if (!h) continue;
+        const name = `The ${speciesName(c.species)}`, kept = c.had ? Math.floor(total(c.left) * 100 / c.had) : 0;
+        const wants = Math.max(0, ...h.gives.filter(g => c.left[g.effect] > 0).map(g => g.lo));
+        units += c.units;
+        if (kept >= 25) spent = false;
+        if (c.scorched) out.push(`${name} comes out black.`);
+        else if (volume > 0 && (h.solvent === 'water' && !water || h.solvent === 'oil' && !oil)) out.push(`${name} comes out as it went in, dry inside. The ${liquidName} cannot get into it.`);
+        else if (kept < 25) out.push(`${name} comes out limp and pale. It has given all it has.`);
+        else if (pot.seen.full) out.push(`${name} still smells strong, but the liquid would take no more.`);
+        else if ((c.warmest ?? 0) < wants - 30) out.push(`${name} comes out firm and raw, smelling as strong as before. It wants much more heat.`);
+        else if ((c.warmest ?? 0) < wants) out.push(`${name} has softened but kept most of its smell. A hotter fire would draw more.`);
+        else out.push(`${name} still has some smell in it. Longer, chopped small or stirred, it would give more.`);
+    }
+    const strongest = Math.max(0, ...Object.values(pot.holds));
+    if (spent && volume > 0 && strongest < 100 * volume)
+        out.push(total(pot.holds) >= 250 * units ? 'What came out is thin, drowned in all that liquid. Less liquid, or more herb.' : 'There was never much in it to give.');
+    return out;
+}
+
+/** A logged step that can be run again. */
+export const validStep = x => !!x && (x.do === 'add' ? !!SPECIES[x.species] && Number.isSafeInteger(x.n) && x.n > 0
+    : x.do === 'pour' ? (x.liquid === 'water' || x.liquid === 'oil') && Number.isSafeInteger(x.n) && x.n > 0
+    : x.do === 'heat' ? x.fire in FIRES : x.do === 'wait' ? Number.isSafeInteger(x.minutes) && x.minutes > 0 : ['chop', 'stir', 'strain', 'wash'].includes(x.do));
+
+// ---------- reading saves ----------
+// State from an older or damaged save is read into shape. Saved numbers are kept as written; what is
+// missing becomes nothing, never a guess that would make virtue or herb out of air.
+const whole = (n, other = 0) => Number.isSafeInteger(n) && n >= 0 ? n : other;
+const amounts = map => Object.fromEntries(Object.entries(map && typeof map === 'object' ? map : {}).filter(([e, n]) => EFFECTS[e] && Number.isSafeInteger(n) && n > 0));
+const steps = log => (Array.isArray(log) ? log : []).filter(validStep).map(x => ({...x}));
+
+/** `lying(saved charges)` says what herb is really in the pot, [{lot, species, units}]; the saved
+ *  charges only say how far each has given itself up, never more than its herb could hold. */
+export function normalizePot(saved, clock, lying = null, table = null) {
+    if (!saved || typeof saved !== 'object' || !('pot' in saved || 'on' in saved)) return null;
+    const p = saved.pot && typeof saved.pot === 'object' ? saved.pot : {}, at = Math.min(whole(saved.at, clock), clock);
+    const stored = (Array.isArray(p.charges) ? p.charges : []).filter(c => c && typeof c.lot === 'string');
+    const read = ({lot, species, units}) => {
+        const c = stored.find(x => x.lot === lot);
+        let left = amounts(c?.left);
+        if (table) left = Object.fromEntries(Object.entries(left).map(([e, n]) => [e, Math.min(n, (table[species]?.gives.find(g => g.effect === e)?.strength ?? 0) * units * 100)]));
+        return {lot, species, units, chopped: c?.chopped === true, scorched: c?.scorched === true, warmest: whole(c?.warmest), had: whole(c?.had, total(left)), left};
+    };
+    const order = lot => { const i = stored.findIndex(c => c.lot === lot); return i < 0 ? stored.length : i; };
+    const charges = lying ? lying(stored).filter(h => SPECIES[h.species] && h.units > 0).sort((a, b) => order(a.lot) - order(b.lot)).map(read) : [];
+    return {...saved, on: saved.on === true, at, due: whole(saved.due, whole(saved.at, -1) < 0 ? clock : at + SLICE), fire: saved.fire in FIRES ? saved.fire : 'cold',
+        fuel: typeof saved.fuel === 'string' ? saved.fuel : null, steam: whole(saved.steam), burn: whole(saved.burn), log: steps(saved.log),
+        pot: {charges, holds: amounts(p.holds), lost: amounts(p.lost), still: whole(p.still), char: whole(p.char), seen: p.seen && typeof p.seen === 'object' ? {...p.seen} : {}}};
+}
+
+export function normalizeLabel(saved, clock, liquid) {
+    if (!saved || typeof saved !== 'object' || !('holds' in saved || 'volume' in saved)) return null;
+    const water = whole(saved.water, liquid.water), oil = whole(saved.oil, liquid.oil);
+    const volume = whole(saved.volume) || liquid.water + liquid.oil || water + oil;
+    if (!volume) return null;
+    return {holds: amounts(saved.holds), volume, water, oil, made: Math.min(whole(saved.made, clock), clock), murky: saved.murky === true,
+        char: whole(saved.char), log: steps(saved.log), by: typeof saved.by === 'string' ? saved.by : null};
 }
 
 /** What the liquid shows right now: colour, body, smell, scum. Signs, not names. */
