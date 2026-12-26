@@ -119,17 +119,24 @@ function shelfWhy(stock, staple, ev) {
     return '';
 }
 
+/** The least a keeper can end up asking for a unit marked `price`, after everything he may knock off. */
+export const leastCharge = (price, {share = 1, coins = 0} = {}) => Math.max(1, Math.floor(price * share + 1e-9) - coins);
+
 /**
  * Price of ONE unit. side 'buy' = what you pay the keeper, 'sell' = what the keeper pays you.
  * haggle: 0..1, how much of the keeper's margin your skill and name leave (1 = none of it removed).
  * terms: the standing terms' buy/sell multipliers WITHOUT the shortage cause, because the shelf already says that (one cause).
+ * off: what he may still knock off his own price, {share, coins} a unit. A keeper never pays more than he could then ask for
+ * the same unit: the shelf price drops as your loaf lands, so a liked seller could otherwise buy it back for less, all day.
  */
-export function unitPrice({vendorId, goodId, side, base, stock, day, season, draw, haggle = 1, terms = {buy: 1, sell: 1}}) {
+export function unitPrice({vendorId, goodId, side, base, stock, day, season, draw, haggle = 1, terms = {buy: 1, sell: 1}, off}) {
     const w = worthHere({vendorId, goodId, base, stock, day, season, draw});
     if(!w) return null;
     const margin = 1 + (DIALS.stapleMargin.value - 1) * clamp(haggle, 0, 1);
     const raw = side === 'buy' ? w.worth * margin * terms.buy : w.worth * DIALS.bidShare.value * terms.sell;
-    return {price: Math.max(1, Math.ceil(raw - 1e-9)), worth: w.worth, parts: w.parts, event: w.event, staple: w.staple};
+    let price = Math.max(1, Math.ceil(raw - 1e-9));
+    if(side === 'sell') price = Math.min(price, leastCharge(unitPrice({vendorId, goodId, side: 'buy', base, stock: stock + 1, day, season, draw, haggle, terms}).price, off));
+    return {price, worth: w.worth, parts: w.parts, event: w.event, staple: w.staple};
 }
 
 /**

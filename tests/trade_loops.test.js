@@ -11,7 +11,8 @@ import {round_item_price} from '../src/misc.js';
 import inventoryTemplates from '../src/data/inventory_templates.js';
 import {SALVAGE} from '../src/absorb_p23/salvage/salvage.js';
 import {craftMinutes} from '../src/craft_time.js';
-import {STAPLES, KINDS, unitPrice} from '../src/regional_prices.js';
+import {MARKET_LIFE} from '../src/absorb_p23/market_life/market_life.js';
+import {STAPLES, KINDS, unitPrice, leastCharge} from '../src/regional_prices.js';
 
 const causes = Object.values(CAUSES), best = Math.max(...TIERS.map(t => t.sell)) * (1 + DIALS.regionRep.cap);
 // Every reason a stall has to pay more, all at once.
@@ -159,14 +160,16 @@ test('goods bought without limit and then crafted pay about what the fields do',
 // The best placed player there is: every reason a stall has to be kind, a won talk, full haggling and a full name.
 const HAGGLE = .5 * .5 * .95, tier = TIERS.at(-1), nudge = DIALS.regionRep.cap, pity = CAUSES.pity;
 // The shelf already says "shortage" for everyday goods, so that cause is left out here, as it is in trade.js.
-const BEST = {haggle: HAGGLE, terms: {buy: tier.buy * (1 - nudge) * pity.buy * (1 - talk), sell: tier.sell * (1 + nudge) * pity.sell}};
+const BEST = {haggle: HAGGLE, terms: {buy: tier.buy * (1 - nudge) * pity.buy, sell: tier.sell * (1 + nudge) * pity.sell}};
 // No events, the first of its kind, and the last of its kind.
 const EVENTS_TO_TRY = [() => .99, () => 0, key => key.includes('"which"') ? .99 : 0];
+// Sell first, then win the talk, use a coupon and buy on a mill day: what a keeper can still take off (trade.js stapleOff).
+const offAt = (vendorId, kind) => vendorId === 'villageTrader' ? {share: (1 - talk) * (kind === 'grain' ? 1 - MARKET_LIFE.breadSupplyPercent / 100 : 1), coins: MARKET_LIFE.couponCoins / MARKET_LIFE.unitsPerCoupon} : {share: 1 - talk};
 const shelfPrices = (vendorId, goodId, base) => {
-    const {par, kind} = STAPLES[vendorId].goods[goodId], rows = [];
+    const {par, kind} = STAPLES[vendorId].goods[goodId], rows = [], off = offAt(vendorId, kind);
     for (const season of Object.keys(KINDS[kind].season)) for (const draw of EVENTS_TO_TRY) for (let stock = 0; stock <= par * 3; stock++) {
-        const price = (side, at) => unitPrice({vendorId, goodId, base, day: 1, season, draw, stock: at, side, ...BEST}).price;
-        rows.push({pays: price('sell', stock), charges: price('buy', stock + 1), full: stock < par});
+        const price = (side, at) => unitPrice({vendorId, goodId, base, day: 1, season, draw, stock: at, side, off, ...BEST}).price;
+        rows.push({pays: price('sell', stock), charges: leastCharge(price('buy', stock + 1), off), full: stock < par});
     }
     return rows;
 };
@@ -250,8 +253,6 @@ test('the walk catches a new shop, shelf, counter and command that pay for nothi
 
 // Today's gaps, waiting on Weibao. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN_LOOPS = [...KNOWN,
-    // A shelf's price drops as it fills, so a keeper can pay more for a loaf than he asks for it a moment later.
-    ...Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => `Shelf: ${vendor}, ${good}`)),
     // commands
 ];
 // Bought without limit, but each sale lowers the price until the market has had enough.
