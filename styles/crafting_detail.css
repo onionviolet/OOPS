@@ -303,5 +303,5 @@
 .making_strip p {flex: 1 1 14rem; margin: 0;}
 .making_strip button {cursor: pointer; padding: var(--ui-space-1) var(--ui-space-4); font: inherit;}
 .making_strip small {flex: 1 0 100%;}
-.material_piles {margin: 0; padding: .4em .5em; color: var(--ui-text, inherit); white-space: normal;}
+.material_piles {margin: 0; padding: var(--ui-space-2) var(--ui-space-3); color: var(--ui-text, inherit); white-space: normal;}
 .material_loss {display: block; flex-basis: 100%; grid-column: 1 / -1; color: var(--ui-muted, inherit); font-size: var(--ui-type-small, .85em);}

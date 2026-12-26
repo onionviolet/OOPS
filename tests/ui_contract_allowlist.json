@@ -921,7 +921,7 @@
       "count": 1
     },
     {
-      "key": "src/main.js|foreign-host|1a06b8d32e1993e8",
+      "key": "src/main.js|foreign-host|bba3797f3e8ba2ce",
       "path": "src/main.js",
       "rule": "foreign-host",
       "snippet": "const title=document.createElement('summary');title.textContent='Hunger and weather';const text=document.createElement('p');panel.append(title,text);",
