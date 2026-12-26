@@ -43,19 +43,19 @@ export function createCraftingHome({read,quote,execute,forecast}) {
  if(typeof IntersectionObserver==='function')new IntersectionObserver(entries=>{
   inView=entries.at(-1).isIntersecting;if(inView)render();
  }).observe(panel);
- const layered=node('input');layered.type='checkbox';layered.id='crafting_layered';const mode=node('label');mode.append(layered,node('span','Layered brazier'));panel.insertBefore(mode,stock);
+ const layered=node('input');layered.type='checkbox';layered.id='crafting_layered';const mode=node('label');mode.append(layered,node('span','Cook in layers on the brazier'));panel.insertBefore(mode,stock);
  const tablet=node('input');tablet.type='checkbox';tablet.id='crafting_tablet';const tabletLabel=node('label');tabletLabel.append(tablet,node('span','Body-conditioning tablet'));panel.insertBefore(tabletLabel,stock);tablet.onchange=()=>{if(tablet.checked)layered.checked=true;render();};
  const timed=node('input');timed.type='checkbox';timed.id='crafting_timed';const timedLabel=node('label');timedLabel.append(timed,node('span','Hold on the brazier'));panel.insertBefore(timedLabel,stock);timed.onchange=()=>{if(timed.checked)layered.checked=true;render();};
  const firing=node('div');firing.dataset.craftFiring='';panel.insertBefore(firing,stock);
  const heat=node('input');heat.type='number';heat.min='1';heat.max='12';heat.value='4';heat.id='crafting_heat';heat.setAttribute('aria-label','Brazier heat');panel.insertBefore(heat,stock);layered.onchange=heat.oninput=heat.onchange=()=>render();
- const strength=node('select');strength.id='crafting_steep_level';strength.setAttribute('aria-label','Steep level');
- for(const level of [1,2,3])strength.append(Object.assign(node('option',`Steep level ${level}`),{value:String(level)}));
+ const strength=node('select');strength.id='crafting_steep_level';strength.setAttribute('aria-label','Steeping strength');
+ for(const level of [1,2,3])strength.append(Object.assign(node('option',`Strength ${level}`),{value:String(level)}));
  strength.oninput=strength.onchange=method.onchange=()=>render();panel.insertBefore(strength,stock);
  // One labelled form (UR79): method and process on a grid, the long explanations behind one disclosure.
  const form=node('section');form.className='crafting-trial-form';form.append(node('h3','Try a batch'));
- const fields=node('div');fields.className='ui-field-grid crafting-trial-fields';fields.append(labelControl(method,'Method'),labelControl(strength,'Steep level'),labelControl(heat,'Brazier heat'));
+ const fields=node('div');fields.className='ui-field-grid crafting-trial-fields';fields.append(labelControl(method,'Method'),labelControl(strength,'Steeping strength'),labelControl(heat,'Brazier heat'));
  const checks=node('div');checks.className='crafting-trial-checks';checks.append(mode,tabletLabel,timedLabel);
- const optionHelp=node('details');optionHelp.append(node('summary','What the options do'),node('p','Layered brazier batch: uses one Charcoal, and the ingredients react in the order you choose them.'),node('p','Body-conditioning tablet: press one (layered law).'),node('p','Hold on the brazier for 6 min. Collecting late adds heat.'));
+ const optionHelp=node('details');optionHelp.append(node('summary','What the options do'),node('p','Cooking in layers uses one Charcoal, and the ingredients react in the order you choose them.'),node('p','Body-conditioning tablet: press one instead of a brew; it is cooked in layers too.'),node('p','Hold on the brazier for 6 min. Collecting late adds heat.'));
  form.append(fields,methodHint,checks,optionHelp);panel.insertBefore(form,firing);
  // UIC193: a gather says what it found, read from the carried materials before and after, not "Gathered materials stored".
  const carried=()=>new Map((read().materials||[]).map(m=>[m.key,{name:m.name,count:m.count}]));

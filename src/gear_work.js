@@ -26,7 +26,7 @@ export const GEAR_WORK_LAWS = Object.freeze({
         roles: Object.freeze({grip: 'Handling through a held part', lining: 'Padding spreads a blow', coating: 'A shell spreads impact', setting: 'A fitted component carries its native modifiers'})}),
 });
 export const GEAR_ACTIONS = Object.freeze({
-    attach: 'Attach material role', detach: 'Remove material role', heat: 'Heat workpiece',
+    attach: 'Fit a material to it', detach: 'Take the fitted material off', heat: 'Heat workpiece',
     shape: 'Work hot metal', quench: 'Quench in oil', temper: 'Temper metal', finish: 'Finish the surface',
     refit: 'Refit the handling', hone: 'Improve through use', swap: 'Replace component',
     reroll:'Reroll selected inscription',revert:'Hammer back the last inscription',socket: 'Make rigid setting', reforge: 'Reforge craftsmanship', repair: 'Repair with material', fieldRepair: 'Field material repair', salvage: 'Dismantle for components',

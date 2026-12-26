@@ -19,5 +19,5 @@ export function pressureTemplate(template, pressure) {
 
 export function pressureText(zone) {
     const pressure = zonePressure(zone);
-    return pressure === 1 ? '' : `Zone pressure ${pressure.toFixed(2)}x: enemy strength, XP and loot chance.`;
+    return pressure === 1 ? '' : `Enemies here are ${pressure.toFixed(2)} times as strong and give that much more XP and loot.`;
 }

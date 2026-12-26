@@ -188,10 +188,10 @@ export function quoteCrafting(owner,inventory,request,context) {
   }else if(request.type==='craft'||request.type==='begin_firing'){
    if(request.layered&&context.depth?.firing)fail('Collect or abandon the held batch before using this brazier again.');
    if(request.type==='begin_firing'&&(!request.layered||request.process?.length!==1||request.process[0].op!=='heat'))fail('A brazier hold starts with one layered heat step.');
-   if(request.tablet&&!request.layered)fail('Conditioning tablets use the layered brazier process.');
+   if(request.tablet&&!request.layered)fail('A conditioning tablet has to be cooked in layers.');
    const lots=inputLots(request,owner,inventory);
    if(request.recipe)checkMethod(owner,inventory,request,lots);
-   if(request.layered&&!(inventory[JSON.stringify({id:'Charcoal'})]>0))fail('Layered brazier work spends one owned Charcoal per batch.');
+   if(request.layered&&!(inventory[JSON.stringify({id:'Charcoal'})]>0))fail('Cooking in layers uses one Charcoal a batch, and you have none.');
    resolveBatch(request.tablet?tabletLaw:request.layered?layeredLaw:law,batchRequest(request,lots,context));
   }else if(request.type==='collect_firing'){firing=collectFiring(owner,context.depth,context.clock).product.thermal;
   }else if(request.type==='abandon_firing'){if(!validateFiring(context.depth?.firing,owner,context.clock))fail('No batch is held on the brazier.');

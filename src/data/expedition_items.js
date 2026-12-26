@@ -26,7 +26,7 @@ registerFrontierBowItems({itemTemplates:item_templates,OtherItem});
 for(const [id, description, value] of [
     // The Village trader's starting margin is four. Base values 2/4 produce
     // opening shop prices 8/16, matching the journal's preparation service.
-    ["Prepared survey kit", "Anchors and cord for one crossing survey. Spent when you commit the kit route in the Field journal.", 2],
+    ["Prepared survey kit", "Anchors and cord for one survey of the Village crossing. Choosing the kit route in the Field journal uses it up.", 2],
     ["Survey rope", "A lightweight reusable line for the Village crossing. Carry it to open the slower anchor route in the Field journal; the heavier Coil of rope has separate uses.", 4],
     ["Wet seal blank", "A damp parcel blank. Dry it before fitting; pressure alone does not remove its moisture.", 1],
     ["Sound seal blank", "A seasoned blank ready for fitting a parcel seal.", 3],

@@ -15,8 +15,8 @@ export function createExchangePanel({registry,read,command}) {
   panel.hidden=snap.inDialogue||snap.inCombat||!view.introduced&&!context.facts['village.elderMet']||context.facts.location!=='Village'&&!job;
   if(panel.hidden)return; // nobody reads a hidden panel; the render that shows it fills it first
   const situation=s?.situations?.[EXCHANGE_SITUATION];
-  intro.textContent=situation?.phase==='offered'?`Iona can wait ${Math.max(0,situation.deadline-state.clock)} played minutes before funding her own parcel. Asking accepts no order.`:view.introduced?'Purchases, tool loans, accepted work and later reports have separate terms.':'A visiting clerk turns a damp wooden blank under a small clamp. Speaking accepts no work.';
-  const next=JSON.stringify(view.details);if(next!==signature){signature=next;records.replaceChildren(...view.details.map(r=>node('p',(r.basis?.kind==='instruction'?'Taught pattern: ':'Observed or reported: ')+r.text)));}
+  intro.textContent=situation?.phase==='offered'?`Iona can wait ${Math.max(0,situation.deadline-state.clock)} minutes before funding her own parcel. Asking accepts no order.`:view.introduced?'Purchases, tool loans, accepted work and later reports have separate terms.':'A visiting clerk turns a damp wooden blank under a small clamp. Speaking accepts no work.';
+  const next=JSON.stringify(view.details);if(next!==signature){signature=next;records.replaceChildren(...view.details.map(r=>node('p',(r.basis?.kind==='instruction'?'Taught pattern: ':'You saw or heard: ')+r.text)));}
   const offered=s?.owners[EXCHANGE_CLERK];stock.hidden=!view.introduced||context.facts.location!=='Village'||!context.facts['exchange.clerkWilling'];
   stock.textContent=offered?`Iona's offered stock: ${offered[EXCHANGE_ITEMS['Wet seal blank']]||0} damp blanks; ${offered[EXCHANGE_ITEMS['Sound seal blank']]||0} sound blanks. Stock stays spent on later visits.`:'';
   for(const [id,c] of controls){

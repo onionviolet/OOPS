@@ -39,7 +39,7 @@ export function repeatSearchAction(raw,c) {
     if(s.lastClock !== null && c.clock < s.lastClock) return {...p,ok:false,messages:['The played clock has not reached this offer yet.']};
     if(!s.remaining) return {...p,ok:false,messages:[empty]};
     s.looking=!s.looking;s.progress=0;s.lastClock=c.clock;
-    p.messages.push(s.looking?'Looking for the offered offcut: five idle played minutes. Stop or leave at any time.':'You stop looking for the offered offcut.');
+    p.messages.push(s.looking?'Looking for the offered offcut. It takes five minutes with nothing else going on. Stop or leave at any time.':'You stop looking for the offered offcut.');
     return {...p,ok:true};
 }
 export function advanceRepeatSearch(raw,c) {

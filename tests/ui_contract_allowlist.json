@@ -924,7 +924,7 @@
       "key": "src/main.js|foreign-host|1a06b8d32e1993e8",
       "path": "src/main.js",
       "rule": "foreign-host",
-      "snippet": "const title=document.createElement('summary');title.textContent='Optional pacing';const text=document.createElement('p');panel.append(title,text);",
+      "snippet": "const title=document.createElement('summary');title.textContent='Hunger and weather';const text=document.createElement('p');panel.append(title,text);",
       "count": 1
     },
     {

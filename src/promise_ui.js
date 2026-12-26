@@ -74,7 +74,7 @@ export function createPromisePanel({registry,read,command}) {
         }
         quiet.hidden=!quiet.textContent;
         const next=JSON.stringify(view.details);
-        if(next !== signature){signature=next;records.replaceChildren(...view.details.map(k=>node("p",(k.basis?.kind === "recollection" ? "Attributed recollection: " : k.basis?.kind === "instruction" ? "Learned method: " : "Observed or reported: ")+k.text)));}
+        if(next !== signature){signature=next;records.replaceChildren(...view.details.map(k=>node("p",(k.basis?.kind === "recollection" ? "Attributed recollection: " : k.basis?.kind === "instruction" ? "Learned method: " : "You saw or heard: ")+k.text)));}
         recap.hidden=!returnView.visible;
         if(returnView.visible) {
             recapRecords.replaceChildren(...[...returnView.records,...returnView.socialRecords.filter(r=>!returnView.records.some(last=>last.id===r.id))].map(r=>

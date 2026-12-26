@@ -1485,7 +1485,7 @@ function changeHomePacing(next) {
 }
 function createPacingStatusPanel() {
     const panel=document.createElement('details');panel.id='pacing_status_panel';panel.className='expedition_panel';
-    const title=document.createElement('summary');title.textContent='Optional pacing';const text=document.createElement('p');panel.append(title,text);
+    const title=document.createElement('summary');title.textContent='Hunger and weather';const text=document.createElement('p');panel.append(title,text);
     const render=()=>{const host=document.getElementById('location_actions_div');if(panel.parentElement!==host)host.append(panel);
         panel.hidden=!!current_dialogue_source.id||!!current_combat;text.textContent=pacingStatus(getPacingState(),homePacingContext()).replace('Total XP ×','Base pacing XP ×')+` Native XP ×${getPacingEffects(homePacingContext()).efficiency.toFixed(5)}. `+exposureStatus(p23Exposure,p00ExposureContext(),Object.keys(skills).filter(id=>nativeSkillDiscovery(skills[id],character)));p23ExposurePanel?.render();householdPanel?.render();livingGearPanel?.render();combatOptionsPanel?.render();trainingPanel?.render();};
     render();return {render};
@@ -10362,6 +10362,7 @@ play_button.addEventListener('click', () => {
             text:choice==='none'?'You chose an ordinary beginning without a system.':
                 choice==='surprise'?'You chose a surprise beginning with a dormant system.':'You chose to begin with a dormant system.'});
         log_message('Your name is set in the You panel header. Click it to rename.','message_unlocks');
+        if(moneyText(10)==='1C')log_message('Money: 10 wooden coins (W) make a copper (C), and 100 copper make a silver (S).','message_unlocks');
     }
     played=true;
     newGameBeginning?.remove();

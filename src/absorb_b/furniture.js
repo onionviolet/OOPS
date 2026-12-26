@@ -114,7 +114,7 @@ export function furnitureItemBonusText(itemId) {
         'Proto23 plain bed': 'Once installed in your cottage: +8% ordinary rest recovery.',
         'Proto23 cottage hearth': 'Once installed in your cottage: +3% Regeneration XP; selected drying still spends fuel.',
         'Proto23 bookstand': 'Once installed in your cottage: +3% Literacy XP.',
-        'Prepared survey kit': 'After your completed Proto23 notebook adaptation, carrying an owned kit in the home world gives +2% Crafting mastery XP. Copies do not stack.',
+        'Prepared survey kit': 'Once you have learned from a notebook how to make this kit at home, carrying one in the home world gives +2% Crafting mastery XP. A second kit adds nothing.',
     })[itemId] || '';
 }
 
