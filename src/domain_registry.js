@@ -53,6 +53,8 @@ export function createDomainRegistry() {
         refresh:()=>{for(const d of ordered())if(d.refresh&&!deferSimulationRender(d.refresh,d.refresh))d.refresh();},
         mountPanels:()=>{for(const d of ordered())for(const mount of d.panels??[])mount();},
         useItem:key=>{for(const d of ordered()){const command=d.commands?.useItem;if(!command?.accepts(key))continue;const quote=command.quote(key);if(!quote.eligible)throw Error(quote.reason);command.execute(quote);return true;}return false;},
+        // The reason the owner's Use would refuse now, or '': the same quote the press itself reads.
+        useBlocked:key=>{for(const d of ordered()){const command=d.commands?.useItem;if(command?.accepts(key)){const quote=command.quote(key);return quote.eligible?'':quote.reason;}}return '';},
         // A domain-owned native item key is restored verbatim; its owner resolves and validates it.
         // Owners decide from the key text alone; inventory checks ask per key many times
         // a tick, so answers are cached until the domain set changes (T3).

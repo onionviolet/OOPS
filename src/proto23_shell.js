@@ -1,5 +1,5 @@
 import {setLocked,lockReason,sayReason} from './locked_control.js';
-import {mountInventoryComposition} from './inventory_composition.js';
+import {pressLeavesItem,mountInventoryComposition} from './inventory_composition.js';
 import {mountStorageComparison} from './storage_comparison.js';
 import {clear_message_log,log_message,setCombatReportsStopped,readPlayerAttributeInspector} from './display.js';
 import {getDisplaySetting,setDisplaySettings,registerPanelSettings} from './display_settings.js';
@@ -313,7 +313,7 @@ export function mountProto23Shell({read,transferStorage,storageOpen,compareWorn,
     // The item card shares the column with the place list and halves it. Using the list means the
     // player has moved on, so the card steps aside; the pack row opens it again.
     document.addEventListener('click',event=>{
-        if(!selected||detail.closest('#center_mode_content')||!event.target.closest?.('button, [role="button"], [onclick], summary')?.closest('#location_related_div, .workspace-dock[data-region="actions"] > .workspace-module:not([data-module="shell-detail"])'))return;
+        if(!selected||!pressLeavesItem(event.target,detail))return;
         selected=null;signature='';updateWorkspace();
     },true);
     function showDetailsIfHidden(){if(document.getElementById('main_content').dataset.parity==='r3'&&detail.checkVisibility?.()===false)expandWorkspaceModule('shell-detail');}

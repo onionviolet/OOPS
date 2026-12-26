@@ -13,6 +13,12 @@ export function inventoryKind(row) {
 export function inventoryCategoryKind(category) {
     return ({equipment:'equipment', usable:'usable', other:'other'})[category] || null;
 }
+/** Using the place list or an action puts the chosen item away. A press inside the large inventory, which opens in that
+ * same column with its own Use, Equip and Full item buttons, is still about the item. */
+export function pressLeavesItem(target, detail) {
+    if (detail.closest('#center_mode_content') || target.closest?.('.inventory-workbench')) return false;
+    return !!target.closest?.('button, [role="button"], [onclick], summary')?.closest('#location_related_div, .workspace-dock[data-region="actions"] > .workspace-module:not([data-module="shell-detail"])');
+}
 function role(node, kind) {
     if (kind) { if (node.dataset.inventoryKind !== kind) node.dataset.inventoryKind = kind; }
     else if ('inventoryKind' in node.dataset) delete node.dataset.inventoryKind;

@@ -129,7 +129,7 @@ export const heldRefs=inventory=>Object.entries(inventory).filter(([key,count])=
 export const ROUGH_BATCH={floor:14,code:'thin',reason:'The steep came out too thin: too little sap or oil in the water to hold, so the lots were wasted.'};
 export function roughBatch(product){if(product.outputs.permanent?.conditioning>0)return null;if(product.order)return Math.max(0,...Object.values(product.outputs.oral??{}))<1?ROUGH_BATCH:null;return Math.max(0,...Object.values(product.outputs.oral??{}))<ROUGH_BATCH.floor?ROUGH_BATCH:null;}
 // The first failing native gate leads; place comes after it.
-function eligibility(context){return context.blocked||(context.world==='base.frontier'&&context.location==='Village'?'':'Return to Village to experiment.');}
+function eligibility(context,type){return context.blocked||(context.world==='base.frontier'&&context.location==='Village'?'':type==='use'?'A brew of yours can only be drunk in the Village.':'Return to Village to experiment.');}
 function batchRequest(request,lots,context){return {inputs:lots.map(({material,qty})=>({material,qty})),process:request.process??[{op:'steep',level:1}],stations:[],...(request.layered?{order:[...new Set(lots.map(l=>l.material.id))],control:Math.min(100,Math.max(0,Math.floor((context.mind||0)+10*treatmentNow(context.depth?.body,context).apparatus)))}:{})};}
 function inputLots(request,owner,inventory) {
  if(!Array.isArray(request.inputs)||!request.inputs.length)fail('Choose at least one material you carry.');
@@ -178,7 +178,7 @@ function collectFiring(owner,depth,clock){
  return resolveBatch(p.law===tabletLaw.ref?tabletLaw:layeredLaw,{inputs:p.inputs.map(([role,id,,qty])=>({role,material:owner.materials[id]??catalogue.materials[id],qty})),process,stations:p.stations,recipe:p.recipe?{ref:p.recipe}:null,order:p.order,control:p.thermal.control});
 }
 export function quoteCrafting(owner,inventory,request,context) {
- let reason=eligibility(context),treatment,firing;
+ let reason=eligibility(context,request.type),treatment,firing;
  if(!reason)try{
   validateOwner(owner);
   if(request.type==='harvest'){

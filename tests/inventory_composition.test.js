@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inventoryKind, inventoryCategoryKind, mountInventoryComposition} from '../src/inventory_composition.js';
+import {pressLeavesItem, inventoryKind, inventoryCategoryKind, mountInventoryComposition} from '../src/inventory_composition.js';
 const row = (types, data = {}) => ({dataset:{...data},isConnected:true,classList:{contains:c=>types.includes(c)},querySelector:s=>types.includes(s.slice(1))?{}:null});
 test('native kinds stay distinct from native quality and favorites',()=>{
     const gear=row(['character_item_equippable','character_item_faved'],{item_quality:'112'});
@@ -34,4 +34,14 @@ test('filter and tick decoration preserves native row identity, scroll and inspe
     gear.isConnected=false;rows=[food];view.render(gear);
     assert(!('inventoryKind' in detail.dataset));assert.equal(caption.hidden,true);
     view.render(food);assert.equal(caption.textContent,'Usable');assert.equal(detail.dataset.inventoryKind,'usable');
+});
+test('a press in the large inventory keeps the chosen item; a press on the place list puts it away',()=>{
+    // Each node knows the selectors it answers and its parent, as closest() walks them.
+    const node=(answers,parent=null)=>({closest(selector){for(let n=this;n;n=n.parent)if(n.answers.some(a=>selector.split(', ').includes(a)))return n;return null;},answers,parent});
+    const column=node(['#location_related_div']),big=node(['.inventory-workbench'],column),docked=node([]),opened=node(['#center_mode_content']);
+    assert.equal(pressLeavesItem(node(['button'],big),docked),false); // Use, Eat, Equip, Full item
+    assert.equal(pressLeavesItem(node(['button'],column),docked),true);
+    assert.equal(pressLeavesItem(node([],column),docked),false); // plain text
+    assert.equal(pressLeavesItem(node(['button']),docked),false); // elsewhere on the page
+    assert.equal(pressLeavesItem(node(['button'],column),opened),false);
 });
