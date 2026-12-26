@@ -85,7 +85,6 @@ export function craftsFrom(sources, {recipes, templates, pieces, minutes}) {
 const KNOWN = [
     ...Object.keys(DOMICILE_FURNITURE).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
     // stalls
-    'Stall: p23.mistglass.keeper', // sells at plain value in the Village's market, where good standing pays over it
 ];
 
 test('the check catches a counter and a stall that lose money, and passes fair ones', () => {
