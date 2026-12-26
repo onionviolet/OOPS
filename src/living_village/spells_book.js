@@ -7,6 +7,7 @@
 import {KINDS, PROPERTIES, QUANTITIES} from './vocabulary.js';
 import {MATTER_QUANTITIES, HELD, MATERIALS, describe, whyHeld} from './matter.js';
 import {applyWorldOps} from '../world_substrate.js';
+import {formatDuration} from '../number_format.js';
 import {atOf, ENDED, GAUGES, HANDLED, LEARNED_FROM, NEVER, PARTS, SPELLS, STIRRED, TUG, compose, hashOf, lawsOf, partsOf, placeSay, say, signature, suggestName, wordCount} from './spells.js';
 import {Hands, eyesOf, glance} from './spells_hands.js';
 
@@ -165,7 +166,7 @@ export function createSpells({laws: change = {}, names: people = {}} = {}) {
         for (const n of q.notes) if (['full', 'uphill', 'yes', 'alike', 'refused', 'breath', 'thin', 'many', 'nothing', 'already'].includes(n.law)) expect.push(`By the look of it: ${lineOf(world, n, act.by)}`);
         if (!q.does) expect.push('By the look of it, nothing would come of this just now.');
         const spill = laws.skill[r.skill].spill; if (spill && take && !mine.length) expect.push(spill > 20 ? 'Your hands are rough at this. About a quarter will slip.' : spill > 5 ? 'Your hands are still shaky at this. Some will slip.' : 'A drop or two may slip.');
-        const cost = r.pay === 'focus' ? `It will wear ${called(world, act.focus)} down by about ${q.wear} in the hundred.` : `It should take about ${q.breath} of your ${r.have} breath, and ${q.minutes} minutes.`;
+        const cost = r.pay === 'focus' ? `It will wear ${called(world, act.focus)} down by about ${q.wear} in the hundred.` : `It should take about ${q.breath} of your ${r.have} breath, and ${formatDuration(q.minutes)}.`;
         return {ok: true, text: say(r.steps, names), cost, breath: q.breath, wear: q.wear, minutes: q.minutes, expect: [...new Set(expect)], skill: q.skill, does: q.does};
     }
 
@@ -210,7 +211,7 @@ export function createSpells({laws: change = {}, names: people = {}} = {}) {
         return {ok: true, world: next, did, seen, cost: {breath: b.breath, wear: b.wear}, minutes: b.minutes, notes: hands.notes, learned, entry: n, work: r.id, first, skill: laws.skill[skillOf(w.tries)].word, better: skillOf(w.tries) > was,
             books: hands.books, crumbs: hands.crumbs, tugs: hands.tugs, why: did ? [] : [...held, ...hands.notes.map(x => lineOf(next, x, me))].filter(Boolean)};
     }
-    const ago = (now, at) => { const m = now - at; return m < 10 ? 'just now' : m < 90 ? `${Math.round(m / 10) * 10} minutes ago` : m < DAY ? `${Math.round(m / HOUR)} hours ago` : `${Math.round(m / DAY)} day${m < 1.5 * DAY ? '' : 's'} ago`; };
+    const ago = (now, at) => { const m = now - at; return m < 10 ? 'just now' : m < 90 ? `${Math.round(m / 10) * 10} minutes ago` : m < DAY ? `${Math.round(m / HOUR)} hours ago` : `${Math.round(m / DAY)} day${m < 1.5 * DAY ? '' : 's'} ago`; }; // player-text: allow how long ago a sound seems to a listener, rounded as people say it
     /** Kept sounds, let out: what it was, when, and who if the listener knows their step. */
     const heardLines = (world, sounds, me) => sounds.map(s => `Out comes ${s.what}, ${ago(world.clock, s.at)}.${s.by && s.by !== me ? ` ${world.holders[s.by] ? `You would know that step anywhere: ${called(world, s.by)}.` : 'You do not know the step.'}` : s.by === me ? ' That one was you.' : ''}`);
 
