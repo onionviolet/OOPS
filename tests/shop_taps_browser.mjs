@@ -110,6 +110,10 @@ try {
         const box = await hotkey.boundingBox(); check(box.width >= 44 && box.height >= 44, `Hotkey is big enough for a finger (${Math.round(box.width)} by ${Math.round(box.height)})`);
         const before = await offer(); await hotkey.tap(); await page.waitForTimeout(200);
         check(await hotkey.evaluate(e => e.parentElement.open) && await offer() === before, 'Hotkey still opens, and picks nothing');
+        // A keyboard on a tablet still reaches a row's amounts, in the order they are read.
+        const reached = await page.evaluate(key => { [...document.querySelectorAll('#trader_inventory_div > *')].find(r => r.dataset.trader_item === key).focus(); return new Promise(done => setTimeout(done, 300)); }, stones).then(async () => {
+            const words = []; for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); words.push(await page.evaluate(() => document.activeElement.textContent.trim())); } return words; });
+        check(['5', '10', 'all'].every(n => reached.includes(n)) && reached.indexOf('5') < reached.indexOf('10'), `the keyboard reaches 5, 10 and all from the row (${reached.map(w => w.slice(0, 12)).join(', ')})`);
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing runs off the side');
         check(!errors.length, `no page errors ${errors.slice(0, 2).join(' | ')}`);
         await context.close();

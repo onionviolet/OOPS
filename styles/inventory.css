@@ -166,9 +166,9 @@
 }
 @media (hover:none) {
 #main_content .known-item-binding > summary {min-height:44px;box-sizing:border-box;padding-block:10px;}
-:is(.inventory_item_control,.equipped_item_control,.trader_item_control,.equipment_slot_div) .item_tooltip {box-sizing:border-box;max-width:calc(100vw - 8px);overscroll-behavior:contain;pointer-events:auto;}
-:is(.inventory_item_control,.equipped_item_control,.trader_item_control,.equipment_slot_div) .item_tooltip:not([data-card-placed]) {visibility:hidden;}
-[data-card-shut] .item_tooltip {display:none !important;}
+:is(.inventory_item_control,.equipped_item_control,.equipment_slot_div,.selectable_material,.selectable_component) :is(.item_tooltip,.recipe_tooltip) {box-sizing:border-box;max-width:calc(100vw - 8px);overscroll-behavior:contain;pointer-events:auto;}
+:is(.inventory_item_control,.equipped_item_control,.equipment_slot_div,.selectable_material,.selectable_component) :is(.item_tooltip,.recipe_tooltip):not([data-card-placed]) {visibility:hidden;}
+[data-card-shut] :is(.item_tooltip,.recipe_tooltip) {display:none !important;}
 /* 5, 10 and all come up once a row has been pressed, not under the finger that presses it. Keep stands at the foot of its card. */
 #main_content[data-center-task="trade"] .inventory_item_control:not([data-finger-row]) .trade_ammount_button {visibility:hidden;}
 .trader_item_control > [data-shop-lock-key] {pointer-events:none;}
