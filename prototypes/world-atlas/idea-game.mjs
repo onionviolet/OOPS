@@ -27,12 +27,24 @@ export function startSave(starts, idea) {
     JSON.parse(text);
     return text;
 }
+const scriptJSON = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 function startPage(save, to) {
-    const json = value => JSON.stringify(value).replaceAll('<', '\\u003c');
     return '<!doctype html><meta charset="utf-8"><title>Opening a disposable copy</title><p>Opening a disposable copy.</p><script>' +
-        'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + json(save) + ');location.replace(' + json(to) + ');</script>';
+        'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + scriptJSON(save) + ');location.replace(' + scriptJSON(to) + ');</script>';
 }
-export function createGameServer({root, starts}) {
+function loreTrialPage(save, atlasOrigin, scope) {
+    scope.set('returned', '1');
+    // The caller constructs this origin and scope from the active Atlas and
+    // validated reading, never from an arbitrary return URL.
+    const back = atlasOrigin + '/lore?' + scope.toString().replaceAll('&', '&amp;');
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>Edda’s loan · Disposable OOPS game</title><link rel="stylesheet" href="' + atlasOrigin + '/lore.css">' +
+        '<body class="lore-trial"><header class="lore-trial-bar"><a href="' + back + '">Close game and return to Atlas</a>' +
+        '<span>Disposable OOPS game</span></header><script>' +
+        'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + scriptJSON(save) + ');</script>' +
+        '<iframe title="Play Edda’s loan" src="/?ideas=0"></iframe></body></html>';
+}
+export function createGameServer({root, starts, loreTrial}) {
     return createServer(async (req, res) => {
         try {
             const port = req.socket.localPort;
@@ -40,6 +52,12 @@ export function createGameServer({root, starts}) {
             if (req.method !== 'GET' || !new RegExp('^(?:atlas-[a-f0-9]+\\.localhost|127\\.0\\.0\\.1):' + port + '$').test(req.headers.host || ''))
                 return res.writeHead(403).end();
             const url = new URL(req.url, 'http://localhost');
+            if (url.pathname === '/__lore_trial' && req.headers.host.startsWith('atlas-') && loreTrial) {
+                const trial = loreTrial(url.searchParams);
+                if (!trial) return res.writeHead(404).end();
+                return res.writeHead(200, {'Content-Type':types['.html'], 'Cache-Control':'no-store'})
+                    .end(loreTrialPage(trial.save, trial.atlasOrigin, trial.scope));
+            }
             if (url.pathname === '/__idea_start') {
                 const save = startSave(starts, url.searchParams.get('idea') || '');
                 const atlas = Number(url.searchParams.get('atlas_port')) || 4178;
@@ -58,4 +76,7 @@ export function visitUrl(gamePort, atlasPort, idea, prepared, token = randomByte
     const origin = 'http://atlas-' + token + '.localhost:' + gamePort;
     return prepared ? origin + '/__idea_start?idea=' + idea + '&atlas_port=' + atlasPort
         : origin + '/?ideas=1&atlas_port=' + atlasPort;
+}
+export function loreVisitUrl(gamePort, scope) {
+    return 'http://atlas-' + randomBytes(6).toString('hex') + '.localhost:' + gamePort + '/__lore_trial?' + scope;
 }

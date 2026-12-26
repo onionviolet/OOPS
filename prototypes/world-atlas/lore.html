@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Empty Shelf · World atlas</title>
+<link rel="stylesheet" href="/styles/ui_tokens.css">
+<link rel="stylesheet" href="/lore.css">
+<script type="module" src="/lore-view.mjs"></script>
+</head>
+<body class="lore-page">
+<header class="lore-header">
+    <a class="lore-brand" href="/#worlds">World atlas</a>
+    <a href="/#worlds">Worlds</a>
+    <a href="/lore" aria-current="page">Lore map</a>
+</header>
+<main class="lore-main">
+    <div class="lore-opening">
+        <div>
+            <p class="lore-edition">Original short story</p>
+            <h1>The Empty Shelf</h1>
+            <p>While you were away, a wringer vanished from the washhouse. Follow what each chapter lets you know.</p>
+        </div>
+        <label for="chapter">Read through
+            <select id="chapter" name="through">
+                <option value="1">Chapter 1</option>
+                <option value="2">Chapter 2</option>
+                <option value="3">Chapter 3</option>
+            </select>
+        </label>
+    </div>
+    <p id="lore-status" role="status">Opening the story…</p>
+    <div class="lore-layout" id="lore-content" hidden>
+        <section class="lore-map" aria-labelledby="map-title">
+            <h2 id="map-title">Places and people</h2>
+            <div id="places"></div>
+            <section id="unplaced" hidden aria-labelledby="unplaced-title">
+                <h3 id="unplaced-title">Unplaced reports</h3>
+                <div id="unplaced-list"></div>
+            </section>
+        </section>
+        <section class="lore-evidence" aria-labelledby="place-title">
+            <h2 id="place-title" tabindex="-1"></h2>
+            <p id="place-context"></p>
+            <div id="evidence"></div>
+            <div id="trip"></div>
+        </section>
+        <section class="lore-find" aria-labelledby="find-title">
+            <h2 id="find-title">Find in this reading</h2>
+            <label for="lore-query" class="visually-hidden">Search this reading</label>
+            <input id="lore-query" type="search" placeholder="A place, person or clue" autocomplete="off">
+            <p id="lore-count" role="status"></p>
+            <ul id="lore-results"></ul>
+            <a id="lore-export" download>Export this reading</a>
+        </section>
+    </div>
+</main>
+<dialog id="passage" aria-labelledby="passage-title">
+    <form method="dialog"><button type="submit">Close passage</button></form>
+    <h2 id="passage-title"></h2>
+    <p id="passage-attribution"></p>
+    <blockquote id="passage-text"></blockquote>
+</dialog>
+</body>
+</html>

@@ -356,6 +356,9 @@ function appendWorldEntry(parent,w){
 }
 
 function worldsIndex(){
+ const lore=el('p');
+ const loreLink=el('a','The Empty Shelf · Lore map','world-entry-link');loreLink.href='/lore';
+ lore.append(loreLink); main.append(lore);
  const stats=new Map(WORLDS.map(w=>[w.id,worldStats(w)]));
  const readingOnly=libraryWorlds(data).filter(r=>!worldById.has(r.id)||worldById.get(r.id).readOnly);
  const bar=controls();

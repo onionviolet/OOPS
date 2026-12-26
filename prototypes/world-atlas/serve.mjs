@@ -1,7 +1,8 @@
 // Development-only, read-only projections of public world definitions.
 import {entityLibrary} from './entity-library.mjs';
 import {ideaPaths,loadIdeaMaps,resolveIdea,ideaMarks,ideaList,ideasInGame} from './idea-map.mjs';
-import {createGameServer,startSave,visitUrl} from './idea-game.mjs';
+import {createGameServer,startSave,visitUrl,loreVisitUrl} from './idea-game.mjs';
+import {loanIdea,loreTrip,readLore} from './lore-reading.mjs';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:http';
@@ -219,10 +220,37 @@ const ownHost = req => new RegExp('^(?:127\\.0\\.0\\.1|localhost):' + req.socket
 let ideaGame;
 function ideaGamePort() {
     return ideaGame ??= new Promise((done, fail) => {
-        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts:ideaPaths().starts});
+        const starts = ideaPaths().starts;
+        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts, loreTrial:params=>{
+            const scope = loreTrip(params);
+            if (!scope) return null;
+            const save = startSave(starts, loanIdea);
+            if (!save) return null;
+            return {scope, save, atlasOrigin:'http://127.0.0.1:' + server.address().port};
+        }});
         server.on('close', () => game.close());
         game.once('error', fail).listen(0, '127.0.0.1', () => done(game.address().port));
     });
+}
+async function loreRoute(req, res, url) {
+    if (!ownHost(req)) return res.writeHead(403).end();
+    const headers = {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store'};
+    if (url.pathname === '/lore') {
+        const page = await readFile(new URL('./lore.html', import.meta.url));
+        return res.writeHead(200, {...headers, 'Content-Type':'text/html; charset=utf-8'}).end(page);
+    }
+    const reading = readLore(url.searchParams);
+    if (!reading) return res.writeHead(400, headers).end(JSON.stringify({error:'Choose a chapter from 1 to 3.'}));
+    if (url.pathname === '/lore-play') {
+        const scope = loreTrip(url.searchParams, reading);
+        if (!scope) return res.writeHead(404, headers).end(JSON.stringify({error:'There is no playable clue at this place and chapter.'}));
+        if (!startSave(ideaPaths().starts, loanIdea) || !ideasInGame(root).has(loanIdea)) {
+            return res.writeHead(404, headers).end(JSON.stringify({error:'Edda’s prepared test life is unavailable. Return to the reading and check the local Atlas idea start.'}));
+        }
+        return res.writeHead(303, {...headers, Location:loreVisitUrl(await ideaGamePort(), scope)}).end();
+    }
+    if (url.pathname === '/lore-export') headers['Content-Disposition'] = 'attachment; filename="empty-shelf-chapter-' + reading.through + '.json"';
+    return res.writeHead(200, headers).end(JSON.stringify(reading, null, 2));
 }
 async function ideaRoute(req, res, url) {
     if (!ownHost(req)) return res.writeHead(403).end();
@@ -241,6 +269,8 @@ const hasAsset = file => existsSync(new URL(file, import.meta.url));
 const mapMarksAvailable = hasAsset('../../src/ui/map_marks.js');
 const creatureRecordAvailable = ['../../src/ui/creature_record.js', '../../src/ui/field_record.js', '../../styles/field_record.css'].every(hasAsset);
 const assets = {
+    '/lore.css':['./lore.css','text/css'],
+    '/lore-view.mjs':['./lore-view.mjs','text/javascript'],
     '/creature-record.js':['../../src/ui/creature_record.js','text/javascript'],
     '/kit.js':['../../src/ui/kit.js','text/javascript'],
     '/known_number.js':['../../src/ui/known_number.js','text/javascript'],
@@ -339,8 +369,11 @@ for (let size=7;size<=22;size++) {
     const path='resources/fonts/private/gothic-bitmap-'+size+'.woff2';
     assets['/'+path]=['../../'+path,'font/woff2'];
 }
-const server=createServer(async(req,res)=>{
+export const server=createServer(async(req,res)=>{
     try{
+        if (req.method === 'GET' && /^\/lore(?:-(?:reading|export|play))?(?:\?|$)/.test(req.url)) {
+            return await loreRoute(req, res, new URL(req.url, 'http://localhost'));
+        }
         if(req.method==='GET' && Object.hasOwn(assets,req.url)){
             const [file,type]=assets[req.url];
             const body=await readFile(new URL(file,import.meta.url));
