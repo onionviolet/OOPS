@@ -247,8 +247,8 @@ test('books go by use, rulebooks are left out, and an original on the shelf repl
     assert.deepEqual(list.map(x => x.key), ['lotm1', 'lotm2', 'ri1', 'ri2', 'hp1', 'coizh', 'pr', 'dcc1']); assert.equal(sha('a').length, 64);
 });
 
-test(\x27the pilot always holds a book, and an empty plan is refused\x27, async () => {
-    const {makePlans, run} = await import(\x27../scripts/atlas/second_reading/campaign.mjs\x27);
-    await assert.rejects(() => run({name: \x27empty\x27, cap: 3, books: [], options: {}}), /holds no books/);
-    assert.equal(typeof makePlans, \x27function\x27);
+test('the pilot always holds a book, and an empty plan is refused', async () => {
+    const {makePlans, run} = await import('../scripts/atlas/second_reading/campaign.mjs');
+    await assert.rejects(() => run({name: 'empty', cap: 3, books: [], options: {}}), /holds no books/);
+    assert.equal(typeof makePlans, 'function');
 });
