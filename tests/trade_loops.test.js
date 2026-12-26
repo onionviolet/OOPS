@@ -261,6 +261,8 @@ const KNOWN_FILLS = ['Emberseed', 'Mellow salt', 'River bellleaf', 'Spring water
 const KNOWN_BARGAINS = [
     ...['Coal', 'Fresh bread', 'Stale bread'].map(good => `Carry: ${good}, villageTrader to p23.mistglass.keeper`), // until the next cart
     ...['mg.orin.share',
+        // Mira's linen and logs stay cheap on purpose. Her stock never refills, so the gain ends by itself, once a life,
+        // and at Homes prices the courtyard orders lose money on wood bought from her.
         'mg.supply.cloth', 'mg.supply.log',
         'proto23.buy_knife', 'proto23.buy_log', 'proto23.buy_sap', 'systems_workshop.buy_food',
         'systems_workshop.buy_glass', 'systems_workshop.buy_log', 'systems_workshop.seal', 'tidemark.buy_log'].map(id => `Command: ${id}`)];
