@@ -33,8 +33,10 @@ function middle(app, {role, event, head}) {
         el('div', {class: 'told'},
             el('p', {class: 'did', text: plainPlaces(parts, role.did)}),
             el('div', {class: 'knew'},
-                role.knew ? el('p', {text: plainPlaces(parts, role.knew)}) : el('p', {class: 'quiet', text: 'The book does not say.'}),
-                role.knewAt ? el('p', {class: 'since'}, knewLine(role.knewAt, event), sourceLink(app, role.knewAt, 'Since ' + lower(chapterName(parts, chapterOf(role.knewAt))))) : '')));
+                role.knew ? el('p', {text: plainPlaces(parts, role.knew)}) : el('p', {class: 'quiet', text: 'The book doesn’t say.'}),
+                role.knewAt ? el('p', {class: 'since'}, knewLine(role.knewAt, event), sourceLink(app, role.knewAt, 'Since ' + lower(chapterName(parts, chapterOf(role.knewAt))))) : '',
+                role.gap ? el('div', {class: 'gap'}, el('small', {text: 'What they didn’t see'}), el('p', {text: plainPlaces(parts, role.gap)}),
+                    role.gapAt?.length ? el('p', {class: 'since'}, sourceLink(app, role.gapAt.at(-1), 'It comes out in ' + lower(chapterName(parts, chapterOf(role.gapAt.at(-1)))))) : '') : '')));
 }
 
 const side = (app, className, label, text) => text
@@ -49,6 +51,6 @@ export function balance(app, rows, {ordered = false} = {}) {
     return el('div', {class: 'balance', 'data-side': app.state.side},
         touched.length ? el('ol', {class: 'scales'}, touched.map(row => el('li', {},
             side(app, 'paid', 'Paid', row.role.pays), middle(app, row), side(app, 'gained', 'Gained', row.role.gains)))) : '',
-        rest.length ? el('p', {class: 'rest-lead', text: touched.length ? 'Nothing gained or paid, as far as the book says' : 'The book names nothing gained and nothing paid.'}) : '',
+        rest.length ? el('p', {class: 'rest-lead', text: touched.length ? 'Nothing gained or paid, as far as the book says' : 'The book doesn’t say anyone gained or paid.'}) : '',
         rest.length ? el('ul', {class: 'rest'}, rest.map(row => el('li', {}, middle(app, row)))) : '');
 }

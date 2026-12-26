@@ -4,6 +4,7 @@ import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildPack, loadPack} from '../../scripts/atlas/second_reading/packs.mjs';
+import {GENRES, SHELVES} from './home-worlds.mjs';
 import {parseAt, view} from './trail-view.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,6 +18,7 @@ const FILES = {
     '/trail.css': ['trail.css', 'text/css; charset=utf-8'],
     '/trail.mjs': ['trail.mjs', 'text/javascript; charset=utf-8'],
     '/trail-event.mjs': ['trail-event.mjs', 'text/javascript; charset=utf-8'],
+    '/trail-known.mjs': ['trail-known.mjs', 'text/javascript; charset=utf-8'],
     '/trail-guess.mjs': ['trail-guess.mjs', 'text/javascript; charset=utf-8'],
     '/trail-tell.mjs': ['trail-tell.mjs', 'text/javascript; charset=utf-8'],
     '/trail-people.mjs': ['trail-people.mjs', 'text/javascript; charset=utf-8'],
@@ -53,11 +55,27 @@ function readLore(book) {
 const partRanges = lore => (Array.isArray(lore.parts) ? lore.parts : []).filter(part => Number.isInteger(part?.from) && Number.isInteger(part?.to))
     .map(({from, to}) => ({from, to})).sort((a, b) => a.from - b.from);
 
+/** What a reader should know about one book's signs before trusting them. A `note` in the lore file wins over this list. */
+const NOTES = {
+    ri1: 'This book raises many suspicions it never settles, so a sign here shows what the text suggests, not what the author planned.',
+};
+const noteOf = lore => typeof lore.note === 'string' && lore.note.trim() ? lore.note.trim() : Object.hasOwn(NOTES, lore.book) ? NOTES[lore.book] : '';
+
+/** When a book was last reread. The lore file itself is touched by every edit of its wording, so the date comes
+ *  from the made-up events each rereading writes once, when it starts. */
+function rereadAt(book) {
+    try { return statSync(join(loreDir(), '../turns', book + '.decoys.json')).mtimeMs; } catch { return 0; }
+}
+const shelfOf = world => Math.max(0, GENRES.findIndex(([id]) => id === (Object.hasOwn(SHELVES, world) ? SHELVES[world].tags.split(' ')[0] : 'uncategorized')));
+
 function readBooks() {
     let names = [];
     try { names = readdirSync(loreDir()).filter(name => name.endsWith('.json')).sort(); } catch { /* no folder yet */ }
-    return names.map(name => readLore(name.slice(0, -5))).filter(Boolean)
-        .map(lore => ({book: lore.book, title: lore.title || lore.book, chapters: lore.chapters, parts: partRanges(lore)}));
+    const books = names.map(name => readLore(name.slice(0, -5))).filter(Boolean);
+    const dates = new Map(books.map(lore => [lore.book, rereadAt(lore.book)])), latest = Math.max(...dates.values());
+    return books.sort((a, b) => shelfOf(a.world) - shelfOf(b.world) || String(a.title).localeCompare(b.title, 'en', {numeric: true}))
+        .map(lore => ({book: lore.book, title: lore.title || lore.book, chapters: lore.chapters, parts: partRanges(lore),
+            shelf: GENRES[shelfOf(lore.world)][1], newest: books.length > 1 && latest > 0 && dates.get(lore.book) === latest, note: noteOf(lore)}));
 }
 
 /** The limit is required. Leaving it out is an error, never "show everything". */
@@ -91,7 +109,7 @@ function passage(url) {
     if (at.chapter > limit) return problem(404, 'That is not in the chapters you have read.');
     const pack = readPack(lore);
     if (!pack) return problem(404, 'The text of this book is not on this computer.');
-    if (lore.edition && lore.edition !== pack.edition) return problem(409, 'The copy of this book on this computer is not the one this reading was made from, so the paragraph may not match.');
+    if (lore.edition && lore.edition !== pack.edition) return problem(409, 'This computer has a different copy of the book, so this may be the wrong paragraph.');
     const index = pack.index.get(`c${at.chapter}p${at.paragraph}`);
     if (index === undefined) return problem(404, 'That paragraph is not in this copy of the book.');
     const near = pack.paras.slice(Math.max(0, index - 1), index + 2).filter(item => item.n === at.chapter);

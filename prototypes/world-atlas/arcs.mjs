@@ -1,6 +1,8 @@
 /** The whole book on one line of chapters. A curve joins a sign to what it pointed to.
  *  At rest each turning point keeps one curve, its earliest sign. The rest appear when it is picked. */
-import {chapterOf, el, lower, placeOf, plural} from './trail-dom.mjs';
+import {chapterOf, el, lower, pixel, placeOf, plural} from './trail-dom.mjs';
+import {visits} from './trail-guess.mjs';
+import {LEFT_OUT, askedLine, knowing, knowSwitch, nameFor, rowFor} from './trail-known.mjs';
 import {axisMarks, calm, chapterName, drag, drawLimit, main, openBook, pathTo, plainLink, read, shortPlace, side, svg, trouble} from './arcs-shared.mjs';
 import {away, curve, curvePath, farthest, followed, longestWait, misleads, reach, room, signIds, spot} from './arcs-shape.mjs';
 
@@ -8,9 +10,14 @@ const query = new URLSearchParams(location.search);
 const state = Object.fromEntries(['book', 'through', 'event', 'sign', 'who'].map(field => [field, query.get(field) ?? '']));
 /** What is lit: {event, sign}, {question} or {chapter, sign}. `sign` is a place in the list under the line. */
 let lit = {}, data = null, book = null, ceiling = 0, pending = 0, size = null, curves = [], freshly = false;
-let sky, art, handle, tip, strip, caption, told;
+let sky, art, handle, tip, strip, caption, news;
 
-const events = () => followed(data.events, state.who);
+/** Following one person leaves out what is not answered yet: being in it would already say too much. */
+const knows = () => knowing(state.book), told = event => knows().told(event);
+const events = () => state.who ? followed(data.events, state.who).filter(told) : data.events;
+/** What to open on. Something already answered has the most to show. */
+const widest = () => longestWait(events().some(told) ? events().filter(told) : events());
+const openIt = (event, sign) => trail(told(event) ? {event: event.id, read: 'second', sign} : {event: event.id});
 const eventById = id => data.events.find(event => event.id === id);
 const personById = id => data.people.find(person => person.id === id);
 const trail = fields => pathTo('/trail', {book: state.book, through: data.limit, ...fields});
@@ -119,11 +126,11 @@ async function moveTo(limit) {
     const before = data, event = lit.event && eventById(lit.event), question = data.questions[lit.question];
     data = await read(book, limit);
     if (state.who && !personById(state.who)) state.who = '';
-    const landed = followed(data.events, state.who).filter(item => chapterOf(item.at) > before.limit).at(-1);
+    const landed = events().filter(item => chapterOf(item.at) > before.limit).at(-1);
     const asked = event ? data.questions.findIndex(item => item.text === event.teaser && item.at === event.askedFrom) : data.questions.findIndex(item => item.text === question?.text && item.at === question.at);
     const still = event && events().find(item => item.at === event.at && item.title === event.title);
-    const next = landed ? lightEvent(landed) : still ? {event: still.id, sign: still.hints.length === event.hints.length ? lit.sign : 0} : asked >= 0 && !state.who ? {question: asked} : lightEvent(longestWait(events()));
-    told = landed ? `${chapterName(data.parts, chapterOf(landed.at))} brings` : event && !still && asked >= 0 ? 'Not answered yet' : '';
+    const next = landed ? lightEvent(landed) : still ? {event: still.id, sign: still.hints.length === event.hints.length ? lit.sign : 0} : asked >= 0 && !state.who ? {question: asked} : lightEvent(widest());
+    news = landed ? `${chapterName(data.parts, chapterOf(landed.at))} ${told(landed) ? 'brings' : 'answers'}` : event && !still && asked >= 0 ? 'Not answered yet' : '';
     lit = next; freshly = Boolean(landed);
     draw(); write(); drawSide(); drawTitle(); keep();
     drawLimit(data, commit);
@@ -149,35 +156,43 @@ const TAG = hint => misleads(hint) ? hint.sure === 'maybe' ? 'Perhaps meant to m
 const wait = count => count ? `${plural(count, 'chapter')} before it` : 'In the same chapter';
 function write() {
     const event = lit.event && eventById(lit.event), list = rows(), question = data.questions[lit.question];
-    const head = event ? [el('p', {class: 'quiet', text: told || chapterName(data.parts, chapterOf(event.at))}), el('h2', {}, plainLink(trail({event: event.id, read: 'second'}), event.title)), el('p', {text: event.what})]
-        : lit.chapter ? [el('p', {class: 'quiet', text: 'Signs in'}), el('h2', {text: chapterName(data.parts, lit.chapter)}), el('p', {text: `${plural(list.length, 'sign')}, for ${plural(new Set(list.map(row => row.event)).size, 'turning point')}.`})]
-        : question ? [el('p', {class: 'quiet', text: told || 'Still open'}), el('h2', {class: 'question', text: question.text}), el('p', {text: `Asked in ${lower(chapterName(data.parts, chapterOf(question.at)))}. Nothing you have read answers it.`})]
+    const shown = list.map((row, index) => ({...row, index})).filter(row => told(row.event)), hidden = list.length - shown.length;
+    const head = event && !told(event) ? [el('p', {class: 'quiet', text: news || askedLine(data.parts, event)}), el('h2', {class: 'question'}, plainLink(openIt(event), pixel(nameFor(event, knows(), data.parts).label))),
+            el('p', {text: `${list.length ? `${plural(list.length, 'sign')} before it. ` : ''}You haven’t read the answer yet.`}),
+            el('p', {class: 'av-ways'}, plainLink(openIt(event), 'Go to the question'), el('button', {type: 'button', class: 'textlink', text: 'Show the answer here', onclick: () => { visits(state.book).see(event.at); pick(lit); drawTitle(); caption.querySelector('h2 a')?.focus({preventScroll: true}); }}))]
+        : event ? [el('p', {class: 'quiet', text: news || chapterName(data.parts, chapterOf(event.at))}), el('h2', {}, plainLink(openIt(event), pixel(event.title))), el('p', {text: event.what})]
+        : lit.chapter ? [el('p', {class: 'quiet', text: 'Signs in'}), el('h2', {text: chapterName(data.parts, lit.chapter)}), el('p', {text: `${plural(list.length, 'sign')}, for ${plural(new Set(list.map(row => row.event)).size, 'turning point')}.${hidden ? ` ${hidden === list.length ? 'You haven’t answered any of them yet.' : `${hidden} of them belong to questions you haven’t answered yet.`}` : ''}`})]
+        : question ? [el('p', {class: 'quiet', text: news || 'Still ahead'}), el('h2', {class: 'question', text: pixel(question.text)}), el('p', {text: `Asked in ${lower(chapterName(data.parts, chapterOf(question.at)))}. Nothing you have read answers it.`})]
         : [el('h2', {text: 'No turning points yet'}), el('p', {text: 'There is nothing to look back from in the chapters you have read.'})];
-    told = '';
+    news = '';
     caption.replaceChildren(el('div', {class: 'av-to'}, head),
-        list.length ? el('ol', {class: 'av-signs', '--place': data.parts.length ? '104px' : data.chapters > 999 ? '78px' : '64px'}, list.map((row, index) => el('li', {class: [misleads(row.hint) && 'bad', row.hint.sure === 'maybe' && 'maybe'].filter(Boolean).join(' ')},
-            el('a', {href: trail({event: row.event.id, read: 'second', sign: row.id}), onfocus: () => pickSign(index), onpointerenter: moved => { if (moved.pointerType === 'mouse') pickSign(index); },
+        shown.length ? el('ol', {class: 'av-signs', '--place': data.parts.length ? '104px' : data.chapters > 999 ? '78px' : '64px'}, shown.map(({index, ...row}) => el('li', {'data-row': index, class: [misleads(row.hint) && 'bad', row.hint.sure === 'maybe' && 'maybe'].filter(Boolean).join(' ')},
+            el('a', {href: openIt(row.event, row.id), onfocus: () => pickSign(index), onpointerenter: moved => { if (moved.pointerType === 'mouse') pickSign(index); },
                 onclick: clicked => { if (index !== lit.sign) { clicked.preventDefault(); pickSign(index); } }},
                 el('span', {class: 'av-where', text: shortPlace(data.parts, chapterOf(row.hint.at))}), el('span', {class: 'av-was', text: row.hint.firstRead}))))) : '',
-        list.length ? el('div', {class: 'av-means'}) : event ? el('p', {class: 'quiet', text: 'No sign of it came before.'}) : '');
+        shown.length || (hidden && lit.chapter) ? el('div', {class: 'av-means'}) : event && told(event) ? el('p', {class: 'quiet', text: 'No sign of it came before.'}) : '');
     mark();
 }
 function mark() {
     const list = rows(), row = list[lit.sign], box = caption.querySelector('.av-means');
-    caption.querySelectorAll('.av-signs li').forEach((item, index) => item.classList.toggle('at', index === lit.sign));
+    caption.querySelectorAll('.av-signs li').forEach(item => item.classList.toggle('at', Number(item.dataset.row) === lit.sign));
     if (!box || !row) return;
+    if (!told(row.event)) {
+        box.className = 'av-means';
+        return box.replaceChildren(el('p', {class: 'quiet', text: 'A sign for a question you haven’t answered yet'}), el('p', {}, plainLink(openIt(row.event), nameFor(row.event, knows(), data.parts).label)));
+    }
     const tag = TAG(row.hint);
     box.className = 'av-means' + (misleads(row.hint) ? ' bad' : '');
     box.replaceChildren(el('p', {class: 'meaning', text: row.hint.secondRead}),
         lit.chapter ? el('p', {}, el('button', {type: 'button', class: 'textlink', onclick: () => pick({event: row.event.id, sign: row.event.hints.indexOf(row.hint)}), text: row.event.title})) : '',
         el('p', {class: 'quiet', text: [tag, wait(reach(row.hint, row.event))].filter(Boolean).join('. ') + '.'}),
-        el('p', {}, plainLink(trail({event: row.event.id, read: 'second', sign: row.id}), 'Open it on the second read')));
+        el('p', {}, plainLink(openIt(row.event, row.id), 'Open it on the second read')));
 }
 
 function drawTitle() {
     const total = data.events.reduce((sum, event) => sum + event.hints.length, 0), who = state.who && personById(state.who);
     main.querySelector('.av-count').textContent = `${plural(data.events.length, 'turning point')}, ${plural(total, 'sign')}`;
-    main.querySelector('.av-note').replaceChildren(...(who ? [`Only what ${who.name} had a part in. `, el('button', {type: 'button', class: 'textlink', onclick: () => follow(''), text: 'Show everyone'})]
+    main.querySelector('.av-note').replaceChildren(...(who ? [`Only what ${who.name} had a part in. `, data.events.every(told) ? '' : LEFT_OUT + ' ', el('button', {type: 'button', class: 'textlink', onclick: () => follow(''), text: 'Show everyone'})]
         : ['Each curve runs from a sign to what it pointed to. The ones under the line pointed the wrong way.']));
     main.querySelector('.av-also').replaceChildren(plainLink(trail({}), 'Turning points'), plainLink(pathTo('/shoes', {book: state.book, through: data.limit, person: state.who}), 'In their shoes'));
 }
@@ -185,7 +200,7 @@ function follow(who) {
     state.who = who === state.who ? '' : who;
     drawTitle();
     const shown = events(), keepIt = lit.event && shown.some(event => event.id === lit.event);
-    pick(keepIt ? lit : lightEvent(longestWait(shown)));
+    pick(keepIt ? lit : lightEvent(widest()));
 }
 
 const choose = (changes, label, current, act, detail, className) => {
@@ -197,17 +212,25 @@ const choose = (changes, label, current, act, detail, className) => {
 };
 function drawSide() {
     const focus = side.contains(document.activeElement) ? [...side.querySelectorAll('a')].indexOf(document.activeElement) : -1, top = side.scrollTop;
-    const parts = new Set(data.events.flatMap(event => event.roles.map(role => role.who)));
+    const parts = new Set(data.events.filter(told).flatMap(event => event.roles.map(role => role.who)));
     side.hidden = false;
-    side.replaceChildren(el('div', {class: 'book'}, plainLink(trail({}), data.title)),
+    side.replaceChildren(el('div', {class: 'book'}, plainLink(trail({}), data.title), data.events.length ? knowSwitch(state.book, data.events, knowChanged) : ''),
         el('h2', {text: 'Turning points'}),
-        events().length ? el('ol', {class: 'turns'}, events().map(event => choose({event: event.id}, event.title, lit.event === event.id, () => pick(lightEvent(event)), chapterName(data.parts, chapterOf(event.at)), 'done')))
+        events().length ? el('ol', {class: 'turns'}, events().map(event => { const {label, className, detail} = rowFor(event, knows(), data.parts); return choose({event: event.id}, label, lit.event === event.id, () => pick(lightEvent(event)), detail, className); }))
             : el('p', {class: 'quiet', text: 'None reached yet.'}),
-        ...(data.questions.length && !state.who ? [el('h2', {text: 'Still open'}), el('ul', {class: 'turns'}, data.questions.map((question, index) => choose({event: ''}, question.text, lit.question === index, () => pick({question: index}), '', 'question')))] : []),
-        el('h2', {text: 'Follow one person'}),
+        ...(data.questions.length && !state.who ? [el('h2', {text: 'Still ahead'}), el('ul', {class: 'turns'}, data.questions.map((question, index) => choose({event: ''}, question.text, lit.question === index, () => pick({question: index}), '', 'question')))] : []),
+        parts.size ? el('h2', {text: 'Follow one person'}) : '',
         el('ul', {class: 'cast'}, data.people.filter(person => parts.has(person.id)).map(person => choose({who: person.id, event: ''}, person.name, state.who === person.id, () => follow(person.id)))));
     side.scrollTop = top;
     if (focus >= 0) side.querySelectorAll('a')[Math.min(focus, side.querySelectorAll('a').length - 1)]?.focus({preventScroll: true});
+}
+
+/** Every answer at once, or back to the ones this reader opened. */
+function knowChanged() {
+    if (state.who && !events().length) state.who = '';
+    drawTitle();
+    pick(lit.event && !events().some(event => event.id === lit.event) ? lightEvent(widest()) : lit);
+    side.querySelector('.know button')?.focus({preventScroll: true});
 }
 
 /* Pointing at a curve */
@@ -241,7 +264,7 @@ function press(event) {
     clearTimeout(waiting);
     if (!item) return;
     const row = item.row !== undefined && rows()[item.row];
-    if (row && item.row === lit.sign) location.assign(trail({event: row.event.id, read: 'second', sign: row.id}));
+    if (row && item.row === lit.sign) location.assign(openIt(row.event, row.id));
     else light(item);
 }
 
@@ -278,11 +301,13 @@ try {
         data = await read(book, ceiling);
         wanted = data.limit;
         if (state.who && !personById(state.who)) state.who = '';
+        // Someone followed whose turning points are all unanswered would leave an empty page.
+        if (state.who && !events().length) state.who = '';
         drawSide();
         build();
         drawLimit(data, commit);
-        const asked = eventById(state.event), at = asked ? signIds(asked.hints).indexOf(state.sign) : -1;
-        pick(asked ? (at >= 0 ? {event: asked.id, sign: at} : lightEvent(asked)) : lightEvent(longestWait(events())));
+        const asked = events().find(event => event.id === state.event), at = asked ? signIds(asked.hints).indexOf(state.sign) : -1;
+        pick(asked ? (at >= 0 ? {event: asked.id, sign: at} : lightEvent(asked)) : lightEvent(widest()));
         let width = sky.clientWidth, height = sky.clientHeight;
         new ResizeObserver(() => { if (sky.clientWidth === width && sky.clientHeight === height) return; width = sky.clientWidth; height = sky.clientHeight; measure(); freshly = false; draw(); }).observe(sky);
     }

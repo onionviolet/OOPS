@@ -19,6 +19,9 @@ export function mind(role, event, then) {
     if (role.knewAt) return past(role.knewAt, then) ? {state: 'shown', text: role.knew, since: role.knewAt} : {state: 'later', from: role.knewAt};
     return past(event.at, then) ? {state: 'shown', text: role.knew, since: ''} : {state: 'silent'};
 }
+/** What they did not see, once the book has shown both their side and the truth of it. Without a place of its own it waits for the end. */
+export const missed = (role, event, then) => role.gap && mind(role, event, then).state === 'shown'
+    && (role.gapAt?.length ? role.gapAt : [event.at]).every(at => past(at, then)) ? role.gap : '';
 /** One line covers everything they did, so it waits for the last of it. */
 export const deed = (role, event, then) => role.did && [...role.at, ...(role.at.length ? [] : [event.at])].every(at => past(at, then)) ? role.did : '';
 
@@ -52,6 +55,7 @@ export function changes(events, who) {
         const role = partIn(event, who);
         places.add(event.at);
         if (role.knewAt) places.add(role.knewAt);
+        for (const at of role.gap ? role.gapAt ?? [] : []) places.add(at);
     }
     return [...places].map(momentOf).sort(order);
 }

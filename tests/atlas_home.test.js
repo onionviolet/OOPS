@@ -1,3 +1,4 @@
+import {playFor, readingFor} from '../prototypes/world-atlas/home-life.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -101,4 +102,20 @@ test('the page keeps a save in memory, forwards old addresses and links the old 
     assert.match(serve, /'\/calm\.css':/);
     assert.ok(old.indexOf('/atlas-type.css') < old.indexOf('/calm.css'));
     for (const id of ['systems', 'library', 'creatures', 'progress', 'workbench', 'codex', 'changes', 'find']) assert.match(html, new RegExp('/classic#' + id + '"'));
+});
+
+test('a second choice of one idea names the start that really opens, and carries where it was opened from', () => {
+    const choices = [{idea: 'idea-0002', title: 'Harl’s heel', place: 'Village'}, {idea: 'idea-0002', title: 'The gap under the mill door', place: 'Eastern & mill'}, {idea: 'idea-0112', title: 'A loan', place: ''}];
+    const places = [{id: 'Village', name: 'Village'}, {id: 'Eastern & mill', name: 'Eastern mill'}], play = n => playFor(choices[n], choices, places);
+    assert.deepEqual(play(0), {own: true, href: '/idea-play?idea=idea-0002&at=Village', text: 'Play it in a throwaway game'});
+    assert.deepEqual(play(1), {own: false, href: '/idea-play?idea=idea-0002&at=Eastern%20%26%20mill', text: 'Play the Village version, “Harl’s heel”'});
+    assert.equal(play(2).href, '/idea-play?idea=idea-0112');
+});
+
+test('a choice leads to the very volume it grew from, never a neighbour', () => {
+    const worlds = [{id: 'mlm', trails: [{book: 'mlm1', title: 'Millennial Mage 1'}]}, {id: 'mol', trails: [{book: 'mol', title: 'Mother of Learning'}]},
+        {id: 'lotm', trails: [{book: 'lotm1', title: 'Lord of the Mysteries, volume 1'}]}, {id: 'none', trails: []}];
+    const book = (fromWorld, from) => readingFor({fromWorld, from}, worlds)?.book ?? null;
+    assert.deepEqual([book('mlm', 'Millennial Mage, book 1'), book('mlm', 'Millennial Mage, book 2'), book('mol', 'Mother of Learning'), book('lotm', 'Lord of Mysteries, volume 2'), book('none', 'X, book 1'), book('gone', 'X')],
+        ['mlm1', null, 'mol', null, null, null]);
 });

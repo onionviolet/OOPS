@@ -6,7 +6,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {deepRoute} from '../prototypes/world-atlas/deep-routes.mjs';
 import {away, curve, farthest, longestWait, room, signIds, spot} from '../prototypes/world-atlas/arcs-shape.mjs';
-import {alsoOnMind, changes, deed, lens, matterAt, mind, readMoment, signsBy, writeMoment} from '../prototypes/world-atlas/shoes-then.mjs';
+import {missed, alsoOnMind, changes, deed, lens, matterAt, mind, readMoment, signsBy, writeMoment} from '../prototypes/world-atlas/shoes-then.mjs';
 
 const checkout = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const realDir = join(checkout.replace(/[\\/]\.worktrees[\\/][^\\/]+$/, ''), '.local/atlas-1226/lore');
@@ -156,4 +156,12 @@ test('a mind is shown only from where the book shows it, and never guessed', () 
     assert.equal(readMoment('c0'), null);
     assert.equal(readMoment('x'), null);
     assert.equal(writeMoment(readMoment('57')), 'c57');
+});
+
+test('what a person missed shows beside their belief only once the book has shown the truth of it', () => {
+    const event = {id: 'e', at: 'c10p1', hints: []}, then = (chapter, paragraph = Infinity) => ({chapter, paragraph});
+    const role = {who: 'ann', knew: 'It is safe.', knewAt: 'c4p1', gap: 'The bridge is cut.', gapAt: ['c6p2'], at: []};
+    assert.deepEqual([3, 5, 6, 10].map(chapter => missed(role, event, then(chapter))), ['', '', 'The bridge is cut.', 'The bridge is cut.']);
+    assert.deepEqual([9, 10].map(chapter => missed({...role, gapAt: []}, event, then(chapter))), ['', 'The bridge is cut.']);
+    assert.equal(missed({...role, gap: undefined}, event, then(10)), '');
 });

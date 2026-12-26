@@ -1,18 +1,22 @@
 /** One person, one moment. On the left only what the book has shown them knowing by then, on the right what was so.
  *  The lanes put everyone in the same turning point on one line of chapters, so stepping from one to the next keeps the moment. */
-import {chapterOf, el, lower, plainPlaces} from './trail-dom.mjs';
+import {chapterOf, curl, el, lower, pixel, plainPlaces} from './trail-dom.mjs';
+import {visits} from './trail-guess.mjs';
+import {LEFT_OUT, askedLine, knowing, knowSwitch, nameFor} from './trail-known.mjs';
 import {axisMarks, chapterName, drag, drawLimit, main, openBook, pathTo, plainLink, read, shortPlace, side, svg, trouble} from './arcs-shared.mjs';
 import {misleads, room, spot} from './arcs-shape.mjs';
-import {alsoOnMind, changes, deed, lens, matterAt, matters, mind, momentOf, opening, order, partIn, past, readMoment, signsBy, writeMoment} from './shoes-then.mjs';
+import {alsoOnMind, changes, deed, lens, matterAt, matters, mind, missed, momentOf, opening, order, partIn, past, readMoment, signsBy, writeMoment} from './shoes-then.mjs';
 
 const query = new URLSearchParams(location.search);
 const state = Object.fromEntries(['book', 'through', 'person', 'at', 'event'].map(field => [field, query.get(field) ?? '']));
 const ROLE = {mover: 'Made it happen', helper: 'Helped', unwitting: 'Helped without knowing', blocker: 'Stood in the way', target: 'It was done to them', bystander: 'Stood by'};
-let data = null, book = null, who = '', then = null, matter = null, size = null, sorted = [], scale = null, dragging = false;
+let data = null, every = [], book = null, who = '', then = null, matter = null, size = null, sorted = [], scale = null, dragging = false;
 let lanes, art, handle, tip, axis, names, title, head, panes, also;
 
 const personById = id => data.people.find(person => person.id === id);
-const nameOf = person => person.nameAfter && past(person.after, then) ? person.nameAfter : person.name;
+/** Who they turn out to be is an answer too. It waits until every turning point they had a part in is answered. */
+const settled = person => every.every(event => data.events.includes(event) || !partIn(event, person.id));
+const nameOf = person => person.nameAfter && settled(person) && past(person.after, then) ? person.nameAfter : person.name;
 const place = chapter => chapterName(data.parts, chapter);
 const words = text => plainPlaces(data.parts, text);
 const trail = fields => pathTo('/trail', {book: state.book, through: data.limit, ...fields});
@@ -111,16 +115,16 @@ function step(way) {
 
 /* The words */
 function write(fresh) {
-    const person = personById(who), known = past(person.after, then) && person.lineAfter;
-    main.querySelector('h1').textContent = nameOf(person);
-    main.querySelector('.sv-line').textContent = !past(person.first, then) ? `The book brings them in later, in ${lower(place(chapterOf(person.first)))}.` : known || person.line;
-    document.title = `${nameOf(person)}, ${lower(place(then.chapter))} · World atlas`;
+    const person = personById(who), known = settled(person) && past(person.after, then) && person.lineAfter;
+    main.querySelector('h1').textContent = curl(nameOf(person));
+    main.querySelector('.sv-line').textContent = curl(!past(person.first, then) ? `The book brings them in later, in ${lower(place(chapterOf(person.first)))}.` : known || person.line);
+    document.title = curl(`${nameOf(person)}, ${lower(place(then.chapter))} · World atlas`);
     const all = changes(data.events, who);
     head.querySelector('[data-step="-1"]').disabled = !all.some(moment => order(moment, then) < 0);
     head.querySelector('[data-step="1"]').disabled = !all.some(moment => order(moment, then) > 0);
     if (!matter) { panes.replaceChildren(el('p', {class: 'quiet', text: 'The book doesn’t show it.'})); return; }
-    const role = partIn(matter, who), held = mind(role, matter, then), did = deed(role, matter, then), out = past(matter.at, then), chapter = chapterOf(matter.at);
-    title.replaceChildren(el('small', {text: place(chapter)}), plainLink(trail({event: matter.id, side: 'knew'}), matter.title));
+    const role = partIn(matter, who), held = mind(role, matter, then), did = deed(role, matter, then), gap = missed(role, matter, then), out = past(matter.at, then), chapter = chapterOf(matter.at);
+    title.replaceChildren(el('small', {text: place(chapter)}), plainLink(trail({event: matter.id, side: 'knew', read: 'second'}), pixel(matter.title)));
 
     const left = el('div', {class: 'sv-head' + (fresh ? ' fresh' : '')}, el('h3', {text: 'What they knew'}),
         held.state === 'shown' ? [el('p', {class: 'sv-text', text: words(held.text)}),
@@ -133,8 +137,10 @@ function write(fresh) {
     const signs = signsBy(matter, then), last = signs.slice(-3).reverse(), more = signs.length - last.length;
     const toArcs = label => plainLink(pathTo('/arcs', {book: state.book, through: data.limit, event: matter.id}), label);
     const right = el('div', {class: 'sv-truth'}, el('h3', {text: 'What was so'}),
-        out ? [el('p', {class: 'sv-text', text: matter.what}), matter.hints.length ? el('p', {}, toArcs('See what pointed to it')) : '']
-            : [last.length ? el('ol', {}, last.map((hint, index) => el('li', {class: index ? '' : 'sv-text'}, el('small', {text: shortPlace(data.parts, chapterOf(hint.at))}), hint.secondRead))) : el('p', {class: 'sv-text unsaid', text: 'Nothing has pointed to it yet.'}),
+        // What this one person missed comes before what happened, as soon as their own side is showing.
+        gap ? el('p', {class: 'sv-text', text: words(gap)}) : '',
+        out ? [el('p', {class: gap ? '' : 'sv-text', text: matter.what}), matter.hints.length ? el('p', {}, toArcs('See what pointed to it')) : '']
+            : [last.length ? el('ol', {}, last.map((hint, index) => el('li', {class: index || gap ? '' : 'sv-text'}, el('small', {text: shortPlace(data.parts, chapterOf(hint.at))}), hint.secondRead))) : gap ? '' : el('p', {class: 'sv-text unsaid', text: 'Nothing has pointed to it yet.'}),
                 more ? el('p', {}, toArcs(`${more} more before that`)) : '',
                 el('p', {}, goTo(momentOf(matter.at), `It comes out in ${lower(place(chapter))}`))]);
     panes.replaceChildren(left, right);
@@ -142,19 +148,35 @@ function write(fresh) {
     const others = alsoOnMind(data.events, who, then, matter);
     also.hidden = !others.length;
     also.replaceChildren(el('h2', {text: 'Also on their mind'}), el('ul', {}, others.map(event => el('li', {},
-        el('button', {type: 'button', onclick: () => { settle(event, true); handle.focus({preventScroll: true}); }, text: event.title}), el('p', {text: words(partIn(event, who).knew)})))));
+        el('button', {type: 'button', onclick: () => { settle(event, true); handle.focus({preventScroll: true}); }, text: pixel(event.title)}), el('p', {text: words(partIn(event, who).knew)})))));
 }
 function drawSide() {
     const cast = data.people.filter(person => data.events.some(event => partIn(event, person.id)));
     const focused = side.contains(document.activeElement) && document.activeElement.dataset.who, top = side.scrollTop, first = side.hidden;
     side.hidden = false;
-    side.replaceChildren(el('div', {class: 'book'}, plainLink(trail({}), data.title)), el('h2', {text: 'Whose shoes?'}),
+    side.replaceChildren(bookHead(), el('h2', {text: 'Whose shoes?'}),
         el('ul', {class: 'cast'}, cast.map(person => el('li', {}, el('a', {href: here({person: person.id, event: ''}), 'data-who': person.id, class: !past(person.first, then) && 'sv-unmet', 'aria-current': person.id === who && 'true',
             onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return; event.preventDefault(); wear(person.id); }, text: nameOf(person)})))));
+    side.append(...leftOut());
     side.scrollTop = top;
     const now = side.querySelector('[aria-current]');
     if (first && now) side.scrollTop = Math.max(0, now.offsetTop - side.clientHeight + 90);
     if (focused) side.querySelector(`[data-who="${CSS.escape(focused)}"]`)?.focus({preventScroll: true});
+}
+
+/** What this page leaves out, and the way to have it all. */
+const leftOut = () => data.events.length < every.length ? [el('p', {class: 'left-out', text: LEFT_OUT})] : [];
+const bookHead = () => el('div', {class: 'book'}, plainLink(trail({}), data.title), every.length ? knowSwitch(state.book, every, () => location.reload()) : '');
+
+/** This page sets what was so beside what they knew, so before the answer there is nothing it can show. */
+function answerFirst(event) {
+    const show = event && el('button', {type: 'button', class: 'textlink', text: 'Show me anyway', onclick: () => { visits(state.book).see(event.at); location.reload(); }});
+    side.hidden = false;
+    side.replaceChildren(bookHead(), ...leftOut());
+    main.replaceChildren(el('article', {class: 'event'}, el('header', {class: 'title'}, el('p', {class: 'quiet', text: event ? askedLine(data.parts, event) : 'In their shoes'}),
+        el('h1', {text: event ? pixel(nameFor(event, knowing(state.book), data.parts).label) : 'Answer a turning point first'}),
+        el('p', {class: 'what', text: 'This page sets what was so beside what each person knew, so it gives the answer away.'}),
+        el('p', {class: 'av-ways'}, plainLink(trail(event ? {event: event.id} : {}), event ? 'Go to the question' : 'Pick a question'), show || ''))));
 }
 
 function build() {
@@ -184,9 +206,12 @@ try {
     book = await openBook({path: '/shoes', title: 'In their shoes', lead: 'Pick a person and a moment. See only what they knew then, beside what was so.', book: state.book, through: state.through});
     if (book) {
         data = await read(book, state.through);
-        const start = opening(data.events);
-        drawLimit(data, limit => location.assign(pathTo('/shoes', {book: state.book, through: limit, person: who, at: then && writeMoment(then)})));
-        if (!start) main.replaceChildren(el('article', {class: 'event'}, el('h1', {text: 'Nobody to follow yet'}), el('p', {class: 'what', text: 'No turning point has been reached in the chapters you have read.'}), el('p', {}, plainLink(trail({}), 'Turning points'))));
+        every = data.events;
+        data.events = every.filter(knowing(state.book).told);
+        const wanted = every.find(event => event.id === state.event), start = opening(data.events);
+        drawLimit(data, limit => location.assign(pathTo('/shoes', {book: state.book, through: limit, person: who || state.person, at: then ? writeMoment(then) : state.at, event: who ? '' : state.event})));
+        if (every.length && (!start || (wanted && !data.events.includes(wanted)))) answerFirst(wanted);
+        else if (!start) main.replaceChildren(el('article', {class: 'event'}, el('h1', {text: 'Nobody to follow yet'}), el('p', {class: 'what', text: 'No turning point yet in the chapters you’ve read.'}), el('p', {}, plainLink(trail({}), 'Turning points'))));
         else {
             const asked = data.events.find(event => event.id === state.event);
             who = matters(data.events, state.person).length ? state.person : asked?.roles[0]?.who ?? start.who;

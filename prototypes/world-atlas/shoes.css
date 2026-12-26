@@ -41,6 +41,7 @@
 .sv-axis {position:absolute;left:0;right:0;top:calc(var(--foot) + 22px);height:0}
 .sv-key {font-size:14px}
 .sv-unmet {opacity:.55}
+.side .left-out {margin-top:26px;font-size:14px;line-height:1.45}
 
 .sv-panes {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:18px}
 .sv-panes > div:first-child {padding-right:40px;border-right:1px solid var(--atlas-line)}
@@ -49,6 +50,7 @@
 .sv-panes h3.small {margin-top:18px;font-size:18px}
 .sv-panes .sv-text {font-size:19px;line-height:29px;color:#f1f8e2;text-wrap:pretty}
 .sv-truth .sv-text {color:var(--atlas-ink)}
+.sv-truth .sv-text + ol {margin-top:16px}
 .sv-panes .sv-text.unsaid {color:var(--atlas-pale)}
 .sv-panes p + p,.sv-panes ol + p {margin-top:8px;font-size:15px}
 .sv-truth li + li {margin-top:10px;font-size:15px;line-height:23px;color:#a9b4a1}

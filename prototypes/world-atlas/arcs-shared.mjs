@@ -1,5 +1,5 @@
 /** What the two deeper views share: the address, the header's chapter limit, the shelf, and asking the server. */
-import {chapterName, el, placeOf} from './trail-dom.mjs';
+import {bookShelf, chapterName, el, pixel, placeOf} from './trail-dom.mjs';
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const main = document.getElementById('main'), side = document.getElementById('side');
@@ -71,11 +71,9 @@ export async function openBook({path, title, lead, book: key, through}) {
     drawLimit(null);
     main.replaceChildren(!book
         ? el('article', {class: 'shelf'}, el('h1', {text: title}), el('p', {class: 'what', text: lead}),
-            books.length ? el('ul', {class: 'branch'}, books.map(item => el('li', {}, plainLink(pathTo(path, {book: item.book}), item.title, 'name'),
-                el('small', {text: item.parts.length ? `${item.parts.length} books` : `${item.chapters.toLocaleString('en-US')} chapters`}))))
-                : el('p', {class: 'quiet', text: 'No books have been read this way yet.'}))
+            bookShelf(books, item => plainLink(pathTo(path, {book: item.book}), pixel(item.title), 'name')))
         : el('article', {class: 'shelf ask'}, el('p', {class: 'quiet', text: book.title}), el('h1', {text: 'How far have you read?'}),
-            el('p', {class: 'what', text: 'Nothing past that point is shown anywhere on this page.'}),
+            el('p', {class: 'what', text: 'You won’t see anything past it.'}),
             el('p', {}, el('a', {class: 'choice', href: pathTo(path, {book: key, through: book.chapters}), text: 'All of it'})),
             limitFields(el('form', {class: 'limit'}), book, 0, chapter => location.assign(pathTo(path, {book: key, through: chapter})))));
     return null;

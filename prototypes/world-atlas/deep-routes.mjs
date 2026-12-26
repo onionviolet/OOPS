@@ -27,7 +27,7 @@ function trim(seen) {
         people: seen.people.map(person => pick(person, ['id', 'name', 'first', 'line', 'after', 'lineAfter', 'nameAfter'])),
         events: seen.events.map(event => ({
             ...pick(event, ['id', 'at', 'title', 'what', 'teaser', 'askedFrom']),
-            roles: event.roles.map(role => pick(role, ['who', 'role', 'did', 'knew', 'knewAt', 'at'])),
+            roles: event.roles.map(role => pick(role, ['who', 'role', 'did', 'knew', 'knewAt', 'gap', 'gapAt', 'at'])),
             hints: event.hints.map(hint => pick(hint, ['at', 'kind', 'firstRead', 'secondRead', 'sure'])),
         })),
     };

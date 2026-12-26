@@ -67,7 +67,7 @@ export function whereText(place, {places, life, start}) {
     if (place.id === from) return life ? 'You are here.' : 'Every ordinary life begins here.';
     const origin = from || start, live = life?.here ? walksFrom(places, origin, life.open) : null;
     const walks = live?.has(place.id) ? live : walksFrom(places, origin);
-    if (!walks.has(place.id)) return 'No walk leads there from ' + inText(nameIn(places, origin)) + '.';
+    if (!walks.has(place.id)) return 'You can’t walk there from ' + inText(nameIn(places, origin)) + '.';
     const between = wayTo(walks, place.id).slice(1, -1).map(id => nameIn(places, id)), minutes = walks.get(place.id).minutes;
     const via = !between.length ? '' : between.length < 4 ? ', by ' + listText(between) : ', by ' + between[0] + ' and ' + (between.length - 1) + ' more places';
     const far = minutes ? minutesText(minutes) + ' from ' : 'Right beside ';
@@ -101,7 +101,7 @@ export function opensText(place, {places, life, start}) {
         if (!ways.length) ways.push('build it at Wild willow stand');
         return ways.join(', or ').replace(/^./, c => c.toUpperCase()) + '.';
     }
-    if (!place.steps.length) return 'Not open at first. The game doesn’t name one step that opens it.';
+    if (!place.steps.length) return 'Closed at first. The game doesn’t say what opens it.';
     return stepText(place.steps[0], places);
 }
 
@@ -120,7 +120,7 @@ export function purposeText(place, places) {
         gathering.length && ['gather', gathering], place.craft && ['craft', []], place.bed && ['sleep', []]].filter(Boolean);
     if (kinds.length > 3) return listText(kinds.map(([verb]) => verb)).replace(/^./, c => c.toUpperCase()) + '. Most of early life happens here.';
     if (kinds.length) return kinds.map(([verb, what]) => (verb + (what.length ? ': ' + listText(what.slice(0, 3)) + (what.length > 3 ? ' and more' : '') : '')).replace(/^./, c => c.toUpperCase())).join('. ') + '.';
-    if (place.people.length) return 'Meeting ' + listText(place.people.slice(0, 2).map(p => p.name)) + '.';
+    if (place.people.length) return 'Meet ' + listText(place.people.slice(0, 2).map(p => p.name)) + '.';
     const fights = foldedFights(places), onward = place.routes.filter(r => r.id !== 'Village' && !fights.has(r.id)).map(r => nameIn(places, r.id));
     return onward.length ? 'A way through to ' + listText(onward.slice(0, 2)) + '.' : 'A place to look around. Nothing to do here yet.';
 }
@@ -142,6 +142,18 @@ export function nextToOpen(places, life) {
         const step = p.steps.find(s => !s.at || walks.has(s.at));
         return doors.length && step ? {place: p, minutes: Math.min(...doors), step} : null;
     }).filter(Boolean).sort((a, b) => a.minutes - b.minutes);
+}
+// The throwaway game for a choice. One idea has one prepared start, the first choice listed for it, so a second
+// choice of the same idea names the one that really opens. `at` says which place on the map it was opened from.
+export function playFor(choice, choices, places) {
+    const opens = choices.find(c => c.idea === choice.idea) || choice, where = placeOf(places, opens.place)?.name;
+    return {own: opens === choice, href: '/idea-play?idea=' + encodeURIComponent(choice.idea) + (choice.place ? '&at=' + encodeURIComponent(choice.place) : ''),
+        text: opens === choice ? 'Play it in a throwaway game' : 'Play ' + (where ? 'the ' + where + ' version, ' : '') + '“' + opens.title + '”'};
+}
+// The reread volume a choice grew from. "Book 1" of a world never stands in for book 3.
+export function readingFor(choice, worlds) {
+    const volume = title => /(\d+)\s*$/.exec(title || '')?.[1] || '', trails = worlds.find(w => w.id === choice.fromWorld)?.trails || [];
+    return trails.find(t => volume(t.title) === volume(choice.from) && (volume(t.title) || trails.length === 1)) || null;
 }
 // Names first, then words inside names, then anything around them.
 export function searchRows(rows, text, limit = 8) {

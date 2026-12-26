@@ -1,7 +1,7 @@
 // The front door: the map with one life on it, and the shelf of worlds.
 import {element as el} from '/canvas.mjs';
 import {drawMap, legendMarks} from '/home-map.mjs';
-import {readLife, freshLife, walksFrom, wayTo, whereText, opensText, purposeText, hoursAt, nextToOpen, stepText, minutesText, clockText, placeOf, foldedFights} from '/home-life.mjs';
+import {readLife, freshLife, walksFrom, wayTo, whereText, opensText, purposeText, hoursAt, nextToOpen, playFor, readingFor, stepText, minutesText, clockText, placeOf, foldedFights} from '/home-life.mjs';
 
 const data = JSON.parse(document.getElementById('home-data').textContent);
 const main = document.getElementById('main'), said = document.getElementById('said');
@@ -129,7 +129,7 @@ function welcomePanel() {
     const read = data.worlds.filter(w => !w.tags.includes('reference') && !w.tags.includes('oops')).length;
     doors.append(doorway('Walk the map', 'Click any box. See the way there, what opens it and what it’s for.', placeHref((lit || data.places[1]).id)),
         doorway('Open a world', read + ' worlds from books, with their people, places and scenes.', '/worlds'));
-    if (data.trailOpen) doors.append(doorway('See how something came to be', 'Pick a turning point. Follow what led to it, and who gained.', '/trail'));
+    if (data.trailOpen) doors.append(doorway('Go back over a book', 'Pick a turning point and see what led to it.', '/trail'));
     return [el('h1', 'A new life starts here', 'here-title'), el('p', 'In the Village, the green box on the map. Everything else opens from there.', 'lead'), doors, saveLine()];
 }
 function lifePanel() {
@@ -138,7 +138,7 @@ function lifePanel() {
     if (!here) {
         out.push(name('h1', page.elsewhere?.[0] || life.at, 'here-title'), el('p', when, 'lead'));
         const world = data.worlds.find(w => w.id === page.elsewhere?.[1]);
-        const p = el('p', 'This map only draws the Village region, so your box isn’t on it. ');
+        const p = el('p', 'This map only covers the Village region, and you’re outside it. ');
         if (world) p.append(link('Open ' + world.title, '/worlds' + query({world: world.id})));
         return [...out, p, saveLine()];
     }
@@ -187,8 +187,12 @@ function choiceRow(choice) {
         from.append(data.worlds.some(w => w.id === choice.fromWorld) ? link(choice.from, '/worlds' + query({world: choice.fromWorld})) : choice.from);
     }
     const acts = el('p', null, 'acts');
-    acts.append(outside(link('Play it in a throwaway game', '/idea-play?idea=' + choice.idea)));
+    const play = playFor(choice, data.choices, data.places);
+    acts.append(outside(link(play.text, play.href)));
     if (choice.source) acts.append(link('See the passage', '/classic#idea/' + choice.idea));
+    // The book itself, when someone has gone back over that very volume.
+    const reading = data.trailOpen && readingFor(choice, data.worlds);
+    if (reading) from.append('. ', link('See its turning points', '/trail' + query({book: reading.book})));
     row.append(acts, ...(choice.from ? [from] : []));
     return row;
 }
@@ -197,7 +201,7 @@ function placePanel(place, person) {
     out.push(link(page.life ? '‹ Your life' : '‹ Start', '/', 'back'), name('h1', place.name));
     if (place.about) out.push(el('p', place.about, 'about'));
     const answers = el('dl', null, 'answers');
-    for (const [question, answer] of [['Where is it', whereText(place, context)], ['What opens it', opensText(place, context)], ['What is it for', purposeText(place, data.places)]])
+    for (const [question, answer] of [['Where it is', whereText(place, context)], ['What opens it', opensText(place, context)], ['What it’s for', purposeText(place, data.places)]])
         answers.append(el('dt', question), el('dd', answer));
     out.push(answers);
     const choices = data.choices.filter(c => c.place === place.id);
@@ -222,7 +226,7 @@ function placePanel(place, person) {
             const item = el('li');
             if (who.id === person) item.className = 'is-asked';
             item.append(el('strong', who.name), el('span', [who.role, who.trader ? 'keeps a shop' : ''].filter(Boolean).join(', ')),
-                el('small', who.met ? 'At any hour' : 'Later in your life'));
+                el('small', who.met ? 'At any hour' : 'You meet them later'));
             list.append(item);
         }
         out.push(el('h2', 'Who is there'), list);
@@ -235,11 +239,11 @@ function placePanel(place, person) {
             item.append(el('strong', row.what), el('span', row.who), el('small', row.when + (row.now ? ' · now' : '')));
             list.append(item);
         }
-        out.push(el('h2', 'By the clock'), list);
+        out.push(el('h2', 'When things happen'), list);
     }
     const oops = el('p', null, 'in-oops');
     oops.append(el('b', 'In OOPS '), choices.length ? 'You can walk here, and ' + plural(choices.length, 'choice') + ' from a book ' + (choices.length === 1 ? 'is' : 'are') + ' played here.'
-        : 'You can walk here. No choice from a book is played here yet.');
+        : 'None of the book choices happen here yet.');
     out.push(oops);
     if (place.routes.length) out.push(el('h2', 'Walks from here'), walkList(place.routes.filter(r => !fights.some(f => f.id === r.id)).sort((a, b) => a.minutes - b.minutes)));
     return out;
@@ -313,7 +317,7 @@ function showWorlds() {
     titles.append(el('h1', group.label));
     for (const w of rows) {
         const a = link('', '/worlds' + query({group: group.id, world: w.id}), 'title-row');
-        a.append(name('strong', w.title), el('small', [w.trails.length ? 'Turning points' : '', w.game ? 'Playable' : '', w.scenes ? plural(w.scenes, 'scene') : ''].filter(Boolean).join(' · ') || (w.tags.includes('reference') || w.tags.includes('oops') ? 'In this Atlas for its map' : 'Not read closely yet')));
+        a.append(name('strong', w.title), el('small', [w.trails.length ? 'Turning points' : '', w.game ? 'Playable' : '', w.scenes ? plural(w.scenes, 'scene') : ''].filter(Boolean).join(' · ') || (w.tags.includes('reference') || w.tags.includes('oops') ? 'Map only' : 'Not read closely yet')));
         if (w === world) a.setAttribute('aria-current', 'true');
         titles.append(a);
     }
@@ -336,7 +340,7 @@ function worldPanel(world) {
     if (world.id === 'village') return [...out, el('p', 'The region every ordinary OOPS life starts in.', 'about'), link('Open the map', '/', 'main-link')];
     if (world.trails.length) {
         const box = el('section');
-        box.append(el('h2', 'How things came to be'));
+        box.append(el('h2', 'Turning points'));
         for (const t of world.trails) box.append(link(t.title.replaceAll('’', "'"), '/trail' + query({book: t.book}), 'main-link'));
         out.push(box);
     }
@@ -364,9 +368,11 @@ function worldPanel(world) {
     if (here.length) game.append(folded(plural(here.length, 'choice') + ' from books ' + (here.length === 1 ? 'is' : 'are') + ' played here', here.map(choiceRow)));
     for (const c of grown) {
         const p = el('p');
-        p.append(outside(link(c.title, '/idea-play?idea=' + c.idea)), ' grew from this book');
+        const play = playFor(c, data.choices, data.places);
+        p.append(play.own ? outside(link(c.title, play.href)) : c.title, ' grew from this book');
         if (placeOf(data.places, c.place)) p.append('. It’s played at ', link(placeOf(data.places, c.place).name, placeHref(c.place)));
         p.append('.');
+        if (!play.own) p.append(' ', outside(link(play.text, play.href)));
         game.append(p);
     }
     if (!world.game && !here.length && !grown.length) game.append(el('p', 'Nothing from it is in the game yet.'));

@@ -1,6 +1,7 @@
-import {chapterName, chapterOf, el, lower, paragraphOf, placeOf} from './trail-dom.mjs';
+import {asIs, bookShelf, chapterName, chapterOf, curl, el, lower, paragraphOf, pixel, placeOf} from './trail-dom.mjs';
 import {eventPage, maybe, personPage, questionPage} from './trail-event.mjs';
-import {guesses} from './trail-guess.mjs';
+import {guesses, visits} from './trail-guess.mjs';
+import {knowing, knowSwitch, opensWithQuestion, rowFor} from './trail-known.mjs';
 import {openTelling} from './trail-tell.mjs';
 
 const main = document.getElementById('main'), side = document.getElementById('side');
@@ -10,13 +11,14 @@ const wide = matchMedia('(min-width: 861px)');
 const FIELDS = ['book', 'through', 'event', 'ask', 'person', 'read', 'sign', 'side', 'tell'];
 
 const app = {state: readUrl(), books: [], data: null, link, selectSign, setRead, openPassage, jump, revealAll, showAll: false, setSide, nextSign, keepPlace, row: id => row(id),
-    get guess() { return guesses(app.state.book); }, urlFor, tell, pressMoment, setSuspect, clearGuess, goSign};
+    get guess() { return guesses(app.state.book); }, get knows() { return knowing(app.state.book); }, urlFor, tell, pressMoment, setSuspect, clearGuess, goSign, answer};
 let page = null, opener = null, turn = 0;
 
 function readUrl() {
     const query = new URLSearchParams(location.search);
     const state = Object.fromEntries(FIELDS.map(field => [field, query.get(field) ?? '']));
-    if (state.read !== 'second') state.read = 'first';
+    // Left out, the page decides: the question first, or the answer to someone who has already seen it.
+    if (!['first', 'second'].includes(state.read)) state.read = '';
     if (state.side !== 'knew') state.side = 'did';
     if (!/^[1-9]\d{0,2}$/.test(state.tell)) state.tell = '';
     if (!/^[1-9]\d*$/.test(state.through)) state.through = '';
@@ -24,8 +26,9 @@ function readUrl() {
 }
 
 function urlFor(changes = {}) {
-    const next = {...app.state, ...changes}, query = new URLSearchParams();
-    for (const field of FIELDS) if (next[field] && !['first', 'did'].includes(next[field])) query.set(field, next[field]);
+    // Going to another turning point never carries the last one's answer along.
+    const next = {...app.state, ...((changes.event || changes.ask || changes.person) && !('read' in changes) ? {read: ''} : {}), ...changes}, query = new URLSearchParams();
+    for (const field of FIELDS) if (next[field] && next[field] !== 'did' && !(field === 'read' && !next.event && !next.person && next.read === 'first')) query.set(field, next[field]);
     return '/trail' + (query.size ? '?' + query : '');
 }
 
@@ -61,6 +64,8 @@ async function show({top = false, scroll} = {}) {
     try {
         if (!book || !through || !app.books.length) app.books = (await getJson('/data/lore')).books;
         if (mine !== turn) return;
+        const known = app.books.find(item => item.book === book), kept = known && !through ? visits(book).get().limit : 0;
+        if (kept) { app.state.through = String(Math.min(kept, known.chapters)); return show({top, scroll}); }
         if (!book || !through) {
             app.data = null;
             draw(book ? askLimit(book) : shelf());
@@ -68,17 +73,26 @@ async function show({top = false, scroll} = {}) {
             if (app.data?.book !== book || String(app.data.limit) !== through) {
                 const data = await getJson(`/data/lore/${encodeURIComponent(book)}?through=${through}`);
                 if (mine !== turn) return;
-                const {chapters, parts} = app.books.find(item => item.book === book);
-                app.data = {...data, chapters, parts: parts.map((part, index) => ({...part, title: data.parts[index]?.title ?? ''})), questions: nameQuestions(data.questions)};
+                const {chapters, parts, note} = app.books.find(item => item.book === book);
+                app.data = {...data, chapters, note, parts: parts.map((part, index) => ({...part, title: data.parts[index]?.title ?? ''})), questions: nameQuestions(data.questions)};
                 app.state.through = String(data.limit);
                 followQuestion();
             }
-            // With room for both, open on the latest turning point that has a second reading.
+            const been = visits(book);
+            been.reach(app.data.limit);
+            // With room for both, open where this reader left off, else on the first question they have not seen answered.
             if (!app.state.event && !app.state.ask && !app.state.person && wide.matches) {
                 const {events, questions} = app.data;
-                app.state.event = (events.filter(event => event.hints.length).at(-1) ?? events.at(-1))?.id ?? '';
-                if (!app.state.event) app.state.ask = questions[0]?.id ?? '';
+                const {last, seen} = been.get(), signed = events.filter(event => event.hints.length);
+                if (questions.some(item => item.id === last)) app.state.ask = last;
+                else app.state.event = (events.find(event => event.at === last) ?? signed.find(event => !seen.includes(event.at)) ?? signed.at(-1) ?? events.at(-1))?.id ?? '';
+                if (!app.state.event && !app.state.ask) app.state.ask = questions[0]?.id ?? '';
             }
+            const open = !app.state.person && app.data.events.find(event => event.id === app.state.event);
+            if (open || app.state.ask) been.open(open ? open.at : app.state.ask);
+            // Nothing to ask means the page can only tell, so from here on its title may stand in the list.
+            if (open && !opensWithQuestion(open)) been.see(open.at);
+            if (!app.state.read) app.state.read = readFor(open);
             replaceUrl();
             draw(bookPage());
         }
@@ -91,6 +105,13 @@ async function show({top = false, scroll} = {}) {
     if (scroll !== undefined) scrollTo(0, scroll);
     else if (app.state.sign && !top) row(app.state.sign)?.scrollIntoView({block: 'center'});
     else if (top) { scrollTo(0, 0); main.focus({preventScroll: true}); }
+}
+
+/** The answer to someone who has it already, the question to everyone else. A person has theirs once every turning
+ *  point they had a part in is answered. */
+function readFor(open) {
+    const {told} = app.knows, about = open ? [open] : app.data.events.filter(event => event.roles.some(role => role.who === app.state.person));
+    return (open || app.state.person) && about.every(told) ? 'second' : 'first';
 }
 
 /** A question is known by where the book raises it. */
@@ -119,14 +140,26 @@ function draw(node) {
     drawSide();
     drawLimit();
     main.replaceChildren(node);
-    document.title = (node.querySelector('h1')?.textContent ?? 'How did it come to this?') + ' · World atlas';
+    nameTab();
     document.body.dataset.at = !app.data ? 'shelf' : app.state.event || app.state.ask || app.state.person ? 'reading' : 'list';
     settleRead();
     settleSide();
+    markSeen();
     page.updateGuess?.();
     evenRows();
     markSign();
     if (app.state.tell) startTelling();
+}
+
+/** The tab is part of the page too: it asks while the page asks. */
+function nameTab() {
+    const heading = page.querySelector(app.state.read === 'second' ? '.answered h1' : '.asked h1') ?? page.querySelector('h1');
+    document.title = curl(heading?.textContent ?? 'How did it come to this?') + ' · World atlas';
+}
+function markSeen() {
+    const event = app.state.read === 'second' && !app.state.person && app.data?.events.find(item => item.id === app.state.event);
+    // Reading on with every answer showing is not the same as opening this one.
+    if (event && !app.knows.all) visits(app.state.book).see(event.at);
 }
 
 function bookPage() {
@@ -137,10 +170,10 @@ function bookPage() {
     }
     const question = ask && questions.find(item => item.id === ask);
     if (question) return questionPage(app, question);
-    if (!events.length && !questions.length) return notYet('No turning points yet', 'There is nothing to look back from in the chapters you have read.');
+    if (!events.length && !questions.length) return notYet('No turning point yet', 'No turning point yet in the chapters you’ve read.');
     if (!eventId && !ask) return el('p', {class: 'quiet pick', text: 'Pick a turning point.'});
     const event = events.find(item => item.id === eventId);
-    if (!event) return notYet('Not in what you have read', 'Read a little further, or pick another turning point.');
+    if (!event) return notYet('You haven’t got there yet', 'Read a little further, or pick another turning point.');
     return eventPage(app, event);
 }
 
@@ -149,16 +182,14 @@ const notYet = (title, text) => el('article', {class: 'event'}, el('header', {cl
 function shelf() {
     return el('article', {class: 'shelf'}, el('h1', {text: 'How did it come to this?'}),
         el('p', {class: 'what', text: 'Take one turning point in a book you know. Read the moments before it the way you first did, then read them again knowing how it ends.'}),
-        app.books.length ? el('ul', {class: 'branch'}, app.books.map(book => el('li', {}, link({book: book.book, through: '', event: '', ask: '', person: '', sign: '', read: 'first'}, book.title, 'name'),
-            el('small', {text: book.parts.length ? `${book.parts.length} books` : `${book.chapters.toLocaleString('en-US')} chapters`}))))
-            : el('p', {class: 'quiet', text: 'No books have been read this way yet.'}));
+        bookShelf(app.books, book => link({book: book.book, through: '', event: '', ask: '', person: '', sign: '', read: '', side: ''}, pixel(book.title), 'name')));
 }
 
 function askLimit(key) {
     const book = app.books.find(item => item.book === key);
     if (!book) return notYet('No such book', 'It may have been moved.');
     return el('article', {class: 'shelf ask'}, el('p', {class: 'quiet', text: book.title}), el('h1', {text: 'How far have you read?'}),
-        el('p', {class: 'what', text: 'Nothing past that point is shown anywhere on this page.'}),
+        el('p', {class: 'what', text: 'You won’t see anything past it.'}),
         el('p', {}, el('button', {type: 'button', class: 'choice', onclick: () => go({through: String(book.chapters)}), text: 'All of it'})),
         limitFields(el('form', {class: 'limit'}), book, null));
 }
@@ -205,13 +236,13 @@ function rereadLine({reread, limit, chapters}) {
     const done = reread?.chapters?.length ?? 0;
     if (!reread || done >= reread.of) return '';
     const of = reread.of.toLocaleString('en-US');
-    return `Reread so far: ${done.toLocaleString('en-US')} of ${limit < chapters ? `the ${of} chapters you have read` : `${of} chapters`}. Signs elsewhere are missing.`;
+    return `Reread so far: ${done.toLocaleString('en-US')} of ${limit < chapters ? `the ${of} chapters you have read` : `${of} chapters`}. The other chapters may hold more.`;
 }
 
 function drawSide() {
     side.hidden = !app.data;
     if (!app.data) return;
-    const {events, questions, people, title, parts} = app.data, reread = rereadLine(app.data);
+    const {events, questions, people, title, parts} = app.data, knows = app.knows, reread = rereadLine(app.data);
     const item = (target, label, className, detail) => {
         const node = link({event: '', ask: '', person: '', sign: '', ...target}, label, className);
         if (!app.state.person && (target.event ? target.event === app.state.event : target.ask === app.state.ask)) node.setAttribute('aria-current', 'page');
@@ -220,11 +251,11 @@ function drawSide() {
     };
     side.replaceChildren(
         el('div', {class: 'book'}, link({event: '', ask: '', person: '', sign: ''}, title),
-            reread ? el('p', {class: 'reread', text: reread}) : ''),
+            reread ? el('p', {class: 'reread', text: reread}) : '', app.data.note ? el('p', {class: 'reread', text: app.data.note}) : '', events.length ? knowSwitch(app.state.book, events, knowChanged) : ''),
         el('h2', {text: 'Turning points'}),
-        events.length ? el('ol', {class: 'turns'}, events.map(event => item({event: event.id}, event.title, 'done', chapterName(parts, chapterOf(event.at)))))
+        events.length ? el('ol', {class: 'turns'}, events.map(event => { const {label, className, detail} = rowFor(event, knows, parts); return item({event: event.id}, label, className, detail); }))
             : el('p', {class: 'quiet', text: 'None reached yet.'}),
-        questions.length ? el('h2', {text: 'Still open'}) : '',
+        questions.length ? el('h2', {text: 'Still ahead'}) : '',
         questions.length ? el('ul', {class: 'turns'}, questions.map(question => item({ask: question.id}, question.text, 'question'))) : '',
         people.length ? el('h2', {text: 'People'}) : '',
         people.length ? el('ul', {class: 'cast'}, people.map(person => {
@@ -232,7 +263,7 @@ function drawSide() {
             if (person.id === app.state.person) node.setAttribute('aria-current', 'page');
             return el('li', {}, node);
         })) : '',
-        app.guess.any() ? el('p', {class: 'forget'}, el('button', {type: 'button', class: 'textlink', text: 'Clear my guesses in this book', onclick: () => { app.guess.clearAll(); refreshGuess(); main.focus({preventScroll: true}); }})) : '');
+        app.guess.any() || knows.all || visits(app.state.book).get().seen.length ? el('p', {class: 'forget'}, el('button', {type: 'button', class: 'textlink', text: 'Start this book fresh', title: 'Clears your guesses and hides the answers again', onclick: startFresh})) : '');
     const here = side.querySelector('[aria-current]');
     if (here && wide.matches) {
         const box = here.getBoundingClientRect(), frame = side.getBoundingClientRect();
@@ -254,7 +285,7 @@ function settleRead() {
 function evenRows() {
     const lines = main.querySelector('.moments');
     if (!lines) return;
-    const tallest = Math.max(0, ...[...lines.querySelectorAll('.meaning')].map(note => note.offsetHeight));
+    const tallest = Math.max(0, ...[...lines.querySelectorAll('.meaning, .elsewhere')].map(note => note.offsetHeight));
     // Never less than a line and the reader's own note under it.
     lines.style.setProperty('--room', wide.matches && page.dataset.read ? Math.max(54, Math.min(tallest, 108)) + 'px' : '0px');
 }
@@ -295,25 +326,65 @@ function nextSign(step) {
     signs[next].querySelector('.passage').focus({preventScroll: true});
 }
 
+/** Every answer at once, or back to the ones this reader opened. The page is drawn again where it stands. */
+function knowChanged() {
+    const top = scrollY, down = side.scrollTop;
+    app.state.read = readFor(!app.state.person && app.data.events.find(event => event.id === app.state.event));
+    app.state.sign = '';
+    replaceUrl();
+    draw(bookPage());
+    scrollTo(0, top);
+    side.scrollTop = down;
+    side.querySelector('.know button')?.focus({preventScroll: true});
+}
+
+/** Clears this book's guesses and holds the answers back again. */
+function startFresh() {
+    app.guess.clearAll();
+    visits(app.state.book).forget();
+    app.state.read = 'first';
+    app.state.sign = '';
+    replaceUrl();
+    draw(bookPage());
+    scrollTo(0, 0);
+    main.focus({preventScroll: true});
+}
+/** From the end of the line: the answer opens where the question left off. */
+function answer() {
+    setRead('second');
+    const told = main.querySelector('.so-it-was h2') ?? main.querySelector('.answered h1');
+    told.tabIndex = -1;
+    told.focus({preventScroll: true});
+}
+
 function setRead(value) {
     if (value === app.state.read || !page) return;
     app.state.read = value;
+    // One motion, wherever the eye is: the answer is written in under the question, or, further down the page,
+    // the light comes back up the line.
+    const head = main.querySelector('.turning'), shows = head && head.getBoundingClientRect().bottom > 74 && head.getBoundingClientRect().top < innerHeight;
+    page.classList.toggle('writing', Boolean(shows) && value === 'second' && !calm.matches);
     const rows = [...main.querySelectorAll('.moment')];
-    const fold = innerHeight, bar = main.querySelector('.bar').getBoundingClientRect().bottom;
+    const fold = innerHeight, bar = main.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
     const folded = page.classList.contains('folded');
     const anchor = rows.find(item => (!folded || item.matches('.sign')) && item.getBoundingClientRect().bottom > bar + 4);
     const before = anchor?.getBoundingClientRect().top;
     // Knowing the end runs backwards: what is nearest the event lights first.
     for (const item of [...rows, main.querySelector('.arrival')].filter(Boolean)) {
         const top = item.getBoundingClientRect().top;
-        const seen = top < fold && top > -200;
+        const seen = !shows && top < fold && top > -200;
         item.style.setProperty('--late', seen && value === 'second' && !calm.matches ? Math.round((1 - top / fold) * 620) + 'ms' : '0ms');
     }
     page.dataset.read = value;
+    // Reached from the end of the line or the telling, the switch has not been touched yet.
+    for (const input of main.querySelectorAll('.switch input[name=read]')) input.checked = input.value === value;
     settleRead();
     markSign();
     if (anchor && before > bar - 200 && before < fold) scrollBy(0, anchor.getBoundingClientRect().top - before);
     page.updateSummary();
+    nameTab();
+    markSeen();
+    keepSide();
     replaceUrl();
 }
 
@@ -335,11 +406,14 @@ function setSuspect(id) { app.guess.suspect(page.guessKey, id); refreshGuess(); 
 function clearGuess() {
     app.guess.clear(page.guessKey);
     refreshGuess();
-    main.querySelector('.guess select, .passage')?.focus({preventScroll: true});
+    main.querySelector('.asked select, .passage')?.focus({preventScroll: true});
 }
 function refreshGuess() {
     page.updateGuess?.();
     markSign();
+    keepSide();
+}
+function keepSide() {
     const top = side.scrollTop;
     drawSide();
     side.scrollTop = top;
@@ -352,7 +426,7 @@ function goSign(id) {
     row(id).querySelector('.passage').focus({preventScroll: true});
 }
 
-let telling = null;
+let telling = null, told = false;
 /** Opening adds one Back step. Moving through it only changes the address in place. */
 function tell(step) {
     remember();
@@ -364,14 +438,20 @@ function startTelling() {
     const event = app.data?.events.find(item => item.id === app.state.event);
     if (!event || app.state.person || !(event.hints.length || event.chain.length)) { app.state.tell = ''; return replaceUrl(); }
     telling = openTelling({event, data: app.data, isMaybe: maybe, start: Number(app.state.tell) - 1,
-        onStep: index => { app.state.tell = String(index + 1); replaceUrl(); },
+        onStep: (index, kind) => { told ||= ['event', 'people'].includes(kind); if (told && !app.knows.all) visits(app.state.book).see(event.at); app.state.tell = String(index + 1); replaceUrl(); },
         onLeave: () => {
             telling = null;
             if (!app.state.tell) return;
             app.state.tell = '';
-            if (history.state?.opened) history.back(); else replaceUrl();
+            if (history.state?.opened) history.back(); else { replaceUrl(); afterTelling(); }
             main.querySelector('.tell')?.focus({preventScroll: true});
         }});
+}
+
+/** Whoever has been told how it ends does not go back to being asked. */
+function afterTelling() {
+    if (told) setRead('second');
+    told = false;
 }
 
 function selectSign(id) {
@@ -406,7 +486,7 @@ async function openPassage(at, from) {
     try {
         const query = new URLSearchParams({book: app.state.book, at, through: app.state.through});
         const found = await getJson('/data/passage?' + query);
-        text.replaceChildren(...found.text.map(item => el('p', {class: item.paragraph === found.paragraph ? 'cited' : 'near', text: item.text})));
+        text.replaceChildren(...found.text.map(item => el('p', {class: item.paragraph === found.paragraph ? 'cited' : 'near', text: asIs(item.text)})));
     } catch (error) {
         text.replaceChildren(el('p', {text: error.message}));
     }
@@ -418,7 +498,7 @@ dialog.addEventListener('close', () => { document.getElementById('passage-text')
 document.getElementById('books-link').addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    go({book: '', through: '', event: '', ask: '', person: '', sign: '', read: 'first'});
+    go({book: '', through: '', event: '', ask: '', person: '', sign: '', read: '', side: ''});
 });
 main.addEventListener('keydown', event => {
     if (!event.target.matches('.passage') || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
@@ -442,6 +522,7 @@ addEventListener('popstate', event => {
     if (app.data && urlFor({tell: ''}) === before) {
         if (app.state.tell && !telling) startTelling();
         else if (!app.state.tell && telling) telling.close();
+        if (!app.state.tell) afterTelling();
         return;
     }
     show({scroll: event.state?.scroll ?? 0});

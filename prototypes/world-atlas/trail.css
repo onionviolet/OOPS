@@ -87,6 +87,26 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .what {font-size:18px;line-height:1.55;max-width:44em;color:#d4dbce;text-wrap:pretty}
 .event h2 {font:24px/1.25 var(--ui-font-gothic);font-weight:400;color:#edf1e2}
 
+/* Question first. Both headings are laid in the same space, so the answer never pushes the page. */
+.turning {display:grid;margin-top:5px}
+.turning > * {grid-area:1/1}
+.asked .what {margin-bottom:6px}
+.asked .suspect {font-size:16px;color:var(--atlas-pale)}
+.suspect select {background:transparent;border:0;border-bottom:1px solid #79856f;border-radius:0;color:var(--atlas-paper);font-size:17px;padding:3px 2px;max-width:16em}
+.suspect option {background:#222721}
+.once {font-size:16px;color:var(--atlas-pale);max-width:60em;text-wrap:pretty}
+.asks[data-read=first] :is(.answered,.tells,.so-it-was),.asks[data-read=second] :is(.asked,.so) {visibility:hidden}
+.asks[data-read=first] :is(.part,.none,.after),.asks[data-read=second] .so-line {display:none}
+.so-line {margin-top:30px}
+.answered h1:focus {outline:none}
+.asks .arrival .was {display:grid}
+.asks .arrival .was > * {grid-area:1/1}
+.so {justify-self:start;align-self:start;background:none;border:0;padding:0;font:24px/27px var(--ui-font-gothic);color:var(--atlas-ink)}
+.so:hover {text-decoration:underline;text-underline-offset:5px}
+.so-it-was h2:focus {outline:none}
+.writing .answer {animation:written .45s cubic-bezier(.4,0,.2,1) both}
+@keyframes written {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0 0 0 0)}}
+
 /* The switch stays in reach, so the flip can happen wherever the eye is. */
 .bar {position:sticky;top:var(--top);z-index:10;display:flex;align-items:baseline;gap:10px 32px;margin-top:26px;padding:12px 0 0;background:var(--atlas-board);border-bottom:1px solid var(--atlas-line)}
 .switch {border:0;margin:0;padding:0;display:flex;gap:28px;flex:none}
@@ -98,9 +118,12 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .switch input:checked + span {color:#deefbc;border-color:var(--atlas-lit)}
 .switch input:focus-visible + span {outline:2px solid var(--atlas-focus);outline-offset:3px}
 .bar .summary {color:var(--atlas-pale);font-size:15px;min-width:0}
+.both {display:grid}
+.both > * {grid-area:1/1}
+.both > [aria-hidden] {visibility:hidden}
 .second-tools {margin-left:auto}
 .above {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 28px}
-.above nav {display:flex;flex-wrap:wrap;gap:2px 22px;font-size:15px;white-space:nowrap}
+.above nav {display:flex;margin-left:auto;flex-wrap:wrap;gap:2px 22px;font-size:15px;white-space:nowrap}
 .above nav a {text-decoration:none}
 .above nav a:hover {text-decoration:underline}
 
@@ -132,9 +155,8 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .open .kind {display:inline}
 .open .sure {white-space:normal}
 .open .why {display:block;margin-top:6px;font-size:15px;color:var(--atlas-pale)}
-.elsewhere {font-size:14px;line-height:27px;color:var(--atlas-pale);display:none}
-.open .elsewhere {display:block}
-.elsewhere a {color:inherit}
+.elsewhere {font-size:15px;line-height:27px;color:var(--atlas-pale)}
+.elsewhere a {color:inherit;text-decoration-color:var(--atlas-branch)}
 
 /* First reading: every moment weighs the same, and the space beside it stays empty. */
 [data-read=first] :is(.note,.elsewhere) {opacity:0;visibility:hidden;transition:none}
@@ -146,6 +168,8 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .more {padding:0 0 20px calc(var(--gutter) + var(--spine))}
 [data-read=second] .plain .passage {color:#8d9688}
 [data-read=second] .plain .knot::before {background:var(--atlas-board);box-shadow:inset 0 0 0 1px var(--atlas-branch)}
+/* A sign, though not of this: neither lit nor put out. */
+[data-read=second] .other .passage {color:#b6beb0}
 [data-read=second] .clear .knot::before {background:var(--atlas-lit);box-shadow:0 0 0 3px #b3d78f38}
 [data-read=second] .maybe .knot::before {background:var(--atlas-board);box-shadow:inset 0 0 0 1.5px var(--atlas-lit)}
 [data-read=second] .arrival .knot::before,.arrival .knot::before {width:11px;height:11px;left:-2px;top:9px;border-radius:0;background:var(--atlas-paper)}
@@ -193,6 +217,9 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .told p {color:#d4dbce}
 [data-side=did] .knew,[data-side=knew] .did {opacity:0;visibility:hidden;transition:none}
 .since {font-size:14px;margin-top:6px}
+.told .gap {margin-top:12px;padding-left:12px;border-left:2px solid var(--atlas-lit)}
+.told .gap p {color:var(--atlas-ink)}
+.gap small {margin-bottom:1px}
 .knew-line {display:block;height:2px;margin:6px 0 5px;background:linear-gradient(90deg,var(--atlas-line) var(--from),var(--atlas-lit) var(--from))}
 .side-of {position:relative;padding-top:1px}
 .side-of b {display:block;font:20px/27px var(--ui-font-gothic);font-weight:400}
@@ -216,8 +243,6 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .guess {display:grid;padding-top:14px;font-size:15px;line-height:24px;color:var(--atlas-pale)}
 .guess > * {grid-area:1/1}
 .guess-first {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
-.guess select {background:transparent;border:0;border-bottom:1px solid #79856f;color:var(--atlas-paper);padding:1px 2px;max-width:15em}
-.guess option {background:#222721}
 .guess-second {color:var(--atlas-paper)}
 .guess-second.quiet {color:var(--atlas-pale)}
 [data-read=first] .guess-second,[data-read=second] .guess-first {visibility:hidden}
@@ -231,6 +256,9 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 [data-read=second] .marked.misled .yours {color:var(--atlas-scene)}
 .moment:not(.open):focus-within .cite {display:flex}
 [data-read=second] .moment:not(.open):focus-within .cite {display:none}
+[data-read=second] .warn {visibility:hidden}
+.side .know {font-size:14px;margin-top:8px}
+.left-out {margin-top:22px;font-size:15px;color:var(--atlas-pale)}
 .side .forget {margin-top:26px;font-size:14px}
 
 /* Tell it to me: one step a screen, and the chapter line underneath it. */
@@ -281,7 +309,7 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 .folded[data-read=second] .sign > .where {display:none}
 .folded[data-read=second] .sign > .folded-where {display:block!important}
 .folded[data-read=second] .fold:not(.shown) {display:grid!important;padding-bottom:12px}
-.folded[data-read=second] .plain:not(.shown) {display:none}
+.folded[data-read=second] :is(.plain,.other):not(.shown) {display:none}
 .fold button {grid-column:3;justify-self:start;background:none;border:0;padding:0;font-size:14px;line-height:22px;color:#98a192}
 .fold button:hover {color:var(--atlas-paper);text-decoration:underline}
 
@@ -293,13 +321,19 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
 
 .shelf {padding-top:clamp(40px,9vh,96px)}
 .shelf h1 {font-size:clamp(30px,3.4vw,46px);margin-bottom:16px}
-.branch {margin:38px 0 0 4px}
+.shelves {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:34px 56px;margin-top:44px}
+.shelves h2 {font:20px/1.2 var(--ui-font-gothic);font-weight:400;color:#c6c9a7}
+.shelves .branch li:first-child:not(:last-child)::before {top:-6px;height:calc(100% + 6px)}
+.shelves .branch li:last-child::before {height:50%}
+.shelves .branch li:only-child::before {top:-6px;height:calc(50% + 6px)}
+.shelves em {margin-left:12px;font:14px/1.4 var(--atlas-ui-font);color:var(--atlas-lit)}
+.branch {margin:10px 0 0 4px}
 .branch li {position:relative;padding:12px 0 12px 34px}
 .branch li::before {content:"";position:absolute;left:0;top:0;height:100%;border-left:1px solid var(--atlas-branch)}
 .branch li:last-child::before {height:50%}
 .branch li:first-child:not(:last-child)::before {top:50%;height:50%}
 .branch li::after {content:"";position:absolute;left:0;top:50%;width:22px;border-top:1px solid var(--atlas-branch)}
-.branch li:only-child::before {display:none}
+.branch li:only-child::before {display:block;height:50%}
 .branch .name {font:23px/1.25 var(--ui-font-gothic);color:var(--atlas-paper);text-decoration:none}
 .branch .name:hover {color:var(--atlas-ink);text-decoration:underline}
 .branch small {display:block;font-size:14px;color:var(--atlas-pale)}
@@ -334,7 +368,7 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
     .side {position:static;height:auto;border-right:0;padding-top:0}
     .side .book {position:static;padding-block:18px 8px;border:0}
     .side > :is(p,h2,.book) {padding-inline:20px}
-    body[data-at=reading] .side .reread {display:none}
+    body[data-at=reading] .side :is(.reread,.know) {display:none}
     .side a {padding-block:10px;padding-left:17px}
     body[data-at=reading] .side > :not(.book) {display:none}
     body[data-at=reading] .side {padding:0;background:none;border:0}
@@ -342,7 +376,7 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
     body[data-at=reading] .side .book a {font-size:16px;padding:4px 0}
     body[data-at=reading] .side .book a::before {content:"";display:inline-block;width:7px;height:7px;margin:0 9px 2px 2px;border:solid var(--atlas-pale);border-width:0 0 1px 1px;transform:rotate(45deg)}
     .above {gap:4px 14px}
-    .above nav {gap:4px 14px;font-size:14px}
+    .above nav {margin-left:0;gap:4px 14px;font-size:14px}
     body[data-at=list] main {display:none}
     main {min-height:100dvh}
     .event,.shelf {padding:12px 20px 80px;--gutter:0px;--spine:22px;--gap:0px}
@@ -381,6 +415,8 @@ h1 {font:clamp(30px,2.6vw,38px)/1.2 var(--ui-font-gothic-large);font-weight:400;
     [data-read=first] .second-tools {display:none}
     .bar .summary {margin-left:0}
     .fold button {grid-column:2}
+    .asks[data-read=first] :is(.answered,.tells,.so-it-was),.asks[data-read=second] :is(.asked,.so) {display:none}
+    .shelves {gap:28px;margin-top:30px}
     .moment.marked .was::before {left:13px;top:calc(var(--air,0px) + 26px)}
     .moment.marked:has(> .where:first-child:empty) .was::before {top:calc(var(--air,0px) + 4px)}
     .guess {display:block}

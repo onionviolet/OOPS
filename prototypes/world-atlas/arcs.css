@@ -53,6 +53,7 @@
 .av-caption h2 {font:24px/1.3 var(--ui-font-gothic);font-weight:400}
 .av-caption h2 a {color:#edf1e2;text-decoration:none}
 .av-caption h2 a:hover {text-decoration:underline}
+.av-ways {display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:10px}
 .av-caption .av-to p:last-child {max-width:50em;color:#d4dbce}
 .av-signs a {display:grid;grid-template-columns:var(--place,64px) minmax(0,1fr);padding:4px 0;color:#a9b4a1;text-decoration:none;line-height:24px}
 .av-signs .av-where {font-size:15px;color:#98a192;white-space:nowrap}

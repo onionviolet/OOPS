@@ -1,6 +1,6 @@
 /** "Tell it to me": one turning point, one step per screen. Built only from what the page already holds,
  *  which the server has cut at the chapter limit, so there is nothing later here to hide. */
-import {chapterName, chapterOf, el, paragraphOf, plainPlaces} from './trail-dom.mjs';
+import {chapterName, chapterOf, el, paragraphOf, pixel, plainPlaces} from './trail-dom.mjs';
 import {byPart} from './trail-people.mjs';
 
 const MOST_SIGNS = 10, MOST_PEOPLE = 6;
@@ -48,7 +48,7 @@ export function openTelling({event, data, isMaybe, start, onStep, onLeave}) {
     const next = el('button', {type: 'button', text: 'Next', onclick: () => now === steps.length - 1 ? screen.close() : move(1)});
     const places = [...new Set(steps.map(step => chapterOf(step.at)))];
     const breaks = (data.parts ?? []).filter(part => part.from > 1 && part.from <= last);
-    const screen = el('dialog', {class: 'telling', 'aria-label': 'Tell it to me: ' + event.title},
+    const screen = el('dialog', {class: 'telling', 'aria-label': 'Tell it to me' + (event.teaser ? ': ' + event.teaser : '')},
         el('div', {class: 'telling-top'}, el('span', {text: data.title}), el('button', {type: 'button', text: 'Leave', title: 'Or press Esc', onclick: () => screen.close()})),
         stage,
         el('div', {class: 'telling-foot'},
@@ -63,7 +63,7 @@ export function openTelling({event, data, isMaybe, start, onStep, onLeave}) {
         const body = step.kind === 'people'
             ? [el('h2', {text: step.text}), el('ul', {class: step.people.length > 3 ? 'two' : ''}, step.people.map(item => el('li', {}, el('strong', {text: item.name}), el('span', {text: words(item.text)})))),
                 step.more > 0 ? el('p', {class: 'then', text: `And ${step.more} more.`}) : '']
-            : [el(step.kind === 'event' || step.kind === 'question' ? 'h2' : 'p', {class: 'big', text: words(step.text)}),
+            : [el(step.kind === 'event' || step.kind === 'question' ? 'h2' : 'p', {class: 'big', text: ['event', 'question'].includes(step.kind) ? pixel(step.text) : words(step.text)}),
                 step.now ? el('p', {class: 'now', text: words(step.now)}) : '',
                 step.misled || step.maybe ? el('p', {class: 'then small', text: step.misled ? 'Meant to mislead' : 'Could be coincidence'}) : '',
                 step.then ? el('p', {class: 'then', text: words(step.then)}) : ''];
@@ -83,7 +83,7 @@ export function openTelling({event, data, isMaybe, start, onStep, onLeave}) {
         now = to;
         draw();
         if (document.activeElement === document.body) screen.focus();
-        onStep(now);
+        onStep(now, steps[now].kind);
     }
     screen.addEventListener('keydown', key => {
         if (key.metaKey || key.ctrlKey || key.altKey) return;
@@ -99,5 +99,6 @@ export function openTelling({event, data, isMaybe, start, onStep, onLeave}) {
     screen.tabIndex = -1;
     screen.showModal();
     screen.focus();
+    onStep(now, steps[now].kind);
     return screen;
 }

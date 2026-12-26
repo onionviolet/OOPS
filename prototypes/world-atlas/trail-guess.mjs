@@ -36,6 +36,42 @@ export function guesses(book, store = localStorage) {
     };
 }
 
+const VISIT = book => 'atlas-turning-points-visit:' + book;
+/** How far this reader has read, the turning point they had open, the ones whose answer they have already seen,
+ *  and whether they said they know the whole book.
+ *  Kept by paragraph, like the guesses, and in this browser only. */
+export function visits(book, store = localStorage) {
+    const load = () => {
+        try {
+            const kept = JSON.parse(store.getItem(VISIT(book))) ?? {};
+            return {limit: Number.isInteger(kept.limit) && kept.limit > 0 ? kept.limit : 0, last: typeof kept.last === 'string' ? kept.last : '', seen: Array.isArray(kept.seen) ? kept.seen.filter(at => PLACE.test(at)) : [], known: kept.known === true};
+        } catch { return {limit: 0, last: '', seen: [], known: false}; }
+    };
+    const save = change => { try { store.setItem(VISIT(book), JSON.stringify({...load(), ...change})); } catch { /* not kept, nothing lost */ } };
+    return {
+        get: load,
+        reach: limit => save({limit}),
+        open: last => save({last}),
+        see: at => { const {seen} = load(); if (!seen.includes(at)) save({seen: [...seen, at]}); },
+        // Someone who knows the book sees every answer. What they opened one by one is kept apart from it.
+        know: known => save({known}),
+        forget: () => save({last: '', seen: [], known: false}),
+    };
+}
+
+/** A turning point's question often arrives as a sentence of story and then the question. The question is the heading. */
+export function splitQuestion(text) {
+    const found = /^(.*[.!?…]['"”’]?)\s+([A-Z][^.!?]*(?:\.\S[^.!?]*)*\?)$/s.exec(text);
+    return found && !/\b(?:Mr|Mrs|Ms|Dr|St)\.$/.test(found[1]) ? {lead: found[1], question: found[2]} : {lead: '', question: text};
+}
+/** Is there somebody to suspect? "Who is Nicolas Flamel?" asks for a name, not a culprit. */
+export function asksWho(text) {
+    const {lead, question} = splitQuestion(text);
+    // "An inscriber who is better than average" in the story sentence asks nothing.
+    return (/\b(?:who|whose|whom|which of them)\b/i.test(question) || /^(?:somebody|someone)\b/i.test(lead))
+        && !/^who(?:'s| is| are| was| were) (?:(?:he|she|they|the|this|that)\b|[A-Z])/.test(question.replace(/^Who/, 'who'));
+}
+
 const names = list => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list.at(-1);
 
 /** The guess against the book: plain sentences, and the clearest sign that was missed. */
@@ -57,9 +93,9 @@ export function verdict({rows, guess, event, people, isMaybe}) {
         const movers = event.roles.filter(role => role.role === 'mover').map(role => role.who);
         if (movers.includes(guess.suspect)) {
             const rest = movers.filter(id => id !== guess.suspect).map(nameOf).filter(Boolean);
-            said.push(`You were right about ${suspect}.` + (rest.length ? ` ${names(rest)} ${rest.length === 1 ? 'was' : 'were'} in it too.` : ''));
-        } else if (movers.length) said.push(`You suspected ${suspect}. It was ${names(movers.map(nameOf).filter(Boolean))}.`);
-        else said.push(`You suspected ${suspect}. The book names nobody.`);
+            said.push(`You suspected ${suspect}, who made it happen${rest.length ? ` along with ${names(rest)}` : ''}.`);
+        } else if (movers.some(nameOf)) said.push(`You suspected ${suspect}. ${names(movers.map(nameOf).filter(Boolean))} made it happen.`);
+        else said.push(`You suspected ${suspect}. The book doesn’t put it on anyone.`);
     }
     return {said, missed};
 }
