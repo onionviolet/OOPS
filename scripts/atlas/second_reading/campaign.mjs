@@ -249,6 +249,7 @@ const lock = dir => { const f = join(dir, 'running.pid'); if (existsSync(f)) { c
 
 /** Sends, waits, collects and moves each book on until the plan is finished, the cap is reached or STOP appears. */
 export async function run(plan, {dir = home, env = process.env, fetchFn = globalThis.fetch, wait = ms => new Promise(r => setTimeout(r, ms)), pollMs = 60000, log = console.log, step = bookStep, finish = finishBook, now} = {}) {
+    if (!plan.books?.length) throw new Error('the plan holds no books: nothing is sent');
     if (plan.estimate?.total > plan.cap) throw new Error(`the estimate, ${money(plan.estimate.total)}, is over the ${money(plan.cap)} limit`);
     const free = lock(dir), ledger = new Ledger(dir), done = new Map(), parked = new Set(), io = {env, fetchFn, ...(now ? {now} : {})}; let halted = '', quiet = 0;
     try {
@@ -288,15 +289,17 @@ export function finishBook(s, dir = home, plan = {}) {
 }
 
 // ---- plans ------------------------------------------------------------------------------------------------------------------
+// Reverend Insanity 1 fooled the hand-run readers: made-up events kept hints there. A model that passes on a book it knows by heart proves little.
+const PILOT_BOOK = 'ri1';
 export function makePlans({cap = CAP_USD, pilotCap = PILOT_USD, cheapChecks = false, books = booksByUse().map(b => b.key), log = () => {}} = {}) {
     const pilotOptions = {swap: true, compare: ['gpt-6.1-terra'], cheapCheck: 'gpt-6-luna', models: {}, handTurns: true}, options = {swap: false, compare: [], models: cheapChecks ? {skeptic: 'gpt-6-luna', match: 'gpt-6-luna'} : {}, handTurns: true};
     const rows = [], both = [], alone = {'gpt-6-luna': [], 'gpt-6.1-terra': []}, cheapRows = [], CHEAP = {skeptic: 'gpt-6-luna', match: 'gpt-6-luna'};
-    for (const key of books) { const pack = loadPack(key), t = loadTimeline(pack); rows.push(estimateBook(pack, t, options)); cheapRows.push(estimateBook(pack, t, {...options, models: CHEAP})); for (const m of Object.keys(alone)) alone[m].push(estimateBook(pack, t, {...options, models: Object.fromEntries(Object.keys(PASSES).map(p => [p, m]))})); if (['hp1', 'lotm1'].includes(key)) both.push({key, est: estimateBook(pack, t, pilotOptions)}); log(key); }
+    for (const key of books) { const pack = loadPack(key), t = loadTimeline(pack); rows.push(estimateBook(pack, t, options)); cheapRows.push(estimateBook(pack, t, {...options, models: CHEAP})); for (const m of Object.keys(alone)) alone[m].push(estimateBook(pack, t, {...options, models: Object.fromEntries(Object.keys(PASSES).map(p => [p, m]))})); if (['hp1', 'lotm1', PILOT_BOOK].includes(key)) both.push({key, est: estimateBook(pack, t, pilotOptions)}); log(key); }
     const sum = (list, f = r => r.total) => usd(list.reduce((s, r) => s + f(r), 0)), worlds = ks => rows.filter(r => ks.includes(bookEntry(r.book).world));
     // The full plan takes books in order of use while they fit, and keeps a tenth of the limit back for a second try.
     const full = [], left = []; let total = 0;
     for (const r of rows) if (total + r.total <= (cap - pilotCap) * 0.9) { full.push(r); total += r.total; } else left.push(r.book);
-    const pilotBooks = both.filter(b => b.key === 'ri1'), made = new Date().toISOString();
+    const pilotBooks = both.filter(b => b.key === PILOT_BOOK), made = new Date().toISOString();
     const plan = (name, limit, list, opts, est) => ({name, cap: limit, campaignCap: cap, books: list, options: opts, estimate: est, made});
     return {pilot: plan('pilot', pilotCap, pilotBooks.map(b => b.key), pilotOptions, {total: sum(pilotBooks, b => b.est.total), rows: pilotBooks.map(b => b.est)}),
         full: {...plan('full', cap - pilotCap, full.map(r => r.book), options, {total: usd(total), rows: full}), leftOut: left},
