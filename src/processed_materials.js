@@ -73,6 +73,13 @@ export function componentInputLots(inventory, selectedKey, resultId, world, canS
     return rows;
 }
 
+/** The biggest pile one timed try at making `id` can give, when every try keeps its own record and `resultId` won't add piles together; else 0. */
+export function pileFromOneTry(id, resultId, world) {
+    if (findProcess(world, 'component', resultId)?.pool) return 0;
+    const made = findProcess(world, 'recipe', id) || findProcess(world, 'attempts', id);
+    return made ? Math.floor((made.route === 'attempts' ? made.product.unitsPerItem : made.unitsPerInput) / made.product.unitsPerItem) : 0;
+}
+
 export function allocateComponentLots(lots, required) {
     const allocations = [];
     for (const row of lots) {

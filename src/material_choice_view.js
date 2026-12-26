@@ -47,11 +47,19 @@ function showCuts(row,cuts,need,key,choose){
     row.append(details);
 }
 
+/** Said when a piece takes everything from one pile and none is big enough. `best` is the biggest pile, `perTry` the most one try at making the material gives. */
+export const pileWords = ({need, name, total, piles, best, perTry = 0}) => {
+    if (best >= need) return '';
+    const own = perTry > 0 && perTry < need ? ` Each try at making it starts a new pile of ${perTry === 1 ? 'one' : `at most ${perTry}`}, so what you make yourself can’t fill this yet.` : '';
+    if (piles < 2) return own && `This takes all ${need} ${name} from one pile.${own}`;
+    return `You carry ${total} ${name} in ${piles} piles. This takes all ${need} from one pile, and your biggest has ${best}.${own}`;
+};
+
 /** Said when a piece will probably sell for less than the material in it; '' when it won't. */
 export const lossWords = ({sells, inputs, count, name, money}) => sells > 0 && sells < inputs
     ? `A piece you make now would sell for about ${money(sells)}. The ${count} ${name} in it sell${count === 1 ? 's' : ''} for ${money(inputs)}.` : '';
 
-export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, minutes = 0, note = '', allowed = true, reason = ''}) {
+export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, held, select, commit, minutes = 0, note = '', onePile = false, allowed = true, reason = ''}) {
     const stock=cuts?'available':'carried';
     row.tabIndex=0;row.setAttribute('role','group');row.setAttribute('aria-label',`${name}: ${count} ${stock}, ${need} per attempt`);
     const label=row.firstElementChild;label.tabIndex=0;label.setAttribute('role','button');label.title='Select this exact material variant. Inspection uses nothing.';
@@ -66,7 +74,7 @@ export function mountMaterialChoice(row, {key, count, need, name, cuts, grade, h
     const attempts=Math.floor(count/need);
     const status=row.ownerDocument.createElement('span');
     status.textContent=cuts?`${count}/${need} ${stock}${held?' · '+held+' held':''}${count<need?' · need '+(need-count)+' more':''}`:
-        ` · ${count}/${need} carried · ${attempts} attempt${attempts===1?'':'s'}${allowed?'':` · ${reason||'Unavailable'}`}`;
+        ` · ${count}/${need} ${onePile?'in this pile':'carried'} · ${attempts} attempt${attempts===1?'':'s'}${allowed?'':` · ${reason||'Unavailable'}`}`;
     if(cuts){
         row.dataset.cutGrade=String(grade??'');
         if(Number.isFinite(grade)){
