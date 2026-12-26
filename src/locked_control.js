@@ -111,6 +111,10 @@ export function mountReasonDelegate(doc = document) {
     doc.addEventListener('pointerdown', event => { if (line && !line.hidden && !lockedFrom(event.target) && !event.target?.closest?.('[data-say]')) clearReason(); }, true);
 }
 
-/** Why Crafting is shut: nobody has taught you yet, or there is no bench here (or you are mid-conversation). */
-export const craftingLockWords = learned => learned ? 'No crafting station is available here. Reach one, or finish the conversation first.'
+/** Why Talk and Open wait, and what doesn't have to: the pages under Journal stay open and stop nothing. */
+export const busyReason = ({talking = false, working = false} = {}) => talking ? 'Finish the conversation first.'
+    : working ? 'Finish your current work first. Looking through the Journal doesn’t stop it.' : 'Finish your current work or conversation first.';
+
+/** Why Crafting is shut: nobody has taught you yet, your hands are busy, or there is no bench here (or you are mid-conversation). */
+export const craftingLockWords = (learned, working = false) => learned && working ? 'Finish or stop your current work first.' : learned ? 'No crafting station is available here. Reach one, or finish the conversation first.'
     : 'You haven’t learned to craft yet. Wend will teach you once you clear the rats from the Infested field and tell Old Hesk. He also teaches people who help him: look for his jobs under Village folk.';

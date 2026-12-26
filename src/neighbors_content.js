@@ -329,3 +329,5 @@ export const REGARD_BANDS = Object.freeze([
     [4, 'counts you a friend', 'count you a friend'], [9, 'is always glad to see you', 'are always glad to see you'],
 ]);
 export const FRIEND_REGARD = 4;
+/** What stops a neighbour's job and what doesn't: only minutes with nothing else going on count (neighborAdvance). */
+export const WORK_PAUSES = 'Other work, talk and trade pause it; looking through the Journal doesn’t.';

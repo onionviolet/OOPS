@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {knownRecipeVariants, knownUseLinks, knownUsesHTML} from '../src/recipe_connections.js';
-import {craftingLockWords} from '../src/locked_control.js';
+import {craftingLockWords, busyReason} from '../src/locked_control.js';
 import {datedLotName} from '../src/harvest_pack.js';
 import {emptyMaterialWords} from '../src/crafting_selection_detail.js';
 import {loadNative} from './helpers/native_loader.mjs';
@@ -54,6 +54,12 @@ test('the sell list dates a lot instead of numbering it', () => {
 test('locked crafting names what is missing: the craft, or the bench', () => {
     assert.equal(craftingLockWords(false), 'You haven’t learned to craft yet. Wend will teach you once you clear the rats from the Infested field and tell Old Hesk. He also teaches people who help him: look for his jobs under Village folk.');
     assert.match(craftingLockWords(true), /^No crafting station is available here\./);
+    // Busy hands are the reason then, not a missing bench.
+    assert.equal(craftingLockWords(true, true), 'Finish or stop your current work first.');
+    assert.equal(craftingLockWords(false, true), craftingLockWords(false));
+    assert.match(busyReason({working: true}), /^Finish your current work first\. Looking through the Journal doesn’t stop it\.$/);
+    assert.equal(busyReason({talking: true, working: true}), 'Finish the conversation first.');
+    assert.doesNotMatch(busyReason(), /Journal/); // a fight, a trade or sleep
 });
 
 test('a recipe with nothing to pick says so', () => {

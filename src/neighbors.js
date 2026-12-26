@@ -209,7 +209,7 @@ export function neighborAction(raw, c, id) {
     native.money -= option.coins || 0;
     if (option.work) {
         state.work = {t: target, c: choice, minutes: 0};
-        messages.push(option.begin || 'You roll up your sleeves. Stay idle in the Village while the work gets done.');
+        messages.push(option.begin || 'You roll up your sleeves. Stay in the Village while the work gets done.');
         return done();
     }
     state.acts.push({d: c.day, t: target, c: choice});

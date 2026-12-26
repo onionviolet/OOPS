@@ -122,7 +122,7 @@ export function mountWorkspaceNavigation({notice,ports}={}) {
             // then the crafting or mixing override flip-flopped them every refresh (2026-10-29 freeze).
             const module=known.find(m=>m.id===id);let disabled=!!module&&!module.eligible,why=disabled?module.reason||`${route.label} is not available here yet.`:'',title=`${route.label} · ${routeShortcut(route)}${disabled?' · '+module.reason:''}`;
             if(arrivals.has(id))b.dataset.newHome='true';
-            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?craftingLockWords(global_flags.is_crafting_unlocked||(document.documentElement.dataset.world||'native')!=='native'):'';title=`Crafting · ${routeShortcut(route)}${why?' · '+why:''}`;}
+            if(route.open==='crafting'){disabled=!document.querySelector('.choice_craft');why=disabled?craftingLockWords(global_flags.is_crafting_unlocked||(document.documentElement.dataset.world||'native')!=='native',!!document.getElementById('action_end_div')):'';title=`Crafting · ${routeShortcut(route)}${why?' · '+why:''}`;}
             if(route.open==='mixing'){const launch=document.getElementById('village_mixing_open');disabled=!launch||launch.hidden;
                 why=disabled?((document.documentElement.dataset.world||'native')==='native'?'Return to Village and finish your conversation.':'No mixing bench here.'):'';
                 title=`Mixing · ${routeShortcut(route)}${why?' · '+why:''}`;}

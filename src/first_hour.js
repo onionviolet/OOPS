@@ -5,6 +5,7 @@
 // elder's own conversation lines, so the line never asks for a report the elder cannot take.
 import {sayReason} from './locked_control.js';
 import {openingStep} from './opening_steps.js';
+import {WORK_PAUSES} from './neighbors_content.js';
 import {FARM_ORDER} from './quest_delivery.js';
 import {moneyText} from './reveal_chain.js';
 import {groupsWord} from './fight_forecast.js';
@@ -143,7 +144,7 @@ function villageDay(lead, step, state) {
     const field = 'The field can wait as long as you like.', gear = ready ? ` Before you go there, ${ready[0].toLowerCase()}${ready.slice(1)}` : '';
     const {working, job, later} = lead, lesson = lead.lesson ? ` ${lead.lesson}` : '', on = working || job, id = working ? 'lend-hand' : 'village-day', line = lead.words;
     if (on && location !== 'Village') return {id, where: 'local-actions', destination: 'Village', line, how: `Under Ways out, choose Go beside Village. ${field}`};
-    if (working) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Stay idle in the Village while the work gets done. ${field}`};
+    if (working) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Stay in the Village while the work gets done. ${WORK_PAUSES} ${field}`};
     if (job) return {id, where: 'local-actions', press: on.who, place: 'Village folk', line, how: `Under Actions, open Village folk and choose ${on.name}.${job.left <= 1 ? ' Today is the last day.' : ''}${lesson} ${field}`};
     return {id, line, how: `${later ? 'It starts at 18:00.' : 'There’s nothing else you can start today.'}${lesson} ${passTime(state)} ${field}${gear}`};
 }
@@ -166,7 +167,7 @@ export function nextStep(state) {
     if (state?.first?.unsold && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2] && !state.village?.working && !(state.village?.job?.left <= 1)) return sellStep(state);
     if (state?.village && !state.fought && FIELD_STEPS.includes(step?.id) && !state.tasks[2]) return villageDay(state.village, step, state);
     if (!other || !FIELD_STEPS.includes(step?.id) || state.tasks[2]) return step;
-    if (other.working) return {id: 'lend-hand', where: 'local-actions', press: other.who, place: 'Village folk', line: `${other.working}: ${other.left}.`, how: 'Stay idle in the Village while the work gets done. The field can wait.'};
+    if (other.working) return {id: 'lend-hand', where: 'local-actions', press: other.who, place: 'Village folk', line: `${other.working}: ${other.left}.`, how: `Stay in the Village while the work gets done. ${WORK_PAUSES} The field can wait.`};
     if (other.tomorrow) return {...step, how: `Wend will have more for you tomorrow, if you would rather wait. ${step.how}`};
     if (!other.teaches) return step;
     return {...step, id: 'help-wend', where: 'local-actions', press: 'wend', place: 'Village folk',

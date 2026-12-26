@@ -1,7 +1,7 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
 import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords} from './neighbors.js';
-import {CHAPTERS} from './neighbors_content.js';
+import {CHAPTERS, WORK_PAUSES} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
 import {placeHerePanel} from './ui/here_kinds.js';
@@ -86,7 +86,7 @@ function draw(person) {
     show(at.clock, !!trouble && !trouble.working);
     say(at.clock, !trouble ? '' : trouble.left <= 1 ? 'Today is the last day. After that it goes on without you.' : `${trouble.left} days counting today. After that it goes on without you.`);
     show(at.working, !!trouble?.working);
-    say(at.working, trouble?.working ? `You are helping: ${trouble.working.label.toLowerCase()}. ${trouble.working.words}. Stay idle in the Village.` : '');
+    say(at.working, trouble?.working ? `You are helping: ${trouble.working.label.toLowerCase()}. ${trouble.working.words}. Stay in the Village. ${WORK_PAUSES}` : '');
     // The job under way is described above; its own buttons would only say it is taken.
     const rows = [...(trouble?.working ? [] : trouble?.options || []), ...(trouble?.working ? [{id: 'stop', label: 'Put the job down', disabled: false}] : []), ...(person.lesson ? [person.lesson] : [])];
     const keys = new Set(rows.map(r => r.id));
