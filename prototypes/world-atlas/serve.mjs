@@ -1,4 +1,5 @@
 // Development-only, read-only projections of public world definitions.
+import {powerConnections,surveyLanes} from './power-connections.mjs';
 import {entityLibrary} from './entity-library.mjs';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -271,6 +272,8 @@ const assets = {
     '/cheat-catalogue.css':['./cheat-catalogue.css','text/css'],
     '/cheat-proof/CTC21':['../../docs/representations/evidence/cheat-starting-insight-normal-2026-11-25/proof.json','application/json'],
     '/cheat-proof/CTC64':['../../docs/representations/evidence/cheat-loaded-dice-normal-2026-11-25/proof.json','application/json'],
+    '/power-world-comparison':['../../docs/representations/PROGRESSION_BY_WORLD.md','text/plain; charset=utf-8'],
+    '/power-connections-view.mjs':['./power-connections-view.mjs','text/javascript'],
     '/atlas-find-view.mjs':['./atlas-find-view.mjs','text/javascript'],
     '/vision-coverage.mjs':['./vision-coverage.mjs','text/javascript'],
     '/play-status.mjs':['./play-status.mjs','text/javascript'],
@@ -465,6 +468,17 @@ const server=createServer(async(req,res)=>{
         }
         if(req.method==='GET'&&req.url==='/native-paid-inn-evidence'){
             return res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(await loadPaidInnEvidence(root)));
+        }
+        if(req.method==='GET'&&req.url==='/power-connections'){
+            syncSnapshot();
+            const books=await powerConnections(snap.systems?.articles||[],snap.findings?.worlds||[]);
+            return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(books));
+        }
+        if(req.method==='GET'&&req.url.startsWith('/power-survey/')){
+            const lane=req.url.slice('/power-survey/'.length);
+            if(!surveyLanes.includes(lane))return res.writeHead(404).end();
+            const notes=await readFile(join(root,'docs/research/power-systems',lane,'SOURCES.md'),'utf8');
+            return res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'}).end(notes);
         }
         if(req.method==='GET'&&req.url==='/native-play-evidence'){
             const report=await loadNativePlayEvidence(root);

@@ -26,6 +26,7 @@ header,main{max-width:none;padding-inline:clamp(.8rem,2vw,2rem)}
 .atlas-heading > a[href="/studio"]:focus-visible {outline:2px solid currentColor;outline-offset:.2em}
 .world-choice {display:inline-flex;align-items:center;gap:.6rem;max-width:100%;margin-bottom:.75rem}
 .world-choice select {max-width:100%;min-width:0;color:inherit;background:#22323a;border:1px solid #758981}
+.connection-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}.connection-filters input,.connection-filters select{color:#182c2b;background:#fff}.connection-filters input{margin:.35rem 0}.connection-layout a{color:#a8ddf0}.power-connections select{display:block;width:min(100%,34rem);margin:.35rem 0 1rem;padding:.5rem;font:inherit}.connection-layout{display:grid;grid-template-columns:minmax(15rem,2fr) minmax(18rem,3fr);gap:2rem}.connection-layout aside{background:#17292e;color:#edf2ee;align-self:start}.connection-layout ul{border-left:2px solid #a2afa2;margin-left:.4rem;list-style:none}.connection-layout li{position:relative}.connection-layout li:before{content:'';position:absolute;top:.75em;left:-1.4rem;width:.9rem;border-top:1px solid #839487}.connection-layout [aria-current]{font-weight:bold;color:#dbefb7}.connection-layout summary{font-weight:600}.connection-layout a{overflow-wrap:anywhere}@media(max-width:740px){.connection-layout{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="/styles/ui_tokens.css"><link rel="stylesheet" href="/styles/material_icons.css"><link rel="stylesheet" href="/field-record.css"><link rel="stylesheet" href="/canvas.css"><link rel="stylesheet" href="/atlas-type.css">
 <header><div class="atlas-heading"><h1>World atlas</h1><div id="atlas-snapshot"></div></div><nav aria-label="Atlas sections"></nav></header><div class="atlas-trail" aria-label="Where you are"></div><main id="main"><p id="atlas-loading" role="status">Loading world records…</p></main>
 <script>
@@ -54,6 +55,7 @@ import {readerDossierView} from '/reader-dossier-view.mjs';
 import {readingHandoffs} from '/reading-handoffs-view.mjs';
 import {campaignSequencingView} from '/campaign-sequencing-view.mjs';
 import {worldRulesView} from '/world-rules-view.mjs';
+import {connectionsView} from '/power-connections-view.mjs';
 import {systemsView} from '/systems-view.mjs';
 import {atlasFindView,mountFind} from '/atlas-find-view.mjs';
 import {visionCoverageView} from '/vision-coverage.mjs';
@@ -119,13 +121,14 @@ function loadCreatureRecord(){
 // A world owns its places, walks and reading. Old tab links still land.
 const VIEW_LABELS={things:'Things',people:'People',groups:'Groups',making:'Making',powers:'Powers',findings:'Reader findings',source:'Source map',scenes:'Scenes','reader-scenes':'Reader scenes',overview:'Where things stand',mechanics2:'Mechanics',transfer:'Send to the game',places:'Places',locations:'Registered locations',districts:'Walk districts',encounter:'Cyoria encounter',reading:'Reading',
  pipeline:'Reading pipeline',shelves:'Library shelves',mechanics:'Mechanic readiness',kinds:'Creatures and kinds','reader-creatures':'From the readers',observations:'Identified target',site:'Village site workshop',implementation:'Implementation',list:'Catalogue',candidates:'Candidates',drafts:'Drafts'};
+VIEW_LABELS.connections='Power connections';
 VIEW_LABELS.outputs='Reading outputs';
 VIEW_LABELS.dossier='Reader dossier';
 VIEW_LABELS.coverage='Coverage by world';
 VIEW_LABELS.campaigns='Campaign evidence';
 VIEW_LABELS.vision='Vision coverage';
 VIEW_LABELS.rules='World rules';VIEW_LABELS.cheats='Cheat catalogue';
-const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','outputs','dossier','coverage','campaigns','rules','cheats','shelves','mechanics']},
+const SECTIONS=[{id:'worlds',label:'Worlds'},{id:'find',label:'Find'},{id:'systems',label:'Systems'},{id:'library',label:'Library',views:['pipeline','connections','outputs','dossier','coverage','campaigns','rules','cheats','shelves','mechanics']},
  {id:'creatures',label:'Creatures',views:['kinds','reader-creatures','observations']},{id:'progress',label:'Progress',views:['overview','vision','findings','mechanics2']},{id:'workbench',label:'Workbench',views:['transfer','handoffs','ideas','card-trial','play-evidence','site','drafts']},{id:'codex',label:'Codex'},{id:'changes',label:'Changes'}];
 VIEW_LABELS.handoffs='Implementation handoffs';
 VIEW_LABELS.unlocks='Unlock chain';
@@ -221,6 +224,7 @@ function showPage(){
 
  const shared={main,data,controls,finder,list:listOf,button,routeButtons,closeCanvas};
  if(r.section==='find')return atlasFindView(shared);
+ if(r.view==='connections')return connectionsView(shared);
  if(r.section==='systems')return systemsView({...shared,systemId:r.systemId});
  if(r.view==='vision')return visionCoverageView({main,focus:r.visionTheme});
  if(r.world)return worldView(r.world,r.view,{...shared,focus:r.focus});
