@@ -253,7 +253,6 @@ const KNOWN_LOOPS = [...KNOWN,
     // A shelf's price drops as it fills, so a keeper can pay more for a loaf than he asks for it a moment later.
     ...Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => `Shelf: ${vendor}, ${good}`)),
     // commands
-    'Command: systems_workshop.cache_buy', // a two coin box holds a ten coin phial half the time; it pays about 400 before the market fills
 ];
 // Bought without limit, but each sale lowers the price until the market has had enough.
 const KNOWN_FILLS = ['Emberseed', 'Mellow salt', 'River bellleaf', 'Spring water'].map(id => `Potions: ${id}`);
