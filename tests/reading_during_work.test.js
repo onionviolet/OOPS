@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCenterModes} from '../src/center_modes.js';
 import {recipeRowSummary, recipeStateWord} from '../src/crafting_visibility.js';
-import {startNeighbors, neighborAction, neighborView, HANDS_BUSY} from '../src/neighbors.js';
+import {startNeighbors, neighborAction, neighborAdvance, neighborView, villageStep, HANDS_BUSY, HANDS_MAKING} from '../src/neighbors.js';
 
 const frame = idle => ({worldId: 'base.frontier', location: 'Village', alive: true, idle, clock: 100, day: 3, calendarMinute: 3 * 1440 + 600, money: 500, have: () => 99, lots: () => [], level: () => 20});
 
@@ -46,4 +46,22 @@ test('Village folk can be read about during work and nothing they offer can be s
         assert.deepEqual(result.state, before);
     }
     assert.equal(neighborAction(state, frame(true), offers[0].id).ok, true);
+});
+
+test('at the bench you can still give and learn, but a neighbor\u2019s long job waits for it', () => {
+    const state = startNeighbors(1), free = frame(true), bench = {...free, making: true};
+    const offers = c => neighborView(state, c).people.flatMap(p => p.trouble?.options || []);
+    const open = new Set(offers(free).filter(o => !o.disabled).map(o => o.id)); // some wait for the evening anyway
+    const long = offers(bench).filter(o => open.has(o.id) && / of work/.test(o.cost)), quick = offers(bench).filter(o => !/ of work/.test(o.cost) && !o.disabled);
+    assert.ok(long.length && quick.length);
+    assert.ok(long.every(o => o.disabled && o.reason === HANDS_MAKING));
+    assert.equal(neighborAction(state, bench, long[0].id).ok, false);
+    assert.equal(neighborAction(state, bench, quick[0].id).ok, true);
+    // A job begun first stands still while something is being made, and goes on afterwards.
+    const begun = neighborAction(state, free, offers(free).find(o => / of work/.test(o.cost) && !o.disabled).id).state;
+    const paused = neighborAdvance(begun, bench, 60).state;
+    assert.equal(paused.work.minutes, 0);
+    assert.equal(neighborAdvance(paused, free, 60).state.work.minutes, 60);
+    const helped = neighborAction(state, free, quick[0].id).state;
+    assert.deepEqual(villageStep(helped, bench), villageStep(helped, free), 'who needs a hand is the same');
 });

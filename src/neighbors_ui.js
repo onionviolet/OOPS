@@ -126,7 +126,7 @@ export function render() {
     // "Stay idle while the work gets done" is over once the work is.
     if (noteWork && !view.working) { say(note, ''); noteWork = false; }
     const more = view.people.find(p => p.tomorrow);
-    // The people can be read about during work; what the buttons do has to wait for free hands.
+    // local_life.js refuses every press here during work, so the buttons say it first.
     busy = now.c.idle === false;
     const signature = JSON.stringify([busy, view]);
     if (signature === last) return;

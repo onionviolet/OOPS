@@ -151,6 +151,9 @@ const addXp = (native, table) => { for (const [skill, n] of Object.entries(table
 /** What a chapter offers in this village: nothing retired, and nothing that rests on something that never happened. */
 const offered = (chapter, world) => chapter.help.filter(o => !o.retired && (!o.if || world.flags[o.if.flag]));
 
+/** Hours given to a neighbor are not hours at the bench. Gifts, coins and lessons take none, so they stay open. */
+export const HANDS_MAKING = 'Finish or stop what you are making first.';
+
 /** Why an option cannot be taken now, in the player's words; '' when it can. */
 export function whyNot(option, state, world, c) {
     if (c.location !== 'Village') return 'Go to the Village to help with this.';
@@ -168,6 +171,7 @@ export function whyNot(option, state, world, c) {
         if (have < n) return `Costs ${counted(n, id)}; you have ${have}.`;
     }
     if (option.work && state.work) return 'You are already lending a hand elsewhere.';
+    if (option.work && c.making) return HANDS_MAKING;
     return '';
 }
 
@@ -243,7 +247,7 @@ export function neighborAdvance(raw, c, delta) {
     const inVillage = c.location === 'Village' && c.alive === true;
     if (state.work) {
         const chapter = own(CHAPTERS, state.work.t), option = chapter?.help.find(o => o.id === state.work.c);
-        const working = delta > 0 && inVillage && c.idle === true;
+        const working = delta > 0 && inVillage && c.idle === true && !c.making;
         // A long step can finish the job days before it ends: date it to when the work was done.
         const spare = working && option ? state.work.minutes + delta - option.work : -1;
         const day = spare >= 0 ? dayBefore(c, spare) : c.day;
@@ -361,7 +365,8 @@ const urgency = (p, taught) => p.trouble.left <= 1 ? 0 : !taught && teachesNow(p
  *  {working}, {job} that can be started now, {later} that opens this evening, or who has more {tomorrow} (nobody, on a quiet day). */
 export function villageStep(state, c) {
     if (!state || !state.work && !state.acts.some(a => own(CHAPTERS, a.t))) return null;
-    const view = neighborView(state, {...c, location: 'Village'});
+    // Being at the bench changes what can start now, not who needs a hand.
+    const view = neighborView(state, {...c, location: 'Village', making: false});
     const who = p => ({who: p.id, name: p.name, title: p.trouble.title, left: p.trouble.left});
     const busy = view.people.find(p => p.trouble?.working);
     if (busy) return {working: {...who(busy), label: busy.trouble.working.label, words: busy.trouble.working.words}};
