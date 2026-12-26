@@ -86,7 +86,7 @@ function worldFacts(w, side, list, data) {
         `Observed output files: ${w.observedOutputFiles} · file presence does not establish reading coverage`,
         `Prepared-shard pointer rows: ${w.rows}`,
         batchLine(data, w.keys),
-        w.consumer ? `Game inventory: ${w.castPlaces ? w.castPlaces + ' cast-pack places' : ''}${w.castPlaces && w.located ? ' · ' : ''}${w.located ? w.located + ' registered locations' : ''}` : 'No game consumer listed',
+        w.consumer ? `In the game: ${w.castPlaces ? w.castPlaces + ' places from the books' : ''}${w.castPlaces && w.located ? ' · ' : ''}${w.located ? w.located + ' built locations' : ''}` : 'Nothing in the game yet',
         travelSummary(w),
         w.castPlaces ? `${w.castPlaces} cast-place projections; place presence does not establish travel.` : null,
     ].filter(Boolean)));
@@ -203,12 +203,12 @@ export function readingPipeline({main, data, controls, finder, list, button, clo
                     side.append(button('Open collected findings', () => {location.hash = `world/${w.id}/things`;}));
                 }
                 if (id === 'inGame' && w.consumer?.cast) side.append(button('Open places', () => {location.hash = `world/${w.id}/places`;}));
-                if (id === 'inGame' && w.located) side.append(button('Open registered locations', () => {location.hash = `world/${w.id}/locations`;}));
+                if (id === 'inGame' && w.located) side.append(button('Open places in the game', () => {location.hash = `world/${w.id}/locations`;}));
                 if (id === 'walkable') {
-                    side.append(el('p','Registered definitions may be conditional, gated by the story, or use travel methods beyond walking. They do not establish current access or a played travel proof.'));
-                    if(w.castPlaces)side.append(el('p',`${w.castPlaces} cast-place projections are listed separately; a district or host label is not an edge.`));
+                    side.append(el('p','Some of these open later in the story, or need more than walking. Nobody has checked every way there.'));
+                    if(w.castPlaces)side.append(el('p',`${w.castPlaces} places from the books are listed separately.`));
                     if(data.registeredTravel?.measuredAt)side.append(el('small','Counted '+data.registeredTravel.measuredAt+' · '+data.registeredTravel.status));
-                    if(w.located)side.append(button('Open registered locations',()=>{location.hash=`world/${w.id}/locations`;}));
+                    if(w.located)side.append(button('Open places in the game',()=>{location.hash=`world/${w.id}/locations`;}));
                 }
             }});
         return;

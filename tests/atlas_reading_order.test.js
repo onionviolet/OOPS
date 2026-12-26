@@ -1,7 +1,7 @@
 // World pages: story order, "Read to", who someone is, and which search result comes first. All records here are invented.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {chapterLabel, inStoryOrder, keepReadTo, limitCast, limitName, limitReading, prepareReading, readTo, setReading, trailBooks, trailChapter} from '../prototypes/world-atlas/reading-order.mjs';
+import {chapterLabel, inStoryOrder, keepReadTo, limitCast, limitName, limitReading, prepareReading, readTo, setReading, trailBooks, trailChapter, withLead} from '../prototypes/world-atlas/reading-order.mjs';
 import {identities, rolePhrase} from '../prototypes/world-atlas/person-identity.mjs';
 import {buildFindIndex, projectFindSubjects, searchAtlas} from '../prototypes/world-atlas/atlas-find.mjs';
 
@@ -87,4 +87,11 @@ test('search puts the most seen person of that name first, and finds other names
     const [hit] = searchAtlas(index, {q: 'the lamplighter'}).groups[0].rows;
     assert.equal(hit.label, 'Orrin Vale'); assert.equal(hit.alias, 'The Lamplighter');
     assert.deepEqual(Object.keys(hit).filter(k => ['seen', 'names', 'nameSearch', 'search'].includes(k)), []);
+});
+
+test('a scene uses the main character’s name, only where the book has one', () => {
+    assert.equal(withLead('Lead takes the post', 'lr.lotm.main.1'), 'Klein takes the post');
+    assert.equal(withLead('The lead’s room is searched', 'lr.ri.main.1'), 'Fang Yuan’s room is searched');
+    assert.equal(withLead('Lead takes the post', 'lr.asl.main.1'), 'Lead takes the post');
+    assert.equal(withLead('Leads go cold here', 'lr.lotm.main.1'), 'Leads go cold here');
 });

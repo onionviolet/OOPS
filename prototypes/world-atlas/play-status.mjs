@@ -17,7 +17,7 @@ export function routeEvidence(report, href) {
 }
 
 export const registeredPlaceStatus = () => playStatus({
-    gap:'The location is registered. An exercised route to this exact place has not been cited.',
+    gap:'The game has this place. Nobody has recorded walking to it yet.',
 });
 export const sourceMapPlaceStatus = state => ['absorbed','added'].includes(state)?registeredPlaceStatus():playStatus();
 export const boundActionStatus = label => playStatus({gap:'A native replay of '+label+' on a named build is needed.'});

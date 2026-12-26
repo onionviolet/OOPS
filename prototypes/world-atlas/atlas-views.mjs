@@ -4,7 +4,7 @@ import {boxCanvas, element as el} from '/canvas.mjs';
 import {libraryWorlds, progressRow, PROGRESS_GROUP, batchLine, worldTitle} from '/library-views.mjs';
 import {SOURCE_GAMES} from '/world-entry-inventory.mjs';
 import {sourceMapPlaceStatus} from '/play-status.mjs';
-import {chapterLabel as readLocator} from '/reading-order.mjs';
+import {chapterLabel as readLocator, withLead} from '/reading-order.mjs';
 export {readLocator};
 
 const MAX = 72; // the canvas reads well up to about this many boxes
@@ -554,6 +554,6 @@ export function sceneTitle(scene) {
     const d = scene.detail || {};
     const pick = [...(d.outcomes || []).flatMap(o => [o.fact, o.value]), ...(d.actions || []).map(a => a.text), ...(d.choices || []).map(c => c.text)]
         .find(t => t && !TOKEN.test(t) && /\s/.test(t));
-    return sentence(pick) || 'Scene in ' + (readLocator(scene.locator) || scene.id);
+    return withLead(sentence(pick), scene.id) || 'Scene in ' + (readLocator(scene.locator) || scene.id);
 }
 export const sceneTime = scene => scene.time && !/^(?:unknown|unstated|not stated|[stiu])$/i.test(scene.time) ? scene.time : null;

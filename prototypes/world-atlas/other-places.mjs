@@ -43,14 +43,14 @@ export function otherPlaces({main, data, controls, finder, list, closeCanvas, gr
     main.replaceChildren();
     const rows = (data.others || []).filter(r => !group || r.group === group);
     const bar = controls();
-    bar.append(el('small', group ? `${rows.length} registered locations, not reached from the Village walk` : `${rows.length} registered places outside the Village walk. Book worlds walk through their own hosts.`));
+    bar.append(el('small', `${rows.length} places in the game that the roads from the Village don’t reach.`));
     const byId = new Map(rows.map(r => [r.id, r]));
     const board = boxCanvas({
         parent: main, title, ...otherDiagram(rows), marks: otherMarks, kind: 'village', close: closeCanvas,
         select(id, side) {
             const p = byId.get(id);
-            side.append(el('small', p.group + (p.combat ? ' · Combat area' : '')), el('h2', p.label), el('p', 'Location id: ' + p.id));
-            side.append(el('p',p.playStatus+' · '+p.playGap));
+            side.append(el('small', p.group + (p.combat ? ' · Combat area' : '')), el('h2', p.label));
+            side.append(el('p', p.playGap));
             for (const [label, values] of [['Residents', p.people], ['Activities', p.activities], ['Work stations', p.stations]]) {
                 if (!values.length) continue;
                 const d = el('details');

@@ -10,9 +10,9 @@ const EVIDENCE = {T: 'Stated in text', S: 'Shown in a scene', I: 'Inferred', U: 
 const MAX_SHOWN = 72;
 
 export const bookMarks = [
-    {key: 'walk', icon: 'directions_walk', label: 'Walkable · district from the book'},
-    {key: 'fill', icon: 'help_outline', label: 'Walkable · provisional district'},
-    {key: 'authored', icon: 'edit_location', label: 'Walkable · placed in the atlas'},
+    {key: 'walk', icon: 'directions_walk', label: 'You can walk there · where the book puts it'},
+    {key: 'fill', icon: 'help_outline', label: 'You can walk there · the spot is a guess'},
+    {key: 'authored', icon: 'edit_location', label: 'You can walk there · placed by hand'},
     {key: 'people', icon: 'group', label: 'People seen here'},
     {key: 'inside', icon: 'unfold_more', label: 'Has places inside'},
     {key: 'contains', label: 'Contains'},
@@ -55,7 +55,7 @@ function marksFor(p, ix) {
 }
 
 const bucketId = kind => 'bucket:' + (kind || 'unknown');
-const bucketLabel = kind => 'Loose ' + ({building: 'buildings', street: 'streets', region: 'regions', room: 'rooms', 'sub-place': 'sub-places'}[kind] || 'places');
+const bucketLabel = kind => 'Other ' + ({building: 'buildings', street: 'streets', region: 'regions', room: 'rooms', 'sub-place': 'corners'}[kind] || 'places');
 
 // Children of the focus, or the world's top level grouped into buckets.
 export function focusRows(ix, focus) {
@@ -115,8 +115,8 @@ export function bookWorlds({main, data, controls, finder, routeButtons, button, 
     const counts = {walk: 0, fill: 0, authored: 0, unplaced: 0, host: 0};
     for (const p of all) counts[placeState(p, ix)]++;
     bar.append(el('small', ix.usesDistricts
-        ? `${all.length} cast-pack place records · ${counts.walk} in districts from the book${counts.authored ? ` · ${counts.authored} Atlas placements` : ''} · ${counts.fill} provisional districts · ${counts.unplaced} without a mapped route`
-        : `${all.length} cast-pack place records · route definitions come from the world host`));
+        ? `${all.length.toLocaleString('en-US')} places from the books. You can walk to ${counts.walk + counts.fill + counts.authored} of them${counts.fill ? `, ${counts.fill} at a spot that is a guess` : ''}.`
+        : `${all.length.toLocaleString('en-US')} places from the books.`));
     const searchable = all.map(p => ({...p, label: p.name}));
     finder(bar, searchable, p => {
         const target = ix.byId.get(p.id);

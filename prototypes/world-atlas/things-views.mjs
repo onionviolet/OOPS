@@ -7,7 +7,7 @@ import {boxCanvas, element as el} from '/canvas.mjs';
 import {personReaderDetailSections, personDescriptionSections, personTieSection, peopleEvidenceLabel} from '/people-detail-views.mjs';
 import {desk, readLocator, sceneTitle, sceneTime, settleRecord, softenSources} from '/atlas-views.mjs';
 import {identities} from './person-identity.mjs';
-import {inStoryOrder, limitCast, limitControl, limitName, limitReading, placed, prepareReading, readTo, setReading, storyOrder, trailBooks, trailChapter} from './reading-order.mjs';
+import {inStoryOrder, limitCast, limitControl, limitName, limitReading, placed, prepareReading, readTo, setReading, storyOrder, trailBooks, trailChapter, withLead} from './reading-order.mjs';
 import {worldRoster} from '/world-entry-inventory.mjs';
 import {worldTitle} from '/library-views.mjs';
 import {appendPlaceDetails} from './place-details-view.mjs';
@@ -355,8 +355,8 @@ function sceneRecord(side, scene, digest, data, worldId) {
     record.append(oops);
     const titled = sceneTitle(scene).toLocaleLowerCase();
     record.append(sourceRecordSection('What happens', (detail.actions || []).map(action), 'No steps recorded.', 12));
-    const ends = (detail.outcomes || []).filter(o => (o.fact || o.value) && (o.fact || '').toLocaleLowerCase() !== titled);
-    if (ends.length) record.append(sourceRecordSection('How it ends', ends.map(o => {const fact = capital(readable(o.fact)), value = said(readable(o.value)); return [fact || value, ...(fact && value && value !== fact ? [el('small', capital(value))] : [])];})));
+    const ends = (detail.outcomes || []).filter(o => (o.fact || o.value) && withLead(o.fact || '', scene.id).toLocaleLowerCase() !== titled);
+    if (ends.length) record.append(sourceRecordSection('How it ends', ends.map(o => {const fact = withLead(capital(readable(o.fact)), scene.id), value = said(readable(o.value)); return [fact || value, ...(fact && value && value !== fact ? [el('small', capital(value))] : [])];})));
     const options = (detail.options || []).map(row => [capital(row.text), ...caption(row, row.taken === true ? 'Taken' : row.taken === false ? 'Not taken' : null, row.needs?.length ? 'Needs ' + row.needs.map(id => refName(id, names)).join(', ') : null)]);
     if (detail.choices?.length) record.append(sourceRecordSection('The choice', detail.choices.map(row => {const others = row.alternatives.filter(a => a !== row.text); return [capital(row.text), ...caption(row, others.length ? 'Could have: ' + others.join('; ') : null)];})));
     if (options.length) record.append(sourceRecordSection('What was possible', options));
@@ -383,7 +383,7 @@ function itemIndex(rules, entities = []) {
 const role = it => it.madeBy.length && it.usedIn.length ? 'intermediate' : it.madeBy.length ? 'product' : 'raw';
 const ROLE_GROUP = {raw: 'source', intermediate: 'partial', product: 'reached'};
 const GAME_LINE = {playable: 'Playable in the game',bound:'Native binding exists; playable receipt pending', recorded: 'Recorded in a game source table, not playable yet', review: 'Possible game rows under older citations', absent: 'Not in the game'};
-const GAME_TABS = [['@playable', 'Playable'],['@bound','Bound · proof pending'], ['@recorded', 'Recorded only'], ['@review', 'Citation review'], ['@absent', 'Not in the game']];
+const GAME_TABS = [['@playable', 'Playable'],['@bound', 'Built, not tried yet'], ['@recorded', 'Written down only'], ['@review', 'Source to check'], ['@absent', 'Not in the game']];
 const ruleLine = r => [r.worldKind || r.kind, r.seen > 1 ? `seen in ${r.seen} slices` : null, r.locator].filter(Boolean).join(' · ');
 /** Amount, unit and what is spent. A cost with no recorded amount says so. */
 export const costText = c => (c.amount == null ? [c.what, c.unit, '(amount not given)'] : [c.amount, c.unit, c.what]).filter(x => x != null && x !== '').join(' ');
@@ -729,12 +729,11 @@ export async function makingView(shared) {
         const ruleIds = new Set(d.rules.map(r => r.id)), entityIds = new Set(d.entities.map(e => e.id));
         const stale = Object.keys(links).filter(id => !ruleIds.has(id) && !entityIds.has(id));
         const n = st => rules.filter(r => r.gameState === st).length;
-        bar.append(el('small', `In the game: ${n('playable')} playable, ${n('bound')} native bindings awaiting proof, ${n('recorded')} recorded in source tables only, ${n('absent')} not in the game` +
+        bar.append(el('small', `In the game: ${n('playable')} you can make, ${n('bound')} built but not tried yet, ${n('recorded')} written down only, ${n('absent')} not there` +
             (n('review') ? ` · ${n('review')} citation to review` : '') +
             (stale.length ? ` · ${stale.length} game citations are missing from this reader digest (${stale.slice(0, 4).join(', ')}${stale.length > 4 ? '…' : ''})` : '') +
             (data.gameMaking ? '' : ' · the game’s own recipes are missing from this copy')));
-        const refs = rules.flatMap(r => [...r.inputs, ...r.products]);
-        bar.append(el('small', `${rules.length} workings the readers recorded (crafts, potions, rites, spells) · ${rules.filter(r => r.inputs.length && r.products.length).length} name both inputs and products · ${Math.round(100 * refs.filter(x => x.matched).length / Math.max(1, refs.length))}% of their items match a census entry; the rest are hatched`));
+        bar.append(el('small', `${rules.length} crafts, potions, rites and spells from the books. ${rules.filter(r => r.inputs.length && r.products.length).length} say both what goes in and what comes out. Hatched boxes aren’t in the Atlas’s lists yet.`));
     }
     const selectedWorking = focus?.startsWith('working:') && rules.find(r => workingFocus(r.id) === focus);
     if (selectedWorking) {

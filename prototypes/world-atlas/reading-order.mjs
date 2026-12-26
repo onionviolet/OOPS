@@ -195,3 +195,7 @@ export function trailBooks(books, world) {
     const all = mine.find(b => b.parts?.length);
     return all ? [all] : mine.sort((a, b) => a.book.localeCompare(b.book, 'en', {numeric: true}));
 }
+
+// The readers' notes say "Lead" for the main character. These books have one, so a title can use the name.
+const LEADS = {hp: 'Harry', lotm: 'Klein', mol: 'Zorian', pr: 'Ryan', ri: 'Fang Yuan'};
+export const withLead = (text, id) => {const lead = LEADS[/^lr\.(\w+)\./.exec(id)?.[1]]; return lead ? text.replace(/^(?:the )?lead(?= |['’]s )/i, lead) : text;};
