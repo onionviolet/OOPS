@@ -1,5 +1,6 @@
 // Nothing sold without a limit may be worth more at a stall than it costs. One check for every counter in the game:
 // the Homes supplier, the potion ingredients, every action that takes coins and hands over goods, and every stall that buys back what it sells.
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, writeSync} from 'node:fs';
@@ -274,7 +275,8 @@ test('every counter in every world: buying and selling back earns nothing, beyon
     const potions = INGREDIENTS.map(i => ({name: `Potions: ${i.id}`, cost: i.price, gives: [[i.id, 1]]}));
     const commands = [...expeditionRegistry.simulation.commands.values()];
     const shelves = Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => [vendor, good]));
-    assert.ok(stalls.length > 8 && homes.length > 10 && commands.length > 5000 && shelves.length > 4, 'the walk still finds every kind of counter');
+    // Private packs add counters of their own; a checkout without them has fewer to walk (4,929 on 26 Dec 2026).
+    assert.ok(stalls.length > 8 && homes.length > 10 && commands.length > (existsSync('private_packs') ? 5000 : 4500) && shelves.length > 4, 'the walk still finds every kind of counter');
     assert.ok(commands.map(swapOf).filter(s => s.coins && s.gets.length + s.gives.length).length > 60, 'the walk still reads what commands swap');
     const found = earnsForNothing({stalls, shelves, counters: [...homes, ...potions], commands, value: id => item_templates[id]?.getBaseValue(),
         many: id => (item_templates[id]?.getValueOfMultiple({count: MANY, region: 'Village', price_multiplier: PAYS, is_selling: true}) ?? 0) / MANY});
