@@ -62,7 +62,7 @@ export function whyShut(id, {facts, world, costs, reasons}) {
 export function readyWords({duration, costs, world}) {
     const sold = (costs || []).find(c => c.type === 'transfer' && c.from === PROVIDER);
     if (sold) return `She has ${world.stock(PROVIDER, sold.key)}.`;
-    return duration ? 'What it uses is set aside when you start.' : 'Ready.';
+    return duration && (costs || []).some(c => c.type === 'item' && c.actor === 'player') ? 'What it uses is set aside when you start.' : 'Ready.';
 }
 
 /** Where you stand with her: only what applies, in whole sentences. */

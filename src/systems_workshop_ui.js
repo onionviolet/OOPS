@@ -13,7 +13,7 @@ export function createSystemsWorkshopPanel({read,act,parent,registry}) {
  nextActions.id='systems_workshop_next';nextActions.append(node('h4','Commission and next actions'));
  later.append(node('summary','Learning, assistance, irrigation and optional actions'),laterBody);controls.append(nextActions,later);
  const primary=new Set(['enroll','cancel',...['join','refuse','accept','work','buy_log','commission_craft','claim'].map(id=>SW+'.'+id)]);
- const buttons=new Map(),quotes=new Map();const add=(id,label)=>{const b=node('button',priceLabel(label));b.type='button';b.dataset.systems=id;b.dataset.label=label;b.addEventListener('click',()=>run(id));const row=node('div'),quote=node('small');row.append(b,quote);(primary.has(id)?nextActions:laterBody).append(row);buttons.set(id,b);quote.id='systems-status-'+id;quotes.set(id,quote);};
+ const buttons=new Map(),quotes=new Map();const add=(id,label)=>{const b=node('button',priceLabel(label));b.type='button';b.dataset.systems=id;b.dataset.label=label;b.hidden=!primary.has(id); /* unchecked until its section opens, so it can't count as ready */b.addEventListener('click',()=>run(id));const row=node('div'),quote=node('small');row.append(b,quote);(primary.has(id)?nextActions:laterBody).append(row);buttons.set(id,b);quote.id='systems-status-'+id;quotes.set(id,quote);};
  add('enroll','Follow local people and work');
  for(const d of registry.simulation.commands.values())if(d.group===SW&&!d.id.includes('.settle_')&&!d.id.includes('.apply_model_'))add(d.id,d.label);
  add('continue','Continue sealed draw · settle once');add('apply_model','Apply tested routing · log → real fittings · 2 min');add('cancel','Cancel reserved workshop job · return inputs');

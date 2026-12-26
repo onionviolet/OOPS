@@ -35,6 +35,7 @@ test('every shut button on Iona’s page names the next thing to do', () => {
     assert.equal(line(p, 'claim'), 'Make the commissioned kit first.');
     assert.equal(line(p, 'learn'), 'You need 3 points and have 0.');
     assert.equal(line(p, 'buy_log'), 'ON She has 12.');
+    assert.equal(line(p, 'work'), 'ON Ready.');
     p = act(p, 'buy_log');
     assert.equal(line(p, 'buy_log'), 'ON She has 11.');
     assert.equal(line(p, 'commission_craft'), 'ON What it uses is set aside when you start.');
