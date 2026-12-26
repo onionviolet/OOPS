@@ -87,6 +87,13 @@
     height:auto;
     overflow:auto;
 }
+@media (max-width:1000px) {
+    #trade_div .trade-catalog > #trader_inventory_div {flex-basis:8.5em;}
+}
+/* On a short phone the goods use the welcome's space, as they do below when the terms are open. */
+@media (max-width:1000px) and (max-height:700px) {
+    #trade_div .trade-catalog > :is(.trade-pane-heading,#trade_greeting) {display:none;}
+}
 #trade_div :is(#trade_greeting,#trade_stock_notice) {margin:var(--kit-gap-1) 0;}
 /* Let the open terms use the welcome's space. The current shelf and
    the settlement controls remain visible at laptop height. */

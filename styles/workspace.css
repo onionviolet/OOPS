@@ -851,6 +851,12 @@ body #bottom_panel_div .sl_button {padding-left:var(--ui-space-3);padding-right:
 
 #main_content.workspace-active .workspace-module[data-module="local-actions"]:has(.center-mode-open) { flex: 0 0 auto !important; }
 #main_content.workspace-active .workspace-module[data-module="local-actions"] > .workspace-module-body:has(.center-mode-open) { height: min(var(--workspace-height, 400px), calc(100dvh - 300px)); min-height: 260px; max-height: none; flex: 0 0 auto; }
+/* The Village's own chips wait behind an open shop or bench, as they already do beside a wide column (shell_chrome.css). */
+#location_related_div.center-mode-open .here-chips { display: none; }
+/* On the stacked page a list gets all the room between the pinned bars, not a fixed 400px: a shop showed two rows of goods, or one on a short phone. */
+@media (max-width: 1000px) {
+    #main_content.workspace-active:is([data-center-task="trade"], [data-center-task="storage"], [data-center-task="crafting"], [data-center-task="mixing"]) .workspace-module[data-module="local-actions"] > .workspace-module-body:has(.center-mode-open) { height: calc(100dvh - 300px); min-height: clamp(260px, calc(100dvh - 237px), 430px); }
+}
 #next_step { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-2) var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-4); border: 1px solid var(--workspace-border); border-left: 3px solid var(--workspace-accent); background: var(--workspace-surface); }
 #next_step[hidden] { display: none; }
 /* CG7: at minute zero the first step is the elder; the optional world door waits until then. */
