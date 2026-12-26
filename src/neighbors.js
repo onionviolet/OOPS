@@ -229,6 +229,12 @@ const dayBefore = (c, ago) => natural(c.calendarMinute)
 /** What the return list tells: nothing the player did, and not the parcel, which has a card with the same words. */
 export const awayNews = world => world.news.filter(n => !n.mine && n.chapter !== 'runner.fed');
 
+/** The newest thing a deed of the player's own came to, today or yesterday: {key, text}, or null. Older ones stay under their person. */
+export function latestDeed(state, day) {
+    const news = neighborWorld(state, day).news.filter(n => n.mine).at(-1);
+    return news && day - news.day <= 1 ? {key: `${news.day}|${news.who}|${news.chapter}`, text: news.text} : null;
+}
+
 // The log says who and what; the digest and the Village folk group tell how it went.
 function headline(news) {
     if (news.arrives) return news.text;
