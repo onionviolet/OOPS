@@ -13,7 +13,7 @@ import {keptShopKeys} from './shop_locks.js';
 import {gearItemFactsHtml} from './gear_item_facts.js';
 import {craftBatchGoal} from './craft_batch_goal.js';
 import {knownRecipeVariants, relatedKnownRecipes, knownUsesHTML, installKnownRecipeLinks, renderRecipeConnections, materialPolicyText, bindSubjectGesture} from './recipe_connections.js';
-import {componentInputLots,componentChoices,allocateComponentLots,pileFromOneTry} from './processed_materials.js';
+import {componentInputLots,componentChoices,allocateComponentLots} from './processed_materials.js';
 import {cutHistory,leatherOrigin} from './absorb_p23/salvage/garments.js';
 import {mountMaterialChoice, lossWords, pileWords} from './material_choice_view.js';
 import {renderCraftingSelection,resultRange} from './crafting_selection_detail.js';
@@ -4171,7 +4171,7 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
             const grade=Number.isFinite(cut.quality)?cut.quality+'% ':'';
             tooltip+=count>=material.count?`Use ${material.count} pieces of ${grade}leather · ${count-material.count} left.<br>`:
                 `${material.count-count} more pieces of ${grade}leather short.<br>`;
-        }else tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span>${lots.length===1&&Object.values(character.getItems()).some(e=>e.item.id===material.material_id&&e.item.getInventoryKey()!==selectedKey)?' in this pile':''}<br>`;
+        }else tooltip += `Material required:<br><span style="color:${count>=material.count?'lime':'red'}"><b>${name} ×${count}/${material.count}</b></span>${Object.values(character.getItems()).some(e=>e.item.id===material.material_id&&!lots.some(row=>row.item_key===e.item.getInventoryKey()))?' of this kind':''}<br>`;
         if(lots.length && leatherOrigin(selectedKey)) {
             const inputs=allocateComponentLots(lots,Math.min(count,material.count)).map(row=>{
                 const source=leatherOrigin(row.item_key);
@@ -4345,10 +4345,11 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
         if(!entries.length) entries.push({item:item_templates[material_recipe.material_id],count:0});
         const world=get_context().worldId;
         const choices=componentChoices(entries,material_recipe.result_id,world,craft_spendable,retained_key);
-        const piles=choices.some(c=>c.cuts)?[]:entries.filter(e=>e.count>0&&craft_spendable(e.item.getInventoryKey())).map(e=>componentInputLots(character.getItems(),e.item.getInventoryKey(),material_recipe.result_id,world,craft_spendable));
-        const pooled=piles.some(lots=>lots.length>1)||choices.some(c=>c.cuts);
-        const short=pooled?'':pileWords({need:material_recipe.count,name:displayItemName(item_templates[material_recipe.material_id]),piles:piles.length,
-            total:piles.reduce((n,lots)=>n+lots[0].count,0),best:Math.max(0,...piles.map(lots=>lots[0].count)),perTry:pileFromOneTry(material_recipe.material_id,material_recipe.result_id,world)});
+        const total=entries.reduce((n,e)=>n+(craft_spendable(e.item.getInventoryKey())?e.count:0),0);
+        const kinds=choices.some(c=>c.cuts)?[]:choices.map(c=>componentInputLots(character.getItems(),c.entry.item.getInventoryKey(),material_recipe.result_id,world,craft_spendable).reduce((n,row)=>n+row.count,0)).filter(Boolean);
+        // Rows that draw on each other's piles count the same stock twice, so they aren't separate kinds.
+        const apart=kinds.length>1&&kinds.reduce((n,held)=>n+held,0)===total;
+        const short=apart?pileWords({need:material_recipe.count,name:displayItemName(item_templates[material_recipe.material_id]),total,kinds:kinds.length,best:Math.max(...kinds)}):'';
         if(short){const line=document.createElement('p');line.className='material_piles';line.textContent=short;material_selections_div.append(line);}
         for(const {entry,cuts,held} of choices) {
             const item_div=document.createElement('div'), name_span=document.createElement('span');
@@ -4369,7 +4370,7 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
             const grades=recipe.get_quality_range(tier-(made_of.component_tier??made_of.item_tier)).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
             const note=coinPricesHere(currentWorldId())?lossWords({sells:round_item_price(made_of.getBaseValue({quality:(grades[0]+grades[1])/2})),
                 inputs:round_item_price(entry.item.getBaseValue({quality:entry.item.quality}))*material_recipe.count,count:material_recipe.count,name:displayItemName(entry.item),money:moneyText}):'';
-            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,note,onePile:!pooled&&piles.length>1,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:craft_hold()||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
+            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,note,oneKind:apart,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:craft_hold()||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
                 select:key=>{
                     for(const other of material_selections_div.children)other.classList.remove('selected_material');
                     if(item_div.dataset.item_key!==key){
