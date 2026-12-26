@@ -47,8 +47,8 @@ export const KINDS = Object.freeze({
     seen: 'word.seen', told: 'word.told',
     planned: 'plan.made', dropped: 'plan.dropped', done: 'plan.done',
     waiting: 'answer.waiting', answered: 'answer.given',
-    goods_moved: 'goods.moved', worked: 'spell.worked', soaked: 'water.soaked', spoiled: 'matter.spoiled', caught_fire: 'matter.burning', held: 'matter.held',
+    goods_moved: 'goods.moved', worked: 'spell.worked', soaked: 'water.soaked', spoiled: 'matter.spoiled', caught_fire: 'matter.burning', held: 'matter.held', handled: 'thing.handled',
 });
 
-export const PACKS = Object.freeze({matter: 'v.matter', people: 'v.people', groups: 'v.groups', field: 'v.field'});
+export const PACKS = Object.freeze({matter: 'v.matter', people: 'v.people', groups: 'v.groups', field: 'v.field', spells: 'v.spells', brews: 'v.brews'});
 export const DAY = 1440;
