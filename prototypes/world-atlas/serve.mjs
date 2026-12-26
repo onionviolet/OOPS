@@ -391,6 +391,8 @@ for (let size=7;size<=22;size++) {
 let trail = null;
 try { trail = (await import('./trail-routes.mjs')).trailRoute; }
 catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') console.error('Turning points are off: ' + error.message); }
+// The whole book and In their shoes share the lore files and the same own-computer check.
+if (trail) { const {deepRoute} = await import('./deep-routes.mjs'), lore = trail; trail = (req, url) => deepRoute(req, url) ?? lore(req, url); }
 let homeFacts = null, homeRows = null;
 const homeReady = () => loadPlaces().then(facts => homeFacts = facts);
 if (import.meta.main) homeReady().catch(error => console.error('Place facts are not ready: ' + error.message));

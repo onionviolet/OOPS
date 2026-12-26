@@ -1,0 +1,81 @@
+/* Laid over trail.css, which owns the header, the side list and the colours. */
+.deep .event {padding-bottom:64px}
+.deep .side h2 {font-weight:400}
+.av-page .what {font-size:16px;color:var(--atlas-pale);max-width:none}
+.av-also {display:flex;gap:22px;font-size:15px}
+.av-sky {position:relative;height:clamp(250px,calc(100dvh - 540px),520px);margin-top:14px;user-select:none;-webkit-user-select:none}
+.av-art {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.av-art.near {cursor:pointer}
+.av-art path {fill:none;stroke:var(--atlas-branch);stroke-width:1;transition:stroke .2s,opacity .2s}
+.av-art .unread {stroke-dasharray:1 7;stroke:var(--atlas-branch)}
+.av-art .faint {opacity:.55}
+.av-art .faint.bad {stroke:var(--atlas-scene);stroke-dasharray:6 5;opacity:.4}
+.av-art .on {stroke:var(--atlas-lit);stroke-width:1.4;opacity:.75}
+.av-art .on.maybe {stroke-width:1;opacity:.7}
+.av-art .on.bad {stroke:var(--atlas-scene);stroke-dasharray:6 5}
+.av-art .on.lit {stroke-width:3;opacity:1}
+.av-art .open {stroke:var(--atlas-pale);stroke-dasharray:2 5}
+.av-art .open.on {stroke:var(--atlas-focus);stroke-width:3;stroke-dasharray:3 5}
+.av-art .dot {fill:var(--atlas-branch)}
+.av-art .dot.ask {fill:var(--atlas-board);stroke:var(--atlas-pale)}
+.av-art .dot.asked {stroke:var(--atlas-focus);stroke-width:2}
+.av-art .dot.on {fill:var(--atlas-lit)}
+.av-art .dot.on.bad {fill:var(--atlas-scene)}
+.av-art .dot.on.maybe {fill:var(--atlas-board);stroke:var(--atlas-lit);stroke-width:1.5}
+.av-art .dot.on.bad.maybe {stroke:var(--atlas-scene)}
+.av-art .turn {fill:#98a192}
+.av-art .turn.on {fill:var(--atlas-paper)}
+/* The light runs back from the turning point to its signs, as on the second read. */
+.av-art .grow {stroke-dasharray:1;animation:grow .7s ease-out both}
+.av-art .come {animation:come .5s .25s ease-out both}
+@keyframes grow {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+@keyframes come {from {opacity:0}}
+
+.av-strip {position:absolute;left:0;right:0;bottom:0;height:34px;cursor:pointer}
+.av-strip button {position:absolute;left:var(--x);top:0;width:14px;height:34px;margin-left:-7px;padding:0;background:none;border:0;pointer-events:none}
+.av-strip button::before {content:"";position:absolute;left:6px;bottom:24px;width:2px;height:calc(var(--n)*1.6px + 1px);background:var(--atlas-branch)}
+.av-strip button[aria-pressed=true]::before {background:var(--atlas-focus);height:10px}
+.av-num {position:absolute;left:var(--x);bottom:0;transform:translateX(-50%);font-size:14px;line-height:20px;color:#98a192;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.av-num.on {color:var(--atlas-paper)}
+.av-num.past {opacity:.45}
+.av-handle {position:absolute;top:26px;bottom:34px;left:var(--x);width:28px;margin-left:-14px;cursor:ew-resize;touch-action:none}
+.av-handle::before {content:"";position:absolute;left:13.5px;top:0;bottom:0;width:1px;background:var(--atlas-focus);opacity:.6}
+.av-handle::after {content:"";position:absolute;left:8px;top:0;width:12px;height:22px;background:var(--atlas-bar);border:1px solid var(--atlas-focus);box-shadow:inset 4px 0 0 -3px var(--atlas-focus),inset -4px 0 0 -3px var(--atlas-focus)}
+.av-handle:hover::before,.av-handle:focus::before {opacity:1}
+.av-handle:focus-visible {outline:none}
+.av-handle:focus-visible::after {outline:2px solid var(--atlas-focus);outline-offset:3px}
+.av-handle.pending::before {background:none;border-left:1px dashed var(--atlas-focus)}
+.av-tip {position:absolute;top:0;left:var(--x);font-size:14px;line-height:20px;color:var(--atlas-pale);white-space:nowrap}
+
+.av-caption {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:48px;align-items:start;margin-top:16px;padding-top:18px;border-top:1px solid var(--atlas-line)}
+.av-caption .av-to {grid-column:1/-1;margin-bottom:12px}
+.av-caption .av-to .quiet {font-size:15px}
+.av-caption h2 {font:24px/1.3 var(--ui-font-gothic);font-weight:400}
+.av-caption h2 a {color:#edf1e2;text-decoration:none}
+.av-caption h2 a:hover {text-decoration:underline}
+.av-caption .av-to p:last-child {max-width:50em;color:#d4dbce}
+.av-signs a {display:grid;grid-template-columns:var(--place,64px) minmax(0,1fr);padding:4px 0;color:#a9b4a1;text-decoration:none;line-height:24px}
+.av-signs .av-where {font-size:15px;color:#98a192;white-space:nowrap}
+.av-signs .av-was {font-size:16px}
+.av-signs .at a {color:#f1f8e2}
+.av-signs .at .av-was {text-decoration:underline;text-decoration-color:var(--atlas-lit);text-underline-offset:5px;text-decoration-thickness:1px}
+.av-signs .at.bad .av-was {text-decoration:underline dashed var(--atlas-scene) 1px}
+.av-means {position:relative;padding-top:4px;min-height:9em}
+.av-means::before {content:"";position:absolute;right:calc(100% + 12px);top:16px;width:24px;border-top:1px solid var(--atlas-branch)}
+.av-means.bad::before {border-top:1px dashed var(--atlas-scene)}
+.av-means .meaning {line-height:25px}
+.av-means.bad .meaning {color:var(--atlas-scene)}
+.av-means p + p {margin-top:4px;font-size:15px}
+
+@media (max-width:860px) {
+    .deep .layout {display:flex;flex-direction:column}
+    .deep .side {order:2;width:100%;border-top:1px solid var(--atlas-line)}
+    .deep main {flex:none;width:100%;min-height:0}
+    .av-sky {height:300px}
+    .av-caption {grid-template-columns:minmax(0,1fr)}
+    .av-means {grid-row:2;margin:0 0 14px;padding:0 0 0 14px;border-left:1px solid var(--atlas-branch);min-height:8.5em}
+    .av-means.bad {border-left:1px dashed var(--atlas-scene)}
+    .av-means::before {display:none}
+    .av-signs a {padding:8px 0}
+}
+@media (prefers-reduced-motion:reduce) {.av-art * {animation:none !important}}

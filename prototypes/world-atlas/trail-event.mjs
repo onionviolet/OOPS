@@ -5,7 +5,10 @@ import {nameWords, plainMoment} from './trail-plain.mjs';
 
 /** Pages about the same turning point. To add one, give its label and address here and it takes its place
  *  in the row above the title: {label: 'Arcs', href: (state, event) => `/arcs?book=${state.book}&through=${state.through}`}. */
-const NEIGHBOURS = [];
+const NEIGHBOURS = [
+    {label: 'The whole book', href: (state, event) => `/arcs?book=${state.book}&through=${state.through}&event=${event.id}`},
+    {label: 'In their shoes', href: (state, event) => `/shoes?book=${state.book}&through=${state.through}&event=${event.id}`},
+];
 
 /** Older rows carry only a strength. */
 export const maybe = row => row.sure ? row.sure === 'maybe' : row.strength === 'weak';
