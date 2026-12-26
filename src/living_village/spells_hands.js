@@ -4,6 +4,7 @@
 //
 // Books balance to the unit: for every stuff, what left the sources = what landed + crumbs smaller than
 // one whole point. Crumbs only ever lose. Whole-number amounts and plain division, nothing else.
+import {heatLoad} from './matter.js';
 import {GOODS} from './vocabulary.js';
 import {atOf, ENDED, GAUGES, SPELLS, STIRRED, TUG} from './spells.js';
 
@@ -48,8 +49,8 @@ export class Hands {
     isPerson(id) { return this.eyes.holder(id)?.kind === 'body' && !this.p(id).rooted; }
     mass(id) { return Math.max(1, GOODS_WEIGHED.reduce((n, g) => n + (this.eyes.has(id, g) ? this.q(id, g) : 0), this.p(id).bulk ?? 0)); }
     room(id) { return this.p(id).open_air ? 100_000 : this.p(id).room ?? 400; }
-    /** What heat has to move. The same sum matter makes. */
-    heavy(id) { return this.isPlace(id) ? this.room(id) : this.mass(id) * (1 + this.q(id, 'humidity') / 50) + 2 * this.q(id, 'stock:water'); }
+    /** What heat has to move, by matter's own sum. */
+    heavy(id) { return this.isPlace(id) ? this.room(id) : heatLoad(this.mass(id), this.q(id, 'humidity'), this.q(id, 'stock:water')); }
     level(stuff, id) {
         const p = this.p(id), share = this.laws.stuffs[stuff].share;
         if (stuff === 'heat') return this.q(id, 'temperature') + (this.warmed.get(id) ?? 0) * 10 / this.heavy(id);

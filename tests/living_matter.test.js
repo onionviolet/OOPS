@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {composeSubstrate, createWorld, advanceWorld, applyWorldOps, serializeWorld, restoreWorld, readProvenance} from '../src/world_substrate.js';
 import {applyEffect} from '../src/world_effects.js';
 import {createSkyPack, skyQuantities} from '../src/world_sky.js';
-import {createMatterPack, describe, embody, ground, lot, MATERIALS, reachOp, weigh, whyHeld} from '../src/living_village/matter.js';
+import {createMatterPack, describe, embody, ground, heavy, lot, MATERIALS, pourOp, reachOp, weigh, whyHeld} from '../src/living_village/matter.js';
 import {KINDS} from '../src/living_village/vocabulary.js';
 
 const START = 1440, DAY = 1440;
@@ -190,6 +190,65 @@ test('another pack can heat, wet and strike by publishing', () => {
     const w = wait(applyWorldOps(rules, w0, [reachOp(KINDS.blow_landed, 'room', 'vase', 40), reachOp(KINDS.water_poured, 'room', 'rag', 50)], 'cat'), 1);
     assert.equal(describe(w0.holders.vase, w.holders.vase), 'The glass is in pieces.');
     assert.ok(has(w, 'rag', 'humidity') >= 50);
+});
+
+test('a plant whose water may not leave it stops growing, says why, and starts again when the ward goes', () => {
+    const w0 = wait(world(room(), lot('bean', 'plant', {bulk: 2}, 'room', {yields: 'herb', yield_amount: 4}), lot('free', 'plant', {bulk: 2}, 'room', {spot: 'far'})), 700);
+    const held = act(w0, 'block', undefined, 'bean', undefined, {params: {verb: 'remove', object: 'humidity'}, until: w0.clock + 3 * DAY + 77});
+    assert.equal(whyHeld(said(held, 'matter.held', 'bean')[0]), 'The plant cannot draw on its own water, and it stops growing.');
+    const during = wait(held, 3 * DAY + 77);
+    assert.equal(has(during, 'bean', 'growth'), has(held, 'bean', 'growth'));
+    assert.ok(has(during, 'free', 'growth') > has(held, 'free', 'growth'));
+    assert.equal(said(during, 'matter.held', 'bean').length, 1, 'said once, not every day');
+    const rushed = act(held, 'add', 'growth', 'bean', 40);
+    assert.equal(has(rushed, 'bean', 'growth'), has(held, 'bean', 'growth'));
+    assert.ok(has(wait(during, 2 * DAY), 'bean', 'growth') > has(during, 'bean', 'growth'));
+    const other = act(w0, 'block', undefined, 'bean', undefined, {params: {verb: 'add', object: 'humidity'}});
+    assert.ok(has(wait(other, 3 * DAY), 'bean', 'growth') > has(w0, 'bean', 'growth'), 'a ward against wetting is no bar');
+});
+
+test('heavy is the sum heat acts on', () => {
+    const w = world(room(), lot('sack', 'grain', {grain: 20, humidity: 35, coin: 9}, 'room'), lot('jar', 'clay', {bulk: 5, water: 12}, 'room', {holds: 12}));
+    assert.deepEqual([heavy(w.holders.sack), heavy(w.holders.jar)], [20 * (1 + 35 / 50), 17 + 24]);
+    assert.equal(has(act(w, 'add', 'heat:through', 'sack', 100), 'sack', 'temperature'), Math.floor(15 + 1000 / heavy(w.holders.sack)));
+});
+
+test('poured grain takes its damp, mould and warmth along by weight, whichever way it is moved', () => {
+    const w = world(room(), room('barn'), lot('bad', 'grain', {grain: 30, humidity: 60, temperature: 35, 'residue:mould': 40, condition: 60}, 'room'), lot('dry', 'grain', {grain: 10}, 'barn'), lot('empty', 'grain', {grain: 0}, 'room'));
+    const pour = (x, from, to, n) => applyWorldOps(rules, x, [pourOp(from, to, 'grain', n, x.holders[from].place)], 'hand');
+    const byOp = pour(w, 'bad', 'dry', 10), byEffect = act(w, 'move', 'stock:grain', 'bad', 10, {to: 'dry'});
+    const five = ['humidity', 'temperature', 'residue:mould', 'condition', 'stock:grain'], view = (x, id) => five.map(n => has(x, id, n));
+    assert.deepEqual(view(byOp, 'dry'), [35, 25, 20, 80, 20]);
+    assert.deepEqual(view(byEffect, 'dry'), view(byOp, 'dry'));
+    assert.deepEqual(view(byOp, 'bad'), [60, 35, 40, 60, 20]);
+    assert.deepEqual(view(pour(w, 'bad', 'empty', 10), 'empty'), [60, 35, 40, 60, 10], 'an empty sack takes it as it is');
+    const all = pour(w, 'bad', 'dry', 500);
+    assert.deepEqual([has(all, 'bad', 'stock:grain'), has(all, 'dry', 'stock:grain')], [0, 40], 'moves what there is');
+    assert.deepEqual(serializeWorld(pour(w, 'bad', 'dry', 0)).holders, serializeWorld(w).holders);
+});
+
+test('mould is not lost by carrying grain in arms or a chest, by many small pours, or over a jump', () => {
+    const w = world(room(), lot('bad', 'grain', {grain: 30, humidity: 60, 'residue:mould': 40}, 'room'), lot('dry', 'grain', {grain: 0}, 'room', {spot: 'a'}), lot('few', 'grain', {grain: 0}, 'room', {spot: 'b'}),
+        lot('ann', 'body', {bulk: 60}, 'room'), lot('chest', 'iron', {bulk: 30}, 'room'), {id: 'cart', kind: 'thing', place: 'room', quantities: {}});
+    const ops = (x, ...rows) => applyWorldOps(rules, x, rows.map(([a, b, n]) => pourOp(a, b, 'grain', n, 'room')), 'hand');
+    const round = ops(w, ['bad', 'ann', 12], ['ann', 'cart', 12], ['cart', 'chest', 12], ['chest', 'dry', 12]);
+    assert.deepEqual([has(round, 'dry', 'residue:mould'), has(round, 'dry', 'humidity'), has(round, 'dry', 'stock:grain')], [40, 60, 12]);
+    assert.deepEqual([has(round, 'ann', 'residue:mould'), has(round, 'ann', 'humidity')], [0, 60]);
+    const drip = ops(w, ...Array.from({length: 12}, () => ['bad', 'few', 1]));
+    assert.deepEqual([has(drip, 'few', 'residue:mould'), has(drip, 'few', 'stock:grain')], [40, 12]);
+    const late = wait(ops(w, ['bad', 'ann', 12]), 2 * DAY);
+    assert.ok(has(ops(late, ['ann', 'dry', 12]), 'dry', 'residue:mould') === 40);
+    const end = round.clock + 5 * DAY; let steps = round;
+    while (steps.clock < end) steps = restoreWorld(rules, serializeWorld(wait(steps, Math.min(301, end - steps.clock))));
+    assert.equal(JSON.stringify(serializeWorld(steps)), JSON.stringify(serializeWorld(advanceWorld(rules, round, end).world)));
+});
+
+test('pouring water warms, respects the brim and does not dry or crack the vessel', () => {
+    const w = world(room(), lot('pot', 'iron', {bulk: 4, water: 20, temperature: 90}, 'room', {holds: 20}), lot('jug', 'clay', {bulk: 2, water: 4}, 'room', {holds: 12}), lot('pail', 'wood', {bulk: 6, water: 0, humidity: 40, 'residue:oil': 20}, 'room', {holds: 30}));
+    const x = applyWorldOps(rules, w, [pourOp('pot', 'jug', 'water', 20, 'room'), pourOp('pot', 'pail', 'water', 6, 'room')], 'hand');
+    assert.deepEqual(['pot', 'jug', 'pail'].map(id => has(x, id, 'stock:water')), [6, 12, 6]);
+    assert.ok(has(x, 'jug', 'temperature') > 50 && has(wait(x, 1), 'jug', 'condition') === 100);
+    assert.equal(has(x, 'pail', 'humidity'), 40);
 });
 
 // ---------- chains nobody wrote ----------
