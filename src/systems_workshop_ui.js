@@ -1,6 +1,7 @@
 import {previewSimulationCommand} from './simulation.js';
 import {rendered,shownOrDeferred} from './panel_reveal.js';
-import {SW,SWK,APPRENTICE} from './systems_workshop_content.js';
+import {SW,SWK,APPRENTICE,PROVIDER} from './systems_workshop_content.js';
+import {priceLabel,whyShut,readyWords,standing} from './systems_workshop_words.js';
 const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
 export function createSystemsWorkshopPanel({read,act,parent,registry}) {
  const panel=node('details');panel.id='systems_workshop_panel';panel.className='expedition_panel';
@@ -12,7 +13,7 @@ export function createSystemsWorkshopPanel({read,act,parent,registry}) {
  nextActions.id='systems_workshop_next';nextActions.append(node('h4','Commission and next actions'));
  later.append(node('summary','Learning, assistance, irrigation and optional actions'),laterBody);controls.append(nextActions,later);
  const primary=new Set(['enroll','cancel',...['join','refuse','accept','work','buy_log','commission_craft','claim'].map(id=>SW+'.'+id)]);
- const buttons=new Map();const add=(id,label)=>{const b=node('button',label);b.type='button';b.dataset.systems=id;b.addEventListener('click',()=>run(id));const row=node('div'),quote=node('small');row.append(b,quote);(primary.has(id)?nextActions:laterBody).append(row);buttons.set(id,b);};
+ const buttons=new Map(),quotes=new Map();const add=(id,label)=>{const b=node('button',priceLabel(label));b.type='button';b.dataset.systems=id;b.dataset.label=label;b.addEventListener('click',()=>run(id));const row=node('div'),quote=node('small');row.append(b,quote);(primary.has(id)?nextActions:laterBody).append(row);buttons.set(id,b);quote.id='systems-status-'+id;quotes.set(id,quote);};
  add('enroll','Follow local people and work');
  for(const d of registry.simulation.commands.values())if(d.group===SW&&!d.id.includes('.settle_')&&!d.id.includes('.apply_model_'))add(d.id,d.label);
  add('continue','Continue sealed draw · settle once');add('apply_model','Apply tested routing · log → real fittings · 2 min');add('cancel','Cancel reserved workshop job · return inputs');
@@ -27,13 +28,10 @@ export function createSystemsWorkshopPanel({read,act,parent,registry}) {
   const data=[state.sequence,state.clock,r.enabled,r.error,context.busy,r.inDialogue,r.inCombat,laterShown];const next=JSON.stringify(data);if(next===sig)return;sig=next;
   notice.textContent=message||r.error||'';
   recordBody.replaceChildren();for(const [id,k] of Object.entries(s?.knowledge.player||{}))if(id.startsWith(SW+'.'))recordBody.append(node('p',k.value));
-  const own=r.context.gameplay?.player.inventory||{},points=state.actors.player.resources[SW+'.points']||0,ren=state.actors[APPRENTICE];
-  status.textContent=!s?'You have not worked with Iona yet.':f[SW+'.joined']?
-   `${s.titles.player?.[SW+'.commissioner']?'Iona recognizes you as a proven ledger craftsperson. ':''}Points ${points}. Ledger ${f[SW+'.connected']?'connected':'disconnected'}. Permanent method ${f[SW+'.learned']?'learned':'unlearned'}. Assistance ${state.actors.player.sources[SW+'.assist']?'leased':'absent'}. Module ${f[SW+'.upgraded']?'parcel guidance':'preparation'}. Sealed draw ${f[SW+'.round']==='open'?'awaits your fold or continue decision':f[SW+'.round']||'not entered'}. `+
-   (f[SW+'.modeled']?`Represented model v1: ${f[SW+'.modelLayout']}, inlet ${f[SW+'.modelInlet']}, harvest ${f[SW+'.modelHarvest']} (represented only); recommended ${f[SW+'.modelBest']}. `:'')+
-   (ren?.facts[SW+'.taught']?`Ren has learned your method; ${s.owners[APPRENTICE]?.[SWK.kit]||0} own finished kits await trade. `:'')+
-   `Your carried stock: ${Object.entries(SWK).filter(([,k])=>own[k]).map(([name,k])=>name+' '+own[k]).join(', ')||'none'}. `+
-   (s.jobs.find(j=>j.actorId==='player'&&j.commandId.startsWith(SW+'.'))?.label||'No reserved workshop job.'):'Meet Iona to hear exact grant and work terms.';
+  const own=r.context.gameplay?.player.inventory||{},ren=state.actors[APPRENTICE]?.facts||{};
+  const world={own,points:state.actors.player.resources[SW+'.points']||0,money:r.context.external?.money??0,coins:state.actors[PROVIDER]?.resources?.coins??0,
+   stock:(person,key)=>s?.owners[person]?.[key]||0,assisted:!!state.actors.player.sources[SW+'.assist'],installed:!!state.actors[PROVIDER]?.facts?.[SW+'.irrigationInstalled'],taught:!!ren[SW+'.taught'],ordered:!!ren[SW+'.order']};
+  status.textContent=!s?'You have not worked with Iona yet.':standing({facts:f,world,title:!!s.titles.player?.[SW+'.commissioner'],job:s.jobs.find(j=>j.actorId==='player'&&j.commandId.startsWith(SW+'.'))?.label});
   for(const [id,b] of buttons){
    if(id==='enroll'){b.hidden=!!s;b.parentElement.hidden=b.hidden;b.disabled=!r.enabled||!!context.busy;continue;}
    if(id==='cancel'){const j=s?.jobs.find(j=>j.actorId==='player'&&j.commandId.startsWith(SW+'.'));b.hidden=!j;b.parentElement.hidden=b.hidden;b.disabled=!r.enabled;continue;}
@@ -44,10 +42,14 @@ export function createSystemsWorkshopPanel({read,act,parent,registry}) {
    if(!d){b.hidden=true;b.parentElement.hidden=true;continue;}
    const p=previewSimulationCommand(state,registry,actual,{...context,targetId:d.targetId||null});
    b.hidden=!p.visible||!!(d.once&&state.actors.player.completed[actual])||!!(d.claim&&s.claims[d.claim])||id==='continue'&&f[SW+'.round']!=='open';
-   b.disabled=!r.enabled||!p.eligible;b.title=p.reasons.join(' ');
+   b.disabled=!r.enabled||!p.eligible;
+   // The shared reason line may stand between a button and this one, so the page keeps its own line by name, not by place.
+   const words=p.eligible?readyWords({duration:p.duration,costs:d.costs,world}):whyShut(id.replace(SW+'.',''),{facts:f,world,costs:d.costs,reasons:p.reasons}),quote=quotes.get(id);
+   b.title=p.eligible?'':words;
    b.parentElement.hidden=b.hidden;
-   b.nextElementSibling.textContent=p.reasons.join(' ') || (p.duration ? ` ${p.duration} played minutes; inputs reserved on start.` : ' Ready.');
-   b.setAttribute('aria-describedby', 'systems-status-'+id);b.nextElementSibling.id='systems-status-'+id;
+   if(quote.textContent!==words)quote.textContent=words;
+   if(b.priceWords!==(b.priceWords=priceLabel(b.dataset.label)))b.textContent=b.priceWords;
+   if(!b.getAttribute('aria-describedby')?.includes(quote.id))b.setAttribute('aria-describedby',quote.id);
   }
  }
  render();return {render};
