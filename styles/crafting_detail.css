@@ -304,4 +304,7 @@
 .making_strip button {cursor: pointer; padding: var(--ui-space-1) var(--ui-space-4); font: inherit;}
 .making_strip small {flex: 1 0 100%;}
 .material_piles {margin: 0; padding: var(--ui-space-2) var(--ui-space-3); color: var(--ui-text, inherit); white-space: normal;}
+#crafting_window .recipe_div .recipe_creation_button[aria-disabled="true"], #crafting_window .recipe_div .craft_ammount_button[aria-disabled="true"] {cursor: not-allowed; background: transparent;}
+#crafting_window .recipe_div .recipe_creation_button[aria-disabled="true"] {opacity: .6;}
+#crafting_window .recipe_div:not(.selected_recipe) .craft_hold {display: none;}
 .material_loss {display: block; flex-basis: 100%; grid-column: 1 / -1; color: var(--ui-muted, inherit); font-size: var(--ui-type-small, .85em);}

@@ -171,12 +171,16 @@ export function whyNot(option, state, world, c) {
     return '';
 }
 
+/** Said on every button here while the hands are busy with other work: reading stays open, doing waits. */
+export const HANDS_BUSY = 'Finish or stop your current work first.';
+
 export function neighborAction(raw, c, id) {
     const state = structuredClone(raw), native = nothing(), messages = [];
     const done = () => ({ok: true, state, native, messages});
     const fail = message => ({ok: false, state: raw, native: nothing(), messages: [message]});
     const world = neighborWorld(state, c.day);
     const [verb, target, choice] = String(id).split(':');
+    if (c.idle === false) return fail(HANDS_BUSY);
     if (verb === 'stop') {
         if (!state.work) return fail('You are not lending a hand just now.');
         state.work = null;

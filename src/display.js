@@ -51,7 +51,7 @@ import {nativeSkillDiscovery} from './skill_discovery_native.js';
 import {game_options, current_location, active_effects, last_location_with_bed, last_combat_location, faved_stances, selected_stance, global_flags, unlocked_beds, favourite_consumables, travel_times, favourite_items} from "./runtime_state.js";
 import {can_work, enough_time_for_earnings} from "./activity_time.js";
 import {patrolPayText,WATCHCRAFT_PRACTICE} from './village_career.js';
-import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP} from "./native_view.js";
+import {readLocalWeatherWords, get_current_book, get_context, canConsumeNativeCraftingItem, craftingItemOnceFree, nativeWorkLedgerChance, nativeWorkLedgerQuality, nativeCraftXP} from "./native_view.js";
 import {translate} from "./native_translation.js";
 import { activities, activityWords } from "./activities.js";
 import { format_time, materialStamp, current_game_time, seasons, is_night } from "./game_time.js";
@@ -1312,7 +1312,7 @@ export function setNativeLogBufferReader(reader) {
     if(panelId){
         const link=document.createElement('button');link.type='button';link.className='notice-panel-link';link.textContent=details.panelLabel||'Open';
         link.title=voice?.panel===panelId?'Open the panel this line names':'Open related panel';link.dataset.noticePanel=panelId;
-        link.onclick=()=>{if(panelId==='skill-growth')openSkillGrowth();else if(panelId==='crafting'){if(document.querySelector('.choice_craft'))window.openCraftingWindow();}else if(!expandWorkspaceModule(panelId))openWorkspaceModule(panelId);};message.append(link);
+        link.onclick=()=>{if(panelId==='skill-growth')openSkillGrowth();else if(panelId==='crafting'){if(document.querySelector('.choice_craft')||readPort('recipesReadable'))window.openCraftingWindow();}else if(!expandWorkspaceModule(panelId))openWorkspaceModule(panelId);};message.append(link);
     }
     if(details.calendarDate) {
         message.dataset.calendarDate = details.calendarDate;
@@ -2373,6 +2373,7 @@ function update_displayed_location_identity(location) {
 
 function update_displayed_normal_location(location) {
     centerModes().local();
+    if(centerModes().mode==='crafting')refresh_crafting_detail();
     clear_action_div();
     clear_HTML_content(location_types_div);
     combat_div.style.display = "none";
@@ -3377,13 +3378,23 @@ function apply_crafting_filter() {
 }
 
 // ---- Crafting screen detail (2026-10-13) ----
+/** Why nothing can be made this moment though the recipes can be read: a job at the bench, or other work in hand; '' when free. */
+const working_hold = () => !readPort('working') ? '' : `${readPort('doing') ? `Stop ${activityWords(readPort('doing'))}` : 'Finish what you are doing'} first.`;
+const craft_hold = () => domainRegistry.project('making','occupation') || working_hold();
+// Read during work, a recipe counts what you carry as it will count once your hands are free. Only the buttons wait.
+const craft_spendable = key => readPort('working') ? craftingItemOnceFree(key) : canConsumeNativeCraftingItem(key);
+
 // One status per items recipe drives the row, Makeable now, the detail and its Craft button.
 function item_recipe_state(category, recipe) {
+    const state = item_recipe_materials(category, recipe);
+    return state.available && readPort('working') ? {...state, available: false, waiting: true, reasons: ['your hands are busy']} : state;
+}
+function item_recipe_materials(category, recipe) {
     return itemRecipeStatus({recipe,
         stationTier: accessoryCraftingTiers(current_location, undefined, global_flags.is_crafting_unlocked)[category], taught: global_flags.is_crafting_unlocked,
         findMaterial: find_recipe_material,
         isMaterialKnown: heard_of, isTypeKnown: type => material_type_known(type),
-        canConsume: key => { try { return canConsumeNativeCraftingItem(key); } catch { return true; } }});
+        canConsume: key => { try { return craft_spendable(key); } catch { return true; } }});
 }
 
 function is_selected_item_recipe(category, subcategory, recipe_id) {
@@ -3585,7 +3596,8 @@ function build_item_recipe_model(selection) {
         else if(goal && goal.attempted<goal.target && missing.length===1 && missing[0].makesType && !missing[0].unknown)
             blocked_reason = `${missing[0].label} · missing ${missing[0].need - missing[0].have}`;
         else if(missing.length) blocked_reason = `Can't craft yet: missing ${missing.map(r => `${r.need - r.have} ${r.label}`).join(", ")}.`;
-        else if(requirements.some(r => r.held_back)) blocked_reason = readPort('doing') ? `Stop ${activityWords(readPort('doing'))} first. You can craft once your hands are free.` : "Can't craft now: a material is reserved, or you are busy elsewhere.";
+        else if(state.waiting) blocked_reason = `${working_hold()} You can craft once your hands are free.`;
+        else if(requirements.some(r => r.held_back)) blocked_reason = "Can't craft now: a material is reserved, or you are busy elsewhere.";
         else blocked_reason = "Can't craft this right now.";
     }
     const last = crafting_receipt?.key === item_recipe_key(selection) ? crafting_receipt : null;
@@ -3600,7 +3612,7 @@ function build_item_recipe_model(selection) {
         output: {name: displayItemName(item_templates[result_id]), count, scaled: !!recipe.scale_results && count > 1, owned: Object.values(character.getItems() || {}).reduce((n, e) => n + (e?.item?.id === result_id ? e.count : 0), 0)},
         chance, chance_parts: craftChanceParts({floor: recipe.success_chance[0], ceiling: recipe.success_chance[1], range: recipe.recipe_level, level: character.getTotalSkillLevel(recipe.recipe_skill), tier: station_tier || 1, skill: nativeSkillDiscovery(skill, character) ? skill.getName() : '', total: chance}), time: "Instant", when: "instant", spendsOnFailure: true, station: station_tier > 0 ? `${station_name}, tier ${station_tier}` : `${station_name}: not available here`,
         practice, xp, policy: materialPolicyText(game_options.stop_crafting_on_material_change), available: state.available, blocked_reason,
-        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal:domainRegistry.project('making','occupation') ? null : goal,keep:readPort('homeNeeds'),
+        receipt,spentLots:last?.spentLots,made:last?.made,cue,goal:craft_hold() ? null : goal,keep:readPort('homeNeeds'),
         result_details: create_item_tooltip_content({item: item_templates[result_id], options: {skip_quality: true, anchor_tooltip: true}})};
 }
 
@@ -3629,7 +3641,22 @@ function update_item_recipe_row_status(row, category, recipe) {
     paintRecipeTabCounts(document);
 }
 
+function sync_create_button(create) {
+    const why=craft_hold();let line=create.nextElementSibling?.matches('.craft_hold')?create.nextElementSibling:null;
+    for(const part of [create,...create.querySelectorAll('.craft_ammount_button')])if((part.getAttribute('aria-disabled')==='true')!==!!why){if(why)part.setAttribute('aria-disabled','true');else part.removeAttribute('aria-disabled');}
+    if(why&&!line){line=document.createElement('p');line.className='craft_hold ui-action-reason';create.after(line);}
+    if(line&&!why)line.remove();else if(line&&line.textContent!==why)line.textContent=why;
+}
+
+let shown_craft_hold='';
 function refresh_crafting_detail() {
+    // Work that starts or ends under an open recipe turns its buttons off or on again.
+    const hold=craft_hold();
+    if(hold!==shown_craft_hold){
+        shown_craft_hold=hold;
+        const selection=selected_item_recipe;
+        if(selection?.material_id&&crafting_pages[selection.category]?.[selection.subcategory]?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"] .selectable_material`))update_displayed_material_choice({...selection,refreshing:true});
+    }
     const root = document.getElementById("crafting_detail");
     const win = document.getElementById("crafting_window");
     if(!root || !win) return;
@@ -3641,6 +3668,8 @@ function refresh_crafting_detail() {
         item_detail_signature=null;
         const selection = selected_item_recipe?.category === selected_crafting_category && selected_item_recipe?.subcategory === selected_crafting_subcategory ? selected_item_recipe : null;
         const page = crafting_pages[selected_crafting_category]?.[selected_crafting_subcategory];
+        // Create waits for free hands like every other craft button, and says so where it is pressed.
+        for(const create of page?.querySelectorAll('.recipe_creation_button')||[]) sync_create_button(create);
         const products=selection?.products?.filter(p=>character.getItems()[p.key]?.count>0);
         renderCraftingSelection(root, {selection, products, title: selection && recipes[selection.category]?.[selection.subcategory]?.[selection.recipe_id]?.name, row: selection && page?.querySelector(`[data-recipe_id="${CSS.escape(selection.recipe_id)}"]`)});
         if(selection && page) renderRecipeConnections(page, {selection, links:item_recipe_related_uses(selection), back:item_recipe_return?.title,
@@ -3923,6 +3952,7 @@ function add_crafting_recipe_to_display({ category, subcategory, recipe_id }) {
         accept_recipe_button.append(create_craft_amount_buttons());
 
         bindSubjectGesture(accept_recipe_button, ()=>JSON.stringify([...recipe_div.querySelectorAll('.selected_component')].map(n=>n.dataset.item_key)), (event)=>{
+            if(craft_hold()) return;
             if(event.target.classList.contains("recipe_creation_button")) {
                 window.useRecipe(event.target);
             } else if(!event.target.classList.contains("craft_ammount_button")) {
@@ -4134,7 +4164,7 @@ function create_recipe_tooltip_content({category, subcategory, recipe_id, materi
         let name = obscure_name_to_type(material.material_id);
 
         const selectedKey=material.item_key || item_templates[material.material_id].getInventoryKey();
-        const lots=componentInputLots(character.getItems(),selectedKey,material.result_id,get_context().worldId,canConsumeNativeCraftingItem);
+        const lots=componentInputLots(character.getItems(),selectedKey,material.result_id,get_context().worldId,craft_spendable);
         const count=lots.reduce((sum,row)=>sum+row.count,0);
         const cut=cutHistory(selectedKey);
         if(cut){
@@ -4314,8 +4344,8 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
         const entries = Object.values(character.getItems()).filter(e=>e.item.id===material_recipe.material_id).sort((a,b)=>b.item.quality-a.item.quality || a.item.getInventoryKey().localeCompare(b.item.getInventoryKey()));
         if(!entries.length) entries.push({item:item_templates[material_recipe.material_id],count:0});
         const world=get_context().worldId;
-        const choices=componentChoices(entries,material_recipe.result_id,world,canConsumeNativeCraftingItem,retained_key);
-        const piles=choices.some(c=>c.cuts)?[]:entries.filter(e=>e.count>0&&canConsumeNativeCraftingItem(e.item.getInventoryKey())).map(e=>componentInputLots(character.getItems(),e.item.getInventoryKey(),material_recipe.result_id,world,canConsumeNativeCraftingItem));
+        const choices=componentChoices(entries,material_recipe.result_id,world,craft_spendable,retained_key);
+        const piles=choices.some(c=>c.cuts)?[]:entries.filter(e=>e.count>0&&craft_spendable(e.item.getInventoryKey())).map(e=>componentInputLots(character.getItems(),e.item.getInventoryKey(),material_recipe.result_id,world,craft_spendable));
         const pooled=piles.some(lots=>lots.length>1)||choices.some(c=>c.cuts);
         const short=pooled?'':pileWords({need:material_recipe.count,name:displayItemName(item_templates[material_recipe.material_id]),piles:piles.length,
             total:piles.reduce((n,lots)=>n+lots[0].count,0),best:Math.max(0,...piles.map(lots=>lots[0].count)),perTry:pileFromOneTry(material_recipe.material_id,material_recipe.result_id,world)});
@@ -4329,8 +4359,8 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
             if(origin && entries.length>1)name_span.textContent+=' · '+origin.id+' #'+origin.copy;
             name_span.classList.add('recipe_comp_name');item_div.append(name_span);item_div.classList.add('selectable_material');
             item_div.dataset.item_key=entry.item.getInventoryKey();
-            const available=canConsumeNativeCraftingItem(item_div.dataset.item_key) && !domainRegistry.project('making','occupation') && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;
-            const liveLots=()=>componentInputLots(character.getItems(),item_div.dataset.item_key,material_recipe.result_id,world,canConsumeNativeCraftingItem);
+            const available=craft_spendable(item_div.dataset.item_key) && !craft_hold() && accessoryCraftingTiers(current_location,undefined,global_flags.is_crafting_unlocked)[category]>0;
+            const liveLots=()=>componentInputLots(character.getItems(),item_div.dataset.item_key,material_recipe.result_id,world,craft_spendable);
             const count=liveLots().reduce((sum,row)=>sum+row.count,0);
             if(count<material_recipe.count||!available)item_div.classList.add('recipe_unavailable');
             const tip=()=>create_recipe_tooltip({category,subcategory,recipe_id,material:{...material_recipe,item_key:item_div.dataset.item_key}});
@@ -4339,7 +4369,7 @@ function update_displayed_material_choice({category, subcategory, recipe_id, ref
             const grades=recipe.get_quality_range(tier-(made_of.component_tier??made_of.item_tier)).map(q=>nativeWorkLedgerQuality(q,category,subcategory,recipe.get_quality_cap()));
             const note=coinPricesHere(currentWorldId())?lossWords({sells:round_item_price(made_of.getBaseValue({quality:(grades[0]+grades[1])/2})),
                 inputs:round_item_price(entry.item.getBaseValue({quality:entry.item.quality}))*material_recipe.count,count:material_recipe.count,name:displayItemName(entry.item),money:moneyText}):'';
-            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,note,onePile:!pooled&&piles.length>1,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:domainRegistry.project('making','occupation')||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
+            mountMaterialChoice(item_div,{key:item_div.dataset.item_key,count,note,onePile:!pooled&&piles.length>1,need:material_recipe.count,minutes:craftMinutes({category,subcategory,material:material_recipe}),reason:craft_hold()||undefined,name:cuts?variant:name_span.textContent,grade:entry.item.quality,allowed:available,cuts,held,
                 select:key=>{
                     for(const other of material_selections_div.children)other.classList.remove('selected_material');
                     if(item_div.dataset.item_key!==key){

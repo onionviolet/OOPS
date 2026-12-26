@@ -49,7 +49,9 @@ export function createCenterModes(paint) {
         local() {
             // A native return/completion retires native screens, including those
             // underneath an inspection, without erasing borrowed reference views.
-            for(let i=stack.length-1;i>=0;i--)if(stack[i].mode!=='mixing'&&!stack[i].mode.startsWith('workspace:'))stack.splice(i,1);
+            // Recipes opened over work stay open when that work ends: the reader did not ask to leave.
+            const reading=stack.filter((entry,i)=>entry.mode==='crafting'&&['activity','action'].includes(stack[i-1]?.mode));
+            for(let i=stack.length-1;i>=0;i--)if(stack[i].mode!=='mixing'&&!stack[i].mode.startsWith('workspace:')&&!reading.includes(stack[i]))stack.splice(i,1);
             draw('back');
         },
         back() {

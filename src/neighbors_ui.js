@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords, HANDS_BUSY} from './neighbors.js';
 import {CHAPTERS, WORK_PAUSES} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
@@ -21,7 +21,7 @@ const say = (node, text) => { if (node.textContent !== text) node.textContent = 
 const show = (node, on) => { if (node.hidden === on) node.hidden = !on; };
 const ago = days => days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
 
-let panel = null, status, note, parcel, list, last = '', noteDay = 0, noteWork = false;
+let panel = null, status, note, parcel, list, last = '', noteDay = 0, noteWork = false, busy = false;
 const cards = new Map();
 
 function act(id) {
@@ -52,8 +52,9 @@ function button(box, key, row) {
         box.append(b);
     }
     const [label, cost, why] = b.children;
-    say(label, row.label); say(cost, row.cost || ''); say(why, row.disabled ? row.reason || '' : '');
-    if (b.disabled !== !!row.disabled) b.disabled = !!row.disabled;
+    const off = busy || !!row.disabled;
+    say(label, row.label); say(cost, row.cost || ''); say(why, busy ? HANDS_BUSY : off ? row.reason || '' : '');
+    if (b.disabled !== off) b.disabled = off;
     return b;
 }
 
@@ -125,7 +126,9 @@ export function render() {
     // "Stay idle while the work gets done" is over once the work is.
     if (noteWork && !view.working) { say(note, ''); noteWork = false; }
     const more = view.people.find(p => p.tomorrow);
-    const signature = JSON.stringify(view);
+    // The people can be read about during work; what the buttons do has to wait for free hands.
+    busy = now.c.idle === false;
+    const signature = JSON.stringify([busy, view]);
     if (signature === last) return;
     last = signature;
     const words = view.working ? 'you are lending a hand' : view.parcel ? 'something is waiting for you'

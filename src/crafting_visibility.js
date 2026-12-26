@@ -94,6 +94,7 @@ export function recipeRowSummary(state) {
         : state.reasons.includes('not taught') ? {short: 'Not taught yet', explanation: 'Nobody has taught you to craft yet; select for who will'}
         : noStation ? {short: 'No station', explanation: 'No station here'}
         : short ? {short: shortOfText(state.requirements), explanation: 'Missing materials; select for requirements'}
+        : state.waiting ? {short: `${state.amount} once free`, explanation: `Materials for ${state.amount}; your hands are busy`}
         : {short: 'Unavailable', explanation: 'Unavailable; select for requirements'};
 }
 
