@@ -83,7 +83,6 @@ export function craftsFrom(sources, {recipes, templates, pieces, minutes}) {
 
 // Waiting on Weibao, who will compare a higher price with a daily limit. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN = [
-    ...Object.keys(DOMICILE_FURNITURE).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
     // stalls
 ];
 

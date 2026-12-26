@@ -52,8 +52,9 @@ export const HOME_IMPROVEMENTS = ({
 export const HOME_SUPPLIES = Object.freeze({'Rough wood log':{name:'Rough wood log',price:14},'Linen cloth':{name:'Linen cloth',price:70}});
 export const homeKey = id => JSON.stringify({id});
 let itemRegistrar=null; // bound once the item tables exist, so a world registered later still gets its furniture's item templates
-const furnitureTemplate=(templates,Item,id,f)=>{templates[id] ||= new Item({id,name:f.name,value:f.price,
-        description:`${f.description} Install or remove it through Homes.`,tags:{domicile:true},saturates_market:false});};
+// Used furniture is worth half what Homes asks: at full value a stall that likes you would pay more than it cost.
+const furnitureTemplate=(templates,Item,id,f)=>{templates[id] ||= new Item({id,name:f.name,value:f.registered?f.price:Math.floor(f.price/2),
+        description:`${f.description} Install or remove it through Homes.${f.registered?'':' Used, it sells for about half its price.'}`,tags:{domicile:true},saturates_market:false});};
 export function registerDomicileItems(templates, Item) {
     itemRegistrar={templates,Item};
     registerCultivationItems(templates,Item);
