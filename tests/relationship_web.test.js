@@ -45,6 +45,17 @@ test('a day promised to someone shows beside their name, by first or full name',
     assert.doesNotMatch(figureText(relationshipWebSpec(people)), /No agreement or shared event yet with[^.]*Old craftsman/);
 });
 
+test('what the Village saw you do for someone counts here too, under the name they go by', () => {
+    const wend = {name: 'Wend', words: 'counts you a friend', deeds: ['You and Wend shingled the workshop.', 'Hesk asked where it came from and Wend pointed at you.']};
+    const people = relationshipWebPeople(enrolled(), met, {folk: id => id === 'oldCraftsman' ? wend : null, promises: [{who: 'Wend', by: 'you', label: 'two boards'}]});
+    const craftsman = people.find(p => p.id === 'oldCraftsman'), text = figureText(relationshipWebSpec(people));
+    assert.equal(craftsman.name, 'Wend'); assert.equal(craftsman.saw.length, 2); assert.equal(craftsman.owes.length, 1);
+    assert.match(relationshipGlance(craftsman), /counts you a friend/);
+    assert.match(text, /You and Wend shingled the workshop/); assert.doesNotMatch(text, /shared event yet with[^.]*(Wend|craftsman)/);
+    // With nothing done for him, the panel still says so.
+    assert.match(figureText(relationshipWebSpec(relationshipWebPeople(enrolled(), met, {folk: () => null}))), /shared event yet with[^.]*Old craftsman/);
+});
+
 test('a crowded life keeps the most connected people and points to the cards for the rest', () => {
     const many = Array.from({length: WEB_LIMITS.people + 3}, (_, i) => ({id: `p${i}`, name: `Person ${i}`, here: false, owes: i === 18 ? [{by: 'you', label: 'a debt'}] : [], saw: []}));
     const spec = relationshipWebSpec(many);

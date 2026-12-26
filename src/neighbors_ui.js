@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords} from './neighbors.js';
 import {CHAPTERS} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
@@ -166,6 +166,14 @@ export const neighborsNeeding = () => needing(Infinity);
 export function neighborKnows(name) {
     const now = read(), person = now && neighborView(now.state, now.c).people.find(p => p.name === name);
     return person ? {regard: person.regard, deeds: person.history.filter(h => h.mine).map(h => h.text)} : null;
+}
+
+const PEOPLE = {oldCraftsman: 'wend', villageElder: 'hesk', villageGuard: 'harl', villageTrader: 'dunstan'};
+/** The same for the People panel, by the person's own id: the name they go by, their word for you and what they saw you do; null before you have done anything for them. */
+export function neighborFolk(id) {
+    const now = Object.hasOwn(PEOPLE, id) ? read() : null, person = now && neighborView(now.state, now.c).people.find(p => p.id === PEOPLE[id]);
+    const deeds = (person?.history || []).filter(h => h.mine).map(h => h.text);
+    return deeds.length || person?.regard > 0 ? {name: person.name, words: regardWords(person.regard, person.plural), deeds} : null;
 }
 
 /** The job the player is lending a hand with, in words for the work line; '' when none. */

@@ -31,16 +31,17 @@ const own = (record, id) => record && Object.hasOwn(record, id) ? record[id] : u
 
 /** memory: the person-memory slice (optional); facts: the native context facts (location, calendarMinute);
  *  promises: days and orders the lead has agreed to, as {who, by, label};
+ *  folk: id => {name, words, deeds} for someone the player has lent a hand in the Village (neighbors_ui.js), or null;
  *  rows: knownPeopleView rows the caller already has (the People panel passes its own, so it is read once). */
-export function relationshipWebPeople(state, facts = {}, {memory, rows, promises = []} = {}) {
+export function relationshipWebPeople(state, facts = {}, {memory, rows, promises = [], folk} = {}) {
     const observer = observerView(state), me = observer.actorId, sim = state.simulation;
     const chronicle = me === 'player' ? state.chronicle?.relationships : undefined;
     const day = Number.isSafeInteger(facts.calendarMinute) ? Math.floor(facts.calendarMinute / 1440) : null;
     return (rows || knownPeopleView(state, facts)).map(row => {
-        const ties = own(chronicle, row.id)?.ties || {};
+        const ties = own(chronicle, row.id)?.ties || {}, village = me === 'player' ? folk?.(row.id) : null;
         const owes = OBLIGATIONS.filter(o => o.person === row.id && o.open(observer, ties))
             .map(o => ({by: o.by, label: o.label, settled: o.settled(observer, ties), strained: !!o.strained}))
-            .concat(loans(sim, me, row.id), me === 'player' ? promises.filter(p => p.who === row.name || p.who === row.name.split(' ')[0])
+            .concat(loans(sim, me, row.id), me === 'player' ? promises.filter(p => p.who === row.name || p.who === row.name.split(' ')[0] || p.who === village?.name)
                 .map(p => ({by: p.by, label: p.label, settled: false, strained: false})) : []);
         const person = own(sim?.people, row.id);
         // Same gate as the workshop's visible reaction: alive, in front of you, on a known day.
@@ -49,7 +50,8 @@ export function relationshipWebPeople(state, facts = {}, {memory, rows, promises
         // A memory row the reader rejects costs only this person's manner edge, never the web.
         if(here && day !== null && memory) try { line = reactionLine({memory, holder: row.id, subject: me, day, root: sim.seed, baseline: own(own(sim.relationships, row.id), me)?.axes}); } catch { line = ''; }
         const trust = own(own(sim?.relationships, me), row.id)?.axes?.trust;
-        return {id: row.id, name: row.name, here, owes, saw: row.memories.map(m => m.text.replace(/\.$/, '')),
+        return {id: row.id, name: village?.name || row.name, here, owes, saw: [...(village?.deeds || []), ...row.memories.map(m => m.text)].map(text => text.replace(/\.$/, '')),
+            ...(village ? {words: village.words} : {}),
             ...(line ? {manner: {line, warm: /^(Warmer|More at ease)/.test(line), heard: / after hearing /.test(line)}} : {}),
             ...(Number.isFinite(trust) ? {trust} : {})};
     });

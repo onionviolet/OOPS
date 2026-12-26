@@ -6,6 +6,7 @@ import {observerView} from "./observer_view.js";
 import {domainRegistry} from "./domain_registry.js";
 import {relationshipWebPeople} from "./relationship_web_view.js";
 import {relationshipWebSpec, relationshipGlance, relationshipStageMeter, relationshipBars} from "./ui/relationship_web.js";
+import {neighborFolk} from "./neighbors_ui.js";
 import {figureText} from "./ui/figure.js";
 import {mountFormSwitch} from "./ui/figure_forms.js";
 import {createMeterBar} from "./meter_bar.js";
@@ -34,7 +35,7 @@ export function createPeopleOverview() {
         // hide them and keep the cards.
         let bonds = new Map();
         try {
-            const people = rows.length ? relationshipWebPeople(state, facts, {rows, memory: domainRegistry.command("memory", "read")?.(), promises: domainRegistry.project("awayOffers", "standing") ?? []}) : [];
+            const people = rows.length ? relationshipWebPeople(state, facts, {rows, memory: domainRegistry.command("memory", "read")?.(), promises: domainRegistry.project("awayOffers", "standing") ?? [], folk: neighborFolk}) : [];
             bonds = new Map(people.map(person => [person.id, person]));
             const spec = people.length ? relationshipWebSpec(people) : null, signature = JSON.stringify(spec);
             if(signature !== webSignature) {
@@ -61,12 +62,12 @@ export function createPeopleOverview() {
             }
             const person = bonds.get(row.id), signature = JSON.stringify([title(row), row, person || null]);
             if(signature !== card.signature) {
-                card.signature = signature; card.name.textContent = title(row);
+                card.signature = signature; card.name.textContent = person && !shared(row.name) ? person.name : title(row);
                 // Glance first (stage and what needs attention), the bond bar one click away inside the card.
                 card.glance.textContent = person ? ` · ${relationshipGlance(person)}` : "";
                 card.bond.node.hidden = !person; card.bars.hidden = !person;
                 if(person) {card.bond.update(relationshipStageMeter(person)); relationshipBars(person).forEach((spec, i) => card.barMeters[i].update(spec));}
-                renderCharacterSheet(card.sheetHost, characterSheetView(subjectFromKnownPerson(row), observerView(state), [MET_READ]), {layout: "narrow"});
+                renderCharacterSheet(card.sheetHost, characterSheetView(subjectFromKnownPerson(person ? {...row, name: card.name.textContent} : row), observerView(state), [MET_READ]), {layout: "narrow"});
             }
         }
         for(const [id,card] of cards) if(!rows.some(row => row.id === id)) {card.root.remove(); cards.delete(id);}

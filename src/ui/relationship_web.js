@@ -3,7 +3,7 @@
 // state (relationship_web_view.js) decides what is known; this file only decides how it is drawn.
 // Four edge kinds at most, so each keeps its own line pattern (figure.js has four).
 // Input person: {id, name, here, trust?, owes:[{by:'you'|'them', label, settled?, strained?}],
-//   saw:[text], manner?: {line, warm, heard}}
+//   saw:[text], words?: how they stand with you, in the Village's own words, manner?: {line, warm, heard}}
 // people: most shown on the web; bands: fewest people before closeness splits into two rings
 // (below it a short inner spoke crowds its labels, and the text form still names who is close).
 export const WEB_LIMITS = Object.freeze({people: 16, bands: 4});
@@ -94,7 +94,7 @@ export function relationshipStage(person) {
 /** One glance line for a person card summary: stage, then only the signals that need attention. */
 export function relationshipGlance(person) {
     const stage = relationshipStage(person), open = person.owes.filter(o => !o.settled);
-    return [stage.word, person.here ? 'here' : '', open.some(o => o.by === 'you') ? 'you owe' : '', open.some(o => o.by === 'them') ? 'owes you' : '',
+    return [stage.word, person.words || '', person.here ? 'here' : '', open.some(o => o.by === 'you') ? 'you owe' : '', open.some(o => o.by === 'them') ? 'owes you' : '',
         stage.strained ? 'needs care' : ''].filter(Boolean).join(' · ');
 }
 /** A meter_bar.js spec (discrete track) for the stage, with what moves it and what was read today. */
