@@ -19,7 +19,7 @@ export const HIRED_HANDS_FAMILY = 'hired_hands@1';
 export const WEEK = 7 * 1440; // minutes. Dial: weekly wage; a week is the trade's natural pay period in a village.
 const REPORT_CAP = 8, PASS_CAP = 600;
 // The setting for closed time. pace = work minutes per closed real second; 1 is what an open tab does. pace 0 is the old behaviour: a closed game stops the work.
-// Not an accepted number: Weibao has not chosen between this and the whole village moving while away. maxDays is per absence.
+// A trial value: the other option is the whole village moving while away. maxDays is per absence.
 export const AWAY_FARM = {pace: 1, maxDays: 28};
 const nat = n => Number.isInteger(n) && n >= 0;
 const jobs = new Map();
