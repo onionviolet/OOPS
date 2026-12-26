@@ -296,7 +296,7 @@ export function makePlans({cap = CAP_USD, pilotCap = PILOT_USD, cheapChecks = fa
     // The full plan takes books in order of use while they fit, and keeps a tenth of the limit back for a second try.
     const full = [], left = []; let total = 0;
     for (const r of rows) if (total + r.total <= (cap - pilotCap) * 0.9) { full.push(r); total += r.total; } else left.push(r.book);
-    const pilotBooks = both.filter(b => b.key === 'hp1'), made = new Date().toISOString();
+    const pilotBooks = both.filter(b => b.key === 'ri1'), made = new Date().toISOString();
     const plan = (name, limit, list, opts, est) => ({name, cap: limit, campaignCap: cap, books: list, options: opts, estimate: est, made});
     return {pilot: plan('pilot', pilotCap, pilotBooks.map(b => b.key), pilotOptions, {total: sum(pilotBooks, b => b.est.total), rows: pilotBooks.map(b => b.est)}),
         full: {...plan('full', cap - pilotCap, full.map(r => r.book), options, {total: usd(total), rows: full}), leftOut: left},
