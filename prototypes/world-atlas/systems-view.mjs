@@ -40,7 +40,7 @@ export async function systemsView({main,systemId}){
         const article=articles.find(item=>item.id===systemId);
         const path=el('nav');
         path.setAttribute('aria-label','Systems navigation');
-        path.append(link('All systems','#systems'), link('Find system records','#find?type=systems'));
+        path.append(link('All systems','#systems'), link('Power connections','#library/connections'), link('Find system records','#find?type=systems'));
         shell.replaceChildren(path);
         if(!article){
             shell.append(el('h2','Systems'));
