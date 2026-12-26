@@ -173,6 +173,6 @@
 #main_content[data-center-task="trade"] .inventory_item_control:not([data-finger-row]) .trade_ammount_button {visibility:hidden;}
 .trader_item_control > [data-shop-lock-key] {pointer-events:none;}
 .trader_item_control .item_tooltip {padding-bottom:56px;}
-#main_content[data-center-task="trade"] .trader_item_control:is([data-card-shut],:not([data-finger-row])) > [data-shop-lock-key][aria-pressed="false"] {display:none;}
+#main_content[data-center-task="trade"] .trader_item_control[data-card-shut] > [data-shop-lock-key][aria-pressed="false"], #main_content[data-center-task="trade"] .trader_item_control:not([data-finger-row]) > [data-shop-lock-key][aria-pressed="false"] {display:none;}
 #main_content[data-center-task="trade"] .trader_item_control[data-finger-row]:not([data-card-shut]) > [data-shop-lock-key] {position:fixed;visibility:visible;z-index:calc(var(--ui-layer-popover) + 1);min-width:44px;min-height:44px;pointer-events:auto;}
 }
