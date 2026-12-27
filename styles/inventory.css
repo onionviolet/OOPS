@@ -158,3 +158,22 @@
     > [data-harvest-group] > button:has(> .pack-grade:empty) {flex-wrap:wrap;}
 }
 }
+
+/* A finger on a row picks that item (src/ui/finger_cards.js, tests/shop_taps_browser.mjs). Hotkey keeps to its own words,
+   so the rest of its line belongs to the row, and a card is not there until it has been placed beside its row. */
+@media (max-width:1000px), (hover:none) {
+#main_content .known-item-binding:not([open]) {width:fit-content;}
+}
+@media (hover:none) {
+#main_content .known-item-binding > summary {min-height:var(--ui-control-finger);box-sizing:border-box;padding-block:var(--ui-space-4);}
+:is(.inventory_item_control,.equipped_item_control,.equipment_slot_div,.selectable_material,.selectable_component) :is(.item_tooltip,.recipe_tooltip) {box-sizing:border-box;max-width:calc(100vw - var(--ui-space-4));overscroll-behavior:contain;pointer-events:auto;}
+:is(.inventory_item_control,.equipped_item_control,.equipment_slot_div,.selectable_material,.selectable_component) :is(.item_tooltip,.recipe_tooltip):not([data-card-placed]) {visibility:hidden;}
+[data-card-shut] :is(.item_tooltip,.recipe_tooltip) {display:none !important;}
+/* 5, 10 and all come up once a row has been pressed, not under the finger that presses it. Keep stands at the foot of its card. */
+#main_content[data-center-task="trade"] .inventory_item_control:not([data-finger-row]) .trade_ammount_button {visibility:hidden;}
+.trader_item_control > [data-shop-lock-key] {pointer-events:none;}
+.trader_item_control .item_tooltip {padding-bottom:0;}
+.trader_item_control .item_tooltip::after {content:"";display:block;position:sticky;bottom:0;height:calc(var(--ui-control-finger) + var(--ui-space-5));background:inherit;}
+#main_content[data-center-task="trade"] .trader_item_control[data-card-shut] > [data-shop-lock-key][aria-pressed="false"], #main_content[data-center-task="trade"] .trader_item_control:not([data-finger-row]) > [data-shop-lock-key][aria-pressed="false"] {display:none;}
+#main_content[data-center-task="trade"] .trader_item_control[data-finger-row]:not([data-card-shut]) > [data-shop-lock-key] {position:fixed;visibility:visible;z-index:calc(var(--ui-layer-popover) + 1);min-width:var(--ui-control-finger);min-height:var(--ui-control-finger);pointer-events:auto;}
+}

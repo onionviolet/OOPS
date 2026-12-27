@@ -35,6 +35,7 @@
     overscroll-behavior: contain;
     border: 1px solid var(--fight-field-rule);
 }
+@media (hover:none) {.fight-page-roster { overscroll-behavior-y: auto; }} /* as every panel: ui_tokens.css */
 .fight-page-fighter {
     position: relative;
     display: grid;

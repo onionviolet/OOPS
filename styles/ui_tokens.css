@@ -248,6 +248,7 @@
     --ui-control-sm: round(calc(var(--ui-space-unit) * 20), 1px);
     --ui-control-md: round(calc(var(--ui-space-unit) * 28), 1px);
     --ui-control-lg: round(calc(var(--ui-space-unit) * 42), 1px);
+    --ui-control-finger: 44px;
     /* UR68 type roles. Line heights land on whole pixels for the bitmap strikes. */
     --ui-line-compact: round(calc(var(--custom-size, var(--ui-type-body)) * 1.15), 1px);
     --ui-line-body: round(calc(var(--custom-size, var(--ui-type-body)) * 1.3), 1px);
@@ -394,6 +395,12 @@ body { font-family: var(--ui-font); font-size: var(--ui-type-body); }
     #main_content.workspace-active .workspace-module[data-module="messages"] .workspace-module-body { max-height: calc(100dvh - var(--workspace-nav-height,35px) - 165px); }
 }
 #center_mode_content, .workspace-module-body { overscroll-behavior: contain; }
+/* Under a finger the page itself has to scroll. "contain" keeps a swipe even when a panel has nothing to scroll, so in-page
+   panels hand it on; the page keeps the last of it, or pulling down at the top would reload the game. */
+@media (hover:none) {
+    html { overscroll-behavior-y: contain; }
+    #center_mode_content, .workspace-module-body { overscroll-behavior-y: auto; }
+}
 
 /* C1 composition is opt-in for a fresh/default Workspace, never an old layout. */
 @media (min-width:1001px) {

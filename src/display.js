@@ -95,6 +95,7 @@ import { achievements } from "./data/achievements.js";
 import interactableRegistry from "./data/interactables.js";
 import { content_stack_removal_options } from "./enums.js";
 import { createLogFollow } from "./ui/log_follow.js";
+import { installFingerCards, placeFingerCard, touchScreen } from "./ui/finger_cards.js";
 import { craftingLockWords } from "./locked_control.js";
 let activity_anim; //for the activity and gameAction animation interval
 
@@ -130,6 +131,7 @@ const storage_inventory_div = document.getElementById("storage_inventory_div");
 
 // Keyboard focus receives the same read-only detail as pointer hover.
 function positionFocusedItemDetail() {
+    if(touchScreen()) return placeFingerCard();
     const row = document.activeElement?.closest?.('.inventory_item_control, .equipped_item_control, .equipment_slot_div');
     const tooltip = row?.querySelector('.item_tooltip');
     if(!tooltip) return;
@@ -146,6 +148,7 @@ let itemDetailId = 0;
 document.addEventListener('focusin', positionFocusedItemDetail);
 window.addEventListener('resize', positionFocusedItemDetail);
 document.addEventListener('scroll', positionFocusedItemDetail, true);
+installFingerCards();
 trader_inventory_div.addEventListener('click', event => {
     const row = event.target.closest('[data-vendor-state="sold-out"], [data-vendor-state="in-basket"]'), notice = document.getElementById('trade_stock_notice');
     if(row) { event.stopImmediatePropagation(); event.preventDefault(); } // FBK3: the press also says why

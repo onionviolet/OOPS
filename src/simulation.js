@@ -638,6 +638,12 @@ function controllerGuard(rule, state, actorId, keys, context) {
             : rule.op==='eq' ? (met?now+1:Number.isInteger(value)&&value>now?value:Infinity) : null;
         return at===null?null:{met,at};
     }
+    // A story's stage moves only when something happens to it, and that is already a step of its own.
+    const story=/^situation\.(.+)\.phase$/.exec(rule.fact||'')?.[1];
+    if(story) {
+        const row=state.simulation.situations?.[story];
+        return row?{met:meets(rule,{[rule.fact]:row.phase}),at:Infinity}:null;
+    }
     if(!rule.fact?.startsWith('actor.')) return null;
     const key=rule.fact.slice(6);
     if(['life','world','location','busyOrder'].includes(key) || !keys.has(key)) return null;
@@ -664,7 +670,9 @@ export function controllerWakeTimes(state, registry, contexts = {}) {
         if(!d) continue;
         let at=Infinity;
         for(const a of d.actions) {
-            const guard=controllerGuard(a.when,state,c.actorId,keys,contexts[c.actorId]);
+            // With no condition of its own, an action still can't start unless its command allows it.
+            const rule=a.when||(!a.kind||a.kind==='command'?registry.simulation.commands.get(a.commandId)?.requires:null);
+            const guard=controllerGuard(rule,state,c.actorId,keys,contexts[c.actorId]);
             if(!guard || guard.met) {at=c.due;break;}
             at=Math.min(at,guard.at);
         }

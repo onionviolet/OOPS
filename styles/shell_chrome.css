@@ -391,6 +391,7 @@ html.load-failed {overflow:hidden;}
 /* The unread return heads the centre column as one short list (UR177: comments-1223 return, "A tightened"). */
 #main_content.workspace-active #return_panel :is(button, summary) {font-size:inherit;}
 #return_panel {order:-9;flex:none;max-height:62%;overflow-y:auto;overscroll-behavior:contain;padding:var(--ui-space-2) var(--ui-space-3);border-bottom:1px solid var(--ui-hairline);background:var(--ui-navy);color:var(--ui-text);text-align:start;}
+@media (hover:none) {#return_panel, :is(#message_log_div,#return_panel) #return_digest {overscroll-behavior-y:auto;}} /* as every panel: ui_tokens.css */
 /* On the stacked page it heads the page instead of a column, so it is as tall as it needs, and the one step to press fits a thumb. */
 #main_content > #return_panel {max-height:none;}
 @media (max-width: 1000px) {#main_content.workspace-active :is(#next_step > button, #return_panel [aria-label^="Show me"]) {min-height:var(--ui-control-lg);}}
