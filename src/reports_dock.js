@@ -3,7 +3,7 @@ import {todayDigest} from './today_strip.js';
 import {minutesText, plural} from './reference_kit.js';
 import {sayReason,clearReasonWithin} from './locked_control.js';
 import {readPort, whenPortsReady} from './ui_ports.js';
-import {neighborsDue, neighborsNeeding, openNeighbors} from './neighbors_ui.js';
+import {neighborsDue, neighborsNeeding, openNeighbors, deedOutcome} from './neighbors_ui.js';
 
 // COV11 / UR11: the Reports column is 500 px wide and held three lines for the first hour. Until the log
 // has LOG_TAKES_OVER lines it also shows what to do next and what the day offers, then the log has the column
@@ -18,6 +18,11 @@ export const TAIL_LINES = 24;
 export const tailOf = (lines, world) => { const kept = lines.map(l => String(l || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(-TAIL_LINES); return kept.length ? {world, lines: kept} : undefined; };
 export const tailFor = (slice, world) => (slice && slice.world === world && Array.isArray(slice.lines) ? slice.lines.filter(l => typeof l === 'string').map(undoubled).slice(-TAIL_LINES) : []);
 let restored = null, showEarlier = () => {};
+// What the player has marked as read of their own deeds' outcomes. It travels with the tail, so it stays read.
+let heard = '';
+export const withHeard = (tail, key, world) => key ? {...(tail ?? {world, lines: []}), heard: key} : tail;
+/** The outcome of the player's own last deed, while it is unread and no fight or welcome has the column. */
+export const deedShown = ({deed, heard: key, fight, back}) => deed && deed.key !== key && !fight && !back ? deed.text : '';
 const worldNow = () => {
     const world = readPort('expansion')?.actors?.player?.worldId;
     if(world) return world === 'base.frontier' ? 'native' : world;
@@ -56,7 +61,7 @@ const saveTail = () => {
     const lines = [...stream.children].filter(n => !n.classList.contains('report-earlier-head') &&
             !n.hasAttribute('data-report-session-only') && n.dataset.logKind !== 'save_confirmation')
         .map(n => ({n, text: visibleLine(n)})).filter(({n, text}) => !isDivider(text) && !isStrikeLine(text, n)).map(({text}) => text);
-    return tailOf(lines, worldNow());
+    return withHeard(tailOf(lines, worldNow()), heard, worldNow());
 };
 function captureTail(envelope) {
     const tail = saveTail();
@@ -68,7 +73,7 @@ function captureTail(envelope) {
 // log row after the write; a reload sees the staged copy through the ordinary Reports tail.
 export function stageReportLine(plan, line) {
     const tail = saveTail();
-    plan.nativePatch = {...plan.nativePatch, reports_dock: tailOf([...(tail?.lines ?? []), line], worldNow())};
+    plan.nativePatch = {...plan.nativePatch, reports_dock: withHeard(tailOf([...(tail?.lines ?? []), line], worldNow()), heard, worldNow())};
 }
 
 // Pure: the rows the card shows, or none once the log has enough lines of its own.
@@ -117,6 +122,15 @@ function mount() {
     const card = document.createElement('section');
     card.id = 'reports_dock'; card.setAttribute('aria-label', 'Right now'); card.hidden = true;
     log.insertBefore(card, stream);
+    // What the player's own deed came to is read before anything else here, and its line in the log below stays.
+    const deed = document.createElement('section'), deedHead = document.createElement('strong'), deedText = document.createElement('p'), deedRead = document.createElement('button');
+    deed.id = 'reports_deed'; deed.setAttribute('aria-labelledby', 'reports_deed_head'); deed.hidden = true;
+    deedHead.id = 'reports_deed_head'; deedHead.textContent = 'What came of it'; deedHead.tabIndex = -1;
+    deedRead.type = 'button'; deedRead.textContent = 'Mark as read'; deedRead.setAttribute('aria-label', 'Mark as read: what came of it');
+    deed.append(deedHead, deedText, deedRead);
+    log.insertBefore(deed, log.firstChild);
+    let deedKey = '';
+    deedRead.onclick = () => { heard = deedKey; render(); if (!log.hasAttribute('tabindex')) log.tabIndex = -1; log.focus({preventScroll: true}); };
     // M2: a log starts each sitting empty. Until it has a few lines of its own, one line under it says what it is for.
     const empty = document.createElement('p');
     empty.id = 'reports_empty'; empty.className = 'ui-empty-note';
@@ -148,6 +162,7 @@ function mount() {
             watched = nextCard;
             new MutationObserver(render).observe(nextCard, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-here', 'data-read-in']});
         }
+        const world = document.documentElement.dataset.world || 'native', village = world === 'native';
         // While a return is unread this card leads the column as the welcome; afterwards it follows the digest as "Right now".
         const since = document.getElementById('return_digest');
         const back = !!since && !since.hidden && since.dataset.unread === 'true';
@@ -156,6 +171,10 @@ function mount() {
         // The set-aside notice, a fight, or a layout without that column leaves it in Reports.
         const centre = document.querySelector('#main_content [data-region="actions"]');
         const {stacked, away, nextInDock} = dockPlace({parity: document.getElementById('main_content')?.dataset.parity, back, fight, columns: !!centre, notice: !!document.getElementById('return_card')});
+        const own = village && deedOutcome(), words = deedShown({deed: own, heard, fight, back: back && !away});
+        deedKey = own ? own.key : '';
+        if (deed.hidden === !!words) deed.hidden = !words;
+        if (words && deedText.textContent !== words) deedText.textContent = words;
         const head = stacked ? centre.closest('.workspace-board') : centre;
         let panel = returnPanel.isConnected ? returnPanel : null;
         const held = document.activeElement;
@@ -172,7 +191,6 @@ function mount() {
         if (!away && since && back && since.previousElementSibling !== card) since.before(card);
         else if (since && !back && since.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING) since.after(card);
         // OPN8: after a crossing the old world's step shows nothing until the card's own timer catches up.
-        const world = document.documentElement.dataset.world || 'native', village = world === 'native';
         const next = nextCard?.dataset.readIn === world && !nextCard.hidden ? {line: nextCard.querySelector('span')?.textContent || '', how: nextCard.querySelector('small')?.textContent || '', here: nextCard.dataset.here === 'true'} : null;
         let today = null; try { today = todayDigest(); } catch { today = null; }
         const fresh = stream.querySelectorAll(':scope > :not(.report-earlier)').length;
@@ -259,4 +277,4 @@ function mount() {
     document.addEventListener('visibilitychange', render);
 }
 
-registerDomain({id: 'reports_dock', deps: [], initialState: () => null, save: saveTail, commands: {captureTail}, load: slice => { restored = slice || null; showEarlier(); }, panels: [() => { mount(); }]});
+registerDomain({id: 'reports_dock', deps: [], initialState: () => null, save: saveTail, commands: {captureTail}, load: slice => { restored = slice || null; heard = typeof slice?.heard === 'string' ? slice.heard : ''; showEarlier(); }, panels: [() => { mount(); }]});

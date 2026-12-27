@@ -1,6 +1,6 @@
 // The Village neighbors on screen: a "Village folk" Here chip in the Village and lines for "While you
 // were away". It draws src/neighbors.js and owns no state.
-import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords, HANDS_BUSY} from './neighbors.js';
+import {neighborView, neighborWorld, startNeighbors, awayNews, lessonOffer, villageStep, villageWords, regardWords, HANDS_BUSY, latestDeed} from './neighbors.js';
 import {CHAPTERS, WORK_PAUSES} from './neighbors_content.js';
 import {ports, readPort, whenPortsReady} from './ui_ports.js';
 import {registerDomain} from './domain_registry.js';
@@ -221,6 +221,9 @@ export function openNeighbors(who) {
     };
     setTimeout(() => arrive(20), 50);
 }
+
+/** What the player's own last deed came to, for the head of Reports; null when there is nothing fresh. */
+export const deedOutcome = () => { const now = read(); return now ? latestDeed(now.state, now.c.day) : null; };
 
 /** News the player did not make, on the game clock the return digest reads. */
 export function neighborDigestRows(seenAt, clock) {
