@@ -26,19 +26,19 @@ const THINGS = [
 // What the land does to people, where the land can do it.
 const HAZARDS = {
     flood: {suits: l => l.water !== 'spring' && l.rise !== 'steep' ? 7 : 0, why: 'the night of the flood', what: 'the flood', line: v => `The water came over the bank in the dark and stood in ${poss(v)} house for nine days.`,
-        sight: 'There is a brown line on every wall, about as high as your ribs, and it runs dead level from house to house.', habit: 'Nobody here sleeps downstairs.', ruin: 'the drowned barn', build: 'a wall that would keep the water off'},
+        sight: 'There is a brown line on every wall, about as high as your ribs, and it runs dead level from house to house.', ruin: 'the drowned barn', build: 'a wall that would keep the water off'},
     storm: {suits: l => l.sky === 'windy' ? 8 : l.water === 'sea' ? 4 : 0, why: 'the night of the great wind', what: 'the great wind', line: (v, l) => `The wind took the roof off ${poss(v)} house and put it down, whole, in the middle of ${STAPLES[l.staple].field}.`,
-        sight: 'Every roof has ropes over it, with stones the size of a head hanging off the ends.', habit: 'When the stones on the roofs begin to knock, everybody goes in.', ruin: 'the roofless barn', build: 'a roof that would stay where it was put'},
+        sight: 'Every roof has ropes over it, with stones the size of a head hanging off the ends.', ruin: 'the roofless barn', build: 'a roof that would stay where it was put'},
     slide: {suits: l => l.rise === 'steep' && l.soil !== 'peat' ? 7 : 0, why: 'the morning of the slide', what: 'the slide', line: v => `Half the slope came down after three days’ rain and buried everything ${v} had standing on the upper side.`,
-        sight: 'A long pale scar runs down the slope above the houses, with thin young trees in it. Nobody has built underneath.', habit: 'After two days’ rain they stop talking now and then, to listen.', ruin: 'the buried barn', build: 'a wall above the houses'},
+        sight: 'A long pale scar runs down the slope above the houses, with thin young trees in it. Nobody has built underneath.', ruin: 'the buried barn', build: 'a wall above the houses'},
     dry: {suits: l => l.sky === 'dry' ? 8 : l.water === 'spring' ? 3 : 0, why: 'the dry year', what: 'the dry year', line: v => `It did not rain from the spring to the first frost. ${cap(v)} lost the beasts first and then the ground.`,
-        sight: 'Every gutter runs into a barrel, and every barrel has a lid with somebody’s mark burned into it.', habit: 'Nobody tips water out on the ground. It is carried to a root.', ruin: 'the empty byre', build: 'a tank that would last a summer'},
+        sight: 'Every gutter runs into a barrel, and every barrel has a lid with somebody’s mark burned into it.', ruin: 'the empty byre', build: 'a tank that would last a summer'},
     fire: {suits: l => l.facts.trees >= 5 || l.soil === 'peat' ? 6 : 0, why: 'the night of the fire', what: 'the fire', line: (v, l) => `A fire got into the ${l.soil === 'peat' ? 'turf and went along under the ground for a month before it came up, and where it came up was' : 'trees above the houses, and the first roof it found was'} ${poss(v)}.`,
-        sight: 'The houses stand twice as far apart as they need to, and two of the gables are black.', habit: 'A full bucket stands at each door, and you do not step over it.', ruin: 'the burnt barn', build: 'a stone gable in place of a burnt one'},
+        sight: 'The houses stand twice as far apart as they need to, and two of the gables are black.', ruin: 'the burnt barn', build: 'a stone gable in place of a burnt one'},
     winter: {suits: l => l.sky === 'cold' ? 8 : 0, why: 'the eleven weeks of snow', what: 'the long winter', line: v => `Snow shut the road for eleven weeks. ${cap(v)} burned the chairs, and then the stairs.`,
-        sight: 'Ropes run from door to door, higher than you can reach, for no reason you can see on a day like this.', habit: 'Nobody takes the ropes down in summer.', ruin: 'the house with no stairs', build: 'a proper woodshed, with a door'},
+        sight: 'Ropes run from door to door, higher than you can reach, for no reason you can see on a day like this.', ruin: 'the house with no stairs', build: 'a proper woodshed, with a door'},
     fever: {suits: () => 2, why: 'the chalk on the door', what: 'the fever summer', line: v => `A fever came in with somebody off the road and went to ${poss(v)} house first. The others chalked the door.`,
-        sight: 'One of the doors has a white cross on it, painted over more than once and showing through.', habit: 'You are given water outside before you are asked in.', ruin: 'the sickroom', build: 'a guest room with its own door'},
+        sight: 'One of the doors has a white cross on it, painted over more than once and showing through.', ruin: 'the sickroom', build: 'a guest room with its own door'},
 };
 const QUARRELS = [
     {id: 'line', why: (l, L) => `the line at ${L.spot(l).replace(/^the /, 'the ')}`, line: (a, b, l, L) => `${cap(a)} and ${b} set white stakes across ${L.spot(l)} so there would be no more argument. In the spring the stakes had moved.`, sight: (l, L) => `A row of white stakes runs across ${L.spot(l)}. A stride to the left of it runs another row.`},
@@ -116,7 +116,7 @@ export function runPast(seed, land, {without = []} = {}) {
             if (lost) lost.dead = S.now;
             const line = H.line(v.label, land);
             tell('hazard', `${line}${lost ? ` ${lost.name} died of it, at ${age(lost)}.` : ''} ${came ? `${cap(o.label)} took in what was left of them until the spring.` : `They knocked at ${poss(o.label)} door and nobody opened it.`}`, [v, o], {what: k});
-            v.wealth = Math.max(0, v.wealth - 3); scar(H.sight); S.habits.push({line: H.habit, from: id}); S.ruins.push({name: H.ruin, fam: v.id, from: id, what: H.what, build: H.build, lost: lost?.id ?? null});
+            v.wealth = Math.max(0, v.wealth - 3); scar(H.sight); S.ruins.push({name: H.ruin, fam: v.id, from: id, what: H.what, build: H.build, lost: lost?.id ?? null});
             if (came) { bond(v, o, 5, 4, H.why); bond(o, v, 3, 2, H.why); } else { bond(v, o, -6, -3, H.why); bond(o, v, -2, 0, `what ${v.label} have said ever since`); }
         }},
         well: {w: () => land.facts.fresh <= 6 && !S.owns.water && here().length > 2 ? 5 : 0, run: y => {
@@ -162,7 +162,7 @@ scar({ground: `At ${spot} the name on the marker post has been planed off, and a
         }},
         magic: {w: () => !S.law && here().length > 2 ? S.now < began - 16 ? 40 : 3 : 0, run: y => {
             const k = lean(Object.keys(LAWS), k => LAWS[k].suits(land), 'law', y), W = LAWS[k], v = lean(here(), () => 1, 'magic v', y), o = lean(others(v), () => 1, 'magic o', y), p = head(v), q = head(o);
-            tell('magic', W.story(p, q), [v, o], {what: k}); S.law = {id: k, from: id}; bond(v, o, -4, -3, W.why); bond(o, v, -1, 1, W.why); S.habits.push({line: W.rule, from: id, magic: 1}); scar(W.sight);
+            tell('magic', W.story(p, q), [v, o], {what: k}); S.law = {id: k, from: id}; bond(v, o, -4, -3, W.why); bond(o, v, -1, 1, W.why); S.caster = o.id; if (W.craft) S.habits.push({line: W.rule, from: id, magic: 1}); scar(W.sight);
         }},
         rent: {w: () => !S.notes.length && S.ruins.length ? 4 : 0, run: y => {
             const what = lean(Object.keys(S.owns).filter(k => k !== 'water' && owner(k)), () => 1, 'rent', y), f = what && owner(what); if (!f) return;

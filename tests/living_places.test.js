@@ -72,7 +72,7 @@ test('a month in each of three places: the books balance and nobody is starving'
             for (const g of GOODS) assert.equal(held(g), start[g] + sum(came, g) - sum(went, g), `seed ${s} day ${d}: ${g}`);
             for (const id of Object.keys(p.data.people)) assert.ok(e.world.holders[id].quantities.vitality >= 40, `seed ${s} day ${d}: ${id} is starving`);
         }
-        const {in: came} = e.world.holders['v.books'].state[P]; for (const [why, row] of Object.entries(came)) if (row.coin) assert.ok(['from Town', 'ferry'].includes(why), `coin from ${why}`);
+        const {in: came} = e.world.holders['v.books'].state[P]; for (const [why, row] of Object.entries(came)) if (row.coin) assert.ok(['from Town', 'ferry', 'lodging'].includes(why), `coin from ${why}`);
     }
 });
 

@@ -1,0 +1,64 @@
+// The land that keeps acting (src/living_village/land*.js): weather moves amounts, paths and matter, people answer it with
+// ways nobody elsewhere would think of, and a place without it is the place it was.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advanceEngineWorld, createEngineWorld, restoreEngineWorld, serializeEngineWorld} from '../src/engine_world.js';
+import {createPlace, embodied, packsFor} from '../src/living_village/places.js';
+import {chronicle, createPeoplePack} from '../src/living_village/people.js';
+import {createScene} from '../src/living_village/scene.js';
+import {CUSTOMS, createLandPack, landPort, withoutLand} from '../src/living_village/land.js';
+import {ROWS, rowsFor} from '../src/living_village/land_rows.js';
+import {LAND_WAYS} from '../src/living_village/land_ways.js';
+import {landDue, villageLand} from '../src/living_village/land_village.js';
+
+const DAY = 1440, P = 'v.people', GOODS = ['bread', 'flour', 'grain', 'coin', 'wood', 'cloth', 'stool'];
+const start = (s, {weather = true, only = 'people'} = {}) => { const p = createPlace(s), cfg = {...packsFor(p, {only, weather}), dials: {chainCap: 8, ledgerCap: 6}}, body = only ? p.scene : embodied(p); return {p, cfg, e: createEngineWorld({...cfg, drawRoot: s, ...(weather ? body : withoutLand(body))})}; };
+const run = (e, days) => advanceEngineWorld(e, Math.round(days * DAY)).engine;
+function month(s, days = 28, opts) { let {p, e} = start(s, opts); const first = e, rows = new Map(); for (let d = 1; d <= days; d++) { e = run(e, d); for (const r of e.world.holders['v.annals'].state[P].list) rows.set(r.id, r); } return {p, first, e, rows: [...rows.values()]}; }
+const kinds = rows => new Set(rows.map(r => r.k === 'land' ? r.deed?.split('.')[2] : LAND_WAYS[r.way] ? r.way : null).filter(Boolean));
+const held = (e, g) => Object.values(e.world.holders).reduce((n, h) => n + (h.quantities[`stock:${g}`] ?? 0), 0);
+
+test('a place gets the troubles its own ground would give it, and one custom', () => {
+    for (let s = 60; s < 120; s++) { const p = createPlace(s), L = p.scene.holders.find(h => h.id === 'v.land').state[P]; assert.ok(L.rows.length && L.rows.every(r => ROWS[r].suits(p.land) > 0), `seed ${s}`); assert.ok(CUSTOMS[L.custom], `seed ${s}`); assert.ok(p.habits.length && p.habits.length <= 2 && p.habits[0].line === CUSTOMS[L.custom].line); }
+    assert.deepEqual(rowsFor({sky: 'cold', water: 'spring', rise: 'steep', staple: 'milk', living: 'wool', soil: 'loam'}).slice(0, 2), ['snow', 'slope']);
+});
+
+test('wet, dry, cold and windy places have different months, and switching the land off takes all of it away', () => {
+    const wet = month(53), dry = month(45), cold = month(55), windy = month(58), all = [wet, dry, cold, windy].map(m => kinds(m.rows)), has = (k, i) => all.map(s => s.has(k)).indexOf(true) === i && all.filter(s => s.has(k)).length === 1;
+    for (const [i, ks] of [['loft', 'takeloft', 'askloft'], ['low', 'farwater', 'welldig'], ['snow', 'dig', 'fireside'], ['gale', 'roof', 'wreck']].entries()) for (const k of ks) assert.ok(has(k, i) || k === 'gale', `${k} belongs to one of them`);
+    assert.ok(wet.rows.filter(r => /loft/.test(r.way ?? '')).length >= 4 && wet.rows.some(r => r.way === 'shiftloft'), 'somebody fights over the one dry loft');
+    assert.equal(kinds(month(53, 28, {weather: false}).rows).size, 0);
+});
+
+test('goods the land gives and takes are booked, and nobody has gone missing', () => {
+    for (const s of [53, 58, 48]) { const {first, e} = month(s), {in: came, out} = e.world.holders['v.books'].state[P], sum = (side, g) => Object.values(side).reduce((n, r) => n + (r[g] ?? 0), 0);
+        for (const g of GOODS) assert.equal(held(e, g), held(first, g) + sum(came, g) - sum(out, g), `seed ${s}: ${g}`);
+        for (const h of Object.values(e.world.holders)) for (const [q, n] of Object.entries(h.quantities)) assert.ok(Number.isInteger(n) && (n >= 0 || q === 'temperature'), `${h.id} ${q} ${n}`);
+        for (const h of Object.values(e.world.holders)) if (h.tags.includes('v.person')) assert.ok(h.quantities.vitality >= 25, `${h.id} ${h.quantities.vitality}`); }
+});
+
+test('one jump is the same month as many small steps with a save in the middle', () => {
+    const {cfg, e: a} = start(53), one = run(a, 9); let e = a;
+    for (let at = 411, n = 0; at < 9 * DAY; at += 411) { e = advanceEngineWorld(e, at).engine; if (++n === 7) e = restoreEngineWorld(JSON.parse(JSON.stringify(serializeEngineWorld(e))), cfg); }
+    assert.deepEqual(run(e, 9).world, one.world);
+});
+
+test('everything told is finished, and no telling is used up more than twice in a month', () => {
+    for (const s of [40, 44, 45, 50, 53, 55, 58]) { const {e, rows} = month(s), text = chronicle(e, 0, Infinity, {most: 40}).map(r => r.text);
+        for (const t of [...text, ...rows.map(r => r.say ?? '')]) assert.doesNotMatch(t, /undefined|null|NaN|\[object|—| -- |  /, `seed ${s}: ${t}`);
+        for (const t of text) assert.doesNotMatch(t, /[{}@]/, `seed ${s}: ${t}`);
+        const said = {}; for (const r of rows) if (r.k === 'land' && r.deed) said[r.say] = (said[r.say] ?? 0) + 1; assert.ok(Object.values(said).every(n => n <= 2), `seed ${s}`); }
+});
+
+test('weather gets into real stores, and the rule about magic stops somebody who could have dried them', () => {
+    const {e} = start(14, {only: null}), wet = run(e, 2), damp = w => Math.max(...Object.values(w.world.holders).filter(h => h.tags.includes('v.house')).map(h => h.quantities.humidity ?? 0)); assert.ok(damp(e) < 20 && damp(wet) >= 30, `${damp(e)} to ${damp(wet)}`);
+    const seen = month(14, 12, {only: null}).rows, held_ = month(12, 12, {only: null}).rows;
+    assert.ok(seen.some(r => r.way === 'craft' && r.k === 'done' && r.use === 'larder'), 'nothing forbids it there'); assert.ok(held_.some(r => r.k === 'land' && /draw the damp out/.test(r.say)) && !held_.some(r => r.way === 'craft' && r.k === 'done'), 'and here somebody has to be by');
+});
+
+test('the Village has its own weather, keeps its own ways, and an older save without a land is untouched', () => {
+    const make = land => { const own = [createPeoplePack({land: landPort()}), createLandPack()], s = createScene(); if (land) s.holders = [...s.holders, villageLand(5)]; return createEngineWorld({ownPacks: own, packs: own.map(p => p.id), drawRoot: 5, ...s}); };
+    const on = run(make(true), 28), told = on.world.holders['v.annals'].state[P].list.filter(r => r.k === 'land'); assert.ok(told.length, 'the race, the field or the roofs'); assert.ok(told.every(r => r.deed), 'no custom is put on the Village');
+    assert.ok(landDue(on.world) > on.world.clock);
+    const own = [createPeoplePack()], plain = createEngineWorld({ownPacks: own, packs: own.map(p => p.id), drawRoot: 5, ...createScene()}); assert.deepEqual(run(make(false), 10).world.holders, run(plain, 10).world.holders);
+});
