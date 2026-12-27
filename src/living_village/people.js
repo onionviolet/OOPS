@@ -243,7 +243,7 @@ function morning(T, m) {
             T.editHouse(m.h).count[g] = T.amt(m.h, g);
             const id = T.deed({k: 'missing', by: null, to: m.h, g, n: gone, pl: H.at}, {knows: H.members});
             const s = suspect(T, m, g);
-            T.log({k: 'missing', by: m.id, g, n: gone, who: s?.x ?? null, why: s?.why ?? null, deed: id}, 8);
+            T.log({k: 'missing', by: m.id, g, n: gone, who: s?.x ?? null, why: s?.why ?? null, ...(s ? {over: tieOf(m, s.x).why} : {}), deed: id}, 8);
             if (s) for (const x of H.members) learnDeed(T, T.write(x), {id: `${id}s`, k: 'stole', by: s.x, to: m.h, g, n: gone, at: T.clock, pl: H.at, from: m.id, root: m.id, sure: 45, guess: 1});
         } else if (gone < 0) T.editHouse(m.h).count[g] = T.amt(m.h, g);
     }
@@ -1236,7 +1236,7 @@ function weight(es) {
 }
 /** One story in order. Everybody's search for bread is told once: what they had, who had none, and how it came out. */
 function tellStory(S, es) {
-    const out = [], events = new Set(), beats = [], open = {}, tried = {};
+    const out = [], events = new Set(), beats = [], open = {}, tried = {}, owing = {};
     let last = null, called = null, from = null;
     for (const e of es) {
         // The same thing done again is one more clause, not another paragraph; a batch and who bought it are one act.
@@ -1259,7 +1259,8 @@ function tellStory(S, es) {
         // A door already tried, with nothing to show for it, is a few words the second time.
         const vain = b.e?.way === 'steal' && b.end?.k === 'fail' && ['bolted', 'bare', 'awake'].includes(b.end.no) ? `${b.e.o.h} ${b.end.no}` : null, twice = vain && tried[vain];
         if (vain) (tried[vain] ??= []).push(by);
-        const line = twice ? `${cap(sub)} ${twice.includes(by) ? 'went back to' : 'tried'} ${S.homeName(b.e.o.h)}${twice.includes(by) ? '' : ' as well'}, ${inTurn(S, 'vain', ['with no more luck', 'and came home with nothing', 'and it was the same'])}.` : b.e ? eventLine(S, b.e, sub) : searchLine(S, b, sub); if (!line || out.at(-1)?.endsWith(line)) continue;
+        const unpaid = b.e?.k === 'broke' && b.e.kind === 'watch' && (owing[b.e.by] = (owing[b.e.by] ?? 0) + 1) > 1;
+        const line = unpaid ? `${cap(S.N(b.e.by))} missed the next ${S.amount(b.e.g, b.e.n)} as well.` : twice ? `${cap(sub)} ${twice.includes(by) ? 'went back to' : 'tried'} ${S.homeName(b.e.o.h)}${twice.includes(by) ? '' : ' as well'}, ${inTurn(S, 'vain', ['with no more luck', 'and came home with nothing', 'and it was the same'])}.` : b.e ? eventLine(S, b.e, sub) : searchLine(S, b, sub); if (!line || out.at(-1)?.endsWith(line)) continue;
         const day = dayOf(b.at), mod = b.at % DAY; let when = '';
         if (last === null) when = `On the ${ordinal(day)} day `; else if (day - last === 1) when = mod < 300 ? 'That night ' : 'The next day '; else if (day > last && !shared) when = day - last > 6 ? `On the ${ordinal(day)} day ` : `${cap(num(day - last))} days later `;
         out.push(when ? when + (S.proper(line) ? line : line[0].toLowerCase() + line.slice(1)) : line);

@@ -41,7 +41,7 @@ test('the same walk with full arms takes longer than with empty ones', () => {
 });
 
 test('in a very poor year somebody hungry stops a neighbour with his arms full, and that is a story', t => {
-    const {e, r} = somewhere(30, 28, 7, r => r.way === 'waylay' && r.k === 'done'), line = why(e, r.id); t.diagnostic(line);
+    const {e, r} = somewhere(15, 38, 4, r => r.way === 'waylay' && r.k === 'done'), line = why(e, r.id); t.diagnostic(line);
     assert.ok(r.n > 0); assert.match(line, /on the road/); assert.ok(e.world.holders[r.x].state[P].deeds.some(d => d.k === 'robbed' && d.by === r.by), 'and they know who it was');
 });
 
@@ -51,24 +51,24 @@ test('opening, lifting and taking is published in the shape tied spells listen f
 });
 
 test('raids nobody arranged: one is called off for a reason, one goes ahead', t => {
-    const off = somewhere(25, 35, 3, r => r.k === 'drop' && r.way === 'raid' && r.because.k !== 'rival'), went = somewhere(25, 35, 5, r => r.k === 'done' && r.way === 'raid');
+    const off = somewhere(40, 30, 3, r => r.k === 'drop' && r.way === 'raid' && r.because.k !== 'rival'), went = somewhere(20, 22, 5, r => r.k === 'done' && r.way === 'raid');
     for (const {e, r} of [off, went]) t.diagnostic(`day ${Math.floor(r.at / DAY) + 1} ${r.k}: ${why(e, r.id)}`);
-    assert.match(why(off.e, off.r.id), /gave that up/); assert.ok(went.r.with.length, 'nobody goes alone'); assert.ok(went.r.word === undefined && log(went.e).find(r => r.k === 'plan' && r.th === went.r.th).word[0].from, 'and it rests on something somebody saw or was told');
+    assert.match(why(off.e, off.r.id), /gave that up/); assert.ok(went.r.with.length, 'nobody goes alone'); assert.ok(went.r.word === undefined && log(went.e).findLast(r => r.k === 'plan' && r.way === 'raid' && r.by === went.r.by && r.at < went.r.at).word[0].from, 'and it rests on something somebody saw or was told');
 });
 
 test('people look, and change course: a thief leaves a poor shelf alone', t => {
-    const {e, r} = somewhere(30, 28, 3, r => r.no === 'pity'), line = chronicle(e, 0, Infinity, {most: 999}).find(s => s.events.includes(r.id)).text; t.diagnostic(line);
+    const {e, r} = somewhere(35, 24, 3, r => r.no === 'pity'), line = chronicle(e, 0, Infinity, {most: 999}).find(s => s.events.includes(r.id)).text; t.diagnostic(line);
     assert.match(line, /was all there was on it, and went home without|left everything where it was/); assert.ok(!log(e).some(x => x.k === 'missing' && x.by !== r.by && x.g === r.o.g && x.at > r.at && x.at - r.at < DAY / 3), 'and nothing is short in the morning');
 });
 
 test('a handshake over money has money in it, and nobody brokers one that is already made', t => {
-    const e = poorYear(8, 28), all = log(e).filter(r => r.k === 'done' && r.way === 'mediate'), r = all.find(r => r.terms); assert.ok(r); t.diagnostic(why(e, r.id));
+    const e = poorYear(3, 24), all = log(e).filter(r => r.k === 'done' && r.way === 'mediate'), r = all.find(r => r.terms); assert.ok(r); t.diagnostic(why(e, r.id));
     assert.ok(r.terms.n > 0 && Math.abs(r.terms.left - r.terms.n) <= 1);
     for (const a of all) for (const b of all) if (a !== b && [a.x, a.y].sort().join() === [b.x, b.y].sort().join()) assert.ok(Math.abs(a.at - b.at) >= 6 * DAY);
 });
 
 test('a bolt is remembered: whoever has felt it does not try that door again', () => {
-    const e = poorYear(3, 28, 30), met = log(e).filter(r => r.no === 'bolted'); assert.ok(met.length);
+    const {e} = somewhere(15, 38, 4, r => r.no === 'bolted'), met = log(e).filter(r => r.no === 'bolted'); assert.ok(met.length);
     for (const m of met) assert.ok(!log(e).some(r => r.k === 'plan' && r.way === 'steal' && r.by === m.by && r.o.h === m.o.h && r.at > m.at && r.at - m.at < 10 * DAY), `${m.by} went back`);
 });
 
@@ -100,9 +100,18 @@ test('the same news is told once in a place within four days, in more than one m
 });
 
 test('every story is made of events that happened, each told in one place', () => {
-    const e = poorYear(3, 28, 30), ids = new Map(log(e).map(r => [r.id, r])), seen = new Set(), stories = chronicle(e, 0, Infinity, {most: 999});
+    const e = poorYear(3, 24), ids = new Map(log(e).map(r => [r.id, r])), seen = new Set(), stories = chronicle(e, 0, Infinity, {most: 999});
     for (const s of stories) { assert.ok(s.events.length); for (const id of s.events) { assert.ok(ids.has(id)); assert.ok(!seen.has(id), 'told twice'); seen.add(id); } const at = s.events.map(id => ids.get(id).at); assert.ok(Math.min(...at) >= s.from - 4 * DAY && Math.max(...at) <= s.to); }
     assert.equal(new Set(stories.map(s => s.text)).size, stories.length);
+});
+
+test('suspicion falls on somebody, right or wrong, and they are not served at that counter', t => {
+    const {e, r} = somewhere(35, 24, 3, (r, e) => r.k === 'missing' && r.who && r.by === 'dunstan' && !log(e).some(x => x.k === 'done' && x.way === 'steal' && x.by === r.who && r.at - x.at < DAY && x.at < r.at)); t.diagnostic(why(e, r.id));
+    // The same morning at the counter, with and without a guess about who was in the larder.
+    const start = village({houses: {wend: {goods: {bread: 0, coin: 300}}, pennicks: {oven: false}, hesk: {oven: false}}}), blamed = {...start, world: structuredClone(start.world)};
+    blamed.world.holders.dunstan.state[P].deeds.push({id: 'd900s', k: 'stole', by: 'wend', to: 'dunstan', g: 'bread', n: 3, at: 0, pl: 'shop', from: 'dunstan', root: 'dunstan', sure: 45, guess: 1, told: []});
+    const at = x => log(run(x, 2)).filter(r => r.by === 'wend' && r.way === 'buy').map(r => `${r.k} ${r.no ?? ''}`), served = run(start, 2).world.holders['h.wend'].quantities['stock:coin'];
+    assert.ok(served < 300 && !at(start).some(k => k.includes('refused')), at(start).join()); assert.ok(at(blamed).some(k => k.includes('refused')), at(blamed).join());
 });
 
 // ---- other packs' crafts and moves, through the ports ----
