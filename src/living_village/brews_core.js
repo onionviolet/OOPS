@@ -105,8 +105,8 @@ export function normalizePot(saved, clock, lying = null, table = null) {
     if (!saved || typeof saved !== 'object' || !('pot' in saved || 'on' in saved)) return null;
     const p = saved.pot && typeof saved.pot === 'object' ? saved.pot : {}, at = Math.min(whole(saved.at, clock), clock);
     const stored = (Array.isArray(p.charges) ? p.charges : []).filter(c => c && typeof c.lot === 'string');
-    const read = ({lot, species, units}) => {
-        const c = stored.find(x => x.lot === lot);
+    const read = ({lot, species, units, left: spare}) => {
+        const c = stored.find(x => x.lot === lot) ?? (spare ? {left: spare} : null);
         let left = amounts(c?.left);
         if (table) left = Object.fromEntries(Object.entries(left).map(([e, n]) => [e, Math.min(n, (table[species]?.gives.find(g => g.effect === e)?.strength ?? 0) * units * 100)]));
         return {lot, species, units, chopped: c?.chopped === true, scorched: c?.scorched === true, warmest: whole(c?.warmest), had: whole(c?.had, total(left)), left};
@@ -114,7 +114,7 @@ export function normalizePot(saved, clock, lying = null, table = null) {
     const order = lot => { const i = stored.findIndex(c => c.lot === lot); return i < 0 ? stored.length : i; };
     const charges = lying ? lying(stored).filter(h => SPECIES[h.species] && h.units > 0).sort((a, b) => order(a.lot) - order(b.lot)).map(read) : [];
     return {...saved, on: saved.on === true, at, due: whole(saved.due, whole(saved.at, -1) < 0 ? clock : at + SLICE), fire: saved.fire in FIRES ? saved.fire : 'cold',
-        fuel: typeof saved.fuel === 'string' ? saved.fuel : null, steam: whole(saved.steam), burn: whole(saved.burn), log: steps(saved.log),
+        fuel: typeof saved.fuel === 'string' ? saved.fuel : null, steam: whole(saved.steam), burn: whole(saved.burn), quiet: whole(saved.quiet), log: steps(saved.log),
         pot: {charges, holds: amounts(p.holds), lost: amounts(p.lost), still: whole(p.still), char: whole(p.char), seen: p.seen && typeof p.seen === 'object' ? {...p.seen} : {}}};
 }
 
@@ -123,7 +123,10 @@ export function normalizeLabel(saved, clock, liquid) {
     const water = whole(saved.water, liquid.water), oil = whole(saved.oil, liquid.oil);
     const volume = whole(saved.volume) || liquid.water + liquid.oil || water + oil;
     if (!volume) return null;
-    return {holds: amounts(saved.holds), volume, water, oil, made: Math.min(whole(saved.made, clock), clock), murky: saved.murky === true,
+    // `share` is how much of the brewed liquid is still in there, in thousandths of a measure, and `seen`
+    // how much liquid the bottle held when that was last worked out. Water added later is only water.
+    const now = liquid.water + liquid.oil;
+    return {...level({share: whole(saved.share, Math.min(now, volume) * 1000), seen: whole(saved.seen, now)}, now), holds: amounts(saved.holds), volume, water, oil, made: Math.min(whole(saved.made, clock), clock), murky: saved.murky === true,
         char: whole(saved.char), log: steps(saved.log), by: typeof saved.by === 'string' ? saved.by : null};
 }
 
@@ -170,14 +173,21 @@ export function age(label, clock) {
     return {days, shelf: Math.max(1, shelf), strength: over <= 0 ? 100 : Math.max(10, 100 - over * 15), sour: over > 2};
 }
 
+/** What the bottle's liquid level says about the brew in it. Liquid that went takes its share along. */
+export function level({share, seen}, now) {
+    return {share: now < seen ? Math.floor(share * now / seen) : share, seen: now};
+}
+/** Points of each effect in the whole bottle as it stands. */
+export const inBottle = label => Object.fromEntries(Object.entries(label.holds).map(([e, points]) => [e, Math.floor(points * label.share / (label.volume * 1000))]));
+
 /** Effects in `measures` of a bottle at this minute, in points. */
 export function dose(label, clock, measures) {
-    const a = age(label, clock), out = {};
-    for (const [effect, points] of Object.entries(label.holds)) {
-        const n = Math.floor(points * measures * a.strength / (label.volume * 100));
+    const a = age(label, clock), out = {}, part = label.seen ? Math.min(measures, label.seen) / label.seen : 0;
+    for (const [effect, points] of Object.entries(inBottle(label))) {
+        const n = Math.floor(points * part * a.strength / 100);
         if (n > 0) out[effect] = n;
     }
-    const char = Math.floor((label.char ?? 0) * measures / label.volume);
+    const char = Math.floor((label.char ?? 0) * label.share * part / (label.volume * 1000));
     if (char) out.bite = (out.bite ?? 0) + Math.floor(char / 2);
     return {effects: out, sour: a.sour};
 }

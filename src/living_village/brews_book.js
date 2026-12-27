@@ -2,8 +2,8 @@
 // someone else, and a recipe in it can be run again without doing each step by hand.
 import {applyWorldOps} from '../world_substrate.js';
 import {EFFECTS, SPECIES, speciesName, substitutes} from './brews_herbs.js';
-import {SLICE, validStep} from './brews_core.js';
-import {BREWS, finish, labelOf, start, step, tableOf} from './brews.js';
+import {SLICE, inBottle, validStep} from './brews_core.js';
+import {BREWS, draw, finish, labelOf, start, step, tableOf} from './brews.js';
 
 const no = (world, ...notes) => ({world, ok: false, seen: [], notes});
 const yes = (world, seen = [], notes = [], more = {}) => ({world, ok: true, seen, notes, ...more});
@@ -50,12 +50,12 @@ export function sample(rules, world, who, from) {
     } else {
         const label = labelOf(world, from);
         if (!label || !(h.quantities['stock:water'] + (h.quantities['stock:oil'] ?? 0) >= 1)) return no(world, 'There is nothing left to try.');
-        const name = h.quantities['stock:water'] >= 1 ? 'stock:water' : 'stock:oil';
-        w = applyWorldOps(rules, w, [{op: 'add', holder: from, quantity: name, amount: -1, source: `${BREWS}:tried`}], 'brew');
-        const ranked = Object.entries(label.holds).filter(([, n]) => n >= 10 * label.volume).sort((a, b) => b[1] - a[1]);
-        found = ranked.filter(([, n]) => n >= 40 * label.volume).map(([e]) => e);
+        const left = h.quantities['stock:water'] + (h.quantities['stock:oil'] ?? 0);
+        w = draw(rules, w, from, 1, 'tried');
+        const ranked = Object.entries(inBottle(label)).filter(([, n]) => n >= 10 * left).sort((a, b) => b[1] - a[1]);
+        found = ranked.filter(([, n]) => n >= 40 * left).map(([e]) => e);
         for (const e of found) seen.push(`On a scrap of cloth and a leaf, ${EFFECTS[e].proof}.`);
-        for (const [e, n] of ranked) if (n < 40 * label.volume) seen.push(`Very faintly, if you wait for it: ${EFFECTS[e].proof}.`);
+        for (const [e, n] of ranked) if (n < 40 * left) seen.push(`Very faintly, if you wait for it: ${EFFECTS[e].proof}.`);
         if (!found.length) seen.push('On a scrap of cloth it dries and leaves no mark at all.');
         const added = label.log.filter(x => x.do === 'add').map(x => x.species);
         species = new Set(added).size === 1 ? added[0] : null; // only a single-herb brew teaches anything about a herb
