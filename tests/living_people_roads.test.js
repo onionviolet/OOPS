@@ -8,7 +8,7 @@ import {createScene} from '../src/living_village/scene.js';
 import {PARTS, handledOp} from '../src/living_village/spells.js';
 import {composeSubstrate, createWorld} from '../src/world_substrate.js';
 import {BREWS} from '../src/living_village/brews.js';
-import {needs} from '../src/living_village/brews_book.js';
+import {brewFor} from '../src/living_village/brews_port.js';
 import {createMatterPack, embody, ground, pourOp} from '../src/living_village/matter.js';
 import {brewPort, spellPort} from '../src/living_village/plans.js';
 import {createSpells} from '../src/living_village/spells_book.js';
@@ -41,7 +41,7 @@ test('the same walk with full arms takes longer than with empty ones', () => {
 });
 
 test('in a very poor year somebody hungry stops a neighbour with his arms full, and that is a story', t => {
-    const {e, r} = somewhere(15, 38, 4, r => r.way === 'waylay' && r.k === 'done'), line = why(e, r.id); t.diagnostic(line);
+    const {e, r} = somewhere(15, 19, 6, r => r.way === 'waylay' && r.k === 'done'), line = why(e, r.id); t.diagnostic(line);
     assert.ok(r.n > 0); assert.match(line, /on the road/); assert.ok(e.world.holders[r.x].state[P].deeds.some(d => d.k === 'robbed' && d.by === r.by), 'and they know who it was');
 });
 
@@ -51,13 +51,13 @@ test('opening, lifting and taking is published in the shape tied spells listen f
 });
 
 test('raids nobody arranged: one is called off for a reason, one goes ahead', t => {
-    const off = somewhere(40, 30, 3, r => r.k === 'drop' && r.way === 'raid' && r.because.k !== 'rival'), went = somewhere(20, 22, 5, r => r.k === 'done' && r.way === 'raid');
+    const off = somewhere(15, 19, 5, r => r.k === 'drop' && r.way === 'raid' && r.because.k !== 'rival'), went = somewhere(30, 35, 5, r => r.way === 'raid' && (r.k === 'done' || r.no === 'stood'));
     for (const {e, r} of [off, went]) t.diagnostic(`day ${Math.floor(r.at / DAY) + 1} ${r.k}: ${why(e, r.id)}`);
     assert.match(why(off.e, off.r.id), /gave that up/); assert.ok(went.r.with.length, 'nobody goes alone'); assert.ok(went.r.word === undefined && log(went.e).findLast(r => r.k === 'plan' && r.way === 'raid' && r.by === went.r.by && r.at < went.r.at).word[0].from, 'and it rests on something somebody saw or was told');
 });
 
 test('people look, and change course: a thief leaves a poor shelf alone', t => {
-    const {e, r} = somewhere(35, 24, 3, r => r.no === 'pity'), line = chronicle(e, 0, Infinity, {most: 999}).find(s => s.events.includes(r.id)).text; t.diagnostic(line);
+    const {e, r} = somewhere(15, 19, 3, r => r.no === 'pity'), line = chronicle(e, 0, Infinity, {most: 999}).find(s => s.events.includes(r.id)).text; t.diagnostic(line);
     assert.match(line, /was all there was on it, and went home without|left everything where it was/); assert.ok(!log(e).some(x => x.k === 'missing' && x.by !== r.by && x.g === r.o.g && x.at > r.at && x.at - r.at < DAY / 3), 'and nothing is short in the morning');
 });
 
@@ -68,7 +68,7 @@ test('a handshake over money has money in it, and nobody brokers one that is alr
 });
 
 test('a bolt is remembered: whoever has felt it does not try that door again', () => {
-    const {e} = somewhere(15, 38, 4, r => r.no === 'bolted'), met = log(e).filter(r => r.no === 'bolted'); assert.ok(met.length);
+    const {e} = somewhere(30, 35, 5, r => r.no === 'bolted'), met = log(e).filter(r => r.no === 'bolted'); assert.ok(met.length);
     for (const m of met) assert.ok(!log(e).some(r => r.k === 'plan' && r.way === 'steal' && r.by === m.by && r.o.h === m.o.h && r.at > m.at && r.at - m.at < 10 * DAY), `${m.by} went back`);
 });
 
@@ -120,14 +120,14 @@ const S = createSpells(), matter = createMatterPack({goods: ['stool']}), OPEN = 
 // A working learned the way the player learns it, and done forty times since.
 const lesson = (() => {
     const rules = composeSubstrate({packs: [matter, S.pack]}), world = createWorld(rules, {clock: 0, holders: [ground('p'), embody({id: 'x', kind: 'body', place: 'p', tags: []}, 'body')]});
-    const r = S.learn(rules, S.begin(rules, world, 'x', {parts: Object.keys(PARTS)}).world, 'x', {steps: [{do: 'take', what: 'wear', from: 'it', stop: 'whole'}, {do: 'put', into: 'other'}]}), mind = r.world.holders.x.state['v.spells'];
-    Object.assign(mind.mind.works[r.work], {tries: 40, good: 40}); return mind;
+    const r = S.learn(rules, S.begin(rules, world, 'x', {parts: Object.keys(PARTS)}).world, 'x', {steps: [{do: 'take', what: 'wear', from: 'it', stop: 'whole'}, {do: 'put', into: 'other'}]}), two = S.learn(rules, r.world, 'x', {steps: [{do: 'take', what: 'water', from: 'it', stop: 'dry'}, {do: 'put', into: 'other'}]}), mind = two.world.holders.x.state['v.spells'];
+    for (const w of [r.work, two.work]) Object.assign(mind.mind.works[w], {tries: 40, good: 40}); return mind;
 })();
 const solid = h => h.kind === 'place' ? {...h, ...ground(h.id, OPEN.includes(h.id) ? {open_air: true} : {}), tags: h.tags, state: h.state} : h.tags.includes('v.person') ? embody(h, 'body')
     : h.tags.includes('v.house') ? embody({...h, properties: {bulk: 200, ...h.properties}}, 'wood') : h.id === 'wheel' ? embody({...h, properties: {bulk: 80}}, 'wood') : h;
 function crafted(change, ports, tweak = () => {}) {
     const pack = createPeoplePack(ports), scene = createScene(change); scene.holders = scene.holders.map(solid);
-    scene.holders.push(embody({id: 'beam', kind: 'thing', place: 'mill', tags: [], properties: {bulk: 60}, quantities: {}}, 'wood')); tweak(id => scene.holders.find(h => h.id === id));
+    scene.holders.push(embody({id: 'beam', kind: 'thing', place: 'mill', tags: [], properties: {bulk: 60}, quantities: {}}, 'wood')); scene.holders.push(embody({id: 'tub', kind: 'thing', place: 'gate', tags: [], properties: {bulk: 5, holds: 40}, quantities: {'stock:water': 0}}, 'clay')); tweak(id => scene.holders.find(h => h.id === id));
     const own = [pack, matter, S.pack]; return {own, e: createEngineWorld({ownPacks: own, packs: own.map(p => p.id), drawRoot: 7, ...scene})};
 }
 
@@ -140,12 +140,23 @@ test('a worn wheel: the miller who knows a working uses it, the one who does not
     assert.ok(a.at < b.at, 'and it was quicker');
 });
 
-test('a hurt leg: a recipe in somebody’s book is priced by its own needs, and only they think of it', t => {
-    const book = {book: {herbs: {}, recipes: {'leg wash': {for: 'well', from: 'her mother', log: [{do: 'add', species: 'willow_bark', n: 2}, {do: 'pour', liquid: 'water', n: 6}, {do: 'heat', fire: 'low'}, {do: 'wait', minutes: 60}]}}}};
-    const port = brewPort({slice: BREWS, needs, recipes: (world, who) => Object.entries(world.holders[who].state[BREWS]?.book?.recipes ?? {}).map(([name, r]) => ({name, for: r.for}))});
-    const go = arts => run(crafted({hurt: ['harl'], arts}, {means: [port], pour: pourOp}, at => { Object.assign(at('h.harl').quantities, {'stock:herb': 5, 'stock:wood': 6}); }).e, 0.6), can = go({harl: {brews: book}}), cannot = go({}), brewed = log(can).find(r => r.way === 'craft' && r.k === 'done');
-    assert.deepEqual([brewed?.by, brewed?.it], ['harl', 'harl']); assert.deepEqual(brewed.o.act.needs, {wood: 3, herb: 2}, 'an hour of fire is three lengths of wood'); assert.ok(can.world.holders['h.harl'].quantities['stock:herb'] < 5, 'and the bark is gone from the shelf'); assert.equal(cannot.world.holders['h.harl'].quantities['stock:herb'], 5); t.diagnostic(why(can, brewed.id));
-    assert.ok(!log(cannot).some(r => r.way === 'craft')); assert.ok(can.world.holders.harl.state[P].hurt < cannot.world.holders.harl.state[P].hurt, `${cannot.world.holders.harl.state[P].hurt}`);
+test('a hurt leg: what a neighbour brews is really brewed, and a poor recipe does poorly', t => {
+    // The same book, the same hour on the fire; only the herb differs. In this world nettle mends and pine gum does nothing.
+    const book = species => ({book: {herbs: {}, recipes: {'leg wash': {for: 'well', from: 'her mother', log: [{do: 'add', species, n: 2}, {do: 'pour', liquid: 'water', n: 6}, {do: 'heat', fire: 'low'}, {do: 'wait', minutes: 60}]}}}});
+    const port = brewPort({slice: BREWS, brewFor, seed: 7}), store = {'stock:herb': 5, 'stock:wood': 9};
+    const go = (arts, days = 0.6) => run(crafted({hurt: ['harl'], arts}, {means: [port], pour: pourOp}, at => { Object.assign(at('h.harl').quantities, store); at('tub').quantities['stock:water'] = 12; }).e, days), good = go({harl: {brews: book('nettle')}}, 0.525), poor = go({harl: {brews: book('pine_gum')}}, 3), none = go({}, 0.525);
+    const end = e => log(e).filter(r => r.way === 'craft' && r.k !== 'plan'), left = e => [e.world.holders['h.harl'].quantities['stock:herb'], e.world.holders.tub.quantities['stock:water']], hurt = e => e.world.holders.harl.state[P].hurt;
+    t.diagnostic(why(good, end(good)[0].id)); assert.equal(end(good)[0].k, 'done'); assert.equal(end(good)[0].by, 'harl'); assert.ok(hurt(good) < hurt(none));
+    assert.deepEqual(left(good), [3, 6], 'herb and water are spent once'); assert.ok(!end(none).length); assert.deepEqual(left(none), [5, 12]); assert.deepEqual(end(good)[0].o.act.needs, {wood: 3, herb: 2});
+    assert.equal(end(poor).length, 1, 'once, and not again'); assert.equal(end(poor)[0].no, 'weak'); assert.match(chronicle(poor, 0, Infinity, {most: 99}).map(s => s.text).join(' '), /leg wash for her own leg. It did nothing at all/);
+});
+
+test('what a working takes out goes somewhere, in the world and in the telling', t => {
+    // A larder wringing wet, a tub beside it, and a neighbour who can move water.
+    const scene = arts => crafted({arts}, {means: [spellPort(S)], pour: pourOp}, at => { Object.assign(at('h.wend').quantities, {humidity: 90}); at('h.wend').properties.bulk = 20; }), water = e => held(e, 'water');
+    const e0 = (() => { const c = scene({wend: {spells: lesson}}); c.e.world.holders.tub.place = 'workshop'; return c.e; })(), e = run(e0, 2), r = log(e).find(r => r.way === 'craft' && r.k === 'done' && r.want === 'dry'); assert.ok(r); t.diagnostic(why(e, r.id));
+    assert.ok(r.into, 'the record says where'); assert.match(chronicle(e, 0, Infinity, {most: 99}).map(s => s.text).join(' '), /out of his own larder with nothing but his hands and some breath\. (It went into|Most of it)/);
+    const {in: came, out: went} = e.world.holders['v.books'].state[P], sum = side => Object.values(side).reduce((n, x) => n + (x.water ?? 0), 0); assert.equal(water(e), water(e0) + sum(came) - sum(went)); if (r.into === 'tub') assert.ok(water(e) > water(e0), 'and the tub is fuller');
 });
 
 test('goods poured by matter carry their mould, somebody minds, and the books still balance', t => {

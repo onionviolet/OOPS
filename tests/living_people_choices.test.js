@@ -67,7 +67,7 @@ test('6. a promise broken last month closes that door, and only that door', () =
 });
 
 test('7. the cart held up: stools nobody has bought are not bread', () => {
-    const stools = {houses: {wend: {goods: {coin: 30, stool: 3}}}, cart: {late: 1000, first: 1}};
+    const stools = {houses: {wend: {goods: {coin: 30, stool: 3, bread: 4}}}, cart: {late: 1000, first: 1}};
     const came = run(village(stools), 5), late = run(village(merge(stools, {cart: {hold: 5}})), 5);
     const asking = e => plans(e, 'wend').filter(p => /^(borrow|hire|beg)/.test(p)).length;
     assert.equal(asking(came), 0); assert.ok(asking(late) > 0, plans(late, 'wend').join());

@@ -29,6 +29,12 @@ const byId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 // so `again`, for values already in a world, only tracks that where it happens.
 const twice = new WeakSet();
 let repeated = false;
+// Rows that will never change again are frozen once and then shared by every copy of the world instead of copied.
+const kept = new WeakSet();
+const freeze = v => { if (v !== null && typeof v === 'object' && !kept.has(v)) { for (const k in v) freeze(v[k]); Object.freeze(v); kept.add(v); } return v; };
+/** A row a pack is done with: copied, frozen, and never copied again. */
+export const keep = value => value !== null && typeof value === 'object' && !kept.has(value) ? freeze(copy(value)) : value;
+const thaw = v => v !== null && typeof v === 'object' ? Array.isArray(v) ? v.map(thaw) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thaw(x)])) : v;
 function copy(value) {
     if (value === null || typeof value !== 'object') {
         return typeof value === 'function' || typeof value === 'symbol' ? structuredClone(value) : value;
@@ -39,6 +45,7 @@ function copy(value) {
     return out;
 }
 function copyObject(source, seen) {
+    if (kept.has(source)) return source;
     let out = seen.get(source);
     if (out !== undefined) { repeated = true; return out; }
     const proto = Object.getPrototypeOf(source);
@@ -54,7 +61,7 @@ function copyObject(source, seen) {
     return out;
 }
 function again(value) {
-    if (value === null || typeof value !== 'object') return value;
+    if (value === null || typeof value !== 'object' || kept.has(value)) return value;
     if (twice.has(value)) return copy(value);
     const proto = Object.getPrototypeOf(value);
     let out;
@@ -100,7 +107,8 @@ function standing(world, place) {
     return x.places.get(place) ?? NOBODY;
 }
 // Holders were added, removed or moved.
-function reshuffled(world) { const x = lookups.get(world); if (x) x.ids = x.places = null; }
+function reshuffled(world) { const x = lookups.get(world); if (x) x.ids = x.places = x.ways = null; }
+function rerouted(world) { const x = lookups.get(world); if (x) x.ways = null; }
 // The frozen shallow copy `appliesTo` reads, reused while every field is the same.
 // Holders gain fields and never lose them.
 const faces = new WeakMap();
@@ -331,7 +339,12 @@ function viewFor(rules, world, pack) {
         properties: id => again(holder(id)?.properties ?? {}),
         has: (id, name) => !!holder(id) && name in holder(id).quantities,
         amount: (id, name) => { const h = holder(id); if (!(h && name in h.quantities)) fail(`${id} does not carry ${name}.`); return h.quantities[name]; },
-        state: id => again(holder(id)?.state[pack] ?? null),
+        state: id => { const v = holder(id)?.state[pack] ?? null; return v !== null && kept.has(v) ? thaw(v) : again(v); },
+        // The same record to read and not to change: frozen, so a pack that writes to it by mistake throws.
+        peek: id => { const v = holder(id)?.state[pack] ?? null; return v === null ? null : freeze(v); },
+        keep,
+        /** One field of a record, without copying the rest. */
+        field: (id, name) => again(holder(id)?.state[pack]?.[name] ?? null),
         placeOf: id => { const h = holder(id); return !h ? null : h.kind === 'place' ? h.id : h.place; },
         present: place => standing(world, place).slice(),
         // >>> E10 place graph: every pack reads the same links. opts: {kinds, weights, closed, maxLinks, maxCost, also}
@@ -339,7 +352,13 @@ function viewFor(rules, world, pack) {
         exits: (place, opts) => linkExits(linksFor(world, opts), place, opts),
         neighbours: (place, opts) => linkNeighbours(linksFor(world, opts), place, opts),
         distance: (from, to, opts) => linkDistance(linksFor(world, opts), from, to, opts),
-        within: (from, opts) => linksWithin(linksFor(world, opts), from, opts),
+        within: (from, opts) => {
+            // The ways out of a place stay the same until a link or a holder changes.
+            if (opts?.also?.length) return linksWithin(linksFor(world, opts), from, opts);
+            const x = lookup(world), key = `${from}|${JSON.stringify(opts ?? null)}`; x.ways ??= new Map();
+            let rows = x.ways.get(key); if (!rows) x.ways.set(key, rows = linksWithin(worldLinks(world), from, opts));
+            return rows.map(r => ({...r, route: [...r.route], forced: [...r.forced]}));
+        },
         // <<< E10 place graph
         // E12: members of a cohort, and a holder's lineage rows and trait address.
         count: id => holder(id)?.count ?? null,
@@ -685,7 +704,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             check(h, `state op on unknown holder ${op.holder}.`);
             const pack = ctx.pack ?? op.pack;
             check(idLike(pack) && (!ctx.pack || !op.pack || op.pack === ctx.pack), 'a law writes only its own pack state.');
-            if (op.value == null) delete h.state[pack]; else h.state[pack] = copy(op.value);
+            if (op.value == null) delete h.state[pack]; else h.state[pack] = op.given ? op.value : copy(op.value);       // `given`: the pack made it for this and keeps no hold of it
             break;
         }
         case 'add': case 'set': {
@@ -724,7 +743,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             const from = h.place;
             if (from === op.to) break;
             h.place = op.to;
-            reshuffled(world);
+            { const x = lookups.get(world); if (x) x.ids = x.places = null; }       // walking changes who is where, not the ways between
             queue.push({kind: 'departed', place: from, quantity: null, amount: 0, detail: {to: op.to}, by: h.id, depth: ctx.depth ?? 0, cause: ctx.parent ?? ctx.cause ?? null});
             queue.push({kind: 'arrived', place: op.to, quantity: null, amount: 0, detail: {from}, by: h.id, depth: ctx.depth ?? 0, cause: ctx.parent ?? ctx.cause ?? null});
             break;
@@ -774,12 +793,14 @@ function applyOps(rules, world, ops, ctx, queue) {
         }
         // >>> E10 place graph: links are world data; opening, closing and rerouting are ops
         case 'link_add': {
+            rerouted(world);
             const link = normalizeLink(op.link);
             check(!(world.links ?? []).some(x => x.id === link.id), `link ${link.id} exists.`);
             world.links = [...(world.links ?? []), link].sort((a, b) => byId(a.id, b.id));
             break;
         }
         case 'link_set': {
+            rerouted(world);
             const at = (world.links ?? []).findIndex(x => x.id === op.id);
             check(at >= 0, `no link ${op.id}.`);
             const {op: ignored, id, ...changes} = op;
@@ -788,6 +809,7 @@ function applyOps(rules, world, ops, ctx, queue) {
             break;
         }
         case 'link_remove':
+            rerouted(world);
             check((world.links ?? []).some(x => x.id === op.id), `no link ${op.id}.`);
             world.links = world.links.filter(x => x.id !== op.id);
             if (!world.links.length) delete world.links;

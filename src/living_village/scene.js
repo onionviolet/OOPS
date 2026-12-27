@@ -158,7 +158,7 @@ export function createScene(change = {}, base = SCENE) {
         for (const [who, hid, g, n, from = 'eyes', root = from] of change.word ?? []) if (who === id)
             b[`${hid}:${g}`] = {n, at: 0, from, root: root === 'eyes' ? id : root, sure: from === 'eyes' ? 95 : 75};
         holders.push({id, kind: 'body', place: s.houses[p.house].at, tags: ['person', 'v.person'],
-            quantities: {vitality: (change.hurt ?? []).includes(id) ? 70 : 100, wake: p.keeps === 'player' ? 1_000_000_000 : first}, properties: {alive: true},
+            quantities: {vitality: (change.hurt ?? []).includes(id) ? 70 : 100, wake: p.keeps === 'player' ? 1_000_000_000 : p.keeps === 'cart' && s.cart ? s.cart.first * DAY + s.cart.from : first}, properties: {alive: true},
             state: {[P]: {id, name: p.name, h: p.house, they: p.they, keeps: p.keeps ?? 'day', tr: p.tr, ties: mine, b, deeds: [], xp: {}, talked: {},
                 plan: null, busy: null, go: null, stir: [], ...((change.arts ?? {})[id] ? {arts: change.arts[id]} : {}), dreams: p.dreams, dream: {i: 0, done: 0, rest: 3 + Object.keys(s.people).indexOf(id) * 2},
                 hurt: (change.hurt ?? []).includes(id) ? 8 * DAY : 0}}});

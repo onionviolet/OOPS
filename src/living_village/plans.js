@@ -68,7 +68,7 @@ export function worth(C, fx) {
 export function reader(T, id) {
     const m = T.mind(id), H = T.house(m.h), now = T.clock;
     const C = {T, m, id, H, now, day: Math.floor(now / DAY), mod: now % DAY, here: T.placeOf(id),
-        own: g => T.amt(m.h, g) + T.inHand(m.h, g),
+        own: g => T.held(m.h, g),
         via: at => { const h = H.at, here = T.placeOf(id); return now + T.walk(here, h) + T.walk(h, at); },      // the way there by way of home, with something to fetch
         know: (house, g) => { const key = `${house}:${g}`, row = m.b[key]; return row ? {key, ...row, sure: sureNow(row, now)} : null; },
         bid: g => BIDS(T)[g] ?? 0,
@@ -342,11 +342,12 @@ export const WAYS = {
             return {ok: true, p: clamp(30 + 3 * (like(C, o.x) + like(C, o.y)) + 2 * C.m.tr.warm, 15, 80), fx: {to: {[o.x]: 9, [o.y]: 9}, stand: 7, mins: 60 + C.walk(m.at)}, bad: {stand: -3, mins: 60}, rests: [o.id], steps: [{do: 'settle', who: o.x, ...m}, {do: 'settle', who: o.y, at: null, t: null}]}; }},
     craft: {
         // Something this person knows how to do that most people don't. The craft prices itself (see spellPort); here it is one more way.
-        options: C => (C.T.ports.means ?? []).flatMap(port => !C.m.arts?.[port.id] ? [] : troubles(C).flatMap(t => port.consider(worldFor(C, port), C.id, {it: t.it, want: t.want, most: 3, willing: t.to ? [t.to] : []}).map(a => ({port: port.id, it: t.it, want: t.want, use: t.use, act: a})))),
+        options: C => (C.T.ports.means ?? []).flatMap(port => !C.m.arts?.[port.id] ? [] : troubles(C).flatMap(t => port.consider(worldFor(C, port), C.id, {it: t.it, want: t.want, most: 3, willing: t.to ? [t.to] : [], home: `h.${C.m.h}`}).map(a => ({port: port.id, it: t.it, want: t.want, use: t.use, act: a})))),
         quote: (C, o) => {
             const t = troubles(C).find(t => t.it === o.it && t.want === o.want), a = o.act, needs = a.needs ?? {}; if (!t) return no('there is no call for it now');
-            const short = Object.entries(needs).find(([g, n]) => C.own(g) < n); if (short) return {...no(`short of ${short[0]}`), rests: [short[0]]};
-            return {ok: true, p: clamp(a.sure ?? 50, 5, 95), fx: {goods: Object.fromEntries(Object.entries(needs).map(([g, n]) => [g, -n])), dream: Math.floor(t.worth * a.gain / 100) - 3 * Math.round(a.mess ?? 0), tired: Math.floor((a.breath ?? 0) / 8), mins: a.minutes ?? 0, ...(t.to ? {to: {[t.to]: 14}} : {}), ...(a.risk ? {hurt: 6} : {})},
+            const old = C.m.xp[`made:${a.work}`]; if (old?.[2] && !old[2].eases) return no('it did no good the last time');
+            const short = !a.ready && Object.entries(needs).find(([g, n]) => C.own(g) < n); if (short) return {...no(`short of ${short[0]}`), rests: [short[0]]};
+            return {ok: true, p: clamp(a.sure ?? 50, 5, 95), fx: {goods: Object.fromEntries(Object.entries(needs).map(([g, n]) => [g, -n])), dream: Math.floor(t.worth * a.gain / 100) - 3 * Math.round(a.mess ?? 0) - (a.soils ? 15 : 0), tired: Math.floor((a.breath ?? 0) / 8), mins: a.minutes ?? 0, ...(t.to ? {to: {[t.to]: 14}} : {}), ...(a.risk ? {hurt: 6} : {})},
                 bad: {tired: Math.floor((a.breath ?? 0) / 8), mins: a.minutes ?? 0}, rests: [], steps: [{do: 'craft', at: C.here, t: C.now, mins: Math.max(1, a.minutes ?? 1)}]};
         }},
     mend: {
@@ -396,7 +397,7 @@ export function worldFor(C, port) {
 /** Wrap the spells lane's own calls (createSpells()) as a craft. The quote a neighbour weighs is the one the player reads. */
 export const spellPort = (S, {id = 'spells', breath = 'energy:stamina', most = 40} = {}) => ({id, slice: S.pack.id, quantities: S.pack.quantities, reads: [breath], renews: {quantity: breath, most},
     // What they have done forty times they trust more than what they have only been shown.
-    consider: (world, who, ask) => S.consider(world, who, ask).map(o => { const tries = S.mindOf(world, who)?.works[o.work]?.tries ?? 0; return {...o, sure: Math.max(o.sure, tries >= 20 ? 82 : tries >= 8 ? 65 : 0), risk: o.risk && world.holders[o.risk]?.kind === 'body' ? o.risk : null}; }),
+    consider: (world, who, ask) => S.consider(world, who, ask).map(o => { const tries = S.mindOf(world, who)?.works[o.work]?.tries ?? 0; return {...o, sure: Math.max(o.sure, tries >= 20 ? 82 : tries >= 8 ? 65 : 0), risk: o.risk && world.holders[o.risk]?.kind === 'body' ? o.risk : null, soils: [o.risk, o.other].find(x => world.holders[x]?.tags.some(t => ['v.house', 'v.tool'].includes(t))) ?? null}; }),      // somebody's larder or tool at the other end is worth thinking twice about
     perform(world, who, o) {
         const q = S.quote(world, {by: who, steps: o.steps, it: o.it, other: o.other, willing: [o.it]});     // whoever it is done to has been asked
         if (!q.ok || !q.does) return null;
@@ -404,10 +405,33 @@ export const spellPort = (S, {id = 'spells', breath = 'energy:stamina', most = 4
         // A working that has to stand and wait keeps its own record, which only its own pack may write.
         return ops.some(op => !['add', 'carry', 'publish'].includes(op.op)) ? null : {ops};
     }});
-/** Wrap a book of recipes as a craft: `needs` prices it, and what it `eases` is days off somebody's bad leg. */
-export const brewPort = ({slice, needs, recipes, eases = 4}, {id = 'brews'} = {}) => ({id, slice, quantities: [], reads: [],
-    consider: (world, who, {it, want}) => recipes(world, who).filter(r => r.for === want).flatMap(r => { const n = needs(world, who, r.name); return n ? [{work: r.name, it, needs: {wood: n.wood, herb: Object.values(n.herbs).reduce((a, b) => a + b, 0)}, minutes: n.minutes, breath: 0, gain: 90, sure: 75, mess: 0, risk: null}] : []; }),
-    perform: (world, who, o) => ({ops: [], eases})});
+/** What one line of a recipe book comes to when it is brewed and drunk in one go: one herb in water. Anything else is left to a real pot. */
+export function brewSpec(log) {
+    const herbs = {}; let n = 0, fire = 'cold', long = 0, hot = 'cold', minutes = 0;
+    for (const x of log) {
+        if (x.do === 'add') herbs[x.species] = (herbs[x.species] ?? 0) + x.n;
+        else if (x.do === 'pour') { if (x.liquid !== 'water') return null; n += x.n; }
+        else if (x.do === 'heat') fire = x.fire;
+        else if (x.do === 'wait') { minutes += x.minutes; if (x.minutes > long) { long = x.minutes; hot = fire; } }
+    }
+    const [species, more] = Object.keys(herbs); return !species || more || !n || !minutes ? null : {species, units: herbs[species], n, fire: hot, minutes, chop: log.some(x => x.do === 'chop')};
+}
+/** Wrap the brews lane's brewFor as a craft. A person believes what their book says a recipe is for; whether it does it is for the
+ *  pot to say. `seed` (or `table`) is the world's herbs; what is spent is real herb, water and wood standing in the same place. */
+export const brewPort = ({slice, brewFor, seed = null, table = null, quantities = []}, {id = 'brews'} = {}) => {
+    const spec = (world, who, it, log, home) => {
+        const row = brewSpec(log); if (!row) return null;
+        const mine = Object.keys(world.holders).filter(x => x === who || x === home || world.holders[x].kind === 'place' || world.holders[home] && !world.holders[x].tags.some(t => ['v.house', 'v.person', 'person'].includes(t)));
+        const from = (g, n) => mine.find(x => (world.holders[x].quantities[stock(g)] ?? 0) >= n) ?? null;
+        return {...row, by: who, patient: it, willing: [it], herb: from('herb', row.units), water: from('water', row.n), fuel: from('wood', Math.max(1, Math.floor(row.minutes / 20))), seed, table};
+    };
+    return {id, slice, quantities, reads: [],
+        consider: (world, who, {it, want, home}) => Object.entries(world.holders[who].state[slice]?.book?.recipes ?? {}).filter(([, r]) => r.for === want).flatMap(([work, r]) => {
+            const s = spec(world, who, it, r.log, home), tried = s && brewFor(world, s); if (!tried?.ok) return [];      // only whether it can be made: what it does is not known beforehand
+            return [{work, it, home, log: r.log, ready: 1, needs: {...(tried.wood ? {wood: tried.wood} : {}), herb: s.units}, minutes: tried.minutes, breath: 0, gain: 90, sure: 75, mess: 0, risk: null}]; }),
+        // Two hundred points of mending is a day off a bad leg; a night of being looked after is worth three.
+        perform: (world, who, o) => { const s = spec(world, who, o.it, o.log, o.home), r = s && brewFor(world, s); return r?.ok ? {ops: r.ops, eases: Math.floor((r.effects.mend ?? 0) / 200)} : null; }};
+};
 
 // Two people this one can talk to, and what lies between them.
 const between = (C, d) => { const y = membersOf(C.T, d.to)[0]; return y && d.by !== C.id && y !== C.id && ![d.by, y].some(x => C.T.who(x).h === C.m.h || C.T.mindHouse(x).beyond || C.T.mindHouse(x).player) && C.T.who(d.by).h !== C.T.who(y).h && like(C, d.by) >= 0 && like(C, y) >= 0 && like(C, d.by) + like(C, y) + C.m.tr.proud >= 8; };
