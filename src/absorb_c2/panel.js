@@ -14,8 +14,9 @@ function laterLine(rows) {
     }
     return line;
 }
-// No timer, inventory or save owner. Root binds its transactional dispatcher.
-export function createLocalLifePanel({container,read,act}) {
+// No timer, inventory or save owner. Root binds its transactional dispatcher. `visitorHome` may name a node of the visitor's
+// own card (neighbors_ui.js) to hold what they ask; without one, or while it is not on screen, it stays in this section.
+export function createLocalLifePanel({container,read,act,visitorHome=()=>null,openVisitor=null,visitorSaid=null}) {
     const panel=node('details');panel.id='local_life_panel';panel.className='expedition_panel';
     const summary=node('summary'),title=node('span','Local life'),body=node('div'),status=node('p');
     summary.append(title);
@@ -25,7 +26,7 @@ export function createLocalLifePanel({container,read,act}) {
     reminder.id='local_food_reminder';reminderText.setAttribute('role','status');reminder.append(reminderText,dismiss);container.append(remind,reminder);
     let reminding=false;reminder.hidden=true;dismiss.type=remind.type='button';
     remind.onclick=()=>{reminding=true;signature='';render();};dismiss.onclick=()=>{reminding=false;reminder.hidden=true;};
-    let signature='';
+    let signature='',held=null;
     function render() {
         if(panel.parentElement!==container)container.append(panel);
         const {state,context}=read(),v=localLifeView(state,context);panel.hidden=!v.visible;
@@ -34,22 +35,26 @@ export function createLocalLifePanel({container,read,act}) {
         const food=v.rows.filter(row=>['meal','market'].includes(row.id));
         const text=food.map(row=>row.label+(row.disabled?'':' · Available now; open Local life to claim.')).join(' ');
         if(reminderText.textContent!==text)reminderText.textContent=text;
-        const next=JSON.stringify(v);if(next===signature)return;signature=next;
+        const home=v.visitor?visitorHome():null;if(!v.visitor||!home)held?.replaceChildren();held=home;
+        const next=JSON.stringify([v,!!home]);if(next===signature&&!(home&&!home.childElementCount))return;signature=next;
         const first=v.rows.find(row=>!row.disabled);
-        const preview=v.visitor?`${v.visitor.name} is waiting`:first?.label.split(' · ')[0];
+        const preview=v.visitor&&!home?`${v.visitor.name} is waiting`:first?.label.split(' · ')[0];
         title.textContent=preview?'Local life · '+preview:'Local life';
         const focused=document.activeElement?.dataset.localLifeAction;
         // Exact odds and timings are on hover (UR151 default until a feat earns them on screen); empty lines are left out.
         const line=(text,detail)=>{const p=node('p',text);if(detail)p.title=detail;return p;};
         body.replaceChildren(...[line(v.summary,v.summaryDetail),v.readiness&&line(v.readiness),line(v.exposure,v.exposureDetail)].filter(Boolean));
         for(const commitment of v.commitments)body.append(line(commitment));
+        // What a visitor says back is read where they were asked.
+        const tellPlayer=text=>{if(home&&visitorSaid)visitorSaid(text);else status.textContent=text;};
         const press=row=>{const b=node('button',row.label);b.type='button';b.dataset.localLifeAction=row.id;b.disabled=!!row.disabled;if(row.detail)b.title=row.detail;
-            b.addEventListener('click',()=>{if(b.disabled)return;try{const answer=act(row.id);status.textContent=answer?.messages?.join(' ')||'';}catch(e){status.textContent=e.message;}render();
+            b.addEventListener('click',()=>{if(b.disabled)return;try{const answer=act(row.id);tellPlayer(answer?.messages?.join(' ')||'');}catch(e){tellPlayer(e.message);}render();
                 // The answers go when the visitor does, so what they said back takes the keyboard's place.
-                if(v.visitor?.answers.includes(row)&&!b.isConnected){status.tabIndex=-1;status.focus?.({preventScroll:true});}});return b;};
-        if(v.encounter)body.append(line(v.encounter,v.encounterDetail));
+                if(v.visitor?.answers.includes(row)&&!b.isConnected&&!home){status.tabIndex=-1;status.focus?.({preventScroll:true});}});return b;};
+        const asks=home?node('div'):body;
+        if(v.encounter)asks.append(line(v.encounter,v.encounterDetail));
         // A question and its answers stay together.
-        if(v.visitor){const answers=node('div');answers.className='local-life-answers';answers.dataset.visitor=v.visitor.id;answers.append(...v.visitor.answers.map(press));body.append(answers);}
+        if(v.visitor){const answers=node('div');answers.className='local-life-answers';answers.dataset.visitor=v.visitor.id;answers.append(...v.visitor.answers.map(press));asks.append(answers);if(home){home.replaceChildren(...asks.childNodes);if(focused)home.querySelector(`[data-local-life-action="${focused}"]`)?.focus();}}
         for(const row of v.rows.filter(row=>!row.disabled))body.append(press(row));
         const later=laterLine(v.rows);if(later)body.append(later);
         if(focused)body.querySelector(`[data-local-life-action="${focused}"]`)?.focus();
@@ -57,6 +62,7 @@ export function createLocalLifePanel({container,read,act}) {
     /** "Talk with" a visitor: bring this section into view, open, with the keyboard on the first answer. */
     function answer(person) {
         render();
+        if(held&&openVisitor){openVisitor(person,()=>held?.querySelector('button:not(:disabled)'));return;}
         const doc=document;
         // Crafting or another centre view may be covering the Village actions.
         try{centerModes().showHere();}catch{/* no centre frame in this layout */}

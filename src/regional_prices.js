@@ -57,6 +57,13 @@ export const EVENTS = Object.freeze({
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const round4 = n => Math.round(n * 10000) / 10000;
 
+// A shelf can be a view of goods somebody else owns (the living Village keeps Dunstan's bread, flour and purse). Its owner
+// answers for those goods: {owns(id), count(id) -> number or null for goods only bought, unit(id, side, {haggle, terms}),
+// purse() -> coins to buy them with, note(id)}. Everything else on the shelf stays as it was.
+const shelfOwners = new Map();
+export const bindShelf = (vendorId, owner) => { shelfOwners.set(vendorId, owner); };
+export const shelfOwner = (vendorId, goodId) => { const o = shelfOwners.get(vendorId); return o?.owns(goodId) ? o : null; };
+
 export const stapleOf = (vendorId, goodId) => STAPLES[vendorId]?.goods[goodId] ?? null;
 export const isStaple = (vendorId, goodId) => stapleOf(vendorId, goodId) !== null;
 export const stapleIds = vendorId => Object.keys(STAPLES[vendorId]?.goods ?? {});

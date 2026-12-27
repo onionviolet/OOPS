@@ -60,6 +60,13 @@ By default a new slice declares data through the seam named here and does not ad
 - Seam: the state is `absorb_local_life.neighbors`; advance and choices run through `absorb_c2/local_life.js` (`neighbor:…` action ids). Frames need `day`.
 - Read: `neighborWorld`, `neighborView`, `neighborFlags` (extra loaf, Harl laid up, supper).
 - Test: `tests/neighbors.test.js`.
+
+### The living Village (people, larders and plans that move on their own)
+
+- Use this: `src/living_village/host.js` for time, saves and goods crossing the pack; `view.js` for what the player can see (`folkNow` and `presenceOf` are the one answer to who is where), `view_ways.js` for what they can do about it, `view_panel.js` for drawing it inside the "Village folk" cards of `neighbors_ui.js`. The laws are `people.js`, `matter.js`, `brews.js` and their data in `scene.js`.
+- Write: a new pack joins by one line in `VILLAGE_PACKS` (host.js). A new choice is one offered row and one entry in `ACTS` (view_ways.js); goods enter or leave the pack there, because both sides have to move in one plan.
+- Seam: the `stage` hook brings the Village to each plan's minute and it is saved with that plan. Bread, flour and grain at Dunstan's counter are his larder (`bindShelf`, regional_prices.js). Village stories are read in (`readStory`) and not written back, because their own saved choices already decide them.
+- Test: `tests/living_host.test.js`, then `tests/living_village_play.test.js` in the whole headless game.
 - A favor outside a chapter goes through `recordNeighborFavor` as a dated act. It changes regard from that day forward without rewriting the chapter table.
 - Return choices live in `away_offers_content.js`. Add a row with a stable key and option ids. `away_offers.js` derives the choices from played time. `away_offers_domain.js` stages arrivals and saves `awayOffers` with the native plan. No slice means the first eligible step starts the wait. `away_bank_domain.js` checks for stops and `return_digest_ui.js` calls the `act` command. See `tests/away_offers.test.js`.
 - People who count on a routine use the same rows, card and `awayOffers` save. Add a `habit` row with a kill list, purchase vendor or completed command IDs. `away_offers_habits.js` chooses one visit, settles named days and counts finished shifts. The domain reads the native day or the lead’s cast calendar, then pays the native purse or resource in the same plan. Banked days can earn shares but never lengthen an absence. The Options checkbox calls `enable`, off by default. Missing records begin empty except for proven kills and dated acts. See `tests/away_offers_habits.test.js`.

@@ -49,6 +49,7 @@ import {configureFarmSupply} from './management/farm_supply.js';
 import {commitSimulationCommand,previewSimulationCommand} from './simulation.js';
 import {managementFacts} from './management/facts.js';
 import {configureHiredHands} from './hired_hands.js';
+import {configureLivingVillage, villageCalls} from './living_village/host.js';
 
 // AR17: a world-neutral engine takes the save-state write port (work ledger, restore, storage, alive), never the Frontier harvest port.
 export const neutralWritable = operations => operations.tradeWritable || operations.writable;
@@ -56,7 +57,8 @@ export const neutralWritable = operations => operations.tradeWritable || operati
 // Native composition for the two carried-tool owners. Neither domain configures
 // the other. The independent lamp factory receives only its supported operations.
 export function configureNativeToolDomains(operations) {
-    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally, waiting: operations.waiting});
+    configureAwayBank({root: operations.root, persist: operations.persist, writable: neutralWritable(operations), fastForward: operations.fastForward, furnaceAssigned: operations.furnaceAssigned, tally: operations.tally, waiting: () => [...(operations.waiting?.() ?? []), ...villageCalls()]});
+    configureLivingVillage({...operations, writable: neutralWritable(operations), calendar: () => current_game_time});
     configureAwayOffers({...operations, writable:neutralWritable(operations), calendar:()=>current_game_time});
     configureHpBrewingDomain({persist: operations.persist, writable: operations.tradeWritable || operations.writable,
         world: operations.world, location: operations.location, inventory: () => operations.actor().getItems(), itemOwners: operations.itemOwners,

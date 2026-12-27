@@ -77,7 +77,7 @@ export function projectNearbyContext(frame = {}, selected = null, description = 
     const add = (source, kind) => rows(source).filter(admitted).filter(row => {
         if (row.id === 'projects' || seen.has(row.id)) return false;
         seen.add(row.id); return true;
-    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', boardRole:row.boardRole, title:row.title, pace:row.pace, safe:row.safe, home:row.home,
+    }).map(row => ({id:row.id,name:row.name,kind,role:row.role || row.description || '', boardRole:row.boardRole, title:row.title, doing:row.doing || '', open:row.open || null, pace:row.pace, safe:row.safe, home:row.home,
         traits:row.met === true ? rows(row.traits) : [],
         relationship:row.met === true ? row.relationship : null,
         memory:row.met === true ? storyRecap(frame.history || {}, row.id)?.line : null,
@@ -117,8 +117,9 @@ export function boardHint(subject,shared=null) {
     // Your own home is one press, with no page between, so the row says it is home.
     if(subject.kind==='exit') return (subject.home?'Go home · ':'')+(subject.boardRole||subject.role.split(' · ').filter(part=>!part.startsWith('arrive ')).join(' · '));
     const reason=rows(subject.actions).find(a=>a.disabled&&a.reason)?.reason;
-    if(reason&&reason!==shared?.reason)return reason;
-    if(subject.kind==='person') return subject.role==='Village neighbor'||(subject.role==='Merchant' && /\btrader$/i.test(subject.name))?'':subject.role;
+    // A line that already says where somebody is needs no second reason.
+    if(reason&&reason!==shared?.reason&&!subject.doing)return reason;
+    if(subject.kind==='person') return subject.doing?'':subject.role==='Village neighbor'||(subject.role==='Merchant' && /\btrader$/i.test(subject.name))?'':subject.role;
     if(subject.kind==='service' && !subject.actions.length) {
         return subject.name.toLowerCase().endsWith(subject.role.toLowerCase())?'':subject.role;
     }
@@ -287,7 +288,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
             group.dataset.current=String(always||kind===activeGroup);
             const body=group.lastChild;
             for(const [index,subject] of subjects.entries()){
-                let button=buttons.get(subject.id);if(!button){button=el('button');button.type='button';button.append(el('strong'),el('small'));button.dataset.inspectNearby=subject.id;button.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id);if(now?.home&&now.actions[0]&&!now.actions[0].disabled)act?.(now.actions[0].id);else select(subject.id);};buttons.set(subject.id,button);
+                let button=buttons.get(subject.id);if(!button){button=el('button');button.type='button';button.append(el('strong'),el('small'));button.dataset.inspectNearby=subject.id;button.onclick=()=>{const now=model?.subjects.find(s=>s.id===subject.id);if(now?.home&&now.actions[0]&&!now.actions[0].disabled)act?.(now.actions[0].id);else if(now?.open&&node.dataset.villageBoard==='true')now.open();else select(subject.id);};buttons.set(subject.id,button);
                     const made=el('div');made.className='nearby-row';const verbBox=el('span');verbBox.className='nearby-row-verbs';made.append(button,verbBox);rowOf.set(subject.id,made);}
                 const row=rowOf.get(subject.id);
                 if(body.children[index]!==row)body.insertBefore(row,body.children[index]||null);
@@ -301,7 +302,7 @@ export function createNearbyContextView({choose,act,document:doc=globalThis.docu
                 syncVerbs(row.lastChild,subject,here,introduction,talking);
                 if(button.disabled!==speaking)button.disabled=speaking;
                 text(button.firstChild,introduction?.name||subject.name);
-                const subline=introduction?introduction.role:hint;
+                const subline=subject.doing||(introduction?introduction.role:hint);
                 text(button.lastChild,subline);button.lastChild.hidden=!subline;
                 if(introduction){
                     button.dataset.villageIntroduction='true';

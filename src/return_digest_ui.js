@@ -241,13 +241,15 @@ export function createReturnDigestRow({doc = document, markRead, openPerson = nu
                 : 'Your sea is full. You can wake up and keep any time left in the bank.';
             recoveryLine.textContent = `Green-copper primeval essence: ${recovery.reserve}/${recovery.capacity}. ${next}`;
         } else recoveryLine.textContent = '';
+        // The hired hand works through closed time by itself (hired_hands.js), so its passage stands beside this line.
+        const worked = !!digest?.groups?.some(g => g.id === 'plot');
         if (banked) {
             // What happened, in one line. The bank's rule waits behind the fold.
             bankLine.textContent = r ? `You were away ${formatDuration(r.minutes)}.${r.dropped ? ` The bank ${r.minutes - r.dropped < bank.capacity ? `already had some time in it and holds ${formatDuration(bank.capacity)}` : `is full at ${formatDuration(bank.capacity)}`}, so ${formatDuration(r.dropped)} did not fit.` : bank.bankedMinutes > 0 && !idle ? ` ${formatDuration(bank.bankedMinutes)} banked to play.` : ''}` : '';
             bankHow.textContent = [r?.dropped && bank.capacityGrowth || '',
                 idle ? 'With nothing running, playing it would only pass the time.' : '',
                 canSpend ? 'Playing banked time runs your routine and stops when there is a choice to make.' : ''].filter(Boolean).join(' ');
-            bankTitle.textContent = idle ? `${formatDuration(bank.bankedMinutes)} banked. Nothing is running to use it.` : 'How banked time works';
+            bankTitle.textContent = idle ? `${formatDuration(bank.bankedMinutes)} banked. ${worked ? 'Your plot has had this time already, and nothing else is running.' : 'Nothing is running to use it.'}` : 'How banked time works';
             bankSummary.textContent = `Banked ${formatDuration(bank.bankedMinutes)}`;
             if (canSpend) {
                 spend.textContent = more ? `Play just ${formatDuration(bank.spendMinutes)}` : `Play ${formatDuration(bank.spendMinutes)} of banked time`;

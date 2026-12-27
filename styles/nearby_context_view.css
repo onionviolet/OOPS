@@ -252,3 +252,30 @@
 #neighbors_panel .neighbors-history { margin: var(--ui-space-2) 0 0; padding-inline-start: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-type-small); }
 #neighbors_panel .neighbors-history li[data-mine="true"] { color: var(--ui-text); }
 #neighbors_panel .neighbors-note:empty { display: none; }
+
+/* One card a person: the name, then what they are doing, then what they need. Whoever is out is one quiet line at the end. */
+#neighbors_panel .neighbors-person__name { color: var(--ui-text); min-width: 7em; }
+#neighbors_panel .neighbors-person__headline { flex: 1 1 12em; }
+#neighbors_panel .neighbors-person__need { flex-basis: 100%; color: var(--ui-muted); }
+#neighbors_panel .neighbors-person[data-pressing="true"] .neighbors-person__headline { color: var(--ui-muted); }
+#neighbors_panel .neighbors-person[data-pressing="true"] .neighbors-person__need { color: var(--ui-state-near); }
+#neighbors_panel .neighbors-person[data-out="true"] .neighbors-person__name,
+#neighbors_panel .neighbors-person[data-out="true"] .neighbors-person__need { color: var(--ui-muted); }
+
+/* The living Village (src/living_village/view_panel.js): the door, what can be done with each person, the barn. */
+#neighbors_panel .village-door { border-inline-start: var(--kit-border-strong, 3px) solid var(--ui-state-near); padding: var(--ui-space-2) var(--ui-space-3); }
+#neighbors_panel .village-fold { border-top: var(--kit-border) solid var(--ui-swatch-080); padding-block: var(--ui-space-2); }
+#neighbors_panel .village-fold > summary { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-3); align-items: baseline; min-height: var(--ui-control-sm); }
+#neighbors_panel .village-fold__name { min-width: 7em; }
+#neighbors_panel .village-fold__aside,
+#neighbors_panel .village-quiet,
+#neighbors_panel .village-way__cost { color: var(--ui-muted); }
+#neighbors_panel .village-ways { display: grid; gap: var(--ui-space-1); }
+#neighbors_panel .village-ways--dark { margin-block-start: var(--ui-space-3); }
+#neighbors_panel .village-way { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-3); align-items: baseline; min-height: var(--ui-control-md); text-align: start; overflow-wrap: anywhere; }
+#neighbors_panel .village-way__why { margin-inline-start: auto; color: var(--ui-state-near); }
+#neighbors_panel .village-told .village-fold { border-top: 0; padding-block: 0; }
+#neighbors_panel .village-words { display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-2); }
+#neighbors_panel .village-word { display: grid; grid-template-columns: 9em minmax(0, 1fr); align-items: center; gap: var(--ui-space-2); }
+#neighbors_panel .village-word select { min-height: var(--ui-control-md); max-width: 100%; }
+#neighbors_panel .village-said { color: var(--ui-text); }

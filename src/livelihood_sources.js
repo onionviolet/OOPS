@@ -28,7 +28,7 @@ registerLivelihoodSource('base.frontier', (state, ctx) => {
         const n = Math.floor(7 * 1440 / Math.max(1440, Math.round(c.days * 1440 * hand.pace))) * c.yield;
         Object.assign(row, {stage: 'automated', runBy: 'hire', detail: `${hand.name} tends ${c.word} for you`,
             income: {amount: n, unit: c.word, per: 'week', text: `up to about ${n} ${c.word}`},
-            obligations: {kind: 'wage-terms', pointer: `hired_hands:${PLOT_JOB}`, why: `${hand.name} is paid ${hand.wage} coins a week ahead; if the purse cannot cover it the arrangement ends.`}});
+            obligations: {kind: 'wage-terms', pointer: `hired_hands:${PLOT_JOB}`, why: `${hand.name} is paid ${hand.wage} coins a week ahead, made up in ${c.word} when your purse is short. With neither, ${hand.name} stops coming.`}});
     }
     if (ctx?.habitat?.owner) {
         const penAuthority = authorityFields(state, {world: WORLD, place: HABITAT.location, ctx});

@@ -44,14 +44,15 @@ export function hereTab(kind, home = '') {
     return 'actions';
 }
 
-// Owners: declare a panel's kind and let the frame place it. Returns the host it was placed in.
-export function placeHerePanel(panel, kind, home = '') {
+// Owners: declare a panel's kind and let the frame place it. Returns the host it was placed in. `first` puts it ahead of
+// the other groups: the people of a place come before its pastimes.
+export function placeHerePanel(panel, kind, home = '', {first = false} = {}) {
     const host = document.getElementById('location_actions_div');
     if (!panel || !host) return host || null;
     if (!HERE_KINDS.includes(kind)) throw Error(`Unknown Here kind "${kind}". Use one of ${HERE_KINDS.join(', ')}.`);
     panel.dataset.hereOwnKind = kind; if (home) panel.dataset.hereOwnHome = home; else delete panel.dataset.hereOwnHome;
     tag(panel, {kind, home});
-    if (panel.parentElement !== host) host.append(panel);
+    if (panel.parentElement !== host) host.insertBefore(panel, first ? [...host.children].find(c => c.tagName === 'DETAILS') ?? null : null);
     return host;
 }
 

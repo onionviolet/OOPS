@@ -1,6 +1,6 @@
 import {enrollWatchcraft,villageRoleView,readVillageRoles} from './village_roles.js';
 import {FIRST_MAKE,firstMake,firstMakeFacts} from './first_make.js';
-import {neighborRoute,openNeighbors,villageLead} from './neighbors_ui.js';
+import {corrieSlot,folkRows,neighborRoute,openNeighbors,villageLead,visitorSaid} from './neighbors_ui.js'; import {presenceOf} from './living_village/view.js'; import {callOver} from './living_village/host.js';
 import {feltInFights} from './combat_math.js';
 import {restoreSkillPins,skillCategories} from './ui/skill_row.js';
 import {refreshGrowthQueue} from './skill_evolution_native.js';
@@ -1701,7 +1701,7 @@ function localLifeContext(calendar=current_game_time, state=expansionState, loca
         millUnlocked:locations['Eastern mill'].getAvailabilityComponent().getStatus().is_unlocked===true,
         bleedingRemaining:character.isWearingArmor()?0:active_effects.Bleeding?.duration||0,
         crafts:global_flags.is_crafting_unlocked===true,taught:global_flags.is_gathering_unlocked===true,fought:has_fought(),
-        foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0};
+        foodPoisonRemaining:active_effects['Slight food poisoning']?.duration||0,larders:domainRegistry.project('living_village','larders')};
 }
 // What the player could give a neighbour: every quality of the item, but no favourite and nothing borrowed or promised.
 function giftStock(id) {
@@ -2172,6 +2172,7 @@ function commitNativeTrade(quote, currentQuote) {
     plan.nativePatch={...plan.nativePatch,absorb_local_life:purchasedLife};
     plan.localLifeResult={state:purchasedLife,messages:[]};
     if(marketPlan.ok)plan.nativePatch.p23_market_life=marketPlan.state;
+    domainRegistry.command('living_village','trade')?.(plan,quote,refreshed.quote.total);
     persistExpansion(plan, {vendor: {category: "trader", id: quote.vendorId}}, {vendor});
 }
 
@@ -4924,8 +4925,13 @@ function stageNativeDelayedRewards(plan){
  * 
  * @param {String} npc_id 
  */
+/** Hesk until a newcomer has met him, and Wend while he owes the lesson that opens crafting and gathering: asked for, they come over. */
+const comesWhenAsked = id => id==='villageElder'&&!metVillageElder()||id==='oldCraftsman'&&dialogues['old craftsman'].isUnlocked()&&!global_flags.is_gathering_unlocked;
 function start_dialogue(event) {
     if(expeditionOccupiesPlayer())return;
+    // Nobody can be talked to where they are not (living_village/view.js has the one answer), but for the two the opening needs.
+    const wanted=typeof event==='string'?event:dialogue_div_to_talkable.get(event.currentTarget||event.target)?.id,gone=presenceOf(wanted)?.reason;
+    if(gone){if(comesWhenAsked(wanted))callOver({villageElder:'hesk',oldCraftsman:'wend'}[wanted]);else{log_message(gone,'notification');return;}}
     interruptP23NativeWork();
     if(typeof event === "string") {
         add_to_content_stack({content_type: "dialogue", data: {npc_id: event}});
@@ -10613,6 +10619,7 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
     if(localLife.lastClock==null)localLife.lastClock=calendarMinutes(current_game_time);
     localLifePanel=createLocalLifePanel({container:document.getElementById('location_actions_div'),
         read:()=>({state:localLife,context:localLifeContext()}),
+        visitorHome:corrieSlot,openVisitor:(person,reply)=>openNeighbors('corrie',reply),visitorSaid,
         act:id=>id==='patrol_start'?start_activity('patrolling'):dispatchLocalLifePlan(localLifeAction(localLife,localLifeContext(),id),undefined,id)});
     updateP23MoonConversation();
     trancheFourPanel=createTrancheFourPanel({read:trancheFourFrame,act:actTrancheFour});
@@ -10759,9 +10766,9 @@ if(!importProbeToken && !foundationSaveBlocked && !is_loading_error) {
         const travelers=inVillage?generatedPeopleView(generatedPeopleSnapshot(calendarMinutes(current_game_time))).filter(p=>p.status!=='on_road'):[];
         const authored=(current_location?.npcs||[]).filter(id=>{const p=NPCRegistry.get(id);return p.canBeDisplayed(get_context())&&p.getDialogueComponent().canBeDisplayed(get_context())&&(inVillage||Object.keys(p.getAvailableTextlines(get_context())).length+Object.keys(p.getAvailableActions(get_context())).length>0);}).map(id=>({id,name:inVillage?NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}):heardName(NPCRegistry.get(id).getDialogueComponent().getStartingText({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}))||NPCRegistry.get(id).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:NPCRegistry.get(id).tags.trader?'Merchant':inVillage?'Village neighbor':'',met:id==='villageElder'?metVillageElder():true,traits:[],relationship:null}));
         const dealing=current_trader?{id:current_trader,name:NPCRegistry.get(current_trader).getName({is_mofu_mofu_enabled:global_flags.is_mofu_mofu_enabled}),role:'Merchant',met:true,traits:[],relationship:null}:null;
-        const people=[...authored,...travelers,...localLifePeople(localLife,localLifeContext()),...(dealing&&!authored.some(p=>p.id===dealing.id)?[dealing]:[])],things=inVillage?[{id:'homes',name:'Homes',description:'Your homes and what you may use there, furniture and storage, and ways to get a home.'},{id:'mixing',name:'Village mixing counter',description:'Mix your own ingredients and see what happens.'},...(document.querySelector('.choice_craft')?[{id:'crafting',name:'Crafting stations',description:'Benches and tools for making things.'}]:[]),{id:'herbal-experiments',name:'Village common herb verge',description:'Gather common herbs, and look over what you carry and what you have brewed.'},...(workshop?.discovered?[{id:'gear-workshop',name:'Gear workshop',description:'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}]:[]),{id:'projects',name:'Projects',description:'Read about a project before you agree to it.'}]:(current_location?.stations||[]);
+        const people=[...folkRows(authored,localLifePeople(localLife,localLifeContext()),{comes:comesWhenAsked}),...travelers,...(dealing&&!authored.some(p=>p.id===dealing.id)?[dealing]:[])],things=inVillage?[{id:'homes',name:'Homes',description:'Your homes and what you may use there, furniture and storage, and ways to get a home.'},{id:'mixing',name:'Village mixing counter',description:'Mix your own ingredients and see what happens.'},...(document.querySelector('.choice_craft')?[{id:'crafting',name:'Crafting stations',description:'Benches and tools for making things.'}]:[]),{id:'herbal-experiments',name:'Village common herb verge',description:'Gather common herbs, and look over what you carry and what you have brewed.'},...(workshop?.discovered?[{id:'gear-workshop',name:'Gear workshop',description:'Look over gear you carry and work on it: fittings, treatment, repair, reforge and salvage.'}]:[]),{id:'projects',name:'Projects',description:'Read about a project before you agree to it.'}]:(current_location?.stations||[]);
         const nativeBusy=!!(current_activity||current_game_action||current_combat||current_dialogue_source.id||is_sleeping||is_reading||is_in_trade()),busy=nativeBusy||!!nativeOccupationReason(),busyWords=busyReason({talking:!!current_dialogue_source.id,working:!current_combat&&!is_sleeping&&!is_reading&&!is_in_trade()&&!!(current_activity||domainRegistry.project('making','occupation'))});
-        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time},outlookAt).map(e=>({...e,home:!nativeBusy&&Object.entries(residenceState()?.properties||{}).some(([id,h])=>h.owner==='player'&&h.access&&`go:${HOME_PLACES[id]?.location}`===e.id)}));const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy,reason:busy?busyWords:''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?busyWords:''};})];
+        const exits=placeExits(current_combat?null:current_location,get_context(),travel_times,{now:current_game_time},outlookAt).map(e=>({...e,home:!nativeBusy&&Object.entries(residenceState()?.properties||{}).some(([id,h])=>h.owner==='player'&&h.access&&`go:${HOME_PLACES[id]?.location}`===e.id)}));const actions=[...exits.map(e=>({id:e.id,target:e.id,label:e.act,disabled:false,reason:''})),...people.map(p=>({id:`talk:${p.id}`,target:p.id,label:p.met||!p.status?`Talk with ${p.name.split(',')[0].replace(/^The /,'the ')}`:'Meet traveler',disabled:busy||!!p.gone,reason:busy?busyWords:p.gone||''})),...things.map(t=>{const disabled=t.id!=='projects'&&busy&&!canOpenCurrentWorkStation(t,expansionState,{location:current_location?.id,nativeBusy,commands:expeditionRegistry.simulation.commands});return {id:t.id,target:t.id,label:t.id==='projects'?'Open Projects':`Open ${t.name}`,disabled,reason:disabled?busyWords:''};})];
         const weatherNode=document.getElementById('weather_div'),weatherLabel=weatherNode?.querySelector('.material-icons')?.textContent.trim()==='ac_unit'?'Snow':is_raining()?'Rain':'Dry',temperatureText=weatherNode?.querySelector('span:not(.material-icons):not(.temperature_tooltip)')?.textContent||'';
         const {enemies,heroAttackNext}=readNativeCadence(current_combat?.defenders_ui_slot,current_combat?.attackers_ui_slot),enemy=enemies[0]||null;
         return {inVillage,workshop,worldId:expansionState.actors.player.worldId,calendar:readLocalCalendar(),skyPhase:current_game_time.getTimeOfDay(),weatherWords:readLocalWeatherWords(),place:current_location?.name||current_location?.id||'',placeTypes:projectPlaceTypes(current_location?.types,{stageOf:(type,stage)=>location_types[type]?.stages?.[stage],penalty:get_location_type_penalty,statName:stat=>stat_names[stat]??stat}),clock:`${current_location?.name||current_location?.id} · ${current_game_time.toString()} · ${current_game_time.getTimeOfDaySimple()} · ${weatherLabel} · ${temperatureText}`,people,things,exits,actions,dialogue:current_dialogue_source.id||current_trader,doing:{work:current_activity?.activity_name||null,acting:current_game_action||null,asleep:is_sleeping,reading:!!is_reading,talking:current_dialogue_source.id||null,weapon:character.getEquipment().weapon?.weapon_type||null,worn:wornBy(character.getEquipment()),gear:gearBy(character.getEquipment()),roofed:!!current_location?.is_under_roof},enemy,enemies,heroAttackNext,history:expansionState,services:inVillage?[{id:'waypost-clerk',name:'Waypost supply clerk',role:'Supply clerk',met:true,traits:[],relationship:null}]:[]};

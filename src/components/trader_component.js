@@ -17,7 +17,7 @@ import {affixedStockEntries} from '../gear_acquisition.js';
 import {getItemFromKey} from '../items.js';
 import {keyedShopStock,keyedUnitFor} from '../keyed_generation.js';
 import {dayIndex} from '../world_day_index.js';
-import {stapleIds, projectStock} from '../regional_prices.js';
+import {stapleIds, projectStock, shelfOwner} from '../regional_prices.js';
 
 const conservedCampaignItems = [...factorioRetortItemSpecifications,...proto23ItemSpecifications];
 const conservedCampaignKeys = new Set(conservedCampaignItems.map(spec => JSON.stringify({id:spec.id})));
@@ -275,7 +275,19 @@ class TraderComponent {
     }
 
     getTradeInventory() {
+        this.#showOwnedShelf();
         return this.getInventoryComponent().getItems();
+    }
+
+    /** Goods another owner keeps are read from them each time, never counted here. */
+    #showOwnedShelf() {
+        const items = this.#inventory.getItems();
+        for(const id of stapleIds(this.stockOwnerId)) {
+            const count = shelfOwner(this.stockOwnerId, id)?.count(id) ?? null, key = JSON.stringify({id});
+            if(count === null || (items[key]?.count ?? 0) === count) continue;
+            if(count > 0) items[key] = {item: items[key]?.item ?? getItem(item_templates[id]), count};
+            else delete items[key];
+        }
     }
 
     addToInventory(items) {

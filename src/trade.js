@@ -20,7 +20,7 @@ import {readInventoryOwner} from "./acquisition.js";
 import {loot_sold_count} from "./market_saturation.js";
 import {tradeQuoteFingerprint} from "./native_trade_transaction.js";
 import NPCRegistry from "./data/npcs.js";
-import {isStaple, unitPrice, lineValue, explainQuote, stapleIds} from './regional_prices.js';
+import {isStaple, unitPrice, lineValue, explainQuote, stapleIds, shelfOwner} from './regional_prices.js';
 import {seePrices, remembered} from "./economy_standing_domain.js";
 import {memoryNote} from './regional_prices.js';
 import {termsFor, recordTrade, bindStandingHost, noteShopVisit, shopMemory} from "./economy_standing_domain.js";
@@ -33,6 +33,7 @@ import {gamePeekRoot, STREAMS, gameKeyedRandom} from "./seeded_streams.js";
 import {current_game_time, materialStamp} from "./game_time.js";
 import {moneyText} from './reveal_chain.js';
 import {shortName} from './trade_notice.js';
+import {presenceOf} from './living_village/view.js';
 
 let current_trader = null;
 let current_quote = null;
@@ -186,6 +187,8 @@ function start_trade(trader_key) {
     // H8: a cause can shut a street for a few days; say why and do not open the shop.
     const shut=termsFor(current_location.market_region,trader_key,character.reputation).closed;
     if(shut){log_message(`The shop is shut to you. ${shut.why} It reopens in ${shut.daysLeft} day(s).`,'message_critical');return;}
+    const away=presenceOf(trader_key)?.reason;
+    if(away){log_message(`Nobody is minding the shop. ${away}`,'notification');return;}
     restockReview=false;setRestockNotice();
     host.interruptP23NativeWork();use_market_coupon=false;
     NPCRegistry.get(trader_key).refreshTraderInventory(host.get_context());
@@ -224,11 +227,26 @@ function cancel_trade() {
 // The shelf count is the cause of scarcity, so the shortage cause is divided out of the terms for these goods (ECR4).
 const regionalDraw = key => gameKeyedRandom(STREAMS.market, key);
 const withoutShortage = terms => { const p = terms.parts.find(x => x.cause === 'shortage'); return p ? {buy: terms.buy / p.buy, sell: terms.sell / p.sell} : {buy: terms.buy, sell: terms.sell}; };
+const plainGood = item => item.getInventoryKey?.() === JSON.stringify({id: item.id});
+const haggleLeft = trader => trader.profit_margin > 1 ? (trader.getProfitMargin(current_location.market_region) - 1) / (trader.profit_margin - 1) : 1;
+// Goods whose stock and price belong to somebody in the Village: one price a piece, his own.
+const ownedBy = item => current_trader && plainGood(item) ? shelfOwner(current_trader, item.id) : null;
+const ownedUnit = (item, side) => ownedBy(item)?.unit(item.id, side, {haggle: haggleLeft(NPCRegistry.get(current_trader).getTraderComponent()), terms: withoutShortage(current_terms ?? shopTerms())}) ?? null;
+const ownedTotal = (rows, side) => rows.reduce((n, row) => { const unit = ownedUnit(getItemFromKey(row.item_key), side); return unit === null ? n : n + unit * row.count; }, 0);
+/** He buys these with his own coin. Trims an offer to what his purse and this basket will cover, and says so. */
+function trimToPurse(row, item) {
+    const owner = ownedBy(item), unit = owner && ownedUnit(item, 'sell'), purse = owner?.purse();
+    if(!owner || purse == null || !(unit > 0)) return;
+    const most = Math.max(0, Math.floor((purse + ownedTotal(to_buy.items, 'buy') - ownedTotal(to_sell.items, 'sell')) / unit));
+    if(row.count <= most) return;
+    row.count = most;
+    sayTradeReason(`${shortName(NPCRegistry.get(current_trader).getName())} has ${moneyText(purse)} left to buy bread, flour and grain with${most ? `, so he takes ${most}` : ''}.`);
+}
 function regionalCtx(item) {
-    if(!current_trader || !isStaple(current_trader, item.id) || item.getInventoryKey?.() !== JSON.stringify({id: item.id})) return null;
+    if(!current_trader || !isStaple(current_trader, item.id) || !plainGood(item)) return null;
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const terms = current_terms ?? shopTerms();
-    const haggle = trader.profit_margin > 1 ? (trader.getProfitMargin(current_location.market_region) - 1) / (trader.profit_margin - 1) : 1;
+    const haggle = haggleLeft(trader);
     return {vendorId: current_trader, goodId: item.id, base: item.getBaseValue(), stock: trader.getTradeInventory()[item.getInventoryKey()]?.count ?? 0,
         day: current_game_time.day_count, season: current_game_time.getSeason(), draw: regionalDraw, haggle, terms: withoutShortage(terms)};
 }
@@ -240,6 +258,8 @@ function lineMultiplier(side){
         NPCRegistry.get(current_trader).getTraderComponent().getProfitMargin(current_location.market_region)*terms.buy;
 }
 function tradeLine(item,side,count,sold=0,bought=0){
+    const own=ownedUnit(item,side);
+    if(own!==null)return own*count;
     const ctx=regionalCtx(item);
     if(ctx)return lineValue({...ctx,side,count}).total;
     const sell=side==='sell';
@@ -253,10 +273,10 @@ export function tradeUnit(item,side){
     return tradeLine(item,side,1);
 }
 export function unsaturatedUnit(item,side){
-    return item.saturates_market&&!regionalCtx(item)?round_item_price(item.getBaseValue()*lineMultiplier(side)):null;
+    return item.saturates_market&&!regionalCtx(item)&&!ownedBy(item)?round_item_price(item.getBaseValue()*lineMultiplier(side)):null;
 }
 /** Unit price the stall quotes now for a regional staple, or null (lists and tooltips call this). */
-export function regionalUnit(item, side) { const ctx = regionalCtx(item); return ctx ? unitPrice({...ctx, side}).price : null; }
+export function regionalUnit(item, side) { const own = ownedUnit(item, side); if(own !== null) return own; const ctx = regionalCtx(item); return ctx ? unitPrice({...ctx, side}).price : null; }
 const OTHER_PLACE = {Village: 'Slums', Slums: 'Village'};
 /** The shelf note: what each staple costs here and why, plus what you remember of the other place (a guess, never live). */
 function renderPriceNotes() {
@@ -286,7 +306,7 @@ function seeShelfPrices() {
 export function regionalNotes(trader_key = current_trader) {
     if(!trader_key) return [];
     const trader = NPCRegistry.get(trader_key).getTraderComponent(), day = current_game_time.day_count, season = current_game_time.getSeason();
-    return stapleIds(trader_key).map(goodId => explainQuote({vendorId: trader_key, goodId, stock: trader.getTradeInventory()[JSON.stringify({id: goodId})]?.count ?? 0, day, season, draw: regionalDraw}));
+    return stapleIds(trader_key).map(goodId => shelfOwner(trader_key, goodId)?.note(goodId) ?? explainQuote({vendorId: trader_key, goodId, stock: trader.getTradeInventory()[JSON.stringify({id: goodId})]?.count ?? 0, day, season, draw: regionalDraw}));
 }
 
 function readTradeQuote() {
@@ -299,7 +319,8 @@ function readTradeQuote() {
         standing: current_terms,
         player: readInventoryOwner(character.getItems()),
         vendor: readInventoryOwner(NPCRegistry.get(current_trader).getTraderInventory()),
-        market: structuredClone(loot_sold_count)};
+        market: structuredClone(loot_sold_count),
+        village: {buy: ownedTotal(to_buy.items, 'buy'), sell: ownedTotal(to_sell.items, 'sell')}};
 }
 
 function accept_trade() {
@@ -467,6 +488,8 @@ function add_to_selling_list(selected_item) {
 function stageSale(selected_item) {
     selected_item = {...selected_item};
     const item = getItemFromKey(selected_item.item_key);
+    trimToPurse(selected_item, item);
+    if(selected_item.count <= 0) return;
     const {group_key, group_tier} = item.getMarketSaturationGroup();
 
     const present_item = to_sell.items.find(a => a.item_key === selected_item.item_key);

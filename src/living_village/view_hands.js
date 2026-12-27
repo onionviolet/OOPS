@@ -1,0 +1,78 @@
+// The player's own hands: moving heat, water and the rest from one thing to another at the courtyard (spells_book.js has the laws).
+// Learned the ordinary way, by sitting and watching something dry or cool. What a spell would cost and what the player has any right to
+// expect is read back before it is said, and its minutes are played on the life's own clock.
+import {stock} from './vocabulary.js';
+import {applyEffect} from '../world_effects.js';
+import {GAUGES, PARTS} from './spells.js';
+import {cap} from './word.js';
+import {blocked, settle, stand, villageNow, villagePorts, withWorld} from './host.js';
+import {MAGIC_OPEN, YARD as HERE, hands} from './host_yard.js';
+
+const ME = 'player', LOG = 'Rough wood log';
+const at = v => v.engine.world, rules = v => v.engine.rules;
+const thingsAt = w => Object.values(w.holders).filter(h => h.place === HERE && h.id !== ME && (h.id === 'h.player' || h.id.startsWith('y.') || h.kind === 'body') && 'temperature' in h.quantities);
+const known = v => hands.known(at(v), ME);
+const STUFFS = Object.keys(hands.laws.stuffs);
+/** The words for how something looks from where you stand. */
+function looks(h) {
+    const q = h.quantities, wet = (q.film ?? 0) >= 20 || h.properties.porous && q.humidity >= 50, damp = h.properties.porous && q.humidity >= 25, hot = q.temperature;
+    return [h.properties.burning ? 'on fire' : hot >= 100 ? 'too hot to touch' : hot >= 40 ? 'hot' : hot >= 25 ? 'warm' : hot <= 0 ? 'frozen' : '', wet ? 'wet through' : damp ? 'damp' : '',
+        h.properties.holds ? q['stock:water'] > 0 ? `${q['stock:water'] >= h.properties.holds * 3 / 4 ? 'full of water' : 'some water in it'}` : 'empty' : '', q['residue:mould'] >= 8 ? 'spotted with mould' : '', (q.condition ?? 100) < 50 ? 'cracked' : ''].filter(Boolean).join(', ');
+}
+
+/** What the picks on the page mean, as a sentence the laws can read, and which things it is about. `from` and `to` are things
+ *  in the yard, or 'me' or 'here' (the air). One of the two has to be a thing. */
+export function lower(f) {
+    if (f.work) return {by: ME, work: f.work, it: f.from, ...(f.to && !BARE.includes(f.to) ? {other: f.to} : {})};
+    const it = BARE.includes(f.from) ? f.to : f.from, from = BARE.includes(f.from) ? f.from : 'it', two = from === 'it' && !BARE.includes(f.to), into = BARE.includes(f.to) ? f.to : two ? 'other' : 'it';
+    const much = f.much && Object.hasOwn(GAUGES, f.much) ? {stop: f.much} : ['little', 'half'].includes(f.much) ? {much: f.much} : {}, how = f.skin ? {how: 'skin'} : {};
+    const steps = [{do: 'take', what: f.what, from, ...how, ...much}, {do: 'put', into}];
+    const cue = f.cue && (['dawn', 'dusk', 'touched', 'comes'].includes(f.cue) ? f.cue : /^h\d+$/.test(f.cue) ? {hours: Number(f.cue.slice(1))} : {of: 'it', is: f.cue});
+    return {by: ME, it, ...(two ? {other: f.to} : {}), steps: f.wrap && cue ? [{do: f.wrap, cue, then: steps}] : steps};
+}
+const BARE = ['me', 'here'];
+/** Said back before it is said aloud: the words, the cost, and what to expect. */
+export const readBack = f => hands.readBack(at(stand(villageNow(), HERE)), lower(f));
+
+export function handsView() {
+    const v = villageNow(), ports = villagePorts(); if (!MAGIC_OPEN || !v || !ports || v.away || ports.location() !== 'Village') return null;
+    const w = at(v), mind = hands.mindOf(w, ME); if (!mind) return null;
+    const parts = known(v), things = thingsAt(w).map(h => ({id: h.id, name: hands.called(w, h.id), looks: looks(h), tied: hands.feel(w, ME, h.id).map(r => `${r.text} It is ${r.left}.`)}));
+    const works = Object.entries(mind.works).filter(([, x]) => x.tries || x.from || x.name).map(([id, x]) => ({id, name: x.name ?? null, text: hands.say(x.steps), tries: x.tries, needs: hands.compose(x.steps).parts.includes('other'), nameable: !x.name && x.tries >= 3}));
+    const logs = ports.actor().getItems()[ports.templates[LOG].getInventoryKey()]?.count ?? 0;
+    return {blocked: blocked(), begun: parts.some(p => STUFFS.includes(p)), stuffs: parts.filter(p => STUFFS.includes(p)), parts: parts.filter(p => !STUFFS.includes(p)).map(p => PARTS[p]),
+        can: Object.fromEntries(['skin', 'stop', 'other', 'when', 'until', 'all'].map(p => [p, parts.includes(p)])), stops: Object.fromEntries(STUFFS.map(s => [s, Object.entries(GAUGES).filter(([, g]) => g.stuff === s).map(([id, g]) => [id, g.say ?? id])])),
+        breath: w.holders[ME].quantities['energy:stamina'] ?? 0, things, works, pages: mind.log.slice(-6).reverse().map(e => ({n: e.n, text: `${cap(e.on.it?.called ?? 'It')}: ${e.saw[0] ?? 'nothing you could see'}${e.later?.length ? ` Later: ${e.later.at(-1)}` : ''}`, look: !!e.was})),
+        chores: [{id: 'hands:wet', label: 'Dip the washing in the trough', reason: (w.holders['y.trough']?.quantities[stock('water')] ?? 0) < 6 ? 'The trough is dry.' : ''},
+            {id: 'hands:fill', label: 'Fill the trough from the well', cost: 'fifteen minutes', reason: (w.holders['y.trough']?.quantities[stock('water')] ?? 0) >= 50 ? 'It is full.' : ''},
+            {id: 'hands:stoke', label: 'Put a log in the stove', cost: 'one rough wood log', reason: logs ? '' : 'You have no log with you.'}]};
+}
+
+const effect = (v, verb, object, amount, id) => withWorld(v, applyEffect(rules(v), at(v), {verb, object, amount, target: {shape: 'holder', id}, by: ME}, ME).world);
+const told = r => [...r.lines, ...r.learned.map(l => l.line)].join(' ');
+const water = v => at(v).holders['y.trough'].quantities[stock('water')];
+const DO = {
+    /** An hour on the step, then another look: what came and went in between is what the player learns to hold. */
+    watch(id) {
+        settle(v => { v = stand(v, HERE); return {v: withWorld(v, hands.observe(rules(v), at(v), ME, id).world), minutes: 60}; });
+        return settle(v => { v = stand(v, HERE); const r = hands.observe(rules(v), at(v), ME, id); return {v: withWorld(v, r.world), say: told(r)}; });
+    },
+    cast: f => settle(v => {
+        v = stand(v, HERE);
+        const act = lower(f), r = hands.cast(rules(v), at(v), act); if (!r.ok) throw Error(r.why.join(' '));
+        let world = r.world, more = '';
+        // Whoever has carried a stuff in their own hands can see it would go into something else as easily.
+        if (r.did && f.to === 'me' && !known(v).includes('other')) { world = hands.begin(rules(v), world, ME, {parts: ['other'], how: 'found out by doing'}).world; more = 'You are carrying it already. You could put it down in something else.'; }
+        return {v: withWorld(v, world), minutes: r.minutes, say: [...r.seen, ...(r.did ? [] : r.why.filter(x => !r.seen.includes(x))), ...r.learned.map(l => l.line), more, r.better ? `Your hands are ${r.skill} at this now.` : ''].filter(Boolean).join(' ')};
+    }),
+    look: n => settle(v => { v = stand(v, HERE); const r = hands.look(rules(v), at(v), ME, Number(n)); return {v: withWorld(v, r.world), say: told(r)}; }),
+    name: (work, wanted) => settle(v => { const r = hands.name(rules(v), at(v), ME, work, wanted); if (!r.ok) throw Error(r.why.join(' ')); return {v: withWorld(v, r.world), say: `You call it ${r.name}.`}; }),
+    wet: () => settle(v => { const n = Math.min(6, water(v)); if (!n) throw Error('The trough is dry.'); return {v: effect(effect(v, 'remove', stock('water'), n, 'y.trough'), 'add', 'film', 100, 'y.washing'), say: 'You push the washing under and hang it up dripping.'}; }),
+    fill: () => settle(v => ({v: effect(v, 'add', stock('water'), at(v).holders['y.trough'].properties.holds - water(v), 'y.trough'), minutes: 15, say: 'Six trips with the pail, and the trough is full.'})),
+    stoke: () => settle((v, plan) => {
+        const key = villagePorts().templates[LOG].getInventoryKey(), bag = plan.gameplay.player.inventory; if (!bag[key]) throw Error('You have no log with you.');
+        if (--bag[key] <= 0) delete bag[key];
+        return {v: effect(v, 'add', 'heat:through', 1500, 'y.stove'), say: 'The log catches, and the stove starts to tick with the heat.'};
+    }),
+};
+export const handsAct = (kind, ...args) => DO[kind](...args);
