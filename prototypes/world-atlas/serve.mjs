@@ -46,6 +46,7 @@ import {buildCodex, summary as codexSummary, pageRows as codexPage, readLedger a
 import {readCheats, summarize as cheatsSummary, pageCheats} from './cheats.mjs';
 import {changesSince} from './changelog.mjs';
 import {buildDraft, saveDraft, listDrafts} from './workbench.mjs';
+import {Worker} from 'node:worker_threads';
 import {readIdeas, summarize as ideasSummary, pageIdeas, pageBoards, rowDetail as ideaRow, familiesOf as ideaFamilies, residueOf as ideaResidue} from './ideas.mjs';
 import {LOTM_DISTRICTS, districtCommands, lotmWalkRoute, LOTM_PLACE_KEYS} from '../../src/book_world_lotm_districts.js';
 import {brewCommands} from '../../src/book_world_lotm_brew.js';
@@ -880,5 +881,8 @@ export const server=createServer(async(req,res)=>{
 if (import.meta.main) server.listen(Number(process.env.ATLAS_PORT || 4178),'127.0.0.1',()=>{
     console.log('Atlas listening on http://127.0.0.1:'+server.address().port);
     // The first search reads every world, which takes seconds. Do it before anyone asks, once the first page is out of the way.
-    setTimeout(()=>findIndex().catch(()=>{}),4000).unref();
+    setTimeout(()=>{
+        findIndex().catch(()=>{});
+        new Worker(new URL('./find-ideas-worker.mjs',import.meta.url)).on('message',rows=>{atlasFindIdeas??=rows;}).on('error',()=>{});
+    },4000).unref();
 });
