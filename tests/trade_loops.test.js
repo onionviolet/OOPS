@@ -11,7 +11,8 @@ import {round_item_price} from '../src/misc.js';
 import inventoryTemplates from '../src/data/inventory_templates.js';
 import {SALVAGE} from '../src/absorb_p23/salvage/salvage.js';
 import {craftMinutes} from '../src/craft_time.js';
-import {STAPLES, KINDS, unitPrice} from '../src/regional_prices.js';
+import {MARKET_LIFE} from '../src/absorb_p23/market_life/market_life.js';
+import {STAPLES, KINDS, unitPrice, leastCharge} from '../src/regional_prices.js';
 
 const causes = Object.values(CAUSES), best = Math.max(...TIERS.map(t => t.sell)) * (1 + DIALS.regionRep.cap);
 // Every reason a stall has to pay more, all at once.
@@ -83,8 +84,7 @@ export function craftsFrom(sources, {recipes, templates, pieces, minutes}) {
 
 // Waiting on Weibao, who will compare a higher price with a daily limit. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN = [
-    ...Object.keys(DOMICILE_FURNITURE).filter(id => !DOMICILE_FURNITURE[id]?.registered).map(id => `Homes: ${id}`), // furniture holds its price, and good standing pays a little over it
-    'Stall: p23.mistglass.keeper', // sells at plain value in the Village's market, where good standing pays over it
+    // stalls
 ];
 
 test('the check catches a counter and a stall that lose money, and passes fair ones', () => {
@@ -160,14 +160,16 @@ test('goods bought without limit and then crafted pay about what the fields do',
 // The best placed player there is: every reason a stall has to be kind, a won talk, full haggling and a full name.
 const HAGGLE = .5 * .5 * .95, tier = TIERS.at(-1), nudge = DIALS.regionRep.cap, pity = CAUSES.pity;
 // The shelf already says "shortage" for everyday goods, so that cause is left out here, as it is in trade.js.
-const BEST = {haggle: HAGGLE, terms: {buy: tier.buy * (1 - nudge) * pity.buy * (1 - talk), sell: tier.sell * (1 + nudge) * pity.sell}};
+const BEST = {haggle: HAGGLE, terms: {buy: tier.buy * (1 - nudge) * pity.buy, sell: tier.sell * (1 + nudge) * pity.sell}};
 // No events, the first of its kind, and the last of its kind.
 const EVENTS_TO_TRY = [() => .99, () => 0, key => key.includes('"which"') ? .99 : 0];
+// Sell first, then win the talk, use a coupon and buy on a mill day: what a keeper can still take off (trade.js stapleOff).
+const offAt = (vendorId, kind) => vendorId === 'villageTrader' ? {share: (1 - talk) * (kind === 'grain' ? 1 - MARKET_LIFE.breadSupplyPercent / 100 : 1), coins: MARKET_LIFE.couponCoins / MARKET_LIFE.unitsPerCoupon} : {share: 1 - talk};
 const shelfPrices = (vendorId, goodId, base) => {
-    const {par, kind} = STAPLES[vendorId].goods[goodId], rows = [];
+    const {par, kind} = STAPLES[vendorId].goods[goodId], rows = [], off = offAt(vendorId, kind);
     for (const season of Object.keys(KINDS[kind].season)) for (const draw of EVENTS_TO_TRY) for (let stock = 0; stock <= par * 3; stock++) {
-        const price = (side, at) => unitPrice({vendorId, goodId, base, day: 1, season, draw, stock: at, side, ...BEST}).price;
-        rows.push({pays: price('sell', stock), charges: price('buy', stock + 1), full: stock < par});
+        const price = (side, at) => unitPrice({vendorId, goodId, base, day: 1, season, draw, stock: at, side, off, ...BEST}).price;
+        rows.push({pays: price('sell', stock), charges: leastCharge(price('buy', stock + 1), off), full: stock < par});
     }
     return rows;
 };
@@ -251,15 +253,18 @@ test('the walk catches a new shop, shelf, counter and command that pay for nothi
 
 // Today's gaps, waiting on Weibao. Take a row out when its fix lands: the check fails if you forget.
 const KNOWN_LOOPS = [...KNOWN,
-    // A shelf's price drops as it fills, so a keeper can pay more for a loaf than he asks for it a moment later.
-    ...Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => `Shelf: ${vendor}, ${good}`)),
-    'Command: systems_workshop.cache_buy']; // a two coin box holds a ten coin phial half the time; it pays about 400 before the market fills
+    // commands
+];
 // Bought without limit, but each sale lowers the price until the market has had enough.
 const KNOWN_FILLS = ['Emberseed', 'Mellow salt', 'River bellleaf', 'Spring water'].map(id => `Potions: ${id}`);
 // These stop when somebody's own stock runs out.
 const KNOWN_BARGAINS = [
     ...['Coal', 'Fresh bread', 'Stale bread'].map(good => `Carry: ${good}, villageTrader to p23.mistglass.keeper`), // until the next cart
-    ...['mg.orin.share', 'mg.supply.cloth', 'mg.supply.log', 'proto23.buy_knife', 'proto23.buy_log', 'proto23.buy_sap', 'systems_workshop.buy_food',
+    ...['mg.orin.share',
+        // Mira's linen and logs stay cheap on purpose. Her stock never refills, so the gain ends by itself, once a life,
+        // and at Homes prices the courtyard orders lose money on wood bought from her.
+        'mg.supply.cloth', 'mg.supply.log',
+        'proto23.buy_knife', 'proto23.buy_log', 'proto23.buy_sap', 'systems_workshop.buy_food',
         'systems_workshop.buy_glass', 'systems_workshop.buy_log', 'systems_workshop.seal', 'tidemark.buy_log'].map(id => `Command: ${id}`)];
 
 test('every counter in every world: buying and selling back earns nothing, beyond the known ones', async t => {

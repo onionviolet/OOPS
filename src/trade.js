@@ -20,7 +20,8 @@ import {readInventoryOwner} from "./acquisition.js";
 import {loot_sold_count} from "./market_saturation.js";
 import {tradeQuoteFingerprint} from "./native_trade_transaction.js";
 import NPCRegistry from "./data/npcs.js";
-import {isStaple, unitPrice, lineValue, explainQuote, stapleIds} from './regional_prices.js';
+import {isStaple, stapleOf, unitPrice, lineValue, explainQuote, stapleIds} from './regional_prices.js';
+import {MARKET_LIFE} from './absorb_p23/market_life/market_life.js';
 import {seePrices, remembered} from "./economy_standing_domain.js";
 import {memoryNote} from './regional_prices.js';
 import {termsFor, recordTrade, bindStandingHost, noteShopVisit, shopMemory} from "./economy_standing_domain.js";
@@ -224,13 +225,19 @@ function cancel_trade() {
 // The shelf count is the cause of scarcity, so the shortage cause is divided out of the terms for these goods (ECR4).
 const regionalDraw = key => gameKeyedRandom(STREAMS.market, key);
 const withoutShortage = terms => { const p = terms.parts.find(x => x.cause === 'shortage'); return p ? {buy: terms.buy / p.buy, sell: terms.sell / p.sell} : {buy: terms.buy, sell: terms.sell}; };
+// What the keeper may still take off a staple once it is his: a talk you have yet to win, and at Dunstan's the mill's bread discount and his coupons.
+function stapleOff(item) {
+    const talk = talks.has(talkKey()) ? 1 : 1 - TALK_DIALS.maxCut.value, coupons = current_trader === 'villageTrader';
+    const mill = coupons && stapleOf(current_trader, item.id).kind === 'grain' ? 1 - MARKET_LIFE.breadSupplyPercent / 100 : 1;
+    return {share: talk * mill, coins: coupons ? MARKET_LIFE.couponCoins / MARKET_LIFE.unitsPerCoupon : 0};
+}
 function regionalCtx(item) {
     if(!current_trader || !isStaple(current_trader, item.id) || item.getInventoryKey?.() !== JSON.stringify({id: item.id})) return null;
     const trader = NPCRegistry.get(current_trader).getTraderComponent();
     const terms = current_terms ?? shopTerms();
     const haggle = trader.profit_margin > 1 ? (trader.getProfitMargin(current_location.market_region) - 1) / (trader.profit_margin - 1) : 1;
     return {vendorId: current_trader, goodId: item.id, base: item.getBaseValue(), stock: trader.getTradeInventory()[item.getInventoryKey()]?.count ?? 0,
-        day: current_game_time.day_count, season: current_game_time.getSeason(), draw: regionalDraw, haggle, terms: withoutShortage(terms)};
+        day: current_game_time.day_count, season: current_game_time.getSeason(), draw: regionalDraw, haggle, terms: withoutShortage(terms), off: stapleOff(item)};
 }
 // ECR4. A shelf price is a one-unit line before basket discounts. Use the
 // same rounding order and standing as the actual offer, including for gear.

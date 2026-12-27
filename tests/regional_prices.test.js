@@ -16,6 +16,15 @@ test('a staple costs different amounts in different places, and an ordinary day 
     assert.ok(bid('villageTrader', 12) <= buy('suspiciousTrader', 35), 'buy at the slums, sell in the village at ordinary shelves: no profit');
 });
 
+test('a keeper never pays more for a unit than he could ask for it next, and an ordinary seller notices nothing', () => {
+    const best = {haggle: 0.25, terms: {buy: 0.86, sell: 1.15}}, off = {share: 0.87, coins: 1};
+    for(const [vendorId, {goods}] of Object.entries(r.STAPLES)) for(const goodId of Object.keys(goods)) for(let stock = 0; stock <= goods[goodId].par * 2; stock++) {
+        const unit = (side, at, who) => r.unitPrice({vendorId, goodId, ...ctx, side, stock: at, off, ...who}).price;
+        assert.ok(unit('sell', stock, best) <= r.leastCharge(unit('buy', stock + 1, best), off), `${vendorId} ${goodId} at ${stock}`);
+        assert.equal(unit('sell', stock), Math.ceil(r.worthHere({vendorId, goodId, ...ctx, stock}).worth * r.DIALS.bidShare.value - 1e-9));
+    }
+});
+
 test('an empty shelf makes a route pay; a full one does not', () => {
     const cost = buy('suspiciousTrader', 35), paid = bid('villageTrader', 0), glutted = bid('villageTrader', 24);
     assert.ok(paid > cost, `village short of coal pays ${paid} for coal that cost ${cost}`);

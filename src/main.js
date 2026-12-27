@@ -1221,8 +1221,8 @@ p23GrowthCounter=new TraderComponent({name:'Proto23 visitor tonic counter',inven
 NPCRegistry.add(GROWTH_COUNTER_ID,new NPC({name:'Proto23 visitor tonic counter',trader:p23GrowthCounter,is_unlocked:false,description:'A separate visitor tonic counter at the known Village Center.'}));
 registerTrainingProfile({locations,enemyTemplates:enemy_templates,Enemy,CombatZone});
 registerMistglassNative(expeditionRegistry);
-item_templates[MISTGLASS.doseItemId] ||= new OtherItem({id:MISTGLASS.doseItemId,name:mistglassContent.dose.label,description:mistglassContent.dose.description,value:3,saturates_market:false});
-mistglassKeeper=new TraderComponent({name:'conservatory keeper',inventory_template:'Basic',profit_margin:1,is_unlocked:true,played_minute_refresh:refreshMistglassStock});
+item_templates[MISTGLASS.doseItemId] ||= new OtherItem({id:MISTGLASS.doseItemId,name:mistglassContent.dose.label,description:mistglassContent.dose.description,value:1,saturates_market:false});
+mistglassKeeper=new TraderComponent({name:'conservatory keeper',inventory_template:'Basic',profit_margin:4,is_unlocked:true,played_minute_refresh:refreshMistglassStock});
 NPCRegistry.add(MISTGLASS_KEEPER,new NPC({name:'conservatory keeper',trader:mistglassKeeper,is_unlocked:true,description:'Keeper of the optional Mistglass conservatory.'}));
 locations[MISTGLASS_LOCATION]=new SafeLocation({id:MISTGLASS_LOCATION,name:'Mistglass conservatory',description:'An original optional conservatory. Native played exposure feeds its learned condensate method.',npcs:[MISTGLASS_KEEPER],market_region:locations.Village.market_region,is_under_roof:true,is_unlocked:true});
 function nativeCareFrame() {

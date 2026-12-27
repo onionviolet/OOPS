@@ -17,7 +17,7 @@ export const mistglassContent = Object.freeze({
         description: 'A conservatory preparation for a twelve-minute purification trial.'}),
     acquisition: Object.freeze({kind: 'native-shop', sellerId: 'p23.mistglass.keeper',
         locationId: mistglassProfile.locationId, itemId: mistglassProfile.doseItemId,
-        priceCoins: 3, stockPerRestock: 4, restockPlayedMinutes: 60}),
+        priceCoins: 4, stockPerRestock: 4, restockPlayedMinutes: 60}),
     enrollment: Object.freeze({id: 'p23.mistglass.enroll', label: 'Learn the conservatory method',
         requiresExplicitOptIn: true, reveals: 'p23.mistglass.method'}),
 });
