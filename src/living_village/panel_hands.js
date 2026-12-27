@@ -16,7 +16,8 @@ export const pressYard = id => { if (id.startsWith('pot:')) return pressPot(id);
 export function drawYard({button, fold, press, redraw}) {
     const v = handsView(), off = v.blocked, out = [], line = (text, cls = '') => el('p', cls, text);
     const things = el('div', 'village-ways');
-    for (const t of v.things) things.append(button({id: `hands:watch:${t.id}`, label: `Watch ${t.name}`, cost: `${t.looks || 'nothing odd about it'} · an hour`, reason: ''}, off, press), ...t.tied.map(x => line(x, 'village-quiet')));
+    for (const t of v.things) if (t.stirring || t.tied.length) things.append(button({id: `hands:watch:${t.id}`, label: `Watch ${t.name}`, cost: [t.looks, 'an hour'].filter(Boolean).join(' · '), reason: ''}, off, press), ...t.tied.map(x => line(x, 'village-quiet')));
+    if (!things.childElementCount) out.push(line('Nothing in the yard is doing anything worth watching just now. Wet the washing or feed the stove, and something will.', 'village-quiet'));
     if (!v.begun) out.push(line('Heat and damp come and go in things all day. Sit by something wet, or something hot, for an hour and see what you notice.'));
     out.push(things, fold('yard chores', 'Chores', 'water, washing, stove', (box => { box.append(...v.chores.map(c => button({cost: '', ...c}, off, press))); return box; })(el('div', 'village-ways'))));
     if (v.begun) out.push(fold('yard words', 'Work with your hands', `${v.breath} breath`, composer(v, off, {button, press, redraw})));

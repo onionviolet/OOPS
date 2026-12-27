@@ -64,6 +64,9 @@ test('the barn takes what is carried, and a store nobody saw is known to nobody'
     assert.equal(carried(), 1);
     const told = Object.values(engineOf(game.snapshot()).holders).filter(h => h.tags.includes('v.person') && h.id !== 'player' && h.state[P].b['player:bread']);
     assert.equal(told.length, 0);
+    // A talk says how long it takes, and the yard speaks of a barn and offers no watching where nothing is going on.
+    assert.match(ways(game).find(b => b.dataset.villageAct.startsWith('ask:')).textContent, /min/);
+    assert.ok(ways(game).some(b => /Watch the washing/.test(b.textContent)) && !ways(game).some(b => /Watch the (wood|barn|stove)/.test(b.textContent)));
     await press(game, id => id.startsWith('ask:'));
     assert.ok(said(game).length > 5, said(game));
     await press(game, id => id.startsWith('show:'));

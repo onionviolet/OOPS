@@ -4,15 +4,14 @@
 import {DAY, PACKS} from './vocabulary.js';
 import {chronicle, outsideTurn, overheard, waiting, why} from './people.js';
 import {DEEDS, amount, cap, dayOf, list, num, ordinal} from './word.js';
-import {VILLAGE_WORLD, blocked, spotsAt, villageNow, villagePorts} from './host.js';
-import {groupCalls, groupPlace, groupStories, groupTalk} from './view_groups.js';
+import {VILLAGE_WORLD, blocked, onProof, spotsAt, villageNow, villagePorts} from './host.js';
+import {groupCalls, groupCard, groupPlace, groupStories, groupTalk} from './view_groups.js';
 import {why as groupWhy} from './groups_say.js';
-import {BARN, annals, barnTellings, coins, held, nameOf, need, newsFor, purse, they, weather} from './view_ways.js';
+import {BARN, barnTellings, coins, held, heardOf, nameOf, need, newsFor, purse, they, waysWith, weather} from './view_ways.js';
 
 export {villageAct, cardWays, held} from './view_ways.js';
 const P = PACKS.people;
 const HEARD_FOR = 720, LATELY = 2 * DAY, NEWS = 3 * DAY;
-const ILL = ['steal', 'raid'];
 
 // ---- who is about: the one answer every list on screen uses ----
 
@@ -52,6 +51,9 @@ export function folkNow() {
     const v = villageNow(), ports = villagePorts();
     if (!v || !ports || ports.world() !== VILLAGE_WORLD || v.away) return null;
     const place = ports.location(); if (folk.v === v && folk.place === place) return folk.rows;
+    folk = {v, place, rows: folkOf(v, place)}; return folk.rows;
+}
+function folkOf(v, place) {
     const spots = spotsAt(place), T = outsideTurn(v.engine), rows = {}, heard = new Map();
     for (const id of T.people()) if (id !== 'player') {
         const m = T.mind(id), to = bound(m), here = spots.includes(T.placeOf(id)) && (!to || spots.includes(to)), asleep = T.asleep(m);
@@ -61,7 +63,7 @@ export function folkNow() {
         if (t && !(heard.get(key)?.v >= t.v + near)) heard.set(key, {id, v: t.v + near});
     }
     for (const {id} of heard.values()) rows[id].eager = true;
-    folk = {v, place, rows}; return rows;
+    return rows;
 }
 const NATIVE = {villageElder: ['hesk'], oldCraftsman: ['wend'], villageGuard: ['harl'], villageTrader: ['dunstan'], villageMillers: ['red', 'gray']};
 /** The same answer for somebody the game already knew: {here, text, reason}, or null when it has nothing to say about them. */
@@ -74,8 +76,6 @@ export function presenceOf(npc) {
 
 // ---- what is told ----
 
-/** Half-made plans to rob somebody stay with whoever is making them until they are done, dropped or overheard. */
-const tellable = es => !(es.some(e => e.k === 'plan' && ILL.includes(e.way)) && !es.some(e => ['done', 'fail', 'drop'].includes(e.k)));
 /** Days are counted back from today: nobody carries a calendar of the Village's first week in their head. */
 function sayDays(text, now) {
     const today = dayOf(now), names = new Map(); for (let n = 0; n < 60 && today - n > 0; n++) names.set(ordinal(today - n), n);
@@ -94,13 +94,18 @@ function yours(v, es) {
     return '';
 }
 const houseOf = (v, id) => v.engine.world.holders['v.roster'].state[P][id]?.h;
+/** What "Why?" adds: the sentences of the reason the line has not already said. Nothing new, no fold. */
+function more(text, reason) {
+    const have = text.toLowerCase(), rest = (reason ?? '').split(/(?<=\.)\s+/).filter(s => s && !have.includes(s.toLowerCase().replace(/\.$/, '')));
+    return rest.length ? {why: rest.join(' ')} : {};
+}
 function told(v, from, to, most) {
-    const all = annals(v), now = v.engine.world.clock;
-    const people = chronicle(v.engine, from, to, {most, knows: 'player'}).map(r => ({r, es: all.filter(e => r.events.includes(e.id))})).filter(x => tellable(x.es)).map(({r, es}) => {
-        const of = es.findLast(e => e.th && e.k !== 'plan') ?? es.at(-1), reason = of && why(v.engine, of.id);
-        return {id: of?.id ?? r.events[0], at: r.to, text: sayDays(r.text, now) + yours(v, es), ...(reason && !r.text.includes(reason) ? {why: reason} : {})};
+    const open = heardOf(v), all = open.list, now = v.engine.world.clock;
+    const people = chronicle(open.engine, from, to, {most, knows: 'player'}).map(r => {
+        const es = all.filter(e => r.events.includes(e.id)), of = es.findLast(e => e.th && e.k !== 'plan') ?? es.at(-1), text = sayDays(r.text, now) + yours(v, es);
+        return {id: of?.id ?? r.events[0], events: r.events, at: r.to, text, ...more(text, of && sayDays(why(open.engine, of.id) ?? '', now))};
     });
-    const groups = groupStories(v, from, to, 2).map(r => { const last = r.events.at(-1), reason = groupWhy(v.engine, last); return {id: last, at: r.to, text: sayDays(r.text, now), ...(reason && !r.text.includes(reason) ? {why: sayDays(reason, now)} : {})}; });
+    const groups = groupStories(v, from, to, 2).map(r => { const last = r.events.at(-1), text = sayDays(r.text, now); return {id: last, at: r.to, text, ...more(text, sayDays(groupWhy(v.engine, last) ?? '', now))}; });
     return [...groups, ...people].slice(0, most).sort((a, b) => a.at - b.at);
 }
 
@@ -131,18 +136,25 @@ export function callsHere() {
     const v = villageNow(), rows = folkNow(); if (!rows) return {fires: [], doors: []};
     const T = outsideTurn(v.engine), spots = spotsAt(villagePorts().location()), have = g => T.amt('player', g) + (g === 'coin' ? purse() : BARN.includes(g) ? held(g) : 0);
     const fires = Object.values(v.engine.world.holders).filter(h => h.properties.burning && spots.includes(h.place)).map(h => ({text: `${cap(h.id.startsWith('h.') ? h.id === 'h.player' ? 'your barn' : T.view.state(h.place).name : h.refs?.called ?? 'something')} is on fire.`, ways: [{id: `douse:${h.id}`, label: 'Throw water on it', cost: '', reason: ''}]}));
-    const doors = spots.includes('holding') ? waiting(v.engine).map(w => ({id: w.id, by: w.by, who: w.who, kind: w.kind, text: w.text, ways: w.ways.map(({id, label}) => {
-        const n = need(w, id), short = n && have(n.g) < n.n;
-        return {id: `door:${w.id}:${id}`, label, cost: '', reason: short ? `You have ${have(n.g) ? `only ${amount(n.g, have(n.g))}` : n.g === 'coin' ? 'no coin' : `no ${n.g}`}.` : ''};
-    })})) : [];
+    const doors = spots.includes('holding') ? waiting(v.engine).map(w => {
+        const takes = w.kind === 'steal' || w.kind === 'raid', them = T.who(w.by) ? they(T, w.by)[0] : 'they', many = them === 'they' || w.with.length;
+        const silence = takes ? `Do nothing and ${w.with.length ? 'they' : them} ${many ? 'take' : 'takes'} it.` : `Do nothing and ${w.with.length ? 'they' : them} ${many ? 'go' : 'goes'} home, thinking a little less of you.`;
+        return {id: w.id, by: w.by, who: w.who, kind: w.kind, text: `${w.text} ${silence}`, ways: [...w.ways.map(({id, label}) => {
+            const n = need(w, id), short = n && have(n.g) < n.n;
+            return {id: `door:${w.id}:${id}`, label, cost: '', reason: short ? `You have ${have(n.g) ? `only ${amount(n.g, have(n.g))}` : n.g === 'coin' ? 'no coin' : `no ${n.g}`}.` : ''};
+        }), ...(takes || w.left ? [] : [{id: `door:${w.id}:leave`, label: 'Leave it unanswered', cost: '', reason: ''}])]};
+    }) : [];
     for (const w of groupCalls(v)) if (w.urgent ? spots.includes('holding') : rows[w.by]?.here) doors.push({id: w.id, by: w.by, who: w.who, kind: w.kind, urgent: w.urgent, text: w.text, ways: w.ways.map(({id, label}) => {
         const n = w.need?.on === id ? w.need : null, short = n && have(n.g) < n.n; return {id: `gdoor:${w.id}:${id}`, label, cost: '', reason: short ? `You have ${have(n.g) ? `only ${amount(n.g, have(n.g))}` : `no ${n.g === 'coin' ? 'coin' : n.g}`}.` : ''}; })});
     return {fires, doors};
 }
 /** What is said, what came of things, and the player's own barn. */
 export function placeNow() {
-    const v = villageNow(), rows = folkNow(); if (!rows) return null;
-    const place = villagePorts().location(), spots = spotsAt(place), home = place === 'Village', T = outsideTurn(v.engine), now = T.clock, at = T.placeOf('player'), people = Object.values(rows).filter(r => r.here && !r.asleep).map(r => r.id);
+    const v = villageNow(), rows = folkNow();
+    return rows ? placeOf(v, rows, villagePorts().location(), {held, blocked: blocked()}) : null;
+}
+function placeOf(v, rows, place, {held, blocked}) {
+    const spots = spotsAt(place), home = place === 'Village', T = outsideTurn(v.engine), now = T.clock, at = T.placeOf('player'), people = Object.values(rows).filter(r => r.here && !r.asleep).map(r => r.id);
     // Heard from where the player stands, since they came: the well and the open shop door, or whatever place this is.
     const heard = overheardNow(v, T, home ? [...new Set(['lane', 'shop', at])] : spots, Math.min(HEARD_FOR, now - (v.arrived ?? now)));
     const knows = T.people().filter(x => x !== 'player' && BARN.some(g => { const b = T.mind(x).b[`player:${g}`]; return b?.n && (b.from === 'eyes' || b.from === 'player'); }));
@@ -154,14 +166,23 @@ export function placeNow() {
             ...(jar ? [way(`out:coin:${jar}`, `Take the ${coins(jar)}`)] : []), ...barnTellings(T, people)]} : null;
     const owed = home ? T.record('promises').list.filter(p => p.to === 'player').map(p => `${nameOf(T, p.by)} owes you ${amount(p.g, p.n)}, ${p.broken || p.due < now ? 'and the day has gone by' : `due ${p.due - now < DAY ? 'today' : `in ${num(Math.ceil((p.due - now) / DAY))} days`}`}.`) : [];
     const away = home && v.news ? told(v, v.news.from, v.news.to, 5) : [], lately = away.length || !home ? [] : told(v, Math.max(v.arrived ?? now, now - LATELY), Infinity, 3);
-    return {blocked: blocked(), home, groups: groupPlace(v, T, spots, held), heard, barn, owed, away, lately};
+    return {blocked, home, groups: groupPlace(v, T, spots, held), heard, barn, owed, away, lately};
 }
+
+onProof(v => {
+    const none = {held: () => 0, purse: () => 0, blocked: ''};
+    for (const place of ['Village', 'Eastern mill', 'Infested field', 'Forest']) {
+        const rows = folkOf(v, place), T = outsideTurn(v.engine); placeOf(v, rows, place, none);
+        for (const r of Object.values(rows)) if (r.here) { waysWith(v, T, r.id, none); groupCard(v, T, r.id, spotsAt(place), none.purse); }
+    }
+    waiting(v.engine); groupCalls(v); told(v, 0, v.engine.world.clock + 1, 5);
+});
 
 /** News for "While you were away", on the life's own clock. */
 let digest = {of: null, from: 0, rows: []};
 export function villageDigestRows(seenAt, clock) {
     const v = villageNow(); if (!v || !Number.isFinite(clock) || !(clock - (seenAt ?? clock) >= DAY / 2)) return [];
-    if (digest.of !== v || digest.from !== seenAt) digest = {of: v, from: seenAt, rows: told(v, seenAt + v.shift, clock + v.shift + 1, 3).map(r => ({text: r.text, at: r.at - v.shift}))};
+    if (digest.of !== v || digest.from !== seenAt) digest = {of: v, from: seenAt, rows: told(v, seenAt + v.shift, clock + v.shift + 1, 3).map(r => ({text: r.text, at: r.at - v.shift, events: r.events}))};
     return digest.rows;
 }
 /** Everyone the player could name at a door, for a line in Reports. */

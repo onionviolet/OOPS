@@ -5,7 +5,11 @@ import {DAY, PACKS} from './vocabulary.js';
 import {chronicle, groupsOf, known, overheard} from './groups_say.js';
 import {groupWaiting, playerGroup} from './groups_play.js';
 import {amount, cap, list} from './word.js';
+import {formatDuration} from '../number_format.js';
 
+// The minutes each talk here takes; view_ways.js spends the same.
+export const GROUP_TALK = {gjoin: 15, gtell: 20, gpropose: 15, graise: 10};
+const after = kind => formatDuration(GROUP_TALK[kind]);
 const ME = 'player', HIDES = ['take', 'lean'], INSIDE = ['bread', 'flour', 'grain', 'coin'];
 // Told to nobody outside unless they heard of that very thing.
 const QUIET = ['took', 'turned back', 'both', 'one of them', 'dipped', 'bought', 'not bought', 'turned', 'split coin', 'merged', 'went on'];
@@ -77,13 +81,13 @@ export function groupCard(v, T, x, spots, purse) {
         const speaks = [k.g.keeper, k.g.lead, k.g.by, ...with_].filter(p => with_.includes(p)), voice = speaks.find(up) ?? speaks[0];
         if (voice === x) lines.push(k.text || `${name} was the one who called something ${k.name}.`);
         if (!here) continue;
-        if (voice === x && k.open && !k.in && !k.g.barred?.includes(ME) && !S.door.some(w => w.g === k.id)) ways.push(row(`gjoin:${k.id}:${x}`, `Ask ${name} to let you into ${k.name}`, 'the others may have a view'));
+        if (voice === x && k.open && !k.in && !k.g.barred?.includes(ME) && !S.door.some(w => w.g === k.id)) ways.push(row(`gjoin:${k.id}:${x}`, `Ask ${name} to let you into ${k.name}`, `${after('gjoin')} · the others may have a view`));
         if (inIt && !k.in && k.rows.some(id => B.list.some(e => (e.id === id || e.deed === id) && (e.hard || HIDES.includes(e.c) || e.k === 'took'))) ) ways.push(row(`goffer:${k.id}:${x}:20`, `Offer ${name} 20 coins to have nothing more to do with ${k.name}`, '20 coins', purse() + T.amt(ME, 'coin') < 20 ? 'You have not got that much.' : ''));
         if (k.in && k.g.customs.some(c => c.k === 'watch') && T.placeOf(x) === T.house(T.who(x).h).at && mod >= 1200 && !B.list.some(e => e.k === 'sat' && e.by === ME && T.clock - e.at < DAY / 2)) ways.push(row(`gsit:${k.id}:${T.who(x).h}`, `Sit up at ${name}’s door`, 'two hours'));
         // Something they did, to somebody outside it who has not heard.
         if (!k.g.stakes[x] && T.who(x).h !== undefined) {
             const e = B.list.findLast(e => e.g === k.id && !e.secret && ['paid', 'custom', 'found out', 'took', 'unpaid'].includes(e.k) && (e.hard || HIDES.includes(e.c) || e.k === 'took' || e.k === 'found out') && (k.in || k.rows.includes(e.id) || k.rows.includes(e.deed)) && ![e.by, e.to].includes(x) && !(S.heard[x]?.[k.id] ?? []).some(r => r[0] === e.id));
-            if (e) ways.push(row(`gtell:${k.id}:${x}:${e.id}`, `Tell ${name} what ${k.name} have been doing`, `they may hear it came from you`));
+            if (e) ways.push(row(`gtell:${k.id}:${x}:${e.id}`, `Tell ${name} what ${k.name} have been doing`, `${after('gtell')} · they may hear it came from you`));
         }
     }
     return {lines: [...new Set(lines)], ways};
@@ -106,7 +110,7 @@ export function groupPlace(v, T, spots, held) {
             const first = inside[0]; if (first) ways.push(row(`gtake:${g.id}:${first[0]}:1`, `Take ${amount(first[0], 1)} out`, theirs.length ? `in front of ${list(theirs.map(p => T.who(p).name))}` : 'nobody is looking; whoever minds it will be asked'));
         }
         if (meets) {
-            if (theirs.length && !g.stage && Math.abs(T.clock % DAY - g.meet.mod) <= 60) for (const p of [...COULD[g.w] ?? [], ...(g.w === 'food' && g.box && !inside.length ? ['take'] : [])]) if (!g.customs.some(c => c.k === p)) ways.push(row(`gpropose:${g.id}:${p}`, `Say you could all try ${PROPOSE[p]}`, `${list(theirs.map(p => T.who(p).name))} would have to want it`));
+            if (theirs.length && !g.stage && Math.abs(T.clock % DAY - g.meet.mod) <= 60) for (const p of [...COULD[g.w] ?? [], ...(g.w === 'food' && g.box && !inside.length ? ['take'] : [])]) if (!g.customs.some(c => c.k === p)) ways.push(row(`gpropose:${g.id}:${p}`, `Say you could all try ${PROPOSE[p]}`, `${after('gpropose')} · ${list(theirs.map(p => T.who(p).name))} would have to want it`));
             ways.push(row(`gleave:${g.id}`, `Have no more to do with ${k.name}`));
         }
         out.push({key: g.id, title: k ? cap(k.name) : `A box at ${where}`, aside: plain ? inside.length ? list(inside.map(([x, n]) => amount(x, n))) : 'nothing in it' : 'you are in it', text: k?.text ? cap(k.text.replace(/^[^:]+: /, '')) : 'Somebody has set it down here with the lid loose.', ways});
@@ -115,7 +119,7 @@ export function groupPlace(v, T, spots, held) {
     if (spots.includes('lane')) for (const [want, [title, text]] of Object.entries(UNSAID)) for (const x of want === 'redress' ? T.people().filter(p => p !== ME) : [null]) {
         if (S.list.some(g => g.w === want && (g.stakes[ME] || (g.x ?? null) === x)) || S.ideas.some(i => i.w === want && (i.x ?? null) === x)) continue;
         try { playerGroup(v.engine, {do: 'raise', want, x}); } catch { continue; }
-        out.push({key: `raise ${want} ${x ?? ''}`, title, aside: 'nobody has said it out loud', text: x ? `Others here have been done wrong by ${T.who(x).name}, and so have you.` : text, ways: [row(`graise:${want}${x ? `:${x}` : ''}`, 'Say it out loud')]});
+        out.push({key: `raise ${want} ${x ?? ''}`, title, aside: 'nobody has said it out loud', text: x ? `Others here have been done wrong by ${T.who(x).name}, and so have you.` : text, ways: [row(`graise:${want}${x ? `:${x}` : ''}`, 'Say it out loud', after('graise'))]});
     }
     return out;
 }
