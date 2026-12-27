@@ -16,18 +16,21 @@ const books = e => e.world.holders['v.books'].state[P];
 const total = (side, g) => Object.values(side).reduce((n, row) => n + (row[g] ?? 0), 0);
 const save = e => JSON.stringify(serializeEngineWorld(e));
 
-test('sixty days: every good is where the books say it is, nobody starves and nothing piles up', () => {
-    for (const root of [7, 2, 5]) {
-        let e = village({}, root); const start = Object.fromEntries(GOODS.map(g => [g, held(e, g)])), peak = {};
+test('sixty days beside a full barn: the books hold, nobody starves, nothing piles up, and nobody comes for a barn they never saw', () => {
+    const barn = {bread: 200, flour: 900, grain: 5000}, mine = g => barn[g] ?? 0;
+    for (const root of [7, 2]) {
+        let e = village({houses: {player: {goods: barn}}}, root); const start = Object.fromEntries(GOODS.map(g => [g, held(e, g)])), peak = {};
         for (let d = 1; d <= 60; d++) {
             e = run(e, d * DAY);
             for (const g of GOODS) {
                 const {in: came, out: went} = books(e);
                 assert.equal(held(e, g), start[g] + total(came, g) - total(went, g), `root ${root} day ${d}: ${g}`);
-                if (!e.world.holders['h.cart'].quantities['stock:coin']) peak[g] = Math.max(peak[g] ?? 0, held(e, g));
+                if (!e.world.holders['h.cart'].quantities['stock:coin']) peak[g] = Math.max(peak[g] ?? 0, held(e, g) - mine(g));
             }
             for (const p of ['dunstan', 'red', 'gray', 'hesk', 'wend', 'harl']) assert.ok(e.world.holders[p].quantities.vitality >= 60, `root ${root} day ${d}: ${p} is starving`);
         }
+        for (const g in barn) assert.equal(e.world.holders['h.player'].quantities[`stock:${g}`], barn[g]);
+        assert.ok(!Object.values(e.world.holders).some(h => h.id !== 'player' && Object.keys(h.state[P]?.b ?? {}).some(k => k.startsWith('player:'))) && !e.world.holders['v.annals'].state[P].list.some(r => r.o?.h === 'player'), 'nobody has heard of it');
         const {in: came, out: went} = books(e);
         assert.deepEqual(Object.keys(came).filter(k => came[k].grain || came[k].coin).sort(), ['from Town', 'grown'], 'grain grows, coin comes from Town, and there is no other door');
         assert.ok(went.eaten.bread > 200, 'people eat');

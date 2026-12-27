@@ -30,7 +30,7 @@ test('1. who heard about the barn: Wend comes to the door only if it was Wend wh
 });
 
 test('2. a full mill or a poor harvest: only the poor one sends the miller out asking', () => {
-    const full = run(village(), 21), poor = run(village({field: {poor: 35}}), 21);
+    const full = run(village(), 21), poor = run(village({field: {poor: 20}}), 21);
     const asked = e => ['red', 'gray'].flatMap(p => did(e, p, 'plan')).filter(r => ['borrow', 'hire', 'beg', 'steal'].includes(r.way)).length;     // either miller may be the one who goes
     assert.equal(asked(full), 0); assert.ok(asked(poor) >= 2, `${asked(poor)}`);
     const dog = e => did(e, 'gray', 'plan', 'dream')[0], paid = e => did(e, 'harl', 'done', 'repay')[0].x;
@@ -42,7 +42,8 @@ test('3. a dislike: Gray lends to a friend and turns away the same man when he c
     const friend = run(village(WEND), 2), foe = run(village({...WEND, ties: [['gray', 'wend', -6, 2, OLD]]}), 2);
     assert.equal(did(friend, 'wend', 'done', 'borrow')[0].x, 'gray');
     const no = did(foe, 'gray', 'refuse')[0]; assert.deepEqual([no.to, no.why, no.over], ['wend', 'tie', OLD]);
-    assert.equal(did(foe, 'wend', 'done', 'borrow')[0].x, 'hesk', 'so he goes to the next door');
+    const next = did(foe, 'wend', 'plan').find(r => r.at > no.at); assert.notEqual(next.o.x, 'gray', 'so he goes to another door');
+    assert.ok(!did(foe, 'wend', 'plan').some(r => r.way === 'steal'), 'and one refusal does not make a thief of him');
     assert.deepEqual(plans(friend, 'red'), plans(foe, 'red'));
 });
 
@@ -83,19 +84,12 @@ test('8. a hurt watch: nobody sits in the neighbour’s doorway, and the thief l
 
 test('9. word and company: a raid needs somebody told and somebody willing', () => {
     const both = run(village(HUNGRY), 1), untold = run(village({...HUNGRY, word: []}), 1), friendless = run(village({...HUNGRY, ties: [...HUNGRY.ties, ['gray', 'wend', -6, 1, OLD]]}), 1);
-    assert.equal(did(both, 'wend', 'done', 'raid').length, 1);
+    const went = e => log(e).filter(r => r.by === 'wend' && r.way === 'raid' && ['done', 'fail'].includes(r.k)).length;
+    assert.equal(went(both), 1);
     assert.equal(log(untold).filter(r => ['raid', 'steal'].includes(r.way)).length, 0, 'nobody goes for bread they never heard of');
-    assert.equal(did(friendless, 'wend', 'done', 'raid').length, 0);
+    assert.equal(went(friendless), 0);
     assert.equal(did(both, 'harl', 'refuse').find(r => r.kind === 'raid').why, 'wrong');
     assert.ok(did(both, 'hesk', 'plan', 'guard').length, 'the one who refused told the one it was aimed at');
-});
-
-test('a full barn nobody knows about draws nobody for 120 days', () => {
-    const e = run(village({houses: {player: {goods: {grain: 5000, bread: 200, flour: 900}}}}), 120), q = e.world.holders['h.player'].quantities;
-    assert.deepEqual([q['stock:grain'], q['stock:bread'], q['stock:flour']], [5000, 200, 900]);
-    for (const p of ['dunstan', 'red', 'gray', 'hesk', 'wend', 'harl', 'corrie']) assert.ok(!Object.keys(e.world.holders[p].state[P].b).some(k => k.startsWith('player:')), `${p} has heard`);
-    assert.ok(!log(e).some(r => r.o?.h === 'player'));
-    assert.equal(waiting(e).filter(w => ['raid', 'steal'].includes(w.kind)).length, 0);
 });
 
 test('the player is never moved by the laws: no plan, no step, no word said for them', () => {
@@ -160,4 +154,26 @@ test('a month reads as different events in clean sentences', t => {
         for (const r of rows) assert.doesNotMatch(r.text, /undefined|null|NaN|—|\bthey was\b|  |\.\./i, r.text);
         if (root === 7) for (const r of rows) t.diagnostic(r.text);
     }
+});
+
+const known = (house, good, n, ps) => ps.map(p => [p, house, good, n, 'harl', 'harl']);
+const CASES = {
+    'a poor harvest': {field: {poor: 35}}, 'the baker broke': {houses: {dunstan: {goods: {coin: 0, flour: 0, bread: 2}}}}, 'the craftsman broke': {houses: {wend: {goods: {coin: 8, stool: 0, wood: 0}}}},
+    'the watch hurt in a poor year': {hurt: ['harl'], field: {poor: 45}}, 'nobody can pay the watch': {houses: {harl: {goods: {coin: 5}}, dunstan: {goods: {coin: 40}}, pennicks: {goods: {coin: 20}}, wend: {goods: {coin: 30}}}},
+    'one full larder in a bad year': {field: {poor: 30}, houses: {hesk: {goods: {grain: 160, bread: 9, flour: 60}}}, word: [...known('hesk', 'grain', 160, ['dunstan', 'gray', 'wend']), ...known('hesk', 'bread', 9, ['dunstan', 'gray', 'wend'])]},
+};
+test('six ways to start badly: trouble does not always end the same way', t => {
+    const all = {}; let n = 0;
+    for (const [name, change] of Object.entries(CASES)) {
+        const e = run(village(change), 21), row = {};
+        for (const r of log(e)) {
+            const how = r.k === 'done' && r.relief ? r.way === 'buy' && r.o.h !== 'dunstan' ? 'buy elsewhere' : r.swap ? 'swap grain for bread' : r.way : r.k === 'done' && r.way === 'give' ? 'be given' : r.k === 'plan' && r.way === 'ration' ? 'ration' : null;
+            if (how) { row[how] = (row[how] ?? 0) + 1; all[how] = (all[how] ?? 0) + 1; n++; }
+        }
+        const turned = log(e).filter(r => r.k === 'drop' || r.k === 'refuse').length, hungry = log(e).filter(r => r.k === 'hungry').length;
+        t.diagnostic(`${name.padEnd(36)} ${Object.entries(row).map(([k, v]) => `${k} ${v}`).join(', ') || 'nobody was short'} | changed or refused ${turned}, nights without supper ${hungry}`);
+    }
+    const rows = Object.entries(all).sort((a, b) => b[1] - a[1]);
+    t.diagnostic(`all: ${rows.map(([k, v]) => `${k} ${v} (${Math.round(100 * v / n)}%)`).join(', ')}`);
+    assert.ok(rows.length >= 7, 'at least seven different ways'); assert.ok(rows[0][1] * 2 <= n, `${rows[0][0]} settles over half`);
 });

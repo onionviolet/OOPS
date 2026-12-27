@@ -18,11 +18,11 @@ export const SCENE = Object.freeze({
     houses: {
         dunstan: {name: 'Dunstan', at: 'shop', members: ['dunstan'], oven: true, open: true, spend: 260,
             goods: {bread: 8, flour: 60, grain: 0, coin: 300, wood: 0, cloth: 3, stool: 0},
-            keep: {bread: 10, flour: 70}, sells: {bread: 36, cloth: 95}, buys: {flour: 5},
+            keep: {bread: 10, flour: 70}, sells: {bread: 36, cloth: 95}, buys: {flour: 5}, piece: {does: 'a plaited loaf as long as his arm', needs: {flour: 10}},
             works: [{id: 'bake', at: 'shop', takes: {flour: 5}, gives: {bread: 1}, most: 8}]},
         pennicks: {name: 'the Pennicks', at: 'mill', members: ['red', 'gray'], oven: true, open: true, spend: 240,
             goods: {bread: 5, flour: 80, grain: 60, coin: 260, wood: 0, cloth: 1, stool: 0},
-            keep: {flour: 110, grain: 90}, sells: {flour: 5}, buys: {grain: 2},
+            keep: {flour: 110, grain: 90}, sells: {flour: 5}, buys: {grain: 2}, piece: {does: 'a sack of flour ground twice, fine as dust', needs: {grain: 10}},
             works: [{id: 'grind', at: 'mill', takes: {grain: 1}, gives: {flour: 1}, most: 50, tool: 'wheel', wear: 3},
                 {id: 'bake', at: 'mill', takes: {flour: 5}, gives: {bread: 1}, most: 6}]},
         hesk: {name: 'Hesk', at: 'elder', members: ['hesk'], oven: true, spend: 90,
@@ -31,7 +31,7 @@ export const SCENE = Object.freeze({
             works: [{id: 'bake', at: 'elder', takes: {flour: 5}, gives: {bread: 1}, most: 4}]},
         wend: {name: 'Wend', at: 'workshop', members: ['wend'], spend: 260,
             goods: {bread: 2, flour: 0, grain: 0, coin: 120, wood: 6, cloth: 1, stool: 2},
-            keep: {wood: 8}, makes: {stool: 5}, sells: {}, buys: {wood: 9},
+            keep: {wood: 8}, makes: {stool: 5}, sells: {}, buys: {wood: 9}, piece: {does: 'a stool with a hare carved along the edge', needs: {wood: 2}},
             works: [{id: 'carve', at: 'workshop', takes: {wood: 2}, gives: {stool: 1}, most: 1},
                 {id: 'fell', at: 'woods', takes: {}, gives: {wood: 1}, most: 6}]},
         harl: {name: 'Harl', at: 'gate', members: ['harl'], spend: 260,
@@ -45,7 +45,7 @@ export const SCENE = Object.freeze({
     },
     // The field grows for whoever reaps it. Rats and weather take from the growth, by the day's draw.
     // `weeks` is the crop's own year in small, in hundredths: thin before the new grain, heavy after it, then round again.
-    field: {ripe: 90, most: 200, grow: 40, weeks: [100, 90, 60, 45, 85, 120, 130, 110], reap: 30, poor: 100, rats: 16},
+    field: {ripe: 90, most: 220, grow: 50, weeks: [100, 100, 95, 88, 92, 105, 112, 108], reap: 36, poor: 100, rats: 16},
     // The only open edge. She comes, stays a day at the well and goes. Draws decide lateness.
     cart: {first: 4, every: 6, late: 3, load: {flour: 60, cloth: 4, bread: 4, coin: 900}, from: 600, to: 960,
         // What Town pays and asks this time, drawn each visit between these.
@@ -103,15 +103,21 @@ export const SCENE = Object.freeze({
         stall: {name: 'a stall in Town', does: 'paid for a stall in Town, twice a month', needs: {coin: 400}, days: 1, at: 'shop', gives: {}},
         scale: {name: 'a new scale', does: 'bought a new scale and weighed everything twice in front of people', needs: {coin: 120}, days: 1, at: 'shop', gives: {trust: 2}},
     },
-    // What each of them makes of a thing they pass on. `store` follows news of what somebody has.
+    // How each of them puts a thing. {d} is what happened, {D} the same at the start of a sentence, {src} whose word it is.
     voices: {
-        dunstan: {blame: ['I’m naming no prices, but I’d count my change.', 'And then they ask me for credit.'], excuse: ['There’ll be a reason. There’s always a reason.'], praise: ['It cost somebody, that.'], store: ['You didn’t hear a figure from me.']},
-        red: {blame: ['I’d want it in writing next time.', 'You can’t leave a door on the latch any more.'], excuse: ['I’d have done the same, some weeks.'], praise: ['Credit where it’s due.'], store: ['Count it yourself if you like.']},
-        gray: {blame: ['I know. I know. I nearly wasn’t going to say.', 'It’s been going round my head all day.'], excuse: ['I’d not hold it against them, honestly.'], praise: ['That’s nice, that is.'], store: ['Imagine.']},
-        hesk: {blame: ['I said so at the time.', 'Thirty years ago nobody would have dared.'], excuse: ['People have forgotten what a bad winter is.'], praise: ['I’ll be mentioning it at the well.'], store: ['I notice these things.']},
-        wend: {blame: ['Not right.'], excuse: ['Hungry is hungry.'], praise: ['Good.'], store: ['That’s all.']},
-        harl: {blame: ['I’ll be having a word.', 'Bolt your door.'], excuse: ['Leave it with me.'], praise: ['Noted.'], store: ['Keep it quiet.']},
-        corrie: {blame: ['You’d get hanged for less in Town.', 'I sleep with my boots on now.'], excuse: ['I’ve slept hungry. You do odd things.'], praise: ['More of that and I’d live here.'], store: ['That’s how I heard it, anyway.']}},
+        dunstan: {ill: ['Between ourselves, {d}. I name no names. Well, I just have.', '{D}. You’d want to know that before giving credit.', 'I’m only a shopkeeper, but {d}.'], excuse: ['{D}, and there’ll be a reason, there’s always a reason.'], kind: ['{D}. That cost somebody something, you know.', 'Now {d}. You don’t see that on every lane.'],
+            hungry: ['{D}. I’d put something by, but you know what I’d get back.'], bare: ['{D}, and before you ask, no, I can’t.'], heap: ['{D}. You didn’t hear a figure from me.'], news: ['{D}. Make of that what you like. I’ve priced it in.', 'It’s all over my counter that {d}.'], self: ['{D}. I had my reasons, and I had my costs.', 'Yes, {d}. A man has to live.'], guess: ['I say nothing, but {d}. Add it up yourself.'], src: [' I have it from {src}, at no charge.']},
+        red: {ill: ['{D}. I’d want it in writing next time.', 'Put it down in the book: {d}.', '{D}. You can’t leave a door on the latch any more.'], excuse: ['{D}. I’d have done the same, some weeks.'], kind: ['{D}. Credit where it’s due.', 'Fair’s fair, {d}.'], hungry: ['{D}. That’s nobody’s sums but ours to put right.'],
+            bare: ['{D}. That’s a sum with nothing in it.'], heap: ['{D}. Count it yourself if you like.'], news: ['{D}. So that’s that.', 'You’ll have noticed {d}.'], self: ['{D}. It wanted doing.', 'I’ll say it myself: {d}.'], guess: ['It adds up to one thing: {d}.'], src: [' {src}’s word, not mine.']},
+        gray: {ill: ['I nearly wasn’t going to say, but {d}. I know. I know.', '{D}! It’s been going round my head all day.', 'Don’t tell Red I told you, only {d}.'], excuse: ['{D}, and I’d not hold it against them, honestly.'], kind: ['{D}. That’s nice, that is. Isn’t that nice?', 'Did you hear? {D}!'], hungry: ['{D}. I keep thinking about it.'],
+            bare: ['{D}! None! What are people meant to eat?'], heap: ['{D}. Imagine. Just sitting there.'], news: ['So, right, {d}.', '{D}, and that’s all I know, so don’t ask me anything.'], self: ['Guess what, {d}!', '{D}. Me!'], guess: ['I shouldn’t say this, but what if {d}?'], src: [' {src} said, and they’d know.', ' It was {src} told me, so don’t say it was me.']},
+        hesk: {ill: ['Mark my words, I said this would come, and now {d}.', '{D}. Thirty years ago nobody would have dared.', 'I take no pleasure in it, but {d}. I said so at the time.'], excuse: ['{D}. People have forgotten what a bad winter is.'], kind: ['{D}, and I shall be mentioning it at the well.', 'There’s hope for this lane yet. {D}.'], hungry: ['{D}. In my day the whole lane would have known by nightfall. Well, now you do.'],
+            bare: ['{D}. I have been saying it for weeks.'], heap: ['{D}. I notice these things.'], news: ['As I was telling the others, {d}.', 'You’ll have heard from me first that {d}.'], self: ['{D}, and I don’t say it to be thanked.', 'It fell to me, as usual. {D}.'], guess: ['I accuse nobody. But {d}, or I’m a turnip.'], src: [' {src} came to me with it, naturally.']},
+        wend: {ill: ['{D}. Not right.', '{D}. Wouldn’t have thought it.'], excuse: ['{D}. Hungry is hungry.'], kind: ['{D}. Good.', '{D}. Didn’t have to.'], hungry: ['{D}. Somebody should see to that.'], bare: ['{D}. Pity.'], heap: ['{D}. That’s all I know.'], news: ['{D}. Hm.', '{D}. There it is.'], self: ['{D}. Nothing to it.', '{D}. Don’t go on about it.'], guess: ['Looks to me like {d}. Might be wrong.'], src: [' {src} says.']},
+        harl: {ill: ['Bolt your door. {D}.', '{D}. I don’t like it.', 'For your ears only: {d}.'], excuse: ['{D}. I’m not chasing anybody over that.'], kind: ['{D}. Noted.', '{D}. That’s one I don’t have to worry about.'], hungry: ['{D}. Keep an eye out. Hungry people do stupid things.'], bare: ['{D}. Expect a queue tomorrow.'], heap: ['{D}. Keep that quiet.'], news: ['{D}. Thought you should know.', 'Word to the wise: {d}.'],
+            self: ['{D}. Quiet otherwise.', '{D}. Somebody had to.'], guess: ['No proof. But {d}.'], src: [' {src} reported it.']},
+        corrie: {ill: ['You’d hang for less in Town. {D}.', '{D}. I sleep with my boots on here now.'], excuse: ['{D}. I’ve slept hungry. You do odd things.'], kind: ['{D}. More of that and I’d stop driving and live here.', 'Tell you what I’m taking back to Town: {d}.'], hungry: ['{D}. I’ve done that road on an empty stomach. It’s a long road.'], bare: ['{D}. And me with a cart to turn round.'], heap: ['{D}. I’ve seen Town granaries with less.'],
+            news: ['I turn my back, and {d}.', '{D}. That’ll be all the way to Town before I am.'], self: ['{D}. Not bad for somebody just passing through.'], guess: ['Everybody on the road thinks {d}.'], src: [' That’s how {src} had it, anyway.']}},
     dreamRest: 9,                              // days of ordinary life between one of these and the next
     tools: {wheel: {at: 'mill', of: 'pennicks', name: 'the mill wheel', sound: 55, stop: 20}},
 });
@@ -124,10 +130,13 @@ const merge = (a, b) => {
 };
 
 /** Holders and links for a new Village. `change` overlays SCENE for one circumstance, plus:
- *  `word` [[who, house, good, n, from, root]], `promises` [[by, to, good, n, dueDay, 'broken'?]] on top of SCENE's (`owed` replaces those), `hurt` [person]. */
-export function createScene(change = {}) {
-    const s = merge(structuredClone(SCENE), {...change, ties: undefined, promises: undefined});
-    s.owed = change.owed ?? SCENE.promises;
+ *  `word` [[who, house, good, n, from, root]], `promises` [[by, to, good, n, dueDay, 'broken'?]] on top of SCENE's (`owed` replaces those), `hurt` [person].
+ *  `base` is the scene itself, in SCENE's shape: another place hands over its own people, houses and hours and nothing of the
+ *  Village is left in it. Three place ids are parts every scene has to cast: `lane` where people meet, `field`, and `road`,
+ *  the way out. `nouns` (word.js NOUNS) and `day` (people.js HOURS) are its own words and hours; without them it has the usual ones. */
+export function createScene(change = {}, base = SCENE) {
+    const s = merge(structuredClone(base), {...change, ties: undefined, promises: undefined});
+    s.owed = change.owed ?? base.promises ?? [];
     const P = PACKS.people, first = 360;
     const holders = Object.keys(s.places).map(id => ({id, kind: 'place', tags: ['v.place'], quantities: {}, state: {[P]: {name: s.places[id]}}}));
     const thing = (id, at, tag, state, quantities = {}, properties = {}) => holders.push({id, kind: 'thing', place: at, tags: [tag], quantities, properties, state: {[P]: state}});
@@ -136,7 +145,7 @@ export function createScene(change = {}) {
         const at0 = Object.fromEntries(Object.entries(goods).map(([g, n]) => [stock(g), n]));
         thing(`h.${id}`, h.at, 'v.house', {id, mouths, loaf: s.loaf, ration: 0, missed: 0, ...rest, count: {...goods}}, {...at0, [want('bread')]: mouths}, {flammable: true, perishable: true});
     }
-    const ties = [...s.ties, ...(change.ties ?? [])], promises = [];
+    const ties = [...(s.ties ?? []), ...(change.ties ?? [])], promises = [];
     const owe = (by, to, g, n, due, kind, broken) => promises.push({id: `p${promises.length + 1}`, by, to, g, n, due, kind, ...(broken ? {broken: 1} : {})});
     for (const [by, to, g, n, day, broken] of [...s.owed, ...(change.promises ?? [])]) owe(by, to, g, n, day * DAY + 1080, 'loan', broken);
     for (const [id, p] of Object.entries(s.people)) {
@@ -149,23 +158,24 @@ export function createScene(change = {}) {
         for (const [who, hid, g, n, from = 'eyes', root = from] of change.word ?? []) if (who === id)
             b[`${hid}:${g}`] = {n, at: 0, from, root: root === 'eyes' ? id : root, sure: from === 'eyes' ? 95 : 75};
         holders.push({id, kind: 'body', place: s.houses[p.house].at, tags: ['person', 'v.person'],
-            quantities: {vitality: 100, wake: p.keeps === 'player' ? 1_000_000_000 : first}, properties: {alive: true},
+            quantities: {vitality: (change.hurt ?? []).includes(id) ? 70 : 100, wake: p.keeps === 'player' ? 1_000_000_000 : first}, properties: {alive: true},
             state: {[P]: {id, name: p.name, h: p.house, they: p.they, keeps: p.keeps ?? 'day', tr: p.tr, ties: mine, b, deeds: [], xp: {}, talked: {},
-                plan: null, busy: null, go: null, stir: [], dreams: p.dreams, dream: {i: 0, done: 0, rest: 3 + Object.keys(s.people).indexOf(id) * 2},
+                plan: null, busy: null, go: null, stir: [], ...((change.arts ?? {})[id] ? {arts: change.arts[id]} : {}), dreams: p.dreams, dream: {i: 0, done: 0, rest: 3 + Object.keys(s.people).indexOf(id) * 2},
                 hurt: (change.hurt ?? []).includes(id) ? 8 * DAY : 0}}});
     }
     thing('field.crop', 'field', 'v.field', {...s.field}, {[stock('grain')]: s.field.ripe, wake: DAY});
-    for (const [id, t] of Object.entries(s.tools)) thing(id, t.at, 'v.tool', {id, ...t}, {condition: t.sound});
+    thing('field.heap', 'field', 'v.heap', {}, {[stock('grain')]: 0});
+    for (const [id, t] of Object.entries(s.tools ?? {})) thing(id, t.at, 'v.tool', {id, ...t}, {condition: t.sound});
     // Shared records: who promised what, what came in and went out, what is being said, what waits for the player, what happened.
     thing('v.promises', 'lane', 'v.record', {next: promises.length + 1, list: promises});
     thing('v.books', 'lane', 'v.record', {in: {}, out: {}});
     thing('v.talk', 'lane', 'v.record', {list: []});
     thing('v.door', 'lane', 'v.record', {next: 1, list: []});
     thing('v.annals', 'lane', 'v.record', {next: 1, list: []});
-    thing('v.voices', 'lane', 'v.record', s.voices);
-    thing('v.dreams', 'lane', 'v.record', s.dreams);
-    thing('v.scene', 'lane', 'v.record', {cart: {...s.cart, next: s.cart.first}, watch: s.watch, notes: s.notes, dreamRest: s.dreamRest, loaf: s.loaf, tools: Object.entries(s.tools).map(([id, t]) => ({id, of: t.of, name: t.name, stop: t.stop})), houses: Object.keys(s.houses), people: Object.keys(s.people)});
+    thing('v.voices', 'lane', 'v.record', s.voices ?? {});
+    thing('v.dreams', 'lane', 'v.record', s.dreams ?? {});
+    thing('v.scene', 'lane', 'v.record', {...(s.cart ? {cart: {...s.cart, next: s.cart.first}} : {}), watch: s.watch ?? {to: null, every: 7, dues: {}}, notes: s.notes ?? {}, ...(s.nouns ? {nouns: s.nouns} : {}), ...(s.day ? {day: s.day} : {}), dreamRest: s.dreamRest, loaf: s.loaf, tools: Object.entries(s.tools ?? {}).map(([id, t]) => ({id, of: t.of, name: t.name, stop: t.stop})), houses: Object.keys(s.houses), people: Object.keys(s.people)});
     // What never changes about who is who, small enough to read on every turn.
-    thing('v.roster', 'lane', 'v.record', Object.fromEntries(Object.entries(s.people).map(([id, p]) => [id, {h: p.house, keeps: p.keeps ?? 'day', bold: p.tr.bold, name: p.name}])));
+    thing('v.roster', 'lane', 'v.record', {...Object.fromEntries(Object.entries(s.people).map(([id, p]) => [id, {h: p.house, keeps: p.keeps ?? 'day', bold: p.tr.bold, name: p.name}])), ':places': Object.keys(s.places)});
     return {clock: 0, holders, links: s.links.map(([from, to, cost]) => ({id: `way.${from}.${to}`, kind: 'path', from, to, cost}))};
 }
