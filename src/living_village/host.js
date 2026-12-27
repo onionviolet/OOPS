@@ -18,7 +18,7 @@ import {PLOT_JOB, SELL_DIALS} from '../hired_hands_plot.js';
 import {farmSupplyKeep} from '../management/farm_supply.js';
 import {DAY, PACKS, stock} from './vocabulary.js';
 import {createMatterPack, embody, ground, pourOp} from './matter.js';
-import {createPeoplePack, outsideTurn, outsideOps} from './people.js';
+import {answer, createPeoplePack, heardCall, outsideTurn, outsideOps} from './people.js';
 import {BREWS, BREW_RESIDUES, brewRecord, createBrewPack} from './brews.js';
 import {createScene} from './scene.js';
 import {createGroupsPack, withGroupRecord} from './groups.js';
@@ -26,12 +26,12 @@ import {withGroups} from './groups_people.js';
 import {namedNear} from './view_groups.js';
 import {LANDED, calendarOf, landLine, skyOps} from './host_sky.js';
 import {OPENINGS, callIn, firstMorning, openingFor, worthAsking} from './host_opening.js';
-import {KNOWS, MAGIC_OPEN, hands, handsDue, yardThings} from './host_yard.js';
+import {KNOWS, MAGIC_OPEN, MEANS, brewingIn, hands, handsDue, skilled, yardThings} from './host_yard.js';
 import {learnDeed, clamp} from './word.js';
 
 // ---- what the Village is made of ----
 /** What the people are lent by the other packs: how goods move with their damp, and what the ground and weather allow. */
-export const PORTS = {pour: pourOp, land: LANDED};
+export const PORTS = {pour: pourOp, land: LANDED, means: MEANS};
 // One line per pack: {id, make, holders?(seed) -> what it brings into the world, due?(world) -> minute}.
 export const VILLAGE_PACKS = Object.freeze([
     {id: PACKS.people, make: () => withGroups(createPeoplePack(PORTS)), due: w => least(w, h => h.quantities.wake)},
@@ -63,14 +63,19 @@ export const spotsAt = place => SPOTS[place] ?? [];
 
 // ---- the committed Village ----
 // {engine, shift, stale, away, where, arrived, left, news, story, noted, due}. Never changed in place: every step makes a new one.
-let live = null, kept = null, ports = null, written = {of: null, slice: null}, calls = [], trouble = '';
+let live = null, kept = null, aside = null, ports = null, written = {of: null, slice: null}, calls = [], trouble = '', unsaid = '';
+const proofs = [];
+/** A reader of everything the screen reads; a slice has to get through all of them to be played on. */
+export const onProof = fn => proofs.push(fn);
+export const SET_ASIDE = 'What had passed among your neighbours could not be read back, so the Village starts over from today; the old record is kept in your save.';
+export const TOO_NEW = 'Your Village was saved by a newer version of the game, so your neighbours stand still until you update.';
 
 export function configureLivingVillage(operations) { ports = operations; }
 export const villageNow = () => live;
 export const villagePorts = () => ports;
 export const villageTrouble = () => trouble;
 
-const dueOf = v => Math.min(...VILLAGE_PACKS.map(p => p.due?.(v.engine.world) ?? Infinity), (Math.floor(v.engine.world.clock / DAY) + 1) * DAY);
+const dueOf = v => Math.min(...VILLAGE_PACKS.map(p => p.due?.(v.engine.world) ?? Infinity), (Math.floor(v.engine.world.clock / DAY) + 1) * DAY, ...standing(v.engine).map(w => Math.max(v.engine.world.clock + 1, w.until - 1)));
 const withEngine = (v, engine) => { const next = {...v, engine}; next.due = dueOf(next); return next; };
 const opsIn = (engine, act, cause = 'player') => { const T = outsideTurn(engine, PORTS); act(T); return applyEngineOps(engine, outsideOps(T), cause); };
 /** One change made from outside the Village's own laws. `act` gets a Turn; nothing is kept until the plan is saved. */
@@ -103,7 +108,7 @@ function startOn(scene, day) {
     return scene;
 }
 const embodied = h => h.kind === 'place' ? {...h, ...ground(h.id, OPEN_AIR.has(h.id) ? {open_air: true} : {}), tags: h.tags, state: h.state}
-    : h.tags.includes('v.person') ? embody(h, 'body') : h.tags.includes('v.house') ? embody({...h, properties: {bulk: 200, ...h.properties}}, 'wood') : h;
+    : h.tags.includes('v.person') ? embody(h, 'body') : h.tags.includes('v.house') ? embody({...h, ...(h.id === 'h.player' ? {refs: {...h.refs, called: 'barn'}} : {}), properties: {bulk: 200, ...h.properties}}, 'wood') : h;
 
 /** A Village met now, on the life's own day. It is given one day before this to be in the middle of things; nothing earlier is
  *  played. Its own count of days runs one ahead of the life's for that reason, and nothing shows the player that number. */
@@ -117,7 +122,7 @@ export function enrol({root = 0, scene, ...when}) {
 function begin({clock, minuteOfDay, root, scene, fresh = false, calendar = null}) {
     const shift = ((minuteOfDay - clock) % DAY + DAY) % DAY + DAY, now = clock + shift, day = Math.floor(now / DAY) - 1, at = day * DAY + 360, made = startOn(createScene(scene), day);
     const extra = VILLAGE_PACKS.flatMap(p => p.holders?.(root, made.holders, at) ?? []);
-    const engine = handed(createEngineWorld({...rules(), clock: at, drawRoot: root, holders: [...made.holders.map(embodied), ...extra], links: made.links}));
+    const engine = handed(createEngineWorld({...rules(), clock: at, drawRoot: root, holders: [...skilled(made.holders.map(embodied), root), ...extra], links: made.links}));
     let v = withEngine({shift, stale: engine.world.holders['h.dunstan'].quantities[stock('bread')], away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: [], named: {}}, engine);
     v = underCalendar(v, calendar && calendarOf(calendar, Math.floor(now / DAY)));
     v = advanceTo(v, now);
@@ -129,17 +134,37 @@ function begin({clock, minuteOfDay, root, scene, fresh = false, calendar = null}
 
 const underCalendar = (v, cal) => { const ops = skyOps(v.engine.world, cal); return ops.length ? withEngine(v, applyEngineOps(v.engine, ops, 'calendar')) : v; };
 function runTo(engine, to) {
+    brewingIn(engine.draws.root);
     for (let guard = 0; engine.world.clock < to; guard++) {
         if (guard > 500) throw Error('The Village did not settle.');
         engine = advanceEngineWorld(engine, to).engine;
     }
     return engine;
 }
+// ---- a door left alone ----
+// A call the player has been shown and does nothing about is answered by that: whoever came to take, takes, as if let;
+// whoever came to ask goes home with nothing and thinks a little less of them. It is settled the minute before the caller
+// would give up, inside the advance, so one jump and many steps come to the same Village.
+const TAKERS = new Set(['steal', 'raid']);
+const standing = engine => (engine.world.holders['v.door']?.state[P].list ?? []).filter(w => w.heard && !w.left);
+export function leaveAtDoor(engine, id, now = false) {
+    const w = standing(engine).find(r => r.id === id) ?? engine.world.holders['v.door'].state[P].list.find(r => r.id === id && !r.left);
+    if (!w) return engine;
+    if (TAKERS.has(w.kind)) return applyEngineOps(engine, answer(engine, id, 'let', {pour: pourOp}), 'player');
+    return opsIn(engine, T => {
+        for (const who of [w.by, ...w.with]) { const m = T.write(who), t = m.ties.player ?? {l: 0, t: 2, why: null}; m.ties.player = {l: clamp(t.l - 1, -10, 10), t: t.t, why: t.why ?? {k: 'refused', to: who, at: T.clock, from: 'eyes', root: who}}; }
+        const door = T.edit('door'), row = door.list.find(r => r.id === id); row.left = 1;
+        // Pressed, not waited out: they do not stand there any longer than it takes to see that nobody is coming.
+        if (now) { row.until = T.clock + 1; const m = T.write(w.by); if (m.plan) m.plan.held = T.clock + 1; T.wake(w.by, T.clock + 1); }
+    });
+}
+const leftAlone = engine => standing(engine).filter(w => engine.world.clock >= w.until - 1).reduce((e, w) => leaveAtDoor(e, w.id), engine);
 /** Bring the Village to a minute. What is on the shelf at midnight is yesterday's bread by morning. */
 export function advanceTo(v, to) {
     let {engine, stale} = v;
     while (engine.world.clock < to) {
-        const midnight = (Math.floor(engine.world.clock / DAY) + 1) * DAY, stop = Math.min(to, midnight);
+        engine = leftAlone(engine);
+        const midnight = (Math.floor(engine.world.clock / DAY) + 1) * DAY, stop = Math.min(to, midnight, ...standing(engine).map(w => w.until - 1).filter(t => t > engine.world.clock));
         engine = runTo(engine, stop);
         if (stop === midnight) stale = engine.world.holders['h.dunstan'].quantities[stock('bread')];
     }
@@ -265,8 +290,16 @@ function note(v, before) {
     return {v: fresh.length ? {...v, noted: Math.max(v.noted, ...fresh.map(c => numberOf(c.door)))} : v, fresh};
 }
 function publish(v, fresh) {
+    if (aside) { aside = null; unsaid = SET_ASIDE; }
     live = v; trouble = '';
     if (fresh.length) calls.push(...fresh);
+}
+
+/** In the Village the yard is a few steps off: a caller there now has been seen or heard. */
+function hear(v, place) {
+    if (v.away || !spotsAt(place).includes('holding')) return v;
+    const fresh = stateOf(v, 'v.door').list.filter(w => !w.heard).map(w => w.id);
+    return fresh.length ? withEngine(v, applyEngineOps(v.engine, heardCall(v.engine, fresh), 'player')) : v;
 }
 
 /** Bread that a Village story hands out comes off somebody's shelf (local_life.js names whose, and what was paid for it). */
@@ -281,9 +314,12 @@ function stage(plan) {
     if (!ports || kept || plan.replacementEnvelope) return;
     let next, fresh = [];
     try {
-        next = bring(plan.village ?? live, situation(plan));
+        const c = situation(plan);
+        next = bring(plan.village ?? live, c);
         if (!next) return;
+        if (aside) next = {...next, aside};
         next = larderPulls(next, plan);
+        next = hear(next, c.place);
         if (next === live) return;
         ({v: next, fresh} = note(next, live));
     } catch (error) {
@@ -336,6 +372,7 @@ export function packVillage(v) {
 export const readEngine = text => JSON.parse(unsqueeze(text));
 export function unpackVillage(slice) {
     const {schema, family, engine: text, ...rest} = slice, saved = readEngine(text);
+    const barn = saved.world.holders['h.player']; if (barn) barn.refs = {...barn.refs, called: 'barn'};
     const have = new Set(saved.packs), engine = restoreEngineWorld({...saved, packs: rules().packs}, rules());
     let v = {shift: 0, stale: 0, away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: [], named: {}, ...rest};
     // A pack this save has never met brings its own things in now.
@@ -346,11 +383,22 @@ export function unpackVillage(slice) {
 const sliceOf = v => { if (written.of !== v) written = {of: v, slice: packVillage(v)}; return written.slice; };
 
 function load(slice) {
-    live = null; kept = null; calls = []; trouble = ''; written = {of: null, slice: null};
+    live = null; kept = null; aside = null; calls = []; trouble = ''; unsaid = ''; written = {of: null, slice: null};
     if (!slice) return;
-    // A slice this build cannot read stays in the save as it is, and the life goes on without a moving Village.
-    try { if (slice.schema !== 1) throw Error('This Village was saved by a newer version of the game.'); live = unpackVillage(slice); }
-    catch (error) { kept = slice; trouble = error.message; console.error('The Village could not be read:', error); }
+    // One from a newer game stays in the save as it is, and the life goes on without a moving Village.
+    if (slice.schema > 1) { kept = slice; trouble = unsaid = TOO_NEW; return; }
+    // A damaged one is proved before it is trusted: a minute lived and everything on screen read. One that fails is set
+    // aside in the save, not thrown away, and the Village is met afresh on the next minute.
+    try {
+        if (slice.schema !== 1) throw Error('Not a saved Village.');
+        const v = unpackVillage(slice);
+        if (!Number.isInteger(v.shift)) throw Error('The Village lost its place in time.');
+        // The same road a minute of play takes, so whatever that reads is proved too.
+        const later = bring(v, {world: VILLAGE_WORLD, place: 'Village', clock: v.engine.world.clock - v.shift + 1, day: 0, neighbors: null, runner: false});
+        for (const prove of proofs) prove(later);
+        packVillage(later);
+        live = v;
+    } catch (error) { aside = slice; trouble = error.message; console.error('The Village could not be read:', error); }
 }
 
 // ---- goods across the pack ----
@@ -495,14 +543,16 @@ export const onCall = fn => { announce = fn; };
 /** The player is woken for a door or a fire; anything else can wait for morning. */
 export const rouse = () => { if (ports?.sleeping?.()) globalThis.end_sleeping?.(); };
 function tick() {
+    if (unsaid) { ports?.logMessage?.(unsaid, 'notification'); unsaid = ''; }
     if (!calls.length) return;
     const now = calls; calls = [];
     announce(now);
 }
 
 registerDomain({id: 'living_village', initialState: () => null,
-    save: () => kept ?? (live ? sliceOf(live) : undefined),
-    validate: slice => { if (slice != null && (typeof slice !== 'object' || !Number.isInteger(slice.schema) || typeof slice.engine !== 'string')) throw Error('Invalid saved Village.'); },
+    save: () => kept ?? (live ? sliceOf(live) : aside ?? undefined),
+    // Nothing about this slice may refuse a whole life: load() sorts a bad one out.
+    validate: () => {},
     load, stage, tick,
     projection: what => what === 'larders' ? {pennicks: spareBread('pennicks'), dunstan: spareBread('dunstan')} : live,
     commands: {trade}});

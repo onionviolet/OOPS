@@ -130,9 +130,10 @@ test('goods and coin add up over sixty days, with the player trading in and out'
     for (let d = 0; d < 60; d++) {
         g.place = d % 3 ? 'Village' : 'Eastern mill';
         g.pass(240);
+        let ways = offered();
         for (const kind of ['buy', 'sell', 'put', 'give', 'hire', 'out']) {
-            const way = offered().find(w => w.id.startsWith(kind) && !w.reason);
-            if (way && (d + kind.length) % 2) { villageAct(way.id); trades++; }
+            const way = ways.find(w => w.id.startsWith(kind) && !w.reason);
+            if (way && (d + kind.length) % 2) { villageAct(way.id); trades++; ways = offered(); }
         }
         g.pass(1200);
         for (const x of GOODS) assert.equal(base(x), start[x], `${x} on day ${d}`);
@@ -366,4 +367,128 @@ test('the pot: one walk along the hedge a day, nothing from nothing, and a bottl
     while (potView().bottles.length && n < 20) { const b = potView().bottles[0]; pressPot(b.ways.findLast(w => !w.reason).id); n++; }
     assert.ok(n > 0 && n < 14, `${n} uses`);
     const v = villageNow(); domain.load(packVillage(v)); assert.equal(packVillage(villageNow()).engine, packVillage(v).engine);
+});
+
+// ---- the player-facing layer, after an attacker had a go at it ----
+const ILL_WAYS = ['steal', 'raid', 'waylay', 'warn', 'dissuade'];
+/** What the player could know of one line of the annals, worked out here from their own mind alone. */
+function knowable(v, e) {
+    const mine = person(v, 'player').deeds.filter(d => d.by), all = person(v, 'v.annals').list, word = x => !!x.deed && mine.some(d => d.id === x.deed);
+    const touched = x => x.by === 'player' || word(x) || [x.x, x.o?.x, x.o?.h, x.to].includes('player') && ['done', 'fail'].includes(x.k);
+    return touched(e) || !!e.th && (mine.some(d => d.plan === e.th) || e.k === 'plan' && all.some(x => x.th === e.th && touched(x)));
+}
+test('no line the player reads names a theft they have not seen, been told or been hit by, and no Why only repeats', () => {
+    let lines = 0, plots = 0;
+    for (let root = 1; root <= 4; root++) {
+        const g = game({money: 90000}); domain.load(packVillage(enrol({...morning, root}))); g.pass(1);
+        for (let t = 0; t < 8 * 6; t++) {
+            g.pass(240);
+            // The shelf and the mill are bought out as fast as they fill.
+            const shelf = ['dunstan', 'pennicks'].flatMap(h => ['bread', 'flour'].map(x => [h, x, amountIn(villageNow(), h, x)])).filter(r => r[2]);
+            if (t % 3 === 0 && shelf.length) { const plan = g.plan(); plan.village = change(villageNow(), T => { for (const [h, x, n] of shelf) T.use(h, x, n, 'your pack'); }); g.commit(plan); }
+            const v = villageNow(), place = placeNow(), annals = person(v, 'v.annals').list;
+            plots += annals.some(e => e.k === 'plan' && ['steal', 'raid'].includes(e.way) && !knowable(v, e));
+            for (const row of [...place.lately, ...place.away, ...villageDigestRows(g.clock - 2 * DAY, g.clock)]) {
+                lines++;
+                const es = annals.filter(e => (row.events ?? []).includes(e.id));
+                for (const e of es) if (ILL_WAYS.includes(e.way) || e.k === 'missing') assert.ok(knowable(v, e), `told of ${e.k} ${e.way} by ${e.by}: ${row.text}`);
+                if (/mind to go to .* in the night|to come along and take|came away with|counted the larder/.test(row.text)) assert.ok(es.some(e => knowable(v, e)), row.text);
+                for (const s of (row.why ?? '').split(/(?<=\.)\s+/).filter(Boolean)) assert.ok(!row.text.toLowerCase().includes(s.toLowerCase().replace(/\.$/, '')), `Why repeats: ${s}`);
+            }
+            assert.ok(!Object.values(folkNow()).some(r => cardWays([r.id]).ways.some(w => /that you |about you\b/.test(w.label))), 'the player is never offered as the news');
+        }
+    }
+    assert.ok(lines > 40 && plots > 5, `${lines} lines read while ${plots} looks had a plan the player did not know of`);
+});
+
+test('a damaged Village never stops the life: it is set aside in the save, met afresh, and said once', () => {
+    const good = packVillage(advanceTo(enrol(morning), 480 + 3 * DAY)), broken = edit => { const e = readEngine(good.engine); edit(e.world.holders); return {...good, engine: packText(e)}; };
+    const cases = [{...good, seen: null, marks: null, named: null}, {...good, story: null}, {...good, shift: 'x'}, broken(h => delete h.dunstan), broken(h => delete h['h.dunstan']), broken(h => delete h['v.annals']), {...good, engine: good.engine.slice(0, 900)}, {...good, engine: ''}];
+    const loud = console.error; console.error = () => {};
+    try {
+        for (const [i, slice] of cases.entries()) {
+            const g = game({clock: 3 * DAY});
+            assert.doesNotThrow(() => { domain.validate(slice); domain.load(structuredClone(slice)); });
+            assert.deepEqual(domain.save(), slice, `case ${i}: kept until there is a new one`);
+            g.pass(60);
+            assert.ok(villageNow() && folkNow() && placeNow(), `case ${i}: met afresh`);
+            domain.tick();
+            assert.equal(g.logs.filter(l => /old record is kept/.test(l)).length, 1);
+            assert.deepEqual(domain.save().aside, slice);
+            domain.load(domain.save()); g.pass(1);
+            assert.deepEqual(domain.save().aside, slice, 'and stays set aside');
+        }
+    } finally { console.error = loud; }
+});
+
+/** Somebody at the barn, or at the door with a question. */
+const caller = (kind, n = 3) => packVillage(change(enrol(morning), T => {
+    const m = T.write('wend'), door = T.edit('door'), id = `w${door.next++}`, want = {days: 3, coin: 9, top: 'food'}, until = T.clock + 120;
+    T.make('player', 'bread', 8, 'your pack');
+    m.plan = {id: 'n9', way: kind, o: {way: kind, ...(kind === 'steal' ? {h: 'player'} : {x: 'player'}), g: 'bread', n}, score: 9, rests: [], steps: [{do: kind === 'steal' ? 'take' : 'ask', at: 'holding', t: T.clock}], i: 0, th: 'n9', held: until, door: id, want};
+    door.list.push({id, kind, by: 'wend', to: 'player', with: [], h: 'player', g: 'bread', n, at: T.clock, until, plan: 'n9', th: 'n9', want, word: []});
+    T.step('wend', 'holding'); T.sleep('wend', until);
+}));
+test('a call the player has seen and leaves alone is answered by that, the same in steps as in one jump', () => {
+    const run = steps => { const g = game(); domain.load(caller('steal')); g.pass(1); assert.match(callsHere().doors[0].text, /Do nothing and \S+ takes? it/); for (const m of steps) g.pass(m); return villageNow(); };
+    const jump = run([300]), walk = run([60, 58, 1, 1, 180]);
+    assert.equal(amountIn(jump, 'player', 'bread'), 5, 'what he came for is gone');
+    assert.ok(!waiting(jump.engine).some(w => w.plan === 'n9'));
+    same(jump, walk);
+    for (const press of [false, true]) {
+        const g = game(); domain.load(caller('borrow')); g.pass(1);
+        const liking = () => person(villageNow(), 'wend').ties.player?.l ?? 0, before = liking();
+        if (press) villageAct(callsHere().doors[0].ways.find(w => w.label === 'Leave it unanswered').id); else g.pass(130);
+        g.pass(5);
+        assert.ok(liking() < before, 'thought less of');
+        assert.ok(!waiting(villageNow().engine).some(w => w.plan === 'n9'));
+        assert.equal(amountIn(villageNow(), 'player', 'bread'), 8);
+    }
+    const g = game({place: 'Forest'}); domain.load(caller('steal')); g.pass(1);
+    assert.ok(!person(villageNow(), 'v.door').list[0].heard, 'nobody is answered for who never saw it');
+});
+
+test('taking costs the walk and says so first; a bare shelf is not offered, or is found bare, and is no raid', () => {
+    const g = game(); g.pass(1);
+    const believe = (house, n) => { const plan = g.plan(); plan.village = change(villageNow(), T => { T.write('player').b[`${house}:bread`] = {n: 6, at: T.clock, from: 'eyes', root: 'player', sure: 96}; const have = T.amt(house, 'bread'); if (n < have) T.use(house, 'bread', have - n, 'lost'); else T.make(house, 'bread', n - have, 'found'); }); g.commit(plan); };
+    const at = house => offered().filter(w => /^(take|raid):/.test(w.id) && w.id.split(':')[1] === house);
+    believe('dunstan', 0);
+    assert.ok(!at('dunstan').some(w => w.id.includes(':bread:')), 'the counter is in plain sight');
+    believe('wend', 0);
+    const way = at('wend')[0]; assert.match(way.cost, /\d.*min/);
+    const before = g.clock, deeds = () => person(villageNow(), 'v.annals').list.filter(e => e.by === 'player').length, had = deeds();
+    assert.match(villageAct(way.id), /there is no bread on it/);
+    assert.ok(g.clock > before && deeds() === had);
+    assert.ok(!at('wend').length, 'and now they know');
+    assert.match(offered().find(w => w.id.startsWith('ask:')).cost, /min/);
+});
+
+test('the yard names what a person would, offers watching only where something is going on, and says once why there is no fire', () => {
+    const g = game(); g.pass(1);
+    const thing = id => handsView().things.find(t => t.id === id);
+    assert.equal(thing('h.player').name, 'your barn');
+    assert.ok(thing('y.washing').stirring && !thing('y.stove').stirring && !thing('h.player').stirring);
+    handsAct('wet');
+    if (potView().pot.some(w => w.id === 'pot:pour' && !w.reason)) pressPot('pot:pour');
+    assert.match(potView().fire, /no wood/);
+    assert.deepEqual(potView().pot.filter(w => w.id.startsWith('pot:heat:') && w.id !== 'pot:heat:cold'), []);
+});
+
+test('neighbours have their own crafts, and the player writes down a brew, makes it again and gives it to a friend', () => {
+    const g = game({inventory: {[key('Rough wood log')]: 4}}); g.pass(1);
+    assert.ok(person(villageNow(), 'harl').arts.brews && person(villageNow(), 'hesk').arts.spells);
+    g.neighbors = {schema: 1, since: 1, told: 1, acts: ['hesk', 'wend', 'harl', 'dunstan'].map(c => ({d: 1, t: 'favor', c, gain: 6})), work: null, lessons: {}}; g.pass(1);
+    for (const id of ['pot:pick', 'pot:split', 'pot:split', 'pot:pour']) pressPot(id);
+    pressPot(potView().baskets[0].ways[0].id); pressPot('pot:heat:simmer'); pressPot('pot:wait:30'); pressPot('pot:strain'); pressPot('pot:finish');
+    const bottle = () => potView().bottles[0], way = kind => bottle().ways.find(w => w.id.startsWith(`pot:${kind}:`) && !w.reason);
+    pressPot(way('keep').id);
+    assert.equal(potView().recipes.length, 1); assert.ok(!way('keep'), 'written once');
+    let had = bottle().n;
+    const friend = bottle().ways.find(w => w.id.startsWith('pot:give:') && !w.reason);
+    assert.ok(friend, 'somebody about agrees'); pressPot(friend.id);
+    assert.ok((bottle()?.n ?? 0) < had);
+    handsAct('fill'); pressPot('pot:wash');
+    const again = potView().recipes[0].way, before = g.clock, bottles = potView().bottles.length;
+    if (!again.reason) { pressPot(again.id); assert.equal(potView().bottles.length, bottles + 1); assert.ok(g.clock > before); }
+    else assert.match(again.reason, /need/);
 });

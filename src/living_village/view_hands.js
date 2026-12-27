@@ -15,6 +15,13 @@ const at = v => v.engine.world, rules = v => v.engine.rules;
 const thingsAt = w => Object.values(w.holders).filter(h => h.place === HERE && h.id !== ME && (h.id === 'h.player' || STANDING.includes(h.id) || h.kind === 'body') && 'temperature' in h.quantities);
 const STANDING = ['y.trough', 'y.washing', 'y.stove', 'y.pot', 'y.jar'];
 const known = v => hands.known(at(v), ME);
+/** Whether an hour in front of it could show anything: warmer or colder than the day, wet, mouldy, salted, cracked, burning. */
+function stirring(w, h) {
+    const q = h.quantities, air = w.holders[HERE]?.quantities.temperature ?? 15, rooted = h.kind !== 'body' || h.properties.rooted;
+    return !!h.properties.burning || (q.film ?? 0) >= 10 || h.properties.porous && q.humidity >= 25 || rooted && Math.abs(q.temperature - air) >= 8
+        || ['residue:mould', 'residue:salt', 'residue:smoke'].some(n => q[n] >= 8) || (q.condition ?? 100) < 80 || (q.vitality ?? Infinity) < (h.properties.hale ?? 0);
+}
+export const thingName = (w, id) => id === 'h.player' ? 'your barn' : hands.called(w, id);
 const STUFFS = Object.keys(hands.laws.stuffs);
 /** The words for how something looks from where you stand. */
 function looks(h) {
@@ -40,7 +47,7 @@ export const readBack = f => hands.readBack(at(stand(villageNow(), HERE)), lower
 export function handsView() {
     const v = villageNow(), ports = villagePorts(); if (!MAGIC_OPEN || !v || !ports || v.away || ports.location() !== 'Village') return null;
     const w = at(v), mind = hands.mindOf(w, ME); if (!mind) return null;
-    const parts = known(v), things = thingsAt(w).map(h => ({id: h.id, name: hands.called(w, h.id), looks: looks(h), tied: hands.feel(w, ME, h.id).map(r => `${r.text} It is ${r.left}.`)}));
+    const parts = known(v), things = thingsAt(w).map(h => ({id: h.id, name: thingName(w, h.id), looks: looks(h), tied: hands.feel(w, ME, h.id).map(r => `${r.text} It is ${r.left}.`), stirring: stirring(w, h)}));
     const works = Object.entries(mind.works).filter(([, x]) => x.tries || x.from || x.name).map(([id, x]) => ({id, name: x.name ?? null, text: hands.say(x.steps), tries: x.tries, needs: hands.compose(x.steps).parts.includes('other'), nameable: !x.name && x.tries >= 3}));
     const logs = ports.actor().getItems()[ports.templates[LOG].getInventoryKey()]?.count ?? 0;
     return {blocked: blocked(), begun: parts.some(p => STUFFS.includes(p)), stuffs: parts.filter(p => STUFFS.includes(p)), parts: parts.filter(p => !STUFFS.includes(p)).map(p => PARTS[p]),
@@ -56,7 +63,7 @@ export function handsView() {
 const effect = (v, verb, object, amount, id) => withWorld(v, applyEffect(rules(v), at(v), {verb, object, amount, target: {shape: 'holder', id}, by: ME}, ME).world);
 const told = r => [...r.lines, ...r.learned.map(l => l.line)].join(' ');
 const water = v => at(v).holders['y.trough'].quantities[stock('water')];
-const friendly = (v, who, least = 2) => { const T = outsideTurn(v.engine), t = tieOf(T.mind(who), ME); return t.l >= least || t.l >= 0 && t.t >= 5; };
+export const friendly = (v, who, least = 2) => { const T = outsideTurn(v.engine), t = tieOf(T.mind(who), ME); return t.l >= least || t.l >= 0 && t.t >= 5; };
 /** If that was too much, the hours on the ground come next, and who was there when they came round. */
 export const down = say => { if (!playerDown()) return say; const m = lieStill(), by = Object.values(at(villageNow()).holders).filter(h => h.place === HERE && h.id !== ME && h.kind === 'body').map(h => hands.called(at(villageNow()), h.id)); return `${say} Everything goes grey. You come round about ${formatDuration(m)} later, on your back in the yard${by.length ? `, with ${list(by)} beside you` : ', on your own'}.`; };
 /** What this person could show the player next, asked the way anybody would ask it. One at a time; the first needs no word for what it is. */
