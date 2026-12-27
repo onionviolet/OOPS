@@ -107,6 +107,21 @@ export function readTo(world, store = globalThis.localStorage) {
 export function keepReadTo(world, limit, store = globalThis.localStorage) {
     try {if (limit) store.setItem(KEY + world, JSON.stringify({volume: limit.volume, chapter: limit.chapter})); else store.removeItem(KEY + world);} catch {/* A private window still limits this page. */}
 }
+/** Every limit set on this computer, as the search sends them: {lotm: [2, 60]}. */
+export function allLimits(store = globalThis.localStorage) {
+    const found = {};
+    try {for (let i = 0; i < store.length; i++) {const key = store.key(i); if (!key?.startsWith(KEY)) continue; const world = key.slice(KEY.length), limit = readTo(world, store); if (limit) found[world] = [limit.volume, limit.chapter];}} catch {/* No storage, no limits. */}
+    return found;
+}
+/** Rule sets name the same book in other ways. A limit belongs to the book. */
+export const limitWorld = world => {const id = String(world || '').replace(/^book\./, ''); return id === 'reverend-insanity' ? 'ri' : id;};
+/** Where a limit ends, on the scale of storyOrder. */
+export const limitEnd = (reading, volume, chapter) => (reading?.many ? volume : 1) * 1e10 + (chapter + 1) * 1e5;
+/** When a reader first meets someone or something, by the same evidence limitReading uses. */
+export function firstMet(entity, sceneFirst, reading) {
+    const where = ['names', 'facts', 'routine', 'relations', 'affordances', 'whereabouts', 'sightings'].flatMap(k => entity[k] || []).map(r => r?.locator);
+    return Math.min(sceneFirst ?? Infinity, ...[entity.first, ...where].map(l => storyOrder(l, reading)));
+}
 export const limitName = (limit, reading) => reading.many ? `${volumeName(reading, limit.volume)}, chapter ${limit.chapter}` : `chapter ${limit.chapter}`;
 
 const views = new WeakMap();
@@ -115,7 +130,7 @@ export function limitReading(digest, limit) {
     const reading = digest?.reading; if (!limit || !reading || digest.limited) return digest;
     const name = limit.volume + ':' + limit.chapter, known = views.get(digest);
     if (known?.name === name) return known.value;
-    const end = (reading.many ? limit.volume : 1) * 1e10 + (limit.chapter + 1) * 1e5, open = locator => storyOrder(locator, reading) < end;
+    const end = limitEnd(reading, limit.volume, limit.chapter), open = locator => storyOrder(locator, reading) < end;
     const visible = row => row.locator ? open(row.locator) : (row.sources || []).some(s => open(s.locator));
     const rows = list => (list || []).filter(r => r && typeof r === 'object' && visible(r)).map(r => r.sources ? {...r, sources: r.sources.filter(s => open(s.locator))} : r);
     const lists = (row, keep) => Object.fromEntries(Object.entries(row).filter(([, v]) => Array.isArray(v) && v.some(x => x && typeof x === 'object')).map(([k, v]) => [k, keep.includes(k) ? v : rows(v)]));

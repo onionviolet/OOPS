@@ -3,6 +3,10 @@
 import {element as el} from '/canvas.mjs';
 import {desk} from '/atlas-views.mjs';
 import {worldTitle} from '/library-views.mjs';
+import {limitWorld, readTo} from '/reading-order.mjs';
+
+// Rules carry no chapter, so a limit can't sort them. Someone who set one is asked before any are shown, once per visit.
+const asked = new Set();
 
 const setName = w => {
     const own = w.id.replace(/^book\./, ''), title = worldTitle(own);
@@ -57,6 +61,11 @@ export async function worldRulesView({main, worldId = '', focus = ''}) {
         page.replaceChildren(el('h1', 'World rules'), el('p', error.message, 'page-lead'), again); return;
     }
     if (!page.isConnected) return;
+    if (worldId && readTo(limitWorld(worldId)) && !asked.has(worldId)) {
+        const here = data.worlds.find(w => w.id === worldId), show = el('button', 'Show the rules'); show.type = 'button';
+        show.onclick = () => {asked.add(worldId); worldRulesView({main, worldId, focus});};
+        page.replaceChildren(el('h1', here ? setName(here) : 'World rules'), el('p', 'You’ve set how far you have read in this world. Rules aren’t written down with a chapter, so some of these may be ahead of you.', 'page-lead'), show); return;
+    }
     page.remove();
     const inWorld = location.hash.startsWith('#world/'), base = inWorld ? location.hash.split('/').slice(0, 3).join('/') : '#library/rules/' + encodeURIComponent(worldId);
     const sets = data.worlds.map(w => ({...w, name: setName(w)})).sort((a, b) => a.name.localeCompare(b.name));

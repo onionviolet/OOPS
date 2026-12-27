@@ -171,7 +171,7 @@ export function findIndex() {
         let playEvidence;
         try{playEvidence=await loadNativePlayEvidence(root);}catch{}
         const cheats=await loadCheatCatalogue(root,playEvidence);
-        const index=buildFindIndex({subjects:subjects.rows,rules:worldRuleCatalogue,cheats,playEvidence,systems:findSystems(snapshot.systems)});
+        const index=buildFindIndex({readings:subjects.readings,subjects:subjects.rows,rules:worldRuleCatalogue,cheats,playEvidence,systems:findSystems(snapshot.systems)});
         return {
             ...index,
             sourceScope:{readerFiles:subjects.files,unreadableReaderFiles:subjects.unreadable,playableRoutesUnavailable:!playEvidence},
@@ -611,7 +611,7 @@ export const server=createServer(async(req,res)=>{
         }
         if(req.method==='GET'&&(req.url==='/atlas-find'||req.url.startsWith('/atlas-find?'))){
             const p=new URL(req.url,'http://localhost').searchParams;
-            try{const request={q:p.get('q')||'',type:p.get('type')||'all',world:p.get('world')||'',page:Number(p.get('page')||1)};
+            try{const request={q:p.get('q')||'',type:p.get('type')||'all',world:p.get('world')||'',page:Number(p.get('page')||1),readTo:JSON.parse(p.get('read')||'{}')||{}};
                 // Validate before any corpus work, and keep an empty Find cheap.
                 searchAtlas({rows:[],worlds:[]},request);
                 let index;

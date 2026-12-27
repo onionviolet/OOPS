@@ -95,3 +95,22 @@ test('a scene uses the main character’s name, only where the book has one', ()
     assert.equal(withLead('Lead takes the post', 'lr.asl.main.1'), 'Lead takes the post');
     assert.equal(withLead('Leads go cold here', 'lr.lotm.main.1'), 'Leads go cold here');
 });
+
+test('search holds back what a reader has not met, by name as well as by chapter', () => {
+    const digest = {world: 'saga', keys: ['saga'], notes: [], life: [], rules: [], entities: [
+        {id: 'saga.person.ann', label: 'Ann', col: 'people', kind: 'person', first: 'en c1 p1', aliases: ['The Masked Queen'], names: [{name: 'The Masked Queen', locator: 'en c9 p2'}]},
+        {id: 'saga.person.queen-guard', label: 'Queen’s guard', col: 'people', kind: 'person', first: 'en c8 p1'},
+        {id: 'saga.person.lost', label: 'Queen nobody placed', col: 'people', kind: 'person'}],
+    scenes: [{id: 'lr.saga.1', locator: 'en c1 p1', locators: ['en c1 p1', 'en c7 p1'], shards: ['s'], people: ['saga.person.ann'], refs: [], detail: {}}]};
+    const index = buildFindIndex({readings: {saga: {many: false}}, subjects: projectFindSubjects({digests: [digest]}),
+        rules: {worlds: [{id: 'book.saga', label: 'Saga'}], records: [{id: 'r1', key: 'r1', name: 'Queen rule', statement: 'A queen rules.', world: 'book.saga', sourceKind: 'source', implementation: {}, sources: {books: [], locators: []}}]}});
+    const labels = (q, readTo) => {const found = searchAtlas(index, {q, readTo}); return [found.groups.flatMap(g => g.rows.map(r => r.label)).sort(), found.ahead];};
+    assert.deepEqual(labels('queen', {})[0], ['Ann', 'Queen nobody placed', 'Queen rule', 'Queen’s guard']);
+    assert.deepEqual(labels('queen', {saga: [1, 3]}), [[], 4]);
+    assert.deepEqual(labels('ann', {saga: [1, 3]})[0], ['Ann']);
+    assert.deepEqual(labels('queen', {saga: [1, 9]})[0], ['Ann', 'Queen’s guard']);
+    assert.deepEqual(labels('lr.saga.1', {saga: [1, 6]}), [[], 1]);
+    assert.deepEqual(labels('queen', {other: [1, 1]})[1], 0);
+    assert.ok(!JSON.stringify(searchAtlas(index, {q: 'ann', readTo: {saga: [1, 3]}}).groups).includes('Masked'));
+    assert.throws(() => searchAtlas(index, {q: 'ann', readTo: {saga: ['x', 1]}}));
+});

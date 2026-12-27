@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {parseLocator} from '../../scripts/lead_run/world_profiles.mjs';
 import {VISION_THEMES} from './vision-coverage.mjs';
 import {PARTIAL, READING} from './play-status.mjs';
+import {firstMet, limitEnd, limitWorld, prepareReading, storyOrder} from './reading-order.mjs';
 
 const FIND_GROUPS = [['subjects', 'Subjects and places'], ['rules', 'World rules'], ['cheats', 'Cheat catalogue'],
     ['scenes', 'Reader scenes'], ['routes', 'Game route evidence'], ['vision', 'Vision themes'], ['ideas', 'Ideas and backlogs'], ['systems','Systems and comparisons']];
@@ -45,10 +46,16 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
         const key = subjectKey(row);
         if (!rows.has(key) || row.origin === 'reader') rows.set(key, row);
     }
-    for (const digest of digests) {
-        if (hidden(digest)) continue;
-        const scenes = new Map();
-        for (const scene of digest.scenes || []) for (const id of new Set([scene.place, ...(scene.people || [])])) scenes.set(id, (scenes.get(id) || 0) + 1);
+    for (const raw of digests) {
+        if (hidden(raw)) continue;
+        const digest = prepareReading(raw), reading = digest.reading, scenes = new Map(), met = new Map();
+        // A scene opens once all of it has been read, so it counts from its last paragraph.
+        const lastOf = scene => Math.max(...(scene.locators?.length ? scene.locators : [scene.locator]).map(l => storyOrder(l, reading)));
+        for (const scene of digest.scenes || []) {
+            const ids = new Set([scene.place, ...(scene.people || [])]), at = lastOf(scene);
+            for (const id of ids) scenes.set(id, (scenes.get(id) || 0) + 1);
+            for (const id of new Set([...ids, ...(scene.refs || []), ...(scene.powers || []), ...(scene.groups || [])])) if (id) met.set(id, Math.min(met.get(id) ?? Infinity, at));
+        }
         for (const entity of digest.entities || []) {
             if (hidden(entity)) continue;
             add({
@@ -56,6 +63,8 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
                 kind: entity.col || entity.kind || 'subject', summary: text(entity.kind),
                 status: 'Admitted reader record', origin: 'reader',
                 seen: Math.max(Number(entity.seen) || 0, scenes.get(entity.id) || 0), names: (entity.aliases || []).map(safe).filter(Boolean),
+                at: firstMet(entity, met.get(entity.id), reading),
+                nameAt: (entity.aliases || []).filter(a => safe(a)).map(a => Math.min(Infinity, ...(entity.names || []).filter(n => n.name === a || n.zh === a).map(n => storyOrder(n.locator, reading)))),
                 href: subjectHref(digest.world, entity.id),
             });
         }
@@ -67,7 +76,7 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
                 .filter(value => typeof value === 'string' && parseLocator(value)))];
             add({id:scene.id,label:locators.length?'Scene at '+locators[0]:'Reader scene '+scene.id,
                 world:digest.world,kind:'Reader scene',summary:'Admitted source reading record. Game availability is not inferred.',
-                status:'Source record; no playable proof inferred',origin:'reader-scene',terms:locators.join(' '),
+                status:'Source record; no playable proof inferred',origin:'reader-scene',at:lastOf(scene),terms:locators.join(' '),
                 href:`#world/${encodeURIComponent(digest.world)}/reader-scenes/${encodeURIComponent(scene.id)}`});
         }
     }
@@ -83,7 +92,7 @@ export function projectFindSubjects({library = [], books = {}, digests = []} = {
                 add({
                     id, label: entry.name, world, kind, summary: 'Public cast projection',
                     status: 'Recorded cast identity; current whereabouts not inferred',
-                    origin: 'cast', href,
+                    origin: 'cast', href, castAt: entry.locator || null,
                 });
             }
         }
@@ -106,15 +115,17 @@ export async function readFindSubjects({readers, library, books}) {
     let unreadable = 0;
     let files = 0;
     let names;
+    const readings = {};
     try {
         names = (await readdir(readers)).filter(file => /^[a-z0-9_-]+\.json$/.test(file)).sort();
     } catch {
-        return {rows: nativeRows, files, unreadable: 1};
+        return {rows: nativeRows, files, unreadable: 1, readings};
     }
     // Read one admitted digest at a time. Keep only compact result fields in memory.
     for (const file of names) {
         try {
             const digest = JSON.parse(await readFile(join(readers, file), 'utf8'));
+            readings[digest.world] = {many: !!prepareReading(digest).reading?.many};
             for (const row of projectFindSubjects({digests: [digest]})) {
                 rows.set(subjectKey(row), row);
             }
@@ -123,7 +134,9 @@ export async function readFindSubjects({readers, library, books}) {
             unreadable++;
         }
     }
-    return {rows: [...rows.values()], files, unreadable};
+    // The game's own cast notes carry one place each. Without one they wait for the end, like any row that can't be placed.
+    const placed = [...rows.values()].map(({castAt, ...row}) => row.origin === 'cast' && readings[row.world] ? {...row, at: storyOrder(castAt, readings[row.world])} : row);
+    return {rows: placed, files, unreadable, readings};
 }
 
 const routeWorlds={village:'Village',lotm:'Lord of the Mysteries',hp:'Harry Potter',paradise:'Reincarnation Paradise',worm:'Worm',sup:'Super Supportive',pr:'The Perfect Run',ri:'Reverend Insanity'};
@@ -144,7 +157,7 @@ export function projectFindRoutes(report) {
     });
 }
 
-export function buildFindIndex({subjects = [], rules = {records: [], worlds: []}, cheats = [], playEvidence, ideas = [], systems = []} = {}) {
+export function buildFindIndex({readings = {}, subjects = [], rules = {records: [], worlds: []}, cheats = [], playEvidence, ideas = [], systems = []} = {}) {
     const rows = subjects.map(row => ({...row, type: row.origin === 'reader-scene' ? 'scenes' : 'subjects'}));
     rows.push(...projectFindRoutes(playEvidence));
     rows.push(...systems);
@@ -167,6 +180,8 @@ export function buildFindIndex({subjects = [], rules = {records: [], worlds: []}
                 'No current playable proof checked',
             href: `#library/rules/${encodeURIComponent(rule.world)}/${rule.key}`,
             terms: [...rule.sources.books, ...rule.sources.locators].join(' '),
+            // Rules are not written down with a chapter. A limit on their book holds them all back.
+            ...(readings[limitWorld(rule.world)] ? {at: Infinity} : {}),
         });
     }
     for (const section of cheats) {
@@ -201,7 +216,7 @@ export function buildFindIndex({subjects = [], rules = {records: [], worlds: []}
         id, label: id === 'cheat-catalogue' ? 'Cross-world cheat designs' :
             rules.worlds.find(world => world.id === id)?.label || admitted.find(row=>row.world===id&&row.worldLabel)?.worldLabel || id,
     }));
-    return {rows: admitted, worlds:findWorldChoices(worlds)};
+    return {rows: admitted, readings, worlds:findWorldChoices(worlds)};
 }
 
 // A short Latin term is a word, not a run of letters: "inn" must not hit "Beginning". In a name it may also start a word,
@@ -214,11 +229,17 @@ function matcher(word) {
     return {body: text => whole.test(text), name: text => opens.test(text)};
 }
 
-export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, limit = 8} = {}) {
+export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, limit = 8, readTo = {}} = {}) {
     if (typeof q !== 'string' || q.length > 160 || (type !== 'all' && !FIND_GROUPS.some(group => group[0] === type)) ||
         !Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 20) {
         throw Error('Invalid Find query.');
     }
+    const ends = new Map();
+    for (const [id, spot] of Object.entries(readTo)) {
+        if (!Array.isArray(spot) || spot.length !== 2 || !spot.every(n => Number.isSafeInteger(n) && n >= 0 && n < 1e5)) throw Error('Invalid Find query.');
+        if (index.readings?.[id]) ends.set(id, limitEnd(index.readings[id], ...spot));
+    }
+    let ahead = 0;
     q = q.trim();
     const query = normal(q);
     const words = query.split(/\s+/).filter(Boolean);
@@ -230,8 +251,15 @@ export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, 
             if (type !== 'all' && row.type !== type) continue;
             if (world && !memberWorlds.includes(row.world)) continue;
             if (!terms.every(term => term.body(row.search) || term.name(row.labelSearch))) continue;
+            const end = row.at === undefined ? undefined : ends.get(limitWorld(row.world));
+            if (end !== undefined) {
+                if (row.at >= end) {ahead++; continue;}
+                // A name the book has not used yet must not find anyone.
+                const early = [row.labelSearch, row.id, row.summary, row.kind, row.world, ...(row.nameSearch || []).filter((_, i) => row.nameAt?.[i] < end)].map(normal).join(' ');
+                if (row.nameSearch && !terms.every(term => term.body(early))) {ahead++; continue;}
+            }
             let score = terms.filter(term => term.name(row.labelSearch)).length * 20, alias;
-            const known = (row.nameSearch || []).findIndex(name => name === query);
+            const known = (row.nameSearch || []).findIndex((name, i) => name === query && (end === undefined || row.nameAt?.[i] < end));
             if (normal(row.id) === query) score = 1000;
             else if (row.seen !== undefined) {
                 // "Klein" means the Klein who is everywhere, not a bystander who happens to have no surname.
@@ -254,13 +282,13 @@ export function searchAtlas(index, {q = '', type = 'all', world = '', page = 1, 
         if (type !== 'all' && type !== id) continue;
         const all = matches.filter(match => match.row.type === id);
         const rows = all.slice((page - 1) * limit, page * limit).map(({row, alias}) => {
-            const {search, labelSearch, nameSearch, names, seen, ...publicRow} = row;
+            const {search, labelSearch, nameSearch, names, seen, at, nameAt, ...publicRow} = row;
             return alias ? {...publicRow, alias} : publicRow;
         });
         groups.push({id, label, total: all.length, rows});
     }
     return {
-        query: q, type, world, page, limit, total: matches.length, groups, worlds: index.worlds,
+        query: q, type, world, page, limit, total: matches.length, ahead, groups, worlds: index.worlds,
         pages: Math.max(1, ...groups.map(group => Math.ceil(group.total / limit))),
         scope: 'Search covers public subjects, places, recorded rules, cheat designs, reader scenes, game route evidence, vision themes and reference-board ideas.',
     };

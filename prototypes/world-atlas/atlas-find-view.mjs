@@ -1,4 +1,5 @@
 import { element as el } from "/canvas.mjs";
+import {allLimits} from '/reading-order.mjs';
 import {worldTitle} from '/library-views.mjs';
 function displayWorld(worlds, id) {
   const indexed = worlds.find(world => world.id === id)?.label;
@@ -108,7 +109,7 @@ function findLink(text, route, className) {
   a.href = route;
   return a;
 }
-async function atlasFindView({ main }) {
+async function atlasFindView({ main, limits = allLimits() }) {
   const state = findState(), shell = el("section", null, "find-page"), rail = el("nav", null, "find-kinds"), column = el("div", null, "find-column");
   rail.setAttribute("aria-label", "Kind of result");
   const heading = el("h1", state.q ? `\u201C${state.q}\u201D` : "Search every record"), status = el("p", null, "atlas-find-status");
@@ -138,7 +139,7 @@ async function atlasFindView({ main }) {
   };
   kinds();
   try {
-    const response = await fetch("/atlas-find?" + new URLSearchParams({ ...state, page: String(state.page) }));
+    const response = await fetch("/atlas-find?" + new URLSearchParams({ ...state, page: String(state.page), ...(Object.keys(limits).length ? { read: JSON.stringify(limits) } : {}) }));
     if (!response.ok) throw Error("The search did not answer. Try again, or use fewer words.");
     const data = await response.json();
     if (!shell.isConnected) return;
@@ -163,7 +164,14 @@ async function atlasFindView({ main }) {
     if (state.type === "all") kinds(counts);
     const total = state.type === "all" ? data.total : counts.get(state.type) || 0;
     status.textContent = total === 1 ? "One match" : total.toLocaleString() + " matches";
-    if (!data.total) {
+    if (data.ahead) {
+      const held = el("p", null, "atlas-find-ahead"), show = el("button", "Show them anyway");
+      held.append((data.ahead === 1 ? "One " : data.ahead.toLocaleString() + " ") + (data.total ? "more " : "") + (data.ahead === 1 ? "is" : "are") + " past the chapter you have read to, or can\u2019t be placed in the story. ", show);
+      show.type = "button";
+      show.onclick = () => atlasFindView({ main, limits: {} });
+      content.append(held);
+    }
+    if (!data.total && !data.ahead) {
       const none = el("div", null, "atlas-find-empty");
       none.append(el("p", "Nothing by that name. Try part of it, or another spelling."));
       if (state.type !== "all" || state.world) none.append(findLink("Look in everything, in every world", findRoute({ q: state.q })));
