@@ -20,7 +20,7 @@ export const DEEDS = Object.freeze({
     fed: {spice: 4, by: [1, 1], to: [2, 1]}, sorry: {spice: 4, by: [1, 1], to: [4, 2]}, amends: {spice: 4, by: [1, 1], to: [5, 3]},
     pooled: {spice: 3, by: [0, 0], to: [2, 1]}, missing: {spice: 7, by: [0, 0], to: [0, 0]}, hungry: {spice: 4, by: [0, 0], to: [0, 0]},
     hurt: {spice: 5, by: [0, 0], to: [0, 0]}, stalled: {spice: 5, by: [0, 0], to: [0, 0]}, late: {spice: 5, by: [0, 0], to: [0, 0]},
-    poor: {spice: 5, by: [0, 0], to: [0, 0]}, done: {spice: 3, by: [1, 0], to: [2, 0]}, stored: {spice: 3, by: [0, 0], to: [0, 0]},
+    poor: {spice: 5, by: [0, 0], to: [0, 0]}, gap: {spice: 5, by: [0, 0], to: [0, 0]}, done: {spice: 3, by: [1, 0], to: [2, 0]}, stored: {spice: 3, by: [0, 0], to: [0, 0]},
     mouldy: {spice: 6, by: [-1, -2], to: [-3, -3]}, robbed: {spice: 10, by: [-4, -5], to: [-8, -8], ill: true}, carrying: {spice: 5, by: [0, 0], to: [0, 0]},
     barred: {spice: 6, by: [0, 0], to: [-3, -1]}, showed: {spice: 4, by: [1, 1], to: [0, 0]}, forgave: {spice: 3, by: [1, 1], to: [4, 3]}, settled: {spice: 5, by: [2, 2], to: [3, 1]}, bolted: {spice: 3, by: [0, 0], to: [0, 0]},
     away: {spice: 7, by: [-2, -1], to: [-2, -1]}, turned: {spice: 3, by: [1, 1], to: [2, 2]},
@@ -148,7 +148,7 @@ export const NOUNS = Object.freeze({
         wood: ['length of wood', 'lengths of wood', 'wood'], cloth: ['bolt of cloth', 'bolts of cloth', 'cloth'], stool: ['stool', 'stools', 'stools']},
     meet: 'the well', field: 'the field', cart: 'the Town cart', out: 'Town', lane: 'the lane', shop: 'the shop', oven: 'oven', baked: 'baked', baking: 'baking', limb: 'leg',
     say: {hurt: '{xs} old wound opened on the watch', hurtLong: 'The old wound in {xs} leg opened on the night round, and the watch kept to the well and the gate.',
-        poor: 'rats got into the field', poorLong: 'Rats got into the field and took half of what was standing.', stalled: 'the mill wheel stopped',
+        poor: 'rats got into the field', poorLong: 'Rats got into the field and took half of what was standing.', stalled: 'the mill wheel stopped', gap: 'the old {grain} is nearly gone and the new is still green', gapLong: 'The old {grain} was nearly gone, and what stood in {field} was still green.',
         unpaid: '{X} did not pay the watch {his} {n}{had}, and {to} stopped walking past {his} door at night.'},
 });
 const fill = (text, words) => text.replace(/\{(\w+)\}/g, (_, k) => words[k] ?? '');
@@ -200,6 +200,7 @@ export function deedWords(N, d, {me = null, place = p => p, nouns: W = NOUNS} = 
     case 'stalled': return d.does ? `${d.does} stopped` : W.say.stalled;
     case 'late': return `${W.cart} never came`;
     case 'poor': return W.say.poor;
+    case 'gap': return fill(W.say.gap, {grain: mass('grain', W), field: W.field});
     case 'done': return `${by} ${mine(d.does)}`;
     case 'barred': return `${by} will sell no more ${mass(d.g, W)} to ${to}`;
     case 'away': return `${by} sold ${amount('bread', d.n, W)} to ${W.cart} at ${d.c} ${W.goods.coin[1]} and left the shelf bare`;
@@ -357,13 +358,14 @@ export function eventLine(S, e, sub) {
     case 'hurt': return fill(S.W.say.hurtLong, {X: cap(S.N(e.by)), x: S.N(e.by), xs: poss(S.N(e.by))});
     case 'late': return `${cap(S.W.cart)} did not come on its day.`;
     case 'poor': return S.W.say.poorLong;
+    case 'gap': return fill(S.W.say.gapLong, {grain: S.mass('grain'), field: S.W.field});
     case 'stalled': return `${cap(e.name)} stopped.`;
     case 'cart': return '';
     case 'sat': return `${cap(sub)} ${S.larder(e.want) ?? 'was worried'} and stayed where ${S.P(e.by, 0)} ${was(S, e.by)}${e.no ? `: ${ruledOut(e.no)}` : ''}.`;
     case 'fail': if (e.no === 'away') return `${cap(sub)} could not find ${x ?? (o.x ? S.N(o.x) : 'anyone')} in.`;      // whatever the errand was, it never got as far as being said
         switch (e.way) {
         case 'steal': return e.no === 'awake' && x ? `${cap(S.N(e.x))} was ${e.sat ? 'sitting up' : 'there and awake'}. ${cap(S.N(e.by))} said something about a walk and went home with nothing.` : e.no === 'bolted' ? `The door had a new bolt on it. ${cap(S.N(e.by))} went home.` : e.no === 'bare' ? turn(S, 'empty', [`There was nothing there to take.`, `The shelf was bare when ${S.P(e.by, 0)} got to it.`]) : e.no === 'pity' && x && e.n ? turn(S, 'pity', [`${cap(sub)} got as far as the shelf, saw that ${S.amount(o.g, e.n)} was all there was on it, and went home without.`, `The door was no trouble. ${cap(sub)} looked at the ${S.amount(o.g, e.n).replace(/^an? /, '')} on the shelf for a while and left everything where it was.`]) : '';
-        case 'raid': return e.no === 'stood' && x ? `${cap(S.N(e.x))} stood in the doorway and did not move. ${cap(sub)}${e.with?.length ? ` and ${list(e.with.map(S.N))}` : ''} went home with nothing, and everyone inside knew their faces.` : e.no === 'unanswered' ? `${cap(sub)} stood outside ${S.homeName(o.h)} until the cold got to ${him}, and left.` : '';
+        case 'raid': return e.no === 'stood' && x ? `${cap(S.N(e.x))} stood in the doorway and did not move. ${cap(sub)}${e.with?.length ? ` and ${list(e.with.map(S.N))}` : ''} went home with nothing, and everyone inside knew ${e.by === 'player' && !e.with?.length ? 'your face' : 'their faces'}.` : e.no === 'bare' ? `${cap(list([e.by, ...(e.with ?? [])].map(S.N)))} got as far as the shelf, and there was no ${S.mass(o.g)} on it to take.` : e.no === 'unanswered' ? `${cap(sub)} stood outside ${S.homeName(o.h)} until the cold got to ${him}, and left.` : '';
         case 'undercut': return `Nobody at ${S.W.meet} wanted any.`;
         case 'slander': return !e.y ? '' : `${cap(S.N(e.y))} did not believe a word of it, and thought less of ${him}.`;
         case 'dissuade': return e.no === 'unmoved' && x ? `${cap(sub)} went to find ${x} about ${what(S, e)}. ${cap(S.N(e.x))} heard ${him} out and promised nothing.` : '';

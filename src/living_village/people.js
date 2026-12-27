@@ -35,8 +35,8 @@ export class Turn {
     houses() { return this.record('scene').houses; }
     mates(id) { return this.house(this.who(id).h).members.filter(x => x !== id); }
     placeOf(id) { return this.moves[id] ?? this.view.placeOf(id); }
-    /** What a seller has out for sale: a miller keeps two days' flour back for the house. */
-    onSale(h, g) { const H = this.house(h), held = this.amt(h, g); return g === 'flour' && H.mouths ? Math.max(0, held - H.mouths * H.loaf * 2) : held; }
+    /** What a seller has out for sale: two days' flour is kept back for the house, and tonight's supper. */
+    onSale(h, g) { const H = this.house(h), held = this.amt(h, g); return !H.mouths ? held : g === 'flour' ? Math.max(0, held - H.mouths * H.loaf * 2) : g === 'bread' ? Math.max(0, held - H.mouths) : held; }
     houseHere(h) { return this.placeOf(`h.${h}`) !== 'road'; }
     trait(x, k) { const m = this.minds[x]; return m ? m[k] : this.view.field ? this.view.field(x, k) : this.mind(x)[k]; }       // one thing about somebody, without reading their whole mind
     at(place) { return this.people().filter(x => this.placeOf(x) === place && !this.trait(x, 'go')); }
@@ -97,7 +97,7 @@ export class Turn {
     said(row) {
         // One piece of news is worth one telling in a place for a few days, whoever is telling it. The same thing done again is the same news.
         const news = r => r.d ? `${r.d.k} ${r.d.by} ${r.d.to} ${r.d.g} ${r.d.does}` : r.key, about = row.d?.id ?? row.key, old = this.record('talk').list.some(r => news(r) === news(row) && r.place === this.placeOf(row.s) && this.clock - r.at < 4 * DAY);
-        this.publish(KINDS.told, this.placeOf(row.s), row.s, {to: row.l, about, kind: row.d?.k ?? 'store'}); if (old) return;
+        this.publish(KINDS.told, this.placeOf(row.s), row.s, {to: row.l, about, kind: row.d?.k ?? 'store'}); if (old && this.who(row.l).keeps !== 'player') return;      // the newcomer has not heard it until they have
         const t = this.edit('talk'); t.list = [...t.list, {at: this.clock, place: this.placeOf(row.s), ...row}].slice(-SAID_KEPT); }
 
     /** Something somebody did. The doer knows; whoever is awake in the same place sees it (through the engine). */
@@ -494,7 +494,8 @@ function finishJob(T, m, job, h = m.h) {
         const heap = T.view.holder('field.heap') && !T.house(h).tithe ? Math.floor(n / 10) : 0;
         T.add('field.crop', stock('grain'), -n, 'reaped');
         if (heap) T.add('field.heap', stock('grain'), heap, 'reaped');
-        T.add(m.id, stock('grain'), n - heap, 'reaped');
+        // Reaped for the newcomer it goes into the newcomer's barn; reaped for a neighbour it goes home in their arms.
+        if (T.house(h).player) { T.add(T.key(h), stock('grain'), n - heap, 'reaped'); T.count(h, 'grain', n - heap); } else T.add(m.id, stock('grain'), n - heap, 'reaped');
         return n - heap;
     }
     if (job.id === 'gather') { const n = Math.min(HEAVY * 2, T.qty('field.heap', stock('grain'))); T.add('field.heap', stock('grain'), -n, 'carried in'); T.add(m.id, stock('grain'), n, 'carried in'); return n; }
@@ -713,6 +714,7 @@ const DO = {
             for (const x of near) learnDeed(T, T.write(x), {id: `${d}m`, k: 'means', by: m.id, to: o.h, g: o.g, n: o.n, at: T.clock, pl: H.at, from: 'eyes', root: x, sure: 96, plan: plan.id});
             return finish(T, m, false, {no: 'stood', x: by, with: with_, deed: d}, 10);
         }
+        if (!T.amt(o.h, o.g)) { for (const x of near) learnDeed(T, T.write(x), {id: `r${plan.id}`, k: 'means', by: m.id, to: o.h, g: o.g, n: o.n, at: T.clock, pl: H.at, from: 'eyes', root: x, sure: 96, plan: plan.id}); return finish(T, m, false, {no: 'bare', x: near[0] ?? null, with: with_}, 8); }
         const all = Math.min(o.n, T.amt(o.h, o.g)), each = Math.floor(all / (with_.length + 1));
         T.handled(`h.${o.h}`, m.id, 'opened', 'a door thrown open');
         for (const x of with_) T.move(o.h, `@${x}`, o.g, each, 'raided');
@@ -919,6 +921,7 @@ function cartTurn(T, m) {
     const price = ([a, b], ...k) => a + T.draw('town', c.next, ...k) % (b - a + 1);
     for (const [g, r] of Object.entries(c.pays)) H.buys[g] = price(r, 'pays', g);
     for (const [g, r] of Object.entries(c.asks)) H.sells[g] = price(r, 'asks', g);
+    for (const g in H.buys) if (H.sells[g] !== undefined) H.buys[g] = Math.max(1, Math.min(H.buys[g], Math.floor(H.sells[g] * 4 / 5)));      // nobody carts a thing to Town to lose on it
     for (const [h, n] of Object.entries(S.notes ?? {})) { const p = T.edit('promises'), by = headOf(T, h); if (!p.list.some(x => x.kind === 'note' && x.by === by)) p.list.push({id: `p${p.next++}`, by, to: m.id, g: 'coin', n, due: day * DAY + c.to, kind: 'note'}); }
     T.log({k: 'cart', by: m.id, late: day > c.next ? 1 : 0}, 1);
     T.sleep(m.id, T.clock + 1);
@@ -928,7 +931,10 @@ function fieldTurn(view, ports) {
     const f = view.state('field.crop'), T = new Turn(inside(view), ports), day = Math.floor(view.clock / DAY), have = view.amount('field.crop', stock('grain'));
     if (!f.bad && T.draw('rats', day) % f.rats === 0) { f.bad = 5; const eaten = Math.floor(have / 2); T.add('field.crop', stock('grain'), -eaten, 'rats'); if (eaten) T.book('out', 'grain', eaten, 'rats'); T.log({k: 'poor', by: null, deed: T.deed({k: 'poor', by: null, pl: 'field'})}, 6); }
     else if (f.bad) f.bad--;
-    const spread = f.grow * (75 + T.draw('grown', day) % 51) * f.weeks[Math.floor(day / 7) % f.weeks.length] / 10000, n = Math.min(f.most - T.qty('field.crop', stock('grain')), Math.floor(spread * f.poor / 100 / (f.bad ? 4 : 1)));
+    // Where in its year the field stands is the world's own, so one life is met in the full weeks and another as the old grain runs out.
+    const turn = T.draw('year') % f.weeks.length, week = f.weeks[(Math.floor(day / 7) + turn) % f.weeks.length], before = f.weeks[(Math.floor(day / 7) + turn + f.weeks.length - 1) % f.weeks.length];
+    if (week < 60 && (before >= 60 && f.gap !== Math.floor(day / 7) || f.gap === undefined)) { f.gap = Math.floor(day / 7); T.log({k: 'gap', by: null, deed: T.deed({k: 'gap', by: null, pl: 'field'})}, 6); }
+    const spread = f.grow * (75 + T.draw('grown', day) % 51) * week / 10000, n = Math.min(f.most - T.qty('field.crop', stock('grain')), Math.floor(spread * f.poor / 100 / (f.bad ? 4 : 1)));
     if (n > 0) { T.add('field.crop', stock('grain'), n, 'grown'); T.book('in', 'grain', n, 'grown'); }
     T.sleep('field.crop', view.clock + DAY);
     return [{op: 'state', holder: 'field.crop', value: f}, ...T.ops()];
@@ -1085,6 +1091,8 @@ export function onTheRoad(x) {
     return T.people().filter(y => y !== 'player' && T.load(y)).map(y => ({who: y, name: S.N(y), at: T.placeOf(y), to: T.mind(y).go?.end ?? T.mind(y).go?.to ?? null, until: T.mind(y).go?.at ?? null, goods: Object.fromEntries(CARRIED.map(g => [g, T.amt(`@${y}`, g)]).filter(([, n]) => n))}));
 }
 
+/** Whether there is a half day of reaping to be had: anybody walking past can see it. */
+const standing = T => T.qty('field.crop', stock('grain')) >= 12;
 /** Ops for one answer; apply them with applyEngineOps(engine, ops, 'player'). `arms` lets the host bring the player's real strength (0 to 20). */
 export function answer(x, id, choice, {arms = null, pour = null} = {}) {
     const T = outsideTurn(x, {pour}), door = T.edit('door'), w = door.list.find(r => r.id === id);
@@ -1097,6 +1105,7 @@ export function answer(x, id, choice, {arms = null, pour = null} = {}) {
     const hand = (n, k) => { const got = T.move('player', `@${m.id}`, g, n, k === 'lent' ? 'lent' : 'given'); return {got, d: T.deed({k, by: 'player', to: w.by, g, n: got}, {knows: all})}; };
     let good = false, facts = {x: 'player', choice, kind: w.kind};
     if (choice === 'give' || choice === 'work' || choice === 'yes' && w.kind === 'hire') {
+        if (choice !== 'give' && !standing(T)) choice = 'give', facts.choice = 'give';      // no work left to do for it: it is a gift, and both of them know it
         const {got, d} = hand(w.n, choice === 'give' ? 'fed' : 'gave'); good = got > 0; facts = {...facts, g, n: got, deed: d};
         if (choice !== 'give' && good) { const n = finishJob(T, m, REAP, 'player'); T.deed({k: 'helped', by: w.by, to: 'player', n}, {knows: ['player'], hidden: true}); facts.reaped = n; }
     } else if (choice === 'yes') {
@@ -1139,7 +1148,7 @@ export function playerDoes(x, a) {
         const n = Math.min(a.n, T.amt('player', a.g), Math.floor(T.amt(H, 'coin') / a.c)); T.move('player', near.length ? hold(T, near[0]) : H, a.g, n, 'sold'); pay(T, H, 'player', n * a.c, 'sold');
         for (const y of near) learnStore(T, T.mind(y), `player:${a.g}`, {n: T.amt('player', a.g), at: T.clock, from: 'eyes', root: y, sure: 90}); break; }
     case 'store': T.deed({k: 'stored', by: 'player', g: a.g, n: a.n, held: T.amt('player', a.g)}, {knows: a.seenBy ?? []}); break;
-    case 'hire': { const n = T.move('player', a.g === 'coin' ? H : hold(T, a.to), a.g, a.n, 'wages'); if (n) { const got = finishJob(T, T.write(a.to), REAP, 'player'); T.log({k: 'done', by: a.to, way: 'hire', o: {x: 'player'}, x: 'player', g: a.g, n, reaped: got, deed: T.deed({k: 'helped', by: a.to, to: 'player'}, {knows: [a.to, 'player']})}, 4); } break; }
+    case 'hire': { if (!standing(T)) throw new Error('There is nothing standing in the field to reap.'); const n = T.move('player', a.g === 'coin' ? H : hold(T, a.to), a.g, a.n, 'wages'); if (n) { const got = finishJob(T, T.write(a.to), REAP, 'player'); T.log({k: 'done', by: a.to, way: 'hire', o: {x: 'player'}, x: 'player', g: a.g, n, reaped: got, deed: T.deed({k: 'helped', by: a.to, to: 'player'}, {knows: [a.to, 'player']})}, 4); } break; }
     case 'warn': case 'tell': {
         const d = a.deed && me.deeds.find(y => y.id === a.deed), row = a.about && me.b[a.about];
         if (d) { tell(T, me, T.write(a.to), {d}); if (a.do === 'warn') T.deed({k: 'warned', by: 'player', to: a.to}, {knows: [a.to]}); }
@@ -1150,7 +1159,8 @@ export function playerDoes(x, a) {
         const row = T.house(H), up = row.members.filter(y => T.placeOf(y) === row.at), awake = up.filter(y => !T.asleep(T.mind(y))), arms = (a.arms ?? me.tr.bold) + (a.with ?? []).reduce((n, y) => n + T.who(y).bold, 0);
         const against = up.reduce((n, y) => n + T.who(y).bold, 0), won = a.do === 'take' ? !awake.length : !up.length || T.draw('player raid', T.clock) % 100 < clamp(50 + 6 * (arms - against), 5, 95);
         const knows = a.do === 'raid' ? up : awake;
-        if (won) { const n = T.move(H, 'player', a.g, a.n, a.do === 'raid' ? 'raided' : 'stolen', a.do === 'take'); T.log({k: 'done', by: 'player', way: a.do === 'raid' ? 'raid' : 'steal', o: {h: H, g: a.g, n}, n, with: a.with ?? [], seen: knows, deed: T.deed({k: a.do === 'raid' ? 'raided' : 'stole', by: 'player', to: H, g: a.g, n, with: a.with ?? []}, {knows, hidden: a.do === 'take'})}, 9); }
+        if (won && !T.amt(H, a.g)) T.log({k: 'fail', by: 'player', way: a.do === 'raid' ? 'raid' : 'steal', o: {h: H, g: a.g, n: a.n}, no: 'bare', x: knows[0] ?? null, with: a.with ?? [], deed: T.deed({k: 'means', by: 'player', to: H, g: a.g, n: a.n}, {knows, hidden: a.do === 'take'})}, 7);
+        else if (won) { const n = T.move(H, 'player', a.g, a.n, a.do === 'raid' ? 'raided' : 'stolen', a.do === 'take'); T.log({k: 'done', by: 'player', way: a.do === 'raid' ? 'raid' : 'steal', o: {h: H, g: a.g, n}, n, with: a.with ?? [], seen: knows, deed: T.deed({k: a.do === 'raid' ? 'raided' : 'stole', by: 'player', to: H, g: a.g, n, with: a.with ?? []}, {knows, hidden: a.do === 'take'})}, 9); }
         else { T.log({k: 'fail', by: 'player', way: a.do === 'raid' ? 'raid' : 'steal', o: {h: H, g: a.g, n: a.n}, no: a.do === 'raid' ? 'stood' : 'awake', x: knows[0], with: a.with ?? [], deed: T.deed({k: 'means', by: 'player', to: H, g: a.g, n: a.n}, {knows})}, 9); }
         for (const y of knows) T.wake(y, T.clock + 1); break; }
     case 'carry': { const M = T.write(a.to); if (T.load(a.to)) { M.eased = T.clock + 240; if (M.go) { M.go.at = Math.max(T.clock + 1, T.clock + Math.ceil((M.go.at - T.clock) / 2)); T.sleep(a.to, M.go.at); } T.log({k: 'eased', by: 'player', to: a.to, l: 0, over: null, deed: T.deed({k: 'helped', by: 'player', to: a.to}, {knows: [a.to]})}, 4); } break; }
@@ -1248,7 +1258,7 @@ export function chronicle(x, from = 0, to = Infinity, {most = 8, knows = 'all'} 
 const ILL_WAYS = ['steal', 'raid', 'waylay'], BREAD_WAYS = ['borrow', 'beg', 'hire', 'pool', 'buy', 'ration', 'bake', 'mill', ...ILL_WAYS];
 const isBread = e => e.k === 'hungry' || e.k === 'sat' || BREAD_WAYS.includes(e.way) && !(e.o?.c && e.way === 'borrow') || e.k === 'done' && e.way === 'sell' && !!e.swap;
 // What made a difference, and how much.
-const CHANGED = e => e.k === 'done' && !e.part && !['guard', 'reprice', 'comfort'].includes(e.way) ? e.w >= 4 || e.relief ? 2 : 0 : e.k === 'refuse' && !isBread(e) && e.kind !== 'raid' ? 0 : ['refuse', 'backed', 'missing', 'broke', 'mouldy', 'hurt', 'stalled', 'poor', 'late', 'eased', 'land'].includes(e.k) || e.say && e.k === 'fail' ? 2 : e.k === 'fail' && ['steal', 'raid', 'waylay', 'slander', 'mediate', 'press', 'dissuade', 'craft'].includes(e.way) ? 3 : e.k === 'drop' && ['raid', 'steal'].includes(e.way) ? 3 : e.k === 'hungry' ? 1 : e.k === 'done' && e.way === 'reprice' && e.w >= 4 ? 1 : 0;
+const CHANGED = e => e.k === 'done' && !e.part && !['guard', 'reprice', 'comfort'].includes(e.way) ? e.w >= 4 || e.relief ? 2 : 0 : e.k === 'refuse' && !isBread(e) && e.kind !== 'raid' ? 0 : ['refuse', 'backed', 'missing', 'broke', 'mouldy', 'hurt', 'stalled', 'poor', 'gap', 'late', 'eased', 'land'].includes(e.k) || e.say && e.k === 'fail' ? 2 : e.k === 'fail' && ['steal', 'raid', 'waylay', 'slander', 'mediate', 'press', 'dissuade', 'craft'].includes(e.way) ? 3 : e.k === 'drop' && ['raid', 'steal'].includes(e.way) ? 3 : e.k === 'hungry' ? 1 : e.k === 'done' && e.way === 'reprice' && e.w >= 4 ? 1 : 0;
 function weight(es) {
     const told = es.filter(CHANGED); if (!told.length) return 0;
     if (told.every(e => e.way === 'repay' && !(e.g === 'coin' && e.n >= 150 || e.late) || e.k === 'eased')) return 0;

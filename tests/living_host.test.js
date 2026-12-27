@@ -277,7 +277,8 @@ const groups = v => v.engine.world.holders['v.groups'].state[PACKS.groups];
 const onScreen = g => { const rows = folkNow(), cards = Object.values(rows ?? {}).map(r => cardWays([r.id])); return JSON.stringify([rows, callsHere(), placeNow(), cards, villageDigestRows(g.clock - 2 * DAY, g.clock)]); };
 
 test('an old save without groups or land is given their records and nothing else of it is touched', () => {
-    const v = advanceTo(enrol({...morning, scene: HUNGRY}), 3 * DAY), slice = packVillage(v), saved = readEngine(slice.engine);
+    // A trouble that is still there after the third day, when the records are taken away: in HUNGRY both groups have formed by then.
+    const v = advanceTo(enrol({...morning, scene: {hurt: ['harl'], field: {poor: 45}}}), 3 * DAY), slice = packVillage(v), saved = readEngine(slice.engine);
     delete saved.world.holders['v.groups']; delete saved.world.holders['v.groups.told']; delete saved.world.holders['v.land']; saved.packs = saved.packs.filter(p => ![PACKS.groups, PACKS.field].includes(p));
     const old = unpackVillage({...slice, engine: packText(saved)}), now = old.engine.world.holders;
     assert.ok(now['v.groups'] && now['v.groups.told'] && now['v.land']);
@@ -306,6 +307,19 @@ test('a group nobody has given away is on no line of the screen, and one that as
         }
     }
     assert.ok(hidden > 20 && met > 0, `${hidden} hidden, ${met} met, ${asked} asked`);
+});
+
+test('whoever a card says can be asked to let the player in can be asked, however late they are up', () => {
+    // Somebody sits up on the eleventh night here, hours past when they are usually asleep.
+    let late = 0; const g = game(); domain.load(packVillage(enrol({...morning, root: 2, scene: HUNGRY}))); for (let h = 0; h < 252; h++) g.pass(60);      // hour by hour, as somebody playing would
+    for (let h = 0; h < 8; h++) {
+        g.pass(60); if (blockedNow()) continue;
+        for (const w of offered().filter(w => w.id.startsWith('gjoin:') && !w.reason)) {
+            const v = villageNow(), m = person(v, w.id.split(':')[2]), kept = packVillage(v), clock = g.clock; if (m.busy || m.plan?.up) late++;
+            assert.match(villageAct(w.id), /have to think about it/); g.clock = clock; domain.load(kept);
+        }
+    }
+    assert.ok(late > 0, 'somebody was up late');
 });
 
 test('a box at the well is there to see: a loaf in and a loaf out keep every loaf, and it is said who would see', () => {

@@ -44,8 +44,9 @@ export const SCENE = Object.freeze({
             goods: {bread: 0, flour: 0, grain: 0, coin: 0, wood: 0, cloth: 0, stool: 0}, keep: {}, sells: {}, buys: {}, works: []},
     },
     // The field grows for whoever reaps it. Rats and weather take from the growth, by the day's draw.
-    // `weeks` is the crop's own year in small, in hundredths: thin before the new grain, heavy after it, then round again.
-    field: {ripe: 90, most: 220, grow: 50, weeks: [100, 100, 95, 88, 92, 105, 112, 108], reap: 36, poor: 100, rats: 16},
+    // `weeks` is the crop's own year in small, in hundredths: full, falling off, the hungry gap before the new grain, then plenty.
+    // Which week a world is met in is its own (people.js, fieldTurn).
+    field: {ripe: 50, most: 110, grow: 48, weeks: [105, 95, 70, 40, 30, 55, 120, 130], reap: 36, poor: 100, rats: 16},
     // The only open edge. She comes, stays a day at the well and goes. Draws decide lateness.
     cart: {first: 4, every: 6, late: 3, load: {flour: 60, cloth: 4, bread: 4, coin: 900}, from: 600, to: 960,
         // What Town pays and asks this time, drawn each visit between these.

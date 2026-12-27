@@ -6,6 +6,7 @@
 import {G_PACK, Gather} from './groups.js';
 import {stakeOf} from './groups_ways.js';
 import {answeredAt} from './groups_doings.js';
+import {PACKS} from './vocabulary.js';
 import {cap, list} from './word.js';
 import {EVERY, groupsOf, hourWords, speaker} from './groups_say.js';
 
@@ -19,7 +20,9 @@ function from(x) {
     G.over = () => { const out = [...G.ops, {op: 'state', holder: 'v.groups', value: G.S}]; if (G.told) out.push({op: 'state', holder: 'v.groups.told', value: G.told}); out.push({op: 'set', holder: 'v.groups', quantity: 'wake', amount: w.clock + 1, source: 'wake'}); return [...out.map(o => o.op === 'state' ? {...o, pack: G_PACK} : o), ...G.pub]; };
     return G;
 }
-const near = (G, p) => { if (!G.npc(p) || G.at(p) !== G.at(ME) || !G.awake(p)) throw new Error(`${G.S.who[p]?.name ?? p} is not here to talk to.`); return p; };
+/** Up past bed because of a knock, an errand or a night watch is up all the same. */
+const up = (G, p) => { const m = G.view.holder(p)?.state[PACKS.people]; return G.awake(p) || !!m && (m.woke > G.now || !!m.busy || !!m.plan?.up); };
+const near = (G, p) => { if (!G.npc(p) || G.at(p) !== G.at(ME) || !up(G, p)) throw new Error(`${G.S.who[p]?.name ?? p} is not here to talk to.`); return p; };
 const group = (G, id) => { const g = G.group(id); if (!g) throw new Error('There is no such group now.'); return g; };
 const own = (G, g) => { if (!g.stakes[ME]) throw new Error('You are not one of them.'); return g; };
 

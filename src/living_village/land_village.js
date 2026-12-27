@@ -7,5 +7,10 @@ import {HOLDER, LAND, withLand} from './land.js';
 /** No custom: how people here ask, owe and forgive is already written into them, and changing it is not the weather's business. */
 export const VILLAGE_LAND = Object.freeze({sky: 'mild', water: 'river', rise: 'rolling', soil: 'loam', living: 'stools', staple: 'barley', short: 'hands', fares: false, rows: ['race', 'harvest', 'gale'], custom: null});
 /** The record to add to a Village, new or saved. An older save has none, and until it is added nothing is different. */
-export const villageLand = (seed = 0) => withLand(createScene(), VILLAGE_LAND, {seed: seed >>> 0}).holders.find(h => h.id === HOLDER);
+export function villageLand(seed = 0) {
+    const land = withLand(createScene(), VILLAGE_LAND, {seed: seed >>> 0}).holders.find(h => h.id === HOLDER);
+    // How wet the winter was is each world's own, so the same dry week stops one millrace early, another late and a third not at all.
+    land.quantities['land:wet'] = 34 + (seed >>> 0) % 53;
+    return land;
+}
 export const landDue = world => world.holders[HOLDER]?.state[LAND]?.next ?? Infinity;

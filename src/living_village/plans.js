@@ -120,6 +120,8 @@ function yes(C, x, g, n, base) {
     const holds = !g ? 0 : !row ? -12 : row.n < n ? -45 : row.n < 2 * n ? -8 : 14;
     return clamp(base + 5 * like(C, x) + holds + 3 * C.used(`ask:${x}`) - 30 * broke(C, x), 3, 95);
 }
+// Nobody goes to a newcomer's door over food unless they have seen or been told that there is some.
+const heardOf = C => ['bread', 'flour', 'grain'].some(g => C.know('player', g)?.n > 0);
 const headOf = (T, h) => T.houseRow(h).members[0];
 const needLoaves = (C, days) => Math.max(0, Math.ceil((days * 10 - C.days()) * C.H.mouths / 10));
 const edible = C => C.H.oven ? ['bread', 'flour'] : ['bread'];
@@ -178,13 +180,13 @@ export const WAYS = {
         quote: C => { const d = C.days(); return {ok: true, p: 100, fx: {tired: 9, dream: table(HUNGER, d) - table(HUNGER, Math.floor(d * 3 / 2)), stand: -1}, bad: {}, rests: [], steps: [{do: 'ration', at: C.here, t: C.now}]}; }},
     hire: {
         // A half day's work for somebody who has more of it than hands, paid in food or coin.
-        slow: true, options: C => C.m.hurt ? [] : C.friends().filter(x => (C.T.mindHouse(x).works ?? []).length || C.T.mindHouse(x).player).flatMap(x => edible(C).slice(0, 1).concat('coin').map(g => ({x, g, n: g === 'coin' ? 60 : 2}))),
+        slow: true, options: C => C.m.hurt ? [] : C.friends().filter(x => C.T.mindHouse(x).player ? heardOf(C) && C.T.qty('field.crop', stock('grain')) >= 12 : (C.T.mindHouse(x).works ?? []).length).flatMap(x => edible(C).slice(0, 1).concat('coin').map(g => ({x, g, n: g === 'coin' ? 60 : 2}))),
         quote: (C, o) => {
             const m = meeting(C, o.x); if (!m) return no('they are away');
             return {ok: true, p: yes(C, o.x, o.g, o.n, 44), fx: {goods: {[o.g]: o.n}, mins: 260, to: {[o.x]: 2}}, bad: {mins: 30, stand: -2}, rests: rowKeys(C, o.x, o.g), steps: [{do: 'ask', ...m}, {do: 'toil', at: null, t: null, mins: 240}]};
         }},
     borrow: {
-        slow: true, options: C => credit(C).concat(C.friends().flatMap(x => edible(C).filter(g => g === 'bread' ? C.know(C.T.who(x).h, g) || like(C, x) >= 2 : C.T.mindHouse(x).oven).map(g => ({x, g, n: Math.min(6, Math.max(2, needLoaves(C, 4))) * (g === 'flour' ? C.H.loaf : 1)})))),
+        slow: true, options: C => credit(C).concat(C.friends().flatMap(x => edible(C).filter(g => g === 'bread' ? C.know(C.T.who(x).h, g) || like(C, x) >= 2 && !C.T.mindHouse(x).player : C.T.mindHouse(x).oven).map(g => ({x, g, n: Math.min(6, Math.max(2, needLoaves(C, 4))) * (g === 'flour' ? C.H.loaf : 1)})))),
         quote: (C, o) => {
             const m = meeting(C, o.x); if (!m) return no('they are away');
             const old = C.promises().find(p => p.by === C.id && p.to === o.x && p.kind === 'loan');
@@ -193,7 +195,7 @@ export const WAYS = {
             return {ok: true, p: yes(C, o.x, o.g, o.n, 52), fx: {goods: {[o.g]: o.n}, owe: 14, stand: -1, mins: 2 * C.walk(m.at)}, bad: {stand: -5, mins: 30}, rests: rowKeys(C, o.x, o.g), steps: [{do: 'ask', ...m}]};
         }},
     beg: {
-        slow: true, options: C => C.friends().filter(x => like(C, x) >= 1 || (C.know(C.T.who(x).h, 'bread')?.n ?? 0) > 20).map(x => ({x, g: 'bread', n: 2})),
+        slow: true, options: C => C.friends().filter(x => like(C, x) >= 1 && (!C.T.mindHouse(x).player || heardOf(C)) || (C.know(C.T.who(x).h, 'bread')?.n ?? 0) > 20).map(x => ({x, g: 'bread', n: 2})),
         quote: (C, o) => {
             const m = meeting(C, o.x); if (!m) return no('they are away');
             return {ok: true, p: yes(C, o.x, o.g, o.n, 38), fx: {goods: {[o.g]: o.n}, stand: -9, mins: 2 * C.walk(m.at)}, bad: {stand: -12, mins: 30}, rests: rowKeys(C, o.x, o.g), steps: [{do: 'ask', ...m}]};
@@ -274,7 +276,7 @@ export const WAYS = {
         }},
     give: {
         // Someone they like is going without, as far as they know.
-        options: C => C.friends().filter(x => like(C, x) >= 2 || C.m.tr.warm >= 6 && like(C, x) >= 0).flatMap(x => { const r = needy(C, x); return r && C.own('bread') >= 2 * C.H.mouths + 2 ? [{x, g: 'bread', n: 2}] : []; }),
+        options: C => C.friends().filter(x => like(C, x) >= 2 || C.m.tr.warm >= 6 && like(C, x) >= 0).flatMap(x => { const r = needy(C, x); const n = [2, 1].find(n => C.own('bread') >= 2 * C.H.mouths + n && C.days() - Math.ceil(10 * n / C.H.mouths) >= 15); return r && n ? [{x, g: 'bread', n}] : []; }),      // never tomorrow's supper
         quote: (C, o) => {
             const m = meeting(C, o.x, C.via(C.H.at) + 1), r = needy(C, o.x); if (!m || !r) return no('nobody needs it');
             return {ok: true, p: 92, fx: {goods: {bread: -o.n}, to: {[o.x]: 14}, stand: 2, mins: 2 * C.walk(m.at)}, bad: {mins: 30}, rests: [r.id], steps: [load(C, o.g, o.n), {do: 'give', ...m}]};
@@ -315,7 +317,7 @@ export const WAYS = {
             bad: {stand: -18, hurt: 26, to: {[o.x]: -4}}, rests: [], steps: []})},
     present: {
         // For no reason but the person: something made or baked, carried over on a day when there is enough.
-        options: C => C.days() < 25 || C.T.draw(C.id, 'fond', C.day) % 4 ? [] : C.friends().filter(x => like(C, x) >= 5 && !C.T.mindHouse(x).beyond && !C.m.xp[`gift:${x}`]).flatMap(x => {
+        options: C => C.days() < 35 || C.T.draw(C.id, 'fond', C.day) % 4 ? [] : C.friends().filter(x => like(C, x) >= 5 && !C.T.mindHouse(x).beyond && !C.m.xp[`gift:${x}`]).flatMap(x => {
             const g = Object.keys(C.H.makes ?? {}).find(g => C.own(g) >= 2) ?? (C.H.oven && C.own('bread') >= 3 * C.H.mouths + 1 ? 'bread' : C.own('cloth') >= 3 ? 'cloth' : null); return g ? [{x, g, n: 1}] : []; }),
         quote: (C, o) => { const m = meeting(C, o.x, C.via(C.H.at) + 1); if (!m) return no('they are away');
             return {ok: true, p: 92, fx: {goods: {[o.g]: -o.n}, to: {[o.x]: 16}, dream: 3, mins: C.walk(m.at)}, bad: {mins: 30}, rests: [], steps: [load(C, o.g, o.n), {do: 'give', ...m}]}; }},
@@ -524,7 +526,8 @@ export function answerAsk(T, x, ask) {
         if (!fx) fx = {wrong: 120, hurt: 40}; else for (const y of C.friends()) if (y !== by && like(C, y) >= 5 && T.looksHungry(y)) fx.to[y] = (fx.to[y] ?? 0) + 6;
     }
     const w = worth(C, fx);
-    if (kind === 'borrow') { const back = clamp(35 + 8 * tie.t, 20, 92); w.terms = w.terms.map(t => ['food', 'coin', 'stock'].includes(t[0]) ? [t[0], near0(t[1] * (100 - back) / 100)] : t); w.v = w.terms.reduce((s, t) => s + t[1], 0); }
+    // A loan comes back in a week, which is no use to anybody who will want it on the table tomorrow.
+    if (kind === 'borrow') { const back = g !== 'coin' && C.H.mouths && foodDays(C.H, q => C.own(q) - (q === g ? n : 0)) < 20 ? 0 : clamp(35 + 8 * tie.t, 20, 92); w.terms = w.terms.map(t => ['food', 'coin', 'stock'].includes(t[0]) ? [t[0], near0(t[1] * (100 - back) / 100)] : t); w.v = w.terms.reduce((s, t) => s + t[1], 0); }
     if (broken && kind !== 'raid') { w.v -= 25; w.terms.push(['broken', -25, ...(broken.k ? [broken.to] : [])]); }      // who was let down, when it was somebody else
     // Behind somebody trusted, there is less to be afraid of.
     if (kind === 'raid') { w.terms = w.terms.map(t => t[0] === 'fear' ? [t[0], near0(t[1] * (12 - tie.t) / 12)] : t); w.v = w.terms.reduce((s, t) => s + t[1], 0); }

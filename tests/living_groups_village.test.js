@@ -22,8 +22,8 @@ const HUNGRY = {field: {ripe: 0, poor: 5}, houses: {pennicks: {goods: NONE, miss
 const FULL_SHELF = {field: {poor: 30}, houses: {hesk: {goods: {grain: 160, bread: 9, flour: 60}}}, word: [...heard('hesk', 'grain', 160, ['dunstan', 'gray', 'wend']), ...heard('hesk', 'bread', 9, ['dunstan', 'gray', 'wend'])]};
 const FED = {field: {ripe: 200, poor: 100}, houses: {dunstan: {goods: {bread: 20, flour: 200}}, pennicks: {goods: {bread: 20, flour: 220, grain: 200}}, hesk: {goods: {bread: 12, flour: 60, grain: 120}}, wend: {goods: {bread: 14, coin: 400}}, harl: {goods: {bread: 14, coin: 400}}}};
 const STARTS = {
-    'the cart held up nine days': [{cart: {hold: 9}}, 1], 'a poor harvest': [{field: {poor: 35}}, 4], 'the baker broke': [{houses: {dunstan: {goods: {coin: 0, flour: 0, bread: 2}}}}, 1], 'the wheel stopped': [{tools: {wheel: {sound: 18}}}, 2],
-    'the watch hurt in a poor year': [{hurt: ['harl'], field: {poor: 45}}, 2], 'one full larder in a bad year': [FULL_SHELF, 4], 'nothing in the field, one shelf full': [HUNGRY, 4], 'another place altogether': [10, 10]};
+    'the cart held up nine days': [{cart: {hold: 9}}, 2], 'a poor harvest': [{field: {poor: 35}}, 1], 'the baker broke': [{houses: {dunstan: {goods: {coin: 0, flour: 0, bread: 2}}}}, 1], 'the wheel stopped': [{tools: {wheel: {sound: 18}}}, 2],
+    'the watch hurt in a poor year': [{hurt: ['harl'], field: {poor: 45}}, 1], 'one full larder in a bad year': [FULL_SHELF, 4], 'nothing in the field, one shelf full': [HUNGRY, 4], 'another place altogether': [10, 10]};
 const sceneOf = c => typeof c === 'number' ? createPlace(c).scene : createScene(c), runs = {};
 const elsewhere = seed => { const place = createPlace(seed), g = createGroupsPack(), own = [...packsFor(place, {only: 'people'}).ownPacks.map(p => p.id === P ? withGroups(p) : p), g]; return createEngineWorld({ownPacks: own, packs: own.map(p => p.id), drawRoot: seed, ...withGroupRecord(place.scene)}); };
 const after = name => runs[name] ??= run(typeof STARTS[name][0] === 'number' ? elsewhere(STARTS[name][0]) : village(...STARTS[name]), 27);

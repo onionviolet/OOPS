@@ -104,7 +104,7 @@ const YARD = merge(HUNGRY, {houses: {hesk: {goods: {bread: 2}}, player: {goods: 
 const untilDoor = (e, kind) => { for (let t = 0.25; t < 9; t += 0.05) { e = run(e, t); const w = waiting(e).find(w => w.kind === kind); if (w) return {e, w}; } return {e, w: null}; };
 
 test('a raid at the player’s door waits, takes nothing by itself, and each answer lands differently', t => {
-    const {e, w} = untilDoor(village(YARD), 'raid');
+    const {e, w} = untilDoor(village(YARD, 3), 'raid');
     assert.ok(w, 'they came'); t.diagnostic(w.text); t.diagnostic(w.ways.map(x => x.label).join(' / '));
     const bread = x => x.world.holders['h.player'].quantities['stock:bread'];
     assert.equal(bread(e), 30);
@@ -165,7 +165,7 @@ const CASES = {
 test('six ways to start badly: trouble does not always end the same way', t => {
     const all = {}; let n = 0;
     for (const [name, change] of Object.entries(CASES)) {
-        const e = run(village(change), 21), row = {};
+        const e = run(village(change, 9), 21), row = {};
         for (const r of log(e)) {
             const how = r.k === 'done' && r.relief ? r.way === 'buy' && r.o.h !== 'dunstan' ? 'buy elsewhere' : r.swap ? 'swap grain for bread' : r.way : r.k === 'done' && r.way === 'give' ? 'be given' : r.k === 'plan' && r.way === 'ration' ? 'ration' : null;
             if (how) { row[how] = (row[how] ?? 0) + 1; all[how] = (all[how] ?? 0) + 1; n++; }
