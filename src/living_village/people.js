@@ -1281,7 +1281,7 @@ function tellStory(S, es) {
         const by = b.e ? b.e.by : b.who, sub = by && called === by ? S.P(by, 0) : by ? S.N(by) : null; S.called = called;
         // A door already tried, with nothing to show for it, is a few words the second time.
         const vain = b.e?.way === 'steal' && b.end?.k === 'fail' && ['bolted', 'bare', 'awake'].includes(b.end.no) ? `${b.e.o.h} ${b.end.no}` : null, twice = vain && tried[vain];
-        if (vain) (tried[vain] ??= []).push(by);
+        if (vain) tried[vain] = [...(tried[vain] ?? []), by];
         const unpaid = b.e?.k === 'broke' && b.e.kind === 'watch' && (owing[b.e.by] = (owing[b.e.by] ?? 0) + 1) > 1;
         const line = unpaid ? `${cap(S.N(b.e.by))} missed the next ${S.amount(b.e.g, b.e.n)} as well.` : twice ? `${cap(sub)} ${twice.includes(by) ? 'went back to' : 'tried'} ${S.homeName(b.e.o.h)}${twice.includes(by) ? '' : ' as well'}, ${inTurn(S, 'vain', ['with no more luck', 'and came home with nothing', 'and it was the same'])}.` : b.e ? eventLine(S, b.e, sub) : searchLine(S, b, sub); if (!line || out.at(-1)?.endsWith(line)) continue;
         const day = dayOf(b.at), mod = b.at % DAY; let when = '';

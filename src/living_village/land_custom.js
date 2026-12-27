@@ -5,7 +5,7 @@
 // Marks in the text: [some] [mass] [gift] are the short thing and what is carried to doors; {X} and {y} are filled by word.js.
 const DAY = 1440, HELD = 9 * DAY;
 const q = (T, k) => T.view.has('v.land', `land:${k}`) ? T.qty('v.land', `land:${k}`) : 0;
-const rec = T => T.view.holder('v.land') ? T.record('land') : null, cap = s => s[0].toUpperCase() + s.slice(1), no = reason => ({ok: false, no: reason, rests: []});
+export const rec = T => T.view.holder('v.land') ? T.record('land') : null, cap = s => s[0].toUpperCase() + s.slice(1), no = reason => ({ok: false, no: reason, rests: []});
 const tie = (C, x) => C.m.ties[x]?.l ?? 0, pair = (C, x) => `${C.m.h}>${C.T.who(x).h}`;
 const bad = T => q(T, 'blows') || q(T, 'over') || q(T, 'snowed') || q(T, 'damp') >= 4 || q(T, 'low') > 1;
 /** What a place can be short of. `hard` is the sky that uses it up faster. */
@@ -70,7 +70,7 @@ export const CUSTOMS = Object.freeze({
         brk: ['{X} stood at {ys} door with both hands open and nothing in them, and asked for [some]. {Y} gave it without asking {him} in.', '{X} came to {ys} with {his} hands in {his} pockets, and took them out only to be given [some].'],
         take: ['{X} had nothing to bring to {ys} door, so {he} went to the window, and brought away [some].', '{X} went into {ys} at night with empty hands, and came out with [some] in them.'],
         judge: ['{X} met {y} on the road, and looked at {yhis} hands.', '{X} brought {y} an empty basket, and said {yhe} would know what it was.'], side: '{X} put an egg into {ys} hand before {yhe} went anywhere, so that it would not be empty.', amends: '{X} went round every house with a full basket and did not ask for one thing.'},
-    truce: {suits: l => l.sky === 'windy' ? 9 : 1, line: 'No quarrel holds while the weather is bad. It can be picked up again after.', sight: 'There is a nail by each door with nothing on it. “For grudges,” somebody says. “In a wind.”', no: 'they were not speaking, and it was a fine day',
+    truce: {bad: T => bad(T), suits: l => l.sky === 'windy' ? 9 : 1, line: 'No quarrel holds while the weather is bad. It can be picked up again after.', sight: 'There is a nail by each door with nothing on it. “For grudges,” somebody says. “In a wind.”', no: 'they were not speaking, and it was a fine day',
         bars: (C, x) => (tie(C, x) < 1 || (C.T.mind(x).ties[C.id]?.l ?? 0) < 1) && !bad(C.T), after: () => {}, sour: 1, did: ['picked up a quarrel and asked a favour in one breath', 'the favour asked in fine weather'], hid: ['said it was clearing up, and shut the door on {to}', 'the door shut in bad weather'],
         keep: ['{X} and {y} had things to say to each other, but not in that weather, so {he} went in and got [some], and they talked about roofs.', '{X} came in to {ys} out of the weather for [some], and hung what was between them on the nail with {his} hat.', '{X} got [some] from {y}, who told {him} it would have been a different answer on a nice day.'],
         hide: ['{X} asked {y} for [some]. {Y} put {yhis} head out, said it seemed to be clearing up, and shut the door.', '{X} asked {y} for [some]. {Y} said {yhe} would have to see what the sky did.'],
@@ -125,7 +125,7 @@ export function startCustom(id, land, houses, seed) {
 }
 
 // ---- telling it ----
-const salted = (salt, key) => { let n = salt >>> 0; for (const ch of key) n = Math.imul(n ^ ch.charCodeAt(0), 0x01000193) >>> 0; return n >>> 7; };
+export const salted = (salt, key) => { let n = salt >>> 0; for (const ch of key) n = Math.imul(n ^ ch.charCodeAt(0), 0x01000193) >>> 0; return n >>> 7; };
 /** One of several ways of telling a thing: each place starts at its own, and none is used twice in a month, nor more than `most` told, nor two of a kind within `gap` days. */
 export function line(T, key, ways, most = 2, gap = 0) {
     if (!ways.length) return null;
@@ -135,15 +135,15 @@ export function line(T, key, ways, most = 2, gap = 0) {
 const fill = (T, c, s) => { const S = SHORTS[c.short].of(rec(T).n); return s.replaceAll('[some]', S.some).replaceAll('[mass]', S.mass).replaceAll('[gift]', c.giftIs); };
 /** What it was for, said once in each stretch of trouble, and then what was done. */
 const because = (T, c, m, s) => { if (!s) return null; const L = T.edit('land'), k = `why.${m.id}`, was = (L.said ??= {})[k]; if (was && T.clock - was[1] < 6 * DAY || !s.startsWith('{X} ') || s.startsWith('{X} and ')) return fill(T, c, s); L.said[k] = [1, T.clock]; const outs = SHORTS[c.short].out; return fill(T, c, `{X} ${outs[(salted(L.salt ?? 0, 'out') + L.c.n++) % outs.length]}, and ${s.slice(4)}`); };
-const selves = (m, s) => s?.replaceAll('{himself}', {him: 'himself', her: 'herself', them: 'themself'}[m.they[1]] ?? 'themself').replaceAll('{He}', cap(m.they[0]));
+export const selves = (m, s) => s?.replaceAll('{himself}', {him: 'himself', her: 'herself', them: 'themself'}[m.they[1]] ?? 'themself').replaceAll('{He}', cap(m.they[0]));
 const tell = (T, c, m, act, ways, {why = false, most = 3} = {}) => { const s = line(T, `c.${act}`, ways, most, ['judge', 'side'].includes(act) ? 1 : 5); return selves(m, why ? because(T, c, m, s) : s && fill(T, c, s)) ?? null; };
 const end = (H, T, m, ok, say, facts, w) => H.finish(T, m, ok, say ? {...facts, say} : facts, say ? w : 0);
 const stock = (T, h) => q(T, `s.${h}`), pour = (T, from, to, n) => { T.add('v.land', `land:s.${from}`, -n, 'people'); T.add('v.land', `land:s.${to}`, n, 'people'); };
-const people = T => T.people().filter(y => T.mindHouse(y).mouths && !T.mindHouse(y).beyond && !T.mindHouse(y).player);
+export const people = T => T.people().filter(y => T.mindHouse(y).mouths && !T.mindHouse(y).beyond && !T.mindHouse(y).player);
 const at = (C, x, mod) => { const to = C.T.mindHouse(x).at, t = C.day * DAY + mod + (C.mod > mod - 60 ? DAY : 0); return {at: to, t: Math.max(t, C.now + C.walk(to))}; };
 /** The short thing of a place, if it is that sort of place, for somebody who lives there. */
 const c_ = C => { const c = rec(C.T)?.c; return c && !C.m.hurt && C.H.mouths > 0 && !C.H.beyond && !C.H.player ? c : null; };
-const broke = (T, c, m, x, how, d, th) => { c.br = [...c.br.slice(-5), {id: d, by: m.id, x, how, at: T.clock, n: 0, th}]; };
+export const broke = (T, c, m, x, how, d, th) => { c.br = [...c.br.slice(-5), {id: d, by: m.id, x, how, at: T.clock, n: 0, th}]; };
 
 const ROWS = {
     want: {way: {
@@ -171,15 +171,15 @@ const ROWS = {
             }
             if (how === 'keep') {
                 const mean = l < 0 ? 3 : X.tr.thrift >= 7 || X.tr.spite >= 7 ? 1 : 0, sure = 3 * l + 2 * X.tr.warm - 8 * mean + (c.out[m.h] > T.clock ? -14 : 0) + T.draw('want', x, m.id, T.clock) % 14 - 7;
-                if (sure > 0) { R.after(T, m, x, c); pour(T, h, m.h, got); return end(H, T, m, true, tell(T, c, m, 'keep', R.keep, {why: true, most: 3}), {...f, deed: T.deed({k: 'good', by: x, to: m.id, does: `let {to} have ${some}`}, {knows: [x, m.id]})}, 7); }
+                if (sure > 0) { R.after(T, m, x, c); pour(T, h, m.h, got); const say = tell(T, c, m, 'keep', R.keep, {why: true, most: 3}); return end(H, T, m, true, say, {...f, deed: say ? T.deed({k: 'good', by: x, to: m.id, does: `let {to} have ${some}`}, {knows: [x, m.id]}) : null}, 7); }
                 (R.slow ?? R.after)(T, m, x, c.id === 'empty' || c.id === 'stone' || c.id === 'days' ? {asked: {}, owe: {}, gift: {}} : c); m.xp[`no.${x}`] = [0, T.clock];
-                const d = T.deed({k: 'slight', by: x, to: m.id, does: R.hid[0], sore: R.hid[1]}, {knows: [x, m.id]}); return end(H, T, m, false, tell(T, c, m, 'hide', R.hide, {why: true}), {...f, deed: d}, 9);
+                const say = tell(T, c, m, 'hide', R.hide, {why: true}); return end(H, T, m, false, say, {...f, deed: say ? T.deed({k: 'slight', by: x, to: m.id, does: R.hid[0], sore: R.hid[1]}, {knows: [x, m.id]}) : null}, 9);
             }
             if (how === 'bend') {
-                if (l < -4 || T.draw('trick', m.id, T.clock) % 100 > 60 + 3 * m.tr.craft) { m.xp[`no.${x}`] = [0, T.clock]; const d = T.deed({k: 'slight', by: m.id, to: x, does: `tried to get round {to} for ${some}`, sore: 'being taken for a fool'}, {knows: seen()}); const say = tell(T, c, m, 'fail', R.fail, {why: true, most: 1}); if (say) broke(T, c, m, x, 'bend', d, th); return end(H, T, m, false, say, {...f, deed: d}, 9); }
+                if (l < -4 || T.draw('trick', m.id, T.clock) % 100 > 60 + 3 * m.tr.craft) { m.xp[`no.${x}`] = [0, T.clock]; const say = tell(T, c, m, 'fail', R.fail, {why: true, most: 1}), d = say ? T.deed({k: 'slight', by: m.id, to: x, does: `tried to get round {to} for ${some}`, sore: 'being taken for a fool'}, {knows: seen()}) : null; if (say) broke(T, c, m, x, 'bend', d, th); return end(H, T, m, false, say, {...f, deed: d}, 9); }
                 pour(T, h, m.h, got); return end(H, T, m, true, tell(T, c, m, 'bend', R.bend, {why: true}), f, 9);
             }
-            pour(T, h, m.h, got); const d = T.deed({k: 'slight', by: m.id, to: x, does: R.did[0], sore: R.did[1]}, {knows: seen()}); const say = tell(T, c, m, 'brk', R.brk, {why: true}); if (say) broke(T, c, m, x, 'brk', d, th);
+            pour(T, h, m.h, got); const say = tell(T, c, m, 'brk', R.brk, {why: true}), d = say ? T.deed({k: 'slight', by: m.id, to: x, does: R.did[0], sore: R.did[1]}, {knows: seen()}) : null; if (say) broke(T, c, m, x, 'brk', d, th);
             return end(H, T, m, true, say, {...f, deed: d}, 10);
         }},
     // Somebody else has an opinion about it. Whoever broke it is served last, or not at all, until they put it right.

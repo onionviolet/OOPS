@@ -25,6 +25,10 @@ export const MANNERS = Object.freeze({
         const {T, m} = C, kind = custom(T);
         if (o.way === 'craft') return ruled(C, o, was);
         if (!kind) return was;
+        if (o.way === 'hire' && o.g !== 'coin') return no('food is asked for another way there');
+        // Nobody works for, or takes a loaf to, a house that has just cut them off; and where a third person is needed, a present needs one too.
+        if (['hire', 'present'].includes(o.way) && o.x && ((T.mindHouse(o.x).bars?.[m.h] ?? 0) > C.now || (C.H.bars?.[T.who(o.x).h] ?? 0) > C.now)) return no('they were not being served there');
+        if (kind === 'third' && o.way === 'present' && T.at(T.mindHouse(o.x).at).length < 2) return no('there was nobody to stand by');
         if (kind === 'truce' && UNKIND.includes(o.way) && trouble(T)) return no('nothing is held against anybody while it blows');
         if (kind === 'stone' && o.way === 'press') return no('it is not spoken of');
         if (kind === 'days' && o.way === 'repay' && T.record('promises').list.find(p => p.id === o.id)?.kind === 'loan') return no('it is paid in days');

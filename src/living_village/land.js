@@ -10,6 +10,7 @@ import {AIR, LOOKS, ORDER, START, nextSpell, slowly, wetSky} from './land_sky.js
 import {ROWS, goingOf, rowsFor} from './land_rows.js';
 import {LAND_STEPS, LAND_WAYS, inLoft, landNow, SKIES, watered} from './land_ways.js';
 import {MANNERS, MANNER_STEPS} from './land_manners.js';
+import {HUNGER_STEPS, HUNGER_WAYS, USUAL} from './land_hunger.js';
 import {CUSTOM_STEPS, CUSTOM_WAYS, customFor, shortOf, startCustom, useShort} from './land_custom.js';
 
 export const LAND = PACKS.field, HOLDER = 'v.land', TURNED = 'land.turned';
@@ -29,7 +30,7 @@ export function withLand(scene, land, {seed = 0, craft = null} = {}) {
     const loft = places.holding ? 'holding' : 'mill', dues = S.watch?.to ?? null, rows = land.rows ?? rowsFor(land, seed);
     const n = {spot: places.woods, shed: places.workshop, field: places.field, meet: places.lane, trader: cart ? at(`h.${cart}`).name : 'the cart', loft: places[loft].replace(/^the loft over /, ''), made: goods.stool[2], madeOne: an(goods.stool[0]), madeMany: goods.stool[1], raw: goods.wood[2], rawOne: an(goods.wood[0]), rawMany: goods.wood[1], mid: goods.flour[2], rawfoodMany: goods.grain[1], fuel: land.living === 'charcoal' ? 'charcoal' : land.soil === 'peat' || land.water === 'marsh' ? 'peat' : ['chestnut', 'acorn'].includes(land.staple) ? 'wood' : land.water === 'sea' ? 'driftwood' : 'sticks', comfortOne: an(goods.cloth[0])};
     const custom = land.custom === undefined ? customFor(land, seed) : land.custom, own = custom ? startCustom(custom, land, houses, seed) : {c: null, stock: {}}, EWES = ['four', 'five', 'six', 'seven', 'eight', 'nine', 'eleven', 'twelve', 'thirteen'];
-    Object.assign(n, {lost: EWES[seed % 9], kit: KITS[(seed >>> 1) % KITS.length], thing: SPOILS[(seed >>> 3) % SPOILS.length]});
+    Object.assign(n, {lost: EWES[seed % 9], kit: KITS[(seed >>> 1) % KITS.length], thing: SPOILS[(seed >>> 3) % SPOILS.length], food: {bread: goods.bread, flour: goods.flour}});
     const facts = {salt: seed, c: own.c, living: land.living, staple: land.staple, around: land.water, sky: land.sky, skill, rows, custom, keeper: rows.includes('well') ? dues ?? at(`h.${houses[0]}`).members[0] : null, houses, burns: BURNS.includes(land.living), n, loft: {at: loft}, crew: null, gleaned: null, ...(craft ? {craft} : {})};
     const first = {kind: {wet: 'rain', dry: 'heat', cold: 'frost', windy: 'fair', mild: 'fair'}[land.sky], left: 3 + seed % 4};
     const quantities = Object.fromEntries([...COUNTS.map(k => [k, 0]), ...TURNS.flatMap(k => [[`n.${k}`, 0], [`t.${k}`, 0]]), ...houses.flatMap(h => [[`in.${h}`, 0], [`up.${h}`, 0], [`water.${h}`, 0], [`s.${h}`, 0]]), ...Object.entries(START)].map(([k, v]) => [`land:${k}`, v])); quantities['land:sky'] = ORDER.indexOf(first.kind);
@@ -86,7 +87,9 @@ export function createLandPack() {
 }
 
 /** What the people pack is lent, so that neither pack imports the other. */
-export const landPort = () => ({ways: {...LAND_WAYS, ...CUSTOM_WAYS}, steps: {...LAND_STEPS, ...CUSTOM_STEPS, ...MANNER_STEPS}, manners: MANNERS,
+export const landPort = () => ({ways: {...LAND_WAYS, ...CUSTOM_WAYS, ...HUNGER_WAYS}, steps: {...LAND_STEPS, ...CUSTOM_STEPS, ...HUNGER_STEPS, ...MANNER_STEPS}, manners: MANNERS,
+    // Where a custom says how food is asked for, the everyday ways of getting it do not come to mind.
+    instead: T => T.view.holder(HOLDER) && T.record('land').c ? USUAL : null,
     going(T, m, w) {
         if (!T.view.holder(HOLDER)) return w; const L = T.record('land'), all = goingOf(L, k => landNow(T, k), w, m.h, {loft: L.rows.includes('loft') && inLoft(T).includes(m.h), water: watered(T, m.h)}), half = shortOf(T, m.h) && (w.id === L.skill || w.tool) ? 50 : 100;
         const part = Math.floor(all * half / 100); return part >= 100 && part < 200 ? w : part <= 0 ? null : {...w, part, ...(w.most ? {most: Math.max(1, Math.floor(w.most * part / 100))} : {})};

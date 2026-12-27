@@ -10,6 +10,7 @@ import {CUSTOMS, createLandPack, landPort, withoutLand} from '../src/living_vill
 import {ROWS, rowsFor} from '../src/living_village/land_rows.js';
 import {LAND_WAYS} from '../src/living_village/land_ways.js';
 import {CUSTOM_WAYS, SHORTS} from '../src/living_village/land_custom.js';
+import {HUNGER_WAYS, USUAL} from '../src/living_village/land_hunger.js';
 import {landDue, villageLand} from '../src/living_village/land_village.js';
 
 const DAY = 1440, P = 'v.people', GOODS = ['bread', 'flour', 'grain', 'coin', 'wood', 'cloth', 'stool'];
@@ -25,10 +26,10 @@ test('a place gets the troubles its own ground would give it, and one custom', (
 });
 
 test('wet, dry, cold and windy places have different months, and switching the land off takes all of it away', () => {
-    const wet = month(53), dry = month(45), cold = month(55), windy = month(58), all = [wet, dry, cold, windy].map(m => kinds(m.rows)), has = (k, i) => all.map(s => s.has(k)).indexOf(true) === i && all.filter(s => s.has(k)).length === 1;
+    const wet = month(306), dry = month(45), cold = month(55), windy = month(58), all = [wet, dry, cold, windy].map(m => kinds(m.rows)), has = (k, i) => all.map(s => s.has(k)).indexOf(true) === i && all.filter(s => s.has(k)).length === 1;
     for (const [i, ks] of [['loft', 'takeloft', 'askloft'], ['low', 'farwater', 'welldig'], ['snow', 'dig'], ['gale', 'roof', 'wreck']].entries()) for (const k of ks) assert.ok(has(k, i) || k === 'gale', `${k} belongs to one of them`);
     assert.ok(wet.rows.filter(r => /loft/.test(r.way ?? '')).length >= 4 && wet.rows.some(r => r.way === 'shiftloft'), 'somebody fights over the one dry loft');
-    assert.equal(kinds(month(53, 28, {weather: false}).rows).size, 0);
+    assert.equal(kinds(month(306, 28, {weather: false}).rows).size, 0);
 });
 
 test('goods the land gives and takes are booked, and nobody has gone missing', () => {
@@ -83,4 +84,18 @@ test('nobody finds ewes that were not told as lost, or asks for a loft they hold
         for (const r of rows.filter(r => r.way === 'shiftloft' && r.k === 'done')) assert.ok(r.say, `seed ${s}: the loft changed hands and nobody was told`);
         const days = chronicle(e, 0, Infinity, {most: 14}).map(r => r.from); assert.deepEqual(days, [...days].sort((a, b) => a - b));
     }
+});
+
+test('hunger goes by the custom: no everyday borrowing or stealing of food, thefts are settled in the manner of the place, and nobody gives away their own supper', () => {
+    const seen = {eat: 0, found: 0, charge: 0, unproved: 0};
+    for (const s of [60, 64, 65, 66, 301, 303, 304, 305, 306]) {
+        const {rows, e, p} = month(s), c = e.world.holders['v.land'].state[P].c;
+        assert.ok(!rows.some(r => r.k !== 'sat' && USUAL.has(r.way) || r.k === 'missing' || r.k !== 'sat' && r.way === 'hire' && r.o?.g !== 'coin'), `seed ${s}: the usual way of it`);
+        const acts = rows.filter(r => HUNGER_WAYS[r.way] && r.k !== 'plan'); for (const r of acts) if (r.way in seen) seen[r.way]++;
+        for (const r of acts.filter(r => r.way === 'charge')) assert.ok(rows.some(t => t.way === 'eat' && t.o.how === 'take' && t.deed === r.o.id && t.say && t.at < r.at), `seed ${s}: settled before it happened`);
+        for (const g of c.gone ?? []) if (c.id === 'third' && !g.seen && g.state === 2) { seen.unproved++; assert.ok(!(c.out[p.data.people[g.by].house] > g.at && g.sus === g.by && rows.some(r => r.way === 'charge' && r.o.id === g.id && r.k === 'done')), 'no witness, no charge'); }
+        // Somebody who has just given food away does not go to bed hungry that night or the next.
+        for (const r of acts.filter(r => r.way === 'offer' && r.k === 'done' && r.say)) assert.ok(!rows.some(h => h.k === 'hungry' && h.by === r.by && h.at > r.at && h.at < r.at + 2 * DAY), `seed ${s}: ${r.by} gave away supper`);
+    }
+    assert.ok(seen.eat >= 12 && seen.found >= 3 && seen.charge >= 5 && seen.unproved >= 1, JSON.stringify(seen));
 });
