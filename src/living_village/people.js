@@ -10,7 +10,7 @@ import {plotKey, worldFor, answerAsk, headOf, output, usefulJob, meeting, nextOp
 
 const P = PACKS.people, NEVER = 1_000_000_000;
 const WAKE = Object.freeze({id: 'wake', unit: 'minute', min: 0, max: NEVER});
-const LOG_KEPT = 260, SAID_KEPT = 40, STILL = new Set(['scene', 'roster', 'voices', 'dreams']);       // records nobody writes to after the first morning
+const LOG_KEPT = 260, SAID_KEPT = 40, STILL = new Set(['scene', 'roster', 'voices', 'dreams', 'land']);       // records nobody writes to after the first morning
 export const PEOPLE_KINDS = Object.freeze([KINDS.handled, KINDS.seen, KINDS.told, KINDS.planned, KINDS.dropped, KINDS.done, KINDS.waiting, KINDS.answered, KINDS.goods_moved]);
 
 // ---- one turn: a working copy over the world, written back as engine ops ----
@@ -207,7 +207,7 @@ function road(T, m) {
         if (X.keeps === 'player' || X.keeps === 'cart' || X.go || X.busy) continue;
         if (food && !X.plan) {
             const C = reader(T, x);
-            if (C.days() < 10) { const q = quoteWay(C, {way: 'waylay', x: m.id, g: food, n: Math.min(n, food === 'bread' ? 4 : 30)}); if (q.ok && q.score > 6) { waylay(T, T.write(x), m, q, C); if (!T.load(m.id)) return; continue; } }
+            if (C.days() < 10 && !T.ports.instead?.(T)?.has('waylay')) { const q = quoteWay(C, {way: 'waylay', x: m.id, g: food, n: Math.min(n, food === 'bread' ? 4 : 30)}); if (q.ok && q.score > 6) { waylay(T, T.write(x), m, q, C); if (!T.load(m.id)) return; continue; } }
         }
         if (T.load(m.id) >= HEAVY && !(m.eased > T.clock) && l >= 4 && !X.plan && T.clock - (X.xp[`carry:${m.id}`]?.[1] ?? -NEVER) > 6 * DAY) {
             T.write(x); bump(T, X, `carry:${m.id}`, 0); m.eased = T.clock + 240;
@@ -1251,7 +1251,9 @@ export function chronicle(x, from = 0, to = Infinity, {most = 8, knows = 'all'} 
     spell.sort((a, b) => a[0].at - b[0].at); let run = null;
     for (const es of spell) { if (run && es[0].at - run.end < 3 * DAY) { run.es.push(...es); run.end = Math.max(run.end, es.at(-1).at); } else stories.push((run = {es: [...es], end: es.at(-1).at}).es); }
     S.used = {};
-    return stories.map(es => ({es: es.sort((a, b) => a.at - b.at || Number(a.id.slice(1)) - Number(b.id.slice(1))), v: weight(es)})).filter(r => r.v > 0)
+    // A story that goes quiet for days is taken up again where it went on, so that no day is told before an earlier one.
+    const spells = es => es.reduce((runs, e) => { if (runs.length && e.at - runs.at(-1).at(-1).at < 4 * DAY) runs.at(-1).push(e); else runs.push([e]); return runs; }, []);
+    return stories.flatMap(es => spells(es.sort((a, b) => a.at - b.at || Number(a.id.slice(1)) - Number(b.id.slice(1))))).map(es => ({es, v: weight(es)})).filter(r => r.v > 0)
         .sort((a, b) => b.v - a.v || a.es[0].at - b.es[0].at).slice(0, most).sort((a, b) => a.es[0].at - b.es[0].at)
         .map(r => tellStory(S, r.es)).filter(r => r.text).sort((a, b) => a.from - b.from);
 }
@@ -1289,7 +1291,7 @@ function tellStory(S, es) {
         const by = b.e ? b.e.by : b.who, sub = by && called === by ? S.P(by, 0) : by ? S.N(by) : null; S.called = called;
         // A door already tried, with nothing to show for it, is a few words the second time.
         const vain = b.e?.way === 'steal' && b.end?.k === 'fail' && ['bolted', 'bare', 'awake'].includes(b.end.no) ? `${b.e.o.h} ${b.end.no}` : null, twice = vain && tried[vain];
-        if (vain) (tried[vain] ??= []).push(by);
+        if (vain) tried[vain] = [...(tried[vain] ?? []), by];
         const unpaid = b.e?.k === 'broke' && b.e.kind === 'watch' && (owing[b.e.by] = (owing[b.e.by] ?? 0) + 1) > 1;
         const line = unpaid ? `${cap(S.N(b.e.by))} missed the next ${S.amount(b.e.g, b.e.n)} as well.` : twice ? `${cap(sub)} ${twice.includes(by) ? 'went back to' : 'tried'} ${S.homeName(b.e.o.h)}${twice.includes(by) ? '' : ' as well'}, ${inTurn(S, 'vain', ['with no more luck', 'and came home with nothing', 'and it was the same'])}.` : b.e ? eventLine(S, b.e, sub) : searchLine(S, b, sub); if (!line || out.at(-1)?.endsWith(line)) continue;
         const day = dayOf(b.at), mod = b.at % DAY; let when = '';
