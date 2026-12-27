@@ -877,4 +877,8 @@ export const server=createServer(async(req,res)=>{
         res.writeHead(404).end();
     }catch(e){res.writeHead(e.code==='ENOENT'?404:400,{'Content-Type':'text/plain'}).end(e.code==='ENOENT'?'File unavailable.':e.message);}
 });
-if (import.meta.main) server.listen(Number(process.env.ATLAS_PORT || 4178),'127.0.0.1',()=>console.log('Atlas listening on http://127.0.0.1:'+server.address().port));
+if (import.meta.main) server.listen(Number(process.env.ATLAS_PORT || 4178),'127.0.0.1',()=>{
+    console.log('Atlas listening on http://127.0.0.1:'+server.address().port);
+    // The first search reads every world, which takes seconds. Do it before anyone asks, once the first page is out of the way.
+    setTimeout(()=>findIndex().catch(()=>{}),4000).unref();
+});
