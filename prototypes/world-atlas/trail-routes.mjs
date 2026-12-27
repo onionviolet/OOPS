@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {buildPack, loadPack} from '../../scripts/atlas/second_reading/packs.mjs';
 import {GENRES, SHELVES} from './home-worlds.mjs';
 import {parseAt, view} from './trail-view.mjs';
+import {compareAt, latestChapter} from '../../scripts/atlas/second_reading/view.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const checkout = resolve(here, '../..');
@@ -21,8 +22,11 @@ const FILES = {
     '/trail-known.mjs': ['trail-known.mjs', 'text/javascript; charset=utf-8'],
     '/trail-guess.mjs': ['trail-guess.mjs', 'text/javascript; charset=utf-8'],
     '/trail-tell.mjs': ['trail-tell.mjs', 'text/javascript; charset=utf-8'],
+    '/trail-map.mjs': ['trail-map.mjs', 'text/javascript; charset=utf-8'],
+    '/trail-accounts.mjs': ['trail-accounts.mjs', 'text/javascript; charset=utf-8'],
     '/trail-people.mjs': ['trail-people.mjs', 'text/javascript; charset=utf-8'],
     '/trail-plain.mjs': ['trail-plain.mjs', 'text/javascript; charset=utf-8'],
+    '/trail-trial.mjs': ['trail-trial.mjs', 'text/javascript; charset=utf-8'],
     '/trail-dom.mjs': ['trail-dom.mjs', 'text/javascript; charset=utf-8'],
 };
 const FONTS = {'gothic-bitmap-14.woff2': 'font/woff2', 'gothic-bitmap-17.woff2': 'font/woff2', 'msgothic.ttc': 'font/collection'};
@@ -72,9 +76,11 @@ function readBooks() {
     let names = [];
     try { names = readdirSync(loreDir()).filter(name => name.endsWith('.json')).sort(); } catch { /* no folder yet */ }
     const books = names.map(name => readLore(name.slice(0, -5))).filter(Boolean);
-    const dates = new Map(books.map(lore => [lore.book, rereadAt(lore.book)])), latest = Math.max(...dates.values());
+    const dates = new Map(books.map(lore => [lore.book, Date.parse(lore.reviewed) || rereadAt(lore.book)])), latest = Math.max(...dates.values());
     return books.sort((a, b) => shelfOf(a.world) - shelfOf(b.world) || String(a.title).localeCompare(b.title, 'en', {numeric: true}))
-        .map(lore => ({book: lore.book, title: lore.title || lore.book, chapters: lore.chapters, parts: partRanges(lore),
+        .map(lore => ({book: lore.book, world: lore.world, volume: lore.volume, title: lore.title || lore.book, chapters: lore.chapters, parts: partRanges(lore),
+            scope: Array.isArray(lore.reread?.spots) ? 'Selected passages' :
+                lore.reread?.chapters?.length < lore.reread?.of ? 'Selected chapters' : '',
             shelf: GENRES[shelfOf(lore.world)][1], newest: books.length > 1 && latest > 0 && dates.get(lore.book) === latest, note: noteOf(lore)}));
 }
 
@@ -116,7 +122,42 @@ function passage(url) {
     return json(200, {paragraph: at.paragraph, text: near.map(item => ({paragraph: parseAt(item.at).paragraph, text: item.text}))});
 }
 
-export function trailRoute(req, url) {
+// A verdict only exists alongside two distinct sources on the visible turn.
+export function comparisonFor(event, checks, limit) {
+    const pair = checks.find(x => x?.turn === event.at);
+    if (!pair || !Array.isArray(pair.sources) || pair.sources.length !== 2) return null;
+    const {question, sources, left, right, both} = pair;
+    const cited = new Set([event.at, ...event.hints.map(h => h.at), ...event.chain.map(s => s.at), ...event.roles.flatMap(r => r.at)]);
+    if (sources[0]?.at === sources[1]?.at || sources.some(s => !cited.has(s?.at) || !parseAt(s.at) || compareAt(s.at, event.at) > 0)) return null;
+    if (![question, left, right, both, ...sources.map(s => s.line)].every(s => typeof s === 'string' && s.trim()) || latestChapter(pair) > limit) return null;
+    return {question, left, right, both, sources:sources.map(({at, line}) => ({at, line}))};
+}
+
+// Project only an authored comparison tied to this turn, edition and cited paragraphs.
+export function routesFor(event, lore, limit, pack) {
+    const map = lore.routes?.find?.(r => r?.turn === event.at);
+    if (!map || !pack?.edition || pack.edition !== lore.edition || pack.key !== lore.book ||
+        !Array.isArray(map.stops) || map.stops.length !== 2 || map.stops[0] === map.stops[1] ||
+        !Array.isArray(map.cases) || !map.cases.length || latestChapter(map) > limit) return null;
+    const {turn, link, question, hub, stops} = map;
+    const valid = s => typeof s === 'string' && s.trim();
+    if (![link, question, hub, ...stops].every(valid)) return null;
+    const cited = new Set(lore.reread?.spots || []);
+    const cases = [];
+    for (const item of map.cases) {
+        if (!valid(item?.name) || !Array.isArray(item.paths) || item.paths.length !== 2) return null;
+        const paths = [];
+        for (const path of item.paths) {
+            const {at, result, line, uncertain} = path || {};
+            if (!parseAt(at) || compareAt(at, turn) > 0 || !cited.has(at) || !pack.index.has(at) || !valid(result) || !valid(line)) return null;
+            paths.push({at, result, line, uncertain:uncertain === true});
+        }
+        cases.push({name:item.name, paths});
+    }
+    return {turn, link, question, hub, stops, cases};
+}
+
+export function trailRoute(req, url, trials) {
     const path = url.pathname;
     const font = path.startsWith('/trail-font/') ? path.slice(12) : '';
     const ours = Object.hasOwn(FILES, path) || font || path === '/data/lore' || path.startsWith('/data/lore/') || path === '/data/passage';
@@ -133,5 +174,23 @@ export function trailRoute(req, url) {
     if (!lore) return problem(404, 'No such book.');
     const limit = readLimit(url, lore);
     if (!limit) return problem(400, 'Say how far you have read.');
-    return json(200, view(lore, limit));
+    const seen = view(lore, limit);
+    if (Array.isArray(lore.reread?.spots)) {
+        const spots = lore.reread.spots.filter(at => parseAt(at)?.chapter <= limit);
+        seen.sample = {passages: new Set(spots).size, chapters: [...new Set(spots.map(at => parseAt(at).chapter))]};
+    }
+    if (Array.isArray(lore.checks)) for (const event of seen.events) {
+        const pair = comparisonFor(event, lore.checks, limit);
+        if (pair) event.comparison = pair;
+    }
+    if (Array.isArray(lore.routes)) for (const event of seen.events) {
+        const routes = routesFor(event, lore, limit, readPack(lore));
+        if (routes) event.routes = routes;
+    }
+    if (Number.isInteger(lore.volume) && lore.volume > 0) seen.volume = lore.volume;
+    if (trials && Array.isArray(lore.trips) && lore.trips.some(t => seen.events.some(e => e.at === t.turn))) {
+        try { seen.trials = trials(lore, seen, readPack(lore)); }
+        catch (error) { console.warn('Cannot check a prepared life:', error.message); }
+    }
+    return json(200, seen);
 }

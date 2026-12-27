@@ -200,9 +200,15 @@ export function limitControl({world, reading, el, change, store}) {
 export function trailChapter(book, limit, reading) {
     if (!limit) return book.chapters;
     if (reading?.many && book.parts?.length) {const part = book.parts[limit.volume - 1]; return part ? Math.min(part.to, part.from - 1 + limit.chapter) : book.chapters;}
-    const own = Number(/(\d+)$/.exec(book.book)?.[1] || 1);
+    const own = book.volume || Number(/(\d+)$/.exec(book.book)?.[1] || 1);
     if (!reading?.many) return own > 1 ? null : Math.min(book.chapters, limit.chapter);
     return limit.volume > own ? book.chapters : limit.volume === own ? Math.min(book.chapters, limit.chapter) : null;
+}
+/** A saved page in this edition may predate a rewind on the world page. */
+export function resumeChapter(book, previous, store = globalThis.localStorage) {
+    if (!previous) return 0;
+    const limit = book.world ? readTo(book.world, store) : null;
+    return Math.min(previous, trailChapter(book, limit, {many:true}) ?? 0);
 }
 /** The turning points books for a world, in order. One that covers the whole series stands in for its volumes. */
 export function trailBooks(books, world) {
@@ -214,3 +220,16 @@ export function trailBooks(books, world) {
 // The readers' notes say "Lead" for the main character. These books have one, so a title can use the name.
 const LEADS = {hp: 'Harry', lotm: 'Klein', mol: 'Zorian', pr: 'Ryan', ri: 'Fang Yuan'};
 export const withLead = (text, id) => {const lead = LEADS[/^lr\.(\w+)\./.exec(id)?.[1]]; return lead ? text.replace(/^(?:the )?lead(?= |['’]s )/i, lead) : text;};
+
+// Keep the chapter picker, quick search, classic tools and the two deeper views in step.
+export function rememberChapter({book, world, limit, parts, volume}, store = globalThis.localStorage) {
+    if (!world || !Number.isSafeInteger(limit) || limit < 1) return;
+    const index = parts?.findIndex(part => limit >= part.from && limit <= part.to) ?? -1;
+    const own = volume || Number(/(\d+)$/.exec(book)?.[1] || 1);
+    keepReadTo(world, index < 0 ? {volume:own, chapter:limit} :
+        {volume:index + 1, chapter:limit - parts[index].from + 1}, store);
+}
+
+export function readingQuery(limits = allLimits()) {
+    return Object.keys(limits).length ? 'read=' + encodeURIComponent(JSON.stringify(limits)) : '';
+}

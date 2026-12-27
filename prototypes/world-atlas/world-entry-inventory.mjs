@@ -109,6 +109,7 @@ export function worldRoster(data, title=id=>id){
   if(!f.read)continue;
   let world=worlds.find(w=>w.id===f.world);
   if(!world){world={id:f.world,label:title(f.world),readOnly:true,note:'Read by the batch readers; no native entry listed',views:['things','making','reading']};worlds.push(world);}
+  if(f.limited) for (const tab of ['people','places','reader-scenes']) if (!world.views.includes(tab)) world.views.push(tab);
   if(f.counts.places?.distinct&&!world.views.includes('places'))world.views.splice(world.views.indexOf('things')+1,0,'places');
   if(f.counts.people?.distinct&&!world.views.includes('people'))world.views.splice(world.views.indexOf('things')+1,0,'people');
   if(f.powers||f.counts.abilities?.distinct)world.views.splice(world.views.indexOf('making')+1,0,'powers');

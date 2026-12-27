@@ -1,7 +1,8 @@
 // World pages: story order, "Read to", who someone is, and which search result comes first. All records here are invented.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {chapterLabel, inStoryOrder, keepReadTo, limitCast, limitName, limitReading, prepareReading, readTo, setReading, trailBooks, trailChapter, withLead} from '../prototypes/world-atlas/reading-order.mjs';
+import {limitsFor, chaptersOnly, homeScope, scopedIdeas, scopeRecords} from '../prototypes/world-atlas/reading-scope.mjs';
+import {readingQuery, rememberChapter, resumeChapter, chapterLabel, inStoryOrder, keepReadTo, limitCast, limitName, limitReading, prepareReading, readTo, setReading, trailBooks, trailChapter, withLead} from '../prototypes/world-atlas/reading-order.mjs';
 import {identities, rolePhrase} from '../prototypes/world-atlas/person-identity.mjs';
 import {buildFindIndex, projectFindSubjects, searchAtlas} from '../prototypes/world-atlas/atlas-find.mjs';
 
@@ -113,4 +114,60 @@ test('search holds back what a reader has not met, by name as well as by chapter
     assert.deepEqual(labels('queen', {other: [1, 1]})[1], 0);
     assert.ok(!JSON.stringify(searchAtlas(index, {q: 'ann', readTo: {saga: [1, 3]}}).groups).includes('Masked'));
     assert.throws(() => searchAtlas(index, {q: 'ann', readTo: {saga: ['x', 1]}}));
+});
+
+test('server holds back later names, whole-book counts, cast and guesses, even in JSON', () => {
+    const raw = {...saga(), world:'saga', future:'secret', peopleV16:{slices:['secret']}, sealedScenes:18};
+    const early = chaptersOnly(raw,[2,3]);
+    assert.deepEqual(early.scenes.map(s=>s.id), ['middle','old']);
+    assert.deepEqual(early.entities.map(e=>e.label), ['Ada']);
+    assert.doesNotMatch(JSON.stringify(early), /secret|Queen|queen|burns|war|sealedScenes/);
+    assert.equal(chaptersOnly(raw,[7,3]).entities.length,2);
+    const data = {books:{saga:{people:[{name:'secret'}]}},findings:{worlds:[{world:'saga',counts:{total:712}}]},
+        library:[{world:'saga',label:'secret'}],actors:{},others:[]};
+    assert.doesNotMatch(JSON.stringify(scopeRecords(data,{saga:[2,3]})), /secret|712/);
+    assert.equal(scopeRecords(data,{}), data);
+});
+
+test('a rewind in People wins over a stale turning point, including across editions', () => {
+    const store = {getItem: key => key.endsWith(':saga') ? '{"volume":1,"chapter":2}' : null};
+    const book = {book:'saga',world:'saga',chapters:60};
+    assert.equal(resumeChapter(book,43,store),2);
+    assert.equal(resumeChapter({...book,volume:2},43,store),0);
+    assert.equal(resumeChapter({...book,world:'other'},43,store),43);
+    assert.equal(resumeChapter(book,0,store),0);
+    assert.equal(resumeChapter({...book,parts:[{from:1,to:4},{from:5,to:60}]},5,store),2);
+});
+
+test('chapter limits follow volume boundaries from the trail to the map and quick search', () => {
+    const store = new Map();
+    store.setItem = (k,v) => store.set(k,v);
+    store.getItem = k => store.get(k);
+    rememberChapter({world:'saga',book:'saga17',limit:5},store);
+    assert.deepEqual(readTo('saga',store),{volume:17,chapter:5});
+    rememberChapter({world:'saga',book:'sagas',parts:[{from:1,to:8},{from:9,to:12}],limit:9},store);
+    assert.deepEqual(readTo('saga',store),{volume:2,chapter:1});
+    const raw = {data:{worlds:[{id:'saga',people:17,opens:{place:'later'}}],choices:[
+        {fromWorld:'saga',until:[2,2],title:'later'},{fromWorld:'saga',until:[1,8],title:'earlier'}]},
+        trails:[{book:'saga2',world:'saga',asks:[{from:'c2p1',text:'later'},{from:'c1p1',text:'earlier'}]}]};
+    const early = homeScope(raw,{saga:[2,1]});
+    assert.doesNotMatch(JSON.stringify(early),/later/);
+    assert.equal(early.data.worlds[0].people,0);
+    assert.equal(early.trails[0].asks[0].text,'earlier');
+    assert.equal(homeScope(raw,{saga:[2,2]}).data.choices.length,2);
+    for (const read of ['null','[]','x','{"saga":[1,0]}','{"saga":[1,1,1]}','{"saga":[false,5]}']) {
+        assert.equal(limitsFor(new URLSearchParams({read})),null);
+    }
+    assert.deepEqual(limitsFor(new URLSearchParams(readingQuery({saga:[2,1]}))),{saga:[2,1]});
+    assert.equal(limitsFor(new URLSearchParams('read={}&read={}')),null);
+});
+
+test('the same idea gate protects the shelf, direct links and creator marks', () => {
+    const map = {editions:{one:{key:'story',book:1}, two:{key:'story',book:2}, loose:{key:'story'}},
+        ideas:[{edition:'one',at:{1:'1',3:'2'}},{edition:'two',at:{1:'1'}},{edition:'loose',at:{1:'1'}}]};
+    const allowed = (v,c) => scopedIdeas(map, {story:[v,c]}, key=>key).ideas.map(row=>row.edition);
+    assert.deepEqual(allowed(1,2),[]);
+    assert.deepEqual(allowed(1,3),['one']);
+    assert.deepEqual(allowed(2,1),['one','two']);
+    assert.equal(scopedIdeas(map,{},key=>key),map);
 });

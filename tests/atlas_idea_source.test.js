@@ -7,7 +7,8 @@ import {join} from 'node:path';
 import {request} from 'node:http';
 import {once} from 'node:events';
 import {pinIdeas, resolveIdea, ideaMarks, loadIdeaMap, loadIdeaMaps, ideasInGame, ideaList, paragraphList} from '../prototypes/world-atlas/idea-map.mjs';
-import {createGameServer, gameFile, startSave, visitUrl} from '../prototypes/world-atlas/idea-game.mjs';
+import {createGameServer, freshTrial, gameFile, startSave, visitUrl} from '../prototypes/world-atlas/idea-game.mjs';
+import {trialChoices} from '../prototypes/world-atlas/trial-choices.mjs';
 import {playChoice, playPage} from '../prototypes/world-atlas/play-bar.mjs';
 import {ideasFor} from '../prototypes/world-atlas/canvas-play.mjs';
 import {ideaSwitch} from '../src/ui/idea_link.js';
@@ -117,6 +118,13 @@ test('the author switch starts off and works on this computer only', () => {
     assert.deepEqual(ideaSwitch(at('atlas-ab.localhost', '?ideas=1&atlas_port=//evil'), store()), {atlas:'http://127.0.0.1:4178'});
 });
 
+test('time on the shelf is never added to a prepared life', () => {
+    const game = {'current time':{hour:7,minute:45},awayBank:{bankedMinutes:10},character:{money:12}};
+    const older = JSON.stringify({...game,saved_at:'2026-01-04 00_00_00-0600'});
+    assert.deepEqual(JSON.parse(freshTrial(older)),game);
+    assert.equal(freshTrial(older),freshTrial(JSON.stringify(game)));
+});
+
 test('the disposable copy has its own origin and serves no private path', async t => {
     const {base} = fixture(), starts = join(base, 'starts');
     mkdirSync(starts);
@@ -143,6 +151,11 @@ test('the disposable copy has its own origin and serves no private path', async 
     assert.match(start.body, /if\(!localStorage\.getItem\("save data"\)\)/);
     assert.doesNotMatch(start.body, /<x>/);
     assert.match(start.body, /<iframe[^>]* src="\/\?ideas=1&#38;atlas_port=50001"/);
+    const reading = await get('/__idea_start?idea=idea-9999&atlas_port=50001&reading=127.0.0.1', own);
+    assert.equal(reading.status,200);
+    assert.doesNotMatch(reading.body, /<x>/);
+    assert.match(reading.body, /iframe[^>]* src="\/\?ideas=0"/);
+    assert.match(reading.body, /http:\/\/127\.0\.0\.1:50001/);
     assert.match(start.body, /href="http:\/\/127\.0\.0\.1:50001\/"/);
 });
 
@@ -159,4 +172,28 @@ test('the strip above a throwaway game says which choice it opens', () => {
     const page = playPage({save:'{"a":"</script>"}', src:'/', atlasOrigin:'http://127.0.0.1:1', choice:{...other, title:'<b>'}});
     assert.doesNotMatch(page, /<b>/);
     assert.equal(page.match(/<\/script>/g).length, 2);
+});
+
+test('only a verified earlier sign and its own outcome can open a prepared choice', () => {
+    const {base, map} = fixture();
+    const trip = {idea:'idea-9999', place:'Mill', turn:'c3p2', sign:'c3p1', rule:'A lamp costs oil.', question:'Who pays?'};
+    const lore = {book:'made', volume:1, edition:'copy', trips:[trip]};
+    const clue = {at:trip.sign, sure:'clear', kind:'object'};
+    const seen = {limit:3, events:[{id:'e1', at:trip.turn, hints:[clue]}]};
+    const pack = {key:'made', edition:'copy', index:new Map([['c3p1',0],['c3p2',1]]),
+        paras:[{text:'The lamp is out.'},{text:'A clerk names a rate.'}]};
+    const game = {map, base, pack, choices:[{idea:trip.idea, place:'Mill', title:'A lamp'}], built:new Set([trip.idea]), ready:() => true};
+    const get = (reading = lore, page = seen, options = {}) => trialChoices(reading, page, {...game, ...options});
+    assert.deepEqual(get().map(t => [t.sign,t.title,t.event]), [['c3p1','A lamp','e1']]);
+    assert.equal(JSON.stringify(get()).includes('A clerk names'), false);
+    for (const changes of [{edition:'moved'}, {volume:2}, {book:'made2'}, {trips:[{...trip,place:'Other'}]},
+        {trips:[{...trip,sign:'c3p3'}]}, {trips:[{...trip,rule:'Later in chapter 4'}]}]) assert.deepEqual(get({...lore,...changes}), []);
+    assert.deepEqual(get(lore,{limit:2, events:[]}), []);
+    for (const hints of [[{...clue,sure:'maybe'}],[{...clue,kind:'misdirection'}],[clue,clue],[]]) {
+        assert.deepEqual(get(lore,{...seen,events:[{...seen.events[0],hints}]}), []);
+    }
+    for (const options of [{ready:()=>false},{built:new Set()},{choices:[]},{pack:{...pack,paras:[{text:'A different volume.'},pack.paras[1]]}}])
+        assert.deepEqual(get(lore,seen,options), []);
+    writeFileSync(passageFile(base),readFileSync(passageFile(base),'utf8').replace('out.', 'lit.'));
+    assert.deepEqual(get(), []);
 });

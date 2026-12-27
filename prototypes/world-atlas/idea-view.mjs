@@ -1,5 +1,6 @@
 // The author's page for one choice that came from a source. Everything shown
 // arrives from the local private files through /idea-source.
+import {readingQuery} from './reading-order.mjs';
 const verdicts = {right:'Right against the text', partly:'Partly right', wrong:'Wrong'};
 export const stateLabel = built => built ? 'In the game' : 'Idea, not in the game yet';
 // The list: what is in the game first, then ideas in the order they were ranked.
@@ -8,11 +9,12 @@ export async function ideaListView({main, element: el}) {
     page.append(el('p', 'Loading…'));
     main.replaceChildren(page);
     try {
-        const response = await fetch('/idea-list', {cache:'no-store'});
+        const scope = readingQuery();
+        const response = await fetch('/idea-list' + (scope ? '?' + scope : ''), {cache:'no-store'});
         if (!response.ok) throw Error('The Atlas could not read the list.');
         const {ideas} = await response.json();
         page.replaceChildren(el('h1', 'Choices from the readings'));
-        if (!ideas.length) page.append(el('p', 'No list is stored on this computer.'));
+        if (!ideas.length) page.append(el('p', scope ? 'No choices are available at these chapters.' : 'No list is stored on this computer.'));
         for (const built of [true, false]) {
             const rows = ideas.filter(row => row.built === built);
             if (!rows.length) continue;
@@ -36,7 +38,7 @@ export async function ideaView({main, element: el, id}) {
     main.append(page);
     let found;
     try {
-        const response = await fetch('/idea-source?idea=' + encodeURIComponent(id), {cache:'no-store'});
+        const response = await fetch('/idea-source?idea=' + encodeURIComponent(id) + '&' + readingQuery(), {cache:'no-store'});
         if (!response.ok) throw Error((await response.json()).error);
         found = await response.json();
     } catch (error) {

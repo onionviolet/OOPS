@@ -53,5 +53,6 @@ export function bookShelf(books, open) {
     for (const book of books) shelves.set(book.shelf, [...shelves.get(book.shelf) ?? [], book]);
     return el('div', {class: 'shelves'}, [...shelves].map(([name, row]) => el('section', {}, name ? el('h2', {text: name}) : '',
         el('ul', {class: 'branch'}, row.map(book => el('li', {}, open(book), book.newest ? el('em', {text: 'newest'}) : '',
+            book.scope ? el('small', {text:book.scope}) : '',
             book.parts.length ? el('small', {text: 'The whole series as one story'}) : ''))))));
 }

@@ -1,3 +1,4 @@
+import {readingQuery} from './reading-order.mjs';
 import {worldTitle} from './world-titles.mjs';
 import {handoffForm} from './reading-handoffs-view.mjs';
 import {sourcesMatch,playState,matchRecord,outputPath,ideasFor} from './canvas-play.mjs';
@@ -109,7 +110,8 @@ export function openCanvas(host) {
     const params=new URLSearchParams(location.hash.split('?')[1]);
     let pair=[],sample=false;
     // Author-only and local. Without the private mapping there are no marks.
-    const ideaMarks=fetch('/idea-marks',{cache:'no-store'}).then(r=>r.json()).then(d=>d.marks||[]).catch(()=>[]);
+    const scope=readingQuery();
+    const ideaMarks=fetch('/idea-marks'+(scope?'?'+scope:''),{cache:'no-store'}).then(r=>r.json()).then(d=>d.marks||[]).catch(()=>[]);
     let marks=[];
     const became=(node,row)=>{
         for(const id of new Set(ideasFor(row,marks))){

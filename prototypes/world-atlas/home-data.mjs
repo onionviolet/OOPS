@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {ideaThrough} from './reading-scope.mjs';
 import {GENRES, SHELVES} from './home-worlds.mjs';
 import {searchRows} from './home-life.mjs';
 import {worldRoster} from './world-entry-inventory.mjs';
@@ -57,9 +58,11 @@ const shortTitle = title => String(title || '').split(' (')[0];
 export function choicesFor(facts, {map, built, worldOf}) {
     const ideas = new Map((map?.ideas || []).map(idea => [idea.id, idea]));
     return facts.choices.filter(row => built.has(row.idea)).map(row => {
-        const edition = map?.editions?.[ideas.get(row.idea)?.edition];
+        const idea = ideas.get(row.idea), edition = map?.editions?.[idea?.edition];
+        const until = ideaThrough(idea, edition);
         return {...row, title: row.title || ideas.get(row.idea)?.name || 'A choice from a book',
-            from: edition ? shortTitle(edition.title) : '', fromWorld: edition ? worldOf(edition.key) : '', source: !!edition};
+            from: edition ? shortTitle(edition.title) : '', fromWorld: edition ? worldOf(edition.key) : '', source: !!edition,
+            ...(until ? {until} : {})};
     });
 }
 const upper = text => text.replace(/^./, c => c.toUpperCase());
@@ -82,7 +85,7 @@ export function trailList(dir = process.env.ATLAS_LORE_DIR || join(mainRoot, '.l
             const lore = JSON.parse(readFileSync(join(dir, name), 'utf8'));
             if (lore.schema !== 'lore/1') return [];
             // Only the question a first reader would already have. Titles would give the event away.
-            return [{book: lore.book, world: lore.world, title: lore.title || lore.book,
+            return [{book: lore.book, world: lore.world, title: lore.title || lore.book, volume:lore.volume, parts:lore.parts,
                 asks: (lore.events || []).filter(e => e.teaser).map(e => ({id: e.id, text: e.teaser, from: e.askedFrom || ''}))}];
         } catch { return []; }
     });

@@ -23,7 +23,7 @@ const pick = (item, fields) => Object.fromEntries(fields.filter(field => item[fi
 /** Named fields only: anything new in a reading stays out until it is added here on purpose. */
 function trim(seen) {
     return {
-        ...pick(seen, ['book', 'title', 'limit', 'parts', 'questions']),
+        ...pick(seen, ['book', 'world', 'volume', 'title', 'limit', 'parts', 'questions']),
         people: seen.people.map(person => pick(person, ['id', 'name', 'first', 'line', 'after', 'lineAfter', 'nameAfter'])),
         events: seen.events.map(event => ({
             ...pick(event, ['id', 'at', 'title', 'what', 'teaser', 'askedFrom']),

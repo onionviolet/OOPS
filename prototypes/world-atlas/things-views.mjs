@@ -7,7 +7,7 @@ import {boxCanvas, element as el} from '/canvas.mjs';
 import {personReaderDetailSections, personDescriptionSections, personTieSection, peopleEvidenceLabel} from '/people-detail-views.mjs';
 import {desk, readLocator, sceneTitle, sceneTime, settleRecord, softenSources} from '/atlas-views.mjs';
 import {identities} from './person-identity.mjs';
-import {inStoryOrder, limitCast, limitControl, limitName, limitReading, placed, prepareReading, readTo, setReading, storyOrder, trailBooks, trailChapter, withLead} from './reading-order.mjs';
+import {inStoryOrder, limitCast, limitControl, limitName, limitReading, placed, readingQuery, limitEnd, prepareReading, readTo, setReading, storyOrder, trailBooks, trailChapter, withLead} from './reading-order.mjs';
 import {worldRoster} from '/world-entry-inventory.mjs';
 import {worldTitle} from '/library-views.mjs';
 import {appendPlaceDetails} from './place-details-view.mjs';
@@ -56,11 +56,19 @@ function activityHandoffs(world, activity) {
     return panel;
 }
 export async function readerDigest(world, generation) {
-    const key = generation ? world + '?generation=' + encodeURIComponent(generation) : world;
+    const limit = readTo(world);
+    const scope = limit ? readingQuery({[world]:[limit.volume,limit.chapter]}) : '';
+    const args = [generation && 'generation=' + encodeURIComponent(generation), scope].filter(Boolean).join('&');
+    const key = world + (args ? '?' + args : '');
     const existing = cache.get(key);if(existing)return existing;
     const pending = fetch('/readers/' + key).then(async r => {
         if(!r.ok){cache.delete(key);return null;}
         const text = await r.text(),value = JSON.parse(text);
+        if (limit) {
+            if (value.limited?.volume !== limit.volume || value.limited.chapter !== limit.chapter) throw Error('Mismatched chapter limit.');
+            const end = limitEnd(value.reading, limit.volume, limit.chapter);
+            value.open = locator => storyOrder(locator, value.reading) < end;
+        }
         cache.set(key,Promise.resolve(value),text.length*2);return value;
     }).catch(()=>{cache.delete(key);return null;});
     return cache.set(key,pending);
@@ -246,7 +254,7 @@ function limitParts(worldId, {reading, limit}) {
         away.push(el('h2', 'Not by ' + name), el('p', `The notes first mention this later than ${name}, or do not say where. Read on, or lift the limit.`), more);
     }
     return {limit: limitControl({world: worldId, reading, el, change: redraw}), away: limit ? away : null,
-        note: limit ? `Shows what the notes place by ${name}. Rows with no chapter are left out. Search at the top of the page still covers every chapter.` : 'Covers everything read so far, endings included.'};
+        note: limit ? `Shows what the notes place by ${name}. Rows with no chapter are left out. Search follows the same limit.` : 'Covers everything read so far, endings included.'};
 }
 /** The game's own scenes, place by place, under the same limit. */
 export async function castScenesView(shared, draw) {

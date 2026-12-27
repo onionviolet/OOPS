@@ -1,13 +1,35 @@
 // The front door: the map with one life on it, and the shelf of worlds.
 import {element as el} from '/canvas.mjs';
+import {readingQuery} from '/reading-order.mjs';
 import {drawMap, legendMarks} from '/home-map.mjs';
 import {readLife, freshLife, walksFrom, wayTo, whereText, opensText, purposeText, hoursAt, nextToOpen, playFor, readingFor, stepText, minutesText, clockText, placeOf, foldedFights} from '/home-life.mjs';
 
-const data = JSON.parse(document.getElementById('home-data').textContent);
 const main = document.getElementById('main'), said = document.getElementById('said');
+let data, scope, request = 0;
+async function openHome() {
+    const next = readingQuery(), turn = ++request;
+    main.replaceChildren(el('p', 'Opening the atlas…'));
+    try {
+        const response = await fetch('/home-data' + (next ? '?' + next : ''));
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (turn !== request) return;
+        if (next !== readingQuery()) return openHome();
+        data = result;
+        scope = next;
+    } catch {
+        if (turn !== request) return;
+        const retry = el('button', 'Try again');
+        retry.onclick = openHome;
+        main.replaceChildren(el('p', 'The map could not open at this chapter.'), retry);
+        return;
+    }
+    document.querySelector('[data-page="trail"]').hidden = !data.trailOpen;
+    render();
+}
 const say = text => { said.textContent = text; };
 const page = {life: null, map: null, saveName: ''};
-if (!data.trailOpen) document.querySelector('[data-page="trail"]').remove();
+
 
 const link = (text, href, cls) => { const a = el('a', text, cls); a.href = href; return a; };
 // Names wear the pixel face, which has no curly mark.
@@ -39,6 +61,7 @@ tools.addEventListener('keydown', event => { if (event.key === 'Escape') { tools
 tools.addEventListener('focusout', event => { if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false; });
 
 function render() {
+    if (!data || scope !== readingQuery()) return;
     const worlds = location.pathname === '/worlds';
     for (const a of document.querySelectorAll('header nav > a')) {
         if (a.dataset.page === (worlds ? 'worlds' : 'map')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -251,6 +274,7 @@ function placePanel(place, person) {
 
 // ---- a save, read in this page and nowhere else
 async function openSave(file) {
+    if (!data) return;
     say('Reading your save');
     try {
         if (file.size > 24e6) throw Error('That file is too big to be a save.');
@@ -354,12 +378,12 @@ function worldPanel(world) {
     const counts = el('nav', null, 'counts');
     counts.setAttribute('aria-label', 'Inside ' + world.title);
     for (const [view, label, count] of [['people', 'People', world.people], ['places', 'Places', world.places], ['reader-scenes', 'Scenes', world.scenes]]) {
-        if (!count || !world.views.includes(view)) continue;
+        if ((!count && !world.limited) || !world.views.includes(view)) continue;
         const a = link(label, old(view));
-        a.append(el('small', count.toLocaleString('en-US')));
+        if (!world.limited) a.append(el('small', count.toLocaleString('en-US')));
         counts.append(a);
     }
-    if (counts.childElementCount) out.push(el('h2', 'Look inside'), counts);
+    if (counts.childElementCount) out.push(el('h2', world.limited ? 'Up to your chapter' : 'Look inside'), counts);
     else if (world.views.length) out.push(el('p', world.note || 'Nobody has read this one closely yet.', 'about'), link('Open its older page', old(world.views[0]), 'main-link'));
     const here = data.choices.filter(c => world.id === 'lotm' && c.world === 'book.lotm.tingen'), grown = data.choices.filter(c => c.fromWorld === world.id && !here.includes(c));
     const game = el('section', null, 'in-oops');
@@ -375,7 +399,7 @@ function worldPanel(world) {
         if (!play.own) p.append(' ', outside(link(play.text, play.href)));
         game.append(p);
     }
-    if (!world.game && !here.length && !grown.length) game.append(el('p', 'Nothing from it is in the game yet.'));
+    if (!world.limited && !world.game && !here.length && !grown.length) game.append(el('p', 'Nothing from it is in the game yet.'));
     out.push(game);
     return out;
 }
@@ -402,7 +426,7 @@ async function look() {
     const q = input.value.trim(), turn = ++asked;
     if (!q) return close();
     let rows = [], failed = false;
-    try { rows = (await (await fetch('/home-find' + query({q}))).json()).rows; } catch { failed = true; }
+    try { rows = (await (await fetch('/home-find' + query({q}) + '&' + readingQuery())).json()).rows; } catch { failed = true; }
     if (turn !== asked) return;
     active = -1;
     input.removeAttribute('aria-activedescendant');
@@ -442,11 +466,17 @@ addEventListener('keydown', event => {
     if (event.key === '/' && !/^(?:INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { event.preventDefault(); input.focus(); }
 });
 
-render();
-// The first ever start knows only names and walks. The rest arrives a moment later.
-if (data.rough) fetch('/home-data').then(r => r.ok ? r.json() : null).then(full => {
-    if (!full) return;
-    Object.assign(data, full, {rough: false});
+await openHome();
+// Restoring the page after a rewind must keep the loaded life in memory
+// while dropping any stale search suggestions, prices and place labels.
+async function refreshScope() {
+    if (scope === readingQuery()) return;
+    ++asked;
+    clearTimeout(waiting);
+    close();
+    found.replaceChildren();
     page.map = null;
-    render();
-}).catch(() => {});
+    await openHome();
+}
+addEventListener('pageshow', e => { if (e.persisted) refreshScope(); });
+addEventListener('storage', refreshScope);

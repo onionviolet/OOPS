@@ -1,6 +1,7 @@
 // Library > Reader dossier: one book's reader rows joined into abilities, fights, clues and payoffs, threads and the scope ladder
 // (reader-dossier.mjs). Every row links to the output file it came from and can be flagged back to the reading pipeline (reader-feedback.mjs).
 import {element as el, boxCanvas} from '/canvas.mjs';
+import {readingQuery} from './reading-order.mjs';
 import {timelineGraph} from '/reader-dossier-timeline.mjs';
 
 const SECTIONS = [
@@ -210,7 +211,7 @@ function lensLine(lenses) {
         `${lenses.threads} threads (${lenses.threadsClosed} closed)`, `${lenses.layers} world layers (via a person or institution ${pct(lenses.layersViaPersonPct)})`].join(' · ');
 }
 
-export async function readerDossierView({main, bookKey}) {
+export async function readerDossierView({main, bookKey, whole = false}) {
     if (!document.getElementById('dossier-style')) {
         const style = document.createElement('style');
         style.id = 'dossier-style';
@@ -237,10 +238,19 @@ export async function readerDossierView({main, bookKey}) {
     }
     if (!bookKey) { sheet.append(el('p', 'Open a book to see its abilities, fights, clues, threads and world layers, joined across every read shard.')); return; }
     const status = el('p', 'Joining reader rows…'); status.setAttribute('aria-live', 'polite'); sheet.append(status);
-    const response = await fetch('/reader-dossier/' + encodeURIComponent(bookKey), {cache: 'no-store'});
+    const scope = whole ? '' : readingQuery();
+    const response = await fetch('/reader-dossier/' + encodeURIComponent(bookKey) + (scope ? '?' + scope : ''), {cache: 'no-store'});
     if (!sheet.isConnected) return;
     if (!response.ok) { status.textContent = await response.text(); return; }
     const d = await response.json();
+    if (d.limited) {
+        status.textContent = 'This page joins notes from every chapter, including ones past your limit.';
+        const reveal = el('button', 'Show the whole book on this page');
+        reveal.type = 'button';
+        reveal.onclick = () => readerDossierView({main, bookKey, whole:true});
+        sheet.append(reveal);
+        return;
+    }
     const wave = el('nav'), edition = el('a', 'Compare five-layer readings'), usage = el('a', 'Where readings are used');
     edition.href = '/studio#canvas?book=' + encodeURIComponent(d.key);
     usage.href = '/studio#canvas?uses=1';

@@ -2,6 +2,9 @@ import {chapterName, chapterOf, el, lower, paragraphOf, pixel, placeOf, plainPla
 import {balance, balanceSwitch, personLink} from './trail-people.mjs';
 import {LEFT_OUT, askedLine, opensWithQuestion} from './trail-known.mjs';
 import {asksWho, guessKey, splitQuestion, verdict} from './trail-guess.mjs';
+import {routesAt} from './trail-map.mjs';
+import {compareAccounts} from './trail-accounts.mjs';
+import {tryAtClue} from './trail-trial.mjs';
 import {nameWords, plainMoment} from './trail-plain.mjs';
 
 /** Pages about the same turning point. To add one, give its label and address here and it takes its place
@@ -15,14 +18,14 @@ const NEIGHBOURS = [
 export const maybe = row => row.sure ? row.sure === 'maybe' : row.strength === 'weak';
 /** How far to trust a second reading, in the words a person would use. */
 function sureWords(row) {
-    if (row.kind === 'misdirection') return maybe(row) ? 'Perhaps meant to mislead' : 'Meant to mislead';
+    if (row.kind === 'misdirection') return maybe(row) ? 'Possible false lead' : 'False lead';
     if (maybe(row)) return 'Could be coincidence';
     return row.strength === 'strong' ? 'Clear once you know' : 'Fits, looking back';
 }
 /** From here on a long line opens with its clear signs, and the rest on request. */
 const MANY = 15;
 const KIND = {
-    planted: 'placed early on purpose',
+    planted: 'an early detail',
     echo: 'it comes back later',
     absence: 'what’s missing',
     behaviour: 'in how a person acts',
@@ -105,7 +108,7 @@ function momentRow(app, row, previous, previousSign) {
         el('button', {type: 'button', class: 'passage', onclick: () => app.pressMoment(row), text: row.firstRead}),
         el('p', {class: 'yours'}),
         el('p', {class: 'cite'}, el('span', {text: chapterName(app.data.parts, chapterOf(row.at)) + ', paragraph ' + paragraphOf(row.at)}), sourceLink(app, row.at))),
-    note || other || '');
+    note || other || '', row.sign ? tryAtClue(app, row) : '');
 }
 
 /** Short of the end of the book, a moment can still turn out to be a sign, so nothing is called ordinary yet. */
@@ -226,6 +229,16 @@ export function eventPage(app, event) {
         answer: guess => verdict({rows, guess, event, people: app.data.people, isMaybe: maybe})}) : null;
     const tell = [], jump = [peoplePart && ['people', 'Who gained, who paid'], stepsPart && ['steps', 'Step by step']].filter(Boolean)
         .map(([id, label]) => el('a', {href: '#' + id, class: 'tells', onclick: click => { click.preventDefault(); app.jump(id); }, text: label}));
+    if (event.comparison) jump.unshift(el('button', {class:'textlink trial-jump', type:'button', text:'Check both accounts', onclick: () => app.jump('accounts')}));
+    const trip = app.data.trials?.find(t => t.event === event.id);
+    if (event.routes) jump.unshift(el('button', {class:'textlink trial-jump', type:'button', text:event.routes.link, onclick: () => app.jump('routes')}));
+    const visit = trip && (() => {
+        if (app.state.sign !== trip.sign) app.selectSign(trip.sign);
+        const target = document.querySelector('.try-here');
+        target.closest('.moment').scrollIntoView({block:'start'});
+        target.querySelector('.trial-go').focus({preventScroll:true});
+    });
+    if (visit) jump.unshift(el('button', {class:'textlink trial-jump', type:'button', text:'Try in OOPS', onclick:visit}));
     if (rows.length || stepsPart) tell.push(el('a', {href: app.urlFor({tell: '1'}), class: 'tell', onclick: click => { click.preventDefault(); app.tell(1); }, text: 'Tell it to me'}));
     jump.push(...NEIGHBOURS.map(({label, href}) => el('a', {href: href(app.state, event), class: 'tells', text: label})), ...tell);
     const ordinary = rows.length - rows.filter(row => row.sign).length;
@@ -241,7 +254,8 @@ export function eventPage(app, event) {
     }
     const answered = [el('h1', {text: pixel(event.title)}), el('p', {class: 'what', text: event.what})];
     const page = el('article', {class: 'event' + (asks ? ' asks' : ''), 'data-read': app.state.read},
-        el('header', {class: 'title'}, el('div', {class: 'above'}, el('p', {class: 'quiet', text: asks ? askedLine(app.data.parts, event) : chapterName(app.data.parts, chapterOf(event.at))}),
+        el('header', {class: 'title'}, app.data.sample ? el('p', {class:'quiet sample', text:'Selected passages · ' + app.data.sample.passages + ' checked so far'}) : '',
+            el('div', {class: 'above'}, el('p', {class: 'quiet', text: asks ? askedLine(app.data.parts, event) : chapterName(app.data.parts, chapterOf(event.at))}),
             jump.length ? el('nav', {'aria-label': 'On this page'}, jump) : ''),
             ...(asks ? [el('div', {class: 'turning'}, ask, el('div', {class: 'answered'}, el('p', {class: 'once', text: event.teaser}), el('div', {class: 'answer'}, answered)))] : answered),
             asks && !rows.length ? el('p', {class: 'so-line'}, el('button', {type: 'button', class: 'so', text: 'So what happened?', onclick: () => app.answer()})) : '',
@@ -254,10 +268,10 @@ export function eventPage(app, event) {
                 el('div', {class: 'was'}, asks ? el('button', {type: 'button', class: 'so', text: 'So what happened?', onclick: () => app.answer()}) : '',
                     el('div', {class: 'so-it-was'}, el('h2', {text: pixel(event.title)}), event.changed ? el('p', {text: event.changed}) : '', el('p', {class: 'cite open'}, sourceLink(app, event.at))))))
             : noSigns(app.data.reread),
-        peoplePart ?? '', stepsPart ?? '',
+        routesAt(app, event.routes, visit), compareAccounts(app, event.comparison), peoplePart ?? '', stepsPart ?? '',
         event.otherReading || event.open ? el('section', {class: 'part doubts'},
             event.otherReading ? el('div', {}, el('h2', {text: 'It could also be'}), el('p', {class: 'sure', text: 'The best argument against it'}), el('p', {text: plainPlaces(app.data.parts, event.otherReading)})) : '',
-            event.open ? el('div', {}, el('h2', {text: 'The book never says'}), el('p', {text: plainPlaces(app.data.parts, event.open)})) : '') : '');
+            event.open ? el('div', {}, el('h2', {text: 'Still open here'}), el('p', {text: plainPlaces(app.data.parts, event.open)})) : '') : '');
     // A long line opens folded, so its signs stay in sight of each other.
     if (ordinary && signs.length >= MANY) { page.classList.add('folded'); fold.textContent = 'Show the rest'; fold.setAttribute('aria-pressed', 'true'); }
     page.guessKey = key;

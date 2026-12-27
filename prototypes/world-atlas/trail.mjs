@@ -2,6 +2,7 @@ import {asIs, bookShelf, chapterName, chapterOf, curl, el, lower, paragraphOf, p
 import {eventPage, maybe, personPage, questionPage} from './trail-event.mjs';
 import {guesses, visits} from './trail-guess.mjs';
 import {knowing, knowSwitch, opensWithQuestion, rowFor} from './trail-known.mjs';
+import {rememberChapter, resumeChapter} from './reading-order.mjs';
 import {openTelling} from './trail-tell.mjs';
 
 const main = document.getElementById('main'), side = document.getElementById('side');
@@ -61,11 +62,25 @@ async function getJson(path) {
 async function show({top = false, scroll} = {}) {
     const mine = ++turn;
     const {book, through} = app.state;
+    // No old answer may linger under a new chapter number, even on a slow
+    // connection or if the replacement reading never arrives.
+    if (app.data && (app.data.book !== book || String(app.data.limit) !== through)) {
+        app.data = null;
+        if (dialog.open) dialog.close();
+        document.title = 'Turning points · World atlas';
+        main.replaceChildren(el('p', {role:'status', text:'Opening…'}));
+        side.replaceChildren();
+        side.hidden = true;
+        limitForm.hidden = true;
+        limitForm.replaceChildren();
+        telling?.remove();
+        telling = null;
+    }
     try {
         if (!book || !through || !app.books.length) app.books = (await getJson('/data/lore')).books;
         if (mine !== turn) return;
-        const known = app.books.find(item => item.book === book), kept = known && !through ? visits(book).get().limit : 0;
-        if (kept) { app.state.through = String(Math.min(kept, known.chapters)); return show({top, scroll}); }
+        const known = app.books.find(item => item.book === book), kept = known && !through ? resumeChapter(known, visits(book).get().limit) : 0;
+        if (kept) { app.state.through = String(kept); return show({top, scroll}); }
         if (!book || !through) {
             app.data = null;
             draw(book ? askLimit(book) : shelf());
@@ -80,6 +95,7 @@ async function show({top = false, scroll} = {}) {
             }
             const been = visits(book);
             been.reach(app.data.limit);
+            rememberChapter(app.data);
             // With room for both, open where this reader left off, else on the first question they have not seen answered.
             if (!app.state.event && !app.state.ask && !app.state.person && wide.matches) {
                 const {events, questions} = app.data;
@@ -181,7 +197,7 @@ const notYet = (title, text) => el('article', {class: 'event'}, el('header', {cl
 
 function shelf() {
     return el('article', {class: 'shelf'}, el('h1', {text: 'How did it come to this?'}),
-        el('p', {class: 'what', text: 'Take one turning point in a book you know. Read the moments before it the way you first did, then read them again knowing how it ends.'}),
+        el('p', {class: 'what', text: 'Pick a book and set the last chapter you’ve read. Mark the moments you think matter, then switch to Second read to see how your guess holds up.'}),
         bookShelf(app.books, book => link({book: book.book, through: '', event: '', ask: '', person: '', sign: '', read: '', side: ''}, pixel(book.title), 'name')));
 }
 
@@ -232,7 +248,9 @@ function drawLimit() {
 }
 
 /** Some books were reread only in chosen chapters. Counted within what the reader has reached. */
-function rereadLine({reread, limit, chapters}) {
+function rereadLine({reread, limit, chapters, sample}) {
+    if (sample) return sample.passages ? 'Selected passages only. Checked in ' +
+        (sample.chapters.length === 1 ? 'chapter ' : 'chapters ') + sample.chapters.join(', ') + '.' : 'No passages checked in these chapters yet.';
     const done = reread?.chapters?.length ?? 0;
     if (!reread || done >= reread.of) return '';
     const of = reread.of.toLocaleString('en-US');
@@ -477,7 +495,9 @@ function jump(id) {
     target.focus({preventScroll: true});
 }
 
+let opening = 0;
 async function openPassage(at, from) {
+    const mine = ++opening;
     opener = from;
     const text = document.getElementById('passage-text');
     document.getElementById('passage-title').textContent = `${chapterName(app.data.parts, chapterOf(at))}, paragraph ${paragraphOf(at)}`;
@@ -486,15 +506,22 @@ async function openPassage(at, from) {
     try {
         const query = new URLSearchParams({book: app.state.book, at, through: app.state.through});
         const found = await getJson('/data/passage?' + query);
+        if (mine !== opening || !dialog.open) return;
         text.replaceChildren(...found.text.map(item => el('p', {class: item.paragraph === found.paragraph ? 'cited' : 'near', text: asIs(item.text)})));
     } catch (error) {
-        text.replaceChildren(el('p', {text: error.message}));
+        if (mine === opening && dialog.open) text.replaceChildren(el('p', {text: error.message}));
     }
 }
 
 document.getElementById('passage-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-dialog.addEventListener('close', () => { document.getElementById('passage-text').replaceChildren(); opener?.focus(); });
+dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    ++opening;
+    document.getElementById('passage-text').replaceChildren();
+    document.getElementById('passage-title').replaceChildren();
+    opener?.focus();
+});
 document.getElementById('books-link').addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
@@ -516,6 +543,7 @@ document.addEventListener('pointerdown', event => { if (!tools.contains(event.ta
 tools.addEventListener('keydown', event => { if (event.key === 'Escape') { tools.open = false; tools.querySelector('summary').focus(); } });
 tools.addEventListener('focusout', event => { if (event.relatedTarget && !tools.contains(event.relatedTarget)) tools.open = false; });
 addEventListener('popstate', event => {
+    if (event.state?.playing) { history.back(); return; }
     const before = urlFor({tell: ''});
     app.state = readUrl();
     // Closing or reopening the telling is not a new page: leave what is underneath alone.

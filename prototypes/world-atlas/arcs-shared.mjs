@@ -1,4 +1,6 @@
 /** What the two deeper views share: the address, the header's chapter limit, the shelf, and asking the server. */
+import {rememberChapter} from './reading-order.mjs';
+import {visits} from './trail-guess.mjs';
 import {bookShelf, chapterName, el, pixel, placeOf} from './trail-dom.mjs';
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,6 +31,7 @@ export async function getJson(path, signal) {
 /** Only what the reader has reached comes back. An older answer is dropped, not kept. */
 export async function read(book, through, signal) {
     const data = await getJson(`/data/deep/${encodeURIComponent(book.book)}?through=${through}`, signal);
+    if (!signal?.aborted) {rememberChapter(data); visits(book.book).reach(data.limit);}
     return {...data, chapters: book.chapters, parts: book.parts.map((part, index) => ({...part, title: data.parts[index]?.title ?? ''}))};
 }
 

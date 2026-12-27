@@ -4,7 +4,8 @@ import {existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {trailRoute} from '../prototypes/world-atlas/trail-routes.mjs';
+import {weigh} from '../prototypes/world-atlas/trail-accounts.mjs';
+import {comparisonFor, routesFor, trailRoute} from '../prototypes/world-atlas/trail-routes.mjs';
 import {view} from '../prototypes/world-atlas/trail-view.mjs';
 import {readingRows, summary} from '../prototypes/world-atlas/trail-event.mjs';
 import {asksWho, guesses, splitQuestion, verdict, visits} from '../prototypes/world-atlas/trail-guess.mjs';
@@ -251,4 +252,40 @@ test('marks are curly on screen, straight in the pixel face, and stored as they 
     assert.equal(curl(`"It's the '90s," she said. 'Tis.`), '“It’s the ’90s,” she said. ’Tis.');
     assert.equal(curl('Already Harry’s “own”'), 'Already Harry’s “own”');
     assert.equal(pixel('Harry’s “cup”').asIs, `Harry's "cup"`);
+});
+
+test('setting a witness aside changes only the argument, never what happened', () => {
+    const event = view(lore(),3).events[0];
+    const sources = [{at:'c1p2',line:'Ada’s report',secret:'private'},{at:'c3p3',line:'The record'}];
+    const pair = {turn:event.at,sources,question:'Who knew?',left:'The witness',right:'The record',both:'Both',secret:'private'};
+    const found = comparisonFor(event,[pair],3);
+    assert.ok(found);
+    assert.doesNotMatch(JSON.stringify(found),/private/);
+    assert.equal(weigh(found,true,false),'The witness');
+    assert.equal(weigh(found,false,true),'The record');
+    assert.match(weigh(found,false,false),/Neither/);
+    assert.equal(weigh(found,true,true),'Both');
+    assert.equal(event.title,'Bread burns');
+    assert.equal(comparisonFor(event,[pair],2),null);
+    for (const bad of [{sources:[sources[0],sources[0]]},{sources:[sources[0],{at:'c2p9',line:'Unrelated'}]},
+        {both:'See chapter 4'},{turn:'c4p1'},{left:''}]) assert.equal(comparisonFor(event,[{...pair,...bad}],3),null);
+});
+
+test('a route comparison requires a single edition and two checked accounts by the turn', () => {
+    const turn = 'c3p5', spots = ['c1p1', 'c3p5', 'c3p6'];
+    const pack = {key:'demo', edition:'match', index:new Map(spots.map((at, i) => [at, i]))};
+    const paths = spots.slice(0,2).map(at => ({at, result:'A coin', line:'The baker pays.', extra:'hidden'}));
+    const route = {turn, link:'See routes', question:'Who pays?', hub:'Oven', stops:['Hill','River'], cases:[{name:'Fare',paths}]};
+    const story = {book:'demo', edition:'match', reread:{spots}, routes:[route]};
+    const read = () => routesFor({at:turn}, story, 3, pack);
+    assert.doesNotMatch(JSON.stringify(read()), /hidden/);
+    assert.equal(read().cases[0].paths.length,2);
+    assert.equal(routesFor({at:turn}, story, 2, pack),null);
+    assert.equal(routesFor({at:turn}, story, 3, {...pack,edition:'other'}),null);
+    assert.equal(routesFor({at:'c3p6'}, story, 3, pack),null);
+    paths[1].at = 'c3p6';
+    assert.equal(read(),null);
+    paths[1].at = turn;
+    pack.index.delete(turn);
+    assert.equal(read(),null);
 });

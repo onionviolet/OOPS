@@ -45,3 +45,91 @@ export function playPage({save, src, atlasOrigin, idea, choice}) {
         (save ? 'if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + script(save) + ');' : '') +
         '</script><iframe title="' + text(title) + ', in a throwaway game" src="' + text(src) + '"></iframe><script>(' + lead + ')(' + script(choice?.press || '') + ')</script></body></html>';
 }
+
+// Only the game sees its storage. Send the first decision and the game's own reply
+// back to the open reading. No character state or book text crosses this boundary.
+function watchDecision(idea, origin) {
+    const tell = (type, detail = {}) => parent.postMessage({type, idea, ...detail}, origin);
+    const game = document.querySelector('iframe');
+    const timer = setTimeout(() => tell('missing'), 25000);
+    game.addEventListener('load', () => {
+        const doc = game.contentDocument;
+        if (!doc) return;
+        const check = () => {
+            // Start on the game's own readiness signal. A first layout may have
+            // a card behind the title screen with every control still inert.
+            const play = doc.getElementById('loading_screen_play_button');
+            if (doc.documentElement.dataset.startScreen === 'open') {
+                if (play && !play.classList.contains('none_display')) play.click();
+                return;
+            }
+            if (doc.documentElement.dataset.startScreen !== 'closed' || doc.getElementById('main_content')?.inert) return;
+            const card = doc.querySelector('section[data-idea="' + idea + '"]');
+            if (!card?.checkVisibility({visibilityProperty:true}) || !card.querySelector('button[data-return-action]')) return;
+            clearTimeout(timer);
+            observer.disconnect();
+            const panel = card.parentElement;
+            // Reports may give a 700px decision only 200px of scrolling room.
+            // Lift the real controls into the top layer without moving or cloning
+            // them. The game still handles every press and redraws its own reply.
+            if (panel.showPopover) {
+                const style = doc.createElement('style');
+                style.textContent = [
+                    '#return_digest .return-digest-waiting:popover-open {position:fixed;inset:0;margin:auto;box-sizing:border-box;',
+                    'width:min(660px,96vw);max-height:94dvh;padding:clamp(12px,2.5vw,24px);overflow:auto;overscroll-behavior:contain;',
+                    'background:var(--ui-navy,#1d211e);border:1px solid var(--ui-accent,#9db689);text-align:left;line-height:1.45}',
+                    '.return-digest-waiting:popover-open::backdrop{background:rgb(6 10 7 / 68%)}',
+                    '#return_digest .return-digest-waiting:popover-open button{min-height:44px;text-align:left;padding:7px 10px;line-height:1.35}',
+                    '#return_digest .return-digest-waiting:popover-open .atlas-full{display:block;margin:10px 0 0 auto;text-align:center}'
+                ].join('');
+                doc.head.append(style);
+                const full = doc.createElement('button');
+                full.className = 'atlas-full';
+                full.textContent = 'See the full game';
+                full.onclick = () => panel.hidePopover();
+                panel.popover = 'auto';
+                panel.append(full);
+                panel.showPopover();
+                panel.addEventListener('toggle', () => {
+                    if (!panel.matches(':popover-open')) {
+                        full.remove();
+                        panel.removeAttribute('popover');
+                        card.scrollIntoView({block:'nearest'});
+                    }
+                });
+                new MutationObserver((_, changes) => {
+                    if (!panel.matches(':popover-open')) changes.disconnect();
+                    else if (!full.isConnected) panel.append(full);
+                }).observe(panel, {childList:true});
+            } else card.querySelector('button[data-return-action]').scrollIntoView({block:'center'});
+            tell('ready');
+            doc.addEventListener('click', event => {
+                const button = event.target.closest('button[data-return-action]');
+                if (!button || button.disabled || button.closest('section')?.dataset.idea !== idea) return;
+                const action = button.dataset.returnAction, label = button.innerText;
+                // The command replaces the old actions and puts the response before the cards.
+                setTimeout(() => {
+                    const reply = panel.firstElementChild;
+                    if (button.isConnected || reply?.tagName !== 'DIV' || !reply.innerText.trim()) return;
+                    const next = panel.querySelector('section[data-idea="' + idea + '"]');
+                    const buy = next?.querySelector('[data-return-action=buy]');
+                    const cost = buy?.innerText.match(/Costs .+$/s)?.[0] || buy?.innerText;
+                    const effect = buy ? (buy.disabled ? 'Out of reach. ' : 'You can buy it now. ') + cost :
+                        next?.querySelector(':scope > div:not(.return-digest-options)')?.innerText || '';
+                    tell('played', {action, label, reply:reply.innerText, effect});
+                });
+            }, true);
+        };
+        const observer = new MutationObserver(check);
+        observer.observe(doc.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden','style','class','inert','data-start-screen']});
+        check();
+    });
+}
+
+export function readingPage({save, idea, origin}) {
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>Throwaway life</title><style>body{margin:0;background:#151715}iframe{display:block;width:100%;height:100dvh;border:0}</style>' +
+        '<body><script>if(!localStorage.getItem("save data"))localStorage.setItem("save data",' + script(save) + ');</script>' +
+        '<iframe title="Play the choice" src="/?ideas=0"></iframe><script>(' + watchDecision + ')(' + script(idea) + ',' +
+        script(origin) + ');</script></body></html>';
+}

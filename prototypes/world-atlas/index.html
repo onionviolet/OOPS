@@ -64,7 +64,7 @@ import {sourceGamePage, scenesView, mechanicsView, progressView} from '/atlas-vi
 import {implementationView, snapshotStatus} from '/implementation-view.mjs';
 import {transferView} from '/transfer-view.mjs';
 import {findingsView, thingsView, makingView, readerScenesView, readerCreatureShelf, boxMapView, castScenesView} from '/things-views.mjs';
-import {setReading} from '/reading-order.mjs';
+import {allLimits,setReading,readingQuery} from '/reading-order.mjs';
 import {unlockChainView} from '/unlock-chain-view.mjs';
 import {codexView} from '/codex-views.mjs';
 import {cheatsView, changesView} from '/cheats-views.mjs';
@@ -80,17 +80,21 @@ const list=rows=>{const ul=el('ul');for(const r of rows)ul.append(el('li',r));re
 const detail=(title,value)=>{const d=el('details');d.append(el('summary',title),el('pre',value));return d};
 // The saved handoff queue has its own endpoint. Keep the shell and queue usable
 // even on a first-ever start with no saved archive snapshot.
-let data, dataPending, dataFailed, mapDecorations;
+let data, dataPending, dataFailed, mapDecorations, scopedWorlds;
+const heldWorlds=()=>Object.keys(allLimits()).sort().join(',');
 let draft, WORLDS, recById, creatures, libraryGroups;
 let worldById=new Map();
 function savedHandoffs(route){return route.view==='handoffs'&&!route.handoffTab}
 function loadWorldRecords(){
  if(dataPending)return;
  dataFailed=false;
- dataPending=fetch('/data').then(response=>{
+ const scope=readingQuery();
+ scopedWorlds=heldWorlds();
+ dataPending=fetch('/data'+(scope?'?'+scope:'')).then(response=>{
   if(!response.ok)throw Error('World records unavailable.');
   return response.json();
  }).then(loaded=>{
+  if(scopedWorlds!==heldWorlds())return;
   loaded.bookIndex={};
   draft={...loaded.draft};
   WORLDS=worldRoster(loaded,worldTitle);
@@ -577,7 +581,17 @@ if(location.pathname !== '/studio'){
 const preview = location.pathname === '/studio'
  ? await (await import('/atlas-preview.mjs')).mountPreview(nav) : null;
 const deskIndex = preview ? await preview.index() : null;
-window.addEventListener('hashchange',showPage);
+// A newly limited book loses its unchaptered cast. Changing chapter within
+// the same set of books needs only the smaller reader request.
+function navigate(){
+ if(data && scopedWorlds!==heldWorlds()){data=null;dataFailed=false;}
+ showPage();
+}
+window.addEventListener('hashchange',navigate);
+window.addEventListener('storage',e=>{
+ if((!e.key || e.key.startsWith('oops-atlas:read-to:')) && route().section==='worlds')navigate();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted && route().section==='worlds')navigate();});
 if(deskIndex)snapshotStatus(document.getElementById('atlas-snapshot'),deskIndex);
 showPage();
 if(!deskIndex && route().view!=='dossier')loadWorldRecords();

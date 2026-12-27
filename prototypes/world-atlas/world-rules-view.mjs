@@ -53,6 +53,11 @@ function ruleRecord(parent, r) {
 export async function worldRulesView({main, worldId = '', focus = ''}) {
     main.replaceChildren();
     const page = el('section', null, 'page'), status = el('p', 'Opening the rules…'); status.setAttribute('role', 'status'); page.append(status); main.append(page);
+    if (worldId && readTo(limitWorld(worldId)) && !asked.has(worldId)) {
+        const show = el('button', 'Show the rules'); show.type = 'button';
+        show.onclick = () => {asked.add(worldId); worldRulesView({main, worldId, focus});};
+        page.replaceChildren(el('h1', 'World rules'), el('p', 'You’ve set how far you have read in this world. Rules aren’t written down with a chapter, so some of these may be ahead of you.', 'page-lead'), show); return;
+    }
     let data;
     try {data = worldId ? await wholeSet(worldId) : await ask({limit: 1});}
     catch (error) {
@@ -61,11 +66,6 @@ export async function worldRulesView({main, worldId = '', focus = ''}) {
         page.replaceChildren(el('h1', 'World rules'), el('p', error.message, 'page-lead'), again); return;
     }
     if (!page.isConnected) return;
-    if (worldId && readTo(limitWorld(worldId)) && !asked.has(worldId)) {
-        const here = data.worlds.find(w => w.id === worldId), show = el('button', 'Show the rules'); show.type = 'button';
-        show.onclick = () => {asked.add(worldId); worldRulesView({main, worldId, focus});};
-        page.replaceChildren(el('h1', here ? setName(here) : 'World rules'), el('p', 'You’ve set how far you have read in this world. Rules aren’t written down with a chapter, so some of these may be ahead of you.', 'page-lead'), show); return;
-    }
     page.remove();
     const inWorld = location.hash.startsWith('#world/'), base = inWorld ? location.hash.split('/').slice(0, 3).join('/') : '#library/rules/' + encodeURIComponent(worldId);
     const sets = data.worlds.map(w => ({...w, name: setName(w)})).sort((a, b) => a.name.localeCompare(b.name));

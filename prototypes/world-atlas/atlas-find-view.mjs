@@ -164,14 +164,14 @@ async function atlasFindView({ main, limits = allLimits() }) {
     if (state.type === "all") kinds(counts);
     const total = state.type === "all" ? data.total : counts.get(state.type) || 0;
     status.textContent = total === 1 ? "One match" : total.toLocaleString() + " matches";
-    if (data.ahead) {
-      const held = el("p", null, "atlas-find-ahead"), show = el("button", "Show them anyway");
-      held.append((data.ahead === 1 ? "One " : data.ahead.toLocaleString() + " ") + (data.total ? "more " : "") + (data.ahead === 1 ? "is" : "are") + " past the chapter you have read to, or can\u2019t be placed in the story. ", show);
+    if (data.limited) {
+      const held = el("p", null, "atlas-find-ahead"), show = el("button", "Search all chapters");
+      held.append("Search stops at your chapter. ", show);
       show.type = "button";
       show.onclick = () => atlasFindView({ main, limits: {} });
       content.append(held);
     }
-    if (!data.total && !data.ahead) {
+    if (!data.total) {
       const none = el("div", null, "atlas-find-empty");
       none.append(el("p", "Nothing by that name. Try part of it, or another spelling."));
       if (state.type !== "all" || state.world) none.append(findLink("Look in everything, in every world", findRoute({ q: state.q })));

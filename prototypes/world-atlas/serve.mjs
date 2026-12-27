@@ -3,6 +3,8 @@ import {entityLibrary} from './entity-library.mjs';
 import {ideaPaths,loadIdeaMaps,resolveIdea,ideaMarks,ideaList,ideasInGame} from './idea-map.mjs';
 import {createGameServer,startSave,visitUrl,loreVisitUrl} from './idea-game.mjs';
 import {playChoice} from './play-bar.mjs';
+import {chaptersOnly, homeScope, limitsFor, scopedIdeas, scopeRecords} from './reading-scope.mjs';
+import {trialChoices} from './trial-choices.mjs';
 import {loanIdea,loreTrip,readLore} from './lore-reading.mjs';
 import {execFile, execFileSync, spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -14,7 +16,7 @@ import {dirname, join} from 'node:path';
 import {promisify} from 'node:util';
 import {implementation} from './implementation.mjs';
 import {encodeSaveFile} from '../../src/save_files.js';
-import {readLibrary, registeredBooks} from './library-reading.mjs';
+import {registeredBooks} from './library-reading.mjs';
 import {readBatchOutputs} from './batch-output-index.mjs';
 import {boundedCache} from './bounded-cache.mjs';
 import {recordHandoffQuery,handoffsForRecord} from './record-handoffs.mjs';
@@ -123,8 +125,16 @@ function syncSnapshot(){
         snap=current;atlasFindIndex=undefined;
     }
 }
+// The library scanner reads every output line. Share a scan among concurrent
+// requests without blocking a chapter change or a fresh throwaway life.
+let scanning;
+function scanLibrary() {
+    return scanning ??= run(process.execPath, [fileURLToPath(new URL('./library-reading.mjs', import.meta.url))],
+        {cwd:root, maxBuffer:32e6, timeout:60000}).then(({stdout}) => JSON.parse(stdout))
+        .finally(() => { scanning = null; });
+}
 export async function atlasData() {
-    const reading = readLibrary(registered);
+    const reading = await scanLibrary();
     const batches = readBatches(reading.keys.map(k => k.key));
     const latestCollectedAt = latestBatchCollection(batches);
     syncSnapshot();
@@ -235,7 +245,7 @@ let ideaGame;
 function ideaGamePort() {
     return ideaGame ??= new Promise((done, fail) => {
         const starts = ideaPaths().starts;
-        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts, about:(id, at)=>({choice:playChoice(homeFacts?.choices || [], id, at), idea:resolveIdea(loadIdeaMaps(ideaPaths()), id, ideaPaths().base)}), loreTrial:params=>{
+        const game = createGameServer({root:process.env.ATLAS_GAME_ROOT || root, starts, fontFile:assetPath, about:(id, at)=>({choice:playChoice(homeFacts?.choices || [], id, at), idea:resolveIdea(loadIdeaMaps(ideaPaths()), id, ideaPaths().base)}), loreTrial:params=>{
             const scope = loreTrip(params);
             if (!scope) return null;
             const save = startSave(starts, loanIdea);
@@ -269,7 +279,9 @@ async function loreRoute(req, res, url) {
 async function ideaRoute(req, res, url) {
     if (!ownHost(req)) return res.writeHead(403).end();
     const json = (code, body) => res.writeHead(code, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(body));
-    const paths = ideaPaths(), map = loadIdeaMaps(paths);
+    const limits = limitsFor(url.searchParams);
+    if (!limits) return json(400, {error:'Invalid chapter limit.'});
+    const paths = ideaPaths(), map = scopedIdeas(loadIdeaMaps(paths), limits, editionWorld);
     if (url.pathname === '/idea-list') return json(200, {ideas:ideaList(map, builtIdeas())});
     if (url.pathname === '/idea-marks') return json(200, {marks:ideaMarks(map, paths.base, builtIdeas())});
     const id = url.searchParams.get('idea') || '', found = resolveIdea(map, id, paths.base);
@@ -392,17 +404,35 @@ for (let size=7;size<=22;size++) {
     const path='resources/fonts/private/gothic-bitmap-'+size+'.woff2';
     assets['/'+path]=['../../'+path,'font/woff2'];
 }
-// The front door. `/` is the map, `/worlds` the shelf; both are one page with its data
-// inside, so the first screen waits for nothing. `/classic` holds the page before it.
+// The map and shelf fetch their data after reading the local chapter limits.
 let trail = null;
 try { trail = (await import('./trail-routes.mjs')).trailRoute; }
 catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') console.error('Turning points are off: ' + error.message); }
 // The whole book and In their shoes share the lore files and the same own-computer check.
-if (trail) { const {deepRoute} = await import('./deep-routes.mjs'), lore = trail; trail = (req, url) => deepRoute(req, url) ?? lore(req, url); }
+if (trail) { const {deepRoute} = await import('./deep-routes.mjs'), lore = trail; trail = (req, url) => deepRoute(req, url) ?? lore(req, url, playable); }
 let homeFacts = null, homeRows = null;
 const homeReady = () => loadPlaces().then(facts => homeFacts = facts);
 if (import.meta.main) homeReady().catch(error => console.error('Place facts are not ready: ' + error.message));
 const editionWorld = key => registered.find(book => book.key === key)?.world || registered.find(book => book.world === key)?.world || '';
+function playable(lore, seen, pack) {
+    const paths = ideaPaths();
+    return trialChoices(lore, seen, {pack, choices:homeFacts?.choices || [], map:loadIdeaMaps(paths),
+        base:paths.base, built:builtIdeas(), ready:id => !!startSave(paths.starts, id)});
+}
+async function readingStart(req, res, url) {
+    const json = (status, body) => res.writeHead(status, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(body));
+    if (!ownHost(req) || !trail) return json(403, {});
+    const q = url.searchParams;
+    if (!['book','through','event','sign','idea'].every(k => q.getAll(k).length === 1) ||
+        !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(q.get('book'))) return json(400, {});
+    if (!homeFacts) await homeReady();
+    const answer = trail(req, new URL('/data/lore/' + q.get('book') + '?through=' + encodeURIComponent(q.get('through')), 'http://localhost'));
+    const link = answer?.status === 200 && JSON.parse(answer.body).trials?.find(t =>
+        t.idea === q.get('idea') && t.event === q.get('event') && t.sign === q.get('sign'));
+    if (!link) return json(404, {});
+    const game = visitUrl(await ideaGamePort(), req.socket.localPort, link.idea, true, link.place);
+    return json(200, {url:game + '&reading=' + req.headers.host.split(':')[0]});
+}
 function frontDoor(mine) {
     const paths = ideaPaths(), trails = mine && trail ? trailList() : [];
     let map = null;
@@ -415,22 +445,31 @@ async function homeRoute(req, res, url) {
     syncSnapshot();
     if (url.pathname === '/home-save.js') return res.writeHead(200, {'Content-Type':'text/javascript', 'Cache-Control':'no-cache'}).end(await saveReader());
     if (url.pathname === '/home-elsewhere') return json(elsewhere(snap, homeFacts || await homeReady()));
-    if (url.pathname === '/home-data') { if (!homeFacts) await homeReady(); return json(frontDoor(ownHost(req)).data); }
+    const limits = limitsFor(url.searchParams);
+    if (!limits) return res.writeHead(400).end('Invalid chapter limit.');
+    if (url.pathname === '/home-data') {
+        if (!homeFacts) await homeReady().catch(() => null);
+        return json(homeScope(frontDoor(ownHost(req)), limits).data);
+    }
     if (url.pathname === '/home-find') {
-        const mine = ownHost(req), stamp = [snap.builtAt, !!homeFacts, mine, Math.floor(Date.now() / 30000)].join();
-        if (homeRows?.stamp !== stamp) { const {data, trails} = frontDoor(mine); homeRows = {stamp, rows:findRows(data, snap, trails)}; }
+        const mine = ownHost(req), stamp = [snap.builtAt, !!homeFacts, mine, JSON.stringify(limits), Math.floor(Date.now() / 30000)].join();
+        if (homeRows?.stamp !== stamp) { const {data, trails} = homeScope(frontDoor(mine), limits);
+            const books = Object.fromEntries(Object.entries(snap.books || {}).filter(([id]) => !Object.hasOwn(limits, id)));
+            homeRows = {stamp, rows:findRows(data, {books}, trails)}; }
         return json({rows:homeFind(homeRows.rows, url.searchParams.get('q') || '')});
     }
     const page = await readFile(new URL('./home.html', import.meta.url), 'utf8');
-    const data = JSON.stringify(frontDoor(ownHost(req)).data).replaceAll('<', '\\u003c');
-    return res.writeHead(200, {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-cache'}).end(page.replace('/*DATA*/', () => data));
+    // Wait for this browser’s chapter limits before sending book counts and choices.
+    return res.writeHead(200, {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-cache'}).end(page);
 }
 export const server=createServer(async(req,res)=>{
     try{
         if (req.method === 'GET' && /^\/(?:worlds|home-(?:data|find|elsewhere|save\.js))?(?:\?|$)/.test(req.url)) {
             return await homeRoute(req, res, new URL(req.url, 'http://localhost'));
         }
+        if (req.method === 'GET' && req.url.startsWith('/trail-play?')) return await readingStart(req, res, new URL(req.url, 'http://localhost'));
         if (trail) {
+            if (!homeFacts && req.url.startsWith('/data/lore/')) await homeReady().catch(() => null);
             const answer = trail(req, new URL(req.url, 'http://localhost'));
             // Passages come from private files, so only this computer's own address may ask.
             if (answer) return ownHost(req) ? res.writeHead(answer.status, answer.headers).end(req.method === 'HEAD' ? undefined : answer.body) : res.writeHead(403).end();
@@ -473,8 +512,10 @@ export const server=createServer(async(req,res)=>{
                 latestCollectedAt, progress:{snapshot:progress?.snapshot}, refreshing:!!refresh, refreshError
             }));
         }
-        if(req.method === 'GET' && req.url === '/data') {
-            const data = await atlasData();
+        if(req.method === 'GET' && (req.url === '/data' || req.url.startsWith('/data?'))) {
+            const limits = limitsFor(new URL(req.url,'http://localhost').searchParams);
+            if (!limits) return res.writeHead(400).end('Invalid chapter limit.');
+            const data = scopeRecords(await atlasData(), limits);
             return res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'}).end(JSON.stringify(data));
         }
         if(req.method === 'GET' && req.url === '/snapshot-status') {
@@ -612,7 +653,7 @@ export const server=createServer(async(req,res)=>{
         }
         if(req.method==='GET'&&(req.url==='/atlas-find'||req.url.startsWith('/atlas-find?'))){
             const p=new URL(req.url,'http://localhost').searchParams;
-            try{const request={q:p.get('q')||'',type:p.get('type')||'all',world:p.get('world')||'',page:Number(p.get('page')||1),readTo:JSON.parse(p.get('read')||'{}')||{}};
+            try{const request={q:p.get('q')||'',type:p.get('type')||'all',world:p.get('world')||'',page:Number(p.get('page')||1),readTo:limitsFor(p)};
                 // Validate before any corpus work, and keep an empty Find cheap.
                 searchAtlas({rows:[],worlds:[]},request);
                 let index;
@@ -627,7 +668,10 @@ export const server=createServer(async(req,res)=>{
                 if(request.q.trim() && ['all','ideas'].includes(request.type) && (!request.world || request.world==='oops-ideas')){
                     index={...index,rows:[...index.rows,...findIdeaRows()],worlds:[...index.worlds,{id:'oops-ideas',label:'OOPS backlogs'}]};
                 }
-                return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({...searchAtlas(index,request),sourceScope:index.sourceScope}));
+                const result = searchAtlas(index,request);
+                // A count of hidden matches would confirm a guess about a later name.
+                if (Object.keys(request.readTo).length) {delete result.ahead; result.limited = true;}
+                return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({...result,sourceScope:index.sourceScope}));
             }catch{return res.writeHead(400,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Invalid or unavailable Atlas Find query.'}));}
         }
         if(req.method==='GET'&&(req.url.startsWith('/world-rules?')||req.url==='/world-rules'||req.url.startsWith('/world-rule-evidence?'))){
@@ -800,7 +844,7 @@ export const server=createServer(async(req,res)=>{
         if(req.method === 'POST' && req.url === '/reading-request'){
             let body='';for await(const chunk of req){body+=chunk;if(body.length>2000)throw Error('Request is too large.');}
             const {world,aspect}=JSON.parse(body);
-            const reading = readLibrary();
+            const reading = await scanLibrary();
             const requests=loadRequests();
             for(const k of reading.keys.filter(k=>k.world===world).slice(0,20))try{saveFeedback({kind:'reread',key:k.key,body:`Atlas reading request: ${aspect}`,author:{type:'human',name:'Atlas reading request'}})}catch{}
             if(!requests.some(r=>r.world===world&&r.aspect===aspect))requests.push({world,aspect,keys:reading.keys.filter(k=>k.world===world).map(k=>k.key),...readingRoute(world,aspect,reading),requestedAt:new Date().toISOString()});
@@ -813,6 +857,10 @@ export const server=createServer(async(req,res)=>{
         if(req.method === 'GET' && dossier){
             const book=registryBook(dossier[1]);
             if(!book)return res.writeHead(404,{'Content-Type':'text/plain'}).end('No registry book with that key.');
+            const limits = limitsFor(new URL(req.url,'http://localhost').searchParams);
+            if (!limits) return res.writeHead(400).end('Invalid chapter limit.');
+            if (Object.hasOwn(limits,book.world)) return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
+                .end(JSON.stringify({limited:true}));
             const d=readDossier(book);
             d.changes=recordHistory(d);
             if(new URL(req.url,'http://localhost').searchParams.get('format')==='agent')d.feedback=listFeedback({key:book.key});
@@ -844,7 +892,10 @@ export const server=createServer(async(req,res)=>{
             const snapshot = requested ? {readerGeneration:requested === 'legacy' ? null : requested} : snap;
             const file=join(snapshotReaders(snapshot),reader[1]+'.json');
             if(!existsSync(file))return res.writeHead(404,{'Content-Type':'text/plain'}).end('No reader digest for this world. Run node prototypes/world-atlas/build.mjs.');
-            const body=await readFile(file);
+            const limits = limitsFor(new URL(req.url,'http://localhost').searchParams);
+            if (!limits) return res.writeHead(400).end('Invalid chapter limit.');
+            const raw = await readFile(file);
+            const body = Object.hasOwn(limits, reader[1]) ? JSON.stringify(chaptersOnly(JSON.parse(raw), limits[reader[1]])) : raw;
             return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(body);
         }
         if(req.method === 'GET' && req.url === '/transfer')return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await transferState()));
