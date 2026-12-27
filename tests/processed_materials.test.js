@@ -271,7 +271,8 @@ test('axe-head forging fills a selected grade across spendable lots in stable or
  assert.deepEqual(allocateComponentLots(lots,3),[{item_key:'b',count:2},{item_key:'a',count:1}]);
  assert.throws(()=>allocateComponentLots(lots,5),/no longer sufficient/);
  assert.deepEqual(componentInputLots(inventory,'reserved','Iron axe head','base.frontier',available),[]);
- assert.deepEqual(componentInputLots(inventory,'b','Iron short blade','base.frontier',available),[{item_key:'b',count:2}]);
+ assert.deepEqual(componentInputLots(inventory,'b','Iron short blade','base.frontier',available),[{item_key:'b',count:2},{item_key:'a',count:2}],
+  'every other part adds up piles too: the chosen one first, and never one that is held');
 });
 
 test('a worked medium handle retains its log through native assembly', async () => {

@@ -23,13 +23,38 @@ function trackedInput(process,key) {
     return processedInput(process,key)||readMaterialLineage(key)?.history.at(-1).process_id===process.trackInput;
 }
 
+// Piles of one material that would come out the same piece: same grade, condition and treatment, whoever made it and when.
+// A lot this world tracks by its own origin (trackInput) stays apart and is only spent when it is chosen.
+// The caller has already matched the material's id.
+const stockOf=new Map();
+function sameStock(world,key) {
+    let stock=stockOf.get(key);
+    if(!stock){
+        const {id,lineage,...rest}=key.startsWith('{')?JSON.parse(key):{};
+        stock={from:lineage?.history.at(-1)?.process_id,
+            kind:JSON.stringify([Object.entries(rest).sort(([a],[b])=>a<b?-1:1),lineage?.facts?.completeness??'',lineage?.facts?.treatment??''])};
+        if(stockOf.size>2000)stockOf.clear();
+        stockOf.set(key,stock);
+    }
+    return stock.from&&fabricationPack(world).processes.some(p=>p.trackInput===stock.from)?key:stock.kind;
+}
+// Parts with a process of their own say there how they pool. Every other part adds up the same stock.
+const addsUp=(world,process,id,resultId)=>!!fabricationPack(world)&&(!process||processYield(process,id)!==resultId);
+
 // One row per grade of prepared stock. Preserve the selected piece, and
 // keep ordinary stacks and recovered garments individually addressable.
 export function componentChoices(entries,resultId,world,canSpend,retained) {
     const process=findProcess(world,'component',resultId);
-    const groups=new Map(),choices=[];
+    const groups=new Map(),same=new Map(),choices=[];
     for(const entry of entries){
         const key=entry.item.getInventoryKey();
+        if(addsUp(world,process,entry.item.id,resultId)&&canSpend(key)){
+            // Any of these piles makes the same piece, so one row stands for them all.
+            const stock=entry.item.id+sameStock(world,key),row=same.get(stock);
+            if(!row){const choice={entry};same.set(stock,choice);choices.push(choice);}
+            else if(key===retained)row.entry=entry;
+            continue;
+        }
         if(!processedInput(process,key)||processYield(process,entry.item.id)!==resultId){
             choices.push({entry});
             continue;
@@ -57,7 +82,15 @@ export function componentInputLots(inventory, selectedKey, resultId, world, canS
     if (!selected?.count || !canSpend(selectedKey)) return [];
     const rows = [{item_key: selectedKey, count: selected.count}];
     const process = findProcess(world, 'component', resultId);
-    if (!process?.pool || processYield(process, selected.item.id) !== resultId) return rows;
+    if (addsUp(world, process, selected.item.id, resultId)) {
+        const stock = sameStock(world, selectedKey);
+        for (const key of Object.keys(inventory).sort()) {
+            if (key !== selectedKey && inventory[key].item.id === selected.item.id && inventory[key].count && canSpend(key) && sameStock(world, key) === stock)
+                rows.push({item_key: key, count: inventory[key].count});
+        }
+        return rows;
+    }
+    if (!process.pool) return rows;
     // A marked lot opts into this process. Choosing an ordinary stack
     // keeps the original single-stack spend, even with reclaimed stock.
     if (process.trackInput && !trackedInput(process,selectedKey)) return rows;
@@ -71,13 +104,6 @@ export function componentInputLots(inventory, selectedKey, resultId, world, canS
         }
     }
     return rows;
-}
-
-/** The biggest pile one timed try at making `id` can give, when every try keeps its own record and `resultId` won't add piles together; else 0. */
-export function pileFromOneTry(id, resultId, world) {
-    if (findProcess(world, 'component', resultId)?.pool) return 0;
-    const made = findProcess(world, 'recipe', id) || findProcess(world, 'attempts', id);
-    return made ? Math.floor((made.route === 'attempts' ? made.product.unitsPerItem : made.unitsPerInput) / made.product.unitsPerItem) : 0;
 }
 
 export function allocateComponentLots(lots, required) {
