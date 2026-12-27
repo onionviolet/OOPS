@@ -9,6 +9,7 @@ import {createScene} from '../src/living_village/scene.js';
 import {CUSTOMS, createLandPack, landPort, withoutLand} from '../src/living_village/land.js';
 import {ROWS, rowsFor} from '../src/living_village/land_rows.js';
 import {LAND_WAYS} from '../src/living_village/land_ways.js';
+import {CUSTOM_WAYS, SHORTS} from '../src/living_village/land_custom.js';
 import {landDue, villageLand} from '../src/living_village/land_village.js';
 
 const DAY = 1440, P = 'v.people', GOODS = ['bread', 'flour', 'grain', 'coin', 'wood', 'cloth', 'stool'];
@@ -20,12 +21,12 @@ const held = (e, g) => Object.values(e.world.holders).reduce((n, h) => n + (h.qu
 
 test('a place gets the troubles its own ground would give it, and one custom', () => {
     for (let s = 60; s < 120; s++) { const p = createPlace(s), L = p.scene.holders.find(h => h.id === 'v.land').state[P]; assert.ok(L.rows.length && L.rows.every(r => ROWS[r].suits(p.land) > 0), `seed ${s}`); assert.ok(CUSTOMS[L.custom], `seed ${s}`); assert.ok(p.habits.length && p.habits.length <= 2 && p.habits[0].line === CUSTOMS[L.custom].line); }
-    assert.deepEqual(rowsFor({sky: 'cold', water: 'spring', rise: 'steep', staple: 'milk', living: 'wool', soil: 'loam'}).slice(0, 2), ['snow', 'slope']);
+    assert.deepEqual(rowsFor({sky: 'cold', water: 'spring', rise: 'steep', staple: 'milk', living: 'wool', soil: 'loam'}), ['snow', 'slope']);
 });
 
 test('wet, dry, cold and windy places have different months, and switching the land off takes all of it away', () => {
     const wet = month(53), dry = month(45), cold = month(55), windy = month(58), all = [wet, dry, cold, windy].map(m => kinds(m.rows)), has = (k, i) => all.map(s => s.has(k)).indexOf(true) === i && all.filter(s => s.has(k)).length === 1;
-    for (const [i, ks] of [['loft', 'takeloft', 'askloft'], ['low', 'farwater', 'welldig'], ['snow', 'dig', 'fireside'], ['gale', 'roof', 'wreck']].entries()) for (const k of ks) assert.ok(has(k, i) || k === 'gale', `${k} belongs to one of them`);
+    for (const [i, ks] of [['loft', 'takeloft', 'askloft'], ['low', 'farwater', 'welldig'], ['snow', 'dig'], ['gale', 'roof', 'wreck']].entries()) for (const k of ks) assert.ok(has(k, i) || k === 'gale', `${k} belongs to one of them`);
     assert.ok(wet.rows.filter(r => /loft/.test(r.way ?? '')).length >= 4 && wet.rows.some(r => r.way === 'shiftloft'), 'somebody fights over the one dry loft');
     assert.equal(kinds(month(53, 28, {weather: false}).rows).size, 0);
 });
@@ -61,4 +62,25 @@ test('the Village has its own weather, keeps its own ways, and an older save wit
     const on = run(make(true), 28), told = on.world.holders['v.annals'].state[P].list.filter(r => r.k === 'land'); assert.ok(told.length, 'the race, the field or the roofs'); assert.ok(told.every(r => r.deed), 'no custom is put on the Village');
     assert.ok(landDue(on.world) > on.world.clock);
     const own = [createPeoplePack()], plain = createEngineWorld({ownPacks: own, packs: own.map(p => p.id), drawRoot: 5, ...createScene()}); assert.deepEqual(run(make(false), 10).world.holders, run(plain, 10).world.holders);
+});
+
+test('in every place the custom stands in the way of the shortage, and is kept, got round, broken, hidden behind and judged', () => {
+    const done = {keep: 0, bend: 0, brk: 0, take: 0, hide: 0, judge: 0};
+    for (const s of [60, 61, 62, 63, 64, 66, 305]) {
+        const {rows, e, p} = month(s), c = e.world.holders['v.land'].state[P].c, acts = rows.filter(r => CUSTOM_WAYS[r.way] && r.k !== 'plan' && r.say), n = {};
+        for (const r of acts) { const k = r.way === 'want' ? r.k === 'fail' && r.o.how === 'keep' ? 'hide' : r.o.how : r.way; n[k] = (n[k] ?? 0) + 1; if (k in done) done[k]++; }
+        assert.ok(SHORTS[p.land.short] && acts.length >= 6, `seed ${s}: ${acts.length} acts`); assert.ok((n.bend ?? 0) + (n.brk ?? 0) + (n.take ?? 0) >= 2 && n.judge, `seed ${s}: ${JSON.stringify(n)}`);
+        for (const r of acts) assert.doesNotMatch(r.say, /\[|\]/); assert.ok(Object.keys(c.gift).length);
+        for (const j of acts.filter(r => r.way === 'judge')) assert.ok(rows.some(r => r.deed === j.o.id && r.say && r.at <= j.at), `seed ${s}: judged for something that was told first`);
+    }
+    for (const [k, n] of Object.entries(done)) assert.ok(n >= 2, k);
+});
+
+test('nobody finds ewes that were not told as lost, or asks for a loft they hold, and days are told in order', () => {
+    for (const s of [53, 63, 66, 67, 303, 304, 306]) {
+        const {rows, e} = month(s), told = k => rows.filter(r => r.k === 'land' && r.deed?.split('.')[2] === k && r.say).map(r => r.at);
+        for (const r of rows.filter(r => r.way === 'seek' && r.k === 'done' && r.say)) { const lost = told('strayed').filter(at => at < r.at).at(-1); assert.ok(lost, `seed ${s}`); assert.ok(!rows.some(x => x.way === 'seek' && x.k === 'done' && x !== r && x.at > lost && x.at < r.at), `seed ${s}: found twice`); }
+        for (const r of rows.filter(r => r.way === 'shiftloft' && r.k === 'done')) assert.ok(r.say, `seed ${s}: the loft changed hands and nobody was told`);
+        const days = chronicle(e, 0, Infinity, {most: 14}).map(r => r.from); assert.deepEqual(days, [...days].sort((a, b) => a - b));
+    }
 });

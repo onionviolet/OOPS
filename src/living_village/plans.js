@@ -481,10 +481,12 @@ export function quoteWay(C, o) {
 }
 export const pressing = C => { const d = C.days(), coin = Math.floor(100 * C.own('coin') / C.H.spend); return d < 20 || (d < 30 && coin < 40) ? 2 : d < 40 || coin < 30 ? 1 : 0; };
 
+const USUAL = Object.entries(WAYS), joined = new WeakMap();       // put together once for each port, not on every thought
+const allWays = more => { if (!more) return USUAL; let all = joined.get(more); if (!all) joined.set(more, all = Object.entries({...WAYS, ...more})); return all; };
 /** Everything that comes to mind, quoted and ranked. A small addressed draw stands for the day's temper. */
 export function weigh(C) {
     const hard = pressing(C), out = [];
-    for (const [way, W] of Object.entries(C.T.ports.ways ? {...WAYS, ...C.T.ports.ways} : WAYS)) {
+    for (const [way, W] of allWays(C.T.ports.ways)) {
         if (W.slow && hard < 2) continue;
         for (const o of W.options(C, KIT)) out.push(quoteWay(C, {way, ...o}));
     }

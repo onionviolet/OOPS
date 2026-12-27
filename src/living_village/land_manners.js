@@ -2,13 +2,6 @@
 // ground did to people. A custom is a bend in a quote or an answer, never an order: it closes a way, prices it differently
 // or tips somebody who would have said no. It is only told when it changed what happened.
 const DAY = 1440, ASKS = ['borrow', 'beg', 'hire', 'pool'], UNKIND = ['undercut', 'slander', 'steal', 'raid', 'press', 'waylay', 'shiftloft'];
-export const CUSTOMS = Object.freeze({
-    truce: {suits: l => l.sky === 'windy' ? 9 : l.sky === 'cold' ? 3 : 0, line: 'No quarrel holds while the wind is up. It can be picked up again after.', sight: 'There is a nail by each door with nothing on it. “For grudges,” somebody says. “In a wind.”'},
-    empty: {suits: l => l.sky === 'cold' ? 9 : l.short === 'fuel' ? 6 : 0, line: 'Nobody comes to a door empty-handed, and least of all to ask.', sight: 'There is a basket by each door with one thing in it, and the things do not match.'},
-    once: {suits: l => l.sky === 'dry' ? 9 : l.short === 'water' ? 6 : l.short === 'food' ? 5 : 0, line: 'A thing is asked for once. So nobody says no quickly.', sight: 'Somebody asks somebody for something, and then neither of them speaks for so long that you look away.'},
-    stone: {suits: l => l.sky === 'wet' || l.water === 'marsh' ? 9 : 0, line: 'What is owed is never spoken of. The lender puts a stone on the wall.', sight: 'There are stones along the tops of the walls, set down one at a time, and some of them have been turned over.'},
-    days: {suits: l => l.short === 'coin' ? 10 : 2, line: 'What is owed is paid in days of work, and the lender picks the work.', sight: 'By each door there are notches cut in the post, in twos and threes, and some of them have been filled with wax.'},
-});
 const q = (T, k) => T.view.has('v.land', `land:${k}`) ? T.qty('v.land', `land:${k}`) : 0;
 /** The land is against everybody at once. */
 export const trouble = T => q(T, 'blows') || q(T, 'over') || q(T, 'snowed') || q(T, 'damp') >= 4 || q(T, 'low') > 1;
@@ -38,8 +31,8 @@ export const MANNERS = Object.freeze({
         if (!ASKS.includes(o.way) || !o.x || T.mindHouse(o.x).player) return was;
         if (kind === 'once' && Object.entries(m.xp).some(([k, r]) => k === `ask:${o.x}` && r[2] && C.now - r[1] < 12 * DAY)) return no('it had been asked for once already');
         if (kind === 'empty') {
-            const g = ['wood', 'stool', 'cloth'].find(g => C.own(g) >= 1); if (!g) return no('there was nothing to take along');
-            return {...was, fx: {...was.fx, goods: {...was.fx.goods, [g]: (was.fx.goods?.[g] ?? 0) - 1}}, steps: was.steps.flatMap((s, i) => i ? [s] : [{do: 'bring', who: o.x, g, at: s.at, t: s.t}, s])};
+            const c = T.record('land').c; if (c && !c.gift[m.h]) return no('there was nothing in the house to take along');
+            return c ? {...was, steps: was.steps.flatMap((s, i) => i ? [s] : [{do: 'bring', who: o.x, at: s.at, t: s.t}, s])} : was;
         }
         return was;
     },
@@ -57,10 +50,8 @@ export const MANNERS = Object.freeze({
 });
 export const MANNER_STEPS = Object.freeze({
     bring(T, m, plan, s, H) {
-        const x = s.who, L = T.record('land'); if (!H.present(T, x, m)) return {again: 1};
-        if (T.move(m.h, T.who(x).h, s.g, 1, 'brought along')) tell(T, m.id, 'bring', `${T.who(m.id).name} took ${s.g === 'wood' ? L.n.rawOne : s.g === 'stool' ? L.n.madeOne : L.n.comfortOne} along when ${m.they[0]} went to ask ${T.who(x).name}, since nobody goes to a door there with empty hands.`, x);
+        const x = s.who; if (!H.present(T, x, m)) return {again: 1}; const c = T.edit('land').c;
+        if (c?.gift[m.h]) { c.gift[m.h] = 0; c.gift[T.who(x).h] = 1; tell(T, m.id, 'bring', `${T.who(m.id).name} took ${c.giftIs} along when ${m.they[0]} went to ask ${T.who(x).name}, since nobody goes to a door there with empty hands.`, x); }
         return 'next';
     },
 });
-/** The custom this ground would have taught people. */
-export const customFor = (land, draw) => Object.entries(CUSTOMS).map(([id, c]) => ({id, v: c.suits(land)})).filter(c => c.v > 0).sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1))[0]?.id ?? Object.keys(CUSTOMS)[draw % 5];
