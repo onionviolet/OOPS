@@ -16,7 +16,7 @@
 //   humidity       percent soaked. 10 a dry sack, 25 damp, 50 sodden, all the way through. On stone, iron, clay, glass it only
 //                  60 a healthy plant or body, 90 drowning            beads outside
 //   force          blow. 15 cracks glass, 35 a jar, 80 dents           the whole thing; powders and heaps shrug it off;
-//                  wood, 110 iron; double shatters brittle things     a body loses half of it as vitality
+//                  wood, 110 iron; double shatters brittle things     a body shrugs off 5 and loses half the rest
 //   growth         percent toward ripe. 20 a nudge, 80 a rush         living rooted things; every point drinks from the plant
 //   residue:mould  0 clean, 8 spots, 30 spoiled, 100 gone             perishable or living things
 //   residue:salt   10 slows rot to a third, 20 to a fifth, both hurt what lives (any residue named in settings.residues works)
@@ -73,6 +73,7 @@ export const MATTER_PROPERTIES = Object.freeze({
     room: level('room', 1, 1_000_000),       // how much air there is to warm or dampen
     rest_temperature: level('rest_temperature', -273, 10_000), rest_humidity: level('rest_humidity', 0, 100),
 });
+export const LOOK = 'matter.look'; // somebody is looking closely now: settle this place up to the minute (lookOp)
 export const POUR = 'matter.pour'; // a request to move goods, made with pourOp
 export const HELD = 'matter.held'; // an act that a law stopped
 
@@ -121,7 +122,7 @@ export function createMatterPack({goods = [], residues = {}, sky = 'sky', airAt 
     const stocks = [...new Set([...GOODS, ...EXTRA_GOODS, ...goods])].filter(g => g !== 'coin').map(g => ({good: g, name: `stock:${g}`, is: MATERIALS[g]?.props ?? {}}));
     const act = {id: MATTER, traces, stocks, sky, airAt};
     const isPlace = h => h.kind === 'place';
-    const changed = ['effect.add', 'effect.remove', 'effect.move', 'effect.transform', 'effect.alter', 'effect.end', 'effect.block', 'law.lapsed'];
+    const changed = ['effect.add', 'effect.remove', 'effect.move', 'effect.transform', 'effect.alter', 'effect.end', 'effect.block', 'law.lapsed', LOOK];
     return {
         id: MATTER, revision: 0,
         quantities: [QUANTITIES.temperature, QUANTITIES.humidity, QUANTITIES.condition, QUANTITIES.vitality, QUANTITIES.stock,
@@ -130,12 +131,12 @@ export function createMatterPack({goods = [], residues = {}, sky = 'sky', airAt 
         reads: ['rain', 'daylight'],
         writes: ['temperature', 'humidity', 'film', 'condition', 'vitality', 'growth', 'heat', 'force', 'stock', 'residue',
             'alive', 'material', 'flammable', 'porous', 'perishable', 'contained_by', 'sealed', 'burning', 'rooted'],
-        publishes: [KINDS.soaked, KINDS.spoiled, KINDS.caught_fire, KINDS.smoke, KINDS.noise_made, KINDS.body_down, HELD, POUR],
+        publishes: [KINDS.soaked, KINDS.spoiled, KINDS.caught_fire, KINDS.smoke, KINDS.noise_made, KINDS.body_down, HELD, POUR, LOOK],
         hears: [KINDS.water_poured, KINDS.heat_released, KINDS.blow_landed],
         laws: [{
             // One law per place settles everything standing in it, so a full store costs one visit.
             id: 'settle', appliesTo: isPlace,
-            horizon: (view, id) => { const due = view.state(id)?.due; return due === undefined ? Infinity : Math.max(1, due - view.clock); },
+            horizon: (view, id) => { const raw = view.state(id); return raw === null ? Infinity : Math.max(1, (placeSlice(raw, view.clock)?.due ?? 0) - view.clock); },
             decide: (view, id) => settle(act, view, id, false),
         }],
         reactors: [{
@@ -148,7 +149,7 @@ export function createMatterPack({goods = [], residues = {}, sky = 'sky', airAt 
         }, {
             // An act from outside is answered in the same minute, so a caller sees what came of it.
             id: 'answer', on: changed, appliesTo: isPlace,
-            react: (view, id, {kind, detail}) => settle(act, view, id, /alter|end|transform|block/.test(kind) || detail?.kind === 'block' || urgent(view, detail)),
+            react: (view, id, {kind, detail}) => settle(act, view, id, kind === LOOK || /alter|end|transform|block/.test(kind) || detail?.kind === 'block' || urgent(view, detail)),
         }, {
             // Packs cannot call applyEffect. They publish these with {target, amount, reach} instead.
             id: 'taken', on: [KINDS.water_poured, KINDS.heat_released, KINDS.blow_landed], appliesTo: isPlace,
@@ -193,7 +194,7 @@ function signature(act, view, place, ids) {
 const warmth = t => t <= 0 ? 5 : t < 20 ? 5 + t * 5 - t / 4 : t < 60 ? 100 + (t - 20) * 7 : 380; // how fast water leaves, in percent of a mild day
 const rotWarmth = t => t <= 0 ? 0 : t < 20 ? t * t / 400 : t < 35 ? 1 + (t - 20) / 15 : t < 55 ? 2 - (t - 35) / 10 : 0;
 const rotWater = w => w <= 18 ? 0 : Math.min(2, (w - 18) / 16);
-const airWater = rh => rh <= 40 ? 5 : 5 + (rh - 40) / 2.4; // the damp a thing settles at in air: 10 in a plain room, 30 in fog
+export const airWater = rh => rh <= 40 ? 5 : 5 + (rh - 40) / 2.4; // the damp a thing settles at in air: 10 in a plain room, 30 in fog
 const wantsWater = w => w < 15 ? 0 : w < 40 ? (w - 15) / 25 : w <= 85 ? 1 : Math.max(0, (97 - w) / 12);
 
 // The same check as one number, for the many looks that find nothing new. `peek` reads (id, amount name) or null.
@@ -207,8 +208,23 @@ function digest(peek, place, s, ids) {
 }
 const glance = (act, view, place, all) => digest((id, name) => view.has(id, name) ? view.amount(id, name) : 0, place, skyOf(act, view, place), all.filter(id => isMatter(view, id)));
 
+// A save can come back torn or from another build. What can't be read is left out, and the place settles afresh.
+const isNum = x => Number.isFinite(x), dict = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+function placeSlice(raw, clock) {
+    const s = dict(raw); if (!Number.isSafeInteger(s.at) || !Number.isSafeInteger(s.due) || s.at > clock) return null;
+    const {flows, rest, rem, sig, ...more} = s, good = Object.entries(dict(flows)).filter(([, f]) => f && Number.isSafeInteger(f.at) && isNum(f.perHour) && typeof f.object === 'string');
+    return {...more, sig: typeof sig === 'string' ? sig : '', ...(Array.isArray(rest) && rest.length === 2 && rest.every(isNum) ? {rest} : {}),
+        ...(rem ? {rem: Object.fromEntries(Object.entries(dict(rem)).filter(([, n]) => isNum(n)))} : {}), ...(good.length ? {flows: Object.fromEntries(good)} : {})};
+}
+function thingSlice(raw) {
+    const s = {...dict(raw)};
+    if (s.r) s.r = Object.fromEntries(Object.entries(dict(s.r)).filter(([, n]) => Number.isSafeInteger(n) && n >= 0 && n < M));
+    for (const k of ['owe', 'rate', 'size']) if (k in s && !isNum(s[k])) delete s[k];
+    return s;
+}
+
 function settle(act, view, place, force) {
-    const all = view.present(place), saved = view.state(place), clock = view.clock;
+    const all = view.present(place), saved = placeSlice(view.state(place), view.clock), clock = view.clock;
     if (!all.length && !view.has(place, 'temperature')) return [];
     const mark = glance(act, view, place, all);
     if (!force && saved && clock < saved.due && mark === saved.mark) return [];
@@ -230,7 +246,7 @@ function settle(act, view, place, force) {
     for (const id of ids) things.set(id, load(act, view, id, was.get(id), now.get(id), dt, saved));
     // What left keeps the slow minutes it had been standing here.
     if (dt) for (const id of was.keys()) if (!things.has(id) && view.holder(id)) {
-        const s = view.state(id) ?? {};
+        const s = thingSlice(view.state(id));
         ops.push({op: 'state', holder: id, value: {...s, owe: (s.owe ?? 0) + dt}});
     }
     for (const t of things.values()) {
@@ -276,7 +292,7 @@ function loadAir(act, view, place, p, saved, was) {
 }
 
 function load(act, view, id, was, now, dt, saved) {
-    const p = view.properties(id), s = view.state(id) ?? {}, r = s.r ?? {}, v = {}, start = {};
+    const p = view.properties(id), s = thingSlice(view.state(id)), r = s.r ?? {}, v = {}, start = {};
     // Amounts are read when a law first asks, so a thing at rest costs little.
     const none = new Set(), has = name => {
         if (name in v) return true;
@@ -299,6 +315,19 @@ function load(act, view, id, was, now, dt, saved) {
 /** What heat has to move: weight, the water soaked into it, and the water standing in it. */
 export const heatLoad = (weight, humidity, water) => weight * (1 + humidity / 50) + 2 * water;
 const wholeOf = x => Math.floor(Math.round(x * M) / M);
+/** At the end of their strength: a person under a tenth of their health is down. They are not dead; they come round in hours. */
+export const isDown = (vitality, hale = 100) => vitality < hale / 10;
+/** What heat on the skin and a blow cost a person there and then, in vitality. Matter charges it, and a spell can warn of it. */
+export function bodyHarm({temperature = 37, film = 0, heft}, {skin = 0, force = 0}) {
+    const d = Math.max(0, skin * 100 / heft), face = temperature + d - 2 * Math.min(film, d / 2);
+    return (skin > 0 ? Math.max(0, face - 60) / 8 : 0) + Math.max(0, force - 5) / 2; // a nudge does nothing but annoy
+}
+/** What a chill costs a person by the time they are warm again. */
+export function chillHarm(temperature) {
+    let c = temperature, lost = 0;
+    while (c < 32) { c = near(c, 37, 15, 60); lost += Math.max(0, 32 - c) / 4; }
+    return lost;
+}
 const alive = t => t.p.alive === true, mover = t => alive(t) && !t.p.rooted;
 const massOf = (act, t) => { let m = t.p.bulk ?? 0; for (const {name} of act.stocks) m += t.get(name); return Math.max(1, m); };
 const heft = (act, t) => heatLoad(massOf(act, t), t.get('humidity'), t.get('stock:water'));
@@ -400,10 +429,11 @@ function takeActs(world, t) {
         t.put('heat:surface', 0, 'heat');
         let d = skin * 100 / heft(act, t); // only the outer tenth of it warms
         if (d > 0) {
+            const scald = mover(t) ? bodyHarm({temperature: t.get('temperature'), film: t.get('film'), heft: heft(act, t)}, {skin}) : 0;
             const dried = Math.min(t.get('film'), d / 2);
             t.put('film', t.get('film') - dried, 'heat'); d -= 2 * dried; world.wet += dried / 10;
             const face = t.get('temperature') + d;
-            if (mover(t) && face > 60) t.put('vitality', Math.max(0, t.get('vitality') - (face - 60) / 8), 'heat');
+            if (scald) t.put('vitality', Math.max(0, t.get('vitality') - scald), 'heat');
             else if (!light(world, t, face, true) && t.p.porous && !alive(t) && face > 60)
                 t.put('humidity', t.get('humidity') * (1 - Math.min(10, (face - 60) / 20) / 100), 'heat');
         }
@@ -425,7 +455,7 @@ function takeActs(world, t) {
     if (blow) {
         t.put('force', 0, 'force');
         const strength = Math.max(1, (t.p.hardness ?? 0) * Math.max(20, t.get('condition')) / 100);
-        if (alive(t)) t.put('vitality', Math.max(0, t.get('vitality') - blow / 2), 'force');
+        if (alive(t)) t.put('vitality', Math.max(0, t.get('vitality') - (mover(t) ? bodyHarm({heft: 1}, {force: blow}) : blow / 2)), 'force');
         else if (t.p.loose) held(world, t, 'loose', 'force');
         else if ((t.p.brittle ?? 0) >= 30) { if (!strike(world, t, blow, strength, 'force')) held(world, t, 'toughness', 'force'); }
         else if (blow <= strength) held(world, t, 'toughness', 'force');
@@ -570,6 +600,7 @@ function rot(world, t) {
     const well = alive(t) ? t.get('vitality') >= (t.p.hale ?? 100) / 2 : false;
     if (!t.p.perishable && !alive(t)) return;
     const had = t.get('residue:mould');
+    if (mover(t)) return void t.put('residue:mould', Math.max(0, had - (well ? 0.3 : 0.15) * t.slow / HOUR), 'rot'); // a body fights it off; what it costs is in live()
     let mould = had;
     if (t.get('temperature') >= 55 || well) mould = Math.max(0, had - (well ? 0.3 : 6) * t.slow / HOUR);
     else {
@@ -601,11 +632,19 @@ function live(world, t) {
     const dt = t.slow, hale = t.p.hale ?? 100, w = t.get('humidity'), c = t.get('temperature');
     let perDay = 0;
     if (t.p.rooted) perDay += w < 15 ? (15 - w) * 2 : w > 92 ? 20 : 0;
-    perDay += c > 45 ? (c - 45) * 24 : c < -4 && t.p.rooted ? 30 : 0;
-    for (const r of world.act.traces) if (r.harms && t.get(r.name) > 0) perDay += t.get(r.name) * r.harms / 100;
-    const cause = c > 45 ? 'heat' : c < -4 ? 'cold' : w < 15 ? 'thirst' : w > 92 ? 'drowned' : 'residue';
-    if (perDay > 0) t.put('vitality', Math.max(0, t.get('vitality') - perDay * hale / 100 * dt / DAYS), cause);
-    else if (t.p.hale && t.get('vitality') < hale && (!t.p.rooted || w >= 25)) t.put('vitality', Math.min(hale, t.get('vitality') + 8 * hale / 100 * dt / DAYS), 'healed');
+    perDay += c > 45 ? (c - 45) * 24 : t.p.rooted ? c < -4 ? 30 : 0 : c < 32 ? (32 - c) * 24 : 0;
+    const cause = c > 45 ? 'heat' : c < (t.p.rooted ? -4 : 32) ? 'cold' : w < 15 ? 'thirst' : w > 92 ? 'drowned' : 'residue';
+    let ails = 0; // traces and sickness: healing goes on underneath them, and wins when they are slight
+    for (const r of world.act.traces) if (t.get(r.name) > 0) {
+        if (r.harms) ails += t.get(r.name) * r.harms / 100;
+        if (!t.p.rooted) t.put(r.name, Math.max(0, t.get(r.name) - (2 + t.get(r.name) / 2) * dt / DAYS), 'shed'); // it wears off a body in a day or two
+    }
+    if (!t.p.rooted) ails += t.get('residue:mould') * 1.5;
+    // Somebody who is down comes round in some five hours, and in half that with somebody by them.
+    const low = !t.p.rooted && isDown(t.get('vitality'), hale), near = low && world.list.some(x => x !== t && mover(x) && !isDown(x.get('vitality'), x.p.hale));
+    const heals = perDay === 0 && t.p.hale && (!t.p.rooted || w >= 25) ? low ? near ? 96 : 48 : 8 : 0, net = perDay + ails - heals;
+    if (net > 0) t.put('vitality', Math.max(0, t.get('vitality') - net * hale / 100 * dt / DAYS), cause);
+    else if (net < 0 && t.get('vitality') < hale) t.put('vitality', Math.min(hale, t.get('vitality') - net * hale / 100 * dt / DAYS), 'healed');
     if (!t.p.rooted || !t.has('growth') || t.get('vitality') <= 0 || t.get('growth') >= 100 || barred) return;
     const light = world.p.dark ? 0 : world.sky.day === null ? 1 : world.sky.day * 2;
     const fed = food(t) + (t.box ? food(t.box) : 0), warm = c <= 4 ? 0 : c < 18 ? (c - 4) / 14 : c <= 32 ? 1 : Math.max(0, (45 - c) / 13);
@@ -643,10 +682,11 @@ function tip(world, t) {
             if (!t.p.regrows) die(world, t, 'cut');
         }
     }
-    if (alive(t) && t.get('vitality') <= 0 && !s.down) {
+    const under = alive(t) && (t.p.rooted ? t.get('vitality') <= 0 : isDown(t.get('vitality'), t.p.hale));
+    if (under && !s.down) {
         s.down = 1;
         if (t.p.rooted) die(world, t, t.causes.vitality ?? 'thirst'); else world.publish(KINDS.body_down, {holder: t.id, target: t.id, law: t.causes.vitality ?? 'force'});
-    } else if (s.down && t.get('vitality') > 0) delete s.down;
+    } else if (s.down && !under) delete s.down;
 }
 function die(world, t, why) {
     for (const [name, value] of Object.entries({alive: false, rooted: false, porous: true, perishable: true, flammable: true, material: t.p.material === 'ash' ? 'ash' : 'straw'})) t.prop(name, value);
@@ -698,7 +738,7 @@ function schedule(world, flows) {
             within(spreads ? 5 : 60);
             continue;
         }
-        if (mover(t)) { if (Math.abs(warm - 37) > 1 || t.get('film') > 0 || Math.abs(w - 60) > 2) within(120); if (t.p.hale && t.get('vitality') < t.p.hale) within(720); continue; }
+        if (mover(t)) { if (Math.abs(warm - 37) > 1 || t.get('film') > 0 || Math.abs(w - 60) > 2) within(120); if (Math.abs(warm - 37) > 5) within(15); if (t.p.hale && t.get('vitality') < t.p.hale) within(isDown(t.get('vitality'), t.p.hale) ? 60 : 720); if (t.get('residue:mould') > 0 || act.traces.some(r => t.get(r.name) > 0)) within(720); continue; }
         const gap = Math.abs(warm - (t.box ? t.box.get('temperature') : air.t));
         if (gap > 40) within(30); else if (gap > 4) within(120);
         if (alive(t)) { within(720); continue; }
@@ -844,6 +884,7 @@ export const ground = (id, {temperature = 15, humidity = 60, tags = [], quantiti
 export const weigh = holder => Math.max(1, Object.entries(holder.quantities).reduce((n, [name, amount]) => /^stock:(?!coin$)/.test(name) ? n + amount : n, holder.properties.bulk ?? 0));
 /** What a heat act meets in a thing: `heat:through` n warms it n * 10 / heavy(holder) degrees. */
 export const heavy = holder => heatLoad(weigh(holder), holder.quantities.humidity ?? 0, holder.quantities['stock:water'] ?? 0);
+export const lookOp = place => ({op: 'publish', kind: LOOK, place, detail: {}});
 /** Move n units of a good between two holders, taking its damp, rot and warmth along. Publish it from a law, or pass it
  * to applyWorldOps. `place` is where `from` stands. It moves what there is and what fits, so read the stock afterwards. */
 export const pourOp = (from, to, good, n, place) => ({op: 'publish', kind: POUR, place, detail: {from, to, good, amount: n}});
@@ -888,6 +929,7 @@ export function describe(before, after, holder = after) {
     if (was.alive && !is.alive) return was.yields && A('growth') >= 100 ? 'The crop is in, and only the stubble is left.'
         : B('humidity') < 15 ? `${The} has withered dry where it stood.` : B('humidity') > 85 ? `${The} has drowned at the root and gone slack.` : `${The} is dead on its stem.`;
     if (lively && !is.rooted && up('film', 40)) return 'They are wet to the skin.';
+    if (lively && !is.rooted && 'vitality' in b && isDown(B('vitality'), is.hale) !== isDown(A('vitality'), is.hale)) return isDown(B('vitality'), is.hale) ? 'They are down, and not getting up again just yet.' : 'They are awake and sitting up.';
     if (lively && B('vitality') < A('vitality') - 4) {
         if (!is.rooted) return B('temperature') > 42 || A('temperature') > 42 ? 'They are burned, and it shows.' : 'They are hurt.';
         return B('temperature') > 45 ? 'The leaves have scorched and curled.' : B('humidity') < 20 ? 'The leaves hang limp and the soil has shrunk from the stem.'

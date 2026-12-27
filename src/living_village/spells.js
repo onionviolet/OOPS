@@ -9,6 +9,9 @@
 // A spell only moves matter's own amounts. What drying does to grain or to a bean plant is matter's
 // business, so no line in these files knows one target from another.
 //
+// Left to itself a stuff runs downhill, from where there is much of it to where there is little. Plain words push
+// it a little way up the far side and then let go; a word for where to stop (`stop`) can push further, at a price.
+//
 // Steps (plain data, saved as they are):
 //   {do: 'take', what, from, how?, stop? | much?}     how: 'skin' reaches only the outside
 //   {do: 'put', what?, into, how?, stop?}             no `what` puts down everything in hand
@@ -28,10 +31,12 @@ const deep = x => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Obj
 /** Every number and every world's oddities. `createSpells({laws})` lays a world's own rows over these. */
 export const SPELL_LAWS = deep({
     // ease: how much of it is one handful, in the stuff's own units. steep: how much of a climb doubles the work.
+    // reach: how far uphill plain words will push it.
+    // thin: how much further apart it lies in the air, so a handful from the air is that much smaller.
     // falls: where it goes if you never put it down. share: a percent all through a thing, so a big thing holds more.
     stuffs: {
-        heat: {ease: 100, steep: 25, falls: 'me', floor: 0, bar: ['temperature', 'heat']},
-        water: {ease: 100, steep: 25, falls: 'me', floor: 0, bar: ['humidity', 'film', 'stock:water']},
+        heat: {ease: 100, steep: 10, reach: 20, falls: 'me', floor: 0, bar: ['temperature', 'heat']},
+        water: {ease: 100, steep: 25, reach: 50, falls: 'me', floor: 0, thin: 10, bar: ['humidity', 'film', 'stock:water']},
         rot: {ease: 100, steep: 25, falls: 'back', share: 'residue:mould', bar: ['residue:mould']},
         salt: {ease: 40, steep: 25, falls: 'me', share: 'residue:salt', bar: ['residue:salt']},
         smoke: {ease: 40, steep: 25, falls: 'me', share: 'residue:smoke', bar: ['residue:smoke']},
@@ -46,12 +51,15 @@ export const SPELL_LAWS = deep({
     // What practice buys: handfuls at once, percent spilled on the way, percent of the breath it takes.
     skill: [{tries: 0, hand: 6, spill: 25, cost: 100, word: 'rough'}, {tries: 3, hand: 10, spill: 12, cost: 90, word: 'shaky'},
         {tries: 8, hand: 16, spill: 4, cost: 75, word: 'steady'}, {tries: 20, hand: 24, spill: 0, cost: 60, word: 'sure'}],
+    // What a person can have put on them. Hands let go of more than this before it does real harm, and the rest goes
+    // into the room. `own` is the caster, or somebody who said yes; `other` is somebody who did not: a start, no more.
+    bears: {heat: {deep: 40, own: 100, other: 58, chill: 24}, push: {own: 20, other: 5}, salt: {own: 6, other: 3}, rot: {own: 20}, hurt: {keep: 15}},
     word: 100,            // hundredths of a breath for each word said
     feed: 8, most: 40,    // breath left in a lasting spell when none is named, and the most one will take
     beat: 60,             // minutes between one go and the next in an `until`
     bar: {hours: 3, size: 40}, // one breath bars a thing this size for this long
     standing: 3,          // lasting spells one person can keep in mind
-    slow: {cost: 50, minutes: 8}, focus: 20, // paying with patience, or by wearing out a thing you hold
+    slow: {cost: 50, minutes: 8}, focus: 20, carry: 15, // paying with patience, or by letting a thing you can carry wear out for half of it
     breath: 40, rest: 3,  // a grown person's breath, and what an hour gives back
     words: 9, nest: 3,
     jar: 24,              // sounds one vessel holds
@@ -75,8 +83,8 @@ export const GAUGES = deep({
 /** What magic never does. Said once, here, and kept by the code that moves things. */
 export const NEVER = deep([
     'It never makes anything. What you put down, you picked up.',
-    'It never takes from a person who has not said yes, and never hands them a hurt they have not agreed to carry.',
-    'It never reaches past the place you are standing in.',
+    'It never takes from a person who has not said yes, and never puts real harm on them. It can wet their sleeve or make them jump.',
+    'It never reaches past the place you are standing in. Carry a tied thing off and the knot comes undone.',
     'It never touches what somebody thinks or wants.',
     'It never starts a dead thing living.',
 ]);
@@ -88,6 +96,14 @@ export const PARTS = deep({
     skin: 'only the outside', stop: 'when to stop', other: 'a second thing', all: 'everything here at once', only: 'picking some out of many',
     box: 'what holds it, and what it holds', when: 'waiting for a thing to happen', until: 'over and over', bar: 'standing in the way',
     tug: 'a tug on your sleeve', loosen: 'picking a spell apart'});
+/** What a curious person might try, for each part. Said when a spell asks for one they have not got. */
+export const HINTS = deep({
+    heat: 'Sit by something hot and watch it cool.', water: 'Watch something wet dry out.', rot: 'Watch something go off, or look closely at something that has.', salt: 'Look closely at something well salted.',
+    smoke: 'Look closely at something that has hung in the smoke.', growth: 'Watch something grow.', wear: 'Look closely at something cracked or worn thin.', hurt: 'Sit with somebody while they mend.',
+    sound: 'Stay near a door that people use.', push: 'Lean on something that does not want to go where you put it.', skin: 'Work on something wet, and notice where the wet is.',
+    stop: 'Go too far once, and look at what you did.', other: 'Work on two different things on the same day.', all: 'Work with the air a time or two.', only: 'Take hold of everything at once.',
+    box: 'Work on something that is inside something else.', when: 'Come back later and see what has changed.', until: 'Say the same words over the same thing until you are sick of them.', bar: 'See something undone twice.',
+    tug: 'Leave a spell running and come back to find it finished without you.', loosen: 'Run into somebody else’s spell.'});
 const WHERE = ['it', 'other', 'me', 'here', 'box', 'inside', 'all', 'them'];
 const ONLY = ['living', 'lifeless', 'wet', 'alike', 'rest'];
 const EVENTS = ['touched', 'comes', 'noise'], TIMES = ['dusk', 'dawn'];
@@ -96,7 +112,7 @@ const plain = x => x && typeof x === 'object' && !Array.isArray(x);
 /** 'it' or {at: 'all', only} down to the bare word. */
 export const atOf = w => plain(w) ? w.at : w;
 /** Check a sentence and tidy it. Never throws: {ok, steps, why: [plain reasons], parts}. */
-export function compose(input, laws = SPELL_LAWS) {
+export function compose(input, laws = SPELL_LAWS, {them = false} = {}) {
     const why = [], raw = plain(input) && Array.isArray(input.steps) ? input.steps : Array.isArray(input) ? input : plain(input) && input.do ? [input] : null;
     if (!raw || !raw.length) return {ok: false, steps: [], parts: [], why: ['There are no words here yet. Start with something to take.']};
     let words = 0;
@@ -156,7 +172,7 @@ export function compose(input, laws = SPELL_LAWS) {
         }
         return out;
     };
-    const steps = walk(raw, 1, false);
+    const steps = walk(raw, 1, them);
     if (words > laws.words) why.push(`That is ${words} words. ${laws.words} is as many as anybody can keep in the air.`);
     return {ok: !why.length, steps, why: [...new Set(why)], parts: why.length ? [] : partsOf(steps)};
 }
@@ -179,9 +195,11 @@ export function hashOf(text) { let h = 2166136261; for (let i = 0; i < text.leng
 export const wordCount = steps => steps.reduce((n, s) => n + 1 + (s.then ? wordCount(s.then) : 0), 0);
 
 // ---------- saying it ----------
+const thing = names => names.it ?? 'it';
 const WHERE_SAY = {it: 'it', other: 'the other thing', me: 'yourself', here: 'the air', box: 'whatever holds it', inside: 'everything inside it', all: 'everything here', them: 'whoever it was'};
 const ONLY_SAY = {living: 'that is alive', lifeless: 'that is not alive', wet: 'that is wet', alike: 'made of the same', rest: 'but it'};
-export const placeSay = (w, names = {}) => { const at = atOf(w); return `${names[at] ?? WHERE_SAY[at]}${w?.only ? ` ${ONLY_SAY[w.only]}` : ''}`; };
+export const placeSay = (w, names = {}) => { const at = atOf(w), base = names[at] ?? (at === 'box' ? `whatever holds ${thing(names)}` : at === 'inside' ? `everything inside ${thing(names)}` : WHERE_SAY[at]);
+    return `${base}${w?.only === 'rest' ? ` but ${thing(names)}` : w?.only === 'alike' ? ` made of the same as ${thing(names)}` : w?.only ? ` ${ONLY_SAY[w.only]}` : ''}`; };
 const gaugeSay = g => GAUGES[g].say ?? g;
 export function cueSay(c, names = {}) {
     if (c === 'touched') return `somebody touches ${names.it ?? 'it'}`;
@@ -202,7 +220,7 @@ export function say(steps, names = {}) {
         case 'bar': return s.way === 'in' ? `let no ${s.what} into ${p(s.on)}` : `let no ${s.what} out of ${p(s.on)}`;
         case 'tug': return 'tug your sleeve';
         case 'loosen': return `pick apart whatever spell is on ${p(s.on)}`;
-        case 'when': return `${s.each ? 'every time' : 'wait, and when'} ${cueSay(s.cue, names)} (${joined(s.then.map((x, i) => one(x, s.then[i - 1])))})`;
+        case 'when': return `${typeof s.cue === 'string' && TIMES.includes(s.cue) ? s.each ? `every ${s.cue}` : `wait until ${s.cue}, then` : s.cue.hours || s.cue.days ? `${s.each ? 'every' : 'wait'} ${cueSay(s.cue).replace(' from now', '')}${s.each ? '' : ', then'}`.replace(/^every 1 /, 'every ') : `${s.each ? 'every time' : 'wait, and when'} ${cueSay(s.cue, names)}`} (${joined(s.then.map((x, i) => one(x, s.then[i - 1])))})`;
         case 'until': return `${s.cue.hours || s.cue.days ? `for ${cueSay(s.cue).replace(' from now', '')}` : `until ${cueSay(s.cue, names)}`}, keep on (${joined(s.then.map((x, i) => one(x, s.then[i - 1])))})`;
         default: return '';
         }
@@ -229,3 +247,17 @@ export function lawsOf(change = {}) {
     const merge = (a, b) => b === undefined ? a : plain(a) && plain(b) ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, merge(a[k], b[k])])) : b;
     return deep(merge(structuredClone(SPELL_LAWS), structuredClone(plain(change) ? change : {})));
 }
+
+/** A lasting spell as it was saved, or null when this build can't read it. An unreadable one lapses; it never stops the clock. */
+export function tidyRow(raw, laws = SPELL_LAWS) {
+    if (!plain(raw) || typeof raw.by !== 'string' || !plain(raw.bind) || typeof raw.bind.it !== 'string' || !['when', 'until'].includes(raw.do) || !Number.isFinite(raw.left)) return null;
+    const c = compose([{do: raw.do, cue: raw.cue, each: raw.each === true, then: raw.then}], laws, {them: true}); if (!c.ok) return null;
+    const whole = n => Number.isSafeInteger(n), list = x => Array.isArray(x) ? x : [], timed = !plain(raw.cue) ? !EVENTS.includes(raw.cue) : raw.cue.is === undefined;
+    if (raw.do === 'until' ? !whole(raw.due) || timed && !whole(raw.end) : timed && !whole(raw.due)) return null;
+    return {...raw, id: String(raw.id ?? 'k'), cue: c.steps[0].cue, then: c.steps[0].then, left: Math.max(0, Math.floor(raw.left)), skill: whole(raw.skill) && raw.skill >= 0 ? raw.skill : 0,
+        due: whole(raw.due) ? raw.due : null, end: whole(raw.end) ? raw.end : null, armed: raw.armed !== false,
+        willing: list(raw.willing).filter(x => typeof x === 'string'), fields: list(raw.fields).filter(f => plain(f) && typeof f.id === 'string' && typeof f.scope === 'string')};
+}
+/** How many knots a sentence ties, counting the ones inside others. */
+export const knotsOf = steps => steps.reduce((n, s) => n + (s.do === 'when' || s.do === 'until' && !(TIMED(s.cue) && s.then.every(x => x.do === 'bar')) ? 1 : 0) + (s.then ? knotsOf(s.then) : 0), 0);
+const TIMED = c => TIMES.includes(c) || !!(c?.hours || c?.days);

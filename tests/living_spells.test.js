@@ -129,9 +129,11 @@ test('a world where heat clings to iron: the same spell, other laws, by data alo
 });
 
 test('three ways to pay, each with its own sting', () => {
-    const steps = [take('water', 'it'), put('other')], w = K.world(...barn()), a = ok(K.cast(w, steps, 'sack', 'jar')), slow = ok(K.cast(w, steps, 'sack', 'jar', {pay: 'slow'})), thing = ok(K.cast(w, steps, 'sack', 'jar', {pay: 'focus', focus: 'door'}));
+    const steps = [take('water', 'it'), put('other')], w = K.world(...barn(), lot('stick', 'wood', {bulk: 6}, 'barn', {called: 'stick', spot: 'hand'})), a = ok(K.cast(w, steps, 'sack', 'jar')), slow = ok(K.cast(w, steps, 'sack', 'jar', {pay: 'slow'})), thing = ok(K.cast(w, steps, 'sack', 'jar', {pay: 'focus', focus: 'stick'}));
     assert.ok(slow.cost.breath < a.cost.breath && slow.minutes > 5 * a.minutes);
-    assert.ok(thing.cost.breath === 1 && q(thing.world, 'door', 'condition') < 100);
+    assert.ok(thing.cost.breath === a.cost.breath / 2 && q(thing.world, 'stick', 'condition') < 90, 'it bears half');
+    assert.match(K.cast(w, steps, 'sack', 'jar', {pay: 'focus', focus: 'stove'}).why[0], /more than you can carry/);
+    assert.match(K.cast(w, steps, 'door', 'jar', {pay: 'focus', focus: 'sack'}).why[0], /goods/);
     let tired = w, n = 0; while (n < 30) { const r = K.cast(tired, steps, 'sack', 'jar'); if (!r.ok) { assert.match(r.why[0], /breath/); break; } tired = r.world; n++; }
     assert.ok(n < 30); assert.ok(q(K.wait(tired, 600), 'ann', 'energy:stamina') > q(tired, 'ann', 'energy:stamina') + 20);
 });
