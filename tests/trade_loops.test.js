@@ -279,7 +279,8 @@ test('every counter in every world: buying and selling back earns nothing, beyon
     const potions = INGREDIENTS.map(i => ({name: `Potions: ${i.id}`, cost: i.price, gives: [[i.id, 1]]}));
     const commands = [...expeditionRegistry.simulation.commands.values()];
     const shelves = Object.entries(STAPLES).flatMap(([vendor, {goods}]) => Object.keys(goods).map(good => [vendor, good]));
-    assert.ok(stalls.length > 8 && homes.length > 10 && commands.length > 5000 && shelves.length > 4, 'the walk still finds every kind of counter');
+    // About 4,900 commands ship with the game. Private packs, which a public checkout lacks, add more.
+    assert.ok(stalls.length > 8 && homes.length > 10 && commands.length > 4500 && shelves.length > 4, 'the walk still finds every kind of counter');
     assert.ok(commands.map(swapOf).filter(s => s.coins && s.gets.length + s.gives.length).length > 60, 'the walk still reads what commands swap');
     const found = earnsForNothing({stalls, shelves, counters: [...homes, ...potions], commands, value: id => item_templates[id]?.getBaseValue(),
         many: id => (item_templates[id]?.getValueOfMultiple({count: MANY, region: 'Village', price_multiplier: PAYS, is_selling: true}) ?? 0) / MANY});
