@@ -19,7 +19,9 @@ const ways = (rows, off, press, cls = '') => { const box = el('div', `village-wa
 /** A named fold that remembers whether it was open, however often the panel is drawn again. */
 function fold(key, title, aside, ...inside) {
     const d = el('details', 'village-fold'), s = el('summary'); d.dataset.villageGroup = key;
-    s.append(el('strong', 'village-fold__name', title)); if (aside) s.append(el('span', 'village-fold__aside', aside));
+    // The aside is this fold's own state, so the shared "2 of 3 ready" counter stays off it.
+    const own = el('span', 'village-fold__aside', aside); own.dataset.groupOwnStatus = '';
+    s.append(el('strong', 'village-fold__name', title), own);
     d.open = folds.get(key) ?? false; d.addEventListener('toggle', () => folds.set(key, d.open));
     d.append(s, ...inside); return d;
 }
@@ -55,13 +57,14 @@ export function drawCalls(box, press) {
 /** One card's living part: what can be done with whoever is here, and last what lies in their larder. */
 export function drawCard(box, members, open, press) {
     if (!open) return fill(box, null, () => []);
-    const off = placeNow()?.blocked ?? '', {ways: rows, dark} = cardWays(members);
-    fill(box, [off, rows, dark], () => [...(rows.length && off ? [el('p', 'village-quiet', off)] : []), ...(rows.length ? [ways(rows, off, press)] : []), ...(dark.length ? [ways(dark, off, press, 'village-ways--dark')] : [])]);
+    const off = placeNow()?.blocked ?? '', {lines, ways: rows, dark} = cardWays(members);
+    fill(box, [off, lines, rows, dark], () => [...lines.map(t => el('p', 'village-quiet', t)), ...(rows.length && off ? [el('p', 'village-quiet', off)] : []), ...(rows.length ? [ways(rows, off, press)] : []), ...(dark.length ? [ways(dark, off, press, 'village-ways--dark')] : [])]);
 }
 /** What is said around, the barn, and what the last days came to. */
 export function drawPlace(box, press) {
     const v = placeNow();
-    fill(box, v && [v.blocked, v.heard, v.barn, v.owed, v.lately], () => !v ? [] : [
+    fill(box, v && [v.blocked, v.groups, v.heard, v.barn, v.owed, v.lately], () => !v ? [] : [
+        ...v.groups.map(g => fold(`group ${g.key}`, g.title, g.aside, el('p', '', g.text), ways(g.ways, v.blocked, press))),
         ...(v.heard.length ? [(s => { s.append(el('h4', '', 'Overheard'), ...v.heard.map(t => el('p', '', t))); return s; })(el('section', 'village-told'))] : []),
         ...(v.lately.length ? [fold('lately', 'Lately', 'what came of things', told('', v.lately))] : []),
         ...(v.barn ? [fold('barn', 'Your barn', v.barn.text, ...(v.barn.known ? [el('p', '', v.barn.known)] : []), ...v.owed.map(t => el('p', '', t)),
@@ -70,10 +73,10 @@ export function drawPlace(box, press) {
 /** The yard and what the player's hands can do there. */
 export function drawHands(box, press) {
     const shows = yardShows();
-    fill(box, shows, () => shows ? [fold('yard', 'Your yard', 'trough, washing, stove, jar', ...drawYard({button, fold, press, redraw: () => drawHands(box, press)}))] : []);
+    fill(box, shows, () => shows ? [fold('yard', 'Your yard', 'trough, washing, stove, pot', ...drawYard({button, fold, press, redraw: () => drawHands(box, press)}))] : []);
 }
 /** Carry out one choice; the line that says what came of it. */
-export const pressWay = id => id.startsWith('hands:') ? pressYard(id) : villageAct(id);
+export const pressWay = id => /^(hands|pot):/.test(id) ? pressYard(id) : villageAct(id);
 /** Changes when anything drawn here could have. Cheap enough to ask every minute. */
 export function villageStamp() {
     const ports = villagePorts(), v = villageNow();

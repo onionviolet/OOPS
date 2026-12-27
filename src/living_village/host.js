@@ -21,16 +21,25 @@ import {createMatterPack, embody, ground, pourOp} from './matter.js';
 import {createPeoplePack, outsideTurn, outsideOps} from './people.js';
 import {BREWS, BREW_RESIDUES, brewRecord, createBrewPack} from './brews.js';
 import {createScene} from './scene.js';
+import {createGroupsPack, withGroupRecord} from './groups.js';
+import {withGroups} from './groups_people.js';
+import {namedNear} from './view_groups.js';
+import {LANDED, calendarOf, landLine, skyOps} from './host_sky.js';
 import {OPENINGS, callIn, firstMorning, openingFor, worthAsking} from './host_opening.js';
-import {MAGIC_OPEN, hands, handsDue, yardThings} from './host_yard.js';
+import {KNOWS, MAGIC_OPEN, hands, handsDue, yardThings} from './host_yard.js';
 import {learnDeed, clamp} from './word.js';
 
 // ---- what the Village is made of ----
+/** What the people are lent by the other packs: how goods move with their damp, and what the ground and weather allow. */
+export const PORTS = {pour: pourOp, land: LANDED};
 // One line per pack: {id, make, holders?(seed) -> what it brings into the world, due?(world) -> minute}.
 export const VILLAGE_PACKS = Object.freeze([
-    {id: PACKS.people, make: () => createPeoplePack({pour: pourOp}), due: w => least(w, h => h.quantities.wake)},
+    {id: PACKS.people, make: () => withGroups(createPeoplePack(PORTS)), due: w => least(w, h => h.quantities.wake)},
     {id: PACKS.matter, make: () => createMatterPack({goods: ['stool'], residues: BREW_RESIDUES}), due: w => least(w, h => h.kind === 'place' ? h.state[PACKS.matter]?.due : undefined)},
     {id: BREWS, make: () => createBrewPack(), holders: seed => [brewRecord(seed, 'holding')], due: w => least(w, h => h.state[BREWS]?.on ? h.state[BREWS].due : undefined)},
+    landLine,
+    // Its two records copy in who is who, so they are made from the people already there: the same way for a new life and an old save.
+    {id: PACKS.groups, make: () => createGroupsPack(), holders: (seed, holders, clock) => withGroupRecord({clock, holders}).holders.slice(-2)},
     ...(MAGIC_OPEN ? [{id: PACKS.spells, make: () => hands.pack, holders: () => yardThings(), due: w => least(w, h => handsDue(h, w.clock))}] : []),
 ]);
 const least = (world, read) => Object.values(world.holders).reduce((n, h) => { const t = Math.max(read(h) ?? Infinity, world.clock + 1); return t < n ? t : n; }, Infinity);
@@ -63,14 +72,19 @@ export const villageTrouble = () => trouble;
 
 const dueOf = v => Math.min(...VILLAGE_PACKS.map(p => p.due?.(v.engine.world) ?? Infinity), (Math.floor(v.engine.world.clock / DAY) + 1) * DAY);
 const withEngine = (v, engine) => { const next = {...v, engine}; next.due = dueOf(next); return next; };
-const opsIn = (engine, act, cause = 'player') => { const T = outsideTurn(engine, {pour: pourOp}); act(T); return applyEngineOps(engine, outsideOps(T), cause); };
+const opsIn = (engine, act, cause = 'player') => { const T = outsideTurn(engine, PORTS); act(T); return applyEngineOps(engine, outsideOps(T), cause); };
 /** One change made from outside the Village's own laws. `act` gets a Turn; nothing is kept until the plan is saved. */
 export const change = (v, act, cause) => withEngine(v, opsIn(v.engine, act, cause));
 export const amountIn = (v, house, good) => v.engine.world.holders[`h.${house}`]?.quantities[stock(good)] ?? 0;
 const stateOf = (v, id) => v.engine.world.holders[id]?.state[P];
 
 /** The player has hands from the first minute, and a notebook to keep what they notice. */
-const handed = engine => { if (!MAGIC_OPEN || hands.mindOf(engine.world, 'player')) return engine; const r = hands.begin(engine.rules, engine.world, 'player'); return {...engine, world: r.world}; };
+const handed = engine => {
+    if (!MAGIC_OPEN) return engine;
+    let world = engine.world;
+    for (const [id, parts] of [['player', []], ...Object.entries(KNOWS).map(([id, k]) => [id, Object.keys(k).filter(p => Object.hasOwn(hands.parts, p))])]) if (world.holders[id] && !hands.mindOf(world, id)) world = hands.begin(engine.rules, world, id, {parts}).world;
+    return world === engine.world ? engine : {...engine, world};
+};
 /** The same Village with a world somebody's hands have just changed. */
 export const withWorld = (v, world) => withEngine(v, {...v.engine, world});
 
@@ -86,9 +100,6 @@ function startOn(scene, day) {
         if (h.id === 'v.promises') for (const p of s.list) p.due += by;
         if (h.id === 'v.scene') s.cart.next += day;
     }
-    // Nobody on the road is woken before the cart is due: woken earlier, she reports it late.
-    const cart = scene.holders.find(h => h.id === 'v.scene').state[P].cart;
-    for (const h of scene.holders) if (h.state?.[P]?.keeps === 'cart') h.quantities.wake = cart.next * DAY + cart.from;
     return scene;
 }
 const embodied = h => h.kind === 'place' ? {...h, ...ground(h.id, OPEN_AIR.has(h.id) ? {open_air: true} : {}), tags: h.tags, state: h.state}
@@ -103,16 +114,20 @@ export function enrol({root = 0, scene, ...when}) {
         if (again === OPENINGS.length - 1 || worthAsking(outsideTurn(v.engine))) return v;
     }
 }
-function begin({clock, minuteOfDay, root, scene, fresh = false}) {
+function begin({clock, minuteOfDay, root, scene, fresh = false, calendar = null}) {
     const shift = ((minuteOfDay - clock) % DAY + DAY) % DAY + DAY, now = clock + shift, day = Math.floor(now / DAY) - 1, at = day * DAY + 360, made = startOn(createScene(scene), day);
-    const extra = VILLAGE_PACKS.flatMap(p => p.holders?.(root) ?? []);
+    const extra = VILLAGE_PACKS.flatMap(p => p.holders?.(root, made.holders, at) ?? []);
     const engine = handed(createEngineWorld({...rules(), clock: at, drawRoot: root, holders: [...made.holders.map(embodied), ...extra], links: made.links}));
-    let v = withEngine({shift, stale: engine.world.holders['h.dunstan'].quantities[stock('bread')], away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: []}, engine);
+    let v = withEngine({shift, stale: engine.world.holders['h.dunstan'].quantities[stock('bread')], away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: [], named: {}}, engine);
+    v = underCalendar(v, calendar && calendarOf(calendar, Math.floor(now / DAY)));
     v = advanceTo(v, now);
     if (fresh) v = change(v, firstMorning, 'opening');
+    // This morning's washing, not yesterday's: the first thing in the yard worth sitting down to watch.
+    const line = fresh && v.engine.world.holders['y.washing']; if (line) v = withEngine(v, applyEngineOps(v.engine, [['film', 90 - line.quantities.film], ['humidity', 70 - line.quantities.humidity]].filter(([, n]) => n > 0).map(([quantity, amount]) => ({op: 'add', holder: 'y.washing', quantity, amount, source: 'wash day'})), 'opening'));
     return {...v, noted: Math.max(0, ...callsNow(v).map(c => numberOf(c.door)))};
 }
 
+const underCalendar = (v, cal) => { const ops = skyOps(v.engine.world, cal); return ops.length ? withEngine(v, applyEngineOps(v.engine, ops, 'calendar')) : v; };
 function runTo(engine, to) {
     for (let guard = 0; engine.world.clock < to; guard++) {
         if (guard > 500) throw Error('The Village did not settle.');
@@ -168,6 +183,9 @@ function tellStory(v, now) {
  *  minute. They are out of reach the way Corrie is between carts,
  *  and whoever was on the way over thinks again. Their barn is out of reach too, so nothing happens there unanswered. */
 function setAway(v, on) {
+    // The groups keep their own copy of who lives where. Nobody comes to an empty house for coin or an answer.
+    const S = v.engine.world.holders['v.groups']?.state[PACKS.groups];
+    if (S) v = withEngine(v, applyEngineOps(v.engine, [{op: 'state', holder: 'v.groups', pack: PACKS.groups, value: {...S, ...(on ? {door: []} : {}), houses: {...S.houses, player: {...S.houses.player, beyond: !!on}}}}], 'away'));
     return {...change(v, T => {
         const H = T.editHouse('player'); H.player = !on; H.beyond = !!on;
         T.edit('roster').player.keeps = on ? 'cart' : 'player';
@@ -183,7 +201,8 @@ const burning = v => Object.values(v.engine.world.holders).filter(h => h.propert
 /** Fires and whoever is at the door, as short keys: what may stop time, once each. */
 export function callsNow(v) {
     if (!v) return [];
-    return [...stateOf(v, 'v.door').list.map(w => ({key: w.id, door: w.id, kind: w.kind})), ...burning(v).map(h => ({key: `fire.${h.id}`, fire: h.id}))];
+    return [...stateOf(v, 'v.door').list.map(w => ({key: w.id, door: w.id, kind: w.kind})), ...burning(v).map(h => ({key: `fire.${h.id}`, fire: h.id})),
+        ...(v.engine.world.holders['v.groups']?.state[PACKS.groups].door ?? []).filter(w => w.kind !== 'join').map(w => ({key: w.id, group: w.id}))];
 }
 
 // ---- time ----
@@ -191,7 +210,7 @@ export function callsNow(v) {
 function situation(plan) {
     const world = plan.state.actors.player.worldId, calendar = plan.calendar ?? ports.calendar();
     const minutes = calendarMinutes(calendar), day = calendar.day_count;
-    return {clock: plan.state.clock, world, place: plan.nativeLocation || ports.location(), minuteOfDay: minutes % DAY, day,
+    return {calendar, clock: plan.state.clock, world, place: plan.nativeLocation || ports.location(), minuteOfDay: minutes % DAY, day,
         neighbors: plan.localLifeResult?.state.neighbors ?? ports.localLife()?.neighbors,
         runner: !!(plan.localLifeResult?.state ?? ports.localLife())?.encounter,
         root: plan.state.streams?.root ?? plan.state.rng ?? 0};
@@ -200,9 +219,10 @@ function situation(plan) {
 export function bring(v, c) {
     if (!v) {
         if (c.world !== VILLAGE_WORLD) return null;
-        v = enrol({clock: c.clock, minuteOfDay: c.minuteOfDay, root: hashStreamSeed(c.root >>> 0, 'living_village'), fresh: c.clock < DAY / 2});
+        v = enrol({clock: c.clock, minuteOfDay: c.minuteOfDay, root: hashStreamSeed(c.root >>> 0, 'living_village'), fresh: c.clock < DAY / 2, calendar: c.calendar});
     }
     const to = c.clock + v.shift, here = c.world === VILLAGE_WORLD, away = here ? 0 : 1;
+    v = underCalendar(v, c.calendar && calendarOf(c.calendar, Math.floor(to / DAY)));
     const spots = away ? [] : spotsAt(c.place), at = v.engine.world.holders.player.place, near = spots.length ? spots.includes(at) : at === 'road';
     const story = here ? readStory(c.neighbors, c.day) : v.story;
     const came = here && c.place !== v.where, corrie = here && runnerMove(v, !!c.runner), moved = !near || came || corrie || away !== v.away || !sameStory(story, v.story);
@@ -230,7 +250,9 @@ function lookAbout(v, spots) {
     for (const h of Object.values(v.engine.world.holders)) if (h.tags.includes('v.person') && h.id !== 'player' && spots.includes(h.place)) {
         seen[h.id] = {at: now, pl: h.place, ...(h.state[P].go ? {to: h.state[P].go.to} : {})}; fresh = true;
     }
-    return fresh ? {...v, seen} : v;
+    // A name said at the well or over the counter is a name the player has heard.
+    const names = namedNear(v, spots.includes('lane') ? ['lane', 'shop'] : spots, Math.min(720, now - (v.arrived ?? now)));
+    return fresh || names.length ? {...v, seen, ...(names.length ? {named: {...v.named, ...Object.fromEntries(names)}} : {})} : v;
 }
 /** Something the player did that somebody may act on later. The line that tells of it can then say whose doing it was. */
 export const mark = (v, row) => ({...v, marks: [...v.marks, {at: v.engine.world.clock, ...row}].slice(-12)});
@@ -304,18 +326,20 @@ function unsqueeze(s) {
     return out.join('');
 }
 const escaped = json => json.replace(/[\u2100-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+/** Plain data to the saved string, and back (readEngine). */
+export const packText = saved => squeeze(escaped(JSON.stringify(saved)));
 export function packVillage(v) {
     const {engine, due, ...rest} = v;
-    return {schema: 1, family: FAMILY, ...rest, engine: squeeze(escaped(JSON.stringify(serializeEngineWorld(engine))))};
+    return {schema: 1, family: FAMILY, ...rest, engine: packText(serializeEngineWorld(engine))};
 }
 /** The saved engine as plain data, for tools and tests. */
 export const readEngine = text => JSON.parse(unsqueeze(text));
 export function unpackVillage(slice) {
     const {schema, family, engine: text, ...rest} = slice, saved = readEngine(text);
     const have = new Set(saved.packs), engine = restoreEngineWorld({...saved, packs: rules().packs}, rules());
-    let v = {shift: 0, stale: 0, away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: [], ...rest};
+    let v = {shift: 0, stale: 0, away: 0, left: null, news: null, story: {regard: {}, hurt: 0, feud: 0}, noted: 0, seen: {}, marks: [], named: {}, ...rest};
     // A pack this save has never met brings its own things in now.
-    const extra = VILLAGE_PACKS.filter(p => !have.has(p.id)).flatMap(p => p.holders?.(engine.draws.root) ?? []).filter(h => !engine.world.holders[h.id]);
+    const extra = VILLAGE_PACKS.filter(p => !have.has(p.id)).flatMap(p => p.holders?.(engine.draws.root, Object.values(engine.world.holders), engine.world.clock) ?? []).filter(h => !engine.world.holders[h.id]);
     void schema; void family;
     return withEngine(v, handed(extra.length ? applyEngineOps(engine, extra.map(value => ({op: 'holder_add', value})), 'arrival') : engine));
 }
@@ -364,11 +388,21 @@ export function takeOut(v, plan, good, n, as) {
 
 // ---- the player's own acts (view.js offers them, this settles them) ----
 
+export const playerDown = () => MAGIC_OPEN && !!live && hands.isDown(live.engine.world, 'player');
+/** Lie where they fell until they come round, an hour at a time through the life's own clock. Never further than half a day, and
+ *  never anywhere near the end of a life: a body that is down here is resting, by matter's own law. Returns the minutes it took. */
+export function lieStill() {
+    let minutes = 0;
+    while (playerDown() && minutes < 720) { const plan = ports.plan(60); ports.commit(plan); minutes += 60; }
+    return minutes;
+}
+
 /** Why nothing can be done just now, in words; '' when the player is free to act. */
 export function blocked() {
     if (!ports || !live) return 'The Village is not ready yet.';
     if (ports.writable?.() === false) return 'Use the writable game tab.';
     if (ports.world() !== VILLAGE_WORLD) return 'Come back to the Village first.';
+    if (playerDown()) return 'You are down. Lie still; it passes in a few hours.';
     return ports.idle?.() === false ? 'Finish what you are doing first.' : ports.worldWorkBlocked?.() || '';
 }
 /** Settle one act: `act(v, plan)` returns {v, say, minutes?}. The plan and the Village are saved together or not at all. */

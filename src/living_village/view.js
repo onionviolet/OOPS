@@ -5,7 +5,9 @@ import {DAY, PACKS} from './vocabulary.js';
 import {chronicle, outsideTurn, overheard, waiting, why} from './people.js';
 import {DEEDS, amount, cap, dayOf, list, num, ordinal} from './word.js';
 import {VILLAGE_WORLD, blocked, spotsAt, villageNow, villagePorts} from './host.js';
-import {BARN, annals, barnTellings, coins, held, nameOf, need, newsFor, purse, they} from './view_ways.js';
+import {groupCalls, groupPlace, groupStories, groupTalk} from './view_groups.js';
+import {why as groupWhy} from './groups_say.js';
+import {BARN, annals, barnTellings, coins, held, nameOf, need, newsFor, purse, they, weather} from './view_ways.js';
 
 export {villageAct, cardWays, held} from './view_ways.js';
 const P = PACKS.people;
@@ -32,10 +34,12 @@ function doing(v, T, id) {
         : m.busy?.guard ? 'sitting up in the doorway' : m.plan?.held && m.plan.door ? 'waiting at your door'
         : m.keeps === 'cart' ? T.houseHere(m.h) ? 'selling from the Town cart' : 'resting by the well'
         : m.busy ? `busy ${AT[here] ?? ''}`.trim() : id === 'dunstan' && here === 'shop' ? `minding the shop, ${shelf(v, T)}` : id === 'harl' && here === 'gate' ? 'watching the gate' : id === 'wend' && here === 'workshop' && mod >= 390 && mod < 1080 && T.amt('wend', 'wood') < 2 ? 'in the workshop, with no wood to work' : AT[here] ?? 'about';
-    return act + (m.hurt ? ', limping' : '') + (T.looksHungry(id) ? ', looking as if supper was missed' : '');
+    // The sky shows here only where it is why somebody is not at their work.
+    const stopped = to || m.busy || mod < 390 || mod >= 1080 ? '' : here === 'mill' && weather(T, 'slack') ? 'at the mill, with no water to turn the wheel' : weather(T, 'blows') && here !== 'lane' ? 'indoors until the wind drops' : '';
+    return (stopped || act) + (m.hurt ? ', limping' : '') + (T.looksHungry(id) ? ', looking as if supper was missed' : '');
 }
 function lastSeen(v, T, id) {
-    const s = v.seen[id]; if (!s) return id === 'corrie' ? 'on the Town road' : `out; home is ${TOWARD[T.house(T.who(id).h).at]}`;
+    const s = v.seen[id]; if (!s) return id === 'corrie' ? 'on the Town road' : `out; ${they(T, id)[0] === 'they' ? 'they live' : 'lives'} at ${TOWARD[T.house(T.who(id).h).at]}`;
     const ago = T.clock - s.at, days = dayOf(T.clock) - dayOf(s.at), when = ago < 90 ? 'a little while ago' : !days ? `${Math.round(ago / 60) === 1 ? 'an hour' : `${num(Math.round(ago / 60))} hours`} ago` : days === 1 ? 'yesterday' : `${num(days)} days ago`;   // player-text: allow a neighbour's rough hours in words, not a timer
     return s.to && !AT_HOME.has(s.to) ? `out; set off for ${TOWARD[s.to]} ${when}` : `out; last seen ${AT[s.pl] ?? 'here'} ${when}`;
 }
@@ -77,6 +81,7 @@ function sayDays(text, now) {
     const today = dayOf(now), names = new Map(); for (let n = 0; n < 60 && today - n > 0; n++) names.set(ordinal(today - n), n);
     const back = n => n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${cap(num(n))} days ago`;
     return text.replace(/On the (\S+) day /g, (all, o) => names.has(o) ? `${back(names.get(o))} ` : all)
+        .replace(/By the (\S+) day /g, (all, o) => names.has(o) ? `${back(names.get(o))} ` : all).replace(/on the (\S+) day\b/g, (all, o) => names.has(o) ? back(names.get(o)).toLowerCase() : all)
         .replace(/From the (\S+) day (\S+) was short/g, (all, o, g) => names.has(o) ? names.get(o) ? `For ${num(names.get(o))} ${names.get(o) === 1 ? 'day' : 'days'} ${g} has been short` : `Today ${g} was short` : all);
 }
 /** Whose doing it was, when it goes back to something the player did: the bread they bought out, the larder they were in. */
@@ -91,16 +96,18 @@ function yours(v, es) {
 const houseOf = (v, id) => v.engine.world.holders['v.roster'].state[P][id]?.h;
 function told(v, from, to, most) {
     const all = annals(v), now = v.engine.world.clock;
-    return chronicle(v.engine, from, to, {most, knows: 'player'}).map(r => ({r, es: all.filter(e => r.events.includes(e.id))})).filter(x => tellable(x.es)).map(({r, es}) => {
+    const people = chronicle(v.engine, from, to, {most, knows: 'player'}).map(r => ({r, es: all.filter(e => r.events.includes(e.id))})).filter(x => tellable(x.es)).map(({r, es}) => {
         const of = es.findLast(e => e.th && e.k !== 'plan') ?? es.at(-1), reason = of && why(v.engine, of.id);
         return {id: of?.id ?? r.events[0], at: r.to, text: sayDays(r.text, now) + yours(v, es), ...(reason && !r.text.includes(reason) ? {why: reason} : {})};
     });
+    const groups = groupStories(v, from, to, 2).map(r => { const last = r.events.at(-1), reason = groupWhy(v.engine, last); return {id: last, at: r.to, text: sayDays(r.text, now), ...(reason && !r.text.includes(reason) ? {why: sayDays(reason, now)} : {})}; });
+    return [...groups, ...people].slice(0, most).sort((a, b) => a.at - b.at);
 }
 
 let shown = {root: null, keys: new Map()};
 /** What is being said within earshot: each piece of news once, in the mouth that tells it best, and not again all day. */
 function overheardNow(v, T, ears, since) {
-    const root = v.engine.draws?.root, now = T.clock; if (shown.root !== root) shown = {root, keys: new Map()};
+    const v_ = v, root = v.engine.draws?.root, now = T.clock; if (shown.root !== root) shown = {root, keys: new Map()};
     const best = new Map();
     for (const p of ears) {
         const said = T.record('talk').list.filter(r => r.place === p && now - r.at <= since), texts = overheard(v.engine, p, {since});
@@ -109,6 +116,7 @@ function overheardNow(v, T, ears, since) {
             if (r.l === 'player' || r.s === 'player' || shown.keys.has(key) && now - shown.keys.get(key) > 60) return;
             if (!best.has(key) || best.get(key).v < v) best.set(key, {key, v, at: r.at, text: texts[i].text});
         });
+        for (const r of groupTalk(v_, p, since)) if (r.who !== 'player' && r.to !== 'player' && !(shown.keys.has(r.key) && now - shown.keys.get(r.key) > 60) && !best.has(r.key)) best.set(r.key, {key: r.key, v: r.v * 4, at: r.at, text: r.text});
     }
     const out = [...best.values()].sort((a, b) => b.v - a.v || b.at - a.at).slice(0, 2);
     for (const r of out) if (!shown.keys.has(r.key)) shown.keys.set(r.key, now);
@@ -127,6 +135,8 @@ export function callsHere() {
         const n = need(w, id), short = n && have(n.g) < n.n;
         return {id: `door:${w.id}:${id}`, label, cost: '', reason: short ? `You have ${have(n.g) ? `only ${amount(n.g, have(n.g))}` : n.g === 'coin' ? 'no coin' : `no ${n.g}`}.` : ''};
     })})) : [];
+    for (const w of groupCalls(v)) if (w.urgent ? spots.includes('holding') : rows[w.by]?.here) doors.push({id: w.id, by: w.by, who: w.who, kind: w.kind, urgent: w.urgent, text: w.text, ways: w.ways.map(({id, label}) => {
+        const n = w.need?.on === id ? w.need : null, short = n && have(n.g) < n.n; return {id: `gdoor:${w.id}:${id}`, label, cost: '', reason: short ? `You have ${have(n.g) ? `only ${amount(n.g, have(n.g))}` : `no ${n.g === 'coin' ? 'coin' : n.g}`}.` : ''}; })});
     return {fires, doors};
 }
 /** What is said, what came of things, and the player's own barn. */
@@ -144,7 +154,7 @@ export function placeNow() {
             ...(jar ? [way(`out:coin:${jar}`, `Take the ${coins(jar)}`)] : []), ...barnTellings(T, people)]} : null;
     const owed = home ? T.record('promises').list.filter(p => p.to === 'player').map(p => `${nameOf(T, p.by)} owes you ${amount(p.g, p.n)}, ${p.broken || p.due < now ? 'and the day has gone by' : `due ${p.due - now < DAY ? 'today' : `in ${num(Math.ceil((p.due - now) / DAY))} days`}`}.`) : [];
     const away = home && v.news ? told(v, v.news.from, v.news.to, 5) : [], lately = away.length || !home ? [] : told(v, Math.max(v.arrived ?? now, now - LATELY), Infinity, 3);
-    return {blocked: blocked(), home, heard, barn, owed, away, lately};
+    return {blocked: blocked(), home, groups: groupPlace(v, T, spots, held), heard, barn, owed, away, lately};
 }
 
 /** News for "While you were away", on the life's own clock. */
@@ -157,5 +167,6 @@ export function villageDigestRows(seenAt, clock) {
 /** Everyone the player could name at a door, for a line in Reports. */
 export function callText(call) {
     const v = villageNow(), w = call.door && waiting(v.engine).find(r => r.id === call.door);
+    const g = call.group && groupCalls(v).find(r => r.id === call.group); if (g) return g.text;
     return w ? w.text : call.fire ? 'Smoke over the Village. Something is burning.' : '';
 }

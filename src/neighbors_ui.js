@@ -33,9 +33,9 @@ const CORRIE = {id: 'corrie', name: 'Corrie', role: 'supply runner', words: 'dri
 
 /** One of the living Village's own choices. */
 function press(id) {
-    const now = read(), home = [...cards.values()].find(c => c.node.contains(document.activeElement))?.node.querySelector('summary') || note;
+    const home = [...cards.values()].find(c => c.node.contains(document.activeElement))?.node.querySelector('summary') || note;
     try { say(note, pressWay(id)); } catch (error) { say(note, error.message); }
-    noteDay = now?.c.day ?? noteDay; noteClock = now?.c.calendarMinute ?? 0;
+    const after = read(); noteDay = after?.c.day ?? noteDay; noteClock = after?.c.calendarMinute ?? 0;
     last = ''; stamp = null; render();
     // The pressed button may be gone; keep the keyboard on the same person, or on what came of it.
     const focus = document.activeElement;
@@ -100,7 +100,7 @@ function card(person) {
 function stateOf(id) {
     const rows = folk && MEMBERS[id].map(who => folk[who]); if (!rows) return null;
     const here = rows.filter(r => r.here), told = here.length ? here : [rows.find(r => r.seen) ?? rows[0]];
-    return {here: here.length > 0, eager: here.some(r => r.eager), asleep: here.length > 0 && here.every(r => r.asleep), text: rows.length > 1 && here.length ? told.map(r => `${r.name} ${r.text}`).join('; ') : told[0].text};
+    return {here: here.length > 0, eager: here.some(r => r.eager), asleep: here.length > 0 && here.every(r => r.asleep), text: rows.length > 1 && here.length ? told.map(r => `${r.name} ${r.text}`).join('; ') : rows.length > 1 && told[0].seen ? told[0].text.replace('out; ', `out; ${told[0].name} `) : told[0].text};
 }
 
 function draw(person) {
@@ -169,7 +169,7 @@ export function render() {
     const signature = JSON.stringify([busy, village, view]);
     if (signature === last && still) return;
     last = signature; stamp = next;
-    const {fires, doors} = callsHere(), caller = doors[0], eager = about.filter(r => r.eager);
+    const {fires, doors} = callsHere(), caller = doors.find(d => d.urgent !== false), eager = about.filter(r => r.eager);
     const words = fires.length ? 'something is on fire' : caller ? caller.kind === 'steal' ? 'somebody is at your barn' : `${caller.who} is at your door` : view.working ? 'you are lending a hand' : view.parcel ? 'something is waiting for you'
         : view.needing ? `${view.needing} need${view.needing === 1 ? 's' : ''} a hand` : more ? `${more.name} ${more.id === 'pennicks' ? 'have' : 'has'} more for you tomorrow`
         : eager.length ? `${eager[0].name} has something to say` : about.length ? `${about.length} about` : 'all quiet';
@@ -250,8 +250,8 @@ export function folkRows(authored, visitors, {comes = () => false} = {}) {
     });
     const listed = new Set([...authored.flatMap(p => MEMBERS[PEOPLE[p.id]] ?? []), ...(visitors.some(p => p.name === 'Corrie') ? ['corrie'] : [])]);
     const others = Object.values(rows).filter(r => r.here && !listed.has(r.id)).map(r => {
-        const run = () => openNeighbors(Object.keys(MEMBERS).find(id => MEMBERS[id].includes(r.id)));
-        return {id: `folk_${r.id}`, name: r.name, role: '', met: true, traits: [], relationship: null, doing: r.text, open: run, verbs: [{id: 'see', label: `See what ${r.name} is up to`, short: 'See', run}]};
+        const id = Object.keys(MEMBERS).find(id => MEMBERS[id].includes(r.id)), run = () => openNeighbors(id, () => cards.get(id)?.node.querySelector(`[data-village-act="ask:${r.id}"]`));
+        return {id: `folk_${r.id}`, name: r.name, role: '', met: true, traits: [], relationship: null, doing: r.text, open: () => openNeighbors(id), verbs: [{id: 'talk', label: `Talk with ${r.name}`, short: 'Talk', run, disabled: r.asleep, reason: r.asleep ? `${r.name} is asleep.` : ''}]};
     });
     const asking = visitors.map(p => p.name === 'Corrie' ? {...p, doing: 'waiting at the well, with something to ask', open: () => openNeighbors('corrie')} : p);
     return [...asking, ...named.filter(p => !p.away), ...others, ...named.filter(p => p.away)];

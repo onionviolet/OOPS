@@ -1,15 +1,16 @@
 // "Your yard" inside Village folk: what stands there, an hour's watching, and, once something has been learned that way, a
 // sentence built from picks and read back before it is said. It draws view_hands.js and keeps nothing but the open picks.
 import {kitElement} from '../ui/kit.js';
+import {drawPot, potView, pressPot} from './view_pot.js';
 import {handsAct, handsView, readBack} from './view_hands.js';
 
 const el = (tag, cls = '', text = null) => kitElement(tag, cls, text);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 let pick = {what: '', from: '', to: '', much: '', skin: false, wrap: '', cue: ''};
 
-export const yardShows = () => { const v = handsView(); return v && [v, pick]; };
+export const yardShows = () => { const v = handsView(); return v && [v, pick, potView()]; };
 /** What a press here does; `act:argument` with the picks standing for a cast. */
-export const pressYard = id => { const [, kind, ...rest] = id.split(':'); return kind === 'cast' ? handsAct('cast', rest.length ? {work: rest.join(':'), from: pick.from, to: pick.to} : pick) : handsAct(kind, ...(kind === 'watch' ? [rest.join(':')] : rest)); };
+export const pressYard = id => { if (id.startsWith('pot:')) return pressPot(id); const [, kind, ...rest] = id.split(':'); return kind === 'offer' ? handsAct('cast', {...pick, steps: readBack(pick).offers[Number(rest[0])]?.steps}) : kind === 'cast' ? handsAct('cast', rest.length ? {work: rest.join(':'), from: pick.from, to: pick.to} : pick) : handsAct(kind, ...(kind === 'watch' ? [rest.join(':')] : rest)); };
 
 /** The rows of the fold. `button(row)` and `fold(key, title, aside, ...inside)` are the panel's own. */
 export function drawYard({button, fold, press, redraw}) {
@@ -19,6 +20,7 @@ export function drawYard({button, fold, press, redraw}) {
     if (!v.begun) out.push(line('Heat and damp come and go in things all day. Sit by something wet, or something hot, for an hour and see what you notice.'));
     out.push(things, fold('yard chores', 'Chores', 'water, washing, stove', (box => { box.append(...v.chores.map(c => button({cost: '', ...c}, off, press))); return box; })(el('div', 'village-ways'))));
     if (v.begun) out.push(fold('yard words', 'Work with your hands', `${v.breath} breath`, composer(v, off, {button, press, redraw})));
+    const pot = potView(); if (pot) out.push(fold('yard pot', 'The pot', pot.state, ...drawPot(pot, {button, fold, press, el})));
     if (v.works.length) out.push(fold('yard works', 'What you have tried', `${v.works.length}`, ...v.works.map(w => {
         const box = el('section', 'village-told'); box.append(line(w.name ? `${cap(w.name)}. ${w.text}` : w.text));
         if (w.nameable) box.append(button({id: `hands:name:${w.id}`, label: 'Give it a name', cost: '', reason: ''}, off, press));
@@ -54,6 +56,7 @@ function composer(v, off, {button, press, redraw}) {
     if (r.text) box.append(el('p', 'village-said', r.text));
     if (r.cost) box.append(el('p', 'village-quiet', r.cost));
     for (const x of r.ok ? r.expect : r.why) box.append(el('p', 'village-quiet', x));
-    box.append(button({id: 'hands:cast', label: 'Say it', cost: '', reason: r.ok ? '' : 'Not like this.'}, off, press));
+    r.offers.forEach((o, i) => box.append(button({id: `hands:offer:${i}`, label: o.why === 'put it down' ? 'Say it, and put down what is left' : 'Say it, and take less', cost: o.text, reason: ''}, off, press)));
+    box.append(button({id: 'hands:cast', label: r.harm > 0 ? 'Say it all the same' : 'Say it', cost: r.harm > 0 ? 'this will hurt you' : '', reason: r.ok ? '' : 'Not like this.'}, off, press));
     return box;
 }

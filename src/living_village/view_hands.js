@@ -2,15 +2,18 @@
 // Learned the ordinary way, by sitting and watching something dry or cool. What a spell would cost and what the player has any right to
 // expect is read back before it is said, and its minutes are played on the life's own clock.
 import {stock} from './vocabulary.js';
+import {formatDuration} from '../number_format.js';
 import {applyEffect} from '../world_effects.js';
 import {GAUGES, PARTS} from './spells.js';
-import {cap} from './word.js';
-import {blocked, settle, stand, villageNow, villagePorts, withWorld} from './host.js';
-import {MAGIC_OPEN, YARD as HERE, hands} from './host_yard.js';
+import {cap, list, tieOf} from './word.js';
+import {outsideTurn} from './people.js';
+import {blocked, lieStill, playerDown, settle, stand, villageNow, villagePorts, withWorld} from './host.js';
+import {KNOWS, MAGIC_OPEN, YARD as HERE, hands} from './host_yard.js';
 
 const ME = 'player', LOG = 'Rough wood log';
 const at = v => v.engine.world, rules = v => v.engine.rules;
-const thingsAt = w => Object.values(w.holders).filter(h => h.place === HERE && h.id !== ME && (h.id === 'h.player' || h.id.startsWith('y.') || h.kind === 'body') && 'temperature' in h.quantities);
+const thingsAt = w => Object.values(w.holders).filter(h => h.place === HERE && h.id !== ME && (h.id === 'h.player' || STANDING.includes(h.id) || h.kind === 'body') && 'temperature' in h.quantities);
+const STANDING = ['y.trough', 'y.washing', 'y.stove', 'y.pot', 'y.jar'];
 const known = v => hands.known(at(v), ME);
 const STUFFS = Object.keys(hands.laws.stuffs);
 /** The words for how something looks from where you stand. */
@@ -45,26 +48,41 @@ export function handsView() {
         breath: w.holders[ME].quantities['energy:stamina'] ?? 0, things, works, pages: mind.log.slice(-6).reverse().map(e => ({n: e.n, text: `${cap(e.on.it?.called ?? 'It')}: ${e.saw[0] ?? 'nothing you could see'}${e.later?.length ? ` Later: ${e.later.at(-1)}` : ''}`, look: !!e.was})),
         chores: [{id: 'hands:wet', label: 'Dip the washing in the trough', reason: (w.holders['y.trough']?.quantities[stock('water')] ?? 0) < 6 ? 'The trough is dry.' : ''},
             {id: 'hands:fill', label: 'Fill the trough from the well', cost: 'fifteen minutes', reason: (w.holders['y.trough']?.quantities[stock('water')] ?? 0) >= 50 ? 'It is full.' : ''},
-            {id: 'hands:stoke', label: 'Put a log in the stove', cost: 'one rough wood log', reason: logs ? '' : 'You have no log with you.'}]};
+            {id: 'hands:stoke', label: 'Put a log in the stove', cost: 'one rough wood log', reason: logs ? '' : 'You have no log with you.'},
+            ...((w.holders[ME].quantities['residue:salt'] ?? 0) + (w.holders[ME].quantities['residue:smoke'] ?? 0) > 0 ? [{id: 'hands:wash', label: 'Wash at the trough', cost: 'five minutes', reason: ''}] : []),
+            ...(parts.length ? things.filter(t => w.holders[t.id].kind === 'body').map(t => ({id: `hands:agree:${t.id}`, label: `Ask ${t.name} to let you try your hands on them`, reason: ''})) : [])]};
 }
 
 const effect = (v, verb, object, amount, id) => withWorld(v, applyEffect(rules(v), at(v), {verb, object, amount, target: {shape: 'holder', id}, by: ME}, ME).world);
 const told = r => [...r.lines, ...r.learned.map(l => l.line)].join(' ');
 const water = v => at(v).holders['y.trough'].quantities[stock('water')];
+const friendly = (v, who, least = 2) => { const T = outsideTurn(v.engine), t = tieOf(T.mind(who), ME); return t.l >= least || t.l >= 0 && t.t >= 5; };
+/** If that was too much, the hours on the ground come next, and who was there when they came round. */
+export const down = say => { if (!playerDown()) return say; const m = lieStill(), by = Object.values(at(villageNow()).holders).filter(h => h.place === HERE && h.id !== ME && h.kind === 'body').map(h => hands.called(at(villageNow()), h.id)); return `${say} Everything goes grey. You come round about ${formatDuration(m)} later, on your back in the yard${by.length ? `, with ${list(by)} beside you` : ', on your own'}.`; };
+/** What this person could show the player next, asked the way anybody would ask it. One at a time; the first needs no word for what it is. */
+export function lessonFrom(who) {
+    const v = villageNow(); if (!MAGIC_OPEN || !v || !KNOWS[who] || !hands.mindOf(at(v), ME)) return null;
+    const mine = known(v), begun = mine.some(p => STUFFS.includes(p)), part = Object.keys(KNOWS[who]).find(p => Object.hasOwn(PARTS, p) && !mine.includes(p) && (begun || STUFFS.includes(p))); if (!part) return null;
+    return {id: `hands:ask:${who}:${part}`, label: `Ask ${hands.called(at(v), who)} ${KNOWS[who][part]}`, cost: 'half an hour', reason: friendly(v, who) ? '' : 'They would want to know you better first.'};
+}
 const DO = {
     /** An hour on the step, then another look: what came and went in between is what the player learns to hold. */
     watch(id) {
         settle(v => { v = stand(v, HERE); return {v: withWorld(v, hands.observe(rules(v), at(v), ME, id).world), minutes: 60}; });
         return settle(v => { v = stand(v, HERE); const r = hands.observe(rules(v), at(v), ME, id); return {v: withWorld(v, r.world), say: told(r)}; });
     },
-    cast: f => settle(v => {
+    cast: f => down(settle(v => {
         v = stand(v, HERE);
-        const act = lower(f), r = hands.cast(rules(v), at(v), act); if (!r.ok) throw Error(r.why.join(' '));
-        let world = r.world, more = '';
-        // Whoever has carried a stuff in their own hands can see it would go into something else as easily.
-        if (r.did && f.to === 'me' && !known(v).includes('other')) { world = hands.begin(rules(v), world, ME, {parts: ['other'], how: 'found out by doing'}).world; more = 'You are carrying it already. You could put it down in something else.'; }
-        return {v: withWorld(v, world), minutes: r.minutes, say: [...r.seen, ...(r.did ? [] : r.why.filter(x => !r.seen.includes(x))), ...r.learned.map(l => l.line), more, r.better ? `Your hands are ${r.skill} at this now.` : ''].filter(Boolean).join(' ')};
+        const act = f.steps ? {...lower(f), work: undefined, steps: f.steps} : lower(f), r = hands.cast(rules(v), at(v), act); if (!r.ok) throw Error(r.why.join(' '));
+        return {v: withWorld(v, r.world), minutes: r.minutes, say: [...r.seen, ...(r.did ? [] : r.why.filter(x => !r.seen.includes(x))), ...r.learned.map(l => l.line), r.better ? `Your hands are ${r.skill} at this now.` : ''].filter(Boolean).join(' ')};
+    })),
+    wash: () => settle(v => { v = stand(v, HERE); const r = hands.wash(rules(v), at(v), ME, 'y.trough'); if (!r.ok) throw Error(r.why.join(' ')); return {v: withWorld(v, r.world), minutes: r.minutes, say: r.line}; }),
+    /** A lesson from somebody who knows. Whether they give it is a matter of what they think of the player. */
+    ask: (who, part) => settle(v => {
+        v = stand(v, at(v).holders[who].place); const r = hands.ask(rules(v), at(v), {from: who, to: ME, part, agreed: friendly(v, who)}); if (!r.ok) throw Error(r.why.join(' '));
+        return {v: withWorld(v, r.world), minutes: r.minutes, say: r.line};
     }),
+    agree: who => settle(v => { if (!friendly(v, who, 4)) throw Error(`${hands.called(at(v), who)} would rather you did not.`); const r = hands.agree(rules(v), at(v), {who, to: ME, days: 1}); return {v: withWorld(v, r.world), say: `${hands.called(at(v), who)} holds out a hand. Until this time tomorrow.`}; }),
     look: n => settle(v => { v = stand(v, HERE); const r = hands.look(rules(v), at(v), ME, Number(n)); return {v: withWorld(v, r.world), say: told(r)}; }),
     name: (work, wanted) => settle(v => { const r = hands.name(rules(v), at(v), ME, work, wanted); if (!r.ok) throw Error(r.why.join(' ')); return {v: withWorld(v, r.world), say: `You call it ${r.name}.`}; }),
     wet: () => settle(v => { const n = Math.min(6, water(v)); if (!n) throw Error('The trough is dry.'); return {v: effect(effect(v, 'remove', stock('water'), n, 'y.trough'), 'add', 'film', 100, 'y.washing'), say: 'You push the washing under and hang it up dripping.'}; }),

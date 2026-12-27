@@ -5,9 +5,13 @@ import {applyEngineOps} from '../engine_world.js';
 import {moneyText} from '../reveal_chain.js';
 import {answer, outsideTurn, overheard, playerDoes, waiting, why} from './people.js';
 import {pourOp} from './matter.js';
+import {lessonFrom} from './view_hands.js';
+import {HOLDER, landNow} from './land.js';
+import {answerGroup, playerGroup} from './groups_play.js';
+import {groupCalls, groupCard} from './view_groups.js';
 import {reader, weigh, worth} from './plans.js';
 import {DEEDS, amount, cap, clamp, deedWords, learnStore, list, membersOf, num, poss, tell, tieOf, topics} from './word.js';
-import {CARRIED, VILLAGE_WORLD, amountIn, blocked, bringIn, change, douse, mark, settle, spotsAt, stand, takeOut, villageNow, villagePorts} from './host.js';
+import {CARRIED, PORTS, VILLAGE_WORLD, amountIn, blocked, bringIn, change, douse, mark, settle, spotsAt, stand, takeOut, villageNow, villagePorts} from './host.js';
 
 const P = PACKS.people;
 export const BARN = ['bread', 'flour', 'grain'];
@@ -30,7 +34,9 @@ const strength = () => clamp(Math.round((villagePorts().actor().getFullStats?.()
 
 // ---- what is offered ----
 
-const wouldWork = (T, x) => { const m = T.mind(x), C = reader(T, x); return !m.hurt && !m.busy && !m.plan && T.mindHouse(x).mouths > 0 && T.clock % DAY > 400 && T.clock % DAY < 1080 && T.qty('field.crop', stock('grain')) >= 20 && worth(C, {goods: {coin: HALF_DAY_PAY}, mins: 260, tired: 2, to: {player: 2}}).v > 0; };
+/** What the ground and sky are doing, as a number; 0 in a Village that has no land yet. */
+export const weather = (T, what) => T.view.holder(HOLDER) ? landNow(T, what) : 0;
+const wouldWork = (T, x) => { const m = T.mind(x), C = reader(T, x); return !m.hurt && !m.busy && !m.plan && !weather(T, 'blows') && !weather(T, 'snowed') && T.mindHouse(x).mouths > 0 && T.clock % DAY > 400 && T.clock % DAY < 1080 && T.qty('field.crop', stock('grain')) >= 20 && worth(C, {goods: {coin: HALF_DAY_PAY}, mins: 260, tired: 2, to: {player: 2}}).v > 0; };
 const row = (id, label, cost = '', reason = '') => ({id, label, cost, reason});
 
 /** They were part of it, or have heard it already: nothing to tell them. */
@@ -42,7 +48,7 @@ export const newsFor = (T, m) => { const me = T.mind('player'); return topics(T,
 
 /** What one piece of word might change for this person: tried on a copy of them, as they would really take it. '' when nothing would. */
 function stirs(v, x, d) {
-    const plain = outsideTurn(v.engine), T = outsideTurn(v.engine), me = T.mind('player'), m = T.mind(x), was = d.by ? {...tieOf(m, d.by)} : null;
+    const plain = outsideTurn(v.engine, PORTS), T = outsideTurn(v.engine, PORTS), me = T.mind('player'), m = T.mind(x), was = d.by ? {...tieOf(m, d.by)} : null;
     const pick = q => q[0] && q[0].score > 0 ? `${q[0].way}:${q[0].x ?? q[0].h ?? ''}` : '';
     if (!tell(T, me, m, {d: me.deeds.find(e => e.id === d.id)})) return '';
     const now = was && tieOf(m, d.by), by = d.by && nameOf(T, d.by), [he] = m.they, s = he === 'they' ? '' : 's';
@@ -100,9 +106,11 @@ export function waysWith(v, T, x) {
 }
 /** Ways for one card, whoever is behind it: what can be done with them, and last what could be taken from their larder. */
 export function cardWays(members) {
-    const v = villageNow(), ports = villagePorts(), spots = spotsAt(ports.location()), T = outsideTurn(v.engine);
+    const v = villageNow(), ports = villagePorts(), spots = spotsAt(ports.location()), T = outsideTurn(v.engine), groups = [];
     const near = members.filter(x => spots.includes(T.placeOf(x)) && !T.asleep(T.mind(x)) && !(T.mind(x).go && !spots.includes(T.mind(x).go.end ?? T.mind(x).go.to)));
-    return {ways: near.flatMap(x => waysWith(v, T, x)), dark: [...new Set(members.map(x => T.who(x).h))].flatMap(h => larderWays(T, h, spots))};
+    const lessons = near.map(x => lessonFrom(x)).filter(Boolean);
+    for (const x of members) groups.push(groupCard(v, T, x, spots, purse));
+    return {lines: [...new Set(groups.flatMap(g => g.lines))], ways: [...near.flatMap(x => waysWith(v, T, x)), ...lessons, ...groups.flatMap(g => g.ways)], dark: [...new Set(members.map(x => T.who(x).h))].flatMap(h => larderWays(T, h, spots))};
 }
 /** Who might be told what the barn holds: anyone here who does not know. */
 export function barnTellings(T, people) {
@@ -212,7 +220,30 @@ const ACTS = {
     raid: (v, plan, h, g, n) => robbed(v, 'raid', h, g, Number(n)),
     douse(v, plan, id) { v = douse(v, id); return {v, say: v.engine.world.holders[id].properties.burning ? 'It hisses, and it is still burning.' : 'The fire goes out.'}; },
     read: v => ({v: {...v, news: null}, say: ''}),
+    // ---- groups: each is one act on a real person or a real box, and they answer in their own time ----
+    gdoor(v, plan, id, choice) {
+        const w = groupCalls(v).find(r => r.id === id); if (!w) throw Error('They have gone.');
+        if (w.urgent) v = stand(v, 'holding');
+        const n = w.need?.on === choice ? w.need : null; if (n) v = bringIn(v, plan, n.g, Math.max(0, n.n - amountIn(v, 'player', n.g)));
+        v = ops(v, answerGroup(v.engine, id, choice));
+        return {v, say: w.kind === 'join' ? choice === 'yes' ? `You tell ${w.who} yes.` : `You tell ${w.who} no.` : n ? `You hand over ${amount(n.g, n.n)}.` : choice === 'yes' ? `You tell ${w.who} yes.` : `You say no. ${w.who} looks at you a while, and goes.`};
+    },
+    gjoin(v, plan, g, x) { v = goTo(v, x); return {v: ops(v, playerGroup(v.engine, {do: 'join', id: g, to: x})), say: `You ask ${lineFor(v, x).name}, who will have to think about it.`}; },
+    gleave: (v, plan, g) => ({v: ops(v, playerGroup(v.engine, {do: 'leave', id: g})), say: 'You say you are done with it.'}),
+    gput(v, plan, g, good, n) { v = atBox(v, g); n = Number(n); v = bringIn(v, plan, good, Math.max(0, n - amountIn(v, 'player', good))); return {v: ops(v, playerGroup(v.engine, {do: 'put', id: g, g: good, n})), say: `You put ${amount(good, n)} in the box.`}; },
+    gtake(v, plan, g, good, n) {
+        v = atBox(v, g); const had = amountIn(v, 'player', good); v = ops(v, playerGroup(v.engine, {do: 'take', id: g, g: good, n: Number(n)}));
+        const got = amountIn(v, 'player', good) - had; return {v: takeOut(v, plan, good, got), say: `You take ${amount(good, got)} out of the box.`};
+    },
+    gpropose(v, plan, g, k) { v = atMeeting(v, g); return {v: ops(v, playerGroup(v.engine, {do: 'propose', id: g, k})), say: 'You say it. They look at one another.'}; },
+    goffer(v, plan, g, x, n) { v = goTo(v, x); n = Number(n); v = bringIn(v, plan, 'coin', Math.max(0, n - amountIn(v, 'player', 'coin'))); return {v: ops(v, playerGroup(v.engine, {do: 'offer', id: g, to: x, n})), say: `You make ${lineFor(v, x).name} the offer. The ${n} coins stay in your barn until there is an answer.`}; },
+    gtell(v, plan, g, x, about) { v = goTo(v, x); return {v: ops(v, playerGroup(v.engine, {do: 'tell', id: g, to: x, about})), say: `${lineFor(v, x).name} hears you out, and asks who else knows.`}; },
+    graise: (v, plan, want, x = null) => { v = stand(v, 'lane'); return {v: ops(v, playerGroup(v.engine, {do: 'raise', want, x})), say: 'You say it out loud. Now it is a thing that has been said.'}; },
+    gsit(v, plan, g, h) { v = stand(v, outsideTurn(v.engine).house(h).at); return {v: ops(v, playerGroup(v.engine, {do: 'sit', id: g, h})), minutes: 120, say: 'You sit in the doorway for two hours, until somebody else takes over.'}; },
 };
+const groupOf = (v, id) => v.engine.world.holders['v.groups'].state[PACKS.groups].list.find(g => g.id === id);
+const atMeeting = (v, id) => { const g = groupOf(v, id); if (!g) throw Error('There is nothing of the kind any more.'); return stand(v, g.meet.place); };
+const atBox = (v, id) => { const box = v.engine.world.holders[groupOf(v, id)?.box]; if (!box) throw Error('The box is gone.'); return stand(v, box.place); };
 function robbed(v, how, h, g, n) {
     const T = outsideTurn(v.engine), H = T.house(h);
     v = stand(v, H.at);
