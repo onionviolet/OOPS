@@ -267,6 +267,8 @@
 #neighbors_panel .village-fold { border-top: var(--kit-border) solid var(--ui-swatch-080); padding-block: var(--ui-space-2); }
 #neighbors_panel .village-fold > summary { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-3); align-items: baseline; min-height: var(--ui-control-sm); }
 #neighbors_panel .village-fold__name { min-width: 7em; }
+/* A group's title is often a whole sentence, so what follows it starts its own line. */
+#neighbors_panel .village-fold[data-village-group^="group "] .village-fold__aside { flex-basis: 100%; }
 #neighbors_panel .village-fold__aside,
 #neighbors_panel .village-quiet,
 #neighbors_panel .village-way__cost { color: var(--ui-muted); }

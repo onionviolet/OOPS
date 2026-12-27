@@ -40,6 +40,7 @@ function doing(v, T, id) {
 function lastSeen(v, T, id) {
     const s = v.seen[id]; if (!s) return id === 'corrie' ? 'on the Town road' : `out; ${they(T, id)[0] === 'they' ? 'they live' : 'lives'} at ${TOWARD[T.house(T.who(id).h).at]}`;
     const ago = T.clock - s.at, days = dayOf(T.clock) - dayOf(s.at), when = ago < 90 ? 'a little while ago' : !days ? `${Math.round(ago / 60) === 1 ? 'an hour' : `${num(Math.round(ago / 60))} hours`} ago` : days === 1 ? 'yesterday' : `${num(days)} days ago`;   // player-text: allow a neighbour's rough hours in words, not a timer
+    if (s.to && s.to === T.house(T.who(id).h).at && !AT_HOME.has(s.to)) return `out; went home to ${TOWARD[s.to]} ${when}`;
     return s.to && !AT_HOME.has(s.to) ? `out; set off for ${TOWARD[s.to]} ${when}` : `out; last seen ${AT[s.pl] ?? 'here'} ${when}`;
 }
 const AT_HOME = new Set(['lane', 'shop', 'elder', 'workshop', 'gate', 'holding']);
